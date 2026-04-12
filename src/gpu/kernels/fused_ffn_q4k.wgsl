@@ -101,6 +101,15 @@ fn clamp_swiglu(x: f32) -> f32 {
     return clamp(x, -u.clamp_max, u.clamp_max);
 }
 
+fn unpack_q4_word(word: u32, nibble_shift: u32) -> vec4<u32> {
+    return vec4<u32>(
+        (word >> nibble_shift) & 0xFu,
+        (word >> (8u + nibble_shift)) & 0xFu,
+        (word >> (16u + nibble_shift)) & 0xFu,
+        (word >> (24u + nibble_shift)) & 0xFu
+    );
+}
+
 // Extract 4-bit quantized value from qs array
 fn get_q4(qs: array<u32, 32>, idx: u32) -> u32 {
     let chunk = idx / 64u;
@@ -188,6 +197,10 @@ fn main(
                 let up_scale = up_d * f32(up_sm.x);
                 let up_min = up_dmin * f32(up_sm.y);
 
+                let chunk = sb >> 1u;
+                let nibble_shift = (sb & 1u) * 4u;
+                let word_base = chunk * 8u;
+
                 // Unroll by 4 for better ILP
                 for (var i: u32 = 0u; i < SUBBLOCK_SIZE; i = i + 4u) {
                     let k0 = k_base + sb_base + i;
@@ -201,27 +214,19 @@ fn main(
                     let a2 = input[k2];
                     let a3 = input[k3];
 
-                    // Gate weights
-                    let gq0 = get_q4(gate_block.qs, sb_base + i);
-                    let gq1 = get_q4(gate_block.qs, sb_base + i + 1u);
-                    let gq2 = get_q4(gate_block.qs, sb_base + i + 2u);
-                    let gq3 = get_q4(gate_block.qs, sb_base + i + 3u);
+                    let word_idx = word_base + (i >> 2u);
+                    let gate_q = unpack_q4_word(gate_block.qs[word_idx], nibble_shift);
+                    let up_q = unpack_q4_word(up_block.qs[word_idx], nibble_shift);
 
-                    let gw0 = gate_scale * f32(gq0) - gate_min;
-                    let gw1 = gate_scale * f32(gq1) - gate_min;
-                    let gw2 = gate_scale * f32(gq2) - gate_min;
-                    let gw3 = gate_scale * f32(gq3) - gate_min;
+                    let gw0 = gate_scale * f32(gate_q.x) - gate_min;
+                    let gw1 = gate_scale * f32(gate_q.y) - gate_min;
+                    let gw2 = gate_scale * f32(gate_q.z) - gate_min;
+                    let gw3 = gate_scale * f32(gate_q.w) - gate_min;
 
-                    // Up weights
-                    let uq0 = get_q4(up_block.qs, sb_base + i);
-                    let uq1 = get_q4(up_block.qs, sb_base + i + 1u);
-                    let uq2 = get_q4(up_block.qs, sb_base + i + 2u);
-                    let uq3 = get_q4(up_block.qs, sb_base + i + 3u);
-
-                    let uw0 = up_scale * f32(uq0) - up_min;
-                    let uw1 = up_scale * f32(uq1) - up_min;
-                    let uw2 = up_scale * f32(uq2) - up_min;
-                    let uw3 = up_scale * f32(uq3) - up_min;
+                    let uw0 = up_scale * f32(up_q.x) - up_min;
+                    let uw1 = up_scale * f32(up_q.y) - up_min;
+                    let uw2 = up_scale * f32(up_q.z) - up_min;
+                    let uw3 = up_scale * f32(up_q.w) - up_min;
 
                     // Accumulate both projections
                     partial_gate = partial_gate + a0 * gw0 + a1 * gw1 + a2 * gw2 + a3 * gw3;
@@ -315,6 +320,10 @@ fn main_batched(
                 let up_scale = up_d * f32(up_sm.x);
                 let up_min = up_dmin * f32(up_sm.y);
 
+                let chunk = sb >> 1u;
+                let nibble_shift = (sb & 1u) * 4u;
+                let word_base = chunk * 8u;
+
                 for (var i: u32 = 0u; i < SUBBLOCK_SIZE; i = i + 4u) {
                     let k0 = k_base + sb_base + i;
 
@@ -323,25 +332,19 @@ fn main_batched(
                     let a2 = input[input_base + k0 + 2u];
                     let a3 = input[input_base + k0 + 3u];
 
-                    let gq0 = get_q4(gate_block.qs, sb_base + i);
-                    let gq1 = get_q4(gate_block.qs, sb_base + i + 1u);
-                    let gq2 = get_q4(gate_block.qs, sb_base + i + 2u);
-                    let gq3 = get_q4(gate_block.qs, sb_base + i + 3u);
+                    let word_idx = word_base + (i >> 2u);
+                    let gate_q = unpack_q4_word(gate_block.qs[word_idx], nibble_shift);
+                    let up_q = unpack_q4_word(up_block.qs[word_idx], nibble_shift);
 
-                    let gw0 = gate_scale * f32(gq0) - gate_min;
-                    let gw1 = gate_scale * f32(gq1) - gate_min;
-                    let gw2 = gate_scale * f32(gq2) - gate_min;
-                    let gw3 = gate_scale * f32(gq3) - gate_min;
+                    let gw0 = gate_scale * f32(gate_q.x) - gate_min;
+                    let gw1 = gate_scale * f32(gate_q.y) - gate_min;
+                    let gw2 = gate_scale * f32(gate_q.z) - gate_min;
+                    let gw3 = gate_scale * f32(gate_q.w) - gate_min;
 
-                    let uq0 = get_q4(up_block.qs, sb_base + i);
-                    let uq1 = get_q4(up_block.qs, sb_base + i + 1u);
-                    let uq2 = get_q4(up_block.qs, sb_base + i + 2u);
-                    let uq3 = get_q4(up_block.qs, sb_base + i + 3u);
-
-                    let uw0 = up_scale * f32(uq0) - up_min;
-                    let uw1 = up_scale * f32(uq1) - up_min;
-                    let uw2 = up_scale * f32(uq2) - up_min;
-                    let uw3 = up_scale * f32(uq3) - up_min;
+                    let uw0 = up_scale * f32(up_q.x) - up_min;
+                    let uw1 = up_scale * f32(up_q.y) - up_min;
+                    let uw2 = up_scale * f32(up_q.z) - up_min;
+                    let uw3 = up_scale * f32(up_q.w) - up_min;
 
                     partial_gate = partial_gate + a0 * gw0 + a1 * gw1 + a2 * gw2 + a3 * gw3;
                     partial_up = partial_up + a0 * uw0 + a1 * uw1 + a2 * uw2 + a3 * uw3;
