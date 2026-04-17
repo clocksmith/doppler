@@ -25,6 +25,7 @@
         "ringStaging": 2
       },
       "session": {
+        "prefillChunkSubmitMode": "async",
         "perLayerInputs": {
           "materialization": "gpu_split_tables"
         },
