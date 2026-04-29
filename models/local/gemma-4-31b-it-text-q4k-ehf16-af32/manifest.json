@@ -12,7 +12,7 @@
   },
   "artifactIdentity": {
     "artifactCompleteness": "complete",
-    "conversionConfigDigest": "sha256:feaf9202d43cda7eb5381e6c7896bd3fbc5ef6cc85d678535294ad1791b5c87a",
+    "conversionConfigDigest": "sha256:8675e1779c8b6a77d2e6c3d0e3969bc82d434def3322659c60f34a9fe95615ea",
     "conversionConfigPath": "src/config/conversion/gemma4/gemma-4-31b-it-text-q4k-ehf16-af32.json",
     "manifestVariantId": "gemma-4-31b-it-text-q4k-ehf16-af32-mv-q4-fused-v1",
     "materializationProfile": "gpu_split_tables",
@@ -24,7 +24,8 @@
     "sourceRepo": "google/gemma-4-31B-it",
     "sourceRevision": "439edf5652646a0d1bd8b46bfdc1d3645761a445",
     "weightPackHash": "sha256:1e5a771705f056b544365accee3d3f41dc14980e61dae57b58935a7e50b63f05",
-    "weightPackId": "gemma-4-31b-it-text-q4k-ehf16-af32-wp-catalog-v1"
+    "weightPackId": "gemma-4-31b-it-text-q4k-ehf16-af32-wp-catalog-v1",
+    "shardSetHash": "sha256:54933058e14fa0be4480912e641b897730db3e8ee7e871bdb2a92fd404ade146"
   },
   "architecture": {
     "numLayers": 60,
