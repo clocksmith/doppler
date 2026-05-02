@@ -23,6 +23,9 @@
         "sourceScope": [
           "manifest"
         ],
+        "allowSources": [
+          "manifest"
+        ],
         "onIncompatible": "remap"
       },
       "prompt": "The quick brown fox jumps over the lazy dog. The capital of France is Paris, which is also known as the City of Lights. Tokyo is the capital of Japan, famous for its cherry blossoms and advanced technology. In classical mechanics, Newton's second law states that force equals mass times acceleration. Photosynthesis converts sunlight into chemical energy stored in glucose molecules."
