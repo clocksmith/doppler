@@ -54,11 +54,12 @@ export class HeDevice {
     this.logN = params.logN;
     this.n = 1 << params.logN;
     this.logSlots = params.logSlots;
+    this.compactWords = 2 << params.logSlots;
     if (this.n < TILE * 2) {
       throw new HeDeviceError('HE_RING_TOO_SMALL', `ring degree ${this.n} is below the ${TILE * 2} the NTT tiles need`);
     }
-    if (2 << params.logSlots !== COMPACT_WORDS) {
-      throw new HeDeviceError('HE_LAYOUT', 'compact plaintexts assume 64 slots');
+    if (params.logSlots < 6 || this.compactWords > this.n) {
+      throw new HeDeviceError('HE_LAYOUT', `logSlots ${params.logSlots} outside [6, ${params.logN - 1}]`);
     }
     this.q = params.q.map(Number);
     this.p = params.p.map(Number);
@@ -520,10 +521,10 @@ export class HeDevice {
       }
       case 'pmul':
         this.ew('ew_pmul', { a: a.buf, o: out.buf, c: blobBuf },
-          { ...lim, aStride: a.cs, oStride: out.cs, cOff: op.pt, x0: this.logN - 7 }, a.deg + 1);
+          { ...lim, aStride: a.cs, oStride: out.cs, cOff: op.pt, x0: this.logN - (this.logSlots + 1) }, a.deg + 1);
         return;
       case 'padd':
-        this.ew('ew_padd', { a: a.buf, o: out.buf, c: blobBuf }, { ...lim, cOff: op.pt, x0: this.logN - 7 });
+        this.ew('ew_padd', { a: a.buf, o: out.buf, c: blobBuf }, { ...lim, cOff: op.pt, x0: this.logN - (this.logSlots + 1) });
         copyComps(a, 1, a.deg);
         return;
       case 'tensor':

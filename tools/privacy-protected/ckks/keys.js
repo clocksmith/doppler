@@ -233,19 +233,20 @@ export function* evaluationKeys(sk) {
 // --- encryption and decryption ---
 
 // encryptCompact: symmetric encryption of a compact plaintext (limbs 0..level) at `scale`.
-export function encrypt(sk, compact, level, scale, rng = new RandomStream()) {
+export function encrypt(sk, compact, level, scale, rng = new RandomStream(), logSlots = LOG_SLOTS) {
   const body = new Uint32Array(2 * (level + 1) * sk.p.n);
-  encryptLimbs(sk, compact, level, sampleGaussian(rng, sk.p.n), body, 0, level + 1, rng);
-  return encodeCt(sk.p, { deg: 1, level, scale, body });
+  encryptLimbs(sk, compact, level, sampleGaussian(rng, sk.p.n), body, 0, level + 1, rng, logSlots);
+  return encodeCt(sk.p, { deg: 1, level, scale, body, logSlots });
 }
 
 // encryptLimbs: limbs [i0, i1) of (c0, c1) = (-a*s + e + pt, a) into body (c0 limbs, then c1 limbs). The error e is
 // shared by all limbs (it is one small polynomial); a is fresh per limb.
-export function encryptLimbs(sk, compact, level, e, body, i0, i1, rng = new RandomStream()) {
+export function encryptLimbs(sk, compact, level, e, body, i0, i1, rng = new RandomStream(), logSlots = LOG_SLOTS) {
   const p = sk.p;
   const ring = ringOf(p);
   const n = p.n;
-  const block = n / COMPACT_WORDS;
+  const compactWords = 2 << logSlots;
+  const block = n / compactWords;
   for (let i = i0; i < i1; i++) {
     const mod = ring.Q[i];
     const q = mod.q;
@@ -257,7 +258,7 @@ export function encryptLimbs(sk, compact, level, e, body, i0, i1, rng = new Rand
     for (let j = 0; j < n; j++) {
       const a = rng.below(q);
       body[c1 + j] = a;
-      let b = eN[j] - mulmodInv(a, s[j], q, iq) + compact[i * COMPACT_WORDS + Math.floor(j / block)];
+      let b = eN[j] - mulmodInv(a, s[j], q, iq) + compact[i * compactWords + Math.floor(j / block)];
       if (b < 0) b += q;
       else if (b >= q) b -= q;
       body[c0 + j] = b;
@@ -265,14 +266,14 @@ export function encryptLimbs(sk, compact, level, e, body, i0, i1, rng = new Rand
   }
 }
 
-// sealValues: encode 64 slot values at the default scale and top level, then encrypt.
-export function sealValues(sk, values, level = sk.p.maxLevel, rng) {
+// sealValues: encode 2^logSlots slot values at the default scale and top level, then encrypt.
+export function sealValues(sk, values, level = sk.p.maxLevel, rng = new RandomStream(), logSlots = LOG_SLOTS) {
   const scale = 2 ** sk.p.logScale;
-  const compact = encodeCompact(sk.p, values, new BigFloat(128).setFloat64(scale), level);
-  return encrypt(sk, compact, level, scale, rng);
+  const compact = encodeCompact(sk.p, values, new BigFloat(128).setFloat64(scale), level, logSlots);
+  return encrypt(sk, compact, level, scale, rng, logSlots);
 }
 
-// decrypt: a raw-u32 ciphertext of degree 1 -> 64 slot values (float64).
+// decrypt: a raw-u32 ciphertext of degree 1 -> 2^logSlots slot values (float64).
 export function decrypt(sk, raw) {
   const p = sk.p;
   const ct = decodeCt(p, raw);
@@ -293,7 +294,7 @@ export function decrypt(sk, raw) {
     }
     limbs.push(mod.intt(row));
   }
-  return decodeCoeffs(p, limbs, ct.level, ct.scale);
+  return decodeCoeffs(p, limbs, ct.level, ct.scale, ct.logSlots);
 }
 
 export { sampleGaussian, RandomStream, COMPACT_WORDS, LOG_SLOTS, RAW_CT_HEADER, RAW_CT_MAGIC, ROTATIONS };

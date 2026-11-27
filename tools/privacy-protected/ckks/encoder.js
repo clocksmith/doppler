@@ -124,8 +124,8 @@ function specialIFFTArbitrary(values, n, m) {
 }
 
 // The 2*slots integer coefficients (before reduction): round(scale * x), real parts then imaginary parts.
-export function quantize(values, scale) {
-  const n = SLOTS;
+export function quantize(values, scale, slots = SLOTS) {
+  const n = slots;
   const half = new BigFloat().setFloat64(0.5);
   const xFlo = new BigFloat();
   const out = new Array(2 * n);
@@ -140,40 +140,98 @@ export function quantize(values, scale) {
   return out;
 }
 
-// The arbitrary-precision embedding of up to 64 real values: 128 big integers.
-export function embed(values, scale, m) {
-  if (values.length > SLOTS) throw new Error(`at most ${SLOTS} values`);
-  const buf = Array.from({ length: SLOTS }, (_, i) => new Complex(newFloat(values[i] ?? 0, PREC), newFloat(0, PREC)));
-  specialIFFTArbitrary(buf, SLOTS, m);
-  return quantize(buf, scale);
+// Fast float64 special IFFT for higher slot counts (logSlots > 6): 53-bit mantissa gives >20 bits headroom over 31-bit scale.
+function specialIFFTDouble(values, n, m) {
+  if (!decodeRoots.has(m)) decodeRoots.set(m, new Map());
+  const cache = decodeRoots.get(m);
+  const root = (k) => {
+    let r = cache.get(k);
+    if (!r) {
+      r = [Math.cos((2 * Math.PI * k) / m), Math.sin((2 * Math.PI * k) / m)];
+      cache.set(k, r);
+    }
+    return r;
+  };
+  const rg = rotGroup(m, n);
+  const logN = Math.log2(n);
+  const logM = Math.log2(m);
+  for (let loglen = logN; loglen > 0; loglen--) {
+    const len = 1 << loglen;
+    const lenh = len >> 1;
+    const lenq = len << 2;
+    const logGap = logM - 2 - loglen;
+    const mask = lenq - 1;
+    for (let i = 0; i < n; i += len) {
+      for (let j = 0; j < lenh; j++) {
+        const [ur, ui] = values[i + j];
+        const [vr, vi] = values[i + j + lenh];
+        const sr = ur + vr;
+        const si = ui + vi;
+        const dr = ur - vr;
+        const di = ui - vi;
+        const [wr, wi] = root((lenq - (rg[j] & mask)) * 2 ** logGap);
+        values[i + j] = [sr, si];
+        values[i + j + lenh] = [dr * wr - di * wi, dr * wi + di * wr];
+      }
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    values[i][0] /= n;
+    values[i][1] /= n;
+  }
+  bitReverseInPlace(values, n);
 }
 
-// Compact NTT words for limbs 0..level (limb-major, 128 words per limb).
-export function encodeCompact(p, values, scale, level) {
+// The arbitrary-precision embedding of up to 64 real values (exact Lattigo path), or float64 for larger slot counts.
+export function embed(values, scale, m, slots = SLOTS) {
+  if (values.length > slots) throw new Error(`at most ${slots} values`);
+  if (slots === SLOTS) {
+    const buf = Array.from({ length: slots }, (_, i) => new Complex(newFloat(values[i] ?? 0, PREC), newFloat(0, PREC)));
+    specialIFFTArbitrary(buf, slots, m);
+    return quantize(buf, scale, slots);
+  }
+  const scaleNum = scale instanceof BigFloat ? scale.toNumber() : Number(scale);
+  const buf = Array.from({ length: slots }, (_, i) => [values[i] ?? 0, 0]);
+  specialIFFTDouble(buf, slots, m);
+  const out = new Array(2 * slots);
+  for (let i = 0; i < slots; i++) {
+    const re = buf[i][0] * scaleNum;
+    const im = buf[i][1] * scaleNum;
+    out[i] = BigInt(re < 0 ? -Math.floor(-re + 0.5) : Math.floor(re + 0.5));
+    out[i + slots] = BigInt(im < 0 ? -Math.floor(-im + 0.5) : Math.floor(im + 0.5));
+  }
+  return out;
+}
+
+// Compact NTT words for limbs 0..level (limb-major, 2*slots words per limb).
+export function encodeCompact(p, values, scale, level, logSlots = LOG_SLOTS) {
+  const slots = 1 << logSlots;
+  const compactWords = 2 * slots;
   const ring = ringOf(p);
-  const ints = embed(values, scale, 2 * p.n);
-  const out = new Uint32Array((level + 1) * COMPACT_WORDS);
-  const row = new Float64Array(COMPACT_WORDS);
+  const ints = embed(values, scale, 2 * p.n, slots);
+  const out = new Uint32Array((level + 1) * compactWords);
+  const row = new Float64Array(compactWords);
   for (let i = 0; i <= level; i++) {
     const mod = ring.Q[i];
     const qb = BigInt(mod.q);
-    for (let j = 0; j < COMPACT_WORDS; j++) {
+    for (let j = 0; j < compactWords; j++) {
       const r = ints[j] % qb;
       row[j] = Number(r < 0n ? r + qb : r);
     }
-    mod.ntt(row, COMPACT_WORDS);
-    out.set(row, i * COMPACT_WORDS);
+    mod.ntt(row, compactWords);
+    out.set(row, i * compactWords);
   }
   return out;
 }
 
 // A full plaintext at `level` in the NTT domain: (level + 1) x N words, each limb its compact words repeated.
-export function expandCompact(p, compact, level) {
+export function expandCompact(p, compact, level, logSlots = LOG_SLOTS) {
+  const compactWords = 2 << logSlots;
   const n = p.n;
-  const block = n / COMPACT_WORDS;
+  const block = n / compactWords;
   const out = new Uint32Array((level + 1) * n);
   for (let i = 0; i <= level; i++) {
-    for (let b = 0; b < COMPACT_WORDS; b++) out.fill(compact[i * COMPACT_WORDS + b], i * n + b * block, i * n + (b + 1) * block);
+    for (let b = 0; b < compactWords; b++) out.fill(compact[i * compactWords + b], i * n + b * block, i * n + (b + 1) * block);
   }
   return out;
 }
@@ -227,10 +285,12 @@ function specialFFTDouble(values, n, m) {
   }
 }
 
-// decode: plaintext limbs 0..level in the coefficient domain (after INTT) -> 64 slot values (real parts).
-export function decodeCoeffs(p, limbs, level, scale) {
+// decode: plaintext limbs 0..level in the coefficient domain (after INTT) -> 2^logSlots slot values (real parts).
+export function decodeCoeffs(p, limbs, level, scale, logSlots = LOG_SLOTS) {
+  const slots = 1 << logSlots;
+  const compactWords = 2 * slots;
   const n = p.n;
-  const gap = n / COMPACT_WORDS;
+  const gap = n / compactWords;
   const q = p.q.slice(0, level + 1).map(BigInt);
   const Q = q.reduce((a, b) => a * b, 1n);
   const crt = q.map((qi, i) => {
@@ -246,8 +306,8 @@ export function decodeCoeffs(p, limbs, level, scale) {
     return Number(x) / scale;
   };
   const vals = [];
-  for (let j = 0; j < SLOTS; j++) vals.push([coeff(j * gap), coeff((j + SLOTS) * gap)]);
-  specialFFTDouble(vals, SLOTS, 2 * n);
+  for (let j = 0; j < slots; j++) vals.push([coeff(j * gap), coeff((j + slots) * gap)]);
+  specialFFTDouble(vals, slots, 2 * n);
   return vals.map((v) => v[0]);
 }
 

@@ -126,9 +126,11 @@ function modInvBig(a, m) {
 }
 
 export class RnsExec {
-  constructor(profile) {
+  constructor(profile, logSlots = 6) {
     this.p = profile;
     this.n = profile.n;
+    this.logSlots = logSlots;
+    this.compactWords = 2 << logSlots;
     const ring = ringOf(profile);
     this.mods = [...ring.Q, ...ring.P];
     this.moduli = this.mods.map((m) => m.q);
@@ -296,9 +298,10 @@ export class RnsExec {
               o.set(x);
               return;
             }
-            const block = n / COMPACT_WORDS;
+            const compactWords = this.compactWords;
+            const block = n / compactWords;
             for (let j = 0; j < n; j++) {
-              const k = op.op === 'sadd' ? blob[op.k + i] : blob[op.pt + i * COMPACT_WORDS + Math.floor(j / block)];
+              const k = op.op === 'sadd' ? blob[op.k + i] : blob[op.pt + i * compactWords + Math.floor(j / block)];
               const v = x[j] + k;
               o[j] = v >= q ? v - q : v;
             }
@@ -324,12 +327,13 @@ export class RnsExec {
         }
         return out;
       case 'pmul': {
-        const block = n / COMPACT_WORDS;
+        const compactWords = this.compactWords;
+        const block = n / compactWords;
         for (let c = 0; c <= a.deg; c++) {
           each((i, q, iq) => {
             const x = R(a, c, i);
             const o = W(c, i);
-            for (let j = 0; j < n; j++) o[j] = mulmodInv(x[j], blob[op.pt + i * COMPACT_WORDS + Math.floor(j / block)], q, iq);
+            for (let j = 0; j < n; j++) o[j] = mulmodInv(x[j], blob[op.pt + i * compactWords + Math.floor(j / block)], q, iq);
           });
         }
         return out;
