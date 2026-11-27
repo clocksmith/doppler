@@ -16,7 +16,8 @@ export class CpuDevice {
     }
     this.cpu = true;
     this.p = p;
-    this.exec = new RnsExec(p);
+    this.logSlots = program.logSlots ?? 6;
+    this.exec = new RnsExec(p, this.logSlots);
     this.flushEvery = 0;
     this.stats = { dispatches: 0, submits: 0, hostMs: 0, waitMs: 0, liveBytes: 0, peakBytes: 0, keyBytes: 0, uploadBytes: 0, readbackBytes: 0 };
   }
@@ -55,7 +56,7 @@ export class CpuDevice {
   }
 
   uploadCt(raw, { degree, level } = {}) {
-    const ct = decodeCt(this.p, Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength), { anyScale: true });
+    const ct = decodeCt(this.p, Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength), { anyScale: true, logSlots: this.logSlots });
     if ((degree !== undefined && ct.deg !== degree) || (level !== undefined && ct.level !== level)) {
       throw new Error('raw ciphertext header does not match the pinned shape');
     }
@@ -65,6 +66,6 @@ export class CpuDevice {
 
   async readCt(ct, scale) {
     this.stats.readbackBytes += ct.body.byteLength;
-    return encodeCt(this.p, { deg: ct.deg, level: ct.level, scale, body: ct.body });
+    return encodeCt(this.p, { deg: ct.deg, level: ct.level, scale, body: ct.body, logSlots: this.logSlots });
   }
 }

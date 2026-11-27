@@ -90,7 +90,8 @@ fn ew_smac(@builtin(global_invocation_id) gid: vec3<u32>) {
 
 fn compact_index(r: Elem) -> u32 {
     let j = r.e & (u.n - 1u);
-    return u.c_off + r.limb * 128u + (j >> u.x0);
+    let compact_words = u.n >> u.x0;
+    return u.c_off + r.limb * compact_words + (j >> u.x0);
 }
 
 // o = a * pt (compact plaintext)

@@ -196,12 +196,13 @@ export function automorphismIndex(logN, galEl) {
 // Convert a compiled program's multiplicative constants to Montgomery form, in place (each op owns its words).
 export function prepareProgramBlob(program, blob) {
   const q = program.q.map(Number);
+  const compactWords = 2 << (program.logSlots ?? 6);
   for (const op of program.ops) {
     if (op.op === 'smul' || op.op === 'smac') {
       for (let i = 0; i <= op.level; i++) blob[op.k + i] = toMont(blob[op.k + i], q[i]);
     } else if (op.op === 'pmul') {
       for (let i = 0; i <= op.level; i++) {
-        for (let b = 0; b < 128; b++) blob[op.pt + i * 128 + b] = toMont(blob[op.pt + i * 128 + b], q[i]);
+        for (let b = 0; b < compactWords; b++) blob[op.pt + i * compactWords + b] = toMont(blob[op.pt + i * compactWords + b], q[i]);
       }
     }
   }
