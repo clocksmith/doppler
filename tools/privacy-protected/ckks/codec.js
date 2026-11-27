@@ -17,10 +17,10 @@ export const RAW_KEY_HEADER = 32;
 export const KEY_KIND_RELIN = 0;
 export const KEY_KIND_GALOIS = 1;
 
-export function encodeCt(p, { deg, level, scale, body }) {
+export function encodeCt(p, { deg, level, scale, body, logSlots = LOG_SLOTS }) {
   if (body.length !== (deg + 1) * (level + 1) * p.n) throw new Error('ciphertext body has the wrong length');
   const out = Buffer.alloc(RAW_CT_HEADER + 4 * body.length);
-  [RAW_CT_MAGIC, deg, level, p.logN, LOG_SLOTS, 0].forEach((w, i) => out.writeUInt32LE(w, 4 * i));
+  [RAW_CT_MAGIC, deg, level, p.logN, logSlots, 0].forEach((w, i) => out.writeUInt32LE(w, 4 * i));
   out.writeDoubleLE(scale, 24);
   Buffer.from(body.buffer, body.byteOffset, body.byteLength).copy(out, RAW_CT_HEADER);
   return out;
@@ -36,11 +36,13 @@ function checkResidues(body, limbs, moduli, n) {
 }
 
 // decodeCt: anyScale accepts a zero scale field (the split's hop ciphertexts carry none).
-export function decodeCt(p, raw, { anyScale = false } = {}) {
+export function decodeCt(p, raw, { anyScale = false, logSlots = null } = {}) {
   if (raw.length < RAW_CT_HEADER || raw.readUInt32LE(0) !== RAW_CT_MAGIC) throw new Error('not a raw-u32 ciphertext');
   const deg = raw.readUInt32LE(4);
   const level = raw.readUInt32LE(8);
-  if (raw.readUInt32LE(12) !== p.logN || raw.readUInt32LE(16) !== LOG_SLOTS || deg < 1 || deg > 2 || level > p.maxLevel) {
+  const ctLogSlots = raw.readUInt32LE(16);
+  const badSlots = logSlots !== null ? ctLogSlots !== logSlots : (ctLogSlots < LOG_SLOTS || ctLogSlots >= p.logN);
+  if (raw.readUInt32LE(12) !== p.logN || badSlots || deg < 1 || deg > 2 || level > p.maxLevel) {
     throw new Error('raw ciphertext header does not match the profile');
   }
   const scale = raw.readDoubleLE(24);
@@ -53,7 +55,7 @@ export function decodeCt(p, raw, { anyScale = false } = {}) {
   Buffer.from(body.buffer).set(raw.subarray(RAW_CT_HEADER));
   const moduli = p.q.slice(0, level + 1);
   for (let c = 0; c <= deg; c++) checkResidues(body.subarray(c * (level + 1) * p.n), level + 1, moduli, p.n);
-  return { deg, level, scale, body };
+  return { deg, level, logSlots: ctLogSlots, scale, body };
 }
 
 export function decodeKey(p, raw, wantKind) {
