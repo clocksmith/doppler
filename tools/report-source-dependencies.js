@@ -10,6 +10,7 @@ const relative = file => path.relative(root, file).split(path.sep).join('/');
 async function filesUnder(directory) {
   const files = [];
   for (const entry of await fs.readdir(path.join(root, directory), { withFileTypes: true })) {
+    if (entry.name === 'node_modules') continue;
     const name = `${directory}/${entry.name}`;
     if (entry.isDirectory()) files.push(...await filesUnder(name));
     else if (entry.isFile() && entry.name.endsWith('.js')) files.push(name);
