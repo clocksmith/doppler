@@ -14,6 +14,7 @@ import {
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { resolveManifestMoEConfig, sanitizeModelId } from './core.js';
 import { assertConvertedLinearNormGateActivation } from './linear-norm-gate.js';
+import { assertSupportedInkling2LoopConversion } from "./inkling2-loop-source.js";
 import { assertConvertedQwen4ExpContracts } from './qwen4-exp-source.js';
 import { resolveTensorRole } from '../formats/rdrr/index.js';
 import { selectRuleValue } from '../rules/rule-registry.js';
@@ -260,6 +261,7 @@ function resolveConversionPlanV1(options) {
 
 
 export function resolveConversionPlan(options) {
+  assertSupportedInkling2LoopConversion(options?.rawConfig);
   const converterConfig = options?.converterConfig;
   if (converterConfig == null) {
     throw new Error(

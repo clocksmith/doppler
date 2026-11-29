@@ -10,6 +10,7 @@ import { SOURCE_PACKED_QUANT_DTYPES, normalizeModulesToNotConvert, normalizeStor
 import { buildArtifactIdentity, sanitizeModelId } from "./artifact-identity.js";
 import { createManifest } from "./manifest-builder.js";
 import { normalizeCompressedTensorsW4A16, normalizeTensorName } from "./tokenizer-contract.js";
+import { assertSupportedInkling2LoopConversion } from "./inkling2-loop-source.js";
 import { assertSupportedGemma4Conversion, validateInt4PleMaterializationContract } from "./gemma4/validation.js";
 export { RDRR_VERSION, buildBundledTokenizer, buildSentencepieceTokenizer, createManifest, inferEmbeddingOutputConfig, resolveBundledTokenizerVocabSize, resolveConvertedAt, resolveManifestMoEConfig, resolveManifestMultimodalConfig } from "./manifest-builder.js";
 export { extractArchitecture, sanitizeModelId } from "./artifact-identity.js";
@@ -256,6 +257,7 @@ export function buildTensorMap(tensors, shardSize) {
 const MAX_TENSOR_TYPED_ARRAY_BYTES = 0x7fff_ffff;
 
 export async function convertModel(model, io, options = {}) {
+  assertSupportedInkling2LoopConversion(model.config);
   const { onProgress, signal } = options;
   const converterConfig = options.converterConfig || createConverterConfig();
   const shardSize = options.shardSize ?? converterConfig.sharding.shardSizeBytes;
