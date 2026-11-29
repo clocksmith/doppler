@@ -63,7 +63,10 @@ export async function generateKernelUniforms(root) {
   const shards = [];
   let shard;
   for (const layout of layouts.values()) {
-    const body = [`export function ${layout.name}(view, values, kernel) {`];
+    const body = [
+      '/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */',
+      `export function ${layout.name}(view, values, kernel) {`,
+    ];
     for (const field of layout.uniforms.fields) {
       body.push(field.padding
         ? `  view.setUint32(${field.offset}, 0, true);`

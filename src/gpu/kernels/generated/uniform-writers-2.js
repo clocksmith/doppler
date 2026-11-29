@@ -2,6 +2,119 @@
 // Do not edit; npm run kernels:uniforms:sync.
 import { writeU32, writeI32, writeF32 } from '../uniform-encoding.js';
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_split_qkv_rmsnorm_rope_qk_default(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["q_size"], kernel, "q_size");
+  writeU32(view, 8, values["k_size"], kernel, "k_size");
+  writeU32(view, 12, values["v_size"], kernel, "v_size");
+  writeU32(view, 16, values["num_heads"], kernel, "num_heads");
+  writeU32(view, 20, values["num_kv_heads"], kernel, "num_kv_heads");
+  writeU32(view, 24, values["head_dim"], kernel, "head_dim");
+  writeU32(view, 28, values["workgroup_stride"], kernel, "workgroup_stride");
+  writeU32(view, 32, values["qk_rows"], kernel, "qk_rows");
+  writeU32(view, 36, values["total_v"], kernel, "total_v");
+  writeU32(view, 40, values["start_pos"], kernel, "start_pos");
+  writeU32(view, 44, values["rotary_dim"], kernel, "rotary_dim");
+  writeF32(view, 48, values["eps"], kernel, "eps");
+  writeU32(view, 52, values["interleaved"], kernel, "interleaved");
+  view.setUint32(56, 0, true);
+  view.setUint32(60, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_split_qkv_rmsnorm_rope_qk_f16kv_cache_default(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["q_size"], kernel, "q_size");
+  writeU32(view, 8, values["k_size"], kernel, "k_size");
+  writeU32(view, 12, values["v_size"], kernel, "v_size");
+  writeU32(view, 16, values["num_heads"], kernel, "num_heads");
+  writeU32(view, 20, values["num_kv_heads"], kernel, "num_kv_heads");
+  writeU32(view, 24, values["head_dim"], kernel, "head_dim");
+  writeU32(view, 28, values["workgroup_stride"], kernel, "workgroup_stride");
+  writeU32(view, 32, values["qk_rows"], kernel, "qk_rows");
+  writeU32(view, 36, values["total_v"], kernel, "total_v");
+  writeU32(view, 40, values["start_pos"], kernel, "start_pos");
+  writeU32(view, 44, values["rotary_dim"], kernel, "rotary_dim");
+  writeF32(view, 48, values["eps"], kernel, "eps");
+  writeU32(view, 52, values["kv_dst_offset"], kernel, "kv_dst_offset");
+  writeU32(view, 56, values["interleaved"], kernel, "interleaved");
+  view.setUint32(60, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_split_qg_default(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["num_heads"], kernel, "num_heads");
+  writeU32(view, 8, values["head_dim"], kernel, "head_dim");
+  view.setUint32(12, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_rep_penalty_default(view, values, kernel) {
+  writeU32(view, 0, values["vocab_size"], kernel, "vocab_size");
+  writeU32(view, 4, values["history_count"], kernel, "history_count");
+  writeF32(view, 8, values["penalty"], kernel, "penalty");
+  writeU32(view, 12, values["batch_count"], kernel, "batch_count");
+  writeU32(view, 16, values["batch_offset"], kernel, "batch_offset");
+  writeF32(view, 20, values["presence_penalty"], kernel, "presence_penalty");
+  writeU32(view, 24, values["repetition_penalty_window"], kernel, "repetition_penalty_window");
+  view.setUint32(28, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_sample_argmax(view, values, kernel) {
+  writeU32(view, 0, values["vocab_size"], kernel, "vocab_size");
+  writeU32(view, 4, values["top_k"], kernel, "top_k");
+  writeF32(view, 8, values["temperature"], kernel, "temperature");
+  writeF32(view, 12, values["random_value"], kernel, "random_value");
+  writeU32(view, 16, values["pad_token_id"], kernel, "pad_token_id");
+  writeF32(view, 20, values["logit_softcap"], kernel, "logit_softcap");
+  writeU32(view, 24, values["output_index"], kernel, "output_index");
+  writeF32(view, 28, values["top_p"], kernel, "top_p");
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_ple_q4_0_to_f32_default(view, values, kernel) {
+  writeU32(view, 0, values["num_elements"], kernel, "num_elements");
+  writeU32(view, 4, values["input_offset"], kernel, "input_offset");
+  writeU32(view, 8, values["output_offset"], kernel, "output_offset");
+  view.setUint32(12, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_transpose_default(view, values, kernel) {
+  writeU32(view, 0, values["rows"], kernel, "rows");
+  writeU32(view, 4, values["cols"], kernel, "cols");
+  writeU32(view, 8, values["dispatch_stride"], kernel, "dispatch_stride");
+  view.setUint32(12, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_matmul_backward_q4k_weight(view, values, kernel) {
+  writeU32(view, 0, values["M"], kernel, "M");
+  writeU32(view, 4, values["N"], kernel, "N");
+  writeU32(view, 8, values["K"], kernel, "K");
+  writeF32(view, 12, values["alpha"], kernel, "alpha");
+  writeU32(view, 16, values["transpose_b"], kernel, "transpose_b");
+  writeU32(view, 20, values["num_blocks_per_row"], kernel, "num_blocks_per_row");
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_matmul_transpose_a_default(view, values, kernel) {
+  writeU32(view, 0, values["M"], kernel, "M");
+  writeU32(view, 4, values["N"], kernel, "N");
+  writeU32(view, 8, values["K"], kernel, "K");
+  writeF32(view, 12, values["alpha"], kernel, "alpha");
+  view.setUint32(16, 0, true);
+  view.setUint32(20, 0, true);
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_scale_backward_default(view, values, kernel) {
   writeU32(view, 0, values["size"], kernel, "size");
   writeF32(view, 4, values["scale"], kernel, "scale");
@@ -9,6 +122,7 @@ export function write_scale_backward_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_softmax_backward_default(view, values, kernel) {
   writeU32(view, 0, values["rows"], kernel, "rows");
   writeU32(view, 4, values["cols"], kernel, "cols");
@@ -16,6 +130,7 @@ export function write_softmax_backward_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_attention_backward_default(view, values, kernel) {
   writeU32(view, 0, values["rows"], kernel, "rows");
   writeU32(view, 4, values["cols"], kernel, "cols");
@@ -23,6 +138,7 @@ export function write_attention_backward_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_rmsnorm_backward_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
@@ -30,6 +146,7 @@ export function write_rmsnorm_backward_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_gated_rmsnorm_backward_default(view, values, kernel) {
   writeU32(view, 0, values["rows"], kernel, "rows");
   writeU32(view, 4, values["width"], kernel, "width");
@@ -37,6 +154,7 @@ export function write_gated_rmsnorm_backward_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_causal_conv1d_silu_backward_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["channels"], kernel, "channels");
@@ -44,6 +162,7 @@ export function write_causal_conv1d_silu_backward_default(view, values, kernel) 
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_gated_delta_recurrent_backward_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["total_tokens"], kernel, "total_tokens");
@@ -55,6 +174,7 @@ export function write_gated_delta_recurrent_backward_default(view, values, kerne
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_rope_backward_default(view, values, kernel) {
   writeU32(view, 0, values["seq_len"], kernel, "seq_len");
   writeU32(view, 4, values["num_heads"], kernel, "num_heads");
@@ -66,6 +186,7 @@ export function write_rope_backward_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_cross_entropy_loss_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["vocab_size"], kernel, "vocab_size");
@@ -73,6 +194,7 @@ export function write_cross_entropy_loss_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_conv2d_default(view, values, kernel) {
   writeU32(view, 0, values["in_channels"], kernel, "in_channels");
   writeU32(view, 4, values["out_channels"], kernel, "out_channels");
@@ -88,6 +210,7 @@ export function write_conv2d_default(view, values, kernel) {
   view.setUint32(44, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_depthwise_conv2d_default(view, values, kernel) {
   writeU32(view, 0, values["channels"], kernel, "channels");
   writeU32(view, 4, values["height"], kernel, "height");
@@ -103,6 +226,7 @@ export function write_depthwise_conv2d_default(view, values, kernel) {
   view.setUint32(44, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_depthwise_conv1d_depthwise_conv1d(view, values, kernel) {
   writeU32(view, 0, values["channels"], kernel, "channels");
   writeU32(view, 4, values["length"], kernel, "length");
@@ -110,6 +234,7 @@ export function write_depthwise_conv1d_depthwise_conv1d(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_grouped_pointwise_conv2d_default(view, values, kernel) {
   writeU32(view, 0, values["in_channels"], kernel, "in_channels");
   writeU32(view, 4, values["out_channels"], kernel, "out_channels");
@@ -121,6 +246,7 @@ export function write_grouped_pointwise_conv2d_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_groupnorm_stats_stats(view, values, kernel) {
   writeU32(view, 0, values["channels"], kernel, "channels");
   writeU32(view, 4, values["height"], kernel, "height");
@@ -132,6 +258,7 @@ export function write_groupnorm_stats_stats(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_upsample2d_default(view, values, kernel) {
   writeU32(view, 0, values["channels"], kernel, "channels");
   writeU32(view, 4, values["in_height"], kernel, "in_height");
@@ -143,6 +270,7 @@ export function write_upsample2d_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_modulate_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
@@ -154,6 +282,7 @@ export function write_modulate_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_pixel_shuffle_default(view, values, kernel) {
   writeU32(view, 0, values["out_channels"], kernel, "out_channels");
   writeU32(view, 4, values["out_height"], kernel, "out_height");
@@ -165,6 +294,7 @@ export function write_pixel_shuffle_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_cross_entropy_backward_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["vocab_size"], kernel, "vocab_size");
@@ -172,6 +302,7 @@ export function write_cross_entropy_backward_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_adam_default(view, values, kernel) {
   writeU32(view, 0, values["size"], kernel, "size");
   writeU32(view, 4, values["step"], kernel, "step");
@@ -183,6 +314,7 @@ export function write_adam_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_bias_add_backward_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["dim"], kernel, "dim");
@@ -190,6 +322,7 @@ export function write_bias_add_backward_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_gated_delta_conv_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["conv_dim"], kernel, "conv_dim");
@@ -209,6 +342,7 @@ export function write_gated_delta_conv_default(view, values, kernel) {
   writeU32(view, 60, values["b_proj_offset_elements"], kernel, "b_proj_offset_elements");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_gated_delta_recurrent_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["conv_dim"], kernel, "conv_dim");
@@ -228,6 +362,7 @@ export function write_gated_delta_recurrent_default(view, values, kernel) {
   writeU32(view, 60, values["b_proj_offset_elements"], kernel, "b_proj_offset_elements");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_linear_attention_summary_default(view, values, kernel) {
   writeU32(view, 0, values["num_heads"], kernel, "num_heads");
   writeU32(view, 4, values["head_dim"], kernel, "head_dim");
@@ -237,6 +372,7 @@ export function write_linear_attention_summary_default(view, values, kernel) {
   view.setUint32(20, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_linear_attention_apply_default(view, values, kernel) {
   writeU32(view, 0, values["num_heads"], kernel, "num_heads");
   writeU32(view, 4, values["head_dim"], kernel, "head_dim");
@@ -248,6 +384,7 @@ export function write_linear_attention_apply_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_repeat_channels_default(view, values, kernel) {
   writeU32(view, 0, values["in_channels"], kernel, "in_channels");
   writeU32(view, 4, values["height"], kernel, "height");
@@ -256,6 +393,7 @@ export function write_repeat_channels_default(view, values, kernel) {
   view.setUint32(16, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_relu_default(view, values, kernel) {
   writeU32(view, 0, values["size"], kernel, "size");
   writeU32(view, 4, values["dispatch_stride"], kernel, "dispatch_stride");
@@ -263,6 +401,7 @@ export function write_relu_default(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_attention_bdpa_decode_bdpa_f16(view, values, kernel) {
   writeU32(view, 0, values["num_heads"], kernel, "num_heads");
   writeU32(view, 4, values["num_kv_heads"], kernel, "num_kv_heads");
@@ -282,6 +421,7 @@ export function write_attention_bdpa_decode_bdpa_f16(view, values, kernel) {
   writeU32(view, 60, values["_pad_5"], kernel, "_pad_5");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_check_finiteness_f16(view, values, kernel) {
   writeU32(view, 0, values["size"], kernel, "size");
   writeU32(view, 4, values["layer"], kernel, "layer");
@@ -289,6 +429,7 @@ export function write_check_finiteness_f16(view, values, kernel) {
   writeF32(view, 12, values["abs_threshold"], kernel, "abs_threshold");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_check_hot_vocab_stop_default(view, values, kernel) {
   writeU32(view, 0, values["eosTokenId"], kernel, "eosTokenId");
   writeU32(view, 4, values["maxTokens"], kernel, "maxTokens");
@@ -300,6 +441,7 @@ export function write_check_hot_vocab_stop_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_check_stop_default(view, values, kernel) {
   writeU32(view, 0, values["eosTokenId"], kernel, "eosTokenId");
   writeU32(view, 4, values["maxTokens"], kernel, "maxTokens");
@@ -307,6 +449,7 @@ export function write_check_stop_default(view, values, kernel) {
   writeU32(view, 12, values["tokenIndex"], kernel, "tokenIndex");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_gated_short_conv_f32(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
@@ -314,6 +457,7 @@ export function write_gated_short_conv_f32(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_logit_merge_weighted(view, values, kernel) {
   writeU32(view, 0, values["vocab_size"], kernel, "vocab_size");
   writeF32(view, 4, values["weight_a"], kernel, "weight_a");
@@ -321,6 +465,7 @@ export function write_logit_merge_weighted(view, values, kernel) {
   writeF32(view, 12, values["temperature"], kernel, "temperature");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_moe_router_bias_add_f16_f16(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["num_experts"], kernel, "num_experts");
@@ -328,6 +473,7 @@ export function write_moe_router_bias_add_f16_f16(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_rmsnorm_stats_workgroup(view, values, kernel) {
   writeU32(view, 0, values["hidden_size"], kernel, "hidden_size");
   writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
@@ -335,6 +481,7 @@ export function write_rmsnorm_stats_workgroup(view, values, kernel) {
   writeU32(view, 12, values["token_stride"], kernel, "token_stride");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_embedding_pool_f32(view, values, kernel) {
   writeU32(view, 0, values["row_count"], kernel, "row_count");
   writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
@@ -346,6 +493,7 @@ export function write_embedding_pool_f32(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_l2_normalize_f32(view, values, kernel) {
   writeU32(view, 0, values["row_count"], kernel, "row_count");
   writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
@@ -353,6 +501,7 @@ export function write_l2_normalize_f32(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_logit_finalize_f32(view, values, kernel) {
   writeU32(view, 0, values["row_count"], kernel, "row_count");
   writeU32(view, 4, values["source_columns"], kernel, "source_columns");
@@ -364,6 +513,7 @@ export function write_logit_finalize_f32(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_logit_scatter_f32(view, values, kernel) {
   writeU32(view, 0, values["row_count"], kernel, "row_count");
   writeU32(view, 4, values["chunk_columns"], kernel, "chunk_columns");
@@ -371,6 +521,7 @@ export function write_logit_scatter_f32(view, values, kernel) {
   writeU32(view, 12, values["column_offset"], kernel, "column_offset");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_rope_precompute_f32(view, values, kernel) {
   writeU32(view, 0, values["max_seq_len"], kernel, "max_seq_len");
   writeU32(view, 4, values["rotary_dim"], kernel, "rotary_dim");
@@ -390,6 +541,7 @@ export function write_rope_precompute_f32(view, values, kernel) {
   writeU32(view, 60, values["position_count"], kernel, "position_count");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_rope_precompute_paired(view, values, kernel) {
   writeU32(view, 0, values["position_count"], kernel, "position_count");
   writeU32(view, 4, values["rotary_dim"], kernel, "rotary_dim");
@@ -405,6 +557,7 @@ export function write_rope_precompute_paired(view, values, kernel) {
   view.setUint32(44, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_forecast_output_f32(view, values, kernel) {
   writeU32(view, 0, values["horizon"], kernel, "horizon");
   view.setUint32(4, 0, true);
@@ -412,11 +565,13 @@ export function write_forecast_output_f32(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_logit_suppress_f32(view, values, kernel) {
   writeU32(view, 0, values["vocab_size"], kernel, "vocab_size");
   writeU32(view, 4, values["token_count"], kernel, "token_count");
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_paired_pointwise_add(view, values, kernel) {
   writeU32(view, 0, values["size"], kernel, "size");
   writeF32(view, 4, values["scale_hi"], kernel, "scale_hi");
@@ -424,6 +579,7 @@ export function write_paired_pointwise_add(view, values, kernel) {
   view.setUint32(12, 0, true);
 }
 
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_moe_route_matmul_q4k_f32(view, values, kernel) {
   writeU32(view, 0, values["M"], kernel, "M");
   writeU32(view, 4, values["N"], kernel, "N");
@@ -433,162 +589,4 @@ export function write_moe_route_matmul_q4k_f32(view, values, kernel) {
   writeU32(view, 20, values["num_experts"], kernel, "num_experts");
   writeU32(view, 24, values["top_k"], kernel, "top_k");
   writeU32(view, 28, values["input_mode"], kernel, "input_mode");
-}
-
-export function write_moe_route_matmul_q4_0_f32(view, values, kernel) {
-  writeU32(view, 0, values["M"], kernel, "M");
-  writeU32(view, 4, values["N"], kernel, "N");
-  writeU32(view, 8, values["K"], kernel, "K");
-  writeF32(view, 12, values["alpha"], kernel, "alpha");
-  writeU32(view, 16, values["blocks"], kernel, "blocks");
-  writeU32(view, 20, values["num_experts"], kernel, "num_experts");
-  writeU32(view, 24, values["top_k"], kernel, "top_k");
-  writeU32(view, 28, values["input_mode"], kernel, "input_mode");
-}
-
-export function write_sigmoid_gated_add_f32(view, values, kernel) {
-  writeU32(view, 0, values["size"], kernel, "size");
-  writeU32(view, 4, values["dispatch_stride"], kernel, "dispatch_stride");
-  writeF32(view, 8, values["clamp_max"], kernel, "clamp_max");
-  view.setUint32(12, 0, true);
-}
-
-export function write_moe_grouped_sort_native_f32(view, values, kernel) {
-  writeU32(view, 0, values["num_routes"], kernel, "num_routes");
-  writeU32(view, 4, values["num_experts"], kernel, "num_experts");
-  writeU32(view, 8, values["top_k"], kernel, "top_k");
-  writeU32(view, 12, values["pair_offset"], kernel, "pair_offset");
-  writeU32(view, 16, values["gu_groups"], kernel, "gu_groups");
-  writeU32(view, 20, values["down_groups"], kernel, "down_groups");
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_moe_grouped_gu_native_f32(view, values, kernel) {
-  writeU32(view, 0, values["num_routes"], kernel, "num_routes");
-  writeU32(view, 4, values["num_experts"], kernel, "num_experts");
-  writeU32(view, 8, values["top_k"], kernel, "top_k");
-  writeU32(view, 12, values["pair_offset"], kernel, "pair_offset");
-  writeU32(view, 16, values["N"], kernel, "N");
-  writeU32(view, 20, values["K"], kernel, "K");
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_speculative_accept_greedy(view, values, kernel) {
-  writeU32(view, 0, values["draft_count"], kernel, "draft_count");
-  writeU32(view, 4, values["output_limit"], kernel, "output_limit");
-  writeU32(view, 8, values["vocab_size"], kernel, "vocab_size");
-  writeU32(view, 12, values["_pad"], kernel, "_pad");
-}
-
-export function write_hyper_connection_norm_f32(view, values, kernel) {
-  writeU32(view, 0, values["group_count"], kernel, "group_count");
-  writeU32(view, 4, values["group_stride"], kernel, "group_stride");
-  writeF32(view, 8, values["eps"], kernel, "eps");
-  writeF32(view, 12, values["weight_offset"], kernel, "weight_offset");
-}
-
-export function write_hyper_connection_activation_low_rank_silu(view, values, kernel) {
-  writeU32(view, 0, values["size"], kernel, "size");
-  writeU32(view, 4, values["dispatch_stride"], kernel, "dispatch_stride");
-  view.setUint32(8, 0, true);
-  view.setUint32(12, 0, true);
-}
-
-export function write_hyper_connection_up_mix_branch_q4_0_gemv32_f32(view, values, kernel) {
-  writeU32(view, 0, values["stream_width"], kernel, "stream_width");
-  writeU32(view, 4, values["rank"], kernel, "rank");
-  writeU32(view, 8, values["blocks"], kernel, "blocks");
-  view.setUint32(12, 0, true);
-}
-
-export function write_qsa_prepare_f32(view, values, kernel) {
-  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
-  writeU32(view, 4, values["start_pos"], kernel, "start_pos");
-  writeU32(view, 8, values["group_stride"], kernel, "group_stride");
-  writeF32(view, 12, values["eps"], kernel, "eps");
-}
-
-export function write_qsa_block_keys_f32(view, values, kernel) {
-  writeU32(view, 0, values["first_block"], kernel, "first_block");
-  writeU32(view, 4, values["block_count"], kernel, "block_count");
-  writeU32(view, 8, values["group_stride"], kernel, "group_stride");
-  writeF32(view, 12, values["eps"], kernel, "eps");
-}
-
-export function write_qsa_block_scores_f32(view, values, kernel) {
-  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
-  writeU32(view, 4, values["start_pos"], kernel, "start_pos");
-  writeU32(view, 8, values["block_stride"], kernel, "block_stride");
-  writeU32(view, 12, values["dense_visible_limit"], kernel, "dense_visible_limit");
-  writeF32(view, 16, values["score_divisor"], kernel, "score_divisor");
-  view.setUint32(20, 0, true);
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_qsa_select_u32(view, values, kernel) {
-  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
-  writeU32(view, 4, values["start_pos"], kernel, "start_pos");
-  writeU32(view, 8, values["block_stride"], kernel, "block_stride");
-  writeU32(view, 12, values["dense_visible_limit"], kernel, "dense_visible_limit");
-  writeU32(view, 16, values["max_selected"], kernel, "max_selected");
-  view.setUint32(20, 0, true);
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_attention_indexed_f32kv(view, values, kernel) {
-  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
-  writeU32(view, 4, values["num_heads"], kernel, "num_heads");
-  writeU32(view, 8, values["num_kv_heads"], kernel, "num_kv_heads");
-  writeU32(view, 12, values["head_dim"], kernel, "head_dim");
-  writeU32(view, 16, values["max_selected"], kernel, "max_selected");
-  writeF32(view, 20, values["scale"], kernel, "scale");
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_ple_gate_f32(view, values, kernel) {
-  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
-  writeU32(view, 4, values["group_stride"], kernel, "group_stride");
-  writeF32(view, 8, values["divisor"], kernel, "divisor");
-  writeF32(view, 12, values["clamp_min"], kernel, "clamp_min");
-}
-
-export function write_ple_conv_f32(view, values, kernel) {
-  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
-  writeU32(view, 4, values["channels"], kernel, "channels");
-  view.setUint32(8, 0, true);
-  view.setUint32(12, 0, true);
-}
-
-export function write_channel_energy_pair_f32(view, values, kernel) {
-  writeU32(view, 0, values["channels"], kernel, "channels");
-  writeU32(view, 4, values["start"], kernel, "start");
-  writeU32(view, 8, values["stop"], kernel, "stop");
-  writeU32(view, 12, values["content_start"], kernel, "content_start");
-  writeU32(view, 16, values["content_stop"], kernel, "content_stop");
-  view.setUint32(20, 0, true);
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_channel_rotation_derive_f32(view, values, kernel) {
-  writeU32(view, 0, values["channels"], kernel, "channels");
-  writeU32(view, 4, values["start"], kernel, "start");
-  writeU32(view, 8, values["stop"], kernel, "stop");
-  writeU32(view, 12, values["content_start"], kernel, "content_start");
-  writeU32(view, 16, values["content_stop"], kernel, "content_stop");
-  writeF32(view, 20, values["epsilon"], kernel, "epsilon");
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_channel_rotation_apply_f32(view, values, kernel) {
-  writeU32(view, 0, values["channels"], kernel, "channels");
-  writeU32(view, 4, values["tokens"], kernel, "tokens");
-  writeF32(view, 8, values["theta"], kernel, "theta");
-  view.setUint32(12, 0, true);
 }

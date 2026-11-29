@@ -6,7 +6,11 @@ export interface PrefillPolicyState {
     prefillTokenChunkSize?: number | null;
     prefillMaxInFlightChunks?: number;
   } } };
-  modelConfig?: { sessionSettings?: { prefillTokenChunkSize?: number | null } } | null;
+  modelConfig?: {
+    sessionSettings?: { prefillTokenChunkSize?: number | null };
+    executionSchedule?: { kind?: string; slidingSlotCount?: number } | null;
+    slidingWindow?: number | null;
+  } | null;
   kvCache?: { layout?: string; hasGPUCache?(): boolean } | null;
 }
 

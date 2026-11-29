@@ -9,6 +9,12 @@ import { isDecodeRecorderEnabled, isProfileDecodeRecorderEnabled } from "../../e
 import { embed } from "../../embedding/embed.js";
 import { resolvePerLayerInputsSession } from "../session/session-context.js";
 import { processLayer, hasConvLayers } from "../../execution/layer.js";
+import {
+  resolvePipelineExecutionSchedule,
+  walkExecutionSchedule,
+  executeFixedLoopSchedule,
+} from "../../execution/schedule-executor.js";
+import { withLoopSequenceTransaction } from "../../loop/loop-transaction.js";
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from "../../../../../gpu/weight-buffer.js";
 import { preparePerLayerInputs, prefetchPerLayerRow } from "../../per-layer/per-layer-inputs.js";
 
@@ -121,6 +127,12 @@ export function shouldUseFusedDecodeSampling(config) {
 }
 
 export async function runDecodeLayers(state, tokenId, opts, helpers) {
+  return withLoopSequenceTransaction(state, opts, (scopedOpts) => (
+    runDecodeLayersBody(state, tokenId, scopedOpts, helpers)
+  ));
+}
+
+async function runDecodeLayersBody(state, tokenId, opts, helpers) {
   const config = state.modelConfig;
   const debugCheckBuffer = state.debug ? helpers.debugCheckBuffer : undefined;
 
@@ -128,6 +140,7 @@ export async function runDecodeLayers(state, tokenId, opts, helpers) {
   context.currentTokenIds = [tokenId];
   opts.__activationTrace?.activity?.begin('decode', state.currentSeqLen, [tokenId]);
   context.signal = opts.signal;
+  context.onAfterLoopSlotKVWrite = opts?._onAfterLoopSlotKVWrite ?? null;
 
   state.decodeBuffers.resetPingPong();
 
@@ -148,7 +161,7 @@ export async function runDecodeLayers(state, tokenId, opts, helpers) {
 
   const embedTensor = await embed([tokenId], embedBuffer, {
     hiddenSize: config.hiddenSize,
-    vocabSize: config.vocabSize,
+    vocabSize: config.embeddingVocabSize ?? config.vocabSize,
     scaleEmbeddings: config.scaleEmbeddings,
     embeddingScale: config.embeddingScale, embeddingNormalization: config.embeddingNormalization,
     outputBuffer: decodeHiddenBuffer ?? undefined,
@@ -180,25 +193,45 @@ export async function runDecodeLayers(state, tokenId, opts, helpers) {
     });
 
     try {
-      for (let l = 0; l < config.numLayers; l++) {
-        context.perLayerInputBuffer = perLayerInputs?.[l] ?? null;
-        const prevStates = hiddenStates;
-        hiddenStates = (await processLayer(l, hiddenStates, 1, false, context));
-        opts.__activationTrace?.capture(hiddenStates, { layer: l, phase: 'decode', tokenStart: state.currentSeqLen,
-          tokenIds: [tokenId], dtype: activationDtype, ...representation });
-        state.decodeBuffers.swapPingPong();
-        releasePerLayerInputBuffer(context.perLayerInputBuffer, null, context.decodeBuffers, state.pleCache ?? null);
-        if (perLayerInputs) {
-          perLayerInputs[l] = null;
-        }
-        context.perLayerInputBuffer = null;
-        if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
-          const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
-          if (!isPreAllocated) {
-            releaseBuffer(prevStates);
+      const schedule = resolvePipelineExecutionSchedule(config);
+      await walkExecutionSchedule(schedule, {
+        runFixedLoop: async () => {
+          const prevStates = hiddenStates;
+          hiddenStates = await executeFixedLoopSchedule(
+            hiddenStates,
+            1,
+            state.currentSeqLen,
+            context,
+            { signal: opts?.signal }
+          );
+          if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
+            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
+            if (!isPreAllocated) {
+              releaseBuffer(prevStates);
+            }
           }
-        }
-      }
+        },
+        onLinearStep: async (step) => {
+          const l = step.weightLayerId;
+          context.perLayerInputBuffer = perLayerInputs?.[l] ?? null;
+          const prevStates = hiddenStates;
+          hiddenStates = (await processLayer(l, hiddenStates, 1, false, context));
+          opts.__activationTrace?.capture(hiddenStates, { layer: l, phase: 'decode', tokenStart: state.currentSeqLen,
+            tokenIds: [tokenId], dtype: activationDtype, ...representation });
+          state.decodeBuffers.swapPingPong();
+          releasePerLayerInputBuffer(context.perLayerInputBuffer, null, context.decodeBuffers, state.pleCache ?? null);
+          if (perLayerInputs) {
+            perLayerInputs[l] = null;
+          }
+          context.perLayerInputBuffer = null;
+          if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
+            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
+            if (!isPreAllocated) {
+              releaseBuffer(prevStates);
+            }
+          }
+        },
+      });
     } finally {
       context.perLayerInputBuffer = null;
       if (perLayerInputs) {

@@ -1,5 +1,6 @@
 import { log } from "../../../debug/index.js";
 import { assertExecutionMechanismClosure } from "../../execution-registry-contract.js";
+import { validateExecutionV1Schedule } from "./execution-schedule.schema.js";
 
 // =============================================================================
 // Execution v1 Schema
@@ -271,6 +272,9 @@ export function expandExecutionV1(graph, options = {}) {
   }
   if (graph.inlineKernelPath !== undefined && typeof graph.inlineKernelPath !== 'boolean') {
     throw new Error('execution.inlineKernelPath must be a boolean when provided.');
+  }
+  if (graph.schedule !== undefined) {
+    validateExecutionV1Schedule(graph.schedule);
   }
 
   const kernels = graph.kernels;

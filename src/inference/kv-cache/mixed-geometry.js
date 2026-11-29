@@ -8,6 +8,7 @@ function normalizeLayerType(layerType) {
 function isSlidingLayerType(layerType) {
   const normalized = normalizeLayerType(layerType);
   return normalized === 'sliding_attention'
+    || normalized === 'hybrid_sliding'
     || normalized === 'local_attention'
     || normalized === 'local'
     || normalized === 'sliding';
@@ -437,7 +438,122 @@ export class MixedGeometryKVCache {
       keysGPU: layer.keysGPU,
       valuesGPU: layer.valuesGPU,
       seqLen: layer.seqLen,
+      capacityTokens: spec.capacityTokens,
+      headDim: spec.headDim,
+      numHeads: spec.numHeads,
     };
+  }
+
+  getSlotGeometrySummary() {
+    let ringSlots = 0;
+    let contiguousSlots = 0;
+    let ringCapacityBytes = 0;
+    let contiguousCapacityBytes = 0;
+    for (const spec of this.layerSpecs) {
+      const slotBytes = spec.capacityBytes * 2;
+      if (spec.layout === 'ring') {
+        ringSlots += 1;
+        ringCapacityBytes += slotBytes;
+      } else {
+        contiguousSlots += 1;
+        contiguousCapacityBytes += slotBytes;
+      }
+    }
+    return {
+      totalSlots: this.layerSpecs.length,
+      ringSlots,
+      contiguousSlots,
+      ringCapacityBytes,
+      contiguousCapacityBytes,
+      totalBytes: ringCapacityBytes + contiguousCapacityBytes,
+    };
+  }
+
+  async captureRingSnapshot() {
+    const device = getDevice();
+    if (!device) {
+      throw new Error('MixedGeometryKVCache captureRingSnapshot requires an initialized GPU device.');
+    }
+    const ringEntries = [];
+    const encoder = device.createCommandEncoder({ label: 'mixed_kv_ring_snapshot' });
+    const usage = GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    try {
+      for (let slotId = 0; slotId < this.numLayers; slotId += 1) {
+        const spec = this.layerSpecs[slotId];
+        if (spec.layout !== 'ring') continue;
+        const layer = this.layers[slotId];
+        const keysCopy = device.createBuffer({
+          label: `mixed_kv_ring_snap_k_${slotId}`,
+          size: spec.capacityBytes,
+          usage,
+        });
+        const valuesCopy = device.createBuffer({
+          label: `mixed_kv_ring_snap_v_${slotId}`,
+          size: spec.capacityBytes,
+          usage,
+        });
+        encoder.copyBufferToBuffer(layer.keysGPU, 0, keysCopy, 0, spec.capacityBytes);
+        encoder.copyBufferToBuffer(layer.valuesGPU, 0, valuesCopy, 0, spec.capacityBytes);
+        ringEntries.push({
+          slotId,
+          keysGPU: keysCopy,
+          valuesGPU: valuesCopy,
+          seqLen: layer.seqLen,
+          capacityBytes: spec.capacityBytes,
+        });
+      }
+      if (ringEntries.length > 0) {
+        device.queue.submit([encoder.finish()]);
+        await device.queue.onSubmittedWorkDone();
+      }
+      return {
+        currentSeqLen: this.currentSeqLen,
+        totalTokensSeen: this.totalTokensSeen,
+        slotSeqLens: this.layers.map((layer) => layer.seqLen),
+        ringEntries,
+      };
+    } catch (error) {
+      this.releaseRingSnapshot({ ringEntries });
+      throw error;
+    }
+  }
+
+  async restoreRingSnapshot(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.ringEntries)) {
+      throw new Error('MixedGeometryKVCache restoreRingSnapshot requires a valid snapshot.');
+    }
+    const device = getDevice();
+    if (!device) {
+      throw new Error('MixedGeometryKVCache restoreRingSnapshot requires an initialized GPU device.');
+    }
+    const encoder = device.createCommandEncoder({ label: 'mixed_kv_ring_restore' });
+    for (const entry of snapshot.ringEntries) {
+      const layer = this.layers[entry.slotId];
+      const spec = this.layerSpecs[entry.slotId];
+      if (!layer || !spec || spec.layout !== 'ring' || spec.capacityBytes !== entry.capacityBytes) {
+        throw new Error(`MixedGeometryKVCache ring restore geometry mismatch at slot ${entry.slotId}.`);
+      }
+      encoder.copyBufferToBuffer(entry.keysGPU, 0, layer.keysGPU, 0, entry.capacityBytes);
+      encoder.copyBufferToBuffer(entry.valuesGPU, 0, layer.valuesGPU, 0, entry.capacityBytes);
+    }
+    if (snapshot.ringEntries.length > 0) {
+      device.queue.submit([encoder.finish()]);
+      await device.queue.onSubmittedWorkDone();
+    }
+    this.currentSeqLen = snapshot.currentSeqLen;
+    this.totalTokensSeen = snapshot.totalTokensSeen;
+    for (let slotId = 0; slotId < this.numLayers; slotId += 1) {
+      this.layers[slotId].seqLen = snapshot.slotSeqLens[slotId];
+    }
+  }
+
+  releaseRingSnapshot(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.ringEntries)) return;
+    for (const entry of snapshot.ringEntries) {
+      try { entry.keysGPU?.destroy?.(); } catch { /* already destroyed */ }
+      try { entry.valuesGPU?.destroy?.(); } catch { /* already destroyed */ }
+    }
+    snapshot.ringEntries.length = 0;
   }
 
   hasGPUCache() {

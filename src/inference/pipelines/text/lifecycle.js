@@ -1,5 +1,6 @@
 import { createHyperConnectionSession } from './hyper-connection/session.js';
 import { assertHyperConnectionLoad } from './hyper-connection/sequence-transaction.js';
+import { createLoopSlotSession } from './loop/loop-session.js';
 export { _initRoPE } from "./initialization/init-rope.js";
 import { getDevice, initDevice, getKernelCapabilities } from '../../../gpu/device.js';
 import { getUniformCacheStats } from '../../../gpu/uniform-cache.js';
@@ -120,6 +121,9 @@ export async function loadModel(manifest, options = {}) {
     }
     await this.hyperConnectionSession?.destroy();
     this.hyperConnectionSession = null;
+    this.loopSession?.destroy();
+    this.loopSession = null;
+    this.loopSequenceCorrupted = false;
     this.linearAttentionRuntime = resetLinearAttentionRuntime(this.linearAttentionRuntime);
     destroyMoERouter(this.moeRouter);
     this.moeRouter = null;
@@ -324,6 +328,9 @@ export async function loadModel(manifest, options = {}) {
       const partition = resolveLayerPartition(manifest, this.modelPartition);
       this.kvCache = createKVCache(this.modelConfig, this.useGPU, this.debug,
         this.runtimeConfig.inference, partition?.layerRange ?? null);
+      if (this.modelConfig.executionSchedule?.kind === 'fixed-loop') {
+        this.loopSession = createLoopSlotSession(this.modelConfig);
+      }
     }
     this.executionPlanState = compileExecutionPlanState({
       manifest,

@@ -84,6 +84,44 @@ export declare class MixedGeometryKVCache {
   getKeyCache(layerIdx: number): GPUBuffer | null;
   getValueCache(layerIdx: number): GPUBuffer | null;
   getGPUBuffers(layerIdx: number): GPUBuffersResult | null;
+  getSlotGeometrySummary(): {
+    totalSlots: number;
+    ringSlots: number;
+    contiguousSlots: number;
+    ringCapacityBytes: number;
+    contiguousCapacityBytes: number;
+    totalBytes: number;
+  };
+  captureRingSnapshot(): Promise<{
+    currentSeqLen: number;
+    totalTokensSeen: number;
+    slotSeqLens: number[];
+    ringEntries: Array<{
+      slotId: number;
+      keysGPU: GPUBuffer;
+      valuesGPU: GPUBuffer;
+      seqLen: number;
+      capacityBytes: number;
+    }>;
+  }>;
+  restoreRingSnapshot(snapshot: {
+    currentSeqLen: number;
+    totalTokensSeen: number;
+    slotSeqLens: number[];
+    ringEntries: Array<{
+      slotId: number;
+      keysGPU: GPUBuffer;
+      valuesGPU: GPUBuffer;
+      seqLen: number;
+      capacityBytes: number;
+    }>;
+  }): Promise<void>;
+  releaseRingSnapshot(snapshot: {
+    ringEntries: Array<{
+      keysGPU?: GPUBuffer | null;
+      valuesGPU?: GPUBuffer | null;
+    }>;
+  } | null | undefined): void;
   hasGPUCache(): boolean;
   clear(): void;
   clone(): MixedGeometryKVCache;

@@ -17,6 +17,7 @@ import { requireDeclaredKVMaxSeqLen } from "../../../../config/schema/execution/
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { hasLinearAttentionLayers } from "../linear-attention/linear-attention.js";
 import { isConvLayerType } from "../execution/layer-input-execution.js";
+import { assertScheduleSlotGeometry } from "../../../../config/schema/execution/execution-schedule.schema.js";
 
 function isRuntimeInferenceConfigInput(value) {
   if (!isPlainObject(value)) {
@@ -63,6 +64,7 @@ function normalizeLayerType(layerType) {
 function isSlidingLayerType(layerType) {
   const normalized = normalizeLayerType(layerType);
   return normalized === 'sliding_attention'
+    || normalized === 'hybrid_sliding'
     || normalized === 'local_attention'
     || normalized === 'local'
     || normalized === 'sliding';
@@ -101,6 +103,13 @@ function layerOwnsNoAttentionKV(layerType) {
 function usesMixedGeometryKVCache(modelConfig) {
   if (!modelConfig || typeof modelConfig !== 'object') {
     return false;
+  }
+  const schedule = modelConfig.executionSchedule ?? null;
+  if (schedule && schedule.kind === 'fixed-loop') {
+    return true;
+  }
+  if (schedule && schedule.stateSlotCount !== modelConfig.numLayers) {
+    return true;
   }
   const hasMixedAttentionGeometry = Number.isFinite(modelConfig.globalHeadDim)
     && modelConfig.globalHeadDim > 0
@@ -240,7 +249,10 @@ function assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen
 // ============================================================================
 
 export function createKVCache(modelConfig, useGPU, debug = false, runtimeConfig, layerRange = null) {
-  let allocatedLayerCount = resolveKVCacheLayerCount(modelConfig.numLayers, layerRange);
+  const schedule = modelConfig?.executionSchedule ?? null;
+  const isFixedLoopSchedule = schedule?.kind === 'fixed-loop';
+  const effectiveSlotCount = isFixedLoopSchedule ? schedule.stateSlotCount : modelConfig.numLayers;
+  let allocatedLayerCount = resolveKVCacheLayerCount(effectiveSlotCount, layerRange);
   if (modelConfig?.decodeStrategy === 'replay-prefill') {
     throw new Error(
       'Live KV cache creation is not supported for models that require replay-prefill decode. ' +
@@ -435,15 +447,45 @@ export function createKVCache(modelConfig, useGPU, debug = false, runtimeConfig,
   let kvCache;
 
   if (requiresMixedGeometryKVCache) {
+    const slotLayerTypes = isFixedLoopSchedule
+      ? [...schedule.slotLayerTypes]
+      : modelConfig.layerTypes;
+    const slidingLayerLayout = resolveMixedGeometrySlidingLayerLayout(modelConfig);
+    if (isFixedLoopSchedule) {
+      assertScheduleSlotGeometry(schedule, {
+        stateSlotCount: schedule.stateSlotCount,
+        slidingSlots: schedule.expectedSlotCounts?.sliding ?? schedule.slidingSlotCount,
+        fullSlots: schedule.expectedSlotCounts?.full ?? schedule.fullSlotCount,
+        requireSlidingRing: schedule.slidingSlotCount > 0 && slidingLayerLayout === 'ring',
+      });
+    }
     kvCache = new MixedGeometryKVCache({
       ...cacheConfig,
+      numLayers: isFixedLoopSchedule ? schedule.stateSlotCount : cacheConfig.numLayers,
       numHeads: modelConfig.numKVHeads,
       globalNumHeads: modelConfig.numGlobalKVHeads ?? modelConfig.numKVHeads,
       globalHeadDim: modelConfig.globalHeadDim ?? null,
       slidingWindow,
-      slidingLayerLayout: resolveMixedGeometrySlidingLayerLayout(modelConfig),
-      layerTypes: modelConfig.layerTypes,
+      slidingLayerLayout,
+      layerTypes: slotLayerTypes,
     });
+    if (isFixedLoopSchedule) {
+      const summary = kvCache.getSlotGeometrySummary();
+      const expectedRing = schedule.expectedSlotCounts?.sliding ?? schedule.slidingSlotCount;
+      const expectedFull = schedule.expectedSlotCounts?.full ?? schedule.fullSlotCount;
+      if (
+        summary.totalSlots !== schedule.stateSlotCount
+        || summary.ringSlots !== expectedRing
+        || summary.contiguousSlots !== expectedFull
+      ) {
+        kvCache.destroy();
+        throw new Error(
+          `Pre-load KV slot geometry assertion failed: allocated ${summary.totalSlots} slots ` +
+          `(${summary.ringSlots} ring, ${summary.contiguousSlots} contiguous), ` +
+          `expected ${schedule.stateSlotCount} (${expectedRing} ring, ${expectedFull} contiguous).`
+        );
+      }
+    }
   } else if (modelConfig.slidingWindow && !forceContiguousKVCache && cacheLayout !== 'paged' && cacheLayout !== 'tiered' && cacheLayout !== 'bdpa') {
     kvCache = new SlidingWindowKVCache({
       ...cacheConfig,

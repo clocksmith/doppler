@@ -29,11 +29,24 @@ export function resolvePrefillTokenChunkSize(state, numTokens) {
   if (chunkSize === undefined) {
     throw new Error('inference.session.prefillTokenChunkSize is required; use null to disable token-chunked prefill.');
   }
-  if (chunkSize === null) return null;
+  const schedule = state?.modelConfig?.executionSchedule ?? null;
+  const slidingWindow = state?.modelConfig?.slidingWindow ?? null;
+  const ringCap = schedule?.kind === 'fixed-loop'
+    && typeof schedule.slidingSlotCount === 'number'
+    && schedule.slidingSlotCount > 0
+    && typeof slidingWindow === 'number'
+    && Number.isInteger(slidingWindow)
+    && slidingWindow > 0
+    ? slidingWindow
+    : null;
+  if (chunkSize === null) {
+    return ringCap !== null && ringCap < numTokens ? ringCap : null;
+  }
   if (!Number.isInteger(chunkSize) || chunkSize <= 0) {
     throw new Error('inference.session.prefillTokenChunkSize must be null or a positive integer.');
   }
-  return chunkSize < numTokens ? chunkSize : null;
+  const effectiveChunk = ringCap !== null ? Math.min(chunkSize, ringCap) : chunkSize;
+  return effectiveChunk < numTokens ? effectiveChunk : null;
 }
 
 // call: { startPos, returnHidden } of this _prefill call. Under a token-chunk policy only

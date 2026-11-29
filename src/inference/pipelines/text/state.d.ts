@@ -46,6 +46,8 @@ export class PipelineState {
   linearAttentionRuntime: LinearAttentionRuntime | null;
   convLayerStates: Map<number, Record<string, unknown>>;
   hyperConnectionSession: import('./hyper-connection/session.js').HyperConnectionSession | null;
+  loopSession: import('./loop/loop-session.js').LoopSlotSession | null;
+  loopSequenceCorrupted: boolean;
   moeRouter: MoERouter | null;
   speculativeDecoder: SpeculativeDecoder | null;
   decodeBuffers: DecodeBufferManager | null;

@@ -21,6 +21,18 @@ export {
 } from "./execution-v1.schema.js";
 
 export {
+  EXECUTION_SCHEDULE_KINDS,
+  EXECUTION_ANCHOR_ACTIONS,
+  normalizeScheduleLayerType,
+  buildLinearScheduleSteps,
+  deriveFixedLoopScheduleSteps,
+  assertExecutionScheduleSessionCompatibility,
+  assertScheduleSlotGeometry,
+  validateExecutionV1Schedule,
+  compileExecutionSchedule,
+} from "./execution-schedule.schema.js";
+
+export {
   mergeBindings,
   resolveKernelConfig,
 } from "./kernel-registry.schema.js";
