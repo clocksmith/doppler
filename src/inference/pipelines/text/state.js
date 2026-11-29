@@ -17,6 +17,8 @@ export class PipelineState {
 
     this.convLayerStates = new Map();
     this.hyperConnectionSession = null;
+    this.loopSession = null;
+    this.loopSequenceCorrupted = false;
 
     this.moeRouter = null;
 

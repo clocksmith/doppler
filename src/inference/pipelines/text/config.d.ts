@@ -221,6 +221,8 @@ export interface ParsedModelConfig {
   swigluLimit: number | null;
   stopTokenIds: number[];
   layerTypes: ParsedLayerType[] | null;
+  executionSchedule?: import('../../../config/schema/execution/execution-schedule.schema.js').CompiledExecutionSchedule | null;
+  loopArchitecture?: Record<string, unknown> | null;
   linearAttentionSourceLayout: 'hf' | 'gguf-v1';
   linearNumKeyHeads: number | null;
   linearNumValueHeads: number | null;

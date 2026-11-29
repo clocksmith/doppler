@@ -19,6 +19,7 @@ export interface ContextEntry {
   linear: PipelineState['linearAttentionRuntime'];
   conv: Map<number, GPUBuffer> | null;
   hyper: HyperConnectionSnapshot | null;
+  loopConv?: import('../../loop/loop-session.js').LoopConvSnapshot | null;
   tokens: number[];
   bytes: number;
   signature: string | null;
@@ -34,11 +35,13 @@ export interface ContextLease {
   signature: string;
   conv: Map<number, GPUBuffer> | null;
   hyper: HyperConnectionSnapshot | null;
+  loopConv?: import('../../loop/loop-session.js').LoopConvSnapshot | null;
   checkpoint?: {
     cache: PipelineState['kvCache'];
     linear: PipelineState['linearAttentionRuntime'];
     conv: Map<number, GPUBuffer> | null;
     hyper: HyperConnectionSnapshot | null;
+    loopConv?: import('../../loop/loop-session.js').LoopConvSnapshot | null;
     tokens: number[];
   };
 }
@@ -65,6 +68,8 @@ export interface SequenceState {
   isGenerating: boolean;
   currentSeqLen: number;
   kvCache?: { truncate?(seqLen: number): void } | null;
+  loopSession?: { reset(): void; destroyed?: boolean } | null;
+  loopSequenceCorrupted?: boolean;
 }
 
 /** Rejects non-number, fractional, negative, unsafe, and increasing lengths before mutation. */

@@ -93,6 +93,9 @@ async function generateNTokensGPUStepwiseRangeBackedPle(state, N, currentIds, op
 
 export async function generateNTokensGPU(state, startToken, N, currentIds, opts, helpers) {
   if (state.modelConfig?.hyperConnections) throw new Error('[HyperConnection] GPU-feedback multi-token decoding is not supported.');
+  if (state.modelConfig?.executionSchedule?.kind === 'fixed-loop') {
+    throw new Error('[LoopSession] GPU-feedback multi-token batch decoding is gated until proven to preserve fixed-loop KV and conv state.');
+  }
   const device = getDevice();
   const config = state.modelConfig;
   if (hasConvLayers(config.layerTypes)) {

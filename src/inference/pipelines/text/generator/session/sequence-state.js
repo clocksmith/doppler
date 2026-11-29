@@ -7,6 +7,7 @@ import { isConvLayerType } from "../../execution/layer-input-execution.js";
 import { resolveLayerPartition } from "../../execution/layer-partition-contract.js";
 import { withHyperConnectionTransaction } from "../../hyper-connection/sequence-transaction.js";
 import { KVCache } from "../../../../kv-cache/base.js";
+import { MixedGeometryKVCache } from "../../../../kv-cache/mixed-geometry.js";
 import { cloneLinearAttentionRuntimeOnGPU } from "../../linear-attention/state-clone.js";
 import { resolvePromptInput } from "../request/prompt-input.js";
 
@@ -197,9 +198,32 @@ async function restoreHyperConnectionOnGPU(session, snapshot, tokens) {
   }
 }
 
+/** @param {import("../../loop/loop-session.js").LoopConvSnapshot | null | undefined} loopConv */
+function releaseLoopConvSnapshot(loopConv) {
+  if (!loopConv?.buffers) return;
+  for (const buf of Object.values(loopConv.buffers)) {
+    try { buf?.destroy?.(); } catch { /* already destroyed */ }
+  }
+  loopConv.buffers = null;
+}
+
+/** @param {unknown} cache
+ * @returns {cache is KVCache | MixedGeometryKVCache} */
+function isSupportedContextKVCache(cache) {
+  if (cache instanceof KVCache && cache.layout === 'contiguous') return true;
+  if (cache instanceof MixedGeometryKVCache) return true;
+  return false;
+}
+
 /** @type {import('./sequence-state.js').supportsGenerationContext} */
 export function supportsGenerationContext(state) {
-  if (state.useGPU !== true || !(state.kvCache instanceof KVCache) || state.kvCache.layout !== 'contiguous') {
+  if (state.useGPU !== true || !isSupportedContextKVCache(state.kvCache)) {
+    return false;
+  }
+  if (state.loopSequenceCorrupted === true) {
+    return false;
+  }
+  if (state.modelConfig?.executionSchedule?.kind === 'fixed-loop' && (!state.loopSession || state.loopSession.destroyed)) {
     return false;
   }
   if (state.modelConfig?.decodeStrategy === 'replay-prefill') {
@@ -228,10 +252,12 @@ function release(entry) {
   resetLinearAttentionRuntime(entry.linear);
   releaseConvSnapshot(entry.conv);
   releaseHyperSnapshot(entry.hyper);
+  releaseLoopConvSnapshot(entry.loopConv);
   entry.cache = null;
   entry.linear = null;
   entry.conv = null;
   entry.hyper = null;
+  entry.loopConv = null;
   entry.tokens = [];
   entry.bytes = 0;
   entry.signature = null;
@@ -241,8 +267,9 @@ function release(entry) {
  * @param {import("../../state.js").PipelineState['linearAttentionRuntime']} linear
  * @param {Map<number, GPUBuffer> | null} conv
  * @param {import('./sequence-state.js').HyperConnectionSnapshot | null} hyper
- * @param {number} tokenCount */
-function storageBytes(cache, linear, conv, hyper, tokenCount) {
+ * @param {number} tokenCount
+ * @param {import("../../loop/loop-session.js").LoopConvSnapshot | null | undefined} [loopConv] */
+function storageBytes(cache, linear, conv, hyper, tokenCount, loopConv = null) {
   let bytes = cache.getMemoryStats().allocated + tokenCount * 8;
   for (const layer of linear?.layers?.values() || []) {
     for (const value of Object.values(layer)) {
@@ -254,6 +281,9 @@ function storageBytes(cache, linear, conv, hyper, tokenCount) {
   for (const saved of hyper?.ple.values() || []) bytes += saved.conv.size;
   for (const saved of hyper?.qsa.values() || []) {
     bytes += (saved.rawKeys?.size ?? 0) + (saved.blockKeys?.size ?? 0);
+  }
+  for (const buffer of Object.values(loopConv?.buffers || {})) {
+    if (buffer && typeof buffer.size === 'number') bytes += buffer.size;
   }
   return bytes;
 }
@@ -303,6 +333,9 @@ export function estimateGenerationContextMinimumBytes(state) {
   for (const saved of state.hyperConnectionSession?.layers?.values() || []) {
     if (typeof saved?.conv?.buffer?.size === 'number') bytes += saved.conv.buffer.size;
   }
+  if (state.loopSession && !state.loopSession.destroyed) {
+    bytes += state.loopSession.getMemoryBytes();
+  }
   return bytes;
 }
 
@@ -311,7 +344,7 @@ export function createGenerationContext(state, { maxBytes }) {
   if (!supportsGenerationContext(state)) throw new Error('Complete generation context is unsupported for this decoder.');
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error('Generation context requires a positive maxBytes.');
   /** @type {import('./sequence-state.js').ContextEntry} */
-  const entry = { owner: state, maxBytes, cache: null, linear: null, conv: null, hyper: null, tokens: [], bytes: 0,
+  const entry = { owner: state, maxBytes, cache: null, linear: null, conv: null, hyper: null, loopConv: null, tokens: [], bytes: 0,
     signature: null, busy: false, closed: false, reusedTokens: 0, status: 'empty' };
   const handle = Object.freeze({
     getStats: () => Object.freeze({ allocatedBytes: entry.bytes, cachedTokens: entry.tokens.length,
@@ -371,16 +404,20 @@ export function beginGenerationContext(state, context, options) {
   const cache = entry.cache || createKVCache(state.modelConfig, state.useGPU, state.debug, state.runtimeConfig.inference, layerRange);
   const linear = entry.linear || createLinearAttentionRuntime();
   const previous = { cache: state.kvCache, linear: state.linearAttentionRuntime, seqLen: state.currentSeqLen };
-  leases.set(state, { entry, previous, signature, conv: entry.conv, hyper: entry.hyper });
+  leases.set(state, { entry, previous, signature, conv: entry.conv, hyper: entry.hyper, loopConv: entry.loopConv ?? null });
   entry.busy = true;
   state.kvCache = cache;
   state.linearAttentionRuntime = linear;
   state.currentSeqLen = entry.tokens.length;
-  if (entry.tokens.length === 0) state.hyperConnectionSession?.reset();
+  if (entry.tokens.length === 0) {
+    state.hyperConnectionSession?.reset();
+    state.loopSession?.reset();
+  }
   entry.cache = null;
   entry.linear = null;
   entry.conv = null;
   entry.hyper = null;
+  entry.loopConv = null;
   state.wholeTokenProgram?.program.invalidate('generation context changed');
 }
 
@@ -405,10 +442,13 @@ export function generationContextInput(state, inputIds) {
   state.kvCache?.clear();
   state.linearAttentionRuntime = resetLinearAttentionSequence(state.linearAttentionRuntime);
   state.hyperConnectionSession?.reset();
+  state.loopSession?.reset();
   releaseConvSnapshot(lease.conv);
   releaseHyperSnapshot(lease.hyper);
+  releaseLoopConvSnapshot(lease.loopConv);
   lease.conv = null;
   lease.hyper = null;
+  lease.loopConv = null;
   state.currentSeqLen = 0;
   entry.tokens = [];
   entry.reusedTokens = 0;
@@ -439,15 +479,28 @@ export function generationContextCheckpointLength(state, prompt, inputIds, opts)
 export async function checkpointGenerationContext(state, tokens) {
   const lease = leases.get(state);
   if (!lease || tokens.length === 0) return;
-  if (!(state.kvCache instanceof KVCache) || !(lease.previous.cache instanceof KVCache)) throw new Error('Generation checkpoint requires complete KV storage.');
+  const activeCache = state.kvCache;
+  const previousCache = lease.previous.cache;
+  if (!isSupportedContextKVCache(activeCache) || !isSupportedContextKVCache(previousCache)) {
+    throw new Error('Generation checkpoint requires complete KV storage.');
+  }
   // Park the checkpoint and continue on the original working bank. Copying GPU
   // state never reads it through JavaScript; the model weight banks stay shared.
-  await lease.previous.cache.copyFrom(state.kvCache);
+  if (previousCache instanceof MixedGeometryKVCache && activeCache instanceof MixedGeometryKVCache) {
+    await previousCache.copyFrom(activeCache);
+  } else if (previousCache instanceof KVCache && activeCache instanceof KVCache) {
+    await previousCache.copyFrom(activeCache);
+  } else {
+    throw new Error('Generation checkpoint requires matching KV cache types.');
+  }
   resetLinearAttentionRuntime(lease.previous.linear);
   const linear = await cloneLinearAttentionRuntimeOnGPU(state.linearAttentionRuntime);
   const conv = await snapshotConvOnGPU(state.convLayerStates);
   const hyper = await snapshotHyperConnectionOnGPU(state.hyperConnectionSession);
-  lease.checkpoint = { cache: state.kvCache, linear: state.linearAttentionRuntime, conv, hyper, tokens: [...tokens] };
+  const loopConv = state.loopSession && !state.loopSession.destroyed
+    ? await state.loopSession.snapshot()
+    : null;
+  lease.checkpoint = { cache: state.kvCache, linear: state.linearAttentionRuntime, conv, hyper, loopConv, tokens: [...tokens] };
   lease.previous.linear = linear;
   state.kvCache = lease.previous.cache;
   state.linearAttentionRuntime = linear;
@@ -482,6 +535,11 @@ export async function prepareGenerationContextPrefill(generator, prompt, inputId
       await restoreHyperConnectionOnGPU(state.hyperConnectionSession, lease.hyper, lease.entry.tokens);
       releaseHyperSnapshot(lease.hyper);
       lease.hyper = null;
+    }
+    if (lease.loopConv && state.loopSession) {
+      await state.loopSession.restore(lease.loopConv);
+      releaseLoopConvSnapshot(lease.loopConv);
+      lease.loopConv = null;
     }
   }
   const chunk = generator._resolvePrefillTokenChunkSize(inputIds) ?? checkpoint;
@@ -521,9 +579,11 @@ export async function finishGenerationContext(state, generatedIds, completed) {
     entry.linear = checkpoint?.linear ?? state.linearAttentionRuntime;
     entry.conv = checkpoint?.conv ?? lease.conv ?? null;
     entry.hyper = checkpoint?.hyper ?? lease.hyper ?? null;
+    entry.loopConv = checkpoint?.loopConv ?? lease.loopConv ?? null;
     lease.conv = null;
     lease.hyper = null;
-    entry.bytes = storageBytes(entry.cache, entry.linear, entry.conv, entry.hyper, count);
+    lease.loopConv = null;
+    entry.bytes = storageBytes(entry.cache, entry.linear, entry.conv, entry.hyper, count, entry.loopConv);
     if (valid && entry.bytes <= entry.maxBytes) {
       entry.tokens = [...checkpoint.tokens];
       entry.signature = signature;
@@ -538,14 +598,17 @@ export async function finishGenerationContext(state, generatedIds, completed) {
     entry.linear = lease.checkpoint?.linear ?? state.linearAttentionRuntime;
     entry.conv = lease.checkpoint?.conv ?? lease.conv ?? null;
     entry.hyper = lease.checkpoint?.hyper ?? lease.hyper ?? null;
+    entry.loopConv = lease.checkpoint?.loopConv ?? lease.loopConv ?? null;
     lease.conv = null;
     lease.hyper = null;
+    lease.loopConv = null;
     release(entry);
     entry.status = 'failed';
     throw error;
   } finally {
     releaseConvSnapshot(lease.conv);
     releaseHyperSnapshot(lease.hyper);
+    releaseLoopConvSnapshot(lease.loopConv);
     // Once parked, generation owns the working bank and may replace it during
     // declared precision recovery. Never restore that bank's obsolete pointer.
     if (!lease.checkpoint) {
@@ -553,6 +616,7 @@ export async function finishGenerationContext(state, generatedIds, completed) {
       state.linearAttentionRuntime = previous.linear;
       state.currentSeqLen = previous.seqLen;
       state.hyperConnectionSession?.reset();
+      state.loopSession?.reset();
     }
     state.wholeTokenProgram?.program.invalidate('generation context detached');
     entry.busy = false;
@@ -572,6 +636,15 @@ export function resetSequenceState(state, seqLen) {
   if (seqLen > state.currentSeqLen) {
     throw new Error(`InferencePipeline.resetToSeqLen: target ${seqLen} exceeds currentSeqLen ${state.currentSeqLen}`);
   }
+  if (state.loopSession && seqLen !== 0) {
+    throw new Error(
+      'InferencePipeline.resetToSeqLen: fixed-loop models with packed conv history only support full reset (seqLen=0) or checkpoint restore.'
+    );
+  }
   state.kvCache?.truncate?.(seqLen);
+  if (seqLen === 0 && state.loopSession && !state.loopSession.destroyed) {
+    state.loopSession.reset();
+    state.loopSequenceCorrupted = false;
+  }
   state.currentSeqLen = seqLen;
 }

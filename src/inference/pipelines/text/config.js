@@ -5,6 +5,7 @@ import { validateModelOverrides } from "../../../config/param-validator.js";
 import { selectRuleValue } from "../../../rules/rule-registry.js";
 import { resolveLinearAttentionConfig } from "./configuration/config-components.js";
 import { resolveHeterogeneousAttentionContract } from "../../../config/heterogeneous-attention-contract.js";
+import { compileExecutionSchedule } from "../../../config/schema/execution/execution-schedule.schema.js";
 import { resolvePostNormContract } from "./normalization-contract.js";
 import { resolveHyperConnectionDecoderContracts } from "../../../config/schema/execution/hyper-connection-decoder.schema.js";
 import { resolveEmbeddingNormalization } from "./embedding/embedding-contract.js";
@@ -108,6 +109,7 @@ function normalizeLayerTypeTag(value) {
   }
   if (
     normalized === 'sliding_attention'
+    || normalized === 'hybrid_sliding'
     || normalized === 'local_attention'
     || normalized === 'local'
     || normalized === 'sliding'
@@ -542,6 +544,16 @@ function toParsedConfigFromMerged(merged, manifest) {
     attentionRotaryDim: ropeRotaryDim, modelId: merged.modelId,
     tensorNames: manifest?.tensors && typeof manifest.tensors === 'object' ? Object.keys(manifest.tensors) : null,
   });
+  const executionSchedule = compileExecutionSchedule(
+    inf.schedule ?? manifest.inference?.execution?.schedule ?? null,
+    {
+      numLayers: arch.numLayers,
+      layerTypes,
+      slidingWindow: inf.attention.slidingWindow,
+      session: inf.session ?? null,
+    }
+  );
+  const loopArchitecture = inf.loopArchitecture ?? null;
   return {
     modelType: manifest.modelType,
     numLayers: arch.numLayers,
@@ -634,6 +646,8 @@ function toParsedConfigFromMerged(merged, manifest) {
     decodeStrategy,
     diffusionGemma,
     ...hyperConnectionDecoder,
+    executionSchedule,
+    loopArchitecture,
     perLayerInputsSession,
     sessionSettings,
     largeWeightsConfig,

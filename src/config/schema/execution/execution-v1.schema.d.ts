@@ -16,6 +16,7 @@
 
 import type { KVCacheConfigSchema } from './kvcache.schema.js';
 import type { NgramEmbeddingSessionSchema } from './ngram-embedding.schema.js';
+import type { ExecutionScheduleSchema } from './execution-schedule.schema.js';
 
 // === Primitives ===
 
@@ -309,6 +310,9 @@ export interface ExecutionV1GraphSchema {
 
   /** Steps run after the layer loop (final norm, lm_head, sampling) */
   postLayer: ExecutionV1BoundaryStep[];
+
+  /** Optional typed execution schedule (linear by default, or fixed-loop). */
+  schedule?: ExecutionScheduleSchema | null;
 
   /** Fail-fast policies */
   policies: ExecutionV1PoliciesSchema;

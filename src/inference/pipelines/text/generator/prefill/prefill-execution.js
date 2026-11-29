@@ -9,6 +9,12 @@ import { selectRuleValue } from "../../../../../rules/rule-registry.js";
 import { logitsSanity } from "../sampling/sampling.js";
 import { embed } from "../../embedding/embed.js";
 import { processLayer } from "../../execution/layer.js";
+import {
+  resolvePipelineExecutionSchedule,
+  walkExecutionSchedule,
+  executeFixedLoopSchedule,
+} from "../../execution/schedule-executor.js";
+import { withLoopSequenceTransaction } from "../../loop/loop-transaction.js";
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from "../../../../../gpu/weight-buffer.js";
 import { sumProfileTimings, FinitenessError } from "../generator-steps.js";
 import { buildLayerContext, debugCheckBuffer as debugCheckBufferHelper } from "../session/session-context.js";
@@ -29,6 +35,10 @@ import { recordPrefillProfileStep, resolveTokenText } from "../../policy/generat
 import { FINITENESS_RESET_WORDS, normalizeSelectedLogitTokenIds, recordPrefillRecorderStats, resolvePrefillChunkSubmitMode, traceActivationHealth } from "../session/text.js";
 
 export async function _prefill(inputIds, opts) {
+    return withLoopSequenceTransaction(this._state, opts, (scopedOpts) => _prefillBody.call(this, inputIds, scopedOpts));
+}
+
+async function _prefillBody(inputIds, opts) {
     const numTokens = inputIds.length;
     const config = this._state.modelConfig;
     const selectedLogitTokenIds = normalizeSelectedLogitTokenIds(
@@ -67,6 +77,7 @@ export async function _prefill(inputIds, opts) {
       this._state.linearAttentionRuntime = resetLinearAttentionSequence(this._state.linearAttentionRuntime);
     }
     if (startPos === 0) {
+      this._state.loopSession?.reset();
       for (const [, convState] of this._state.convLayerStates) {
         if (convState.convStateGPU && convState.hiddenSize && convState.kernelSize) {
           uploadData(convState.convStateGPU, new Float32Array(convState.hiddenSize * (convState.kernelSize - 1)));
@@ -121,6 +132,7 @@ export async function _prefill(inputIds, opts) {
     context.currentTokenIds = inputIds;
     opts.__activationTrace?.activity?.begin('prefill', startPos, inputIds);
     context.signal = opts.signal;
+    context.onAfterLoopSlotKVWrite = opts?._onAfterLoopSlotKVWrite ?? null;
     context.diffusionGemmaDecoder = opts?._diffusionGemmaDecoder === true;
     context.skipKVCacheWrites = returnHidden
       && opts?._embeddingOnly === true
@@ -197,7 +209,7 @@ export async function _prefill(inputIds, opts) {
     try {
       baseEmbeddings = await embed(embeddingInputIds, embedBuffer, {
         hiddenSize: config.hiddenSize,
-        vocabSize: config.vocabSize,
+        vocabSize: config.embeddingVocabSize ?? config.vocabSize,
         scaleEmbeddings: config.scaleEmbeddings,
         embeddingScale: config.embeddingScale, embeddingNormalization: config.embeddingNormalization,
         debug: opts.debug,
@@ -349,7 +361,32 @@ export async function _prefill(inputIds, opts) {
           log.debug('Pipeline', `After embed: buffer.label=${hiddenStates.label}, buffer.size=${hiddenStates.buffer.size}, maxAbs=${maxAbs.toFixed(4)}`);
           log.debug('Pipeline', `After embed first8=[${first8}], nan=${nanCount}/${f32.length}`);
         }
-        for (let l = 0; l < config.numLayers; l++) {
+        const schedule = resolvePipelineExecutionSchedule(config);
+        await walkExecutionSchedule(schedule, {
+          runFixedLoop: async () => {
+            context.recorder = currentRecorder;
+            const prevBuffer = prefillBuffers.hidden;
+            const loopRecordStart = performance.now();
+            const loopOutput = await executeFixedLoopSchedule(
+              prefillBuffers.hidden,
+              numTokens,
+              startPos,
+              context,
+              { signal: opts?.signal }
+            );
+            prefillRecordMs += performance.now() - loopRecordStart;
+            if (!isGpuBufferInstance(loopOutput)) throw new Error('Expected GPUBuffer from executeFixedLoopSchedule');
+            prefillBuffers.hidden = loopOutput;
+            if (prevBuffer !== prefillBuffers.hidden) {
+              if (currentRecorder) {
+                currentRecorder.trackTemporaryBuffer(prevBuffer);
+              } else {
+                releaseBuffer(prevBuffer);
+              }
+            }
+          },
+          onLinearStep: async (step) => {
+          const l = step.weightLayerId;
           // Per-layer hard cancellation: when the caller's AbortSignal aborts,
           // exit the prefill loop between layer dispatches rather than
           // continuing to burn GPU on superseded work. Granularity is one
@@ -512,7 +549,8 @@ export async function _prefill(inputIds, opts) {
             }
             currentRecorder = createRecorder('prefill-chunk');
           }
-        }
+          },
+        });
         if (tracePrefillEnabled) {
           trace.perf('Prefill layer loop recorded', {
             numTokens,

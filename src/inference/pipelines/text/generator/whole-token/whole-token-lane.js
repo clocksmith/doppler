@@ -172,6 +172,9 @@ export function wholeTokenProgramRequested(state, opts) {
     blockers.push('stochastic sampling');
   }
   if (/** @type {{ pleCache?: unknown }} */ (/** @type {unknown} */ (state)).pleCache) blockers.push('per-layer inputs');
+  if (state.modelConfig?.executionSchedule?.kind === 'fixed-loop' || state.loopSession) {
+    blockers.push('fixed-loop execution schedule');
+  }
   if (blockers.length > 0) {
     throw new Error(`decodeLoop.wholeTokenProgram cannot run with ${blockers.join(', ')}; disable one of them.`);
   }

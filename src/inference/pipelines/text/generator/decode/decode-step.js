@@ -16,6 +16,12 @@ import { attachPreparedDecodeWorkspace } from "../../execution/execution-plan.js
 import { sample, applyRepetitionPenalty, applyPresencePenalty, applyLogitMask, logitsSanity } from "../sampling/sampling.js";
 import { embed } from "../../embedding/embed.js";
 import { processLayer } from "../../execution/layer.js";
+import {
+  resolvePipelineExecutionSchedule,
+  walkExecutionSchedule,
+  executeFixedLoopSchedule,
+} from "../../execution/schedule-executor.js";
+import { withLoopSequenceTransaction } from "../../loop/loop-transaction.js";
 import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits } from "../../logits/index.js";
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from "../../../../../gpu/weight-buffer.js";
 import { decodeReadback } from "../../debug-utils/readback-decoding.js";
@@ -32,8 +38,12 @@ const recordedStep = (state, currentIds, opts, helpers, dryRun) => (attach) => d
   (s, o) => { const recorder = createDecodeRecorder(s, o); attach?.(recorder); return recorder; }, dryRun);
 
 export async function decodeStep(state, currentIds, opts, helpers) {
-  const runRecorded = recordedStep(state, currentIds, opts, helpers, false);
-  return wholeTokenProgramRequested(state, opts) ? decodeWholeTokenStep(state, currentIds, runRecorded) : runRecorded(null);
+  return withLoopSequenceTransaction(state, opts, (scopedOpts) => {
+    const runRecorded = recordedStep(state, currentIds, scopedOpts, helpers, false);
+    return wholeTokenProgramRequested(state, scopedOpts)
+      ? decodeWholeTokenStep(state, currentIds, runRecorded)
+      : runRecorded(null);
+  });
 }
 
 // Verify a kept whole-token program on decode step 1 before it runs: the ordinary step at
@@ -72,6 +82,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
     context.currentTokenIds = [lastToken];
     opts.__activationTrace?.activity?.begin('decode', state.currentSeqLen, [lastToken]);
     context.signal = opts.signal;
+    context.onAfterLoopSlotKVWrite = opts?._onAfterLoopSlotKVWrite ?? null;
     const decodeSession = state.resolvedRuntimeSession?.runtime?.session ?? state.runtimeConfig.inference.session;
     attachPreparedDecodeWorkspace(decodeSession.usePreparedDecodeWorkspace, recorder, context, device);
     const layerSubmitInterval = dryRun ? null : resolveDecodeLayerSubmitInterval(decodeSession.decodeLoop, recorder);
@@ -92,7 +103,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
     const activationBytes = tensorElementBytes(activationDtype, representation);
     const embedTensor = await embed([lastToken], embedBuffer, {
       hiddenSize: config.hiddenSize,
-      vocabSize: config.vocabSize,
+      vocabSize: config.embeddingVocabSize ?? config.vocabSize,
       scaleEmbeddings: config.scaleEmbeddings,
       embeddingScale: config.embeddingScale, embeddingNormalization: config.embeddingNormalization,
       recorder,
@@ -141,42 +152,68 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
         log.debug('Decode', `KV cache check: hasGPUCache=${context.kvCache?.hasGPUCache?.() ?? false}, currentSeqLen=${context.currentSeqLen}`);
       }
 
-      for (let l = 0; l < config.numLayers; l++) {
-        context.perLayerInputBuffer = perLayerInputs?.[l] ?? null;
-        const prevStates = hiddenStates;
-        hiddenStates = (await processLayer(l, hiddenStates, numTokens, false, context));
-        ownHidden(hiddenStates);
-        opts.__activationTrace?.capture(hiddenStates, { layer: l, phase: 'decode', tokenStart: state.currentSeqLen,
-          tokenIds: [lastToken], dtype: activationDtype, recorder, ...representation });
-
-        state.decodeBuffers.swapPingPong();
-        releasePerLayerInputBuffer(
-          context.perLayerInputBuffer,
-          recorder,
-          context.decodeBuffers,
-          state.pleCache ?? null
-        );
-        if (perLayerInputs) {
-          perLayerInputs[l] = null;
-        }
-        context.perLayerInputBuffer = null;
-        // Encode-ahead: queue order keeps every later layer behind this prefix.
-        if (layerSubmitInterval && (l + 1) % layerSubmitInterval === 0 && l + 1 < config.numLayers) {
-          recorder.submitPartial();
-        }
-
-        if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
-          const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
-          if (!isPreAllocated) {
-            if (recorder) {
-              recorder.trackTemporaryBuffer(prevStates);
-              resources.transfer(prevStates, 'transferred');
-            } else {
-              resources.release(prevStates);
+      const schedule = resolvePipelineExecutionSchedule(config);
+      await walkExecutionSchedule(schedule, {
+        runFixedLoop: async () => {
+          const prevStates = hiddenStates;
+          hiddenStates = await executeFixedLoopSchedule(
+            hiddenStates,
+            numTokens,
+            state.currentSeqLen,
+            context,
+            { signal: opts?.signal }
+          );
+          ownHidden(hiddenStates);
+          if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
+            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
+            if (!isPreAllocated) {
+              if (recorder) {
+                recorder.trackTemporaryBuffer(prevStates);
+                resources.transfer(prevStates, 'transferred');
+              } else {
+                resources.release(prevStates);
+              }
             }
           }
-        }
-      }
+        },
+        onLinearStep: async (step) => {
+          const l = step.weightLayerId;
+          context.perLayerInputBuffer = perLayerInputs?.[l] ?? null;
+          const prevStates = hiddenStates;
+          hiddenStates = (await processLayer(l, hiddenStates, numTokens, false, context));
+          ownHidden(hiddenStates);
+          opts.__activationTrace?.capture(hiddenStates, { layer: l, phase: 'decode', tokenStart: state.currentSeqLen,
+            tokenIds: [lastToken], dtype: activationDtype, recorder, ...representation });
+
+          state.decodeBuffers.swapPingPong();
+          releasePerLayerInputBuffer(
+            context.perLayerInputBuffer,
+            recorder,
+            context.decodeBuffers,
+            state.pleCache ?? null
+          );
+          if (perLayerInputs) {
+            perLayerInputs[l] = null;
+          }
+          context.perLayerInputBuffer = null;
+          // Encode-ahead: queue order keeps every later layer behind this prefix.
+          if (layerSubmitInterval && (l + 1) % layerSubmitInterval === 0 && l + 1 < config.numLayers) {
+            recorder.submitPartial();
+          }
+
+          if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
+            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
+            if (!isPreAllocated) {
+              if (recorder) {
+                recorder.trackTemporaryBuffer(prevStates);
+                resources.transfer(prevStates, 'transferred');
+              } else {
+                resources.release(prevStates);
+              }
+            }
+          }
+        },
+      });
     } finally {
       context.perLayerInputBuffer = null;
       if (perLayerInputs) {
@@ -551,6 +588,12 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
 }
 
 export async function decodeStepLogits(state, currentIds, opts, helpers) {
+  return withLoopSequenceTransaction(state, opts, (scopedOpts) => (
+    decodeStepLogitsBody(state, currentIds, scopedOpts, helpers)
+  ));
+}
+
+async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
   const lastToken = currentIds[currentIds.length - 1];
   const numTokens = 1;
   const config = state.modelConfig;

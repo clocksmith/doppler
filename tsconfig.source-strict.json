@@ -292,6 +292,16 @@
     "src/config/capsule/capsule.js",
     "src/loader/experts/tiered-expert-cache.js",
     "src/storage/verified-piece-state-cache.js",
-    "src/cli/serve/prefix-cache.js"
+    "src/cli/serve/prefix-cache.js",
+    "src/config/schema/execution/execution-schedule.schema.js",
+    "src/gpu/kernels/generated/uniform-writers-0.js",
+    "src/gpu/kernels/generated/uniform-writers-1.js",
+    "src/gpu/kernels/generated/uniform-writers-2.js",
+    "src/gpu/kernels/generated/uniform-writers-3.js",
+    "src/gpu/kernels/inkling-ops.js",
+    "src/inference/pipelines/text/execution/schedule-executor.js",
+    "src/inference/pipelines/text/loop/loop-layer-executor.js",
+    "src/inference/pipelines/text/loop/loop-session.js",
+    "src/inference/pipelines/text/loop/loop-transaction.js"
   ]
 }

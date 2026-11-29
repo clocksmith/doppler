@@ -150,6 +150,7 @@ export function buildLayerContext(
     sharedAttentionState: new Map(),
     linearAttentionRuntime: state.linearAttentionRuntime,
     hyperConnectionSession: state.hyperConnectionSession,
+    loopSession: state.loopSession ?? null,
     convLayerStates: state.convLayerStates,
     weightConfig: getWeightBufferConfig(state),
     debugFlags: resolvedDebugFlags,
