@@ -153,6 +153,7 @@ export type ChatTemplateType =
   | 'qwen'
   | 'glmocr'
   | 'translategemma'
+  | 'inkling2'
   | null;
 
 /** Chat template configuration for instruct models */

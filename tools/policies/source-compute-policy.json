@@ -920,6 +920,16 @@
       "reason": "Checks declared tensor shapes and byte capacities while assembling GPU weight handles before execution. It does not read or compute weight contents."
     },
     {
+      "id": "src/loader/inkling2-loop-loader.js#loadPackedBytesBuffer",
+      "category": "artifact-codec-materialization",
+      "reason": "Uploads raw packed NVFP4/MXFP8 expert bytes in 64 MiB chunks to a 4-byte-aligned GPU buffer before execution without arithmetic or dequantization."
+    },
+    {
+      "id": "src/loader/inkling2-loop-loader.js#mergeInkling2MessageQueries",
+      "category": "artifact-codec-materialization",
+      "reason": "Interleaves Inkling 2 cross-pass message query rows ([q, mlp] + [k, v] -> [q, k, v, mlp]) during one-time weight load before uploading to GPU."
+    },
+    {
       "id": "src/loader/layer-loader.js#cloneWeightMaterializations",
       "category": "artifact-codec-materialization",
       "reason": "The loader performs descriptor-bound artifact byte assembly or declared materialization before the runtime execution plan begins."

@@ -506,10 +506,9 @@ export async function _loadWeights(options = {}) {
     }
     this.weights.set('diffusion_gemma_self_conditioning', result.diffusionGemmaSelfConditioning);
     this.weights.set('per_layer_inputs', result.perLayerInputWeights);
+    if (result.inklingLoopGlobals) { this.weights.set('embed_norm', result.inklingLoopGlobals.embedNorm); this.weights.set('final_input_query', result.inklingLoopGlobals.finalInputQuery); this.weights.set('message_input_query', result.inklingLoopGlobals.messageInputQuery); }
     this.embeddingPostprocessor = result.embeddingPostprocessor;
-
     this.layerRouterWeights = result.layerRouterWeights;
-
     this.dopplerLoader = result.loader ?? this.dopplerLoader;
     this.stats.loadTiming = result.loadTiming ?? this.dopplerLoader?.getLoadTiming?.() ?? null;
 
@@ -521,7 +520,7 @@ export async function _loadWeights(options = {}) {
       );
     }
 
-    if (this.useGPU && this.modelConfig) {
+    if (this.useGPU && this.modelConfig && this.modelConfig.executionSchedule?.kind !== 'fixed-loop') {
       const session = this.runtimeConfig?.inference?.session ?? null;
       fuseQKVWeights(result.layerWeights, this.modelConfig, this.resolvedKernelPath, {
         ownedBuffers: this.dopplerLoader.gpuBuffers,

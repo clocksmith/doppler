@@ -246,6 +246,7 @@ export async function loadWeights(manifest, modelConfig, options = {}) {
     embeddingPostprocessor: dopplerLoader.embeddingPostprocessor,
     diffusionGemmaSelfConditioning: dopplerLoader.diffusionGemmaSelfConditioning,
     perLayerInputWeights: dopplerLoader.perLayerInputWeights,
+    inklingLoopGlobals: dopplerLoader.inklingLoopGlobals ?? null,
     layerRouterWeights,
     loadTiming: typeof dopplerLoader.getLoadTiming === 'function'
       ? dopplerLoader.getLoadTiming()

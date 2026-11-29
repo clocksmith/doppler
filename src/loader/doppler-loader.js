@@ -140,6 +140,7 @@ export class DopplerLoader {
   diffusionGemmaSelfConditioning = null;
 
   perLayerInputWeights = null;
+  inklingLoopGlobals = null;
 
   // Memory management
   
@@ -698,6 +699,7 @@ export class DopplerLoader {
     this.hyperConnectionMixer = null;
     this.embeddingPostprocessor = null;
     this.perLayerInputWeights = null;
+    this.inklingLoopGlobals = null;
     if (getManifest() === this.manifest) clearManifest();
     this.manifest = null;
     this.modelId = null;

@@ -33,6 +33,10 @@ import {
   loadTensorToCPU,
   isLiteRTAffineInt4FusedEligible,
 } from './tensors/tensor-loader.js';
+import {
+  loadInkling2GlobalWeights,
+  loadInkling2LayerWeights,
+} from './inkling2-loop-loader.js';
 import { annotateTensorLoadError } from './tensor-load-error.js';
 import { loadEmbeddings } from './embedding-loader.js';
 import { resolveEmbeddingKernel } from './embedding-limit-preflight.js';
@@ -401,6 +405,22 @@ export async function _loadEmbeddings(_onProgress) {
   }
 
 export async function _loadLayer(layerIdx, _onProgress) {
+    if (this.manifest?.inference?.executionSchedule?.kind === 'fixed-loop') {
+      const weights = await loadInkling2LayerWeights({
+        tensorLocations: this.tensorLocations,
+        loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
+        assembleShardData: (location, name) => _assembleShardData.call(this, location, name),
+        streamShardToGpuBuffer: (location, name) => _assembleShardDataToGpuBuffer.call(this, location, name),
+        canStreamRanges: this.shardCache.canStreamRanges,
+        gpuBuffers: this.gpuBuffers,
+        executionSchedule: this.manifest.inference.executionSchedule,
+        layerTypes: this.manifest.inference.layerPattern?.layerTypes ?? null,
+        hiddenSize: this.manifest?.architecture?.hiddenSize ?? null,
+      }, layerIdx);
+      this.layers.set(layerIdx, weights);
+      return;
+    }
+
     const textConfig = (
       this.manifest?.config?.text_config
       && typeof this.manifest.config.text_config === 'object'
@@ -479,6 +499,21 @@ export async function _loadFinalWeights(_onProgress) {
     this.embeddingPostprocessor = result.embeddingPostprocessor;
     this.diffusionGemmaSelfConditioning = result.diffusionGemmaSelfConditioning;
     this._normOffsetDebugLogged = result.normOffsetDebugLogged;
+    if (this.manifest?.inference?.executionSchedule?.kind === 'fixed-loop') {
+      this.inklingLoopGlobals = await loadInkling2GlobalWeights({
+        tensorLocations: this.tensorLocations,
+        loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
+        assembleShardData: (location, name) => _assembleShardData.call(this, location, name),
+        streamShardToGpuBuffer: (location, name) => _assembleShardDataToGpuBuffer.call(this, location, name),
+        canStreamRanges: this.shardCache.canStreamRanges,
+        gpuBuffers: this.gpuBuffers,
+        executionSchedule: this.manifest.inference.executionSchedule,
+        layerTypes: this.manifest.inference.layerPattern?.layerTypes ?? null,
+        hiddenSize: this.manifest?.architecture?.hiddenSize ?? null,
+      });
+    } else {
+      this.inklingLoopGlobals = null;
+    }
   }
 
 // The loader facade's model/expert state receipt; keep counting independent of

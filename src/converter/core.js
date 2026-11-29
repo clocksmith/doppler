@@ -12,6 +12,7 @@ import { createManifest } from "./manifest-builder.js";
 import { normalizeCompressedTensorsW4A16, normalizeTensorName } from "./tokenizer-contract.js";
 import {
   assertSupportedInkling2LoopConversion,
+  mapInkling2SourceTensor,
   resolveInkling2LoopSchedule,
 } from "./inkling2-loop-source.js";
 import { assertSupportedGemma4Conversion, validateInt4PleMaterializationContract } from "./gemma4/validation.js";
@@ -422,6 +423,12 @@ export async function convertModel(model, io, options = {}) {
     let tensorStorage = null;
     let tensorSize = 0;
 
+    const inklingMapped = preserveInklingPackedExperts && tensor.name.startsWith('model.llm.')
+      ? mapInkling2SourceTensor(tensor.name, model.config)
+      : null;
+    const outputName = inklingMapped ? inklingMapped.targetName : tensor.name;
+    let outputShape = tensor.shape;
+
     if (
       sourceTensorSize != null
       && sourceTensorSize > MAX_TENSOR_TYPED_ARRAY_BYTES
@@ -545,9 +552,22 @@ export async function convertModel(model, io, options = {}) {
           : transformTensorBytes(tensor, tensorDataInput, transformContext)
       );
 
-      const tensorData = transformResult?.tensorData;
+      let tensorData = transformResult?.tensorData;
       if (!(tensorData instanceof Uint8Array)) {
         throw new Error(`Tensor transformer must return Uint8Array data for ${tensor.name}.`);
+      }
+      if (inklingMapped?.unpadVocabRows
+        && Array.isArray(tensor.shape)
+        && tensor.shape.length === 2
+        && tensor.shape[0] > inklingMapped.unpadVocabRows) {
+        const totalElements = tensor.shape[0] * tensor.shape[1];
+        const bytesPerElement = totalElements > 0 ? tensorData.byteLength / totalElements : 0;
+        if (!Number.isInteger(bytesPerElement) || bytesPerElement <= 0) {
+          throw new Error(`Cannot unpad Inkling 2 vocab tensor "${tensor.name}": invalid element byte width.`);
+        }
+        const keepBytes = inklingMapped.unpadVocabRows * tensor.shape[1] * bytesPerElement;
+        tensorData = tensorData.subarray(0, keepBytes);
+        outputShape = [inklingMapped.unpadVocabRows, tensor.shape[1]];
       }
       outDtype = transformResult?.outDtype ?? tensor.dtype;
       outLayout = transformResult?.outLayout ?? null;
@@ -587,17 +607,20 @@ export async function convertModel(model, io, options = {}) {
       }
     }
 
-    const role = resolveTensorRole(tensor);
-    const group = resolveTensorGroup(tensor, tensorGroupModelType);
+    const outputTensor = outputName === tensor.name && outputShape === tensor.shape
+      ? tensor
+      : { ...tensor, name: outputName, shape: outputShape };
+    const role = resolveTensorRole(outputTensor);
+    const group = resolveTensorGroup(outputTensor, tensorGroupModelType);
     const pleSourceTransform = transformContext._pleSourceTransform ?? null;
     transformContext._pleSourceTransform = null;
 
     if (tensorSpans.length === 1) {
-      tensorLocations[tensor.name] = {
+      tensorLocations[outputName] = {
         shard: tensorSpans[0].shardIndex,
         offset: tensorSpans[0].offset,
         size: tensorSize,
-        shape: tensor.shape,
+        shape: outputShape,
         dtype: outDtype,
         role,
         group,
@@ -606,10 +629,10 @@ export async function convertModel(model, io, options = {}) {
         ...(pleSourceTransform ? { sourceTransform: pleSourceTransform } : {}),
       };
     } else {
-      tensorLocations[tensor.name] = {
+      tensorLocations[outputName] = {
         spans: tensorSpans,
         size: tensorSize,
-        shape: tensor.shape,
+        shape: outputShape,
         dtype: outDtype,
         role,
         group,

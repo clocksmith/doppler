@@ -451,6 +451,12 @@ function mergeOutput(
       runtime?.embeddingVocabSize,
       sources
     ),
+    vocabSize: overlay(
+      `${prefix}.vocabSize`,
+      manifest.vocabSize ?? null,
+      runtime?.vocabSize,
+      sources
+    ),
     embeddingPostprocessor: overlay(
       `${prefix}.embeddingPostprocessor`,
       manifest.embeddingPostprocessor,

@@ -195,6 +195,7 @@
     "src/tooling/browser-harness/request-timing.js",
     "src/loader/weight-representation-plan.js",
     "src/loader/hyper-connection-loader.js",
+    "src/loader/inkling2-loop-loader.js",
     "src/rules/greedy-sampling.js",
     "src/inference/pipelines/text/generator/decode/greedy-head-policy.js",
     "src/gpu/recorder-timestamps.js",

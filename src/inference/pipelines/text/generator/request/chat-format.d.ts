@@ -35,6 +35,7 @@ export type ChatTemplateType =
   | 'qwen'
   | 'glmocr'
   | 'translategemma'
+  | 'inkling2'
   | null;
 
 export interface ChatFormatOptions {
