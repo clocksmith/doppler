@@ -23,6 +23,7 @@ const SCALAR_SIGMOID_NORM_GATE_RULES = Object.freeze([
   },
 ]);
 
+/** @param {string} kernel */
 function scalarSigmoidNormGateVariant(kernel) {
   return {
     id: `${kernel.replaceAll('_', '-')}-sigmoid-gate`,
@@ -32,7 +33,85 @@ function scalarSigmoidNormGateVariant(kernel) {
   };
 }
 
+/**
+ * @param {string} from
+ * @param {string} to
+ */
+function literalRule(from, to, count = 1) {
+  return { type: 'literal', count, from, to };
+}
+
+/**
+ * @param {number} binding
+ * @param {'read' | 'read_write'} access
+ * @param {string} name
+ */
+function f16StorageBinding(binding, access, name) {
+  const variable = `@group(0) @binding(${binding}) var<storage, ${access}> ${name}`;
+  return literalRule(`${variable}: array<f32>;`, `${variable}: array<f16>;`);
+}
+
+/**
+ * @param {string} kernel
+ * @param {string} sourceDescription
+ * @param {string} f16Description
+ * @param {ReturnType<typeof literalRule>[]} rules
+ */
+function energyF16Variant(kernel, sourceDescription, f16Description, rules) {
+  return {
+    id: `${kernel.replaceAll('_', '-')}-f16`,
+    source: `src/gpu/kernels/${kernel}.wgsl`,
+    target: `src/gpu/kernels/${kernel}_f16.wgsl`,
+    rules: [
+      literalRule(
+        `// ${kernel}.wgsl\n// ${sourceDescription}\n`,
+        `// ${kernel}_f16.wgsl\n// ${f16Description}\n\nenable f16;\n`,
+      ),
+      ...rules,
+    ],
+  };
+}
+
+const QUINTEL_F16_READ_RULES = [
+  literalRule('let value = state[idx];', 'let value = f32(state[idx]);'),
+  literalRule('let diff = value - state[mirrorIdx];', 'let diff = value - f32(state[mirrorIdx]);', 3),
+];
+
+// Keep quantized weight unpacking, accumulation and dispatch geometry in each
+// canonical f16-activation kernel. These entry points specialize only storage I/O.
+/**
+ * @param {string} kernel
+ * @param {string} entryPoint
+ */
+function f32OutputMatmulVariant(kernel, entryPoint, f32Activations = false) {
+  const targetKernel = f32Activations ? kernel.replace(/_f16a$/u, '_f32a') : kernel;
+  const targetEntry = f32Activations ? entryPoint.replace(/_f16a$/u, '_f32a') : entryPoint;
+  const rules = [
+    literalRule('var<storage, read_write> C_f16: array<f16>;', 'var<storage, read_write> C_f32: array<f32>;'),
+    literalRule(`fn ${entryPoint}(`, `fn ${targetEntry}_f32out(`),
+    literalRule('C_f16[row * u.N + col] = f16(final_sum * u.alpha);', 'C_f32[row * u.N + col] = final_sum * u.alpha;'),
+  ];
+  if (f32Activations) {
+    rules.push(
+      literalRule('enable f16;\n\n', ''),
+      literalRule('var<storage, read> A: array<f16>;', 'var<storage, read> A: array<f32>;'),
+      literalRule('f32(A[row * u.K + k])', 'A[row * u.K + k]'),
+    );
+  }
+  return {
+    id: `${targetKernel.replaceAll('_', '-')}-f32out`,
+    source: `src/gpu/kernels/${kernel}.wgsl`,
+    target: `src/gpu/kernels/${targetKernel}_f32out.wgsl`,
+    byteIdenticalTarget: true,
+    rules,
+  };
+}
+
 export const WGSL_GENERATED_VARIANTS = Object.freeze([
+  f32OutputMatmulVariant('fused_matmul_w4a16_f16a', 'main_multicol_f16a'),
+  f32OutputMatmulVariant('fused_matmul_w4a16_batched_f16a', 'main_batched_f16a'),
+  f32OutputMatmulVariant('fused_matmul_litert_int4_f16a', 'main_multicol_f16a'),
+  f32OutputMatmulVariant('fused_matmul_litert_int4_f16a', 'main_multicol_f16a', true),
   {
     id: 'conv2d-f16',
     source: 'src/gpu/kernels/conv2d.wgsl',
@@ -94,200 +173,44 @@ enable f16;
       },
     ],
   },
-  {
-    id: 'energy-eval-f16',
-    source: 'src/gpu/kernels/energy_eval.wgsl',
-    target: 'src/gpu/kernels/energy_eval_f16.wgsl',
-    rules: [
-      {
-        type: 'literal',
-        count: 1,
-        from: `// energy_eval.wgsl
-// Computes per-element energy contributions for (state - target)^2.
-`,
-        to: `// energy_eval_f16.wgsl
-// Computes per-element energy contributions for f16 inputs.
-
-enable f16;
-`,
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '@group(0) @binding(1) var<storage, read> state: array<f32>;',
-        to: '@group(0) @binding(1) var<storage, read> state: array<f16>;',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '@group(0) @binding(2) var<storage, read> targetBuf: array<f32>;',
-        to: '@group(0) @binding(2) var<storage, read> targetBuf: array<f16>;',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '    let diff = state[idx] - targetBuf[idx];',
-        to: '    let diff = f32(state[idx] - targetBuf[idx]);',
-      },
-    ],
-  },
-  {
-    id: 'energy-update-f16',
-    source: 'src/gpu/kernels/energy_update.wgsl',
-    target: 'src/gpu/kernels/energy_update_f16.wgsl',
-    rules: [
-      {
-        type: 'literal',
-        count: 1,
-        from: `// energy_update.wgsl
-// Gradient step on state towards target: state -= stepSize * gradientScale * (state - target).
-`,
-        to: `// energy_update_f16.wgsl
-// Gradient step on f16 state towards f16 target.
-
-enable f16;
-`,
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '@group(0) @binding(1) var<storage, read_write> state: array<f32>;',
-        to: '@group(0) @binding(1) var<storage, read_write> state: array<f16>;',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '@group(0) @binding(2) var<storage, read> targetBuf: array<f32>;',
-        to: '@group(0) @binding(2) var<storage, read> targetBuf: array<f16>;',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: `    let diff = state[idx] - targetBuf[idx];
+  energyF16Variant('energy_eval',
+    'Computes per-element energy contributions for (state - target)^2.',
+    'Computes per-element energy contributions for f16 inputs.',
+    [
+      f16StorageBinding(1, 'read', 'state'),
+      f16StorageBinding(2, 'read', 'targetBuf'),
+      literalRule('let diff = state[idx] - targetBuf[idx];', 'let diff = f32(state[idx] - targetBuf[idx]);'),
+    ]),
+  energyF16Variant('energy_update',
+    'Gradient step on state towards target: state -= stepSize * gradientScale * (state - target).',
+    'Gradient step on f16 state towards f16 target.',
+    [
+      f16StorageBinding(1, 'read_write', 'state'),
+      f16StorageBinding(2, 'read', 'targetBuf'),
+      literalRule(
+        `    let diff = state[idx] - targetBuf[idx];
     state[idx] = state[idx] - (u.stepSize * u.gradientScale * diff);`,
-        to: `    let diff = f32(state[idx] - targetBuf[idx]);
+        `    let diff = f32(state[idx] - targetBuf[idx]);
     let next = f32(state[idx]) - (u.stepSize * u.gradientScale * diff);
     state[idx] = f16(next);`,
-      },
-    ],
-  },
-  {
-    id: 'energy-quintel-grad-f16',
-    source: 'src/gpu/kernels/energy_quintel_grad.wgsl',
-    target: 'src/gpu/kernels/energy_quintel_grad_f16.wgsl',
-    rules: [
-      {
-        type: 'literal',
-        count: 1,
-        from: `// energy_quintel_grad.wgsl
-// Quintel gradient kernel: compute dE/d(state) for symmetry/count/center/binarize terms.
-`,
-        to: `// energy_quintel_grad_f16.wgsl
-// Quintel gradient kernel for f16 state: compute dE/d(state) into f32 output.
-
-enable f16;
-`,
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '@group(0) @binding(1) var<storage, read> state: array<f32>;',
-        to: '@group(0) @binding(1) var<storage, read> state: array<f16>;',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '    let value = state[idx];',
-        to: '    let value = f32(state[idx]);',
-      },
-      {
-        type: 'literal',
-        count: 3,
-        from: '        let diff = value - state[mirrorIdx];',
-        to: '        let diff = value - f32(state[mirrorIdx]);',
-      },
-    ],
-  },
-  {
-    id: 'energy-quintel-reduce-f16',
-    source: 'src/gpu/kernels/energy_quintel_reduce.wgsl',
-    target: 'src/gpu/kernels/energy_quintel_reduce_f16.wgsl',
-    rules: [
-      {
-        type: 'literal',
-        count: 1,
-        from: `// energy_quintel_reduce.wgsl
-// Reduces quintel energy components and state sum per workgroup.
-`,
-        to: `// energy_quintel_reduce_f16.wgsl
-// Reduces quintel energy components and state sum per workgroup for f16 state.
-
-enable f16;
-`,
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '@group(0) @binding(1) var<storage, read> state: array<f32>;',
-        to: '@group(0) @binding(1) var<storage, read> state: array<f16>;',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '        let value = state[idx];',
-        to: '        let value = f32(state[idx]);',
-      },
-      {
-        type: 'literal',
-        count: 3,
-        from: '                let diff = value - state[mirrorIdx];',
-        to: '                let diff = value - f32(state[mirrorIdx]);',
-      },
-    ],
-  },
-  {
-    id: 'energy-quintel-update-f16',
-    source: 'src/gpu/kernels/energy_quintel_update.wgsl',
-    target: 'src/gpu/kernels/energy_quintel_update_f16.wgsl',
-    rules: [
-      {
-        type: 'literal',
-        count: 1,
-        from: `// energy_quintel_update.wgsl
-// Quintel update kernel: apply symmetry/count/center/binarize gradients.
-`,
-        to: `// energy_quintel_update_f16.wgsl
-// Quintel update kernel for f16 state.
-
-enable f16;
-`,
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '@group(0) @binding(1) var<storage, read_write> state: array<f32>;',
-        to: '@group(0) @binding(1) var<storage, read_write> state: array<f16>;',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '    let value = state[idx];',
-        to: '    let value = f32(state[idx]);',
-      },
-      {
-        type: 'literal',
-        count: 3,
-        from: '        let diff = value - state[mirrorIdx];',
-        to: '        let diff = value - f32(state[mirrorIdx]);',
-      },
-      {
-        type: 'literal',
-        count: 1,
-        from: '    state[idx] = next;',
-        to: '    state[idx] = f16(next);',
-      },
-    ],
-  },
+      ),
+    ]),
+  energyF16Variant('energy_quintel_grad',
+    'Quintel gradient kernel: compute dE/d(state) for symmetry/count/center/binarize terms.',
+    'Quintel gradient kernel for f16 state: compute dE/d(state) into f32 output.',
+    [f16StorageBinding(1, 'read', 'state'), ...QUINTEL_F16_READ_RULES]),
+  energyF16Variant('energy_quintel_reduce',
+    'Reduces quintel energy components and state sum per workgroup.',
+    'Reduces quintel energy components and state sum per workgroup for f16 state.',
+    [f16StorageBinding(1, 'read', 'state'), ...QUINTEL_F16_READ_RULES]),
+  energyF16Variant('energy_quintel_update',
+    'Quintel update kernel: apply symmetry/count/center/binarize gradients.',
+    'Quintel update kernel for f16 state.',
+    [
+      f16StorageBinding(1, 'read_write', 'state'),
+      ...QUINTEL_F16_READ_RULES,
+      literalRule('state[idx] = next;', 'state[idx] = f16(next);'),
+    ]),
   {
     id: 'groupnorm-apply-f16',
     source: 'src/gpu/kernels/groupnorm_apply.wgsl',

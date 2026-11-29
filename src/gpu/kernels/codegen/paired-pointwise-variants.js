@@ -5,6 +5,11 @@ const PAIRED_POINTWISE_EXTRA_INPUT = '@group(0) @binding(2) var<storage, read> b
 const PAIRED_POINTWISE_OUTPUT = '@group(0) @binding(3) var<storage, read_write> output: array<vec2<f32>>;';
 const PAIRED_POINTWISE_SCALE = 'vec2<f32>(u.scale_hi, u.scale_lo)';
 
+/**
+ * @param {string} op
+ * @param {string} body
+ * @param {string[][]} bindingRules
+ */
 function pairedPointwiseVariant(op, body, bindingRules = []) {
   return {
     id: `paired-${op.replaceAll('_', '-')}`,
@@ -27,6 +32,7 @@ const PAIRED_POINTWISE_GATED_BINDINGS = [
     PAIRED_POINTWISE_OUTPUT, 'override HAS_GATE: bool = false;', 'override INPUT_USE_IDENTITY: bool = false;',
   ].join('\n')],
 ];
+/** @param {string} fn */
 const pairedPointwiseGate = fn => [
   '    var value = a[i];',
   '    if (!INPUT_USE_IDENTITY) { value = pair_silu(value); }',

@@ -447,7 +447,6 @@
     "src/gpu/kernels/check-stop.js",
     "src/gpu/kernels/clamp.js",
     "src/gpu/kernels/codegen/wgsl-patch-variants.js",
-    "src/gpu/kernels/codegen/wgsl-variants.js",
     "src/gpu/kernels/constants.js",
     "src/gpu/kernels/conv2d.js",
     "src/gpu/kernels/cross_entropy_loss.js",
