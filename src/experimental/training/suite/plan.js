@@ -3,7 +3,7 @@ import { getDevice } from '../../../gpu/device.js';
 import { createTrainingConfig } from '../../../config/training-defaults.js';
 import { runMatmul } from '../../../gpu/kernels/matmul.js';
 import { createTensor } from '../../../gpu/tensor.js';
-import { acquireBuffer, uploadData, releaseBuffer } from '../../../memory/buffer-pool.js';
+import { acquireBuffer, uploadData } from '../../../memory/buffer-pool.js';
 import { OpType } from '../autograd.js';
 import { parseJsonl } from '../datasets/jsonl.js';
 import {
@@ -19,6 +19,9 @@ import { initializeInference } from '../../../tooling/test-harness.js';
 import { createPipeline } from '../../../inference/pipelines/text.js';
 import { parseManifest } from '../../../formats/rdrr/index.js';
 import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';
+import { releaseTensor } from '../tensor-release.js';
+
+export { releaseTensor };
 
 export const DISTILL_ADAPTER_TOP_K = 64;
 
@@ -41,11 +44,6 @@ export function makeTensorFromUint32(values, shape, label) {
   uploadData(buffer, data);
   // Token tensors are wrapped as f32 by contract; kernels read the underlying u32 bytes.
   return createTensor(buffer, 'f32', shape, label || 'train_tokens');
-}
-
-export function releaseTensor(tensor) {
-  if (!tensor?.buffer) return;
-  releaseBuffer(tensor.buffer);
 }
 
 export function toFiniteNumber(value, fallback) {

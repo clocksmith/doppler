@@ -1,7 +1,6 @@
 import { runRMSNorm } from '../../gpu/kernels/rmsnorm.js';
 import { runResidualAdd } from '../../gpu/kernels/residual.js';
 import { runRmsNormBackward } from '../../gpu/kernels/backward/index.js';
-import { releaseBuffer } from '../../memory/buffer-pool.js';
 import {
   releaseQwenFullAttentionTrainingModuleCache,
   runQwenFullAttentionTrainingModuleBackward,
@@ -12,6 +11,7 @@ import {
   runQwenDecoderMlpBackward,
   runQwenDecoderMlpForward,
 } from './qwen-decoder-mlp-training-module.js';
+import { releaseTensor, releaseLoraGradients } from './tensor-release.js';
 
 function positiveInteger(value, label) {
   const parsed = Math.floor(Number(value));
@@ -27,30 +27,6 @@ function resolveDimensions(options) {
     hiddenSize: positiveInteger(options?.hiddenSize, 'hiddenSize'),
     intermediateSize: positiveInteger(options?.intermediateSize, 'intermediateSize'),
   };
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
-}
-
-function releaseProjectionGradients(gradients) {
-  if (!gradients) return;
-  releaseTensor(gradients.A);
-  releaseTensor(gradients.B);
-}
-
-function releaseMlpAdapterGradients(gradients) {
-  if (!gradients?.lora) return;
-  for (const projection of Object.values(gradients.lora)) {
-    releaseProjectionGradients(projection);
-  }
-}
-
-function releaseAttentionAdapterGradients(gradients) {
-  if (!gradients?.lora) return;
-  for (const projection of Object.values(gradients.lora)) {
-    releaseProjectionGradients(projection);
-  }
 }
 
 export async function runQwenFullDecoderLayerForward(inputs, options = {}) {
@@ -210,8 +186,8 @@ export async function runQwenFullDecoderLayerBackward(inputs, gradOutput, cache,
     releaseTensor(inputNormGradient);
     if (!completed) {
       releaseTensor(hidden);
-      releaseMlpAdapterGradients(mlpGradients);
-      releaseAttentionAdapterGradients(attentionGradients);
+      releaseLoraGradients(mlpGradients?.lora);
+      releaseLoraGradients(attentionGradients?.lora);
     }
   }
 }

@@ -1,4 +1,3 @@
-import { releaseBuffer } from '../../memory/buffer-pool.js';
 import {
   releaseQwenFullDecoderLayerCache,
   runQwenFullDecoderLayerBackward,
@@ -9,13 +8,10 @@ import {
   runQwenLinearDecoderLayerBackward,
   runQwenLinearDecoderLayerForward,
 } from './qwen-linear-decoder-training-module.js';
+import { releaseTensor, releaseLoraGradients } from './tensor-release.js';
 
 const LINEAR_ATTENTION = 'linear_attention';
 const FULL_ATTENTION = 'full_attention';
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
-}
 
 function requireLayerType(value, index) {
   if (value !== LINEAR_ATTENTION && value !== FULL_ATTENTION) {
@@ -29,14 +25,6 @@ function releaseLayerCache(entry) {
     releaseQwenLinearDecoderLayerCache(entry.cache);
   } else {
     releaseQwenFullDecoderLayerCache(entry.cache);
-  }
-}
-
-function releaseLoraGradients(lora) {
-  if (!lora) return;
-  for (const gradients of Object.values(lora)) {
-    releaseTensor(gradients?.A);
-    releaseTensor(gradients?.B);
   }
 }
 

@@ -29,6 +29,7 @@ const {
   uploadData,
 } = await import('../../src/memory/buffer-pool.js');
 const { createTensor } = await import('../../src/gpu/tensor.js');
+const { releaseLoraGradients } = await import('../../src/experimental/training/tensor-release.js');
 const { AutogradTape } = await import('../../src/experimental/training/autograd.js');
 const {
   attentionBackwardCpu,
@@ -250,6 +251,23 @@ configurePerfGuards({
   logExpensiveOps: false,
   strictMode: false,
 });
+
+{
+  setDevice(createFakeDevice(), { platformConfig: null });
+  const gradients = {
+    A: { buffer: acquireBuffer(4, GPUBufferUsage.STORAGE, 'gradient-a') },
+    B: { buffer: acquireBuffer(4, GPUBufferUsage.STORAGE, 'gradient-b') },
+    input: { buffer: acquireBuffer(4, GPUBufferUsage.STORAGE, 'borrowed-input') },
+  };
+  releaseLoraGradients({ query: gradients, key: null });
+  const pool = getBufferPool();
+  assert.equal(pool.isActiveBuffer(gradients.A.buffer), false);
+  assert.equal(pool.isActiveBuffer(gradients.B.buffer), false);
+  assert.equal(pool.isActiveBuffer(gradients.input.buffer), true);
+  releaseBuffer(gradients.input.buffer);
+  assertPoolIsClean();
+  resetRuntimeState();
+}
 
 {
   const device = createFakeDevice();
