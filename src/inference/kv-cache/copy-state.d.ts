@@ -1,2 +1,6 @@
 import type { KVCache } from './base.js';
-export function copyKVCacheState(target: KVCache, source: KVCache): Promise<void>;
+import type { MixedGeometryKVCache } from './mixed-geometry.js';
+export function copyKVCacheState(
+  target: KVCache | MixedGeometryKVCache,
+  source: KVCache | MixedGeometryKVCache
+): Promise<void>;

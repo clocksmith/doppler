@@ -1,4 +1,5 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
+import { selectRuleValue } from '../../rules/rule-registry.js';
 import { createTensor } from '../tensor.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 import { runMatmul, recordMatmul } from './matmul.js';
@@ -7,6 +8,9 @@ import { WORKGROUP_SIZES } from './constants.js';
 /** @typedef {import('../command-recorder.js').CommandRecorder} CommandRecorder */
 /** @typedef {import('./inkling-ops.js').BufferLike} BufferLike */
 /** @typedef {import('./inkling-ops.js').KernelDispatchTarget} KernelDispatchTarget */
+/** @typedef {import('./inkling-ops.js').InklingExpertWeight} InklingExpertWeight */
+/** @typedef {import('./inkling-ops.js').InklingNVFP4ExpertWeight} InklingNVFP4ExpertWeight */
+/** @typedef {import('./inkling-ops.js').InklingMXFP8ExpertWeight} InklingMXFP8ExpertWeight */
 
 /** @param {CommandRecorder | null} recorder @param {GPUBuffer | null | undefined} buffer */
 function releaseTemp(recorder, buffer) {
@@ -433,6 +437,170 @@ export async function runInklingAttention(target, buffers, options) {
   }
 }
 
+/** @param {InklingExpertWeight} proj @returns {'f32' | 'nvfp4' | 'mxfp8'} */
+function resolveExpertFormat(proj) {
+  if (proj && typeof proj === 'object' && 'format' in proj) {
+    const fmt = /** @type {unknown} */ (proj.format);
+    if (fmt === 'nvfp4' || fmt === 'mxfp8' || fmt === 'f32') {
+      return fmt;
+    }
+    throw new Error(`Unsupported Inkling expert weight format "${String(fmt)}".`);
+  }
+  return 'f32';
+}
+
+/**
+ * @param {KernelDispatchTarget} target
+ * @param {BufferLike} inputBuf
+ * @param {InklingExpertWeight} proj
+ * @param {GPUBuffer} indicesBuf
+ * @param {GPUBuffer} outputBuf
+ * @param {{ numTokens: number, topK: number, inDim: number, outDim: number, inputPerRoute: number }} params
+ */
+async function dispatchInklingExpertMatmul(target, inputBuf, proj, indicesBuf, outputBuf, {
+  numTokens,
+  topK,
+  inDim,
+  outDim,
+  inputPerRoute,
+}) {
+  const expertFormat = resolveExpertFormat(proj);
+  const variant = selectRuleValue('kernels', 'moe', 'inklingExpertMatmulVariant', { expertFormat });
+  const totalRoutes = numTokens * topK;
+
+  if (variant === 'nvfp4') {
+    if (inDim % 16 !== 0) {
+      throw new Error(`Inkling NVFP4 expert matmul requires inDim divisible by 16; got ${inDim}.`);
+    }
+    const nvfp4 = /** @type {InklingNVFP4ExpertWeight} */ (proj);
+    await unifiedKernelWrapper(
+      'inkling_expert_matmul',
+      target,
+      variant,
+      [
+        asBuffer(inputBuf),
+        asBuffer(nvfp4.weights),
+        asBuffer(nvfp4.scales),
+        asBuffer(nvfp4.amax),
+        asBuffer(nvfp4.outerScaleDenom),
+        indicesBuf,
+        outputBuf,
+      ],
+      {
+        num_tokens: numTokens,
+        top_k: topK,
+        in_dim: inDim,
+        out_dim: outDim,
+        input_per_route: inputPerRoute,
+        row_interleaved: nvfp4.rowInterleaved ? 1 : 0,
+      },
+      [outDim, totalRoutes, 1]
+    );
+    return;
+  }
+
+  if (variant === 'mxfp8') {
+    if (inDim % 32 !== 0) {
+      throw new Error(`Inkling MXFP8 expert matmul requires inDim divisible by 32; got ${inDim}.`);
+    }
+    const mxfp8 = /** @type {InklingMXFP8ExpertWeight} */ (proj);
+    await unifiedKernelWrapper(
+      'inkling_expert_matmul',
+      target,
+      variant,
+      [
+        asBuffer(inputBuf),
+        asBuffer(mxfp8.weights),
+        asBuffer(mxfp8.scales),
+        indicesBuf,
+        outputBuf,
+      ],
+      {
+        num_tokens: numTokens,
+        top_k: topK,
+        in_dim: inDim,
+        out_dim: outDim,
+        input_per_route: inputPerRoute,
+        row_interleaved: mxfp8.rowInterleaved ? 1 : 0,
+      },
+      [outDim, totalRoutes, 1]
+    );
+    return;
+  }
+
+  const rawBuf = proj && typeof proj === 'object' && 'format' in proj
+    ? asBuffer(proj.weights)
+    : asBuffer(proj);
+  await unifiedKernelWrapper(
+    'inkling_expert_matmul',
+    target,
+    variant,
+    [asBuffer(inputBuf), rawBuf, indicesBuf, outputBuf],
+    {
+      num_tokens: numTokens,
+      top_k: topK,
+      in_dim: inDim,
+      out_dim: outDim,
+      input_per_route: inputPerRoute,
+    },
+    Math.ceil((totalRoutes * outDim) / WORKGROUP_SIZES.DEFAULT)
+  );
+}
+
+/** @type {typeof import('./inkling-ops.js').runInklingExpertDequant} */
+export async function runInklingExpertDequant(target, packedWeight, {
+  expertIdx,
+  outDim,
+  inDim,
+  rowInterleaved,
+  outputBuffer = null,
+}) {
+  const expertFormat = packedWeight.format;
+  const variant = selectRuleValue('kernels', 'moe', 'inklingExpertDequantVariant', { expertFormat });
+  if (expertFormat === 'nvfp4' && inDim % 16 !== 0) {
+    throw new Error(`Inkling NVFP4 dequant requires inDim divisible by 16; got ${inDim}.`);
+  }
+  if (expertFormat === 'mxfp8' && inDim % 32 !== 0) {
+    throw new Error(`Inkling MXFP8 dequant requires inDim divisible by 32; got ${inDim}.`);
+  }
+  const interleaved = rowInterleaved ?? packedWeight.rowInterleaved ?? false;
+  const total = outDim * inDim;
+  const outBuf = outputBuffer ?? acquireBuffer(total * 4, undefined, `inkling_dequant_${expertFormat}`);
+  const ownsOut = !outputBuffer;
+  try {
+    const bindings = expertFormat === 'nvfp4'
+      ? [
+        asBuffer(packedWeight.weights),
+        asBuffer(packedWeight.scales),
+        asBuffer(packedWeight.amax),
+        asBuffer(packedWeight.outerScaleDenom),
+        outBuf,
+      ]
+      : [
+        asBuffer(packedWeight.weights),
+        asBuffer(packedWeight.scales),
+        outBuf,
+      ];
+    await unifiedKernelWrapper(
+      'inkling_expert_dequant',
+      target,
+      variant,
+      bindings,
+      {
+        expert_idx: expertIdx,
+        out_dim: outDim,
+        in_dim: inDim,
+        row_interleaved: interleaved ? 1 : 0,
+      },
+      Math.ceil(total / WORKGROUP_SIZES.DEFAULT)
+    );
+    return createTensor(outBuf, 'f32', [outDim, inDim], `inkling_dequant_${expertFormat}`);
+  } catch (error) {
+    if (ownsOut) releaseBuffer(outBuf);
+    throw error;
+  }
+}
+
 /** @type {typeof import('./inkling-ops.js').runInklingMoE} */
 export async function runInklingMoE(target, inputBuf, moeWeights, options) {
   const {
@@ -482,19 +650,19 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
       numTokens
     );
 
-    await unifiedKernelWrapper(
-      'inkling_expert_matmul',
+    await dispatchInklingExpertMatmul(
       target,
-      'f32',
-      [asBuffer(inputBuf), asBuffer(moeWeights.gateUpProj), indicesBuf, gateUpBuf],
+      inputBuf,
+      moeWeights.gateUpProj,
+      indicesBuf,
+      gateUpBuf,
       {
-        num_tokens: numTokens,
-        top_k: topK,
-        in_dim: hiddenSize,
-        out_dim: 2 * intermediateSize,
-        input_per_route: 0,
-      },
-      Math.ceil((totalRoutes * 2 * intermediateSize) / WORKGROUP_SIZES.DEFAULT)
+        numTokens,
+        topK,
+        inDim: hiddenSize,
+        outDim: 2 * intermediateSize,
+        inputPerRoute: 0,
+      }
     );
 
     await unifiedKernelWrapper(
@@ -511,19 +679,19 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
       Math.ceil((totalRoutes * intermediateSize) / WORKGROUP_SIZES.DEFAULT)
     );
 
-    await unifiedKernelWrapper(
-      'inkling_expert_matmul',
+    await dispatchInklingExpertMatmul(
       target,
-      'f32',
-      [actBuf, asBuffer(moeWeights.downProj), indicesBuf, downBuf],
+      actBuf,
+      moeWeights.downProj,
+      indicesBuf,
+      downBuf,
       {
-        num_tokens: numTokens,
-        top_k: topK,
-        in_dim: intermediateSize,
-        out_dim: hiddenSize,
-        input_per_route: 1,
-      },
-      Math.ceil((totalRoutes * hiddenSize) / WORKGROUP_SIZES.DEFAULT)
+        numTokens,
+        topK,
+        inDim: intermediateSize,
+        outDim: hiddenSize,
+        inputPerRoute: 1,
+      }
     );
 
     await unifiedKernelWrapper(

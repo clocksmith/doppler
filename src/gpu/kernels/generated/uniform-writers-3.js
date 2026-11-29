@@ -307,6 +307,30 @@ export function write_inkling_expert_matmul_f32(view, values, kernel) {
 }
 
 /** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_inkling_expert_matmul_nvfp4(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["top_k"], kernel, "top_k");
+  writeU32(view, 8, values["in_dim"], kernel, "in_dim");
+  writeU32(view, 12, values["out_dim"], kernel, "out_dim");
+  writeU32(view, 16, values["input_per_route"], kernel, "input_per_route");
+  writeU32(view, 20, values["row_interleaved"], kernel, "row_interleaved");
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_inkling_expert_dequant_nvfp4_f32(view, values, kernel) {
+  writeU32(view, 0, values["expert_idx"], kernel, "expert_idx");
+  writeU32(view, 4, values["out_dim"], kernel, "out_dim");
+  writeU32(view, 8, values["in_dim"], kernel, "in_dim");
+  writeU32(view, 12, values["row_interleaved"], kernel, "row_interleaved");
+  view.setUint32(16, 0, true);
+  view.setUint32(20, 0, true);
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_inkling_expert_reduce_f32(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["top_k"], kernel, "top_k");

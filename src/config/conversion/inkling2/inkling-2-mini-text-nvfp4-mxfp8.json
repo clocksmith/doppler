@@ -1,0 +1,196 @@
+{
+  "output": {
+    "baseDir": "models/local",
+    "modelBaseId": "inkling-2-mini-text-nvfp4-mxfp8",
+    "textOnly": true,
+    "fast": false
+  },
+  "source": {
+    "checkpointId": "thinkingmachines/Inkling-2-Mini",
+    "revision": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195",
+    "configSha256": "a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2",
+    "headerSha256": "4b1fa8297cb1a0f6484c707bef69e7f0f81d08325ccf2c5b25b86d528f64acf2",
+    "preservePackedSourceWeights": true,
+    "topology": {
+      "loweredEntryPoints": ["text.generate"],
+      "unloweredEntryPoints": ["vision.encode", "drafter.speculate"]
+    }
+  },
+  "quantization": {
+    "weights": "bf16",
+    "embeddings": "bf16",
+    "lmHead": "bf16",
+    "computePrecision": "f32",
+    "experts": {
+      "preservePacked": true,
+      "layers0To19": "nvfp4",
+      "layers20To23": "mxfp8",
+      "w13RowLayout": "interleaved"
+    }
+  },
+  "manifest": {
+    "hashAlgorithm": "blake3"
+  },
+  "inference": {
+    "attention": {
+      "queryPreAttnScalar": 0.08838834764831845,
+      "attnLogitSoftcapping": null,
+      "slidingWindow": 1024,
+      "queryKeyNorm": false,
+      "causal": true,
+      "attentionBias": false,
+      "attentionOutputGate": true
+    },
+    "normalization": {
+      "rmsNormEps": 1e-06,
+      "rmsNormWeightOffset": false,
+      "postAttentionNorm": true,
+      "preFeedforwardNorm": false,
+      "postFeedforwardNorm": false
+    },
+    "ffn": {
+      "activation": "silu",
+      "gatedActivation": true,
+      "branchMode": "auto",
+      "swigluLimit": null
+    },
+    "rope": {
+      "ropeTheta": null,
+      "ropeLocalTheta": null,
+      "mropeInterleaved": false,
+      "mropeSection": null,
+      "partialRotaryFactor": null,
+      "ropeScalingType": null,
+      "ropeScalingFactor": 1,
+      "ropeLocalScalingType": null,
+      "ropeLocalScalingFactor": 1,
+      "yarnBetaFast": null,
+      "yarnBetaSlow": null,
+      "yarnOriginalMaxPos": null,
+      "ropeLocalYarnBetaFast": null,
+      "ropeLocalYarnBetaSlow": null,
+      "ropeLocalYarnOriginalMaxPos": null,
+      "longropeShortFactor": null,
+      "longropeLongFactor": null,
+      "longropeOriginalMaxPos": null
+    },
+    "output": {
+      "finalLogitSoftcapping": 30.0,
+      "tieWordEmbeddings": false,
+      "scaleEmbeddings": false,
+      "embeddingTranspose": false,
+      "embeddingVocabSize": 201024,
+      "vocabSize": 200058,
+      "embeddingScale": null,
+      "logitInputScale": 1
+    },
+    "moe": {
+      "kernelProfileId": "inkling2-packed-moe-v1",
+      "numExperts": 128,
+      "topK": 8,
+      "routeScale": 8.0,
+      "gateSoftcap": 4.0,
+      "upSoftcap": 25.0,
+      "supportedActivationDtypes": ["f32"],
+      "preferredActivationDtype": "f32",
+      "w13RowLayout": "interleaved",
+      "shapeConstraints": {
+        "hiddenSizeDivisor": 32,
+        "intermediateSizeDivisor": 32,
+        "nvfp4GroupSize": 16,
+        "mxfp8GroupSize": 32
+      }
+    },
+    "layerPattern": {
+      "type": "custom",
+      "globalPattern": null,
+      "period": null,
+      "offset": null,
+      "layerTypes": [
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention"
+      ],
+      "residualBranchScale": 1
+    },
+    "executionSchedule": {
+      "kind": "fixed-loop",
+      "weightLayers": 24,
+      "executionLayers": 48,
+      "coreStart": 6,
+      "coreEnd": 18,
+      "passes": 3,
+      "blockSize": 6,
+      "gateRank": 64,
+      "expectedSlotCounts": {
+        "sliding": 40,
+        "full": 8
+      }
+    },
+    "loopArchitecture": {
+      "sconvKernelSize": 4,
+      "dRel": 16,
+      "relExtent": 1024,
+      "qkL2ClipThreshold": 22.627416997969522,
+      "relL2ClipThreshold": 8.0,
+      "logScalingAlpha": 0.1,
+      "logScalingNFloor": 8192,
+      "mlpGateSoftcap": 4.0,
+      "mlpUpSoftcap": 25.0,
+      "routeScale": 8.0,
+      "useValueNormNoGamma": true
+    },
+    "chatTemplate": {
+      "type": "inkling2",
+      "enabled": true
+    }
+  },
+  "session": {
+    "compute": {
+      "defaults": {
+        "activationDtype": "f32",
+        "mathDtype": "f32",
+        "accumDtype": "f32",
+        "outputDtype": "f32"
+      }
+    },
+    "kvcache": {
+      "kvDtype": "f16",
+      "layout": "contiguous",
+      "pageSize": 256,
+      "maxSeqLen": 8192,
+      "tiering": {
+        "mode": "off",
+        "hotWindow": 1024,
+        "coldPageSize": 256,
+        "coldDtype": "f16",
+        "compression": {
+          "mode": "none",
+          "blockSize": 1,
+          "bitWidth": 4,
+          "prodMode": false
+        },
+        "gating": {
+          "mode": "auto",
+          "minAluBwRatio": 0
+        }
+      },
+      "quantization": {
+        "mode": "none",
+        "bitWidth": 4,
+        "prodMode": false
+      }
+    },
+    "decodeLoop": {
+      "batchSize": 1,
+      "stopCheckMode": "batch",
+      "readbackInterval": 1,
+      "readbackMode": "sequential",
+      "ringTokens": 1,
+      "ringStop": 1,
+      "ringStaging": 1,
+      "disableCommandBatching": false
+    }
+  }
+}

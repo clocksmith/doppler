@@ -1,4 +1,5 @@
 import { getDevice } from '../../gpu/device.js';
+import { MixedGeometryKVCache } from './mixed-geometry.js';
 
 /** Full storage copy, including overwritten ring slots. The caller pins the
  * settled source and owns both charged caches until submission settles.
@@ -6,9 +7,27 @@ import { getDevice } from '../../gpu/device.js';
 export async function copyKVCacheState(target, source) {
   if (!target.useGPU || !source.useGPU || target.constructor !== source.constructor
     || target.numLayers !== source.numLayers || target.maxSeqLen !== source.maxSeqLen
-    || target.kvDtype !== source.kvDtype || target.layout !== source.layout
-    || target.kvSize !== source.kvSize || target.pageSize !== source.pageSize
-    || target.windowSize !== source.windowSize) throw new Error('KV copy requires identical GPU cache geometry.');
+    || target.kvDtype !== source.kvDtype) {
+    throw new Error('KV copy requires identical GPU cache geometry.');
+  }
+  const isMixed = target instanceof MixedGeometryKVCache && source instanceof MixedGeometryKVCache;
+  if (isMixed) {
+    if (target.layerSpecs.length !== source.layerSpecs.length) {
+      throw new Error('Mixed-geometry KV copy requires matching slot counts.');
+    }
+    for (let i = 0; i < target.layerSpecs.length; i++) {
+      const dstSpec = target.layerSpecs[i];
+      const srcSpec = source.layerSpecs[i];
+      if (dstSpec.layout !== srcSpec.layout
+        || dstSpec.capacityTokens !== srcSpec.capacityTokens
+        || dstSpec.kvSize !== srcSpec.kvSize) {
+        throw new Error(`Mixed-geometry KV copy slot ${i} geometry mismatch.`);
+      }
+    }
+  } else if (target.layout !== source.layout || target.kvSize !== source.kvSize
+    || target.pageSize !== source.pageSize || target.windowSize !== source.windowSize) {
+    throw new Error('KV copy requires identical GPU cache geometry.');
+  }
   const device = getDevice();
   if (!device) throw new Error('KV copy requires an initialized device.');
   const encoder = device.createCommandEncoder({ label: 'resident_kv_copy' });

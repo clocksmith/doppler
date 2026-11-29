@@ -371,6 +371,23 @@ state.kvCache = savedF32KV;
 state.runtimeConfig = baseRuntime;
 f16KV.destroy();
 
+// === TEST 2d: Negative pass-state aliasing test (aliasing pass 1 onto pass 0 slots MUST diverge!) ===
+const aliasedSchedule = {
+  ...modelConfig.executionSchedule,
+  steps: modelConfig.executionSchedule.steps.map((step) => (
+    step.passId === 1 ? { ...step, stateSlotId: step.weightLayerId } : step
+  )),
+};
+state.modelConfig = { ...modelConfig, executionSchedule: aliasedSchedule };
+resetSequence();
+await generator._prefillInputIdsToLogits(tokens.slice(0, 7), baseOpts);
+const { logits: aliasedDecode8 } = await generator.decodeStepLogits(tokens.slice(0, 8), baseOpts);
+const aliasedDiff = maxAbsDiff(aliasedDecode8, fixture.uncachedLogits['8']);
+assert.ok(aliasedDiff > 1e-2, `Negative slot-alias test MUST diverge from reference; got diff=${aliasedDiff}`);
+state.modelConfig = modelConfig;
+resetSequence();
+await generator._prefillInputIdsToLogits(tokens.slice(0, 7), baseOpts);
+
 // === TEST 3: Unrecoverable rollback after ring write MUST poison and refuse reuse ===
 await assert.rejects(
   generator.decodeStepLogits(tokens.slice(0, 9), {
