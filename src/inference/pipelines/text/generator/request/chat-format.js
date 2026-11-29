@@ -455,6 +455,25 @@ function formatPlaintext(messages) {
     .join('\n') + '\nAssistant:';
 }
 
+function formatInkling2(messages, options) {
+  let out = '';
+  for (let i = 0; i < messages.length; i += 1) {
+    const role = normalizeChatRole(messages[i]?.role);
+    assertSupportedChatRole(role, 'Inkling2', i);
+    const content = normalizeChatMessageContent(messages[i]?.content);
+    const tag = role === 'system'
+      ? '<|message_system|>'
+      : role === 'assistant'
+        ? '<|message_model|>'
+        : '<|message_user|>';
+    out += `${tag}<|content_text|>${content}<|end_message|>`;
+  }
+  const prefix = options?.thinking === true
+    ? '<|message_model|><|content_thinking|>'
+    : '<|message_model|><|content_text|>';
+  return `${out}${prefix}`;
+}
+
 // Template type to formatter mapping.
 // Add new template types here rather than adding switch cases.
 const CHAT_FORMATTERS = {
@@ -466,6 +485,7 @@ const CHAT_FORMATTERS = {
   'qwen': formatQwen,
   'glmocr': formatGlmOcr,
   'translategemma': formatTranslateGemma,
+  'inkling2': formatInkling2,
 };
 
 export const CHAT_FORMATTER_TYPES = Object.freeze(Object.keys(CHAT_FORMATTERS));

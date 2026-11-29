@@ -48,6 +48,13 @@ function applyTranslateGemmaTemplate() {
   );
 }
 
+function applyInkling2Template(prompt, options) {
+  const prefix = options?.thinking === true
+    ? '<|message_model|><|content_thinking|>'
+    : '<|message_model|><|content_text|>';
+  return `<|message_user|><|content_text|>${prompt}<|end_message|>${prefix}`;
+}
+
 // Template type to formatter mapping.
 // Add new template types here rather than adding switch cases.
 const PROMPT_TEMPLATES = {
@@ -58,6 +65,7 @@ const PROMPT_TEMPLATES = {
   'chatml': applyChatMLTemplate,
   'qwen': applyQwenTemplate,
   'translategemma': applyTranslateGemmaTemplate,
+  'inkling2': applyInkling2Template,
 };
 
 export function applyChatTemplate(prompt, templateType, options = undefined) {

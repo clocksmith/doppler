@@ -196,10 +196,10 @@ export function mapInkling2SourceTensor(tensorName, rawConfig) {
     return { sourceName: tensorName, component: 'text', lowered: true, role: 'depth_readout_query', targetName: 'model.final_input.query' };
   }
   if (tensorName === 'model.llm.middle_cycle_cross_pass_queries') {
-    return { sourceName: tensorName, component: 'text', lowered: true, role: 'loop_message_queries_qm', targetName: 'model.message_input.query' };
+    return { sourceName: tensorName, component: 'text', lowered: true, role: 'loop_message_queries_qm', targetName: 'model.message_input.qm_query' };
   }
   if (tensorName === 'model.llm.middle_cycle_cross_pass_kv_queries') {
-    return { sourceName: tensorName, component: 'text', lowered: true, role: 'loop_message_queries_kv', targetName: 'model.message_input.query' };
+    return { sourceName: tensorName, component: 'text', lowered: true, role: 'loop_message_queries_kv', targetName: 'model.message_input.kv_query' };
   }
 
   let match = /^model\.llm\.attn_res\.attn_queries\.(\d+)$/.exec(tensorName);

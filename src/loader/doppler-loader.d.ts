@@ -97,6 +97,7 @@ export declare class DopplerLoader {
   embeddingPostprocessor: LoadedEmbeddingPostprocessor | null;
   diffusionGemmaSelfConditioning: DiffusionGemmaSelfConditioningWeights | null;
   perLayerInputWeights: PerLayerInputWeights | null;
+  inklingLoopGlobals: import('./inkling2-loop-loader.js').Inkling2GlobalWeights | null;
 
   // Memory management
   heapManager: HeapManager | null;

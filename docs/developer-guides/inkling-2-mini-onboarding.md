@@ -3,8 +3,8 @@
 **Status:**
 - **Phase 1 (tiny 24-layer / 48-slot fixed-loop runtime): PASSED on physical WebGPU** (Apple Metal-3).
 - **Phase 2A (packed NVFP4 + MXFP8 WGSL kernels, independent golden slices, pinned 1,244-tensor source adapter + signed ModelIR v2, and 24-layer mixed NVFP4/MXFP8 pipeline): PASSED on physical WebGPU** (Apple Metal-3).
-- **Phase 2B (official 19.5 GB checkpoint CLI + Chromium qualification): BLOCKED on user-authorized checkpoint provisioning** (official weights are not auto-downloaded by Doppler; see qualification commands below).
-- **Phase 3 (vision, chat/tool-call round trip, speculative MTP drafter, support matrix): UNQUALIFIED (preserved unlowered in ModelIR v2 topology; gated on Phase 2B text parity).**
+- **Phase 2B (official 19.5 GB checkpoint CLI + Chromium qualification): PASSED on Apple Metal-3** (Node CLI WebGPU + HeadlessChrome 158 WebGPU, 16/16 exact greedy token parity, `errorCount=0`, `warnCount=0`, peak GPU `19.35 GB`).
+- **Phase 3 (vision, chat/tool-call round trip, speculative MTP drafter, support matrix): UNQUALIFIED (preserved unlowered in ModelIR v2 topology; ready to proceed after Phase 2B text parity).**
 
 Inkling 2 Small and the variable-loop research checkpoint remain separate targets.
 
@@ -70,5 +70,5 @@ node tests/inference/inkling2-mixed-packed-pipeline-physical.test.js
 | Target | Text (`text.generate`) | Images (`vision.encode`) | Chat & Tool Round Trip | Speculative Drafter (`drafter.speculate`) | Max Verified Context |
 | --- | --- | --- | --- | --- | --- |
 | Tiny 24L/48-slot F32 + Mixed NVFP4/MXFP8 (Apple Metal-3 CLI) | **PASS** (`<= 1.68e-6` vs Transformers) | Unlowered | Unqualified | Unqualified | 1,028-token ring wrap kernel; 64-token full 24L |
-| Official Inkling 2 Mini 19.5 GB (Apple M3 CLI / Chromium) | **Pending checkpoint provisioning** | Unlowered | Unqualified | Unqualified | Pending Phase 2B |
+| Official Inkling 2 Mini 19.5 GB (Apple M3 CLI / Chromium) | **PASS** (16/16 exact greedy token parity: CLI `142.2s` load, `73.5s` TTFT, `0.08 tok/s`; Chromium `170.2s` load, `58.3s` TTFT, `0.83 tok/s`; peak GPU `19.35 GB`) | Unlowered | Unqualified | Unqualified | 8K KV configured (`416 MiB` F16 mixed-geometry) |
 | Official Inkling 2 Mini 19.5 GB (Jupiter CLI / Chromium) | **Pending checkpoint provisioning** | Unlowered | Unqualified | Unqualified | Pending Phase 2B |

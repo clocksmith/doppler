@@ -421,9 +421,10 @@ export function transformTensorBytes(tensor, rawData, options = {}) {
       sourceDtype,tensorTargetQuant, ...(sourceDtype === 'Q4_0' ? { storage:cloneSourcePackedStorageDescriptor('q4_0') } : {}) };
   }
   if (options.preserveInklingPackedExperts === true
-    && (sourceDtype === 'F8_E4M3' || sourceDtype === 'U8')
-    && typeof tensor?.name === 'string'
-    && tensor.name.includes('.mlp.experts.')) {
+    && (sourceDtype === 'F32'
+      || ((sourceDtype === 'F8_E4M3' || sourceDtype === 'U8')
+        && typeof tensor?.name === 'string'
+        && tensor.name.includes('.mlp.experts.')))) {
     return {
       tensorData: tensorDataInput,
       outDtype: sourceDtype,

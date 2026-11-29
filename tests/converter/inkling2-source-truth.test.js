@@ -15,6 +15,8 @@ import { forgeInkling2SourceTruth } from '../../src/converter/inkling2-source-tr
 import { extractArchitecture } from '../../src/converter/artifact-identity.js';
 import { resolveConversionPlan } from '../../src/converter/conversion-plan.js';
 import { convertModel } from '../../src/converter/core.js';
+import { transformTensorBytes } from '../../src/converter/tensor-transform.js';
+import { mergeInkling2MessageQueries } from '../../src/loader/inkling2-loop-loader.js';
 import { validateModelIRV2 } from '../../src/config/model-ir-v2.js';
 import { compileExecutionSchedule } from '../../src/config/schema/execution/execution-schedule.schema.js';
 
@@ -245,5 +247,26 @@ assert.equal(receipt.unresolvedFacts.length, 2);
 const sched = resolveInkling2LoopSchedule(pinned.config);
 assert.equal(sched.weightLayers, 24);
 assert.equal(sched.executionLayers, 48);
+
+// 8. F32 preservation under preserveInklingPackedExperts & cross-pass message query merge
+const amaxRes = transformTensorBytes(
+  { name: 'model.llm.layers.0.mlp.experts.w13_weight_amax', dtype: 'F32', shape: [128] },
+  new Uint8Array(128 * 4),
+  {
+    targetQuant: 'bf16',
+    quantizationInfo: { weights: 'bf16', embeddings: 'bf16', lmHead: 'bf16' },
+    preserveInklingPackedExperts: true,
+  }
+);
+assert.equal(amaxRes.outDtype, 'F32');
+assert.equal(amaxRes.tensorData.byteLength, 128 * 4);
+
+const qm = new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]); // 2 layers x [q, mlp] x H=2
+const kv = new Float32Array([10, 20, 30, 40, 50, 60, 70, 80]); // 2 layers x [k, v] x H=2
+const mergedMsg = mergeInkling2MessageQueries(qm, kv, 2, 2);
+assert.deepEqual(
+  Array.from(mergedMsg),
+  [1, 2, 10, 20, 30, 40, 3, 4, 5, 6, 50, 60, 70, 80, 7, 8]
+);
 
 console.log('inkling2-source-truth.test: 1,244 pinned tensors + ModelIR v2 + conversion asset passed');

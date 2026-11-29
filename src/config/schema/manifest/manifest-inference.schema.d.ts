@@ -119,6 +119,7 @@ export interface ManifestOutputSchema {
   embeddingTranspose: boolean;
   /** Embedding vocab size from weight tensor (null = use architecture.vocabSize) */
   embeddingVocabSize: number | null;
+  vocabSize?: number | null;
   /** Optional embedding-only postprocessor stack applied after pooled hidden states. */
   embeddingPostprocessor: ManifestEmbeddingPostprocessorSchema | null;
   /** Optional exact tensor name for an additive decoder/LM-head bias. */
@@ -183,7 +184,7 @@ export interface ManifestLayerPatternSchema {
  */
 export interface ManifestChatTemplateSchema {
   /** Chat template type (null = no chat template) */
-  type: 'gemma' | 'gemma4' | 'llama3' | 'gpt-oss' | 'chatml' | 'qwen' | 'glmocr' | 'translategemma' | null;
+  type: 'gemma' | 'gemma4' | 'llama3' | 'gpt-oss' | 'chatml' | 'qwen' | 'glmocr' | 'translategemma' | 'inkling2' | null;
   /** Whether chat template is enabled */
   enabled: boolean;
   /** Thinking control passed to templates that declare it; null leaves it unspecified. */ thinking?: boolean | null;

@@ -566,7 +566,7 @@ function toParsedConfigFromMerged(merged, manifest) {
     numGlobalKVHeads: archNumGlobalKVHeads,
     headDim: archHeadDim,
     globalHeadDim: archGlobalHeadDim,
-    vocabSize: arch.vocabSize,
+    vocabSize: inf.output.vocabSize ?? arch.vocabSize,
     hiddenSizePerLayerInput: arch.hiddenSizePerLayerInput ?? null,
     vocabSizePerLayerInput: arch.vocabSizePerLayerInput ?? null,
     numKvSharedLayers: archNumKvSharedLayers,
