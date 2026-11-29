@@ -399,7 +399,7 @@ export interface MoEConfigSchema {
   numExperts: number;
   numExpertsPerToken: number;
   /** Expert tensor format (required for MoE models) */
-  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4' | 'qwen3_5';
+  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4' | 'qwen3_5' | 'inkling2-packed';
   /** Expert hidden width when it differs from architecture.intermediateSize. */
   expertIntermediateSize?: number;
   sharedExpertIntermediateSize?: number;

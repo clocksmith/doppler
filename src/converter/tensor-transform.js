@@ -420,6 +420,18 @@ export function transformTensorBytes(tensor, rawData, options = {}) {
     return { tensorData, outDtype:sourceDtype, outLayout:tensor.layout ?? null,
       sourceDtype,tensorTargetQuant, ...(sourceDtype === 'Q4_0' ? { storage:cloneSourcePackedStorageDescriptor('q4_0') } : {}) };
   }
+  if (options.preserveInklingPackedExperts === true
+    && (sourceDtype === 'F8_E4M3' || sourceDtype === 'U8')
+    && typeof tensor?.name === 'string'
+    && tensor.name.includes('.mlp.experts.')) {
+    return {
+      tensorData: tensorDataInput,
+      outDtype: sourceDtype,
+      outLayout: tensor.layout ?? null,
+      sourceDtype,
+      tensorTargetQuant: sourceDtype.toLowerCase(),
+    };
+  }
   const sourceFP8 = fp8SourceEncoding(sourceDtype);
   if (sourceFP8) {
     const policy = quantizationInfo?.fp8;

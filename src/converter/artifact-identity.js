@@ -111,7 +111,7 @@ export function extractArchitecture(config, ggufConfig) {
       'vocab_size'
     );
     const maxSeqLen = requireNumber(
-      fromConfig('max_position_embeddings', 'n_positions', 'max_seq_len', 'max_length'),
+      fromConfig('max_position_embeddings', 'n_positions', 'max_seq_len', 'max_length', 'model_max_length'),
       'max_position_embeddings'
     );
     const ropeParameters = fromConfigValue('rope_parameters');

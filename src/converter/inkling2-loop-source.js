@@ -360,10 +360,14 @@ export function validateInkling2SourceHeader(rawConfig, headerTensors) {
     else if (mapped.component === 'drafter') drafterCount += 1;
   }
 
+  /** @type {Set<string>} */
+  const validatedTextTensors = new Set();
+
   /** @param {string} name @returns {Inkling2HeaderTensorInfo} */
   const requireTensor = (name) => {
     const info = headerTensors[name];
     if (!info) throw new Error(`Inkling 2 source header is missing required tensor "${name}".`);
+    validatedTextTensors.add(name);
     return info;
   };
 
@@ -385,11 +389,29 @@ export function validateInkling2SourceHeader(rawConfig, headerTensors) {
     'model.llm.middle_cycle_cross_pass_kv_queries'
   );
 
+  for (let layer = 0; layer < schedule.weightLayers; layer += 1) {
+    assertShapeEqual(
+      requireTensor(`model.llm.attn_res.mlp_queries.${layer}`).shape,
+      [hiddenSize],
+      `model.llm.attn_res.mlp_queries.${layer}`
+    );
+    if (layer > 0) {
+      const qIdx = layer - 1;
+      const isLayerFull = attention.weightLayerTypes[layer] === 'full_attention';
+      assertShapeEqual(
+        requireTensor(`model.llm.attn_res.attn_queries.${qIdx}`).shape,
+        isLayerFull ? [3, hiddenSize] : [hiddenSize],
+        `model.llm.attn_res.attn_queries.${qIdx}`
+      );
+    }
+  }
+
   /** @type {Array<'nvfp4' | 'mxfp8'>} */
   const expertFormatByLayer = [];
   for (let layer = 0; layer < schedule.weightLayers; layer += 1) {
     const prefix = `model.llm.layers.${layer}`;
     const isSliding = attention.weightLayerTypes[layer] === 'sliding_attention';
+    const isCore = layer >= schedule.coreStart && layer < schedule.coreEnd;
 
     assertShapeEqual(requireTensor(`${prefix}.attn.wq_du.weight`).shape, [numHeads * headDim, hiddenSize], `${prefix}.attn.wq_du.weight`);
     assertShapeEqual(requireTensor(`${prefix}.attn.wk_dv.weight`).shape, [numKVHeads * headDim, hiddenSize], `${prefix}.attn.wk_dv.weight`);
@@ -399,17 +421,50 @@ export function validateInkling2SourceHeader(rawConfig, headerTensors) {
     assertShapeEqual(requireTensor(`${prefix}.attn.attn_sink_proj.weight`).shape, [numHeads, hiddenSize], `${prefix}.attn.attn_sink_proj.weight`);
     assertShapeEqual(requireTensor(`${prefix}.attn.wr_du.weight`).shape, [numHeads * dRel, hiddenSize], `${prefix}.attn.wr_du.weight`);
     assertShapeEqual(requireTensor(`${prefix}.attn.rel_logits_proj.proj`).shape, [dRel, relExtent], `${prefix}.attn.rel_logits_proj.proj`);
+    assertShapeEqual(requireTensor(`${prefix}.attn.q_l2_clip.scale`).shape, [numHeads, headDim], `${prefix}.attn.q_l2_clip.scale`);
+    assertShapeEqual(requireTensor(`${prefix}.attn.rel_l2_clip.scale`).shape, [numHeads, dRel], `${prefix}.attn.rel_l2_clip.scale`);
     assertShapeEqual(requireTensor(`${prefix}.attn_sconv.weight`).shape, [hiddenSize, 1, convKernel], `${prefix}.attn_sconv.weight`);
     assertShapeEqual(requireTensor(`${prefix}.mlp_sconv.weight`).shape, [hiddenSize, 1, convKernel], `${prefix}.mlp_sconv.weight`);
+    assertShapeEqual(requireTensor(`${prefix}.mlp_norm.weight`).shape, [hiddenSize], `${prefix}.mlp_norm.weight`);
+    assertShapeEqual(requireTensor(`${prefix}.mlp.gate.weight`).shape, [numExperts, hiddenSize], `${prefix}.mlp.gate.weight`);
+    const gateBias = requireTensor(`${prefix}.mlp.gate.bias`);
+    if (gateBias.dtype !== 'F32') {
+      throw new Error(`Inkling 2 layer ${layer} router bias "${prefix}.mlp.gate.bias" must be F32; got ${gateBias.dtype}.`);
+    }
+    assertShapeEqual(gateBias.shape, [numExperts], `${prefix}.mlp.gate.bias`);
 
     if (isSliding) {
+      assertShapeEqual(requireTensor(`${prefix}.attn_norm.weight`).shape, [hiddenSize], `${prefix}.attn_norm.weight`);
       assertShapeEqual(requireTensor(`${prefix}.attn.k_sconv.weight`).shape, [numKVHeads * headDim, 1, convKernel], `${prefix}.attn.k_sconv.weight`);
       assertShapeEqual(requireTensor(`${prefix}.attn.v_sconv.weight`).shape, [numKVHeads * headDim, 1, convKernel], `${prefix}.attn.v_sconv.weight`);
     } else {
+      assertShapeEqual(requireTensor(`${prefix}.q_input_norm.weight`).shape, [hiddenSize], `${prefix}.q_input_norm.weight`);
+      assertShapeEqual(requireTensor(`${prefix}.k_input_norm.weight`).shape, [hiddenSize], `${prefix}.k_input_norm.weight`);
+      assertShapeEqual(requireTensor(`${prefix}.v_input_norm.weight`).shape, [hiddenSize], `${prefix}.v_input_norm.weight`);
       assertShapeEqual(requireTensor(`${prefix}.attn.k_sconv.static_w`).shape, [convKernel, numKVHeads * headDim], `${prefix}.attn.k_sconv.static_w`);
       assertShapeEqual(requireTensor(`${prefix}.attn.k_sconv.weight_proj`).shape, [numKVHeads * convKernel, hiddenSize], `${prefix}.attn.k_sconv.weight_proj`);
       assertShapeEqual(requireTensor(`${prefix}.attn.v_sconv.static_w`).shape, [convKernel, numKVHeads * headDim], `${prefix}.attn.v_sconv.static_w`);
       assertShapeEqual(requireTensor(`${prefix}.attn.v_sconv.weight_proj`).shape, [numKVHeads * convKernel, hiddenSize], `${prefix}.attn.v_sconv.weight_proj`);
+    }
+
+    if (isCore) {
+      for (const ctrl of ['attn', 'k', 'v', 'mlp']) {
+        assertShapeEqual(
+          requireTensor(`${prefix}.controllers.${ctrl}.down_weight`).shape,
+          [schedule.gateRank, 2 * hiddenSize],
+          `${prefix}.controllers.${ctrl}.down_weight`
+        );
+        assertShapeEqual(
+          requireTensor(`${prefix}.controllers.${ctrl}.gain_weight`).shape,
+          [hiddenSize, schedule.gateRank],
+          `${prefix}.controllers.${ctrl}.gain_weight`
+        );
+        assertShapeEqual(
+          requireTensor(`${prefix}.controllers.${ctrl}.forget_weight`).shape,
+          [hiddenSize, schedule.gateRank],
+          `${prefix}.controllers.${ctrl}.forget_weight`
+        );
+      }
     }
 
     const w13 = requireTensor(`${prefix}.mlp.experts.w13_weight`);
@@ -448,6 +503,12 @@ export function validateInkling2SourceHeader(rawConfig, headerTensors) {
       expertFormatByLayer.push('mxfp8');
     } else {
       throw new Error(`Inkling 2 layer ${layer} has unsupported expert weight dtype "${w13.dtype}".`);
+    }
+  }
+
+  for (const [name, mapped] of mappedBySource.entries()) {
+    if (mapped.component === 'text' && !validatedTextTensors.has(name)) {
+      throw new Error(`Inkling 2 source header contains unexpected text tensor "${name}".`);
     }
   }
 
