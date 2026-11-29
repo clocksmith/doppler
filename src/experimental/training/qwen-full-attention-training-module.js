@@ -15,7 +15,7 @@ import {
   runSigmoidGatedBackward,
 } from '../../gpu/kernels/backward/index.js';
 import { runMatmulBackwardDx } from '../../gpu/kernels/backward/matmul.js';
-import { releaseBuffer } from '../../memory/buffer-pool.js';
+import { releaseTensor, releaseTensorMap, releaseProjectionGradients } from './tensor-release.js';
 
 function positiveInteger(value, label) {
   const parsed = Math.floor(Number(value));
@@ -54,15 +54,6 @@ function resolveDimensions(options) {
     kvSize: numKVHeads * headDim,
     scale: 1 / Math.sqrt(headDim),
   };
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
-}
-
-function releaseTensorMap(tensors) {
-  if (!tensors) return;
-  for (const tensor of Object.values(tensors)) releaseTensor(tensor);
 }
 
 function requireMatrixShape(tensor, rows, columns, label) {
@@ -205,12 +196,6 @@ export async function runFrozenLoraProjectionBackward(
       releaseTensor(inputGradients?.gradWeight);
     }
   }
-}
-
-function releaseAdapterGradients(gradients) {
-  if (!gradients) return;
-  releaseTensor(gradients.A);
-  releaseTensor(gradients.B);
 }
 
 export async function runQwenFullAttentionTrainingModuleForward(inputs, options = {}) {
@@ -533,10 +518,10 @@ export async function runQwenFullAttentionTrainingModuleBackward(
     releaseTensor(sumQueryKey);
     if (!completed) {
       releaseTensor(hidden);
-      releaseAdapterGradients(outputProjectionGradients);
-      releaseAdapterGradients(qProjectionGradients);
-      releaseAdapterGradients(kProjectionGradients);
-      releaseAdapterGradients(vProjectionGradients);
+      releaseProjectionGradients(outputProjectionGradients);
+      releaseProjectionGradients(qProjectionGradients);
+      releaseProjectionGradients(kProjectionGradients);
+      releaseProjectionGradients(vProjectionGradients);
     }
   }
 }

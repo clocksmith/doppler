@@ -1,7 +1,7 @@
 import { crossEntropyLoss as defaultCrossEntropyLoss } from '../loss.js';
 import { createTrainingObjective } from './base.js';
-import { releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createUploadedTensor } from '../tensor-factory.js';
+import { releaseTensor } from '../tensor-release.js';
 
 function sigmoid(value) {
   return 1 / (1 + Math.exp(-value));
@@ -16,12 +16,6 @@ function createU32TokenTensor(values, shape, label) {
   const data = values instanceof Uint32Array ? values : new Uint32Array(values);
   // Token targets are consumed as raw u32 bytes by loss kernels.
   return createUploadedTensor(data, 'f32', shape, label);
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) {
-    releaseBuffer(tensor.buffer);
-  }
 }
 
 function computeMeanStd(values) {

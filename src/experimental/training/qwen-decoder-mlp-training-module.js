@@ -1,11 +1,11 @@
 import { runResidualAdd } from '../../gpu/kernels/residual.js';
 import { runSiLU } from '../../gpu/kernels/silu.js';
 import { runSiluGatedBackward } from '../../gpu/kernels/backward/index.js';
-import { releaseBuffer } from '../../memory/buffer-pool.js';
 import {
   runFrozenLoraProjectionBackward,
   runFrozenLoraProjectionForward,
 } from './qwen-full-attention-training-module.js';
+import { releaseTensor, releaseTensorMap, releaseProjectionGradients } from './tensor-release.js';
 
 function positiveInteger(value, label) {
   const parsed = Math.floor(Number(value));
@@ -21,21 +21,6 @@ function resolveDimensions(options) {
     hiddenSize: positiveInteger(options?.hiddenSize, 'hiddenSize'),
     intermediateSize: positiveInteger(options?.intermediateSize, 'intermediateSize'),
   };
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
-}
-
-function releaseTensorMap(tensors) {
-  if (!tensors) return;
-  for (const tensor of Object.values(tensors)) releaseTensor(tensor);
-}
-
-function releaseProjectionGradients(gradients) {
-  if (!gradients) return;
-  releaseTensor(gradients.A);
-  releaseTensor(gradients.B);
 }
 
 export async function runQwenDecoderMlpForward(inputs, options = {}) {

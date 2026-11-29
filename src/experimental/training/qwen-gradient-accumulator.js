@@ -1,6 +1,6 @@
 import { runResidualAdd } from '../../gpu/kernels/residual.js';
 import { runScale } from '../../gpu/kernels/scale.js';
-import { releaseBuffer } from '../../memory/buffer-pool.js';
+import { releaseTensor } from './tensor-release.js';
 
 function positiveInteger(value, label) {
   const parsed = Number(value);
@@ -25,10 +25,6 @@ function sameShape(left, right) {
     && Array.isArray(right)
     && left.length === right.length
     && left.every((value, index) => value === right[index]);
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
 }
 
 function validateEntries(entries) {

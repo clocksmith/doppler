@@ -4,6 +4,7 @@ import {
   runQwenHybridDecoderBackward,
   runQwenHybridDecoderForward,
 } from './qwen-hybrid-decoder-training-module.js';
+import { releaseTensor } from './tensor-release.js';
 
 function positiveInteger(value, label) {
   const parsed = Number(value);
@@ -11,10 +12,6 @@ function positiveInteger(value, label) {
     throw new Error(`${label} must be a positive integer.`);
   }
   return parsed;
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
 }
 
 function releaseTensorsOnce(tensors) {

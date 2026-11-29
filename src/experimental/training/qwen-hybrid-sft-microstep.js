@@ -12,7 +12,6 @@ import { createTensor } from '../../gpu/tensor.js';
 import {
   acquireBuffer,
   readBuffer,
-  releaseBuffer,
   uploadData,
 } from '../../memory/buffer-pool.js';
 import {
@@ -25,6 +24,7 @@ import {
   runQwenCheckpointedHybridDecoderBackward,
   runQwenCheckpointedHybridDecoderForward,
 } from './qwen-checkpointed-hybrid-decoder-training-module.js';
+import { releaseTensor, releaseLoraGradients } from './tensor-release.js';
 
 function positiveInteger(value, label) {
   const parsed = Math.floor(Number(value));
@@ -32,18 +32,6 @@ function positiveInteger(value, label) {
     throw new Error(`${label} must be a positive integer.`);
   }
   return parsed;
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
-}
-
-function releaseLoraGradients(lora) {
-  if (!lora) return;
-  for (const gradients of Object.values(lora)) {
-    releaseTensor(gradients?.A);
-    releaseTensor(gradients?.B);
-  }
 }
 
 function makeLossScaleTensor(numTokens, activeTokenCount) {

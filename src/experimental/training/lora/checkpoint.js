@@ -36,6 +36,9 @@ import { createDistillStudentRuntimeModelFixture } from '../distillation/student
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
 import { sha256BytesHex, sha256Hex } from '../../../formats/sha256.js';
 import { LORA_RUNNER_BASE_MODEL_REGISTRY, finiteMetric, getLoraRunnerCompatibility, getPipelineConfig, isCausalLmLoraWorkload, isObjectRecord, normalizeLoraTargetModules, normalizeProviderEvalReport, preflightCausalLmLoraWorkload } from './plan.js';
+import { releaseTensor } from '../tensor-release.js';
+
+export { releaseTensor };
 
 export async function pathIsReadable(filePath) {
   try {
@@ -81,11 +84,6 @@ export function makeTensorFromFloat32(values, shape, label) {
 export function makeTensorFromUint32(values, shape, label) {
   const data = values instanceof Uint32Array ? values : new Uint32Array(values);
   return createUploadedTensor(data, 'u32', shape, label);
-}
-
-export function releaseTensor(tensor) {
-  if (!tensor?.buffer) return;
-  releaseBuffer(tensor.buffer);
 }
 
 export function normalizeToyRow(record, index) {

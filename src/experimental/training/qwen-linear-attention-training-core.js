@@ -10,8 +10,8 @@ import {
   runGatedRmsNormBackward,
   runQwenLinearAttentionPrepareBackward,
 } from '../../gpu/kernels/backward/index.js';
-import { releaseBuffer } from '../../memory/buffer-pool.js';
 import { runMatmulBackwardDx } from '../../gpu/kernels/backward/matmul.js';
+import { releaseTensor, releaseTensorMap } from './tensor-release.js';
 
 function positiveInteger(value, label) {
   const parsed = Math.floor(Number(value));
@@ -56,15 +56,6 @@ function resolveDimensions(options) {
     rmsEps,
     convSize: (querySize * 2) + valueSize,
   };
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) releaseBuffer(tensor.buffer);
-}
-
-function releaseTensorMap(tensors) {
-  if (!tensors) return;
-  for (const tensor of Object.values(tensors)) releaseTensor(tensor);
 }
 
 export async function runQwenLinearAttentionTrainingCoreForward(inputs, options = {}) {
