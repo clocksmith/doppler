@@ -82,7 +82,9 @@ try {
   await assert.rejects(() => trainer.applyGradientContributions(round, contributions), /stale coordinator/);
   const malformed = structuredClone(round.checkpoint);
   malformed.adapter.B.bytes = 'AA==';
-  assert.throws(() => trainer.restoreCheckpoint(malformed), /tensor_size_mismatch/);
+  assert.throws(() => trainer.restoreCheckpoint(malformed), {
+    message: 'native-qwen-lora-checkpoint-tensor-size-mismatch: adapter.B.',
+  });
   assert.equal(computeCanonicalSha256(await trainer.createCheckpoint()), computeCanonicalSha256(actual));
   const adapter = await trainer.exportAdapter({ id: 'round-oracle', name: 'Round oracle', weightsPath: 'adapter.safetensors' });
   assert.ok(adapter.weights.byteLength > 0 && adapter.weightsSha256);
