@@ -30,4 +30,6 @@ export declare function write_inkling_attention_f32(view: DataView, values: { "n
 export declare function write_inkling_moe_router_f32(view: DataView, values: { "num_tokens": number; "num_experts": number; "top_k": number; "route_scale": number }, kernel: string): void;
 export declare function write_inkling_softcapped_swiglu_f32(view: DataView, values: { "num_rows": number; "intermediate_size": number; "gate_softcap": number; "up_softcap": number }, kernel: string): void;
 export declare function write_inkling_expert_matmul_f32(view: DataView, values: { "num_tokens": number; "top_k": number; "in_dim": number; "out_dim": number; "input_per_route": number }, kernel: string): void;
+export declare function write_inkling_expert_matmul_nvfp4(view: DataView, values: { "num_tokens": number; "top_k": number; "in_dim": number; "out_dim": number; "input_per_route": number; "row_interleaved": number }, kernel: string): void;
+export declare function write_inkling_expert_dequant_nvfp4_f32(view: DataView, values: { "expert_idx": number; "out_dim": number; "in_dim": number; "row_interleaved": number }, kernel: string): void;
 export declare function write_inkling_expert_reduce_f32(view: DataView, values: { "num_tokens": number; "top_k": number; "hidden_size": number }, kernel: string): void;

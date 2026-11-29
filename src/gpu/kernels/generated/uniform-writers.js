@@ -583,5 +583,9 @@ export const UNIFORM_WRITERS = Object.freeze({
   "inkling_moe_router/f32": { size: 16, write: writers3.write_inkling_moe_router_f32 },
   "inkling_softcapped_swiglu/f32": { size: 16, write: writers3.write_inkling_softcapped_swiglu_f32 },
   "inkling_expert_matmul/f32": { size: 32, write: writers3.write_inkling_expert_matmul_f32 },
+  "inkling_expert_matmul/nvfp4": { size: 32, write: writers3.write_inkling_expert_matmul_nvfp4 },
+  "inkling_expert_matmul/mxfp8": { size: 32, write: writers3.write_inkling_expert_matmul_nvfp4 },
+  "inkling_expert_dequant/nvfp4_f32": { size: 32, write: writers3.write_inkling_expert_dequant_nvfp4_f32 },
+  "inkling_expert_dequant/mxfp8_f32": { size: 32, write: writers3.write_inkling_expert_dequant_nvfp4_f32 },
   "inkling_expert_reduce/f32": { size: 16, write: writers3.write_inkling_expert_reduce_f32 },
 });

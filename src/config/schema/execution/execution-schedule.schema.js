@@ -13,16 +13,16 @@ export const EXECUTION_SCHEDULE_KINDS = Object.freeze(/** @type {const} */ (['li
 export const EXECUTION_ANCHOR_ACTIONS = Object.freeze(/** @type {const} */ (['none', 'save-prelude', 'restore-prelude']));
 
 const SLIDING_TYPE_SET = new Set([
-  'sliding_attention',
-  'hybrid_sliding',
-  'local_attention',
+  'sliding-attention',
+  'hybrid-sliding',
+  'local-attention',
   'local',
   'sliding',
 ]);
 
 const FULL_TYPE_SET = new Set([
-  'full_attention',
-  'global_attention',
+  'full-attention',
+  'global-attention',
   'full',
   'global',
   'attention',
@@ -30,11 +30,13 @@ const FULL_TYPE_SET = new Set([
 
 /** @type {typeof import('./execution-schedule.schema.js').normalizeScheduleLayerType} */
 export function normalizeScheduleLayerType(layerType) {
-  const normalized = typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-  if (!normalized) return null;
+  if (typeof layerType !== 'string') return null;
+  const raw = layerType.trim().toLowerCase();
+  if (!raw) return null;
+  const normalized = raw.replaceAll('_', '-');
   if (SLIDING_TYPE_SET.has(normalized)) return 'sliding_attention';
   if (FULL_TYPE_SET.has(normalized)) return 'full_attention';
-  return normalized;
+  return raw;
 }
 
 /** @param {unknown} value @param {string} label */

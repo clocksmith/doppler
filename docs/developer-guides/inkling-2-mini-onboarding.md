@@ -1,54 +1,74 @@
-# Inkling 2 Mini: text-first onboarding
+# Inkling 2 Mini: text-first onboarding and qualification
 
-**Status: source schedule verified. Conversion and inference unsupported.**
-This lane targets the official fixed-loop Mini checkpoint. Inkling 2 Small, the
-variable-loop research checkpoint, images, and tool calling are separate targets.
+**Status:**
+- **Phase 1 (tiny 24-layer / 48-slot fixed-loop runtime): PASSED on physical WebGPU** (Apple Metal-3).
+- **Phase 2A (packed NVFP4 + MXFP8 WGSL kernels, independent golden slices, pinned 1,244-tensor source adapter + signed ModelIR v2, and 24-layer mixed NVFP4/MXFP8 pipeline): PASSED on physical WebGPU** (Apple Metal-3).
+- **Phase 2B (official 19.5 GB checkpoint CLI + Chromium qualification): BLOCKED on user-authorized checkpoint provisioning** (official weights are not auto-downloaded by Doppler; see qualification commands below).
+- **Phase 3 (vision, chat/tool-call round trip, speculative MTP drafter, support matrix): UNQUALIFIED (preserved unlowered in ModelIR v2 topology; gated on Phase 2B text parity).**
+
+Inkling 2 Small and the variable-loop research checkpoint remain separate targets.
 
 ## Pinned source
 
 - [Thinking Machines config and weight index](https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/c9d028302cd0f035fdf8e7e91f089a4ce94d2195).
-  Config SHA-256:
-  `a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2`.
-  The config declares ModelOpt NVFP4. The index and a bounded header read
-  agree on all 1,244 tensor names and 19,525,870,752 bytes of tensor data.
-  The header contains 994 BF16, 154 F32, 48 F8_E4M3, and 48 U8 entries.
-  Header SHA-256: `4b1fa8297cb1a0f6484c707bef69e7f0f81d08325ccf2c5b25b86d528f64acf2`.
-  This is metadata, not a weight download or a measured GPU footprint.
+  - Config SHA-256: `a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2`.
+  - Header SHA-256: `4b1fa8297cb1a0f6484c707bef69e7f0f81d08325ccf2c5b25b86d528f64acf2`.
+  - Total header entries: 1,244 tensors (19,525,870,752 bytes): 822 `model.llm.*` tensors (18.889 GB native packed) + 422 `model.visual.*` tensors (0.637 GB preserved unlowered).
+  - Expert packing verified from header:
+    - Layers 0–19: **NVFP4** (`U8` packed 2× E2M1 nibbles/byte, even in low nibble; `F8_E4M3` 16-element block scales; `F32` per-expert `amax` and `outer_scale_denominator`; interleaved `w13` rows).
+    - Layers 20–23: **MXFP8** (`F8_E4M3` weights; `U8` UE8M0 32-element power-of-two block scales `2^(scale - 127)`; interleaved `w13` rows).
 - [Transformers reference](https://github.com/huggingface/transformers/blob/b62646bbda836d467060b7e3d64028202079b77d/src/transformers/models/inkling2_loop/modeling_inkling2_loop.py).
-- [Publisher architecture description](https://thinkingmachines.ai/news/inkling-2-mini/).
+- Conversion asset: `src/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json`.
+- Pinned source adapter & signed ModelIR v2 forge: `src/converter/inkling2-loop-source.js`, `src/converter/inkling2-source-truth.js`.
 
-The execution order is `[0,6)`, `[6,18)` three times, then `[18,24)`.
-There are 24 weight layers and 48 independent temporal cache slots. The first
-pass and the outer layers keep their weight index as the cache index; the
-second and third passes use slots 24–35 and 36–47. Each additional pass
-restarts at the prelude and receives learned messages from the previous pass.
-Neither a plain 24-layer transformer nor a sequential 48-layer stack implements
-that transition. The converter rejects this source before reading weights
-rather than emit a capsule with the wrong behavior.
+## Verified architecture and runtime contract
 
-A [synthetic CPU trace](../../tests/fixtures/inkling2-mini/transformers-cpu-schedule.json)
-from Transformers 5.24.0 records all 48 weight and cache indices in prefill
-and two cached decode steps, with nonzero learned feedback gates and a four-token
-window. The source schedule test matches those indices. On the Transformers
-reference, cached and uncached logits differed by less than 9e-8. This verifies
-the schedule and exercises the reference, not Doppler runtime parity.
+- **Execution schedule**: `0..5 -> (6..17) × 3 -> 18..23` (24 weight layers, 48 applications, non-monotonic `stateSlotId` map `0..17, 24..35, 36..47, 18..23`).
+- **KV geometry**: 40 sliding-window rings (`sliding_window = 1,024`) + 8 full contiguous caches (`416 MiB` at 8K context, `f16` KV vs `1.5 GiB` naive contiguous), verified pre-load in `init-kv-cache.js` and `lifecycle.js`.
+- **Short-conv state**: 4 packed slot-indexed GPU buffers (`[48, 3, width]` for K, V, post-attention, post-MLP), atomically snapshotted and restored alongside `MixedGeometryKVCache` by `withLoopSequenceTransaction()` and `copyKVCacheState()`.
+- **Untied vocab & single softcap**: `embed` reads `[201,024, 2,304]`; `lm_head` emits `200,058` logits with FP32 `softcap(30)` applied once; padded IDs `200,058..201,023` cannot be sampled.
+- **Packed experts**: `inkling_expert_matmul/nvfp4` (outer scale applied once outside the inner K-loop) and `inkling_expert_matmul/mxfp8` execute directly over packed checkpoint bytes without browser bank dequantization, selected via `src/rules/kernels/moe.rules.json`.
 
-## Qualification order
+## Frozen Phase 2 numeric tolerances
 
-1. Capture independent exact-source text fixtures. Retain token IDs, logits,
-   intermediate block and message tensors, cache lengths, and next-token
-   results for prefill and cached decode. Use a deliberately small context.
-2. Implement and compare attention residuals, learned loop feedback, relative
-   and sliding attention with convolution history, and sigmoid expert routing
-   with the reference. Bind each temporal state to its execution slot. Require
-   decode to agree with a fresh full-prefix forward pass, and include a negative
-   test for pass-state aliasing.
-3. Verify source NVFP4 tensor and scale handling before choosing a target format.
-   Keep tensor conversion error separate from runtime operator error. Require
-   the same pinned tokenizer and untied output head as the reference.
-4. Run the converted text-only artifact on physical WebGPU through both the
-   CLI and Chromium. Publish no model catalog support until prefill, cached
-   decode and coherent generation pass. Qualify image ingestion separately.
+| Check | Format / Lane | Max Abs Tolerance | Relative / Exact Gate |
+| --- | --- | --- | --- |
+| Independent dequant slice | NVFP4 (`dequant_nvfp4_expert.wgsl`) | `<= 1e-6` | Exact E2M1 + E4M3 + outer scale vs Transformers `Inkling2LoopDequantizeExperts` |
+| Independent dequant slice | MXFP8 (`dequant_mxfp8_expert.wgsl`) | `<= 1e-6` | Exact E4M3 + UE8M0 `2^(s-127)` vs Transformers `Inkling2LoopDequantizeExperts` |
+| Fused packed MoE | NVFP4 / MXFP8 | `<= 1e-4` | `rtol <= 1e-4`, exact top-k router indices |
+| 24L / 48-slot F32 KV pipeline | Mixed NVFP4 (L0–19) + MXFP8 (L20–23) | `<= 2e-4` | Exact greedy token parity across chunked prefill, cached decode, and ring wrap |
+| 24L / 48-slot F16 KV pipeline | F16 KV ring + full caches | `<= 5e-3` | Exact greedy token parity |
+| Official 19.5 GB checkpoint (Phase 2B) | BF16 dense + NVFP4/MXFP8 experts | Logits `<= 5e-2` (F32 KV) / `<= 1e-1` (F16 KV) | Top-1 greedy token match + top-8 router agreement + peak VRAM, TTFT, decode tok/s, max passing context recorded per device (CLI + Chromium) |
 
-Run the source schedule and conversion rejection test with
-`node tools/run-node-tests.js tests/converter/inkling2-loop-source.test.js`.
+## Verification commands
+
+```bash
+# Source schedule, 1,244-tensor header validation, signed ModelIR v2, and schema guards
+node tools/run-node-tests.js \
+  tests/config/execution-schedule.test.js \
+  tests/converter/inkling2-loop-source.test.js \
+  tests/converter/inkling2-source-truth.test.js
+
+# Physical WebGPU: boundary d=1023/1024 + ring wrap past 1,024 + sink absorption
+node tests/kernels/inkling-attention-boundary-physical.test.js
+
+# Physical WebGPU: 40-ring/8-full 8K footprint (416 MiB) + ring/conv rollback + copyKVCacheState + poison refusal
+node tests/inference/loop-slot-state-physical.test.js
+
+# Physical WebGPU: independent NVFP4 & MXFP8 golden dequant slices + fused packed MoE
+node tests/kernels/inkling-packed-experts-physical.test.js
+
+# Physical WebGPU: 24L/48-slot tiny pipeline (F32 & F16 KV, chunked prefill, decode wrap, negative slot-alias, fault rollback/poison)
+node tests/inference/inkling2-tiny-pipeline-physical.test.js
+
+# Physical WebGPU: 24L/48-slot mixed native packed NVFP4 (L0-19) + MXFP8 (L20-23) pipeline (zero bank dequant)
+node tests/inference/inkling2-mixed-packed-pipeline-physical.test.js
+```
+
+## Support matrix (current)
+
+| Target | Text (`text.generate`) | Images (`vision.encode`) | Chat & Tool Round Trip | Speculative Drafter (`drafter.speculate`) | Max Verified Context |
+| --- | --- | --- | --- | --- | --- |
+| Tiny 24L/48-slot F32 + Mixed NVFP4/MXFP8 (Apple Metal-3 CLI) | **PASS** (`<= 1.68e-6` vs Transformers) | Unlowered | Unqualified | Unqualified | 1,028-token ring wrap kernel; 64-token full 24L |
+| Official Inkling 2 Mini 19.5 GB (Apple M3 CLI / Chromium) | **Pending checkpoint provisioning** | Unlowered | Unqualified | Unqualified | Pending Phase 2B |
+| Official Inkling 2 Mini 19.5 GB (Jupiter CLI / Chromium) | **Pending checkpoint provisioning** | Unlowered | Unqualified | Unqualified | Pending Phase 2B |

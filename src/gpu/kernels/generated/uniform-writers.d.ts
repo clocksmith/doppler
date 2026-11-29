@@ -583,6 +583,10 @@ export interface KernelUniformValues {
   "inkling_moe_router/f32": Parameters<typeof writers3.write_inkling_moe_router_f32>[1];
   "inkling_softcapped_swiglu/f32": Parameters<typeof writers3.write_inkling_softcapped_swiglu_f32>[1];
   "inkling_expert_matmul/f32": Parameters<typeof writers3.write_inkling_expert_matmul_f32>[1];
+  "inkling_expert_matmul/nvfp4": Parameters<typeof writers3.write_inkling_expert_matmul_nvfp4>[1];
+  "inkling_expert_matmul/mxfp8": Parameters<typeof writers3.write_inkling_expert_matmul_nvfp4>[1];
+  "inkling_expert_dequant/nvfp4_f32": Parameters<typeof writers3.write_inkling_expert_dequant_nvfp4_f32>[1];
+  "inkling_expert_dequant/mxfp8_f32": Parameters<typeof writers3.write_inkling_expert_dequant_nvfp4_f32>[1];
   "inkling_expert_reduce/f32": Parameters<typeof writers3.write_inkling_expert_reduce_f32>[1];
 }
 export declare const UNIFORM_WRITERS: { readonly [K in keyof KernelUniformValues]: { readonly size: number; readonly write: (view: DataView, values: KernelUniformValues[K], kernel: string) => void } };

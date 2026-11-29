@@ -38935,7 +38935,115 @@
      "workgroup": [256, 1, 1],
      "wgslOverrides": { "WORKGROUP_SIZE": 256 },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"], "wgslOnDisk": true }
+    },
+    "nvfp4": {
+     "wgsl": "inkling_expert_matmul_nvfp4.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64, 1, 1],
+     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "requires": [],
+     "bindingsOverride": [
+      { "index": 0, "name": "uniforms", "type": "uniform" },
+      { "index": 1, "name": "input", "type": "read-only-storage" },
+      { "index": 2, "name": "expert_weights", "type": "read-only-storage" },
+      { "index": 3, "name": "expert_scales", "type": "read-only-storage" },
+      { "index": 4, "name": "expert_amax", "type": "read-only-storage" },
+      { "index": 5, "name": "outer_scale_denom", "type": "read-only-storage" },
+      { "index": 6, "name": "top_k_indices", "type": "read-only-storage" },
+      { "index": 7, "name": "output", "type": "storage" }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       { "name": "num_tokens", "type": "u32", "offset": 0 },
+       { "name": "top_k", "type": "u32", "offset": 4 },
+       { "name": "in_dim", "type": "u32", "offset": 8 },
+       { "name": "out_dim", "type": "u32", "offset": 12 },
+       { "name": "input_per_route", "type": "u32", "offset": 16 },
+       { "name": "row_interleaved", "type": "u32", "offset": 20 },
+       { "name": "_pad0", "type": "u32", "offset": 24, "padding": true },
+       { "name": "_pad1", "type": "u32", "offset": 28, "padding": true }
+      ]
+     },
+     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"], "wgslOnDisk": true }
+    },
+    "mxfp8": {
+     "wgsl": "inkling_expert_matmul_mxfp8.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64, 1, 1],
+     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "requires": [],
+     "bindingsOverride": [
+      { "index": 0, "name": "uniforms", "type": "uniform" },
+      { "index": 1, "name": "input", "type": "read-only-storage" },
+      { "index": 2, "name": "expert_weights", "type": "read-only-storage" },
+      { "index": 3, "name": "expert_scales", "type": "read-only-storage" },
+      { "index": 4, "name": "top_k_indices", "type": "read-only-storage" },
+      { "index": 5, "name": "output", "type": "storage" }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       { "name": "num_tokens", "type": "u32", "offset": 0 },
+       { "name": "top_k", "type": "u32", "offset": 4 },
+       { "name": "in_dim", "type": "u32", "offset": 8 },
+       { "name": "out_dim", "type": "u32", "offset": 12 },
+       { "name": "input_per_route", "type": "u32", "offset": 16 },
+       { "name": "row_interleaved", "type": "u32", "offset": 20 },
+       { "name": "_pad0", "type": "u32", "offset": 24, "padding": true },
+       { "name": "_pad1", "type": "u32", "offset": 28, "padding": true }
+      ]
+     },
+     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"], "wgslOnDisk": true }
+    }
+   }
+  },
+  "inkling_expert_dequant": {
+   "description": "Single-expert packed NVFP4 and MXFP8 slice dequantization for Inkling 2 Mini validation",
+   "baseBindings": [
+    { "index": 0, "name": "uniforms", "type": "uniform" },
+    { "index": 1, "name": "expert_weights", "type": "read-only-storage" },
+    { "index": 2, "name": "expert_scales", "type": "read-only-storage" },
+    { "index": 3, "name": "output", "type": "storage" }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     { "name": "expert_idx", "type": "u32", "offset": 0 },
+     { "name": "out_dim", "type": "u32", "offset": 4 },
+     { "name": "in_dim", "type": "u32", "offset": 8 },
+     { "name": "row_interleaved", "type": "u32", "offset": 12 },
+     { "name": "_pad0", "type": "u32", "offset": 16, "padding": true },
+     { "name": "_pad1", "type": "u32", "offset": 20, "padding": true },
+     { "name": "_pad2", "type": "u32", "offset": 24, "padding": true },
+     { "name": "_pad3", "type": "u32", "offset": 28, "padding": true }
+    ]
+   },
+   "variants": {
+    "nvfp4_f32": {
+     "wgsl": "dequant_nvfp4_expert.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256, 1, 1],
+     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "requires": [],
+     "bindingsOverride": [
+      { "index": 0, "name": "uniforms", "type": "uniform" },
+      { "index": 1, "name": "expert_weights", "type": "read-only-storage" },
+      { "index": 2, "name": "expert_scales", "type": "read-only-storage" },
+      { "index": 3, "name": "expert_amax", "type": "read-only-storage" },
+      { "index": 4, "name": "outer_scale_denom", "type": "read-only-storage" },
+      { "index": 5, "name": "output", "type": "storage" }
+     ],
+     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertDequantVariant"], "wgslOnDisk": true }
+    },
+    "mxfp8_f32": {
+     "wgsl": "dequant_mxfp8_expert.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256, 1, 1],
+     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "requires": [],
+     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertDequantVariant"], "wgslOnDisk": true }
     }
    }
   },

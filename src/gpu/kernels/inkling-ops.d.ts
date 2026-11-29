@@ -11,11 +11,38 @@ export interface InklingMessageGateWeights {
   messageGateProj: WeightBuffer | GPUBuffer;
 }
 
+export interface InklingNVFP4ExpertWeight {
+  format: 'nvfp4';
+  weights: BufferLike;
+  scales: BufferLike;
+  amax: BufferLike;
+  outerScaleDenom: BufferLike;
+  rowInterleaved?: boolean;
+}
+
+export interface InklingMXFP8ExpertWeight {
+  format: 'mxfp8';
+  weights: BufferLike;
+  scales: BufferLike;
+  rowInterleaved?: boolean;
+}
+
+export interface InklingF32ExpertWeight {
+  format: 'f32';
+  weights: BufferLike;
+}
+
+export type InklingExpertWeight =
+  | BufferLike
+  | InklingF32ExpertWeight
+  | InklingNVFP4ExpertWeight
+  | InklingMXFP8ExpertWeight;
+
 export interface InklingMoEWeights {
   routerWeight: WeightBuffer | GPUBuffer;
   correctionBias: GPUBuffer;
-  gateUpProj: GPUBuffer;
-  downProj: GPUBuffer;
+  gateUpProj: InklingExpertWeight;
+  downProj: InklingExpertWeight;
 }
 
 export declare function runInklingPackDepthState(
@@ -148,6 +175,18 @@ export declare function runInklingAttention(
     dRel: number;
     relExtent: number;
     kvDtype?: 'f16' | 'f32';
+    outputBuffer?: GPUBuffer | null;
+  }
+): Promise<Tensor>;
+
+export declare function runInklingExpertDequant(
+  target: KernelDispatchTarget,
+  packedWeight: InklingNVFP4ExpertWeight | InklingMXFP8ExpertWeight,
+  options: {
+    expertIdx: number;
+    outDim: number;
+    inDim: number;
+    rowInterleaved?: boolean;
     outputBuffer?: GPUBuffer | null;
   }
 ): Promise<Tensor>;

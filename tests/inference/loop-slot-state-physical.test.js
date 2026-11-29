@@ -189,6 +189,16 @@ assert.equal(pipelineState.loopSequenceCorrupted, false);
 assert.equal(pipelineState.isLoaded, true);
 assertLoopSessionUsable(pipelineState);
 
+// Case A2: Verify copyKVCacheState copies MixedGeometryKVCache ring + full slots atomically.
+const { copyKVCacheState } = await import('../../src/inference/kv-cache/copy-state.js');
+const kvClone = createKVCache(tinyModelConfig, true, false, tinyRuntimeKV);
+await copyKVCacheState(kvClone, kvTiny);
+assert.equal(kvClone.currentSeqLen, kvTiny.currentSeqLen);
+assert.equal(kvClone.totalTokensSeen, kvTiny.totalTokensSeen);
+assert.deepEqual(Array.from(await readF32(kvClone.getKeyCache(0))), Array.from(initialK));
+assert.deepEqual(Array.from(await readF32(kvClone.getValueCache(0))), Array.from(initialV));
+kvClone.destroy();
+
 // Case B: If rollback fails after a ring write, session MUST poison and refuse reuse!
 await assert.rejects(
   withLoopSequenceTransaction(pipelineState, { _simulateLoopRollbackFailure: true }, async () => {
