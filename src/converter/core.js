@@ -10,7 +10,10 @@ import { SOURCE_PACKED_QUANT_DTYPES, normalizeModulesToNotConvert, normalizeStor
 import { buildArtifactIdentity, sanitizeModelId } from "./artifact-identity.js";
 import { createManifest } from "./manifest-builder.js";
 import { normalizeCompressedTensorsW4A16, normalizeTensorName } from "./tokenizer-contract.js";
-import { assertSupportedInkling2LoopConversion } from "./inkling2-loop-source.js";
+import {
+  assertSupportedInkling2LoopConversion,
+  resolveInkling2LoopSchedule,
+} from "./inkling2-loop-source.js";
 import { assertSupportedGemma4Conversion, validateInt4PleMaterializationContract } from "./gemma4/validation.js";
 export { RDRR_VERSION, buildBundledTokenizer, buildSentencepieceTokenizer, createManifest, inferEmbeddingOutputConfig, resolveBundledTokenizerVocabSize, resolveConvertedAt, resolveManifestMoEConfig, resolveManifestMultimodalConfig } from "./manifest-builder.js";
 export { extractArchitecture, sanitizeModelId } from "./artifact-identity.js";
@@ -70,6 +73,8 @@ function shouldExcludeTextOnlyTensor(name) {
     || lower.startsWith('audio.')
     || lower.startsWith('model.audio.')
     || lower.startsWith('model.encoder.audio.')
+    || lower.startsWith('mtp.')
+    || lower.startsWith('model.mtp.')
     || lower.startsWith('audio_encoder.')
     || lower.startsWith('model.encoder.audio_encoder.')
     || lower.startsWith('multi_modal_projector.')
@@ -257,7 +262,7 @@ export function buildTensorMap(tensors, shardSize) {
 const MAX_TENSOR_TYPED_ARRAY_BYTES = 0x7fff_ffff;
 
 export async function convertModel(model, io, options = {}) {
-  assertSupportedInkling2LoopConversion(model.config);
+  assertSupportedInkling2LoopConversion(model.config, options.converterConfig ?? null);
   const { onProgress, signal } = options;
   const converterConfig = options.converterConfig || createConverterConfig();
   const shardSize = options.shardSize ?? converterConfig.sharding.shardSizeBytes;
@@ -285,7 +290,11 @@ export async function convertModel(model, io, options = {}) {
       modelType: options.modelType ?? model.modelType ?? 'transformer',
     }
   );
-  const fp8Source = prepareFP8SourceTensors(sourceTensors, options.quantizationInfo?.fp8, model.config ?? null);
+  const preserveInklingPackedExperts = Boolean(resolveInkling2LoopSchedule(model.config))
+    && converterConfig?.quantization?.experts?.preservePacked === true;
+  const fp8Source = preserveInklingPackedExperts
+    ? { tensors: sourceTensors, companions: new Map() }
+    : prepareFP8SourceTensors(sourceTensors, options.quantizationInfo?.fp8, model.config ?? null);
   const { packed: tensors, retained: retainedSources } = partitionRetainedSourceTensors(fp8Source.tensors);
   await preflightRetainedSourceShards(retainedSources, io);
   if (!Array.isArray(tensors) || tensors.length === 0) {
@@ -391,6 +400,7 @@ export async function convertModel(model, io, options = {}) {
       quantizationInfo: options.quantizationInfo ?? null,
       quantizeEmbeddings,
       modulesToNotConvert,
+      preserveInklingPackedExperts,
     };
     const reportTensorProgress = (currentBytes, totalBytes) => {
       if (!Number.isFinite(currentBytes) || !Number.isFinite(totalBytes)) return;
@@ -514,8 +524,16 @@ export async function convertModel(model, io, options = {}) {
     } else {
       const data = await io.readTensorData(tensor);
       const tensorDataInput = new Uint8Array(data);
-      transformContext.fp8Scales = await readFP8CompanionScales(tensor, fp8Source.companions.get(tensor.name),
-        options.quantizationInfo?.fp8, source => io.readTensorData(source));
+      if (sourceTensorSize != null && tensorDataInput.byteLength !== sourceTensorSize) {
+        throw new Error(
+          `Missing or truncated source weight bytes for "${tensor.name}": ` +
+          `expected ${sourceTensorSize} bytes, read ${tensorDataInput.byteLength} bytes.`
+        );
+      }
+      transformContext.fp8Scales = preserveInklingPackedExperts
+        ? null
+        : await readFP8CompanionScales(tensor, fp8Source.companions.get(tensor.name),
+          options.quantizationInfo?.fp8, source => io.readTensorData(source));
       const transformResult = (
         typeof options.tensorTransformer === 'function'
           ? await options.tensorTransformer({

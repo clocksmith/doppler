@@ -228,6 +228,7 @@ export function resolveMoEExpertFormat(rawConfig, resolvedModelType, quantizatio
   if (explicitFormat) return explicitFormat;
   const sourceType = String(rawConfig?.model_type ?? getNestedTextConfig(rawConfig)?.model_type ?? '').toLowerCase();
   if (QWEN3_5_EXPERT_SOURCE_TYPES.has(sourceType)) return 'qwen3_5';
+  if (sourceType === 'inkling2_loop' || sourceType === 'inkling2_loop_text') return 'inkling2-packed';
   const fromQuant = quantizationInfo?.expertsFormat;
   if (typeof fromQuant === 'string' && fromQuant.length > 0) {
     return fromQuant;
@@ -263,7 +264,11 @@ export function normalizeMoEConfig(config, contextLabel) {
   const expertIntermediateSize = config.expertIntermediateSize == null
     ? null
     : Number(config.expertIntermediateSize);
-  const allowedExpertFormat = expertFormat === 'gpt-oss' || expertFormat === 'mixtral' || expertFormat === 'gemma4' || expertFormat === 'qwen3_5';
+  const allowedExpertFormat = expertFormat === 'gpt-oss'
+    || expertFormat === 'mixtral'
+    || expertFormat === 'gemma4'
+    || expertFormat === 'qwen3_5'
+    || expertFormat === 'inkling2-packed';
   if (!Number.isFinite(numExperts) || numExperts <= 0) {
     throw new Error(`Invalid moeConfig.numExperts for ${contextLabel}`);
   }
@@ -299,7 +304,7 @@ export function resolveManifestMoEConfig(model, options, rawConfig, resolvedMode
   if (explicit) return explicit;
 
   const hasMoETensors = modelHasMoETensors(model);
-  const numExperts = resolveMoEConfigNumber(rawConfig, 'num_local_experts', 'num_experts', 'expertCount');
+  const numExperts = resolveMoEConfigNumber(rawConfig, 'num_local_experts', 'num_experts', 'n_routed_experts', 'expertCount');
 
   // If the checkpoint does not expose MoE tensors and config does not declare experts,
   // this is a dense model and should not emit moeConfig.

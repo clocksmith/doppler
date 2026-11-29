@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   resolveInkling2LoopSchedule,
   resolveInkling2LayerAttentionTypes,
@@ -9,6 +12,9 @@ import {
   assertSupportedInkling2LoopConversion,
 } from '../../src/converter/inkling2-loop-source.js';
 import { forgeInkling2SourceTruth } from '../../src/converter/inkling2-source-truth.js';
+import { extractArchitecture } from '../../src/converter/artifact-identity.js';
+import { resolveConversionPlan } from '../../src/converter/conversion-plan.js';
+import { convertModel } from '../../src/converter/core.js';
 import { validateModelIRV2 } from '../../src/config/model-ir-v2.js';
 import { compileExecutionSchedule } from '../../src/config/schema/execution/execution-schedule.schema.js';
 
@@ -79,10 +85,30 @@ assert.equal(mapInkling2SourceTensor('model.llm.layers.0.mlp.experts.w13_weight'
 assert.equal(mapInkling2SourceTensor('model.visual.backbone.embeddings.class_embedding', pinned.config).lowered, false);
 assert.equal(mapInkling2SourceTensor('model.mtp.layers.0.weight', pinned.config).lowered, false);
 
-// 5. Companion scale integrity checks MUST reject missing amax / outer_scale_denominator / wrong dtype
+// 5. Complete missing-weight rejection: removing ANY of the 822 required LLM tensors MUST fail by name!
+const missingGateWeight = { ...pinned.tensors };
+delete missingGateWeight['model.llm.layers.0.mlp.gate.weight'];
+assert.equal(Object.keys(missingGateWeight).length, 1243);
+assert.throws(
+  () => validateInkling2SourceHeader(pinned.config, missingGateWeight),
+  /missing required tensor "model\.llm\.layers\.0\.mlp\.gate\.weight"/
+);
+
 const missingAmax = { ...pinned.tensors };
 delete missingAmax['model.llm.layers.0.mlp.experts.w13_weight_amax'];
 assert.throws(() => validateInkling2SourceHeader(pinned.config, missingAmax), /missing required tensor.*w13_weight_amax/);
+
+const llmTensorNames = Object.keys(pinned.tensors).filter((name) => name.startsWith('model.llm.'));
+assert.equal(llmTensorNames.length, 822);
+for (const name of llmTensorNames) {
+  const altered = { ...pinned.tensors };
+  delete altered[name];
+  assert.throws(
+    () => validateInkling2SourceHeader(pinned.config, altered),
+    new RegExp(`missing required tensor "${name.replaceAll('.', '\\.')}"`),
+    `Removing ${name} must fail validation by exact tensor name`
+  );
+}
 
 const badScaleDtype = {
   ...pinned.tensors,
@@ -90,7 +116,120 @@ const badScaleDtype = {
 };
 assert.throws(() => validateInkling2SourceHeader(pinned.config, badScaleDtype), /MXFP8 expert dtype contract mismatch/);
 
-// 6. Forge signed ModelIR v2 receipt through source-truth-forge.js & model-ir-v2.js
+// 6. Public converter architecture extraction, planning, and weight-byte boundary (zero download)
+const arch = extractArchitecture(pinned.config, null);
+assert.equal(arch.numLayers, 24);
+assert.equal(arch.hiddenSize, 2304);
+assert.equal(arch.vocabSize, 201024);
+assert.equal(arch.maxSeqLen, 1048576);
+
+const headerTensorList = Object.entries(pinned.tensors).map(([name, info]) => ({
+  name,
+  dtype: info.dtype,
+  shape: info.shape,
+  offset: 0,
+  size: 16,
+}));
+const plan = resolveConversionPlan({
+  rawConfig: pinned.config,
+  tensors: headerTensorList,
+  converterConfig: conversionAsset,
+  architectureConfig: arch,
+});
+assert.equal(plan.modelType, 'transformer');
+assert.equal(plan.manifestInference.executionSchedule.kind, 'fixed-loop');
+assert.equal(plan.manifestInference.executionSchedule.weightLayers, 24);
+assert.equal(plan.manifestInference.executionSchedule.executionLayers, 48);
+assert.equal(plan.moeConfig.numExperts, 128);
+assert.equal(plan.moeConfig.numExpertsPerToken, 8);
+assert.equal(plan.moeConfig.expertFormat, 'inkling2-packed');
+
+// Control: standard non-loop recipe still hits the explicit fixed-loop rejection guard
+const nonLoopRecipe = { ...conversionAsset, inference: { ...conversionAsset.inference, executionSchedule: null } };
+assert.throws(
+  () => resolveConversionPlan({ rawConfig: pinned.config, tensors: headerTensorList, converterConfig: nonLoopRecipe }),
+  /not yet supported \(24 stored layers, 48 applications\)/
+);
+
+// convertModel reaches the exact point where it requests weight bytes (and rejects truncated reads)
+let requestedTensor = null;
+await assert.rejects(
+  () => convertModel(
+    { config: pinned.config, tensors: headerTensorList, modelType: 'transformer' },
+    {
+      async readTensorData(tensor) {
+        requestedTensor = tensor.name;
+        return new ArrayBuffer(0);
+      },
+      async writeShard() {},
+      async writeManifest() {},
+    },
+    { converterConfig: conversionAsset, quantizationInfo: plan.quantizationInfo, shardSize: 64 * 1024 * 1024 }
+  ),
+  /Missing or truncated source weight bytes/
+);
+assert.ok(requestedTensor && requestedTensor.startsWith('model.llm.'), `Expected weight read for text tensor, got ${requestedTensor}`);
+
+// End-to-end public CLI convert against synthetic header-only safetensors (intact vs missing gate.weight)
+function buildHeaderOnlySafetensors(tensorMap) {
+  const headerObj = { __metadata__: { format: 'pt' } };
+  let offset = 0;
+  const dtypeBytes = { F32: 4, BF16: 2, F16: 2, U8: 1, F8_E4M3: 1 };
+  for (const [name, info] of Object.entries(tensorMap)) {
+    const elems = info.shape.reduce((a, b) => a * b, 1);
+    const bytes = elems * (dtypeBytes[info.dtype] ?? 2);
+    headerObj[name] = { dtype: info.dtype, shape: info.shape, data_offsets: [offset, offset + bytes] };
+    offset += bytes;
+  }
+  const jsonBytes = Buffer.from(JSON.stringify(headerObj), 'utf8');
+  const lenBuf = Buffer.alloc(8);
+  lenBuf.writeBigUInt64LE(BigInt(jsonBytes.byteLength), 0);
+  return Buffer.concat([lenBuf, jsonBytes]);
+}
+
+const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'doppler-inkling2-cli-'));
+try {
+  const intactIn = path.join(tmpDir, 'intact-in');
+  const intactOut = path.join(tmpDir, 'intact-out');
+  const brokenIn = path.join(tmpDir, 'broken-in');
+  const brokenOut = path.join(tmpDir, 'broken-out');
+  for (const d of [intactIn, intactOut, brokenIn, brokenOut]) mkdirSync(d, { recursive: true });
+
+  writeFileSync(path.join(intactIn, 'config.json'), JSON.stringify(pinned.config));
+  writeFileSync(path.join(intactIn, 'model.safetensors'), buildHeaderOnlySafetensors(pinned.tensors));
+  const intactPayload = path.join(tmpDir, 'intact-payload.json');
+  writeFileSync(intactPayload, JSON.stringify({
+    request: { inputDir: intactIn, convertPayload: { outputDir: intactOut, converterConfig: conversionAsset } },
+  }));
+  const intactRun = spawnSync(process.execPath, ['src/cli/doppler-cli.js', 'convert', '--config', intactPayload], {
+    cwd: new URL('../../', import.meta.url),
+    encoding: 'utf8',
+  });
+  const intactCliOut = JSON.parse(intactRun.stdout);
+  assert.equal(intactCliOut.ok, false);
+  assert.match(intactCliOut.error.message, /Missing or truncated source weight bytes for "model\.llm\./);
+
+  writeFileSync(path.join(brokenIn, 'config.json'), JSON.stringify(pinned.config));
+  writeFileSync(path.join(brokenIn, 'model.safetensors'), buildHeaderOnlySafetensors(missingGateWeight));
+  const brokenPayload = path.join(tmpDir, 'broken-payload.json');
+  writeFileSync(brokenPayload, JSON.stringify({
+    request: { inputDir: brokenIn, convertPayload: { outputDir: brokenOut, converterConfig: conversionAsset } },
+  }));
+  const brokenRun = spawnSync(process.execPath, ['src/cli/doppler-cli.js', 'convert', '--config', brokenPayload], {
+    cwd: new URL('../../', import.meta.url),
+    encoding: 'utf8',
+  });
+  const brokenCliOut = JSON.parse(brokenRun.stdout);
+  assert.equal(brokenCliOut.ok, false);
+  assert.match(
+    brokenCliOut.error.message,
+    /Inkling 2 source header is missing required tensor "model\.llm\.layers\.0\.mlp\.gate\.weight"/
+  );
+} finally {
+  rmSync(tmpDir, { recursive: true, force: true });
+}
+
+// 7. Forge signed ModelIR v2 receipt through source-truth-forge.js & model-ir-v2.js
 const { receipt } = forgeInkling2SourceTruth(pinned.config, pinned.tensors, {
   checkpointId: pinned.checkpointId,
   repository: pinned.checkpointId,
