@@ -2,11 +2,11 @@ import { ATTENTION_PREFILL_QUERY_TILE_F16KV_VARIANT } from './attention-prefill-
 import { ATTENTION_DECODE_ONLINE_F32_VARIANT } from './attention-decode-online-f32-variant.js';
 import { ATTENTION_DECODE_ONLINE_F16KV_VARIANT } from './attention-decode-online-variant.js';
 import { WGSL_PATCH_VARIANTS } from './wgsl-patch-variants.js';
+import { PAIRED_POINTWISE_VARIANTS } from './paired-pointwise-variants.js';
 import { MOE_SHARED_SLOT_DOWN_PAIR_COMBINE_RESIDUAL_VARIANT } from './moe-shared-slot-variants.js';
 
 // Linear-attention gated RMSNorm: norm(x) * w * act(z). Derived kernels change
-// only act() to sigmoid (qwen4_exp output_gate_type="sigmoid"). Source arithmetic
-// changes require regenerated variants and refreshed execution digests.
+// only act() to sigmoid; source edits require regeneration and refreshed digests.
 const SCALAR_SIGMOID_NORM_GATE_RULES = Object.freeze([
   {
     type: 'literal',
@@ -744,7 +744,7 @@ override WORKGROUP_SIZE: u32 = 256u;
     ],
   },
   MOE_SHARED_SLOT_DOWN_PAIR_COMBINE_RESIDUAL_VARIANT,
-  ...WGSL_PATCH_VARIANTS,
+  ...PAIRED_POINTWISE_VARIANTS, ...WGSL_PATCH_VARIANTS,
   scalarSigmoidNormGateVariant('gated_delta_recurrent_gguf'),
   scalarSigmoidNormGateVariant('gated_delta_recurrent_gguf_register_prefill'),
 ]);
