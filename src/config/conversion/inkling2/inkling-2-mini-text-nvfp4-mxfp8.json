@@ -204,57 +204,57 @@
       "embed": {
         "kernel": "gather.wgsl",
         "entry": "main",
-        "digest": "sha256:fa4edc87aa2a80e04ecf2212ffdca053f2ee135b0d99ebdc588ad920c2fc2755"
+        "digest": "sha256:07fa1796cbddf137054897c831cf10ac7845dc98bffa1a8637614ddb4b82d74d"
       },
       "rmsnorm": {
         "kernel": "rmsnorm.wgsl",
         "entry": "main",
-        "digest": "sha256:a1986477198de29aa97205475bdc5bf3c79039917dd26ba16c9d9e6e687e0f4f"
+        "digest": "sha256:4f4d144735bdff86b8567346ba7ea7b82fe68a2ac9656ba1577106158af9bc7c"
       },
       "gemv": {
         "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_vec4",
-        "digest": "sha256:04db4c712bc4f88ccd07588d68f852acd65f7db705c3b1f4217bf67eff8082ed"
+        "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
       },
       "tiled": {
         "kernel": "matmul_f16w_f32a.wgsl",
         "entry": "main",
-        "digest": "sha256:78b78ec9a73766b5cfa71505f845a2cd3dac2468f8b92e5624e0c67201198888"
+        "digest": "sha256:027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc"
       },
       "inkling_attn": {
         "kernel": "inkling_attention_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:25943054c7967e62a5b35a18c465e0cb5ad0dcd5ea1d4955ace090d6534f060b"
+        "digest": "sha256:fb056711f8c620c004c1ba18665eb7fbe55b42d2ed1a73bb2e96456905573b7e"
       },
       "inkling_depth": {
         "kernel": "inkling_depth_mixer.wgsl",
         "entry": "main",
-        "digest": "sha256:e6f5aa16fe629e164539a369563ec98800b593250aecb001549f356703286dca"
+        "digest": "sha256:4e4ef9a4d2c161600483b2f1a0dbb06a58baead5afc9488e85f77fb86ed8590a"
       },
       "inkling_router": {
         "kernel": "inkling_moe_router.wgsl",
         "entry": "main",
-        "digest": "sha256:a59901aac3b1e5a6f0cb5e9a5746eda4f5429a9e86ca5e660e0ceba7832867b7"
+        "digest": "sha256:fdd7da99e7fe2392be900a915e4f79d5d3ef1b61c71ffad53c78e5533f161a1f"
       },
       "inkling_expert_nvfp4": {
         "kernel": "inkling_expert_matmul_nvfp4.wgsl",
         "entry": "main",
-        "digest": "sha256:8fc3def06627effa4503722332caaf44d9cfb22953a7bbc2c432b703334394ca"
+        "digest": "sha256:71d0ce6da969d8b4013a6186237a1ac6e91c7ab69cfe326e493fdc3ad08c31ce"
       },
       "inkling_expert_mxfp8": {
         "kernel": "inkling_expert_matmul_mxfp8.wgsl",
         "entry": "main",
-        "digest": "sha256:b4961c78f7de5b9c67934cef42e6f0e53af3c0d39a6bc1d8416f1c28d23df457"
+        "digest": "sha256:7c8adad1690667c3f8f4855caa6fc0bcb268959dd8afd0c79bd4b4636b5d0d1a"
       },
       "residual": {
         "kernel": "residual.wgsl",
         "entry": "main",
-        "digest": "sha256:afbba04a04d343fb0f8a7cd7bc8043fa4c078c9270acd5e4af47c788a8deb32c"
+        "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       "sample": {
         "kernel": "sample.wgsl",
         "entry": "sample_single_pass",
-        "digest": "sha256:b36189b2be356219056c025f1f30eccbd089c8708f7b85a80fdf008c5b764747"
+        "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
       }
     },
     "preLayer": [
