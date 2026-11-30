@@ -2,8 +2,8 @@
 // a module. An older registration must be able to update without booting the app.
 // BEGIN GENERATED DEMO SHELL
 const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-const SHELL_MANIFEST_DIGEST = 'sha256:f98b863c0abdba44221921e6241a229d1bf90721045bf44bfd8c4c3eaff48ec0';
-const CACHE_NAME = 'doppler-demo-shell-f98b863c0abdba44';
+const SHELL_MANIFEST_DIGEST = 'sha256:fb44663e8e9a9a59b46ddd590ee7f01e712228b4845da0de1596347520a73272';
+const CACHE_NAME = 'doppler-demo-shell-fb44663e8e9a9a59';
 const APP_SHELL = Object.freeze([
   "/demo/assets/activity-preview-attention-prefill.png",
   "/demo/assets/activity-preview-contributions.png",
@@ -181,6 +181,7 @@ const APP_SHELL = Object.freeze([
   "/src/config/schema/capsule/program-bundle.schema.js",
   "/src/config/schema/execution/diffusion.schema.js",
   "/src/config/schema/execution/energy.schema.js",
+  "/src/config/schema/execution/execution-schedule.schema.js",
   "/src/config/schema/execution/execution-v1.schema.js",
   "/src/config/schema/execution/hyper-connection-decoder.schema.js",
   "/src/config/schema/execution/index.js",
@@ -401,11 +402,13 @@ const APP_SHELL = Object.freeze([
   "/src/gpu/kernels/generated/uniform-writers-0.js",
   "/src/gpu/kernels/generated/uniform-writers-1.js",
   "/src/gpu/kernels/generated/uniform-writers-2.js",
+  "/src/gpu/kernels/generated/uniform-writers-3.js",
   "/src/gpu/kernels/generated/uniform-writers.js",
   "/src/gpu/kernels/grouped_pointwise_conv2d.js",
   "/src/gpu/kernels/groupnorm.js",
   "/src/gpu/kernels/hyper-connection-up.js",
   "/src/gpu/kernels/hyper-connection.js",
+  "/src/gpu/kernels/inkling-ops.js",
   "/src/gpu/kernels/kernel-base.js",
   "/src/gpu/kernels/kernel-bindings.js",
   "/src/gpu/kernels/kernel-cache-lifecycle.js",
@@ -589,6 +592,7 @@ const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/execution/ops.js",
   "/src/inference/pipelines/text/execution/paired-execution.js",
   "/src/inference/pipelines/text/execution/precomputed-input-norm.js",
+  "/src/inference/pipelines/text/execution/schedule-executor.js",
   "/src/inference/pipelines/text/expert-loading-stats.js",
   "/src/inference/pipelines/text/ffn/activation-observation.js",
   "/src/inference/pipelines/text/ffn/decode-intermediate.js",
@@ -703,6 +707,9 @@ const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/logits/readback.js",
   "/src/inference/pipelines/text/logits/scale-policy.js",
   "/src/inference/pipelines/text/logits/selected-log-softmax.js",
+  "/src/inference/pipelines/text/loop/loop-layer-executor.js",
+  "/src/inference/pipelines/text/loop/loop-session.js",
+  "/src/inference/pipelines/text/loop/loop-transaction.js",
   "/src/inference/pipelines/text/lora-apply.js",
   "/src/inference/pipelines/text/lora-types.js",
   "/src/inference/pipelines/text/lora.js",
@@ -811,6 +818,7 @@ const APP_SHELL = Object.freeze([
   "/src/loader/final-weights-loader.js",
   "/src/loader/gpu-tensor-materialization.js",
   "/src/loader/hyper-connection-loader.js",
+  "/src/loader/inkling2-loop-loader.js",
   "/src/loader/layer-loader.js",
   "/src/loader/layer-tensor-aliases.js",
   "/src/loader/layer-weight-shape.js",
