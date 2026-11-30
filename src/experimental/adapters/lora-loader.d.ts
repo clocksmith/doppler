@@ -10,6 +10,12 @@
 import type { LoRAAdapter, LoRAModuleName } from '../../inference/pipelines/text/lora.js';
 import type { AdapterManifest, AdapterTensorSpec } from './adapter-manifest.js';
 
+export function parseLoRATensorName(name: string): {
+  layer: number;
+  module: LoRAModuleName;
+  kind: 'a' | 'b';
+} | null;
+
 /**
  * @deprecated Use AdapterTensorSpec from adapter-manifest.ts
  */
