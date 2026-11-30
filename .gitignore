@@ -69,13 +69,7 @@ downloads/
 !/models/adapters/**/
 !/models/adapters/**/runtime-adapter-manifest.json
 !/models/adapters/**/peft-adapter-config.json
-!/models/local/
-/models/local/**
-!/models/local/**/
-!/models/local/**/manifest.json
-!/models/local/**/origin.json
-!/models/local/**/tokenizer.json
-!/models/local/**/tokenizer.model
+/models/local/
 *.gguf
 *.safetensors
 shard_*.bin
