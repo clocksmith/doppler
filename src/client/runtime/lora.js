@@ -12,6 +12,7 @@ const LORA_TARGET_WEIGHT_KEYS = Object.freeze({
   k_proj: 'kProj',
   v_proj: 'vProj',
   o_proj: 'oProj',
+  o_gate_proj: 'oGateProj',
   gate_proj: 'gate',
   up_proj: 'up',
   down_proj: 'down',
@@ -22,6 +23,8 @@ const LORA_TARGET_WEIGHT_KEYS = Object.freeze({
   in_proj_z: 'linearInProjZ',
   out_proj: 'oProj',
 });
+
+const FIXED_LOOP_LORA_TARGETS = new Set(['q_proj', 'k_proj', 'v_proj', 'o_proj', 'o_gate_proj']);
 
 async function getExperimentalLoRAModule() {
   loraModulePromise ??= import('../../experimental/adapters/lora-loader.js');
@@ -91,6 +94,7 @@ export function assertLoRATargetsForPipeline(pipeline, lora) {
     throw new Error('LoRA activation requires at least one loaded adapter layer.');
   }
 
+  const fixedLoop = pipeline.modelConfig?.executionSchedule?.kind === 'fixed-loop';
   for (const [layerIndex, modules] of lora.layers.entries()) {
     const layerWeights = pipeline.weights.get(`layer_${layerIndex}`);
     if (!layerWeights) {
@@ -100,7 +104,9 @@ export function assertLoRATargetsForPipeline(pipeline, lora) {
     }
     for (const moduleName of Object.keys(modules)) {
       const weightKey = LORA_TARGET_WEIGHT_KEYS[moduleName];
-      if (!weightKey || !layerWeights[weightKey]) {
+      if (!weightKey || !layerWeights[weightKey]
+        || (fixedLoop && !FIXED_LOOP_LORA_TARGETS.has(moduleName))
+        || (!fixedLoop && moduleName === 'o_gate_proj')) {
         throw new Error(
           `LoRA adapter targets ${moduleName} at layer ${layerIndex}, but the loaded model has no compatible weight.`
         );

@@ -10,11 +10,13 @@ import {
 
 const parseTensorName = (name) => {
   const text = String(name || '');
-  const match = text.match(/(?:^|\.)layers?\.?(\d+)\.(?:[A-Za-z0-9_]+\.)*([A-Za-z0-9_]+)\.lora_([ab])(?:\.[A-Za-z0-9_]+)?$/i);
+  const match = text.match(/(?:^|\.)layers?\.?(\d+)\.(?:[A-Za-z0-9_]+\.)*?((?:[qkvo]_proj\.linear|o_proj\.gate_proj)|[A-Za-z0-9_]+)\.lora_([ab])(?:\.[A-Za-z0-9_]+)?$/i);
   if (!match) return null;
   const layer = parseInt(match[1], 10);
   const rawModule = match[2].toLowerCase();
-  const module = LORA_MODULE_ALIASES[rawModule];
+  const module = rawModule === 'o_proj.gate_proj'
+    ? 'o_gate_proj'
+    : LORA_MODULE_ALIASES[rawModule.replace(/\.linear$/, '')];
   if (!module) return null;
   const kind = match[3].toLowerCase() === 'a' ? 'a' : 'b';
   return { layer, module, kind };

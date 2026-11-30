@@ -6,6 +6,7 @@ export const LORA_MODULE_ALIASES = {
   'k_proj': 'k_proj',
   'v_proj': 'v_proj',
   'o_proj': 'o_proj',
+  'o_gate_proj': 'o_gate_proj',
   'gate_proj': 'gate_proj',
   'up_proj': 'up_proj',
   'down_proj': 'down_proj',

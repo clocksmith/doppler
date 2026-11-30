@@ -4,6 +4,9 @@ import { runMatmul, recordMatmul } from '../../../../gpu/kernels/matmul.js';
 import { runRMSNorm, recordRMSNorm } from '../../../../gpu/kernels/rmsnorm.js';
 import { runResidualAdd, recordResidualAdd } from '../../../../gpu/kernels/residual.js';
 import { castF32ToF16 } from '../../../../gpu/kernels/cast.js';
+import { getWeightBuffer } from '../loading/weights.js';
+import { getLoRAModule } from '../lora.js';
+import { applyLoRA } from '../lora-apply.js';
 import {
   runInklingDepthMixer,
   runInklingExtractQuery,
@@ -70,21 +73,29 @@ function releaseTemp(recorder, buffer) {
   }
 }
 
-/** @param {CommandRecorder | null | undefined} recorder @param {GPUBuffer} inputBuf @param {WeightBuffer | GPUBuffer} weight @param {number} M @param {number} N @param {number} K @param {string} role */
-async function doMatmul(recorder, inputBuf, weight, M, N, K, role) {
+/** @param {CommandRecorder | null | undefined} recorder @param {GPUBuffer} inputBuf @param {WeightBuffer | GPUBuffer} weight @param {number} M @param {number} N @param {number} K @param {string} role @param {import('../lora-types.js').LoRAModuleWeights | null} [adapter] */
+async function doMatmul(recorder, inputBuf, weight, M, N, K, role, adapter = null) {
   const inputTensor = createTensor(inputBuf, 'f32', [M, K], role);
-  if (recorder) {
-    return recordMatmul(recorder, inputTensor, weight, M, N, K, {
-      transposeB: true,
-      outputDtype: 'f32',
-      role,
-    });
-  }
-  return runMatmul(inputTensor, weight, M, N, K, {
+  const options = /** @type {const} */ ({
     transposeB: true,
     outputDtype: 'f32',
     role,
   });
+  const projected = recorder
+    ? await recordMatmul(recorder, inputTensor, weight, M, N, K, options)
+    : await runMatmul(inputTensor, weight, M, N, K, options);
+  if (!adapter) return projected;
+
+  let combined;
+  try {
+    combined = await applyLoRA(inputTensor, projected, adapter, { M, N, K },
+      getWeightBuffer, recorder ?? undefined);
+    return combined;
+  } finally {
+    if (combined?.buffer !== projected.buffer) {
+      releaseTemp(recorder, projected.buffer);
+    }
+  }
 }
 
 /** @param {CommandRecorder | null | undefined} recorder @param {GPUBuffer} inputBuf @param {GPUBuffer} weightBuf @param {number} numTokens @param {number} hiddenSize @param {number} eps */
@@ -153,6 +164,10 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
   } = step;
 
   const layerWeights = weights.get(`layer_${weightLayerId}`);
+  const lora = /** @type {import('../lora-types.js').LoRAAdapter | null | undefined} */ (context.lora);
+  // Repeated steps share the physical layer's projections and adapter weights.
+  const layerAdapter = (/** @type {import('../lora-types.js').LoRAModuleName} */ moduleName) =>
+    getLoRAModule(lora, weightLayerId, moduleName);
   if (!layerWeights) {
     throw new Error(`[InklingLoop] Missing weights for layer_${weightLayerId}.`);
   }
@@ -266,7 +281,7 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
     }
 
     // 3. Q, K, V projections + short convs + head norms/clips/log-scaling
-    const qRaw = track((await doMatmul(recorder, qNormed, layerWeights.qProj, numTokens, qWidth, hiddenSize, 'inkling_q_proj')).buffer);
+    const qRaw = track((await doMatmul(recorder, qNormed, layerWeights.qProj, numTokens, qWidth, hiddenSize, 'inkling_q_proj', layerAdapter('q_proj'))).buffer);
     const qStates = track((await runInklingScaledL2Clip(target, qRaw, layerWeights.qNormScale, {
       numTokens,
       numHeads,
@@ -278,7 +293,7 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
       logNFloor,
     })).buffer);
 
-    const kRaw = track((await doMatmul(recorder, kNormed, layerWeights.kProj, numTokens, kvWidth, hiddenSize, 'inkling_k_proj')).buffer);
+    const kRaw = track((await doMatmul(recorder, kNormed, layerWeights.kProj, numTokens, kvWidth, hiddenSize, 'inkling_k_proj', layerAdapter('k_proj'))).buffer);
     let kConv;
     if (isSliding) {
       kConv = track((await runInklingStaticShortConv(
@@ -327,7 +342,7 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
       param: qkL2ClipThreshold,
     })).buffer);
 
-    const vRaw = track((await doMatmul(recorder, vNormed, layerWeights.vProj, numTokens, kvWidth, hiddenSize, 'inkling_v_proj')).buffer);
+    const vRaw = track((await doMatmul(recorder, vNormed, layerWeights.vProj, numTokens, kvWidth, hiddenSize, 'inkling_v_proj', layerAdapter('v_proj'))).buffer);
     let vConv;
     if (isSliding) {
       vConv = track((await runInklingStaticShortConv(
@@ -432,9 +447,9 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
     }
 
     // 7. Sigmoid-gated output projection + post-attention short conv
-    const oGateLogits = track((await doMatmul(recorder, qNormed, layerWeights.oGateProj, numTokens, qWidth, hiddenSize, 'inkling_o_gate_proj')).buffer);
+    const oGateLogits = track((await doMatmul(recorder, qNormed, layerWeights.oGateProj, numTokens, qWidth, hiddenSize, 'inkling_o_gate_proj', layerAdapter('o_gate_proj'))).buffer);
     const attnGated = track((await runInklingSigmoidGate(target, attnRaw, oGateLogits, { count: numTokens * qWidth })).buffer);
-    const attnOut = track((await doMatmul(recorder, attnGated, layerWeights.oProj, numTokens, hiddenSize, qWidth, 'inkling_o_proj')).buffer);
+    const attnOut = track((await doMatmul(recorder, attnGated, layerWeights.oProj, numTokens, hiddenSize, qWidth, 'inkling_o_proj', layerAdapter('o_proj'))).buffer);
     const postAttn = track((await runInklingStaticShortConv(
       target,
       attnOut,
