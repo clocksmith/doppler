@@ -121,13 +121,13 @@ function outputStopTokens(pipeline) {
     .filter(Number.isSafeInteger);
 }
 
-function decodeGeneratedTokens(pipeline, tokenIds, inputTokenIds = null) {
+function decodeGeneratedTokens(pipeline, tokenIds, inputTokenIds, generation) {
   if (!pipeline?.tokenizer || typeof pipeline.tokenizer.decode !== 'function') {
     throw new Error('Loaded Doppler pipeline does not expose tokenizer.decode().');
   }
   return decodeGenerationOutput(pipeline.tokenizer, pipeline.modelConfig?.reasoningOutput,
     outputStopTokens(pipeline), tokenIds, true, pipeline.getStats?.()?.stopReason,
-    inputTokenIds ? { promptTokenIds: inputTokenIds } : undefined);
+    { promptTokenIds: inputTokenIds, inkling2Chat: pipeline.modelConfig?.chatTemplateType === 'inkling2' && generation.useChatTemplate && !generation.inputIds });
 }
 
 function resolveInspectionBrowserIdentity() {
@@ -215,7 +215,7 @@ export function createModelHandle(pipeline, resolved) {
       const result = await pipeline.generateTokenIds(prompt, executionOptions);
       const inputTokenIds = Array.isArray(result?.inputTokenIds) ? Array.from(result.inputTokenIds, Number) : null;
       const tokenIds = Array.from(result?.tokenIds || [], Number);
-      const outputText = decodeGeneratedTokens(pipeline, tokenIds, inputTokenIds);
+      const outputText = decodeGeneratedTokens(pipeline, tokenIds, inputTokenIds, executionOptions);
       const stats = result?.stats || pipeline.getStats?.() || null;
       const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
         ? pipeline.getKernelCapabilities()

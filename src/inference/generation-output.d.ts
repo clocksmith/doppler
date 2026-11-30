@@ -10,6 +10,7 @@ export interface OutputTokenizer {
 export interface GenerationOutputDecoderOptions {
   promptTokenIds?: readonly number[] | null;
   onPhase?: ((phase: GenerationPhase) => void) | null;
+  inkling2Chat?: boolean;
 }
 export function createGenerationOutputDecoder(tokenizer: OutputTokenizer,
   contract: ReasoningOutputContract | null | undefined, stopTokenIds?: readonly number[],
@@ -19,7 +20,7 @@ export function validateGenerationOutputTokenizer(tokenizer: OutputTokenizer,
 export function decodeGenerationOutput(tokenizer: OutputTokenizer,
   contract: ReasoningOutputContract | null | undefined, stopTokenIds: readonly number[],
   tokenIds: number[], complete?: boolean, stopReason?: string | null,
-  options?: { promptTokenIds?: readonly number[] | null }): string;
+  options?: GenerationOutputDecoderOptions): string;
 export function decodeGenerationStream(tokens: AsyncIterable<number>, decoder: IncrementalTokenDecoder,
   options?: { signal?: AbortSignal; onToken?: (id: number, text: string) => void;
     onPhase?: ((phase: GenerationPhase) => void) | null;

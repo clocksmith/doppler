@@ -456,10 +456,16 @@ function formatPlaintext(messages) {
 }
 
 function formatInkling2(messages, options) {
+  const effort = `<|message_system|><|content_text|>Thinking effort level: ${options?.thinking === true ? '0.9' : '0'}<|end_message|>`;
   let out = '';
+  let emittedEffort = false;
   for (let i = 0; i < messages.length; i += 1) {
     const role = normalizeChatRole(messages[i]?.role);
     assertSupportedChatRole(role, 'Inkling2', i);
+    if (!emittedEffort && role !== 'system') {
+      out += effort;
+      emittedEffort = true;
+    }
     const content = normalizeChatMessageContent(messages[i]?.content);
     const tag = role === 'system'
       ? '<|message_system|>'
@@ -467,11 +473,9 @@ function formatInkling2(messages, options) {
         ? '<|message_model|>'
         : '<|message_user|>';
     out += `${tag}<|content_text|>${content}<|end_message|>`;
+    if (role === 'assistant') out += '<|content_model_end_sampling|>';
   }
-  const prefix = options?.thinking === true
-    ? '<|message_model|><|content_thinking|>'
-    : '<|message_model|><|content_text|>';
-  return `${out}${prefix}`;
+  return emittedEffort ? out : out + effort;
 }
 
 // Template type to formatter mapping.

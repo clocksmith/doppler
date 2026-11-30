@@ -1,3 +1,5 @@
+import { formatChatMessages } from '../generator/request/chat-format.js';
+
 // ============================================================================
 // Chat Templates
 // ============================================================================
@@ -49,10 +51,7 @@ function applyTranslateGemmaTemplate() {
 }
 
 function applyInkling2Template(prompt, options) {
-  const prefix = options?.thinking === true
-    ? '<|message_model|><|content_thinking|>'
-    : '<|message_model|><|content_text|>';
-  return `<|message_user|><|content_text|>${prompt}<|end_message|>${prefix}`;
+  return formatChatMessages([{ role: 'user', content: prompt }], 'inkling2', options);
 }
 
 // Template type to formatter mapping.

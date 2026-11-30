@@ -326,8 +326,8 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // The emitted-value conversion measures 16,462,747 unpacked bytes plus the same 2,496-byte allowance.
   // Manifest-object legacy reads measure 16,463,808.
   // TabGPT full training adds 47,439 unpacked bytes (npm 10.9.3); preserve the prior margin.
-  // DopplerX 0.2.1 (2117 entries) measures 16,798,754 unpacked bytes plus the 2,496-byte allowance.
-  maxUnpackedSize: 16_801_250,
+  // DopplerX 0.2.3 (Inkling 2 response framing) measures 16,801,998 unpacked bytes plus the existing 2,496-byte allowance.
+  maxUnpackedSize: 16_804_494,
 });
 const REQUIRED_PACKAGE_FILES = Object.freeze([
   'README.md',

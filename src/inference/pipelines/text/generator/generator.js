@@ -36,6 +36,7 @@ import { resetLinearAttentionSequence } from "../linear-attention/linear-attenti
 
 // Extracted standalone helpers
 import { resolvePromptInput } from "./request/prompt-input.js";
+import { resolveChatTemplateSetting } from "./request/generation-request.js";
 import { resolvePrefillTokenChunkSize } from "./prefill/prefill-policy.js";
 import { usesReplayPrefillDecode, summarizeExecutionPlan } from "../policy/generator-decode-policy.js";
 import {
@@ -522,6 +523,15 @@ export class PipelineGenerator {
     return computeDiffusionGemmaCanvasStepImpl.apply(this, arguments);
   }
 
+  _createOutputDecoder(options, onPhase) {
+    const { modelConfig, runtimeConfig, tokenizer } = this._state;
+    const inkling2Chat = modelConfig?.chatTemplateType === 'inkling2' && !options.inputIds
+      && resolveChatTemplateSetting(options, runtimeConfig, modelConfig);
+    return createGenerationOutputDecoder(tokenizer, modelConfig?.reasoningOutput,
+      [...modelConfig.stopTokenIds, tokenizer.getSpecialTokens?.()?.eos].filter(Number.isSafeInteger),
+      { onPhase, inkling2Chat });
+  }
+
   async *generate(prompt, options = {}) {
     if (!this._state.isLoaded) throw new Error('Model not loaded');
     if (this._state.isGenerating) throw new Error('Generation already in progress');
@@ -531,11 +541,7 @@ export class PipelineGenerator {
       lastPhase = phase;
       options.onPhase?.(phase);
     };
-    const decoder = createGenerationOutputDecoder(this._state.tokenizer,
-      this._state.modelConfig?.reasoningOutput,
-      [...this._state.modelConfig.stopTokenIds, this._state.tokenizer.getSpecialTokens?.()?.eos]
-        .filter(Number.isSafeInteger),
-      { onPhase: emitPhase });
+    const decoder = this._createOutputDecoder(options, emitPhase);
     try {
       yield* decodeGenerationStream(this._generateTokensInternal(prompt, {
         ...options,
@@ -612,11 +618,7 @@ export class PipelineGenerator {
       lastPhase = phase;
       options.onPhase?.(phase);
     };
-    const decoder = createGenerationOutputDecoder(this._state.tokenizer,
-      this._state.modelConfig?.reasoningOutput,
-      [...this._state.modelConfig.stopTokenIds, this._state.tokenizer.getSpecialTokens?.()?.eos]
-        .filter(Number.isSafeInteger),
-      { onPhase: emitPhase });
+    const decoder = this._createOutputDecoder(options, emitPhase);
     try {
       yield* decodeGenerationStream(generateWithPrefixKVImpl.call(this, prefix, prompt,
         { ...options, onToken: undefined, onPhase: undefined }, 'token'), decoder,

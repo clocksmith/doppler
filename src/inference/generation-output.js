@@ -37,6 +37,7 @@ export function validateGenerationOutputTokenizer(tokenizer, outputContract, sto
 
 /** @type {import('./generation-output.js').createGenerationOutputDecoder} */
 export function createGenerationOutputDecoder(tokenizer, outputContract, stopTokenIds = [], options = {}) {
+  if (options.inkling2Chat) return createInkling2OutputDecoder(tokenizer, options.onPhase ?? undefined);
   const contract = validateGenerationOutputTokenizer(tokenizer, outputContract, stopTokenIds);
   if (contract == null) return tokenizer.createIncrementalDecoder();
   const raw = tokenizer.createRawIncrementalDecoder?.();
@@ -153,8 +154,8 @@ function createReasoningDecoder(tokenizer, contract, stopTokenIds, raw, visible,
 
 /** @type {import('./generation-output.js').decodeGenerationOutput} */
 export function decodeGenerationOutput(tokenizer, contract, stopTokenIds, tokenIds, complete = true, stopReason = null, options = {}) {
-  if (contract == null) return String(tokenizer.decode(tokenIds, true, false));
-  const decoder = createGenerationOutputDecoder(tokenizer, contract, stopTokenIds, { promptTokenIds: options?.promptTokenIds });
+  if (contract == null && !options.inkling2Chat) return String(tokenizer.decode(tokenIds, true, false));
+  const decoder = createGenerationOutputDecoder(tokenizer, contract, stopTokenIds, options);
   let text = '';
   for (const tokenId of tokenIds) text += decoder.push(tokenId);
   return text + (complete ? decoder.finish({ stopReason }) : decoder.pendingText());
@@ -187,4 +188,78 @@ export async function* decodeGenerationStream(tokens, decoder, options = {}) {
     }
     yield final;
   }
+}
+
+// Token IDs in the Inkling 2 response protocol. End-of-message can occur
+// several times before the model ends sampling.
+const MARKERS = new Map([
+  [200001, '<|message_model|>'],
+  [200004, '<|content_text|>'],
+  [200006, '<|content_model_end_sampling|>'],
+  [200008, '<|content_thinking|>'],
+  [200010, '<|end_message|>'],
+]);
+
+/** @param {import('./generation-output.js').OutputTokenizer} tokenizer
+ * @param {((phase: import('./generation-output.js').GenerationPhase) => void) | undefined} onPhase
+ * @returns {import('./tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder} */
+function createInkling2OutputDecoder(tokenizer, onPhase = () => {}) {
+  for (const [id, marker] of MARKERS) {
+    if (tokenizer.decode([id], false, false) !== marker) {
+      throw new Error('Inkling 2 output markers do not match the tokenizer.');
+    }
+  }
+  let visible = tokenizer.createIncrementalDecoder();
+  let state = 'between';
+  let hasAnswer = false;
+
+  function invalid() {
+    throw createDopplerError(ERROR_CODES.GENERATION_OUTPUT_INVALID, 'Invalid Inkling 2 text response boundary.');
+  }
+
+  return {
+    push(tokenId) {
+      if (state === 'between') {
+        if (tokenId === 200001) state = 'header';
+        else if (tokenId === 200006) state = 'stopped';
+        else invalid();
+        return '';
+      }
+      if (state === 'header') {
+        if (tokenId === 200004) {
+          state = 'text';
+          onPhase('writing');
+        } else if (tokenId === 200008) {
+          state = 'thinking';
+          onPhase('thinking');
+        } else {
+          invalid();
+        }
+        return '';
+      }
+      if (state === 'stopped') invalid();
+      if (tokenId === 200010) {
+        const tail = state === 'text' ? visible.finish() : '';
+        hasAnswer ||= tail.trim().length > 0;
+        state = 'between';
+        visible = tokenizer.createIncrementalDecoder();
+        return tail;
+      }
+      if (MARKERS.has(tokenId)) invalid();
+      if (state === 'thinking') return '';
+      const text = visible.push(tokenId);
+      hasAnswer ||= text.trim().length > 0;
+      return text;
+    },
+    pendingText() {
+      return state === 'text' ? visible.pendingText() : '';
+    },
+    finish(options = {}) {
+      if (options.stopReason === 'max-tokens' || options.stopReason === 'stop-sequence') {
+        return state === 'text' ? visible.finish() : '';
+      }
+      if ((state !== 'between' && state !== 'stopped') || !hasAnswer) invalid();
+      return '';
+    },
+  };
 }
