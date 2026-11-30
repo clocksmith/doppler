@@ -248,6 +248,9 @@ converter/forge-qualification.d.ts
 converter/forge-stages.d.ts
 converter/fp8-source.d.ts
 converter/gemma4/validation.d.ts
+converter/inkling2-loop-source.d.ts
+converter/inkling2-source-truth.d.ts
+converter/inkling2-source-truth.js
 converter/lineage-lowering-forge.d.ts
 converter/lineage-lowering-forge.js
 converter/linear-norm-gate.d.ts
@@ -451,6 +454,7 @@ experimental/training/tabgpt-graph.d.ts
 experimental/training/tabgpt-matmul.d.ts
 experimental/training/tabgpt-ops.d.ts
 experimental/training/tensor-factory.d.ts
+experimental/training/tensor-release.d.ts
 experimental/training/ul_dataset.d.ts
 experimental/training/ul_schedule.d.ts
 experimental/training/wgsl-repair.d.ts
@@ -603,11 +607,13 @@ gpu/kernels/gemma4-route-expert.d.ts
 gpu/kernels/generated/uniform-writers-0.d.ts
 gpu/kernels/generated/uniform-writers-1.d.ts
 gpu/kernels/generated/uniform-writers-2.d.ts
+gpu/kernels/generated/uniform-writers-3.d.ts
 gpu/kernels/generated/uniform-writers.d.ts
 gpu/kernels/grouped_pointwise_conv2d.d.ts
 gpu/kernels/groupnorm.d.ts
 gpu/kernels/hyper-connection-up.d.ts
 gpu/kernels/hyper-connection.d.ts
+gpu/kernels/inkling-ops.d.ts
 gpu/kernels/kernel-base.d.ts
 gpu/kernels/kernel-bindings.d.ts
 gpu/kernels/kernel-cache-lifecycle.d.ts
@@ -700,7 +706,6 @@ index-browser.js
 inference/choice-scoring.d.ts
 inference/execution-backend-contract.d.ts
 inference/execution-backend-contract.js
-inference/generation-output.d.ts
 inference/kv-cache/copy-state.d.ts
 inference/kv-cache/layer-range.d.ts
 inference/kv-cache/update.d.ts
@@ -799,6 +804,7 @@ inference/pipelines/text/execution/operator-identity.d.ts
 inference/pipelines/text/execution/ops.d.ts
 inference/pipelines/text/execution/paired-execution.d.ts
 inference/pipelines/text/execution/precomputed-input-norm.d.ts
+inference/pipelines/text/execution/schedule-executor.d.ts
 inference/pipelines/text/ffn/activation-observation.d.ts
 inference/pipelines/text/ffn/decode-intermediate.d.ts
 inference/pipelines/text/ffn/dense-executor.d.ts
@@ -886,6 +892,8 @@ inference/pipelines/text/logits/precision-policy.d.ts
 inference/pipelines/text/logits/scale-policy.d.ts
 inference/pipelines/text/logits/selected-log-softmax.d.ts
 inference/pipelines/text/logits/types.js
+inference/pipelines/text/loop/loop-layer-executor.d.ts
+inference/pipelines/text/loop/loop-transaction.d.ts
 inference/pipelines/text/lora-apply.d.ts
 inference/pipelines/text/modality-token-contract.d.ts
 inference/pipelines/text/moe-cache.d.ts
