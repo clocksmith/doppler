@@ -234,6 +234,7 @@ export const ATTENTION_F16KV_TO_F32_ENTRIES = Object.freeze([
   ['attention_streaming_f16kv.wgsl', 'attention_streaming.wgsl'],
   ['attention_head128_f16kv.wgsl', 'attention_small.wgsl'],
   ['attention_head256_f16kv.wgsl', 'attention_small.wgsl'],
+  ['inkling_attention_f16kv.wgsl', 'inkling_attention.wgsl'],
 ]);
 
 export const FULL_F32_SHADER_MAP = new Map([
