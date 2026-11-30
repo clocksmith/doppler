@@ -134,7 +134,18 @@
       "embeddingVocabSize": null,
       "embeddingPostprocessor": null,
       "embeddingScale": null,
-      "logitInputScale": 1
+      "logitInputScale": 1,
+      "reasoningOutput": {
+        "schema": "doppler.reasoning-output/v1",
+        "openingToken": {
+          "id": 248068,
+          "text": "<think>"
+        },
+        "closingToken": {
+          "id": 248069,
+          "text": "</think>"
+        }
+      }
     },
     "layerPattern": {
       "type": "custom",

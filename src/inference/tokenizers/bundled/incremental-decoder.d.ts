@@ -2,6 +2,7 @@ export interface IncrementalTokenDecoder {
   push(tokenId: number): string;
   pendingText(): string;
   finish(options?: { stopReason?: string | null }): string;
+  configurePrompt?(promptTokenIds: readonly number[] | null | undefined): void;
   getUsage?(): { rawCharacters: number; rawTokens: number; finalCharacters: number; state: string };
   snapshot?(): unknown;
   clone?(): IncrementalTokenDecoder;

@@ -146,4 +146,87 @@ for (const reasoningOutput of [null, undefined]) {
   })), /stop incomplete character/);
   assert.equal(settled, before + 1, 'Cancellation closes the token stream');
 }
+
+// Phase detection covers generated <think>, prompt-opened <think>, closed-prompt thinking=false, and non-reasoning models.
+{
+  const phases = [];
+  const d = createGenerationOutputDecoder(tokenizer, contract, [258], { onPhase: p => phases.push(p) });
+  let text = '';
+  for (const id of ids) text += d.push(id);
+  text += d.finish();
+  assert.equal(text, expected);
+  assert.deepEqual(phases, ['thinking', 'writing'], 'generated <think>...</think> emits thinking then writing');
+}
+
+// Qwen prompt-opened <think>: opening marker lives in the prompt, so generated tokens start inside reasoning.
+{
+  const promptWithOpenThink = [...bytes('<|im_start|>assistant\n'), 256, ...bytes('\n')];
+  const generatedAfterPromptOpen = [...bytes('hidden chain of thought'), 257, ...bytes('Final answer'), 258];
+  const phases = [];
+  const d = createGenerationOutputDecoder(tokenizer, contract, [258], {
+    promptTokenIds: promptWithOpenThink,
+    onPhase: p => phases.push(p),
+  });
+  assert.deepEqual(phases, ['thinking'], 'prompt-opened <think> starts in thinking immediately');
+  let out = '';
+  for (const id of generatedAfterPromptOpen) out += d.push(id);
+  out += d.finish();
+  assert.equal(out, 'Final answer');
+  assert(!out.includes('hidden') && !out.includes('<think>') && !out.includes('</think>'));
+  assert.deepEqual(phases, ['thinking', 'writing']);
+  assert.equal(decodeGenerationOutput(tokenizer, contract, [258], generatedAfterPromptOpen, true, null,
+    { promptTokenIds: promptWithOpenThink }), 'Final answer');
+  // Stop-sequence matching also ignores prompt-opened reasoning text until after </think>.
+  assert.equal(matchesStopSequence(tokenizer, [...promptWithOpenThink, ...bytes('hiddenSTOP')],
+    promptWithOpenThink.length, ['STOP'], contract), false);
+  assert.equal(matchesStopSequence(tokenizer, [...promptWithOpenThink, ...bytes('hidden'), 257, ...bytes('visibleSTOP')],
+    promptWithOpenThink.length, ['STOP'], contract), true);
+}
+
+// Qwen thinking-disabled prompt (<think>\n\n</think>\n\n): starts directly in final without emitting thinking.
+{
+  const promptClosedThink = [...bytes('<|im_start|>assistant\n'), 256, ...bytes('\n\n'), 257, ...bytes('\n\n')];
+  const generatedDirect = [...bytes('Direct answer'), 258];
+  const phases = [];
+  const d = createGenerationOutputDecoder(tokenizer, contract, [258], {
+    promptTokenIds: promptClosedThink,
+    onPhase: p => phases.push(p),
+  });
+  let out = '';
+  for (const id of generatedDirect) out += d.push(id);
+  out += d.finish();
+  assert.equal(out, 'Direct answer');
+  assert.deepEqual(phases, ['writing'], 'closed prompt never pretends to think');
+}
+
+// PipelineGenerator.generate surfaces preparing -> thinking -> writing via configurePrompt on prompt-opened <think>.
+{
+  const promptWithOpenThink = [...bytes('<|im_start|>assistant\n'), 256, ...bytes('\n')];
+  const generatedAfterPromptOpen = [...bytes('secret reasoning'), 257, ...bytes('Visible'), 258];
+  const phases = [];
+  pipeline._state = { isLoaded: true, stats: {}, tokenizer, modelConfig: { reasoningOutput: contract, stopTokenIds: [258] } };
+  pipeline._generateTokensInternal = async function* (_prompt, options) {
+    options._onPrefillStart?.();
+    options._onPromptTokenIds?.(promptWithOpenThink);
+    yield* generatedAfterPromptOpen;
+  };
+  const chunks = await Array.fromAsync(pipeline.generate('prompt', { onPhase: p => phases.push(p) }));
+  assert.equal(chunks.join(''), 'Visible');
+  assert.deepEqual(phases, ['preparing', 'thinking', 'writing']);
+}
+
+// Non-reasoning model emits preparing -> writing and never thinking.
+{
+  const phases = [];
+  pipeline._state = { isLoaded: true, stats: {}, tokenizer, modelConfig: { reasoningOutput: null, stopTokenIds: [258] } };
+  pipeline._generateTokensInternal = async function* (_prompt, options) {
+    options._onPrefillStart?.();
+    options._onPromptTokenIds?.(bytes('hello'));
+    yield* [...bytes('Plain'), 258];
+  };
+  const chunks = await Array.fromAsync(pipeline.generate('prompt', { onPhase: p => phases.push(p) }));
+  assert.equal(chunks.join(''), 'Plain');
+  assert.deepEqual(phases, ['preparing', 'writing']);
+}
+
 console.log('generation-output.test: ok (synthetic decoding and control, no model qualification)');
