@@ -11,6 +11,7 @@ import { createKVCache } from '../../src/inference/pipelines/text/initialization
 import { createLoopSlotSession } from '../../src/inference/pipelines/text/loop/loop-session.js';
 import { DecodeBufferManager } from '../../src/inference/decode-buffers.js';
 import { MixedGeometryKVCache } from '../../src/inference/kv-cache/mixed-geometry.js';
+import { loadLoRAFromManifest } from '../../src/experimental/adapters/lora-loader.js';
 
 const fixturePath = process.env.INKLING2_TINY_FIXTURE
   ?? new URL('../fixtures/inkling2-mini/tiny-24l-48slot-reference.json', import.meta.url);
@@ -370,6 +371,61 @@ assert.equal(argmax(f16Decode8), argmax(fixture.uncachedLogits['8']));
 state.kvCache = savedF32KV;
 state.runtimeConfig = baseRuntime;
 f16KV.destroy();
+
+// Match the adapter against its explicitly merged weights on a repeated layer.
+const adapterLayer = executionSchedule.steps.find(step => step.passId === 1).weightLayerId;
+const adapterLayerWeights = state.weights.get(`layer_${adapterLayer}`);
+const projections = [
+  ['q_proj', 'q_proj.linear', 'qProj', Q, H],
+  ['k_proj', 'k_proj.linear', 'kProj', KV, H],
+  ['v_proj', 'v_proj.linear', 'vProj', KV, H],
+  ['o_gate_proj', 'o_proj.gate_proj', 'oGateProj', Q, H],
+  ['o_proj', 'o_proj.linear', 'oProj', H, Q],
+];
+const tensors = [];
+const originalWeights = {};
+for (const [, sourceName, weightKey, rows, cols] of projections) {
+  const a = Float32Array.from({ length: cols }, (_, k) => (k % 5 - 2) / 5);
+  const b = Float32Array.from({ length: rows }, (_, n) => (n % 7 - 3) / 7);
+  const prefix = `base_model.model.model.language_model.layers.${adapterLayer}.self_attn.${sourceName}`;
+  tensors.push(
+    { name: `${prefix}.lora_A.weight`, shape: [1, cols], dtype: 'f32', data: [...a] },
+    { name: `${prefix}.lora_B.weight`, shape: [rows, 1], dtype: 'f32', data: [...b] }
+  );
+  originalWeights[weightKey] = adapterLayerWeights[weightKey];
+  const weights = decodeF32(fixture.weights.layers[adapterLayer][weightKey]);
+  const merged = weights.map((value, i) => value + 0.5 * a[i % cols] * b[Math.floor(i / cols)]);
+  adapterLayerWeights[weightKey] = uploadWeight2D(merged, rows, cols, `merged_${weightKey}`);
+}
+resetSequence();
+const mergedPrefill = await generator._prefillInputIdsToLogits(tokens.slice(0, 7), baseOpts);
+const mergedDecode = await generator.decodeStepLogits(tokens.slice(0, 8), baseOpts);
+const mergedToken = await generator._decodeStep(tokens.slice(0, 9), baseOpts);
+
+Object.assign(adapterLayerWeights, originalWeights);
+state.lora = await loadLoRAFromManifest({
+  id: 'inkling-fixture-adapter',
+  name: 'Inkling fixture adapter',
+  baseModel: 'inkling2-tiny',
+  version: '1.0.0',
+  rank: 1,
+  alpha: 0.5,
+  weightsLayout: 'peft',
+  targetModules: projections.map(([moduleName]) => moduleName),
+  tensors,
+});
+resetSequence();
+const adaptedPrefill = await generator._prefillInputIdsToLogits(tokens.slice(0, 7), baseOpts);
+const adaptedDecode = await generator.decodeStepLogits(tokens.slice(0, 8), baseOpts);
+const adaptedToken = await generator._decodeStep(tokens.slice(0, 9), baseOpts);
+const adapterDiff = Math.max(
+  maxAbsDiff(adaptedPrefill, mergedPrefill),
+  maxAbsDiff(adaptedDecode.logits, mergedDecode.logits)
+);
+assert.ok(adapterDiff < 1e-4, `Looped LoRA vs merged weights diff=${adapterDiff}`);
+assert.ok(maxAbsDiff(adaptedPrefill, fixture.uncachedLogits['7']) > 1e-3);
+assert.equal(adaptedToken, mergedToken);
+state.lora = null;
 
 // === TEST 2d: Negative pass-state aliasing test (aliasing pass 1 onto pass 0 slots MUST diverge!) ===
 const aliasedSchedule = {

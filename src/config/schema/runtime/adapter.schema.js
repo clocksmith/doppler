@@ -7,6 +7,7 @@ export const VALID_LORA_TARGET_MODULES = [
   'k_proj',
   'v_proj',
   'o_proj',
+  'o_gate_proj',
   'gate_proj',
   'up_proj',
   'down_proj',
