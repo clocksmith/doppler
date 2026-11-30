@@ -71,7 +71,15 @@ export interface DopplerGenerationResult {
   evidence: DopplerGenerationEvidence;
 }
 
+export type DopplerGenerationPhase = import('../../inference/generation-output.js').GenerationPhase;
+
 export type DopplerGenerationEvent =
+  | {
+    schema: 'doppler.generation-event/v1';
+    type: 'phase';
+    phase: DopplerGenerationPhase;
+    observationPolicyId: DopplerObservationPolicyId;
+  }
   | {
     schema: 'doppler.generation-event/v1';
     type: 'text-delta';

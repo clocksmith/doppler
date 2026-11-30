@@ -136,6 +136,44 @@ test('stream emits semantic events instead of return-dependent unions', async ()
   assert.equal(events.at(-1).completion, null);
 });
 
+test('stream yields typed phase events immediately before answer text arrives', async () => {
+  let releaseAnswer;
+  const answerReady = new Promise((resolve) => { releaseAnswer = resolve; });
+  const session = createScopedModelSession(makeHandle({
+    async *generate(_input, options = {}) {
+      options.onPhase?.('preparing');
+      await Promise.resolve();
+      options.onPhase?.('thinking');
+      await answerReady;
+      options.onPhase?.('writing');
+      yield 'answer';
+    },
+  }));
+  const stream = session.stream('prompt');
+  const first = await stream.next();
+  assert.equal(first.done, false);
+  assert.deepEqual(first.value, {
+    schema: 'doppler.generation-event/v1',
+    type: 'phase',
+    phase: 'preparing',
+    observationPolicyId: 'demo/always-on',
+  });
+  const second = await stream.next();
+  assert.equal(second.done, false);
+  assert.equal(second.value.type, 'phase');
+  assert.equal(second.value.phase, 'thinking');
+  // Thinking was delivered while generation is still blocked before any visible text.
+  releaseAnswer();
+  const rest = [];
+  for await (const event of stream) rest.push(event);
+  assert.deepEqual(rest.map((event) => event.type === 'phase' ? `phase:${event.phase}` : event.type), [
+    'phase:writing',
+    'text-delta',
+    'complete',
+  ]);
+  assert.equal(rest.at(-1).outputText, 'answer');
+});
+
 test('scoped completion preserves declared stopping reasons and raw token counts', async () => {
   for (const stopReason of ['max-tokens', 'eos-token', 'stop-token', 'stop-sequence']) {
     const stats = { stopReason, prefillTokens: 4, tokensGenerated: 7 };

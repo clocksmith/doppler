@@ -80,9 +80,11 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
       if (this._state.currentSeqLen === 0) await beginSequenceMemoryBoundary();
       const prefillStartSeqLen = this._state.currentSeqLen;
       const prefillStart = performance.now();
+      options._onPrefillStart?.();
       opts._whileFinalPrefillRuns = wholeTokenAheadVerification(this, opts);
       const { inputIds, logits: initialPrefillLogits } = await this._prefillPromptToLogits(prompt, opts, 'generate');
       opts._whileFinalPrefillRuns = undefined;
+      options._onPromptTokenIds?.(inputIds);
       const prefillLogits = initialPrefillLogits;
       this._state.stats.prefillTimeMs = performance.now() - prefillStart;
       this._assertTokenIdsInRange(inputIds, 'generate.prefillTokens');

@@ -1,4 +1,5 @@
 import { GENERATION_CONTRACT } from '../../config/generation-contract.js';
+import { GENERATION_PHASES } from '../../inference/generation-output.js';
 
 const SESSION_SCHEMA = 'doppler.scoped-session/v1';
 const RESULT_SCHEMA = 'doppler.generation-result/v1';
@@ -185,26 +186,81 @@ export function createScopedModelSession(handle) {
       const {
         observe: _observe,
         observationPolicy: _observationPolicy,
+        onPhase: userOnPhase,
         ...generationOptions
       } = options;
+      const pendingPhases = [];
+      let wakePhase = null;
+      let lastPhase = null;
+      const pushPhase = (phase) => {
+        if (!GENERATION_PHASES.includes(phase) || phase === lastPhase) return;
+        lastPhase = phase;
+        pendingPhases.push(phase);
+        if (wakePhase) {
+          const resolve = wakePhase;
+          wakePhase = null;
+          resolve();
+        }
+        userOnPhase?.(phase);
+      };
+      const iterator = handle.generate(input, { ...generationOptions, onPhase: pushPhase })[Symbol.asyncIterator]();
       let outputText = '';
-      for await (const text of handle.generate(input, generationOptions)) {
-        const delta = String(text ?? '');
-        outputText += delta;
+      let inFlight = null;
+      try {
+        while (true) {
+          while (pendingPhases.length > 0) {
+            yield {
+              schema: EVENT_SCHEMA,
+              type: 'phase',
+              phase: pendingPhases.shift(),
+              observationPolicyId: policy.id,
+            };
+          }
+          if (!inFlight) {
+            inFlight = iterator.next().then(
+              (result) => ({ kind: 'next', result }),
+              (error) => ({ kind: 'error', error })
+            );
+          }
+          if (pendingPhases.length > 0) continue;
+          const phaseWait = new Promise((resolve) => { wakePhase = resolve; });
+          const outcome = await Promise.race([
+            inFlight,
+            phaseWait.then(() => ({ kind: 'phase' })),
+          ]);
+          wakePhase = null;
+          if (outcome.kind === 'phase') continue;
+          inFlight = null;
+          while (pendingPhases.length > 0) {
+            yield {
+              schema: EVENT_SCHEMA,
+              type: 'phase',
+              phase: pendingPhases.shift(),
+              observationPolicyId: policy.id,
+            };
+          }
+          if (outcome.kind === 'error') throw outcome.error;
+          if (outcome.result.done) break;
+          const delta = String(outcome.result.value ?? '');
+          outputText += delta;
+          yield {
+            schema: EVENT_SCHEMA,
+            type: 'text-delta',
+            text: delta,
+            observationPolicyId: policy.id,
+          };
+        }
         yield {
           schema: EVENT_SCHEMA,
-          type: 'text-delta',
-          text: delta,
+          type: 'complete',
+          outputText,
+          completion: generationCompletion(handle.advanced?.getStats?.()),
           observationPolicyId: policy.id,
         };
+      } finally {
+        wakePhase = null;
+        await iterator.return?.();
       }
-      yield {
-        schema: EVENT_SCHEMA,
-        type: 'complete',
-        outputText,
-        completion: generationCompletion(handle.advanced?.getStats?.()),
-        observationPolicyId: policy.id,
-      };
     },
     async inspect(input, options = {}) {
       requireCapability('inspect');

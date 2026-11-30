@@ -525,13 +525,26 @@ export class PipelineGenerator {
   async *generate(prompt, options = {}) {
     if (!this._state.isLoaded) throw new Error('Model not loaded');
     if (this._state.isGenerating) throw new Error('Generation already in progress');
+    let lastPhase = null;
+    const emitPhase = (phase) => {
+      if (lastPhase === phase) return;
+      lastPhase = phase;
+      options.onPhase?.(phase);
+    };
     const decoder = createGenerationOutputDecoder(this._state.tokenizer,
       this._state.modelConfig?.reasoningOutput,
       [...this._state.modelConfig.stopTokenIds, this._state.tokenizer.getSpecialTokens?.()?.eos]
-        .filter(Number.isSafeInteger));
+        .filter(Number.isSafeInteger),
+      { onPhase: emitPhase });
     try {
-      yield* decodeGenerationStream(this._generateTokensInternal(prompt, { ...options, onToken: undefined }, 'token'),
-        decoder, { ...options, getStopReason: () => this._state.stats.stopReason });
+      yield* decodeGenerationStream(this._generateTokensInternal(prompt, {
+        ...options,
+        onToken: undefined,
+        onPhase: undefined,
+        _onPrefillStart: () => emitPhase('preparing'),
+        _onPromptTokenIds: (inputIds) => decoder.configurePrompt?.(inputIds),
+      }, 'token'),
+        decoder, { ...options, onPhase: emitPhase, getStopReason: () => this._state.stats.stopReason });
     } finally {
       const usage = decoder.getUsage?.();
       if (usage?.rawTokens > 0) this._state.stats.outputUsage = usage;
@@ -593,14 +606,21 @@ export class PipelineGenerator {
     assertClassicSequenceState(this._state, 'generateWithPrefixKV');
     if (!this._state.isLoaded) throw new Error('Model not loaded');
     if (this._state.isGenerating) throw new Error('Generation already in progress');
+    let lastPhase = null;
+    const emitPhase = (phase) => {
+      if (lastPhase === phase) return;
+      lastPhase = phase;
+      options.onPhase?.(phase);
+    };
     const decoder = createGenerationOutputDecoder(this._state.tokenizer,
       this._state.modelConfig?.reasoningOutput,
       [...this._state.modelConfig.stopTokenIds, this._state.tokenizer.getSpecialTokens?.()?.eos]
-        .filter(Number.isSafeInteger));
+        .filter(Number.isSafeInteger),
+      { onPhase: emitPhase });
     try {
       yield* decodeGenerationStream(generateWithPrefixKVImpl.call(this, prefix, prompt,
-        { ...options, onToken: undefined }, 'token'), decoder,
-        { ...options, getStopReason: () => this._state.stats.stopReason });
+        { ...options, onToken: undefined, onPhase: undefined }, 'token'), decoder,
+        { ...options, onPhase: emitPhase, getStopReason: () => this._state.stats.stopReason });
     } finally {
       const usage = decoder.getUsage?.();
       if (usage?.rawTokens > 0) this._state.stats.outputUsage = usage;
