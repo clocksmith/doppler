@@ -17,7 +17,7 @@ export { trainStep, createTabGPTTrainer } from './experimental/training/trainer.
 export { crossEntropyLoss } from './experimental/training/loss.js';
 export { clipGradients } from './experimental/training/clip.js';
 export { exportLoRAAdapter, serializeLoRASafetensors } from './experimental/training/export.js';
-export { loadLoRAFromManifest } from './experimental/adapters/lora-loader.js';
+export { loadLoRAFromManifest, parseLoRATensorName } from './experimental/adapters/lora-loader.js';
 export type { LoRAManifest, LoRALoadOptions } from './experimental/adapters/lora-loader.js';
 export { DynamicLossScaler, detectOverflow } from './experimental/training/loss-scaling.js';
 export { TrainingRunner, runTraining } from './experimental/training/runner.js';
