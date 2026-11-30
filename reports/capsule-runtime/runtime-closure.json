@@ -485,7 +485,7 @@
     {
       "path": "src/version.js",
       "sizeBytes": 97,
-      "hash": "sha256:856f355bad1f722b61533a7e53a8ba9e3f347c54e854d614914081a1371352df"
+      "hash": "sha256:b2857d8f7d2617471e8d27786c2c4af886f91082094c92a5bf870e45495ba596"
     }
   ],
   "passed": true

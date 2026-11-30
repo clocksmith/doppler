@@ -6,6 +6,7 @@ import { createCapsuleOperationAdapters } from '../../src/client/runtime/capsule
 import { PipelineGenerator } from "../../src/inference/pipelines/text/generator/generator.js";
 import { matchesStopSequence } from "../../src/inference/pipelines/text/generator/sampling/stopping.js";
 import { createModelHandle } from '../../src/client/model-host/model-session.js';
+import { formatChatMessages } from '../../src/inference/pipelines/text/generator/request/chat-format.js';
 
 const tokenizer = new BundledTokenizer({ vocabSize: 0, deferSpecialTokens: true, addBosToken: false, addEosToken: false });
 const markers = ['<think>', '</think>', '<eos>'];
@@ -227,6 +228,55 @@ for (const reasoningOutput of [null, undefined]) {
   const chunks = await Array.fromAsync(pipeline.generate('prompt', { onPhase: p => phases.push(p) }));
   assert.equal(chunks.join(''), 'Plain');
   assert.deepEqual(phases, ['preparing', 'writing']);
+}
+
+// The published Inkling template lets the model open its own response block.
+// The model may still emit reasoning with effort set to zero.
+{
+  const prompt = formatChatMessages([
+    { role: 'system', content: 'Be concise.' },
+    { role: 'user', content: 'First?' },
+    { role: 'assistant', content: 'One.' },
+    { role: 'user', content: 'Next?' },
+  ], 'inkling2');
+  assert.equal(prompt, '<|message_system|><|content_text|>Be concise.<|end_message|>'
+    + '<|message_system|><|content_text|>Thinking effort level: 0<|end_message|>'
+    + '<|message_user|><|content_text|>First?<|end_message|>'
+    + '<|message_model|><|content_text|>One.<|end_message|><|content_model_end_sampling|>'
+    + '<|message_user|><|content_text|>Next?<|end_message|>');
+  const inklingMarkers = {
+    200001: '<|message_model|>', 200004: '<|content_text|>',
+    200006: '<|content_model_end_sampling|>', 200008: '<|content_thinking|>',
+    200010: '<|end_message|>',
+  };
+  const inklingTokenizer = {
+    decode: ([id]) => inklingMarkers[id],
+    createIncrementalDecoder: () => tokenizer.createIncrementalDecoder(),
+  };
+  const phases = [];
+  pipeline._state = { isLoaded: true, stats: {}, tokenizer: inklingTokenizer,
+    modelConfig: { chatTemplateType: 'inkling2', stopTokenIds: [200006] } };
+  pipeline._generateTokensInternal = async function* (_prompt, options) {
+    options._onPrefillStart?.();
+    yield* [200001, 200008, ...bytes('hidden'), 200010,
+      200001, 200004, ...bytes('19 🌍'), 200010, 200006];
+  };
+  const chunks = await Array.fromAsync(pipeline.generate('prompt', {
+    useChatTemplate: true, onPhase: phase => phases.push(phase),
+  }));
+  assert.equal(chunks.join(''), '19 🌍');
+  assert.deepEqual(phases, ['preparing', 'thinking', 'writing']);
+  const blocks = [200001, 200004, ...bytes('first '), 200010, 200001, 200008, ...bytes('hidden'),
+    200010, 200001, 200004, ...bytes('second'), 200010, 200006];
+  assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], blocks, true, 'stop-token', { inkling2Chat: true }),
+    'first second');
+  assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], [200001, 200008, ...bytes('hidden')],
+    true, 'max-tokens', { inkling2Chat: true }), '');
+  pipeline._generateTokensInternal = async function* () {
+    yield* [200001, 200008, ...bytes('hidden'), 200006];
+  };
+  await assert.rejects(Array.fromAsync(pipeline.generate('prompt', { useChatTemplate: true })),
+    /Invalid Inkling 2 text response boundary/);
 }
 
 console.log('generation-output.test: ok (synthetic decoding and control, no model qualification)');
