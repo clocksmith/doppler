@@ -26,6 +26,7 @@ export type LegacyFailureClass =
   | 'fallback_failed';
 
 export type FailureClass =
+  | 'cancelled'
   | 'gpu-device-lost'
   | 'gpu-oom'
   | 'gpu-timeout'

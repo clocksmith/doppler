@@ -47,6 +47,7 @@ export function classifyProviderFailure(error: Error | unknown, context?: {
 /** Maps a legacy snake_case failure class (gpu_oom) to its kebab-case form; other values pass through. */
 export function normalizeFailureClass<T>(value: T): T | string;
 export const FAILURE_CLASSES: Readonly<{
+    CANCELLED: "cancelled";
     GPU_DEVICE_LOST: "gpu-device-lost";
     GPU_OOM: "gpu-oom";
     GPU_TIMEOUT: "gpu-timeout";

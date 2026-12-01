@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '../errors/doppler-error.js';
+import { ERROR_CODES, isAbortError } from '../errors/doppler-error.js';
 import { canonicalizeLegacyEnumValue } from '../config/legacy-enum-values.js';
 
 // Canonical fine-grained failure class vocabulary. Single taxonomy shared
@@ -7,6 +7,7 @@ import { canonicalizeLegacyEnumValue } from '../config/legacy-enum-values.js';
 // are kebab-case; snake_case spellings from before the rename are read through
 // normalizeFailureClass (for example in a policy fallbackOn list).
 export const FAILURE_CLASSES = Object.freeze({
+  CANCELLED: 'cancelled',
   GPU_DEVICE_LOST: 'gpu-device-lost',
   GPU_OOM: 'gpu-oom',
   GPU_TIMEOUT: 'gpu-timeout',
@@ -34,6 +35,23 @@ const ERROR_CODE_TO_CLASS = {
   [ERROR_CODES.PROVIDER_FALLBACK_FAILED]: FAILURE_CLASSES.FALLBACK_FAILED,
   [ERROR_CODES.PROVIDER_FALLBACK_NOT_CONFIGURED]: FAILURE_CLASSES.FALLBACK_FAILED,
   [ERROR_CODES.PROVIDER_NETWORK_FAILED]: FAILURE_CLASSES.FALLBACK_FAILED,
+  // device-budget.js keeps this bare code for refused allocations.
+  RESOURCE_EXHAUSTED: FAILURE_CLASSES.GPU_OOM,
+  COMMAND_DEVICE_LOST: FAILURE_CLASSES.GPU_DEVICE_LOST,
+  [ERROR_CODES.RESIDENT_PREPARATION_TIMEOUT]: FAILURE_CLASSES.GPU_TIMEOUT,
+  // Peer delivery serves model shards: its timeouts are not GPU timeouts.
+  [ERROR_CODES.DISTRIBUTION_P2P_CONTRACT_UNSUPPORTED]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_UNCONFIGURED]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_UNAVAILABLE]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_TIMEOUT]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_INTEGRITY_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_INTERNAL]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_PAYLOAD_INVALID]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_POLICY_DENIED]: FAILURE_CLASSES.POLICY_DENIED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_ABORTED]: FAILURE_CLASSES.CANCELLED,
+  [ERROR_CODES.DISTRIBUTION_SHARD_HASH_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_SHARD_SIZE_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_SHARD_MANIFEST_VERSION_SET_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
 };
 
 // Regex fallback for thrown errors that do not carry a Doppler error code.
@@ -88,7 +106,8 @@ export function classifyProviderFailure(error, context = {}) {
   const message = error instanceof Error ? error.message : String(error);
   const errorCode = error && typeof error === 'object' && typeof error.code === 'string' ? error.code : null;
 
-  const codeClass = classifyFromCode(errorCode);
+  // An abort's message is the caller's text and says nothing about the failure.
+  const codeClass = isAbortError(error) ? FAILURE_CLASSES.CANCELLED : classifyFromCode(errorCode);
   let failureClass = codeClass;
   let failureCode = errorCode || ERROR_CODES.PROVIDER_LOCAL_FAILED;
 
