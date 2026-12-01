@@ -33,7 +33,8 @@ function mergeShortPretoken(tokens, ranks) {
 // neighbors; it never rescans or copies the rest of the pretoken.
 /** @type {typeof import('./merge.js').mergeBpeTokens} */
 export function mergeBpeTokens(text, ranks) {
-  const tokens = text.split('');
+  // BPE symbols are code points; a surrogate half is never a vocabulary entry.
+  const tokens = Array.from(text);
   const count = tokens.length;
   if (count < 2) return tokens;
   if (count <= SCAN_MAX_CHARACTERS) return mergeShortPretoken(tokens, ranks);

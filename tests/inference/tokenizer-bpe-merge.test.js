@@ -4,7 +4,7 @@ import { mergeBpeTokens } from '../../src/inference/tokenizers/bundled/merge.js'
 // Independent reference retains the previous scan/copy implementation so rank
 // order, simultaneous occurrences and overlapping pairs stay observable.
 function reference(text, ranks) {
-  let tokens = text.split('');
+  let tokens = Array.from(text);
   while (tokens.length > 1) {
     let selected = null;
     let best = Infinity;
@@ -38,10 +38,20 @@ for (const [text, rules] of [
   ['abcabc', ['a b', 'ab c', 'c ab', 'abc abc']],
   ['abcbcabcb', ['b c', 'a bc', 'bc ab', 'abc bc']],
   ['éé🙂🙂éé', ['é é', '\ud83d \ude42', '🙂 🙂']],
+  ['🙂a'.repeat(40), ['🙂 a', 'a 🙂', '🙂a 🙂a']],
+  ['a\ud83db', ['a \ud83d']],
 ]) {
   const ranks = new Map(rules.map((rule, rank) => [rule, rank]));
   assert.deepEqual(mergeBpeTokens(text, ranks), reference(text, ranks), text);
 }
+
+// Short and long pretokens keep each code point whole, and the merges above it apply.
+for (const text of ['🙂', 'a🙂b', '🙂'.repeat(40)]) {
+  const tokens = mergeBpeTokens(text, new Map());
+  assert.equal(tokens.join(''), text);
+  assert.ok(tokens.every((token) => token.isWellFormed()), text);
+}
+assert.deepEqual(mergeBpeTokens('🙂🙂', new Map([['🙂 🙂', 0]])), ['🙂🙂']);
 
 let seed = 12345;
 function random(bound) {
