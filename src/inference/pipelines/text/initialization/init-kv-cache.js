@@ -16,8 +16,7 @@ import { PAGED_LAYOUT_SEQ_LEN_THRESHOLD } from "../../../../config/schema/index.
 import { requireDeclaredKVMaxSeqLen } from "../../../../config/schema/execution/kvcache.schema.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { hasLinearAttentionLayers } from "../linear-attention/linear-attention.js";
-import { isConvLayerType } from "../execution/layer-input-execution.js";
-import { assertScheduleSlotGeometry } from "../../../../config/schema/execution/execution-schedule.schema.js";
+import { assertScheduleSlotGeometry, isConvLayerType, isSlidingLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
 
 function isRuntimeInferenceConfigInput(value) {
   if (!isPlainObject(value)) {
@@ -55,19 +54,6 @@ function assertSupportedTurboQuantMode(mode, label) {
     'TurboQuant outlier high-precision buffers and decode kernels are not wired end to end; ' +
     'use "turboquant" or "turboquant-prod".'
   );
-}
-
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'hybrid_sliding'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
 }
 
 function hasFullAttentionLayers(layerTypes) {

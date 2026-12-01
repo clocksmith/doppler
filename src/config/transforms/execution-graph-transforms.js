@@ -7,6 +7,7 @@ export { widenAttentionKvToF32 } from './execution-graph/kv-storage.js';
 import { F16_TO_F32_ACTIVATION_MAP, F32_TO_F16_ACTIVATION_MAP, KERNEL_FILE_PRECISION_PATCHES, cloneGraph, deriveKernelEntry, deriveKernelKey, deriveLinearDecodeF16KernelEntry, narrowToF16Activations, useQwen36F16Activations, useQwenDecodeF16Matmuls, useQwenF16PrimaryMatmuls } from './execution-graph/dtype.js';
 import { LAYER_PROJECTION_OPS, useGemma4Int4PleAf16Activations, useGemma4Int4PleSelectiveF16Decode, useGemma4TextF16ActivationsForLane } from './execution-graph/fusion.js';
 import { findKernelKeyByFileAndEntry, remapDenseQ4KPrefillToQ4Native, remapStepKeys, removeSubgroups, widenProjectionWeightsToF32, widenToF32Activations } from './execution-graph/validation.js';
+import { isLinearLayerType } from '../schema/execution/execution-schedule.schema.js';
 export { remapDenseQ4KPrefillToQ4Native, removeSubgroups, widenProjectionWeightsToF32, widenToF32Activations } from './execution-graph/validation.js';
 export { useGemma4Int4PleAf16Activations, useGemma4Int4PleSelectiveF16Decode } from './execution-graph/fusion.js';
 export { narrowToF16Activations, useQwen36F16Activations, useQwenDecodeF16Matmuls, useQwenF16PrimaryMatmuls } from './execution-graph/dtype.js';// =============================================================================
@@ -45,18 +46,6 @@ export function getKernelFilePrecisionPatch(kernel) {
 /*
  * Find an existing kernel key by shader file and entry point.
  */
-
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-function isLinearAttentionLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'linear_attention'
-    || normalized === 'linear'
-    || normalized === 'gated_delta'
-    || normalized === 'gated_delta_net';
-}
 
 function buildGroupedLayerEntries(baseStep, targetLayers, replacementKernelKey) {
   const groupedEntries = [];
@@ -260,7 +249,7 @@ export function useLinearDecodeProjectionF16(graph, ctx) {
 
   const matchingLayers = layerTypes
     .map((layerType, layerIdx) => ({ layerType, layerIdx }))
-    .filter(({ layerType }) => isLinearAttentionLayerType(layerType))
+    .filter(({ layerType }) => isLinearLayerType(layerType))
     .map(({ layerIdx }) => layerIdx);
   if (matchingLayers.length === 0) {
     return null;

@@ -4,41 +4,14 @@ const {
   detectSandwichNorm,
 } = await import("../../src/inference/pipelines/text/execution/layer.js");
 
-// Import the layer module source to access the non-exported helpers via a
-// dynamic re-import pattern. The routing functions (isLinearLayerType,
-// isSlidingLayerType, isConvLayerType) are module-private, so we verify
-// their behavior indirectly through the public processLayerGPU dispatch.
-// For classification tests we replicate the documented normalization and
-// classification logic that layer.js uses.
+const {
+  isConvLayerType,
+  isLinearLayerType,
+  isSlidingLayerType,
+  layerTypeTag,
+} = await import("../../src/config/schema/execution/execution-schedule.schema.js");
 
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
-}
-
-function isConvLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'conv'
-    || normalized === 'convolution'
-    || normalized === 'liv_conv'
-    || normalized === 'liv_convolution';
-}
-
-function isLinearLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'linear_attention'
-    || normalized === 'linear'
-    || normalized === 'gated_delta'
-    || normalized === 'gated_delta_net';
-}
-
+// resolveAttentionHeadDim and resolveAttentionKVSharing replicate layer.js.
 function resolveAttentionHeadDim(config, layerType) {
   if (isSlidingLayerType(layerType)) {
     return config.headDim;
@@ -58,14 +31,14 @@ function resolveAttentionKVSharing(config, layerIdx, layerType) {
     return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
   }
 
-  const normalizedLayerType = normalizeLayerType(layerType);
+  const normalizedLayerType = layerTypeTag(layerType);
   if (!normalizedLayerType) {
     return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
   }
 
   let sourceLayerIdx = null;
   for (let index = firstKvSharedLayerIdx - 1; index >= 0; index -= 1) {
-    if (normalizeLayerType(layerTypes[index]) === normalizedLayerType) {
+    if (layerTypeTag(layerTypes[index]) === normalizedLayerType) {
       sourceLayerIdx = index;
       break;
     }

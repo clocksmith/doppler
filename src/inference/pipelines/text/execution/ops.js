@@ -25,6 +25,7 @@ import { recordLayerAttentionGPU } from "../attention/executor-recorded.js";
 import { runLinearAttentionLayer } from "../linear-attention/linear-attention.js";
 import { padToQ4KBlock } from "../../../../config/schema/index.js";
 import { runGatedShortConvGPU } from "../../../../gpu/kernels/gated-short-conv.js";
+import { isLinearLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
 
 
 function isDecodeBuffer(decodeBuffers, buffer) {
@@ -494,12 +495,7 @@ export async function doAttention(
   recorder,
   lora
 ) {
-  const normalizedLayerType = String(config?.layerType ?? '').trim().toLowerCase();
-  const isLinearLayer = normalizedLayerType === 'linear_attention'
-    || normalizedLayerType === 'linear'
-    || normalizedLayerType === 'gated_delta'
-    || normalizedLayerType === 'gated_delta_net';
-  if (isLinearLayer) {
+  if (isLinearLayerType(config?.layerType)) {
     return {
       output: await runLinearAttentionLayer(inputTensor, layerWeights, {
         layerIdx: config.layerIdx,

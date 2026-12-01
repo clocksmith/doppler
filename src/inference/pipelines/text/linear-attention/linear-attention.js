@@ -19,6 +19,7 @@ export { applyLinearNormWeightOffset } from "./plan.js";
 import { assertRecurrentStateLayout, assertConvolutionStateLayout, resolveRecurrentStateLayout } from "./state-layout.js";
 import { LINEAR_RUNTIME_SCHEMA_VERSION, clearLayerRuntimeStates, cloneLayerRuntimeState } from "./state-clone.js";
 import { recordDeclaredLinearNormAB } from "./norm-ab.js";
+import { isLinearLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
 const QK_L2NORM_EPS = 1e-6;
 // Prepared parameters belong to the loaded pipeline, never to a conversation.
 // Snapshots intentionally do not carry these source-identity associations.
@@ -263,19 +264,7 @@ async function settleLinearAttentionCoreInputDtype(tensor, targetDtype, options)
   throw new Error(`Unsupported linear_attention core input dtype "${String(targetDtype)}".`);
 }
 export function hasLinearAttentionLayers(layerTypes) {
-  if (!Array.isArray(layerTypes)) return false;
-  for (let i = 0; i < layerTypes.length; i++) {
-    const type = String(layerTypes[i] ?? '').trim().toLowerCase();
-    if (
-      type === 'linear_attention'
-      || type === 'linear'
-      || type === 'gated_delta'
-      || type === 'gated_delta_net'
-    ) {
-      return true;
-    }
-  }
-  return false;
+  return Array.isArray(layerTypes) && layerTypes.some(isLinearLayerType);
 }
 export function createLinearAttentionRuntime() {
   log.debug(
