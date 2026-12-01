@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
+import { maxAbsDiff } from '../helpers/max-abs-diff.js';
 import { destroyDevice, getDevice } from '../../src/gpu/device.js';
 import { createTensor } from '../../src/gpu/tensor.js';
 import { runScatterAddDynamic } from '../../src/gpu/kernels/moe.js';
@@ -113,20 +114,12 @@ try {
   const dynamic = readF16AsF32(await readBuffer(dynamicOutput.buffer, numTokens * hiddenSize * 2));
   const route = readF16AsF32(await readBuffer(routeOutput.buffer, numTokens * hiddenSize * 2));
 
-  let maxAbsDiff = 0;
-  let maxIndex = -1;
-  for (let i = 0; i < dynamic.length; i += 1) {
-    const diff = Math.abs(dynamic[i] - route[i]);
-    if (diff > maxAbsDiff) {
-      maxAbsDiff = diff;
-      maxIndex = i;
-    }
-  }
+  const { value, index } = maxAbsDiff(dynamic, route, 'route scatter');
 
-  console.log(`gemma4-route-scatter-parity: max_abs_diff=${maxAbsDiff.toExponential(3)} max_index=${maxIndex}`);
+  console.log(`gemma4-route-scatter-parity: max_abs_diff=${value.toExponential(3)} max_index=${index}`);
   assert.ok(
-    maxAbsDiff === 0,
-    `route scatter diverged from dynamic scatter: max_abs_diff=${maxAbsDiff} max_index=${maxIndex}`
+    value === 0,
+    `route scatter diverged from dynamic scatter: max_abs_diff=${value} max_index=${index}`
   );
 } finally {
   if (dynamicOutput?.buffer) releaseBuffer(dynamicOutput.buffer);
