@@ -97,6 +97,15 @@ export interface RuntimeCapabilities {
 }
 
 /**
+ * A platform profile that detection could not read. Detection went on without it.
+ */
+export interface PlatformLoadFailure {
+  /** Profile id, or "platform-initialization" when detection itself failed. */
+  platformId: string;
+  message: string;
+}
+
+/**
  * Platform config with runtime capabilities merged in.
  * This is what GPU kernel selection consumes.
  */
@@ -106,6 +115,9 @@ export interface ResolvedPlatformConfig {
 
   /** Runtime-detected GPU capabilities */
   capabilities: RuntimeCapabilities;
+
+  /** Present only when a profile could not be read. */
+  loadFailures?: PlatformLoadFailure[];
 }
 
 /**

@@ -9,7 +9,7 @@
  */
 
 import type { GpuCapabilities, GpuLimits } from '../types/gpu.js';
-import type { ResolvedPlatformConfig } from "../config/schema/platform/platform.schema.js";
+import type { PlatformLoadFailure, ResolvedPlatformConfig } from "../config/schema/platform/platform.schema.js";
 
 // Re-export types for convenience
 export type { GpuCapabilities, GpuLimits };
@@ -46,6 +46,8 @@ export interface KernelCapabilities {
   features?: string[];
   /** GPU submit+readback roundtrip probe result in ms, or null if not probed. */
   submitProbeMs: number | null;
+  /** Platform profiles kernel selection ran without. Absent when every profile was read. */
+  platformLoadFailures?: PlatformLoadFailure[];
 }
 
 /**

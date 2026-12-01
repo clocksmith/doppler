@@ -5747,6 +5747,7 @@
         "tests/config/onboarding-tooling-contract.test.js",
         "tests/config/paired-kernel-weight-identity.test.js",
         "tests/config/partition-wire-precision.test.js",
+        "tests/config/platform-load-failure.test.js",
         "tests/config/platform-loader-detection.test.js",
         "tests/config/prefill-chunk-submit-mode-default.test.js",
         "tests/config/prefill-submission-bound.test.js",

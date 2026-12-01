@@ -27,6 +27,8 @@ let lastDeviceLossInfo = sharedDeviceState.lastDeviceLossInfo ?? null;
 
 let platformInitialized = sharedDeviceState.platformInitialized === true;
 
+let platformLoadFailures = sharedDeviceState.platformLoadFailures ?? [];
+
 let deviceEpoch = Number.isInteger(sharedDeviceState.deviceEpoch)
   ? sharedDeviceState.deviceEpoch
   : 0;
@@ -37,6 +39,7 @@ function syncSharedDeviceState() {
   sharedDeviceState.resolvedPlatformConfig = resolvedPlatformConfig;
   sharedDeviceState.lastDeviceLossInfo = lastDeviceLossInfo;
   sharedDeviceState.platformInitialized = platformInitialized;
+  sharedDeviceState.platformLoadFailures = platformLoadFailures;
   sharedDeviceState.deviceEpoch = deviceEpoch;
 }
 
@@ -46,6 +49,7 @@ function hydrateDeviceState() {
   resolvedPlatformConfig = sharedDeviceState.resolvedPlatformConfig ?? null;
   lastDeviceLossInfo = sharedDeviceState.lastDeviceLossInfo ?? null;
   platformInitialized = sharedDeviceState.platformInitialized === true;
+  platformLoadFailures = sharedDeviceState.platformLoadFailures ?? [];
   deviceEpoch = Number.isInteger(sharedDeviceState.deviceEpoch)
     ? sharedDeviceState.deviceEpoch
     : 0;
@@ -61,6 +65,7 @@ function clearActiveDeviceState() {
   kernelCapabilities = null;
   resolvedPlatformConfig = null;
   platformInitialized = false;
+  platformLoadFailures = [];
   syncSharedDeviceState();
 }
 
@@ -390,6 +395,7 @@ async function initializePlatformAndRegistry(adapter) {
   }
 
   platformInitialized = true;
+  platformLoadFailures = [];
   syncSharedDeviceState();
 
   try {
@@ -401,7 +407,11 @@ async function initializePlatformAndRegistry(adapter) {
 
     // Initialize platform detection with the adapter
     resolvedPlatformConfig = await platformLoader.initializePlatform(adapter);
+    platformLoadFailures = resolvedPlatformConfig.loadFailures ?? [];
     syncSharedDeviceState();
+    for (const { platformId, message } of platformLoadFailures) {
+      log.warn('GPU', `Platform profile "${platformId}" was not read, so kernel selection ran without it: ${message}`);
+    }
 
     // Preload kernel registry (cached for subsequent calls)
     await kernelRegistry.getRegistry();
@@ -409,9 +419,11 @@ async function initializePlatformAndRegistry(adapter) {
     log.debug('GPU', 'Platform: ' + resolvedPlatformConfig.platform.name + ' (' + resolvedPlatformConfig.platform.id + ')');
     log.debug('GPU', 'Capabilities: f16=' + resolvedPlatformConfig.capabilities.hasF16 + ', subgroups=' + resolvedPlatformConfig.capabilities.hasSubgroups);
   } catch (e) {
-    // Platform/registry init is optional - kernel selection will use fallbacks
-    log.warn('GPU', 'Platform/registry init failed (non-fatal): ' +  (e).message);
+    // Kernel selection continues without a platform; the capabilities carry the failure.
+    const message = e instanceof Error ? e.message : String(e);
+    log.warn('GPU', 'Platform/registry init failed (non-fatal): ' + message);
     resolvedPlatformConfig = null;
+    platformLoadFailures = [...platformLoadFailures, { platformId: 'platform-initialization', message }];
     syncSharedDeviceState();
   }
 }
@@ -477,6 +489,7 @@ async function initializeDevice(initializationEpoch) {
       subgroupMaxSize: adapterInfo.subgroupMaxSize ?? null,
     },
     submitProbeMs: null,
+    ...(platformLoadFailures.length > 0 ? { platformLoadFailures } : {}),
   };
 
   const probeMs = await probeSubmitLatency(device);

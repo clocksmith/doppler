@@ -77,6 +77,9 @@ export function buildGenerationBackendIdentity({
     kernelPathSource: cleanEvidenceString(stats?.kernelPathSource || finalPlan?.kernelPathSource),
     executionPlanId: cleanEvidenceString(finalPlanId),
     activationDtype: cleanEvidenceString(finalPlan?.activationDtype),
+    ...(capabilities.platformLoadFailures?.length > 0
+      ? { platformLoadFailures: capabilities.platformLoadFailures.map(({ platformId }) => platformId) }
+      : {}),
   };
 }
 
