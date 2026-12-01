@@ -84,7 +84,15 @@ export interface TieredQuantAttentionOptions extends OutputBufferOptions {
   hotWindow?: number;
   hotStart?: number;
   packedStride?: number;
-  mode?: 'int8' | 'int4';
+  residualPackedStride?: number;
+  mode?: 'int8' | 'int4' | 'turboquant' | 'turboquant-prod';
+  rotationMatrixBuffer?: GPUBuffer | null;
+  codebookCentroidsBuffer?: GPUBuffer | null;
+  residualKBuffer?: GPUBuffer | null;
+  residualVBuffer?: GPUBuffer | null;
+  residualNormsKBuffer?: GPUBuffer | null;
+  residualNormsVBuffer?: GPUBuffer | null;
+  qjlMatrixBuffer?: GPUBuffer | null;
 }
 
 export interface BDPAAttentionOptions extends OutputBufferOptions {

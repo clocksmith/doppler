@@ -17,6 +17,7 @@ export function buildTieredQuantAttentionOptions(kvState, options = {}) {
     hotWindow: kvState?.hotWindow ?? 0,
     hotStart: kvState?.hotStart ?? 0,
     packedStride: kvState?.coldPackedStride ?? 0,
+    residualPackedStride: isProd ? kvState?.residualPackedStride : undefined,
     mode: kvState?.coldQuantMode ?? 'none',
     rotationMatrixBuffer: kvState?.rotationMatrixBuffer ?? null,
     codebookCentroidsBuffer: kvState?.codebookCentroidsBuffer ?? null,

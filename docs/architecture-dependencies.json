@@ -6026,6 +6026,7 @@
         "tests/gpu/softmax-topk-wide-gpu.test.js",
         "tests/gpu/speculative-prefix-recovery-gpu.test.js",
         "tests/gpu/speculative-recovery-ownership.test.js",
+        "tests/gpu/tiered-quant-uniform-layout.test.js",
         "tests/gpu/unified-wrapper-cleanup.test.js",
         "tests/gpu/uniform-array-buffer.test.js",
         "tests/gpu/weight-buffer-provider-buffer.test.js",
@@ -8825,6 +8826,12 @@
       "kind": "dynamic",
       "line": 32,
       "expression": "import(moduleURL)"
+    },
+    {
+      "file": "tests/gpu/tiered-quant-uniform-layout.test.js",
+      "kind": "asset",
+      "line": 122,
+      "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/helpers/installed-adapter-fixture.js",

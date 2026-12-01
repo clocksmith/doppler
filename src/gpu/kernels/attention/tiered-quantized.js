@@ -3,7 +3,7 @@ import { acquireBuffer } from "../../../memory/buffer-pool.js";
 import { createTensor } from "../../tensor.js";
 import { KernelBase } from "../kernel-base.js";
 import { padToQ4KBlock } from "../../../config/schema/index.js";
-import { createUniformBufferWithView } from "../uniform-utils.js";
+import { createKernelUniformBuffer } from "../uniform-utils.js";
 import { getKernelConfig } from "../kernel-configs.js";
 import { getPipelineBindGroupLayout } from "../pipeline-cache.js";
 import { hasRequiredFeatures } from "../feature-check.js";
@@ -43,30 +43,34 @@ class AttentionTieredQuantKernel extends KernelBase {
   }
 }
 
+// Variants name their packed strides differently; the registry layout of the
+// selected variant decides which of the three the shader receives, and where.
 function createTieredQuantAttentionUniformBuffer(
   device,
   recorder,
+  config,
   params
 ) {
-  return createUniformBufferWithView(
+  return createKernelUniformBuffer(
     'attention_tiered_quant_uniforms',
-    64,
-    (view) => {
-      view.setUint32(0, params.numHeads, true);
-      view.setUint32(4, params.numKVHeads, true);
-      view.setUint32(8, params.headDim, true);
-      view.setUint32(12, params.coldLen, true);
-      view.setUint32(16, params.hotLen, true);
-      view.setUint32(20, params.seqLen, true);
-      view.setFloat32(24, params.scale, true);
-      view.setUint32(28, params.causal ? 1 : 0, true);
-      view.setUint32(32, params.startPos, true);
-      view.setFloat32(36, params.attnSoftcap, true);
-      view.setUint32(40, params.slidingWindow, true);
-      view.setUint32(44, params.hotWindow, true);
-      view.setUint32(48, params.hotStart, true);
-      view.setUint32(52, params.packedStride, true);
-      view.setUint32(56, 0, true);
+    config,
+    {
+      num_heads: params.numHeads,
+      num_kv_heads: params.numKVHeads,
+      head_dim: params.headDim,
+      cold_len: params.coldLen,
+      hot_len: params.hotLen,
+      seq_len: params.seqLen,
+      scale: params.scale,
+      is_causal: params.causal ? 1 : 0,
+      start_pos: params.startPos,
+      attn_softcap: params.attnSoftcap ?? 0,
+      sliding_window: params.slidingWindow ?? 0,
+      hot_window: params.hotWindow,
+      hot_start: params.hotStart,
+      packed_stride: params.packedStride,
+      packed_stride_mse: params.packedStride,
+      packed_stride_residual: params.residualPackedStride,
     },
     recorder,
     device
@@ -101,6 +105,7 @@ async function executeAttentionTieredQuant(
     hotWindow = hotLen,
     hotStart = 0,
     packedStride = 0,
+    residualPackedStride = 0,
     mode = 'int8',
     // TurboQuant additional buffers
     rotationMatrixBuffer = null,
@@ -144,6 +149,9 @@ async function executeAttentionTieredQuant(
   if (isProd && !qjlMatrixBuffer) {
     throw new Error('TurboQuant prod tiered quant attention requires qjlMatrixBuffer.');
   }
+  if (isProd && (!Number.isFinite(residualPackedStride) || residualPackedStride <= 0)) {
+    throw new Error('TurboQuant prod tiered quant attention requires residualPackedStride > 0.');
+  }
 
   const variant = selectKernelRuleValue('attention', 'tieredQuantVariant', { mode });
   const caps = getKernelCapabilities();
@@ -164,7 +172,7 @@ async function executeAttentionTieredQuant(
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_tiered_quant_output');
 
-  const uniformBuffer = createTieredQuantAttentionUniformBuffer(execution.device, execution.recorder, {
+  const uniformBuffer = createTieredQuantAttentionUniformBuffer(execution.device, execution.recorder, config, {
     numHeads,
     numKVHeads,
     headDim,
@@ -179,6 +187,7 @@ async function executeAttentionTieredQuant(
     hotWindow,
     hotStart,
     packedStride,
+    residualPackedStride,
   });
 
   assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 0, 'uniforms', uniformBuffer);

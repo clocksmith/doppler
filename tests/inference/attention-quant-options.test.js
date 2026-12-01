@@ -50,6 +50,8 @@ const prodKvState = {
   assert.equal(tiered.residualKBuffer, buffers.residualK);
   assert.equal(tiered.residualNormsVBuffer, buffers.residualNormsV);
   assert.equal(tiered.qjlMatrixBuffer, buffers.qjl);
+  assert.equal(tiered.packedStride, 16);
+  assert.equal(tiered.residualPackedStride, 8);
 }
 
 {
@@ -90,6 +92,7 @@ const prodKvState = {
     scale: 0.25,
   });
 
+  assert.equal(mseOnly.residualPackedStride, undefined);
   assert.equal(mseOnly.residualKBuffer, null);
   assert.equal(mseOnly.qjlMatrixBuffer, null);
 }
