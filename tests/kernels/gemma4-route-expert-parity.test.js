@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
+import { maxAbsDiff } from '../helpers/max-abs-diff.js';
 import { destroyDevice, getDevice } from '../../src/gpu/device.js';
 import { createTensor } from '../../src/gpu/tensor.js';
 import { createWeightBuffer } from '../../src/gpu/weight-buffer.js';
@@ -260,16 +261,8 @@ try {
     }
   );
   const routeGateUpData = readF16AsF32(await readBuffer(routeGateUp.buffer, routeCount * gateUpOutDim * bytesPerF16));
-  let maxGateUpAbsDiff = 0;
-  let maxGateUpIndex = -1;
-  for (let i = 0; i < dynamicGateUpByRoute.length; i += 1) {
-    const diff = Math.abs(dynamicGateUpByRoute[i] - routeGateUpData[i]);
-    if (diff > maxGateUpAbsDiff) {
-      maxGateUpAbsDiff = diff;
-      maxGateUpIndex = i;
-    }
-  }
-  console.log(`gemma4-route-expert-parity: gate_up_max_abs_diff=${maxGateUpAbsDiff.toExponential(3)} gate_up_max_index=${maxGateUpIndex}`);
+  const gateUpDiff = maxAbsDiff(dynamicGateUpByRoute, routeGateUpData, 'gate up');
+  console.log(`gemma4-route-expert-parity: gate_up_max_abs_diff=${gateUpDiff.value.toExponential(3)} gate_up_max_index=${gateUpDiff.index}`);
 
   routeActivated = await runSiLURowSplit(routeGateUp, {
     numTokens: routeCount,
@@ -278,16 +271,8 @@ try {
     swigluLimit: null,
   });
   const routeActivatedData = readF16AsF32(await readBuffer(routeActivated.buffer, routeCount * intermediateSize * bytesPerF16));
-  let maxActivatedAbsDiff = 0;
-  let maxActivatedIndex = -1;
-  for (let i = 0; i < dynamicActivatedByRoute.length; i += 1) {
-    const diff = Math.abs(dynamicActivatedByRoute[i] - routeActivatedData[i]);
-    if (diff > maxActivatedAbsDiff) {
-      maxActivatedAbsDiff = diff;
-      maxActivatedIndex = i;
-    }
-  }
-  console.log(`gemma4-route-expert-parity: activated_max_abs_diff=${maxActivatedAbsDiff.toExponential(3)} activated_max_index=${maxActivatedIndex}`);
+  const activatedDiff = maxAbsDiff(dynamicActivatedByRoute, routeActivatedData, 'activated');
+  console.log(`gemma4-route-expert-parity: activated_max_abs_diff=${activatedDiff.value.toExponential(3)} activated_max_index=${activatedDiff.index}`);
 
   routeDown = await runGemma4RouteQ4MatmulF16A(
     routeActivated,
@@ -317,38 +302,22 @@ try {
     numExperts * maxTokensPerExpert * hiddenSize * bytesPerF16
   ));
   const routeDownData = readF16AsF32(await readBuffer(routeDown.buffer, routeCount * hiddenSize * bytesPerF16));
-  let maxDownAbsDiff = 0;
-  let maxDownIndex = -1;
+  const dynamicDownByRoute = new Float32Array(routeCount * hiddenSize);
   for (let route = 0; route < routeCount; route += 1) {
-    const dynamicBase = expectedTokenOffsets[route] * hiddenSize;
-    const routeBase = route * hiddenSize;
-    for (let dim = 0; dim < hiddenSize; dim += 1) {
-      const diff = Math.abs(dynamicDown[dynamicBase + dim] - routeDownData[routeBase + dim]);
-      if (diff > maxDownAbsDiff) {
-        maxDownAbsDiff = diff;
-        maxDownIndex = routeBase + dim;
-      }
-    }
+    const base = expectedTokenOffsets[route] * hiddenSize;
+    dynamicDownByRoute.set(dynamicDown.subarray(base, base + hiddenSize), route * hiddenSize);
   }
-  console.log(`gemma4-route-expert-parity: down_max_abs_diff=${maxDownAbsDiff.toExponential(3)} down_max_index=${maxDownIndex}`);
+  const downDiff = maxAbsDiff(dynamicDownByRoute, routeDownData, 'down');
+  console.log(`gemma4-route-expert-parity: down_max_abs_diff=${downDiff.value.toExponential(3)} down_max_index=${downDiff.index}`);
 
   const dynamic = readF16AsF32(await readBuffer(dynamicOutput.buffer, numTokens * hiddenSize * bytesPerF16));
   const route = readF16AsF32(await readBuffer(routeOutput.buffer, numTokens * hiddenSize * bytesPerF16));
 
-  let maxAbsDiff = 0;
-  let maxIndex = -1;
-  for (let i = 0; i < dynamic.length; i += 1) {
-    const diff = Math.abs(dynamic[i] - route[i]);
-    if (diff > maxAbsDiff) {
-      maxAbsDiff = diff;
-      maxIndex = i;
-    }
-  }
-
-  console.log(`gemma4-route-expert-parity: max_abs_diff=${maxAbsDiff.toExponential(3)} max_index=${maxIndex}`);
+  const outputDiff = maxAbsDiff(dynamic, route, 'route expert output');
+  console.log(`gemma4-route-expert-parity: max_abs_diff=${outputDiff.value.toExponential(3)} max_index=${outputDiff.index}`);
   assert.ok(
-    maxAbsDiff < 2e-3,
-    `route expert path diverged from dynamic path: max_abs_diff=${maxAbsDiff} max_index=${maxIndex}`
+    outputDiff.value < 2e-3,
+    `route expert path diverged from dynamic path: max_abs_diff=${outputDiff.value} max_index=${outputDiff.index}`
   );
 } finally {
   if (routeOutput?.buffer) releaseBuffer(routeOutput.buffer);

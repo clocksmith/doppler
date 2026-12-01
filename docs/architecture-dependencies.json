@@ -6055,6 +6055,7 @@
         "tests/helpers/learned-router-observation.js",
         "tests/helpers/litert-package-fixture.js",
         "tests/helpers/local-model-fixture.js",
+        "tests/helpers/max-abs-diff.js",
         "tests/helpers/moe-routing-observation-loader.js",
         "tests/helpers/moe-shared-split-observation-loader.js",
         "tests/helpers/native-port-fixtures.js",
@@ -7086,6 +7087,7 @@
         "tests/training/teacher-trace-dataset.test.js",
         "tests/training/text-pairs.test.js",
         "tests/types/ownership-contracts.js",
+        "tests/utils/max-abs-diff.test.js",
         "tests/utils/provider-unavailable.test.js",
         "tests/utils/sha256.test.js",
         "tests/validate-benchmark-results.js"

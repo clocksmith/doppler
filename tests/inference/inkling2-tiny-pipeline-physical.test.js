@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { bootstrapNodeWebGPU } from '../../src/tooling/node-webgpu.js';
+import { maxAbsDiff as compareMaxAbsDiff } from '../helpers/max-abs-diff.js';
 import { initDevice, getDevice } from '../../src/gpu/device.js';
 import { createWeightBuffer } from '../../src/gpu/weight-buffer.js';
 import { getRuntimeConfig } from '../../src/config/runtime.js';
@@ -62,13 +63,7 @@ function argmax(arr) {
 }
 
 function maxAbsDiff(a, b) {
-  assert.equal(a.length, b.length, `Length mismatch: ${a.length} vs ${b.length}`);
-  let maxDiff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    const d = Math.abs(a[i] - b[i]);
-    if (d > maxDiff) maxDiff = d;
-  }
-  return maxDiff;
+  return compareMaxAbsDiff(b, a, 'logits').value;
 }
 
 const cfg = fixture.config;
