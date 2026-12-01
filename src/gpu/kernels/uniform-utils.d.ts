@@ -43,12 +43,18 @@ export declare function writeUniformsFromObject(
  */
 export declare function getUniformByteLength(config: KernelConfig): number;
 
+/**
+ * Encode a kernel's uniform fields and create its buffer. Bytes after the
+ * declared layout are zero.
+ */
 export declare function createKernelUniformBuffer(
   label: string,
   config: KernelConfig,
   values: Record<string, number>,
   recorder?: CommandRecorder | null,
-  deviceOverride?: GPUDevice | null
+  deviceOverride?: GPUDevice | null,
+  /** Buffer size when several layouts share one; at least the declared size. */
+  byteLength?: number
 ): GPUBuffer;
 
 /**

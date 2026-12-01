@@ -1,3 +1,4 @@
+import type { KernelConfig } from '../../../config/kernel-registry-contract.js';
 import type { CommandRecorder } from '../../command-recorder.js';
 import { KernelBase } from '../kernel-base.js';
 
@@ -16,28 +17,34 @@ export interface AttentionDispatcher {
   record(recorder: CommandRecorder, pipeline: GPUComputePipeline, bindGroup: GPUBindGroup, workgroups: AttentionWorkgroups): void;
 }
 
-export interface AttentionUniformParams {
-  numHeads: number;
-  numKVHeads: number;
-  headDim: number;
-  kvLen: number;
-  seqLen: number;
+/** Registry field names of the attention layouts; each variant encodes the ones it declares. */
+export type AttentionUniformValues = {
+  num_heads: number;
+  num_kv_heads: number;
+  head_dim: number;
+  /** Key count, in layouts that declare it. */
+  kv_len: number;
+  /** See attentionSeqLenWord. */
+  seq_len: number;
+  /** Query count, in layouts that declare it. */
+  query_len: number;
   scale: number;
-  causal: boolean;
-  startPos: number;
-  attnSoftcap: number;
-  slidingWindow: number;
-  /** 0 reads kvLen from the uniform, 1 from the kvLen buffer. */
-  kvLenSource: number;
-  kvStart?: number | null;
-  pageSize?: number | null;
-  kvLayout?: number | null;
-  bidirectionalSpanStart?: number | null;
-  bidirectionalSpanLength?: number | null;
-}
-
-export type BDPAAttentionUniformParams = Pick<AttentionUniformParams,
-  'numHeads' | 'numKVHeads' | 'headDim' | 'kvLen' | 'seqLen' | 'scale' | 'causal' | 'startPos' | 'attnSoftcap' | 'slidingWindow'>;
+  is_causal: number;
+  causal: number;
+  start_pos: number;
+  /** Gemma 2: 50; 0 disables it. */
+  attn_softcap: number;
+  /** 0 disables it. */
+  sliding_window: number;
+  /** 0 reads the key count from the uniform, 1 from the kvLen buffer. */
+  kv_len_source: number;
+  kv_start: number;
+  page_size: number;
+  /** 0 contiguous, 1 ring, 2 paged. */
+  kv_layout: number;
+  bidirectional_span_start: number;
+  bidirectional_span_length: number;
+};
 
 export declare let kvLenFallbackBuffer: GPUBuffer | null;
 export declare let kvLenFallbackBufferEpoch: number;
@@ -62,11 +69,13 @@ export declare class AttentionBDPAKernel extends KernelBase implements Attention
   record(recorder: CommandRecorder, pipeline: GPUComputePipeline, bindGroup: GPUBindGroup, workgroups: AttentionWorkgroups): void;
 }
 
+/**
+ * The word a layout calls seq_len. Decode layouts name the key and query counts kv_len and
+ * seq_len; prefill layouts name the same two words seq_len and query_len.
+ */
+export declare function attentionSeqLenWord(config: KernelConfig, seqLen: number, kvLen: number): number;
 export declare function createAttentionUniformBuffer(
-  device: GPUDevice, recorder: CommandRecorder | null, params: AttentionUniformParams
-): GPUBuffer;
-export declare function createBDPAAttentionUniformBuffer(
-  device: GPUDevice, recorder: CommandRecorder | null, params: BDPAAttentionUniformParams
+  device: GPUDevice | null, recorder: CommandRecorder | null, config: KernelConfig, values: AttentionUniformValues
 ): GPUBuffer;
 export declare function resolveAttentionExecution(recorder: CommandRecorder | null | undefined): AttentionExecution;
 /** Throws unless `buffer` is a GPUBuffer, naming the kernel, variant and binding. */

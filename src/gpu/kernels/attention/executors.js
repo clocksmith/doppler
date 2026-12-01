@@ -6,7 +6,7 @@ import { createTensor } from '../../tensor.js';
 import { KernelBase } from '../kernel-base.js';
 import { withKernelOutput } from '../kernel-execution.js';
 import { padToQ4KBlock } from '../../../config/schema/index.js';
-import { createUniformBufferWithView } from '../uniform-utils.js';
+import { createKernelUniformBuffer } from '../uniform-utils.js';
 import { getKernelConfig, getKernelValidator } from '../kernel-configs.js';
 import { getPipelineBindGroupLayout } from '../pipeline-cache.js';
 import { hasRequiredFeatures } from '../feature-check.js';
@@ -20,8 +20,8 @@ import {
   getPageTableFallbackBuffer,
   AttentionKernel,
   AttentionBDPAKernel,
+  attentionSeqLenWord,
   createAttentionUniformBuffer,
-  createBDPAAttentionUniformBuffer,
   resolveAttentionExecution,
   assertAttentionBindGroupBuffer,
   releaseAttentionUniform,
@@ -40,7 +40,6 @@ export {
   AttentionKernel,
   AttentionBDPAKernel,
   createAttentionUniformBuffer,
-  createBDPAAttentionUniformBuffer,
   resolveAttentionExecution,
   assertAttentionBindGroupBuffer,
   releaseAttentionUniform,
@@ -110,18 +109,30 @@ export async function executeAttentionBDPA(
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_bdpa_output');
 
-  const uniformBuffer = createBDPAAttentionUniformBuffer(execution.device, execution.recorder, {
-    numHeads,
-    numKVHeads,
-    headDim,
-    kvLen,
-    seqLen,
-    scale,
-    causal,
-    startPos,
-    attnSoftcap,
-    slidingWindow,
-  });
+  const uniformBuffer = createKernelUniformBuffer(
+    'attention_bdpa_uniforms',
+    config,
+    {
+      num_heads: numHeads,
+      num_kv_heads: numKVHeads,
+      head_dim: headDim,
+      kv_len: kvLen,
+      seq_len: seqLen,
+      scale,
+      is_causal: causal ? 1 : 0,
+      start_pos: startPos,
+      attn_softcap: attnSoftcap ?? 0,
+      sliding_window: slidingWindow ?? 0,
+      kv_len_source: 0,
+      _pad_1: 0,
+      _pad_2: 0,
+      _pad_3: 0,
+      _pad_4: 0,
+      _pad_5: 0,
+    },
+    execution.recorder,
+    execution.device
+  );
 
   assertAttentionBindGroupBuffer('attention_bdpa', variant, 0, 'uniforms', uniformBuffer);
   assertAttentionBindGroupBuffer('attention_bdpa', variant, 1, 'Q', Q?.buffer, [
@@ -319,23 +330,26 @@ export async function executeAttention(
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_output');
 
-  const uniformBuffer = createAttentionUniformBuffer(execution.device, execution.recorder, {
-    numHeads,
-    numKVHeads,
-    headDim,
-    kvLen,
-    seqLen,
+  const causalWord = causal ? 1 : 0;
+  const uniformBuffer = createAttentionUniformBuffer(execution.device, execution.recorder, outputConfig, {
+    num_heads: numHeads,
+    num_kv_heads: numKVHeads,
+    head_dim: headDim,
+    kv_len: kvLen,
+    seq_len: attentionSeqLenWord(outputConfig, seqLen, kvLen),
+    query_len: seqLen,
     scale,
-    causal,
-    startPos,
-    attnSoftcap,
-    slidingWindow,
-    kvLenSource: kvLenBuffer ? 1 : 0,
-    kvStart,
-    pageSize: kvPageSize,
-    kvLayout: kvLayout === 'paged' ? 2 : (kvLayout === 'ring' ? 1 : 0),
-    bidirectionalSpanStart,
-    bidirectionalSpanLength,
+    is_causal: causalWord,
+    causal: causalWord,
+    start_pos: startPos,
+    attn_softcap: attnSoftcap ?? 0,
+    sliding_window: slidingWindow ?? 0,
+    kv_len_source: kvLenBuffer ? 1 : 0,
+    kv_start: kvStart ?? 0,
+    page_size: kvPageSize ?? 0,
+    kv_layout: kvLayout === 'paged' ? 2 : (kvLayout === 'ring' ? 1 : 0),
+    bidirectional_span_start: bidirectionalSpanStart,
+    bidirectional_span_length: bidirectionalSpanLength,
   });
 
   const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(execution.device);
@@ -433,10 +447,11 @@ async function executeDecodeGqaSplitK(execution, Q, K, V, numHeads, headDim, opt
   const outputBuf = outputBuffer || acquireBuffer(padToQ4KBlock(numHeads * headDim) * 4, undefined, 'attention_output');
   const partialBytes = numHeads * DECODE_GQA_SPLITK_SPLITS * (headDim + 2) * 4;
   const partials = acquireBuffer(partialBytes, undefined, 'attention_splitk_partials');
-  const uniformBuffer = createAttentionUniformBuffer(device, execution.recorder, {
-    numHeads, numKVHeads, headDim, kvLen, seqLen: 1, scale, causal: true, startPos,
-    attnSoftcap: 0, slidingWindow: 0, kvLenSource: kvLenBuffer ? 1 : 0, kvStart: 0, pageSize: 0, kvLayout: 0,
-    bidirectionalSpanStart: 0, bidirectionalSpanLength: 0,
+  const uniformBuffer = createAttentionUniformBuffer(device, execution.recorder, getKernelConfig('attention', DECODE_GQA_SPLITK_VARIANT), {
+    num_heads: numHeads, num_kv_heads: numKVHeads, head_dim: headDim, kv_len: kvLen, seq_len: 1, query_len: 1,
+    scale, is_causal: 1, causal: 1, start_pos: startPos, attn_softcap: 0, sliding_window: 0,
+    kv_len_source: kvLenBuffer ? 1 : 0, kv_start: 0, page_size: 0, kv_layout: 0,
+    bidirectional_span_start: 0, bidirectional_span_length: 0,
   });
   const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(device);
   try {
@@ -512,50 +527,6 @@ export function getFlashReduceKernel(device) {
     flashReduceKernel = new FlashAttentionPrefillKernel(device);
   }
   return flashReduceKernel;
-}
-
-export function createFlashAttentionUniformBuffer(device, recorder, params) {
-  // Layout mirrors the flash kernel's Uniforms struct (see
-  // attention_prefill_flash_head256_f16kv.wgsl). 64 bytes total.
-  return createUniformBufferWithView(
-    'attention_flash_uniforms',
-    64,
-    (view) => {
-      view.setUint32(0, params.numHeads, true);
-      view.setUint32(4, params.numKVHeads, true);
-      view.setUint32(8, params.headDim, true);
-      view.setUint32(12, params.kvLen, true);
-      view.setUint32(16, params.seqLen, true);
-      view.setFloat32(20, params.scale, true);
-      view.setUint32(24, params.causal ? 1 : 0, true);
-      view.setUint32(28, params.startPos, true);
-      view.setFloat32(32, params.attnSoftcap, true);
-      view.setUint32(36, params.slidingWindow, true);
-      view.setUint32(40, params.kvLenSource, true);
-      view.setUint32(44, params.kvStart ?? 0, true);
-      view.setUint32(48, params.pageSize ?? 0, true);
-      view.setUint32(52, params.kvLayout ?? 0, true);
-      view.setUint32(56, params.numKvSplits, true);
-      view.setUint32(60, 0, true);
-    },
-    recorder,
-    device
-  );
-}
-
-export function createFlashReduceUniformBuffer(device, recorder, params) {
-  return createUniformBufferWithView(
-    'attention_flash_reduce_uniforms',
-    16,
-    (view) => {
-      view.setUint32(0, params.numHeads, true);
-      view.setUint32(4, params.queryLen, true);
-      view.setUint32(8, params.numKvSplits, true);
-      view.setUint32(12, 0, true);
-    },
-    recorder,
-    device
-  );
 }
 
 export function chooseFlashNumKvSplits(kvLen) {
@@ -637,23 +608,29 @@ export async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, 
       );
 
       // Pass 1 uniforms + dispatch.
-      const flashUniform = createFlashAttentionUniformBuffer(device, execution.recorder, {
-        numHeads,
-        numKVHeads,
-        headDim,
-        kvLen,
-        seqLen,
-        scale,
-        causal,
-        startPos,
-        attnSoftcap,
-        slidingWindow,
-        kvLenSource: kvLenBuffer ? 1 : 0,
-        kvStart,
-        pageSize: kvPageSize,
-        kvLayout: 0, // contiguous only for now
-        numKvSplits,
-      });
+      const flashUniform = createKernelUniformBuffer(
+        'attention_flash_uniforms',
+        getKernelConfig('attention', 'prefill_flash_head256_f16kv'),
+        {
+          num_heads: numHeads,
+          num_kv_heads: numKVHeads,
+          head_dim: headDim,
+          seq_len: kvLen,
+          query_len: seqLen,
+          scale,
+          is_causal: causal ? 1 : 0,
+          start_pos: startPos,
+          attn_softcap: attnSoftcap ?? 0,
+          sliding_window: slidingWindow ?? 0,
+          kv_len_source: kvLenBuffer ? 1 : 0,
+          kv_start: kvStart ?? 0,
+          page_size: kvPageSize ?? 0,
+          kv_layout: 0, // contiguous only for now
+          num_kv_splits: numKvSplits,
+        },
+        execution.recorder,
+        device
+      );
 
       uniforms.push(flashUniform);
       const flashKernel = getFlashPrefillKernel(device);
@@ -689,11 +666,13 @@ export async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, 
       // Pass 2 — reduce. Skipped on the single-split fast path where pass 1
       // already wrote the final normalised output directly to outputBuf.
       if (!singleSplit) {
-        const reduceUniform = createFlashReduceUniformBuffer(device, execution.recorder, {
-          numHeads,
-          queryLen: seqLen,
-          numKvSplits,
-        });
+        const reduceUniform = createKernelUniformBuffer(
+          'attention_flash_reduce_uniforms',
+          getKernelConfig('attention', 'prefill_flash_reduce'),
+          { num_heads: numHeads, query_len: seqLen, num_kv_splits: numKvSplits },
+          execution.recorder,
+          device
+        );
 
         uniforms.push(reduceUniform);
         const reduceKernel = getFlashReduceKernel(device);
