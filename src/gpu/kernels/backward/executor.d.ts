@@ -32,3 +32,11 @@ export declare function createBackwardKernel(
   run: (...args: unknown[]) => Promise<Tensor>;
   record: (recorder: CommandRecorder, ...args: unknown[]) => Promise<Tensor>;
 };
+
+export declare function createElementwiseBackwardKernel(
+  opName: string,
+  overrides?: Record<string, unknown>
+): {
+  run: (input: Tensor, gradOutput: Tensor, options?: Record<string, unknown>) => Promise<Tensor>;
+  record: (recorder: CommandRecorder, input: Tensor, gradOutput: Tensor, options?: Record<string, unknown>) => Promise<Tensor>;
+};

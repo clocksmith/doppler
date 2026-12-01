@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { pathExists } from './lib/evidence-io.js';
 
 const DEFAULT_ROOTS = [
   'models/local',
@@ -70,15 +71,6 @@ Options:
   --check             Exit non-zero when blocking findings are present.
   --help              Show this help.
 `);
-}
-
-async function pathExists(filePath) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function readJson(filePath) {
