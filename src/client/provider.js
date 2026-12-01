@@ -1,5 +1,6 @@
 import { log } from '../debug/index.js';
 import { ERROR_CODES, createDopplerError, isCancellation } from '../errors/doppler-error.js';
+import { getDeviceEpoch, getKernelCapabilities } from '../gpu/device.js';
 import { createDopplerRuntimeService } from './model-host/index.js';
 import { classifyProviderFailure, normalizeFailureClass } from './failure-taxonomy.js';
 import { buildProviderReceiptV1 } from './receipt.js';
@@ -27,10 +28,10 @@ function isPolicyFallbackEligible(failureClass, fallbackOn) {
 
 function safeGetDeviceSnapshot() {
   try {
-    // Dynamic import avoided — these are pure reads of cached state.
-    // In worker contexts, getKernelCapabilities / getDeviceEpoch may not be
-    // available. Receipt will have device: null in that case.
-    return { kernelCapabilities: null, deviceEpoch: 0 };
+    return {
+      kernelCapabilities: getKernelCapabilities(),
+      deviceEpoch: getDeviceEpoch(),
+    };
   } catch {
     return { kernelCapabilities: null, deviceEpoch: 0 };
   }
