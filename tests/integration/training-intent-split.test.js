@@ -8,10 +8,7 @@ const {
   runTrainingBenchSuite,
 } = await import('../../src/experimental/training/suite.js');
 const { probeNodeGPU } = await import('../helpers/gpu-probe.js');
-
-function isUnavailableNodeWebGPUError(value) {
-  return /createShaderModule (is not a function|failed)|Failed to load shader|fetch failed|requires a GPUBuffer|GPUBuffer is not defined/i.test(String(value || ''));
-}
+const { isProviderUnavailableError } = await import('../helpers/provider-unavailable.js');
 
 const gpuProbe = await probeNodeGPU();
 if (!gpuProbe.ready) {
@@ -52,7 +49,7 @@ if (!gpuProbe.ready) {
     assert.ok(benchResult.metrics.latency && typeof benchResult.metrics.latency === 'object');
     assert.ok(benchResult.metrics.throughput && typeof benchResult.metrics.throughput === 'object');
   } catch (error) {
-    if (isUnavailableNodeWebGPUError(error)) {
+    if (isProviderUnavailableError(error)) {
       console.log('training-intent-split.test: skipped (functional WebGPU runtime unavailable)');
     } else {
       throw error;

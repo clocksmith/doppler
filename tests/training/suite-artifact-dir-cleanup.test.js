@@ -6,13 +6,10 @@ import { resolve } from 'node:path';
 const { runTrainingSuite } = await import('../../src/experimental/training/suite.js');
 const { bootstrapNodeWebGPU } = await import('../../src/tooling/node-webgpu.js');
 const { initDevice } = await import('../../src/gpu/device.js');
+const { isProviderUnavailableError } = await import('../helpers/provider-unavailable.js');
 
 function listGeneratedTempRoots(names) {
   return names.filter((name) => name.startsWith('doppler-ul-') || name.startsWith('doppler-distill-'));
-}
-
-function isUnavailableNodeWebGPUError(value) {
-  return /createShaderModule is not a function|requires a GPUBuffer|produced no metrics|Failed to load shader|fetch failed/i.test(String(value || ''));
 }
 
 let webgpuReady = false;
@@ -43,7 +40,7 @@ if (!webgpuReady) {
         ulArtifactDir: artifactRoot,
       });
     } catch (error) {
-      if (isUnavailableNodeWebGPUError(error)) {
+      if (isProviderUnavailableError(error)) {
         console.log('suite-artifact-dir-cleanup.test: skipped (functional WebGPU runtime unavailable)');
         shouldSkip = true;
       } else {
@@ -57,7 +54,7 @@ if (!webgpuReady) {
     } else {
       const stage1 = summary.results.find((entry) => entry.name === 'ul-stage1');
       if (!stage1 || stage1.passed !== true) {
-        if (isUnavailableNodeWebGPUError(stage1?.error)) {
+        if (isProviderUnavailableError(stage1?.error)) {
           console.log('suite-artifact-dir-cleanup.test: skipped (functional WebGPU runtime unavailable)');
         } else {
           assert.fail(stage1?.error || 'ul-stage1 should pass');

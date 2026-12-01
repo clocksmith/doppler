@@ -8,10 +8,7 @@ const { runBrowserSuite } = await import('../../src/tooling/browser-harness.js')
 const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/runtime.js');
 const { destroyDevice } = await import('../../src/gpu/device.js');
 const { probeNodeGPU } = await import('../helpers/gpu-probe.js');
-
-function isUnavailableNodeWebGPUError(value) {
-  return /createShaderModule (is not a function|failed)|Failed to load shader|fetch failed|requires a GPUBuffer|GPUBuffer is not defined/i.test(String(value || ''));
-}
+const { isProviderUnavailableError } = await import('../helpers/provider-unavailable.js');
 
 const gpuProbe = await probeNodeGPU();
 try {
@@ -95,7 +92,7 @@ try {
         'report lineage should include resume_override_applied event'
       );
     } catch (error) {
-      if (isUnavailableNodeWebGPUError(error)) {
+      if (isProviderUnavailableError(error)) {
         console.log('training-force-resume-lineage.test: skipped (functional WebGPU runtime unavailable)');
       } else {
         throw error;
