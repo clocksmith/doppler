@@ -1,12 +1,6 @@
 import { TRANSFORMS } from '../config/transforms/execution-graph-transforms.js';
 import { matchesRule } from './rule-matcher.js';
-import { loadJson } from '../formats/load-json.js';
-
-const rules = await loadJson(
-  './inference/capability-transforms.rules.json',
-  import.meta.url,
-  'Failed to load capability transform rules'
-);
+import rules from './inference/capability-transforms.rules.json' with { type: 'json' };
 
 export function resolveCapabilityTransforms(capabilities, platform, graphContext) {
   const normalizedGraphContext = graphContext ?? {};

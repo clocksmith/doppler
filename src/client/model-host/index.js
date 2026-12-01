@@ -153,7 +153,8 @@ async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onPr
   if (!isNodeRuntime()) {
     return null;
   }
-  const { resolveNodeQuickstartCachedSource } = await import('../runtime/node-quickstart-cache.js');
+  const quickstartCacheUrl = new URL('../runtime/node-quickstart-cache.js', import.meta.url).href;
+  const { resolveNodeQuickstartCachedSource } = await import(/* @vite-ignore */ quickstartCacheUrl);
   return resolveNodeQuickstartCachedSource(resolved, manifestPayload, {
     onProgress,
   });

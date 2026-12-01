@@ -6,6 +6,7 @@ import {
   assertBundledResolutionNotRevoked,
 } from '../../config/revocation-policy.js';
 import { buildQuickstartModelBaseUrl, resolveQuickstartModel } from '../doppler-registry.js';
+import { importNodeModule } from '../../storage/runtime-env.js';
 
 export function createDefaultNodeLoadProgressLogger() {
   return (event) => {
@@ -41,8 +42,8 @@ export async function fetchManifestPayloadFromBaseUrl(baseUrl, signal, manifestU
     let text;
     try {
       const [{ readFile }, { fileURLToPath }] = await Promise.all([
-        import('node:fs/promises'),
-        import('node:url'),
+        importNodeModule('node:fs/promises'),
+        importNodeModule('node:url'),
       ]);
       text = await readFile(fileURLToPath(manifestUrl), { encoding: 'utf8', signal });
     } catch (error) {

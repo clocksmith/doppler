@@ -11,3 +11,11 @@ export function isNodeRuntime() {
 export function hasNodeVersion() {
   return typeof process !== 'undefined' && !!process.versions?.node;
 }
+
+// Runtime-only dynamic import for Node built-ins guarded by
+// isNodeRuntime()/hasNodeVersion(). Keeping the specifier non-literal stops
+// browser bundlers (esbuild, Vite/Rollup) from trying to resolve node:* imports.
+/** @param {string} specifier */
+export function importNodeModule(specifier) {
+  return import(/* @vite-ignore */ specifier);
+}

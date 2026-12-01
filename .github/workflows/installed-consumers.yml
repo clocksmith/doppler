@@ -48,6 +48,8 @@ jobs:
           node .consumer-reploid/tests/fixtures/doppler-installed-library-check.js > "$RUNNER_TEMP/doppler-published/reploid-receipt.json"
       - name: Install browser for transport and native storage acceptance
         run: npx playwright install --with-deps chromium
+      - name: Require default esbuild and Vite browser bundles for ./compat
+        run: node tools/check-compat-bundlers.js --consumer "$RUNNER_TEMP/doppler-candidate/consumer" > "$RUNNER_TEMP/doppler-candidate/compat-bundlers-receipt.json"
       - name: Require installed v2 streaming over WebRTC and native replay
         env:
           DOPPLER_TEST_CONSUMER: ${{ runner.temp }}/doppler-candidate/consumer

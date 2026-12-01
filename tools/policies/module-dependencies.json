@@ -51,6 +51,25 @@
       "../../experimental/training/suite.js"
     ]
   },
+  "src/client/provider.js": {
+    "import(/* @vite-ignore */ nodeWebgpuUrl)": [
+      "../tooling/node-webgpu.js"
+    ]
+  },
+  "src/client/model-host/index.js": {
+    "import(/* @vite-ignore */ quickstartCacheUrl)": [
+      "../runtime/node-quickstart-cache.js"
+    ]
+  },
+  "src/storage/runtime-env.js": {
+    "import(/* @vite-ignore */ specifier)": [
+      "node:crypto",
+      "node:fs",
+      "node:fs/promises",
+      "node:path",
+      "node:url"
+    ]
+  },
   "src/storage/reports.js": {
     "import(nodeModule('fs/promises'))": [
       "node:fs/promises"

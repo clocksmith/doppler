@@ -1,8 +1,6 @@
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
-import { loadJson } from '../formats/load-json.js';
+import registry from './kernels/registry.json' with { type: 'json' };
 import { resolveKernelConfig } from "./schema/execution/kernel-registry.schema.js";
-
-const registry = await loadJson('./kernels/registry.json', import.meta.url, 'Failed to load registry');
 
 function freezeConfig(value) {
   if (value && typeof value === 'object') {
