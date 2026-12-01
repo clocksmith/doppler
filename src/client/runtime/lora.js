@@ -1,6 +1,7 @@
 import { authorizeBundledAdapter } from '../../config/revocation-policy.js';
 import { log } from '../../debug/index.js';
 import { getDopplerLoader } from '../../loader/doppler-loader.js';
+import { importNodeModule } from '../../storage/runtime-env.js';
 import { fetchArrayBuffer, readOPFSFile, writeOPFSFile } from './storage.js';
 import { preparePipelineAdapter, scopePipelineShaders, updatePipelineAdapter } from '../../inference/pipelines/shader-scoped-pipeline.js';
 
@@ -196,14 +197,14 @@ export async function activatePreparedLoRAForPipeline(pipeline, prepared) {
 }
 
 async function readLocalJson(path) {
-  const { readFile } = await import('node:fs/promises');
+  const { readFile } = await importNodeModule('node:fs/promises');
   const raw = await readFile(path, 'utf8');
   return JSON.parse(raw);
 }
 
 async function createLocalFileLoadOptions(path) {
-  const { readFile } = await import('node:fs/promises');
-  const { dirname, isAbsolute, join } = await import('node:path');
+  const { readFile } = await importNodeModule('node:fs/promises');
+  const { dirname, isAbsolute, join } = await importNodeModule('node:path');
   const basePath = dirname(path);
   return {
     basePath,

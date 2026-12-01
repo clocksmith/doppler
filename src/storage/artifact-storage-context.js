@@ -8,7 +8,7 @@ import { computeHash, createStreamingHasher } from './shard-manager.js';
 import { bytesToHex } from './shards/integrity.js';
 import { createOpfsStore } from './backends/opfs-store.js';
 import { normalizeModelId } from './normalize-model-id.js';
-import { isNodeRuntime } from '../storage/runtime-env.js';
+import { isNodeRuntime, importNodeModule } from '../storage/runtime-env.js';
 import { toArrayBuffer } from '../formats/array-buffer.js';
 import { resolveShardVerificationBufferBytes } from "../config/schema/runtime/loading.schema.js";
 
@@ -558,7 +558,7 @@ async function resolveArtifactFileReference(root, relativePath) {
     return new URL(normalizedPath, `${root}/`);
   }
   if (isNodeFilesystemPathBaseUrl(root)) {
-    const path = await import('node:path');
+    const path = await importNodeModule('node:path');
     return path.join(root, normalizedPath);
   }
   throw new Error(`Unsupported local artifact root "${root}".`);
@@ -595,7 +595,7 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
         return;
       }
       const fileRef = await resolveArtifactFileReference(root, relativePath);
-      const { createReadStream } = await import('node:fs');
+      const { createReadStream } = await importNodeModule('node:fs');
       const fileSize = await fileAccess.getSize(fileRef);
       const start = Math.max(0, Math.floor(offset));
       const end = Math.min(fileSize, start + Math.floor(length));
@@ -617,12 +617,12 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
     };
     const readText = async (relativePath) => {
       const fileRef = await resolveArtifactFileReference(root, relativePath);
-      const fs = await import('node:fs/promises');
+      const fs = await importNodeModule('node:fs/promises');
       return fs.readFile(fileRef, 'utf8');
     };
     const readBinary = async (relativePath) => {
       const fileRef = await resolveArtifactFileReference(root, relativePath);
-      const fs = await import('node:fs/promises');
+      const fs = await importNodeModule('node:fs/promises');
       return fs.readFile(fileRef);
     };
 

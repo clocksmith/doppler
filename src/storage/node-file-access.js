@@ -1,3 +1,5 @@
+import { importNodeModule } from './runtime-env.js';
+
 // A storage context owns one reusable reader per file and closes every opened handle.
 /** @param {string | URL} fileRef */
 function getNodeFileCacheKey(fileRef) {
@@ -32,7 +34,7 @@ export function createNodeFileAccess() {
         throw new Error(`artifact storage context: file reader already closed for "${cacheKey}".`);
       }
       if (!handlePromise) {
-        handlePromise = import('node:fs/promises')
+        handlePromise = importNodeModule('node:fs/promises')
           .then((fs) => fs.open(fileRef, 'r'))
           .catch((error) => {
             handlePromise = null;

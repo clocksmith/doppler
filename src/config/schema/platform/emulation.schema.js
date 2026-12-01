@@ -1,10 +1,8 @@
-import { loadJson } from "../../../formats/load-json.js";
 import { GB } from "../runtime/units.schema.js";
-
-const gh200Profile = await loadJson('../../platforms/nvidia-gh200.json', import.meta.url, 'Failed to load platform config');
-const gh200Nvl2Profile = await loadJson('../../platforms/nvidia-gh200-nvl2.json', import.meta.url, 'Failed to load platform config');
-const gb2008Profile = await loadJson('../../platforms/nvidia-gb200-8gpu.json', import.meta.url, 'Failed to load platform config');
-const gb200Nvl72Profile = await loadJson('../../platforms/nvidia-gb200-nvl72.json', import.meta.url, 'Failed to load platform config');
+import gh200Profile from '../../platforms/nvidia-gh200.json' with { type: 'json' };
+import gh200Nvl2Profile from '../../platforms/nvidia-gh200-nvl2.json' with { type: 'json' };
+import gb2008Profile from '../../platforms/nvidia-gb200-8gpu.json' with { type: 'json' };
+import gb200Nvl72Profile from '../../platforms/nvidia-gb200-nvl72.json' with { type: 'json' };
 
 const H200_GPU_SPEC = {
   name: 'H200',

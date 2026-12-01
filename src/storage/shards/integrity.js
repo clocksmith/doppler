@@ -7,7 +7,7 @@ import { log } from '../../debug/index.js';
 import { createHasher as createBlake3Hasher, hash as blake3Hash } from '../blake3.js';
 import { isRequestedRangeInsideTensor } from './index.js';
 import { createSha256Hasher, sha256BytesHex } from '../../formats/sha256.js';
-import { isNodeRuntime } from '../runtime-env.js';
+import { isNodeRuntime, importNodeModule } from '../runtime-env.js';
 
 let blake3Module = null;
 let hashAlgorithm = null;
@@ -113,7 +113,7 @@ export async function createStreamingHasher(algorithm) {
     if (isNodeRuntime()) {
       // Verify the same bytes incrementally without running SHA rounds on the
       // JS thread. Do not retain shards or retry native failures in another backend.
-      const { createHash } = await import('node:crypto');
+      const { createHash } = await importNodeModule('node:crypto');
       const hasher = createHash('sha256');
       return {
         update(data) {

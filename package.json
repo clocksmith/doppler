@@ -89,6 +89,7 @@
     "package:closure:sync": "node tools/package-source-closure.js --write",
     "package:closure:check": "node tools/package-source-closure.js",
     "package:smoke": "node tools/check-packed-package.js",
+    "package:bundlers:check": "node tools/check-compat-bundlers.js",
     "public:boundaries:check": "node tools/check-public-boundaries.js",
     "exports:parity:check": "node tools/check-exports-parity.js",
     "pending:check": "node tools/check-pending-tests.js",
@@ -314,9 +315,11 @@
     "@huggingface/transformers": "^4.3.2",
     "@types/node": "^25.6.0",
     "@webgpu/types": "^0.1.69",
+    "esbuild": "^0.28.2",
     "onnxruntime-web": "^1.24.1",
     "playwright": "^1.58.2",
     "typescript": "^6.0.2",
+    "vite": "^8.4.0",
     "wgsl_reflect": "1.6.0"
   },
   "overrides": {

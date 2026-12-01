@@ -3,6 +3,7 @@ import { computeCanonicalSha256 } from '../../formats/canonical-hash.js';
 import { createSha256Hasher } from '../../formats/sha256.js';
 import { assertCapsuleLoadActive, createCapsuleLoadScope, waitForCapsuleRead } from './capsule-acquisition.js';
 import { normalizeCapsuleLoadingPolicy } from "../../config/capsule/capsule-loading.js";
+import { importNodeModule } from '../../storage/runtime-env.js';
 
 // Explicit host owners only; no process-wide content lookup or mutable backing port.
 const backingOwners = new WeakMap();
@@ -38,7 +39,7 @@ export function createVerifiedCapsuleArtifactStore(capsule, source, options = {}
   if (hashBackend === 'node-crypto' && !nodeHost) throw new Error('Capsule node-crypto hashing requires Node.');
   async function createArtifactHasher() {
     if (hashBackend === 'javascript') return createSha256Hasher();
-    const { createHash } = await import('node:crypto');
+    const { createHash } = await importNodeModule('node:crypto');
     const hash = createHash('sha256');
     return { update(bytes) { hash.update(bytes); }, digestHex() { return hash.digest('hex'); } };
   }

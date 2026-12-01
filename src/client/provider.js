@@ -126,7 +126,8 @@ async function ensureWebGPUAvailable() {
     return;
   }
   if (isNodeRuntime()) {
-    const { bootstrapNodeWebGPU } = await import('../tooling/node-webgpu.js');
+    const nodeWebgpuUrl = new URL('../tooling/node-webgpu.js', import.meta.url).href;
+    const { bootstrapNodeWebGPU } = await import(/* @vite-ignore */ nodeWebgpuUrl);
     const result = await bootstrapNodeWebGPU();
     if (result.ok && globalThis.navigator?.gpu) {
       return;
