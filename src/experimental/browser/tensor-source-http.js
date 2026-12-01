@@ -1,3 +1,5 @@
+import { isCancellation } from '../../errors/doppler-error.js';
+
 
 
 function normalizeHeaderValue(value) {
@@ -62,6 +64,7 @@ export async function probeHttpRange(url, options = {}) {
       contentEncoding,
     };
   } catch (error) {
+    if (isCancellation(error, signal)) throw error;
     return {
       ok: false,
       status: 0,

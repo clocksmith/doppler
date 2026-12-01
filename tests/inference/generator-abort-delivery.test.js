@@ -3,6 +3,8 @@ import { installNodeFileFetchShim } from '../../src/tooling/node-file-fetch.js';
 import { createDopplerConfig } from '../../src/config/schema/index.js';
 import { setDevice } from '../../src/gpu/device.js';
 
+import { AbortError } from '../../src/inference/pipelines/text/contracts/abort-contract.js';
+
 installNodeFileFetchShim();
 const { _runDecodeLoop } = await import("../../src/inference/pipelines/text/generator/decode/decode-runtime.js");
 
@@ -61,6 +63,23 @@ try {
         assert.equal(state.stats.stopReason, 'aborted');
       }
     }
+  }
+  // An abort raised below the caller (a closed expert cache, for one) is not a batch failure to retry.
+  for (const [failure, retried] of [[new AbortError('Routed expert cache unloaded.'), false], [new Error('batch failed'), true]]) {
+    const state = { useGPU: true, modelConfig: { hiddenSize: 4, numLayers: 1, layerTypes: ['full_attention'] },
+      runtimeConfig: createDopplerConfig().runtime, weights: new Map(), kvCache: { layout: 'contiguous' },
+      currentSeqLen: 1, batchingStats: {}, stats: {}, tokenizer: { getSpecialTokens: () => ({ eos: 9, pad: 0 }) } };
+    let singles = 0;
+    const pipeline = { _state: state, _hasFinitenessFallbackWindow: () => false, _consumeFinitenessFallbackToken() {},
+      _shouldUseFinitenessFallback: () => false, _recordStopReason() {},
+      async _generateNTokensGPU() { throw failure; }, async _decodeNextTokenViaLogits() { singles++; return 9; } };
+    const stream = _runDecodeLoop.call(pipeline, [1], { maxTokens: 8, stopSequences: [], suppressTokenIds: [], speculation: null,
+      executionPlan: { batchSize: 4, readbackInterval: 1, disableMultiTokenDecode: false, disableCommandBatching: false,
+        maxBatchDecodeTokens: null, activationDtype: 'f32' } }, { signal: new AbortController().signal },
+    { stopTokenIds: [9], eosToken: 9, stopSequenceStart: 0, decodeToken: String, emitMode: 'token' });
+    if (retried) await stream.next();
+    else await assert.rejects(stream.next(), error => error === failure);
+    assert.equal(singles, retried ? 1 : 0);
   }
 } finally { setDevice(null); }
 console.log('generator-abort-delivery.test: ok');

@@ -35,7 +35,7 @@ import {
   normalizeSourceStats,
   persistDownloadedShardIfNeeded,
 } from './download/integrity.js';
-import { createAbortError, fetchWithRetry } from './download/retry.js';
+import { createAbortError, fetchWithRetry, isCancellation } from './download/retry.js';
 import {
   downloadShard,
   downloadSourceAsset,
@@ -414,7 +414,7 @@ export async function downloadModel(
         updateProgress(null, true); // Force update on shard completion
 
       } catch (error) {
-        if ( (error).name === 'AbortError') {
+        if (isCancellation(error, abortController.signal)) {
            (state).status = 'paused';
           await saveDownloadState( (state));
           throw error;
@@ -442,7 +442,7 @@ export async function downloadModel(
         while (inFlight.size < concurrency && downloadQueue.length > 0) {
           const promise = downloadNext().catch(( error) => {
             // Collect errors instead of swallowing them
-            if (error.name !== 'AbortError') {
+            if (!isCancellation(error, abortController.signal)) {
               downloadErrors.push(error);
               log.error('Downloader', `Shard download failed: ${error.message}`);
             }
@@ -537,7 +537,7 @@ export async function downloadModel(
       return false;
 
     } catch (error) {
-      const aborted = abortController.signal.aborted || (error).name === 'AbortError';
+      const aborted = isCancellation(error, abortController.signal);
       state.status = aborted ? 'paused' : 'error';
       if (aborted) {
         delete state.error;
@@ -545,7 +545,7 @@ export async function downloadModel(
         state.error =  (error).message;
       }
       await saveDownloadState(state);
-      if (aborted && (error).name !== 'AbortError') throw createAbortError();
+      if (aborted && !isCancellation(error)) throw createAbortError();
       throw error;
 
     } finally {

@@ -8,6 +8,7 @@ import { log } from "../../../../../debug/index.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";
 import { selectRuleValue } from "../../../../../rules/rule-registry.js";
 import { isStopToken } from "../../init.js";
+import { isCancellation } from "../../contracts/abort-contract.js";
 import { isCpuWeightBuffer, isSplitWeightBuffer } from "../../../../../gpu/weight-buffer.js";
 import { decodeStep, advanceWithToken as runAdvanceWithToken, generateNTokensGPU, shouldUseBatchDecode, advanceWithTokenAndEmbedding as runAdvanceWithTokenAndEmbedding } from "../generator-steps.js";
 import { debugCheckBuffer as debugCheckBufferHelper, resolvePerLayerInputsSession } from "../session/session-context.js";
@@ -262,6 +263,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           batchResult = await this._generateNTokensGPU(lastToken, thisBatchSize, generatedIds, batchOpts);
         } catch (error) {
           if (stopIfAborted()) break;
+          if (isCancellation(error, options.signal)) throw error;
           assertBatchRetryInPlaceAllowed(this._state, error);
           log.warn('Pipeline', `Batch decode failed, falling back to single-token: ${error}`);
           useBatchPath = false;

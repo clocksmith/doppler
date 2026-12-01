@@ -1,6 +1,7 @@
 
 
 import { getRuntimeConfig } from '../../config/runtime.js';
+import { isCancellation } from '../../errors/doppler-error.js';
 import { isIndexedDBAvailable, isOPFSAvailable } from '../../storage/quota.js';
 import { createIdbStore } from '../../storage/backends/idb-store.js';
 import { createFileTensorSource } from './tensor-source-file.js';
@@ -230,7 +231,7 @@ export async function createRemoteTensorSource(url, options = {}) {
     const source = await createHttpTensorSource(url, options);
     return { source, size: source.size, supportsRange: true };
   } catch (error) {
-    if (options.allowDownloadFallback === false) {
+    if (isCancellation(error, options.signal) || options.allowDownloadFallback === false) {
       throw error;
     }
     if (options.allowDownloadFallback !== true) {

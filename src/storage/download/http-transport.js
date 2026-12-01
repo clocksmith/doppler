@@ -1,4 +1,5 @@
 import { log } from '../../debug/index.js';
+import { isCancellation, waitUnlessAborted } from '../../errors/doppler-error.js';
 
 import * as defaultStore from '../shard-manager.js';
 import { DISTRIBUTION_SOURCE_HTTP, createShardSizeMismatchError, normalizeRequiredInteger } from './http-contract.js';
@@ -559,6 +560,10 @@ export function createHttpShardTransport(store) {
       let requestedResumeOffset = 0;
       let requestedRangeHeader = null;
       try {
+        if (attempt > 0) {
+          await waitUnlessAborted(retryDelay, signal);
+          retryDelay = Math.min(retryDelay * 2, maxRetryDelayMs);
+        }
         requestedResumeOffset = transferState.receivedBytes;
         requestedRangeHeader = requestedResumeOffset > 0
           ? `bytes=${requestedResumeOffset}-`
@@ -732,12 +737,8 @@ export function createHttpShardTransport(store) {
       } catch (error) {
         lastError = error;
 
-        if (error?.name === 'AbortError') {
-          if (writeToStore) {
-            await persistHttpTransferState(transferState);
-          } else {
-            await abortHttpTransferState(transferState);
-          }
+        if (isCancellation(error, signal)) {
+          await (writeToStore ? persistHttpTransferState : abortHttpTransferState)(transferState);
           throw error;
         }
 
@@ -784,11 +785,7 @@ export function createHttpShardTransport(store) {
           throw error;
         }
 
-        if (attempt < maxRetries) {
-          await new Promise((resolve) => setTimeout(resolve, retryDelay));
-          retryDelay = Math.min(retryDelay * 2, maxRetryDelayMs);
-          continue;
-        }
+        if (attempt < maxRetries) continue;
 
         if (writeToStore) {
           await persistHttpTransferState(transferState);

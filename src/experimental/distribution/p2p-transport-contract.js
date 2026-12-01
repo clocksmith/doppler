@@ -1,4 +1,4 @@
-import { ERROR_CODES, createDopplerError } from '../../errors/doppler-error.js';
+import { ERROR_CODES, createDopplerError, isAbortError } from '../../errors/doppler-error.js';
 
 export const P2P_TRANSPORT_CONTRACT_VERSION = 1;
 export const P2P_TRANSPORT_RESULT_SCHEMA_VERSION = 1;
@@ -260,7 +260,10 @@ export function normalizeP2PTransportError(error, context = {}) {
     );
   }
 
-  const messageCode = normalizeTransportErrorMessage(error?.message);
+  // An abort may carry any reason text; only its identity says what happened.
+  const messageCode = isAbortError(error) && error.message
+    ? P2P_TRANSPORT_ERROR_CODES.aborted
+    : normalizeTransportErrorMessage(error?.message);
   if (messageCode) {
     return createP2PTransportError(
       messageCode,
@@ -273,7 +276,7 @@ export function normalizeP2PTransportError(error, context = {}) {
     );
   }
 
-  if (error?.name === 'AbortError') {
+  if (isAbortError(error)) {
     return createP2PTransportError(
       P2P_TRANSPORT_ERROR_CODES.aborted,
       context.label ? `${context.label} aborted` : 'P2P transport aborted',

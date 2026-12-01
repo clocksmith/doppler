@@ -1,13 +1,18 @@
 import {
+  createAbortError as createNamedAbortError,
+  isCancellation,
+  waitUnlessAborted,
+} from '../../errors/doppler-error.js';
+import {
   getInitialRetryDelayMs,
   getMaxRetries,
   getMaxRetryDelayMs,
 } from '../download-types.js';
 
+export { isCancellation };
+
 export function createAbortError(message = 'Download aborted') {
-  const error = new Error(message);
-  error.name = 'AbortError';
-  return error;
+  return createNamedAbortError(message);
 }
 
 // ============================================================================
@@ -36,8 +41,7 @@ export async function fetchWithRetry(url, options = {}) {
     } catch (error) {
       lastError =  (error);
 
-      // Don't retry if aborted
-      if ( (error).name === 'AbortError') {
+      if (isCancellation(error, options.signal)) {
         throw error;
       }
 
@@ -47,7 +51,7 @@ export async function fetchWithRetry(url, options = {}) {
       }
 
       if (attempt < maxRetries) {
-        await new Promise(r => setTimeout(r, delay));
+        await waitUnlessAborted(delay, options.signal);
         delay = Math.min(delay * 2, getMaxRetryDelayMs());
       }
     }

@@ -1,5 +1,6 @@
 import { canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
 import { log } from '../../debug/index.js';
+import { isCancellation } from '../../errors/doppler-error.js';
 import { getManifestUrl, parseManifest } from '../../formats/rdrr/index.js';
 import {
   assertBundledResolutionNotRevoked,
@@ -45,6 +46,7 @@ export async function fetchManifestPayloadFromBaseUrl(baseUrl, signal, manifestU
       ]);
       text = await readFile(fileURLToPath(manifestUrl), { encoding: 'utf8', signal });
     } catch (error) {
+      if (isCancellation(error, signal)) throw error;
       throw new Error(
         `Failed to read manifest from ${manifestUrl}: ${error?.message || String(error)}`
       );
