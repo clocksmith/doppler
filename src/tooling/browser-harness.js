@@ -1,9 +1,7 @@
 
-import { initializeInference } from './test-harness.js';
 import { saveReport } from '../storage/reports.js';
 import { getRuntimeConfig, setRuntimeConfig } from '../config/runtime.js';
 import { clearLogHistory, getDebugSnapshot } from '../debug/history.js';
-import { computeSampleStats } from '../debug/stats.js';
 import {
   setActiveKernelPath,
   getActiveKernelPath,
@@ -12,12 +10,6 @@ import {
 } from '../config/kernel-path-loader.js';
 import { validateTrainingMetricsReport } from "../config/schema/training/training-metrics.schema.js";
 import {
-  modelSupportsEmbedding,
-  modelSupportsRerank,
-  modelSupportsSequence,
-} from "../config/schema/manifest/manifest.schema.js";
-import {
-  resolveRuntime,
   loadRuntimeConfigFromUrl,
   applyRuntimeConfigFromUrl,
   loadRuntimeProfile,
@@ -37,61 +29,17 @@ import {
 } from './browser-harness/runtime-report.js';
 import {
   buildSuiteSummary,
-  normalizeCacheMode,
-  normalizeLoadMode,
-  normalizeWorkloadType,
 } from './browser-harness/suite-summary.js';
 import {
   assertDiffusionPerformanceArtifact,
 } from './browser-harness/diffusion-performance.js';
 import {
-  toTimingNumber,
-  buildFirstLoadComposition,
-  safeToFixed,
-  sampleTimingNumber,
-  buildCanonicalTiming,
-  buildLoadTimingDiagnostics,
-  buildTimingDiagnostics,
-} from './browser-harness/timing-diagnostics.js';
-import { buildDecodeBottleneckDiagnostics } from './browser-harness/decode-diagnostics.js';
-import {
-  resolveDeviceInfo,
-  resolveKernelPathForModel,
-} from './browser-harness/model-resolution.js';
-import { initializeSuiteModel } from './browser-harness/model-initialization.js';
-import {
-  resolveBenchmarkRunSettings,
-} from './browser-harness/text-input.js';
-import {
-  normalizeDecodeRecordOpLabels,
-  normalizeUniformCacheStats,
-  buildDecodeRecordTopOps,
-  buildDecodeRecordTopOpGroups,
-  isCoherentOutput,
-} from './browser-harness/text-evidence.js';
-import {
-  runEmbeddingSemanticChecks,
-  runRerank,
-  runRerankSemanticChecks,
-  runSequenceEncoding,
-  runTextInference,
-  runEmbedding,
-} from './browser-harness/text-execution.js';
-import { buildSuiteContractMetrics } from './browser-harness-contract-helpers.js';
-import {
   runDiffusionSuite,
   runEnergySuite,
 } from './browser-harness-diffusion-energy-suites.js';
 import { collectTrainingArtifactsFromSuiteResult } from './browser-harness-report-helpers.js';
-import { sha256Hex } from '../formats/sha256.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
 import { assertCommandContextMatchesOptions } from './command-context.js';
-import {
-  buildTokenCostLedger,
-  isExecutionObservationRequested,
-} from './execution-cost-ledger.js';
-import { createUnsupportedWorkloadError, hashStableJson, resolveDecodeCadence, resolveDispatchSuite, resolveExecutionGraphHash, resolveHarnessContext, resolveHarnessMode, resolveWorkload } from './browser-harness/request.js';
-import { attachExecutionCostLedger, buildReferenceTranscriptSeed, resolvePipelineLoadTimings, serializeSequenceProbeRows, summarizePrefillRecordOps, summarizeTimingPhaseSamples } from './browser-harness/report.js';
+import { createUnsupportedWorkloadError, resolveDispatchSuite, resolveHarnessContext, resolveHarnessMode, resolveWorkload } from './browser-harness/request.js';
 import { runInferenceSuite, runKernelSuite, withHarnessPhase } from './browser-harness/inference-execution.js';
 import { loadTrainingSuiteModule, runBenchSuite } from './browser-harness/benchmark-execution.js';
 export { buildReferenceTranscriptSeed } from './browser-harness/report.js';

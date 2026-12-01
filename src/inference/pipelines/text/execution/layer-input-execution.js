@@ -1,33 +1,15 @@
-import { log, trace } from "../../../../debug/index.js";
-import { getDevice, getKernelCapabilities } from "../../../../gpu/device.js";
-import { releaseBuffer, readBuffer } from "../../../../memory/buffer-pool.js";
-import { allowReadback } from "../../../../debug/perf-guards.js";
-import { createTensor } from "../../../../gpu/tensor.js";
-import { recordScale, runScale } from "../../../../gpu/kernels/scale.js";
-import {
-  doAttention, doRMSNorm, doSandwichRMSNormPair, doResidualAdd, doMatmul, doGeLU,
-  doConv,
+import { getKernelCapabilities } from "../../../../gpu/device.js";
+import { doRMSNorm, doResidualAdd, doMatmul, doGeLU,
   doCast,
   releaseOrTrack
 } from './ops.js';
-import { processFFNWithSandwichNorm } from "../ffn/sandwich.js";
-import { processFFNStandard } from "../ffn/standard.js";
 import { isMoELayer } from "../ffn/types.js";
 import { getWeightBuffer, getNormWeightBuffer } from "../loading/weights.js";
-import { logLayer, logAttn } from "../debug-utils/logging.js";
-import { getBufferStats } from "../debug-utils/health-metrics.js";
-import { isKernelDebugEnabled, dumpTokenVector, logKernelStep } from "../debug-utils/tensor.js";
 import { shouldDebugLayerOutput } from "../debug-utils/config.js";
 import { runProbes } from "../observation/probes.js";
-import { selectRuleValue } from "../../../../rules/rule-registry.js";
-import { recordCheckFiniteness } from "../../../../gpu/kernels/check-finiteness.js";
 import { RMSNORM_PAIR_CACHE_LIMIT } from "../../../../gpu/kernels/rmsnorm-pair.js";
-import { shouldRunFinitenessGuard } from "../policy/finiteness-policy.js";
-import { runLinearAttentionLayer } from "../linear-attention/linear-attention.js";
-import { validateAttnConfig } from "../attention/attn-config.js";
 import { createPerLayerInputTensor, resolveDensePleProjectionWeight } from "../per-layer/per-layer-inputs.js";
-import { isGpuBufferInstance, isWeightBuffer } from "../../../../gpu/weight-buffer.js";
-import { isRoPEDisabledForLayer } from "../../../../config/heterogeneous-attention-contract.js";
+import { isGpuBufferInstance } from "../../../../gpu/weight-buffer.js";
 import { postNormContractMatchesBase } from "../normalization-contract.js";
 import { isConvLayerType, layerTypeTag } from "../../../../config/schema/execution/execution-schedule.schema.js";
 

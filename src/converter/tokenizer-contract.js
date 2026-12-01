@@ -1,37 +1,5 @@
-import { SHARD_SIZE as SCHEMA_SHARD_SIZE, RDRR_VERSION as SCHEMA_RDRR_VERSION, ConversionStage as SchemaConversionStage, DEFAULT_MANIFEST_INFERENCE, formatBytes, createConverterConfig } from '../config/schema/index.js';
-import {
-  classifyTensorRole,
-  generateShardFilename,
-  resolveTensorGroup,
-  resolveTensorRole,
-} from '../formats/rdrr/index.js';
-import { log } from '../debug/index.js';
-import {
-  getInferenceLayerPatternContractArtifact,
-  selectRuleValue,
-} from '../rules/rule-registry.js';
 
-import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
-import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
-import { resolveEosTokenId } from './tokenizer-special-tokens.js';
-import { inferBundledTokenizerBehaviorFlags } from '../inference/tokenizers/behavior-flags.js';
-import {
-  normalizeQ4KLayout,
-  resolveManifestQuantization,
-  resolveEffectiveQuantizationInfo,
-} from './quantization-info.js';
-import {
-  float16ToFloat32,
-  float32ToFloat16,
-  quantizeToQ4KM,
-  quantizeToQ4KMRowWise,
-  quantizeToQ4KMColumnWise,
-  quantizeToInt4PerRowSymmetric,
-} from './quantizer.js';
-import { cloneJsonValue } from '../formats/clone-json.js';
-import { SOURCE_PACKED_QUANT_DTYPES, isGemma4PerLayerEmbedTensor, normalizeModulesToNotConvert, normalizeStorageQuant, resolveQuantizeEmbeddings, transformTensorBytes } from './tensor-transform.js';
-import { buildArtifactIdentity, extractArchitecture, getNestedTextConfig, sanitizeModelId } from './artifact-identity.js';
-import { RDRR_VERSION, createManifest, modelHasMoETensors } from './manifest-builder.js';
+import { normalizeStorageQuant } from './tensor-transform.js';
 
 export const COMPRESSED_TENSORS_W4A16_SUFFIXES = {
   packed: '.weight_packed',

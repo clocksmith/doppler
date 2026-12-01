@@ -2,29 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { DEFAULT_CONVERTER_EXECUTION_CONFIG } from "../../config/schema/manifest/converter.schema.js";
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { installNodeFileFetchShim } from '../node-file-fetch.js';
-import { NodeConvertWorkerPool } from '../node-convert-worker-pool.js';
-import { createConversionRunTiming } from '../conversion-run-timing.js';
-import { createRowChunks, mapOrderedChunkBatches } from '../node-converter-chunk-batches.js';
-import { bootstrapNodeWebGPU } from '../node-webgpu.js';
-import { buildManifestIntegrityFromModelDir } from '../rdrr-integrity-refresh.js';
-import { applySourceTensorRules } from '../../converter/source-tensor-rules.js';
-import {
-  buildSourceTokenizerJson,
-  validateSourceTokenizerPolicy,
-} from '../../converter/source-tokenizer.js';
 import { isPlainObject } from '../../formats/plain-object.js';
-import { selectRuleValue } from '../../rules/rule-registry.js';
-import { log, trace } from '../../debug/index.js';
-import { saveReport } from '../../storage/reports.js';
 import {
   CONVERSION_REPORT_SCHEMA_VERSION,
   validateConversionReport,
 } from "../../config/schema/manifest/conversion-report.schema.js";
-import { createNodeGpuTensorTransformer, createNodeLargeTensorTransformer, createNodeTensorTransformer } from './input.js';
 
 export function asPositiveInteger(value, label) {
   if (!Number.isInteger(value) || value < 1) {

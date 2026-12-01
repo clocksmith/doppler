@@ -26,7 +26,6 @@ import { computeHash } from '../storage/shard-manager.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { encodeUtf8 } from '../formats/encode-utf8.js';
 import {
-  DIRECT_SOURCE_PATH_ARTIFACT_RELATIVE,
   DIRECT_SOURCE_PATH_RUNTIME_LOCAL,
   DIRECT_SOURCE_RUNTIME_MODE,
   DIRECT_SOURCE_RUNTIME_SCHEMA,

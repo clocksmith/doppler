@@ -2,7 +2,7 @@ import * as backwardKernels from '../../gpu/kernels/backward/index.js';
 import { runResidualAdd } from '../../gpu/kernels/residual.js';
 import { runScale } from '../../gpu/kernels/scale.js';
 import { getDevice } from '../../gpu/device.js';
-import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../../memory/buffer-pool.js';
+import { acquireBuffer, readBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor } from '../../gpu/tensor.js';
 import { attentionBackwardCpu } from './attention-backward.js';
 import { f16ToF32Array, f32ToF16Array } from '../../inference/kv-cache/types.js';

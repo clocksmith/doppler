@@ -1,19 +1,7 @@
 import { validateReasoningOutput } from '../config/reasoning-output.js';
-import { SHARD_SIZE as SCHEMA_SHARD_SIZE, RDRR_VERSION as SCHEMA_RDRR_VERSION, ConversionStage as SchemaConversionStage, DEFAULT_MANIFEST_INFERENCE, formatBytes, createConverterConfig } from '../config/schema/index.js';
-import {
-  classifyTensorRole,
-  generateShardFilename,
-  resolveTensorGroup,
-  resolveTensorRole,
-} from '../formats/rdrr/index.js';
+import { RDRR_VERSION as SCHEMA_RDRR_VERSION } from '../config/schema/index.js';
 import { log } from '../debug/index.js';
-import {
-  getInferenceLayerPatternContractArtifact,
-  selectRuleValue,
-} from '../rules/rule-registry.js';
 
-import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
-import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
 import { resolveEosTokenId } from './tokenizer-special-tokens.js';
 import {
   buildBundledTokenizer,
@@ -29,21 +17,9 @@ import {
 } from './tokenizer-manifest.js';
 import {
   QWEN3_5_EXPERT_SOURCE_TYPES,
-  normalizeQ4KLayout,
-  resolveManifestQuantization,
-  resolveEffectiveQuantizationInfo,
 } from './quantization-info.js';
-import {
-  float16ToFloat32,
-  float32ToFloat16,
-  quantizeToQ4KM,
-  quantizeToQ4KMRowWise,
-  quantizeToQ4KMColumnWise,
-  quantizeToInt4PerRowSymmetric,
-} from './quantizer.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
-import { SOURCE_PACKED_QUANT_DTYPES, isGemma4PerLayerEmbedTensor, normalizeModulesToNotConvert, normalizeStorageQuant, resolveQuantizeEmbeddings, transformTensorBytes } from './tensor-transform.js';
-import { buildArtifactIdentity, extractArchitecture, getNestedTextConfig, sanitizeModelId } from './artifact-identity.js';
+import { extractArchitecture, getNestedTextConfig } from './artifact-identity.js';
 
 export const RDRR_VERSION = SCHEMA_RDRR_VERSION;
 

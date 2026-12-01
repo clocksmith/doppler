@@ -83,7 +83,9 @@ export async function generateKernelUniforms(root) {
   }
   for (const part of shards) {
     const base = `src/gpu/kernels/generated/uniform-writers-${part.id}`;
-    files.set(`${base}.js`, banner + "import { writeU32, writeI32, writeF32 } from '../uniform-encoding.js';\n\n" + part.lines.join('\n'));
+    const source = part.lines.join('\n');
+    const encoders = ['writeU32', 'writeI32', 'writeF32'].filter((name) => source.includes(`${name}(`));
+    files.set(`${base}.js`, banner + `import { ${encoders.join(', ')} } from '../uniform-encoding.js';\n\n` + source);
     const declarations = part.layouts.map((layout) => {
       const fields = layout.uniforms.fields.filter((field) => !field.padding)
         .map((field) => `${JSON.stringify(field.name)}: number`).join('; ');

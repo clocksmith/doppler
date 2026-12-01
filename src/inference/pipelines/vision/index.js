@@ -1,8 +1,6 @@
 
 
 import { log } from '../../../debug/index.js';
-import { getDevice } from '../../../gpu/device.js';
-import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { preprocessImage } from './image-preprocess.js';
 import { patchEmbed } from './patch-embed.js';
 import { runVisionEncoder } from './encoder.js';
@@ -13,7 +11,7 @@ import { resolveVisionArchitectureSupport, executableVisionArchitectures } from 
 export { resolveVisionArchitectureSupport } from './support.js';
 
 export async function encodeImage(params) {
-  const { pixels, width, height, visionConfig, weights, softTokenBudget } = params;
+  const { pixels, width, height, visionConfig, weights } = params;
 
   const arch = typeof visionConfig?.visionArchitecture === 'string'
     ? visionConfig.visionArchitecture.trim()

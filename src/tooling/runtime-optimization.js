@@ -1,10 +1,9 @@
 import { cloneJsonValue } from '../formats/clone-json.js';
-import { computeCanonicalSha256, canonicalizeJson } from '../formats/canonical-hash.js';
+import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 import { isPlainObject } from '../formats/plain-object.js';
 import { runBrowserCommand } from './browser-command-runner.js';
 import {
   finalizeRuntimeOptimizationReceipt,
-  validateRuntimeOptimizationCampaign,
 } from './runtime-optimization-campaign.js';
 import { RUNTIME_OPTIMIZATION_CANDIDATE_SCHEMA, buildParentHash, materializeRuntimeOptimizationCandidate, normalizeCandidateKind, validateRuntimeOptimizationCandidate, validateRuntimeOptimizationContract } from './runtime-optimization/candidates.js';
 export { RUNTIME_OPTIMIZATION_CANDIDATE_REGISTRY_SCHEMA, RUNTIME_OPTIMIZATION_CANDIDATE_SCHEMA, RUNTIME_OPTIMIZATION_CONTRACT_SCHEMA, materializeRuntimeOptimizationCandidate, validateRuntimeOptimizationCandidate, validateRuntimeOptimizationCandidateRegistry, validateRuntimeOptimizationContract } from './runtime-optimization/candidates.js';
@@ -218,7 +217,6 @@ function inverseNormalCdf(probability) {
 function studentTCritical(confidenceLevel, degrees) {
   if (confidenceLevel === 0.95) return STUDENT_T_95[degrees] ?? 1.96;
   const z = inverseNormalCdf(0.5 + confidenceLevel / 2);
-  const z2 = z * z;
   const first = (z ** 3 + z) / (4 * degrees);
   const second = (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * degrees ** 2);
   const third = (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z)

@@ -9,14 +9,12 @@ import { runLayerNorm, recordLayerNorm } from "../../../../gpu/kernels/layernorm
 import { runMatmulRMSNormFused, recordMatmulRMSNormFused } from "../../../../gpu/kernels/fused_matmul_rmsnorm.js";
 import { runRMSNormStats, recordRMSNormStats } from "../../../../gpu/kernels/rmsnorm-stats.js";
 import { runSandwichRMSNormPair, recordSandwichRMSNormPair, runResidualNextRMSNormPair, recordResidualNextRMSNormPair } from "../../../../gpu/kernels/rmsnorm-pair.js";
-import { runConv2D, recordConv2D } from "../../../../gpu/kernels/conv2d.js";
 import {
   castF16ToF32,
   castF32ToF16,
   recordCastF16ToF32,
   recordCastF32ToF16,
 } from "../../../../gpu/kernels/cast.js";
-import { createTensor } from "../../../../gpu/tensor.js";
 import { releaseBuffer, readBuffer, acquireBuffer, uploadData } from "../../../../memory/buffer-pool.js";
 import { getWeightDtype, isGpuBufferInstance, isWeightBuffer } from "../../../../gpu/weight-buffer.js";
 import { kernelTrace, traceStep } from "../observation/kernel-trace.js";

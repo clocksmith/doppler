@@ -16,7 +16,7 @@ import {
 } from '../../../../gpu/weight-buffer.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
 import { getRuntimeConfig } from '../../../../config/runtime.js';
-import { getKernelPathMatmulPrecision, getKernelPathStepPrecision } from '../../../../config/kernel-path-loader.js';
+import { getKernelPathStepPrecision } from '../../../../config/kernel-path-loader.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { runProbes } from "../observation/probes.js";
 import { assertImplicitDtypeTransitionAllowed } from "../policy/dtype-contract.js";
@@ -29,15 +29,12 @@ import {
   extractLmHeadChunk,
   isRangeBackedCpuWeightSource,
   normalizeRangeBytes,
-  resolveCpuWeightDims,
   shouldMaterializeSplitLmHeadGPU,
 } from './plan.js';
 import {
   coerceTensorDtype,
   createLogitsInputTensor,
   resolveLogitsNormWeight,
-  recordGreedyLmHeadArgmaxGPU,
-  recordLogitsGPU,
   resolveFinalNormGpuBuffer,
   resolveLmHeadMatmulRole,
   resolveMatmulStepDtype,

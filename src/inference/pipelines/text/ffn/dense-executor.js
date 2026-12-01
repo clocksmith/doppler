@@ -2,32 +2,20 @@ import {
   doBiasAdd, doMatmul, doSiLU, doGeLU, doSiLURowSplit, doMatmulRMSNormFused,
   releaseOrTrack
 } from "../execution/ops.js";
-import { createTensor } from '../../../../gpu/tensor.js';
 import {
   isGpuBufferInstance,
   isWeightBuffer,
 } from '../../../../gpu/weight-buffer.js';
 import { getDevice, getKernelCapabilities } from '../../../../gpu/device.js';
-import { getRuntimeConfig } from '../../../../config/runtime.js';
-import { acquireBuffer, releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
+import { releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { runFusedFFN, recordFusedFFN, runFusedFFNFromRMSNormStats, recordFusedFFNFromRMSNormStats } from '../../../../gpu/kernels/fused_ffn.js';
 import { castF16ToF32, castF32ToF16, recordCastF16ToF32, recordCastF32ToF16 } from '../../../../gpu/kernels/cast.js';
 import { isFusedQ4KDisabled } from '../../../../gpu/kernels/matmul.js';
-import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
-import { isKernelDebugEnabled, dumpTokenVector } from '../debug-utils/tensor.js';
-import { decodeReadback } from '../debug-utils/readback-decoding.js';
-import { getLogitsHealth } from '../debug-utils/health-metrics.js';
-import { shouldDebugLayerOutput } from '../debug-utils/config.js';
+import { log, trace } from '../../../../debug/index.js';
 import { applyLoRA } from '../lora-apply.js';
 import { getLoRAModule } from '../lora.js';
 import { getWeightBuffer, getNormWeightBuffer, getVectorTensor } from "../loading/weights.js";
-import { runProbes } from "../observation/probes.js";
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
-import {
-  getKernelPathMatmulConstants,
-  getKernelPathMatmulPrecision,
-  getKernelPathMatmulVariant,
-} from '../../../../config/kernel-path-loader.js';
 import { resolveLayerIntermediateSize } from '../config.js';
 import { assertImplicitDtypeTransitionAllowed } from "../policy/dtype-contract.js";
 import { canFuseSplitPrefillF16GateUpPath, resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights, resolveGateUpPathMode } from './dense-plan.js';

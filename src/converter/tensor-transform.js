@@ -2,27 +2,17 @@ import { ggufBlockBytes, isGgufBlockSourceDtype } from '../formats/gguf/block-st
 import { validateQ40Storage } from '../formats/rdrr/q4_0-storage.js';
 import { fp8SourceEncoding, packFP8Source, materializeFP8Source } from './fp8-source.js';
 import { quantizeToW8A8Rows } from './w8a8-quantizer.js';
-import { SHARD_SIZE as SCHEMA_SHARD_SIZE, RDRR_VERSION as SCHEMA_RDRR_VERSION, ConversionStage as SchemaConversionStage, DEFAULT_MANIFEST_INFERENCE, formatBytes, createConverterConfig } from '../config/schema/index.js';
 import {
   classifyTensorRole,
-  generateShardFilename,
-  resolveTensorGroup,
   resolveTensorRole,
 } from '../formats/rdrr/index.js';
 import { log } from '../debug/index.js';
 import {
-  getInferenceLayerPatternContractArtifact,
   selectRuleValue,
 } from '../rules/rule-registry.js';
 
-import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
-import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
-import { resolveEosTokenId } from './tokenizer-special-tokens.js';
-import { inferBundledTokenizerBehaviorFlags } from '../inference/tokenizers/behavior-flags.js';
 import {
   normalizeQ4KLayout,
-  resolveManifestQuantization,
-  resolveEffectiveQuantizationInfo,
 } from './quantization-info.js';
 import {
   float16ToFloat32,
@@ -32,7 +22,6 @@ import {
   quantizeToQ4KMColumnWise,
   quantizeToInt4PerRowSymmetric,
 } from './quantizer.js';
-import { cloneJsonValue } from '../formats/clone-json.js';
 
 export function normalizeStorageQuant(value) {
   if (value == null) return null;

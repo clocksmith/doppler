@@ -1,4 +1,4 @@
-import { getRuntimeConfig, setRuntimeConfig } from '../../config/runtime.js';
+import { getRuntimeConfig } from '../../config/runtime.js';
 import {
   setActiveKernelPath,
   getActiveKernelPath,
@@ -14,13 +14,11 @@ import {
   buildSuiteSummary,
   normalizeCacheMode,
   normalizeLoadMode,
-  normalizeWorkloadType,
 } from './suite-summary.js';
 import {
   toTimingNumber,
   buildFirstLoadComposition,
   safeToFixed,
-  sampleTimingNumber,
   buildCanonicalTiming,
   buildLoadTimingDiagnostics,
   buildTimingDiagnostics,
@@ -32,10 +30,6 @@ import {
 } from './model-resolution.js';
 import { initializeSuiteModel } from './model-initialization.js';
 import {
-  normalizeDecodeRecordOpLabels,
-  normalizeUniformCacheStats,
-  buildDecodeRecordTopOps,
-  buildDecodeRecordTopOpGroups,
   isCoherentOutput,
 } from './text-evidence.js';
 import {
@@ -47,8 +41,8 @@ import {
   runEmbedding,
 } from './text-execution.js';
 import { buildSuiteContractMetrics } from '../browser-harness-contract-helpers.js';
-import { createUnsupportedWorkloadError, hashStableJson, resolveDecodeCadence, resolveDispatchSuite, resolveExecutionGraphHash, resolveHarnessContext, resolveHarnessMode, resolveWorkload } from './request.js';
-import { attachExecutionCostLedger, buildReferenceTranscriptSeed, resolvePipelineLoadTimings, serializeSequenceProbeRows, summarizePrefillRecordOps, summarizeTimingPhaseSamples } from './report.js';
+import { resolveExecutionGraphHash } from './request.js';
+import { attachExecutionCostLedger, buildReferenceTranscriptSeed, resolvePipelineLoadTimings, serializeSequenceProbeRows } from './report.js';
 import { buildModelCheckpointEvidence } from '../../inference/model-checkpoint-evidence.js';
 
 export function allFinite(values) {

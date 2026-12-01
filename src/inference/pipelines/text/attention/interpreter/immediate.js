@@ -1,69 +1,19 @@
-import { isGpuBufferInstance, isWeightBuffer, getWeightDtype } from '../../../../../gpu/weight-buffer.js';
+import { getWeightDtype } from '../../../../../gpu/weight-buffer.js';
 import { getKernelCapabilities } from '../../../../../gpu/device.js';
-import { acquireBuffer } from '../../../../../memory/buffer-pool.js';
-import { recordMatmul } from '../../../../../gpu/kernels/matmul.js';
-import { recordRMSNorm } from '../../../../../gpu/kernels/rmsnorm.js';
-import { recordLayerNorm } from '../../../../../gpu/kernels/layernorm.js';
-import { recordBiasAdd } from '../../../../../gpu/kernels/residual.js';
-import { recordRoPE } from '../../../../../gpu/kernels/rope.js';
-import { canUseRoPEQK, recordRoPEQK } from '../../../../../gpu/kernels/rope-qk.js';
-import { recordAttention, recordAttentionTiered, recordAttentionTieredQuant, recordAttentionContiguousQuant, recordAttentionBDPA } from '../../../../../gpu/kernels/attention.js';
-import { recordSiLU } from '../../../../../gpu/kernels/silu.js';
-import { recordCastF16ToF32, recordCastF32ToF16 } from '../../../../../gpu/kernels/cast.js';
-import { recordMatmulResidualFused } from '../../../../../gpu/kernels/fused_matmul_residual.js';
-import { createTensor } from '../../../../../gpu/tensor.js';
-import { applyLoRA } from '../../lora-apply.js';
 import { getLoRAModule } from '../../lora.js';
-import { log, trace } from '../../../../../debug/index.js';
-import { selectRuleValue } from '../../../../../rules/rule-registry.js';
 import {
   recordAttentionInputs,
-  shouldForceF32AttentionProjectionForRoPE,
-  resolveAttentionProjectionOutputDtype,
-  projectAttentionQKV,
-  applyAttentionQKNorm,
-  applyAttentionValueNorm,
   hasAttentionProjectionDiagnostics,
   hasAttentionStageDiagnostics,
-  resolveAttentionQKNormState,
 } from '../projections.js';
-import { prepareAttentionProjectionInput } from '../output-projection.js';
-import { runProbes } from "../../observation/probes.js";
-import { shouldDebugLayer } from '../types.js';
 import {
-  getKernelPathMatmulPrecision,
-  getKernelPathMatmulVariant,
-} from '../../../../../config/kernel-path-loader.js';
-import {
-  resolveKVCacheState,
-  createDiffusionGemmaDecoderKVState,
   buildAttentionDispatchParams,
   buildAttentionInputsData,
 } from '../dispatch-params.js';
-import {
-  buildTieredQuantAttentionOptions,
-  buildContiguousQuantAttentionOptions,
-} from '../quant-options.js';
 import { assertImplicitDtypeTransitionAllowed } from "../../policy/dtype-contract.js";
 import {
-  resolveAttentionPrecisionContract,
-  isAttentionKvDtypeExplicit,
-} from '../precision-contract.js';
-import { canUseRmsNormWideTileProjectionFusion } from '../rmsnorm-fusion-gate.js';
-import { getVectorTensor } from "../../loading/weights.js";
-import { resolveAttentionRuntimeSession } from "../../configuration/resolved-runtime-session.js";
-import {
-  bindAttentionPlan,
-  createAttentionExecutor,
-  executeBoundAttentionPlan,
   resolveAttentionPlanForDispatch,
 } from '../plan.js';
-import { createRecordedResourceScope } from '../../../../resource-scope.js';
-import { captureAttentionRefactorReceipt } from '../receipt.js';
-import { applyAttentionQueryScale } from '../query-transform.js';
-import { resolveQueryScale } from '../../../../../config/heterogeneous-attention-contract.js';
-import { enqueueRecordedTensorHealth, shouldTraceRecordedHealth } from '../recorded-health.js';
-import { resolveDirectF16KVCacheWrite, runRecordedAttentionCore } from './recorded.js';
 
 export function assertAttentionDtypeTransitionAllowed(state, fromDtype, toDtype, detail, transitionDeclaredBy = null) {
   assertImplicitDtypeTransitionAllowed({

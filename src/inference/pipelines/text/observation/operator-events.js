@@ -8,7 +8,7 @@
 // The emitter accumulates a timeline of records for a single inference
 // run. The timeline is the substrate for first-divergence detection.
 
-import { buildOpId, buildOperatorMeta } from "../execution/operator-identity.js";
+import { buildOpId } from "../execution/operator-identity.js";
 import { getOperatorClass } from './stage-names.js';
 
 // ============================================================================

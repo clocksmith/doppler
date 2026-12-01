@@ -1,45 +1,19 @@
-import { log, trace, isTraceEnabled } from "../../../../../debug/index.js";
-import { createKVCache, isStopToken } from "../../init.js";
-import {
-  decodeStep,
-  decodeStepLogits,
-  advanceWithToken,
-  generateNTokensGPU,
-  shouldUseBatchDecode,
-  sumProfileTimings,
-  FinitenessError,
-  advanceWithTokenAndEmbedding as runAdvanceWithTokenAndEmbedding,
-} from '../generator-steps.js';
+import { log } from "../../../../../debug/index.js";
+import { createKVCache } from "../../init.js";
 import {
   advanceDecodeStepCount,
-  createTsirFixtureState,
-  drainPendingTsirReads,
 } from "../../observation/tsir-fixture-writer.js";
 import {
   activateFallbackExecutionPlan,
   hasFallbackExecutionPlan,
   rebaseExecutionSessionPlan,
-  resetActiveExecutionPlan,
-  resolveMaxBatchDecodeTokens,
-  resolvePrefillRecorderChunkLayers,
   resolveActiveExecutionPlan,
   setActiveExecutionPlan,
 } from "../../execution/execution-plan.js";
 import {
-  cloneLinearAttentionRuntime,
-  hasLinearAttentionLayers,
   resetLinearAttentionRuntime,
-  restoreLinearAttentionRuntime,
 } from "../../linear-attention/linear-attention.js";
 import {
-  shouldDisableBatchDecodeAfterShortBatch,
-  resolveHotVocabularyBatchDecodeAvailability,
-  primePleDecodeRuntimeCache,
-  recordPrefillProfileStep,
-  resolveTokenText,
-  usesReplayPrefillDecode,
-  assertIncrementalDecodeSupport,
-  summarizeExecutionPlan,
   shouldRetryWithFinitenessFallback,
   createUnhandledFinitenessPolicyError,
   resolveTargetPlanKVDtype,

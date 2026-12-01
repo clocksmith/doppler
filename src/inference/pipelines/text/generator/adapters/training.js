@@ -1,46 +1,28 @@
-import { getDevice, setTrackSubmits } from "../../../../../gpu/device.js";
+import { getDevice } from "../../../../../gpu/device.js";
 import { beginPrefillDiagnostics, closePrefillDiagnostics, markDiagnosticSequenceStep } from "../session/diagnostic-sequence.js";
-import { acquireBuffer, releaseBuffer, readBuffer, readBufferSlice, uploadData } from "../../../../../memory/buffer-pool.js";
+import { acquireBuffer, releaseBuffer } from "../../../../../memory/buffer-pool.js";
 import { allowReadback } from "../../../../../debug/perf-guards.js";
-import { log, trace, isTraceEnabled } from "../../../../../debug/index.js";
+import { log } from "../../../../../debug/index.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";
 import { isStopToken } from "../../init.js";
-import { sample, applyRepetitionPenalty, applyPresencePenalty, logitsSanity, getTopK } from "../sampling/sampling.js";
-import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits, applySoftcapping } from "../../logits/index.js";
+import { sample, applyRepetitionPenalty, applyPresencePenalty } from "../sampling/sampling.js";
+import { computeLogits } from "../../logits/index.js";
 import {
   getLogitsConfig,
   getLogitsWeights,
 } from "../../logits/logits-config.js";
 import {
-  assertTokenIdsInRange,
-  assertTokenIdInRange,
-  resolveStepOptions,
   resolveGenerateOptions,
   settleGenerationStats,
   resolvePrefillOptions, resolvePrefillEmbeddingOptions,
-  resolveAdvanceEmbeddingMode,
 } from "../session/generator-runtime.js";
 import { extractEmbeddingFromHiddenGPU } from "../../embedding/embedding-extraction.js";
-import { decodeReadback } from "../../debug-utils/readback-decoding.js";
-import { getLogitsHealth } from "../../debug-utils/health-metrics.js";
 import {
-  advanceDecodeStepCount,
-  drainPendingTsirReads,
-} from "../../observation/tsir-fixture-writer.js";
-import {
-  activateFallbackExecutionPlan,
-  hasFallbackExecutionPlan,
-  rebaseExecutionSessionPlan,
   resetActiveExecutionPlan,
-  resolveMaxBatchDecodeTokens,
-  resolvePrefillRecorderChunkLayers,
-  resolveActiveExecutionPlan,
-  setActiveExecutionPlan,
 } from "../../execution/execution-plan.js";
 import {
   cloneLinearAttentionRuntime,
   hasLinearAttentionLayers,
-  resetLinearAttentionRuntime,
   restoreLinearAttentionRuntime,
 } from "../../linear-attention/linear-attention.js";
 import { createTensor } from "../../../../../gpu/tensor.js";
@@ -48,21 +30,11 @@ import {
   resolvePromptInput,
 } from "../request/prompt-input.js";
 import {
-  shouldDisableBatchDecodeAfterShortBatch,
-  resolveHotVocabularyBatchDecodeAvailability,
-  primePleDecodeRuntimeCache,
-  recordPrefillProfileStep,
   resolveTokenText,
-  usesReplayPrefillDecode,
   assertIncrementalDecodeSupport,
-  summarizeExecutionPlan,
   shouldRetryWithFinitenessFallback,
-  createUnhandledFinitenessPolicyError,
-  resolveTargetPlanKVDtype,
-  resolveCurrentKVCacheDtype,
-  cloneRuntimeInferenceWithKVDtype,
 } from "../../policy/generator-decode-policy.js";
-import { FINITENESS_RESET_WORDS, borrowLinearWeight, borrowNormWeight, canUseChunkedSoftEmbeddingLogits, getExperimentalIntentBundleModule, normalizeCanvasTokenIds, normalizeSelectedLogitTokenIds, normalizeSelfConditioningLogits, normalizeSelfConditioningLogitsState, normalizeSelfConditioningSoftEmbeddingState, recordPrefillRecorderStats, releaseBorrowedWeight, resolveDiffusionGemmaSoftEmbeddingChunkRows, resolvePrefillChunkSubmitMode, resolveSuppressedSamplingTokenIds, traceActivationHealth } from "../session/text.js";
+import { normalizeSelectedLogitTokenIds, recordPrefillRecorderStats } from "../session/text.js";
 
 export async function prefillKVOnly(prompt, options = {}) {
     if (!this._state.isLoaded) throw new Error('Model not loaded');

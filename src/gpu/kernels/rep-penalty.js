@@ -1,4 +1,4 @@
-import { getDevice, getKernelCapabilities } from '../device.js';
+import { getKernelCapabilities } from '../device.js';
 import { createPipeline, getOrCreateBindGroupLayout } from './pipeline-cache.js';
 import { createUniformBufferWithView } from './uniform-utils.js';
 import { WORKGROUP_SIZES } from './constants.js';

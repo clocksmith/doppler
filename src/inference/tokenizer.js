@@ -1,7 +1,6 @@
 
 
 import { log } from '../debug/index.js';
-import { BaseTokenizer } from './tokenizers/base.js';
 import { TransformersTokenizer, BundledTokenizer } from './tokenizers/bundled.js';
 import { SentencePieceTokenizer } from './tokenizers/sentencepiece.js';
 import { BPETokenizer } from './tokenizers/bpe.js';

@@ -1,27 +1,15 @@
-import {
-  inferConversionConfigModelId,
-  resolveMaterializedManifestFromConversionConfig,
-} from '../conversion-config-materializer.js';
 import { mergeRuntimeValues } from '../../config/runtime-merge.js';
-import { extractExecutionContractFacts } from '../../config/execution-contract-check.js';
 import { validateKernelPath } from '../../config/kernel-path-loader.js';
-import { DEFAULT_RUNTIME_CONFIG, expandExecutionV1 } from '../../config/schema/index.js';
+import { DEFAULT_RUNTIME_CONFIG } from '../../config/schema/index.js';
 import { compileExecutionPlanState } from "../../inference/pipelines/text/execution/execution-plan.js";
-import { compileExecutionV1, hasExecutionV1 } from "../../inference/pipelines/text/execution/execution-v1.js";
 import {
   assertKernelPathSessionCompatibility,
-  buildInlineKernelPath,
   buildSessionRuntimePatch,
   isPhaseMatch,
   normalizeDtype,
   requireSessionActivationDtype,
   stepHasLayer,
 } from "../../inference/pipelines/text/execution/execution-runtime-builders.js";
-import { buildCustomRuntimeFacts } from './custom-runtime-facts.js';
-import {
-  aggregateTopDecodeTimers,
-  buildKernelPathBuilderRuntimeOverlay,
-} from './runtime-overlay.js';
 import { isPlainObject } from '../../formats/plain-object.js';
 
 export function normalizeText(value) {

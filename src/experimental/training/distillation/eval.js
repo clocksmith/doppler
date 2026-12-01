@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import { loadBackwardRegistry } from '../../../config/backward-registry-loader.js';
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
@@ -11,7 +11,6 @@ import {
   buildDistillPrompt,
   createDistillRuntimeContext,
   createDistillStudentRuntimeModelFixture,
-  resolveDistillDataScope,
 } from '../suite.js';
 import { restoreTrainingCheckpointState } from '../runner.js';
 import { loadCanonicalTranslationDataset } from './dataset.js';

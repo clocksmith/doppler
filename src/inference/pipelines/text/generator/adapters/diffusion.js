@@ -1,5 +1,5 @@
-import { getDevice, setTrackSubmits } from "../../../../../gpu/device.js";
-import { acquireBuffer, releaseBuffer, readBuffer, readBufferSlice, uploadData } from "../../../../../memory/buffer-pool.js";
+import { getDevice } from "../../../../../gpu/device.js";
+import { acquireBuffer, releaseBuffer, readBuffer, uploadData } from "../../../../../memory/buffer-pool.js";
 import { runMatmul } from "../../../../../gpu/kernels/matmul.js";
 import { runRMSNorm } from "../../../../../gpu/kernels/rmsnorm.js";
 import { runGeLU } from "../../../../../gpu/kernels/gelu.js";
@@ -10,27 +10,18 @@ import { runSoftEmbeddingSplitF16, runSoftEmbeddingLogitsF16 } from "../../../..
 import { runDiffusionGemmaCanvasStats } from "../../../../../gpu/kernels/diffusion-gemma-sampling.js";
 import { selectRuleValue } from "../../../../../rules/rule-registry.js";
 import { embed } from "../../embedding/embed.js";
-import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits, applySoftcapping } from "../../logits/index.js";
-import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata, getLayout } from "../../../../../gpu/weight-buffer.js";
+import { computeLogits, computeLogitsGPU } from "../../logits/index.js";
+import { isWeightBuffer, isCpuWeightBuffer, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from "../../../../../gpu/weight-buffer.js";
 import {
   getLogitsConfig,
   getLogitsWeights,
 } from "../../logits/logits-config.js";
 import {
-  assertTokenIdsInRange,
-  assertTokenIdInRange,
-  resolveStepOptions,
-  resolveGenerateOptions,
   resolvePrefillOptions,
-  resolvePrefillEmbeddingOptions,
-  resolveAdvanceEmbeddingMode,
-  getFinalNormWeights,
-  extractEmbeddingFromHidden,
-  extractTokenEmbeddingsFromHidden,
 } from "../session/generator-runtime.js";
 import { createTensor } from "../../../../../gpu/tensor.js";
 import { getQKNormOnesBuffer } from "../../attention/types.js";
-import { FINITENESS_RESET_WORDS, borrowLinearWeight, borrowNormWeight, canUseChunkedSoftEmbeddingLogits, getExperimentalIntentBundleModule, normalizeCanvasTokenIds, normalizeSelectedLogitTokenIds, normalizeSelfConditioningLogits, normalizeSelfConditioningLogitsState, normalizeSelfConditioningSoftEmbeddingState, recordPrefillRecorderStats, releaseBorrowedWeight, resolveDiffusionGemmaSoftEmbeddingChunkRows, resolvePrefillChunkSubmitMode, resolveSuppressedSamplingTokenIds, traceActivationHealth } from "../session/text.js";
+import { borrowLinearWeight, borrowNormWeight, canUseChunkedSoftEmbeddingLogits, normalizeCanvasTokenIds, normalizeSelfConditioningLogits, normalizeSelfConditioningLogitsState, normalizeSelfConditioningSoftEmbeddingState, recordPrefillRecorderStats, releaseBorrowedWeight, resolveDiffusionGemmaSoftEmbeddingChunkRows } from "../session/text.js";
 
 export async function _createDiffusionGemmaSelfConditioningEmbeddings(canvasIds, selfConditioningLogits, opts) {
     const config = this._state.modelConfig;
@@ -500,7 +491,6 @@ export async function computeDiffusionGemmaCanvasStep(args, options = {}) {
         numTokens,
         currentRecorder,
         recordProfile,
-        debugCheckBuffer,
       } = prefillResult;
       currentHiddenBuffer = prefillResult.currentHiddenBuffer;
       if (currentRecorder) {
