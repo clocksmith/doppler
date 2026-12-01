@@ -2,6 +2,7 @@ import { log } from '../debug/index.js';
 import { ERROR_CODES, createDopplerError } from '../errors/doppler-error.js';
 import { createDopplerRuntimeService } from './model-host/index.js';
 import { classifyProviderFailure, normalizeFailureClass } from './failure-taxonomy.js';
+import { isAbortError } from '../inference/pipelines/text/contracts/abort-contract.js';
 import { buildProviderReceiptV1 } from './receipt.js';
 import { createFaultInjector } from './fault-injection.js';
 import { isNodeRuntime } from '../storage/runtime-env.js';
@@ -23,6 +24,11 @@ function isPolicyFallbackEligible(failureClass, fallbackOn) {
     return true;
   }
   return fallbackOn.includes(failureClass);
+}
+
+// A cancelled call is not a provider failure: it never reaches another provider.
+function isCancelled(error, options) {
+  return options.signal?.aborted === true || isAbortError(error);
 }
 
 function safeGetDeviceSnapshot() {
@@ -62,6 +68,7 @@ function validateProviderConfig(config) {
 }
 
 async function callOpenAIFallback(config, prompt, options) {
+  options.signal?.throwIfAborted();
   const fallback = config.fallback;
   const baseUrl = String(fallback.baseUrl || 'https://api.openai.com').replace(/\/+$/, '');
   const apiKey = fallback.apiKey || null;
@@ -88,8 +95,10 @@ async function callOpenAIFallback(config, prompt, options) {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+      signal: options.signal,
     });
   } catch (fetchError) {
+    if (isCancelled(fetchError, options)) throw fetchError;
     throw createDopplerError(
       ERROR_CODES.PROVIDER_NETWORK_FAILED,
       `Fallback provider network error: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`
@@ -98,6 +107,7 @@ async function callOpenAIFallback(config, prompt, options) {
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => '');
+    options.signal?.throwIfAborted();
     throw createDopplerError(
       ERROR_CODES.PROVIDER_FALLBACK_FAILED,
       `Fallback provider returned ${response.status}: ${errorText}`
@@ -214,6 +224,7 @@ export function createDopplerProvider(config) {
       : promptOrOptions;
 
     const startTime = Date.now();
+    options.signal?.throwIfAborted();
 
     // cloud-only: never try local.
     if (policyMode === 'cloud-only') {
@@ -251,6 +262,7 @@ export function createDopplerProvider(config) {
         });
         return { text, inferenceSource: 'fallback', receipt };
       } catch (cloudError) {
+        if (isCancelled(cloudError, options)) throw cloudError;
         const cloudFailure = classifyProviderFailure(cloudError, { surface: 'openai-compat' });
         log.debug('provider', `Cloud inference failed: [${cloudFailure.failureClass}] ${cloudError instanceof Error ? cloudError.message : String(cloudError)}`);
         // Fall through to local.
@@ -271,6 +283,7 @@ export function createDopplerProvider(config) {
           });
           return { text: result.text, inferenceSource: 'local', receipt };
         } catch (localError) {
+          if (isCancelled(localError, options)) throw localError;
           const localFailure = classifyProviderFailure(localError);
           const receipt = makeReceipt({
             source: 'local',
@@ -317,6 +330,7 @@ export function createDopplerProvider(config) {
   }
 
   async function handleLocalFailure(localError, prompt, options, startTime, localDurationMs = null) {
+    if (isCancelled(localError, options)) throw localError;
     const failure = classifyProviderFailure(localError);
     const failureClass = failure.failureClass;
     log.debug('provider', `Local inference failed: [${failureClass}] ${localError instanceof Error ? localError.message : String(localError)}`);
