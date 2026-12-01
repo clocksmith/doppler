@@ -14,6 +14,11 @@ export function resolveByteLevelPretokenizerConfig(
 
 export function parseByteTokenValue(token: unknown): number | null;
 
+export function encodeByteFallback(
+  text: string,
+  index: number
+): { bytes: Uint8Array; length: number };
+
 export function decodeByteFallbackTokens(tokens: string[]): string;
 
 export function createByteLevelCodec(): ByteLevelCodec;

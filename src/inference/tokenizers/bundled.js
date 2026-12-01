@@ -9,6 +9,7 @@ import {
   createByteLevelCodec,
   decodeByteFallbackTokens,
   decodeByteLevelTokens,
+  encodeByteFallback,
   encodeByteLevelText,
   resolveByteLevelPretokenizerConfig,
 } from './bundled/decoders.js';
@@ -696,11 +697,13 @@ export class BundledTokenizer extends BaseTokenizer {
         }
       }
 
-      // Byte fallback for single character
+      // Byte fallback for one code point, with a penalty score
       if (best[i + 1] === null) {
-        const bytes = new TextEncoder().encode(prefixed[i]);
-        const byteScore = best[i].score - 10 * bytes.length;
-        best[i + 1] = { score: byteScore, prev: i, tokenLen: 1, isBytes: true, bytes };
+        const { bytes, length } = encodeByteFallback(prefixed, i);
+        if (best[i + length] === null) {
+          const byteScore = best[i].score - 10 * bytes.length;
+          best[i + length] = { score: byteScore, prev: i, tokenLen: length, isBytes: true, bytes };
+        }
       }
     }
 
@@ -748,16 +751,7 @@ export class BundledTokenizer extends BaseTokenizer {
           ids.push(id);
           continue;
         }
-        const bytes = new TextEncoder().encode(token);
-        for (const b of bytes) {
-          const byteId = this.#byteTokens.get(b);
-          if (byteId !== undefined) {
-            ids.push(byteId);
-            continue;
-          }
-          const byteToken = `<0x${b.toString(16).padStart(2, '0').toUpperCase()}>`;
-          ids.push(this.#vocab.get(byteToken) ?? this.#getUnkTokenId());
-        }
+        this.#pushByteIds(ids, new TextEncoder().encode(token));
       }
     }
     return ids;
@@ -814,6 +808,13 @@ export class BundledTokenizer extends BaseTokenizer {
     return pretokens.length > 0 ? pretokens : [text];
   }
 
+  #pushByteIds(ids, bytes) {
+    for (const b of bytes) {
+      const byteToken = `<0x${b.toString(16).padStart(2, '0').toUpperCase()}>`;
+      ids.push(this.#byteTokens.get(b) ?? this.#vocab.get(byteToken) ?? this.#getUnkTokenId());
+    }
+  }
+
   #encodeBPEGreedy(text) {
     const ids = [];
     let pos = 0;
@@ -834,18 +835,9 @@ export class BundledTokenizer extends BaseTokenizer {
       }
 
       if (bestLen === 0) {
-        const char = text[pos];
-        const bytes = new TextEncoder().encode(char);
-        for (const b of bytes) {
-          const byteId = this.#byteTokens.get(b);
-          if (byteId !== undefined) {
-            ids.push(byteId);
-            continue;
-          }
-          const byteToken = `<0x${b.toString(16).padStart(2, '0').toUpperCase()}>`;
-          ids.push(this.#vocab.get(byteToken) ?? this.#getUnkTokenId());
-        }
-        pos += 1;
+        const fallback = encodeByteFallback(text, pos);
+        this.#pushByteIds(ids, fallback.bytes);
+        pos += fallback.length;
       } else {
         ids.push(bestId);
         pos += bestLen;
