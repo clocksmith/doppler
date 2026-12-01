@@ -623,8 +623,43 @@
   ],
   "largeModel": {
     "inputTokensMatch": true,
-    "dopplerNativeMatchingPrefix": 64,
+    "dopplerNativeMatchingPrefix": 8,
     "dopplerOnnxMatchingPrefix": 4,
+    "timedTokenComparisons": [
+      {
+        "run": 1,
+        "inputTokensMatch": true,
+        "outputTokens": {
+          "doppler": 64,
+          "native": 64,
+          "onnx": 64
+        },
+        "dopplerNativeMatchingPrefix": 64,
+        "dopplerOnnxMatchingPrefix": 4
+      },
+      {
+        "run": 2,
+        "inputTokensMatch": true,
+        "outputTokens": {
+          "doppler": 64,
+          "native": 64,
+          "onnx": 64
+        },
+        "dopplerNativeMatchingPrefix": 8,
+        "dopplerOnnxMatchingPrefix": 4
+      },
+      {
+        "run": 3,
+        "inputTokensMatch": true,
+        "outputTokens": {
+          "doppler": 64,
+          "native": 64,
+          "onnx": 64
+        },
+        "dopplerNativeMatchingPrefix": 24,
+        "dopplerOnnxMatchingPrefix": 4
+      }
+    ],
     "doppler": {
       "samples": 3,
       "completeRequestMs": 8392.50284466667,
