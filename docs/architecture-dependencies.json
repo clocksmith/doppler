@@ -6803,6 +6803,7 @@
         "tests/loader/ngram-table-bindings.test.js",
         "tests/loader/packed-expert-unload-lifetime.test.js",
         "tests/loader/packed-f16-split-embedding.test.js",
+        "tests/loader/packed-lm-head-limit.test.js",
         "tests/loader/parallel-weight-load-cleanup.test.js",
         "tests/loader/peer-linear-output-profile.test.js",
         "tests/loader/per-layer-input-loader.test.js",

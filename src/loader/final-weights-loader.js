@@ -1,10 +1,17 @@
 import { isNativeGpuBuffer as isGpuBufferInstance } from '../gpu/buffer-identity.js';
 import { createRangeBackedWeightBuffer } from './tensors/range-backed-weights.js';
+import { getDevice } from '../gpu/device.js';
+import { getRuntimeConfig } from '../config/runtime.js';
+import { registerBufferDevice } from '../memory/device-residency.js';
+import { QK_K, Q4K_BLOCK_BYTES } from '../config/schema/manifest/quantization.schema.js';
+import { loadTensorRange } from './tensors/tensor-reader.js';
+import { getLargeWeightMaxBytes } from './manifest-config.js';
 
 
 import {
   createWeightBuffer,
   createCpuWeightBuffer,
+  createSplitWeightBuffer,
   isWeightBuffer,
   isCpuWeightBuffer,
   isSplitWeightBuffer,
@@ -320,6 +327,58 @@ async function loadFinalNorm(ctx) {
 // LM Head Loading
 // ============================================================================
 
+async function loadSplitPackedLmHead(ctx, name, loc) {
+  // Use the same signed bytes and the same packed matmul encoding as the
+  // single-buffer head. This path cannot replace a dense consumer's weights.
+  const plan = ctx.weightRepresentationPlan?.[name];
+  if (!plan?.complete || plan.mode !== 'packed-only' || !plan.dtypes.includes('q4k')
+    || !['Q4_K', 'Q4_K_M'].includes(loc.dtype) || loc.layout !== 'row'
+    || loc.sourceTransform || loc.storage || loc.shape?.length !== 2
+    || !ctx.loadShardRange) return null;
+  const device = getDevice();
+  if (!device) return null;
+  const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize);
+  const [rows, columns] = loc.shape;
+  if (loc.size <= limit || !Number.isSafeInteger(rows) || rows <= 0
+    || !Number.isSafeInteger(columns) || columns <= 0 || columns % QK_K !== 0) return null;
+  const rowBytes = columns / QK_K * Q4K_BLOCK_BYTES;
+  if (rows * rowBytes !== loc.size) return null;
+  const maxBytes = getLargeWeightMaxBytes();
+  const rowsPerSection = maxBytes ? Math.floor(maxBytes / rowBytes) : 0;
+  if (rowsPerSection < 1) return null;
+  // Bound temporary CPU memory independently of the GPU section size.
+  const configuredReadBytes = getRuntimeConfig().loading.storage.backend.streaming.readChunkBytes;
+  if (!Number.isSafeInteger(configuredReadBytes) || configuredReadBytes < 4) return null;
+  const uploadBytes = Math.floor(configuredReadBytes / 4) * 4;
+  const sections = [];
+  try {
+    for (let rowStart = 0; rowStart < rows; rowStart += rowsPerSection) {
+      const rowCount = Math.min(rowsPerSection, rows - rowStart);
+      const size = rowCount * rowBytes;
+      const buffer = device.createBuffer({
+        label: `${name}:split:${sections.length}`, size,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      });
+      sections.push({ buffer, rowStart, rowCount });
+      registerBufferDevice(buffer, device);
+      for (let offset = 0; offset < size; offset += uploadBytes) {
+        const bytes = await loadTensorRange(
+          loc, name, rowStart * rowBytes + offset, Math.min(uploadBytes, size - offset), ctx.loadShardRange
+        );
+        device.queue.writeBuffer(buffer, offset, bytes, 0, bytes.byteLength);
+      }
+    }
+    const result = createSplitWeightBuffer(sections, 'q4k', 'row', loc.shape, name);
+    for (const { buffer } of sections) ctx.gpuBuffers.add(buffer);
+    return result;
+  } catch (error) {
+    for (const { buffer } of sections) {
+      try { buffer.destroy(); } catch {}
+    }
+    throw error;
+  }
+}
+
 async function loadLmHead(ctx) {
   
   let lmHead = null;
@@ -352,6 +411,14 @@ async function loadLmHead(ctx) {
       lmHeadName = name;
       lmHeadLoc = loc;
       lmHead = ctx.embeddings;
+      break;
+    }
+
+    const splitHead = await loadSplitPackedLmHead(ctx, name, loc);
+    if (splitHead) {
+      lmHeadName = name;
+      lmHeadLoc = loc;
+      lmHead = splitHead;
       break;
     }
 
