@@ -5947,6 +5947,7 @@
         "tests/gpu/device-ownership-contract.test.js",
         "tests/gpu/dispatch-device-loss-context.test.js",
         "tests/gpu/energy-cleanup.test.js",
+        "tests/gpu/fused-ffn-uniform-layout.test.js",
         "tests/gpu/gated-delta-conv-grid-gpu.test.js",
         "tests/gpu/gather-contract.test.js",
         "tests/gpu/gather-dispatch.test.js",
@@ -8728,6 +8729,12 @@
       "kind": "asset",
       "line": 12,
       "expression": "new URL(`../../src/gpu/kernels/attention_prefill_query_tile_${suffix}.wgsl`, import.meta.url)"
+    },
+    {
+      "file": "tests/gpu/fused-ffn-uniform-layout.test.js",
+      "kind": "asset",
+      "line": 118,
+      "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/gather-dispatch.test.js",
