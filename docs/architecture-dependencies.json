@@ -6062,6 +6062,7 @@
         "tests/helpers/physical-browser-regression.js",
         "tests/helpers/physical-kv-cache-observer.js",
         "tests/helpers/prefill-logit-rows-loader.js",
+        "tests/helpers/provider-unavailable.js",
         "tests/helpers/q4_0-fixture.js",
         "tests/helpers/rdrr-manifest-fixture.js",
         "tests/helpers/reference-router-control.js",
@@ -7085,6 +7086,7 @@
         "tests/training/teacher-trace-dataset.test.js",
         "tests/training/text-pairs.test.js",
         "tests/types/ownership-contracts.js",
+        "tests/utils/provider-unavailable.test.js",
         "tests/utils/sha256.test.js",
         "tests/validate-benchmark-results.js"
       ],

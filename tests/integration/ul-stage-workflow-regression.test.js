@@ -5,11 +5,7 @@ import { join } from 'node:path';
 
 const { runBrowserSuite } = await import('../../src/tooling/browser-harness.js');
 const { probeNodeGPU } = await import('../helpers/gpu-probe.js');
-
-function isShaderFetchFailure(value) {
-  const message = String(value || '');
-  return /Failed to load shader|fetch failed|createShaderModule (is not a function|failed)|produced no metrics|requires a GPUBuffer|GPUBuffer is not defined|Checkpoint mismatch on fields/i.test(message);
-}
+const { isProviderUnavailableError } = await import('../helpers/provider-unavailable.js');
 
 const gpuProbe = await probeNodeGPU();
 if (!gpuProbe.ready) {
@@ -31,8 +27,8 @@ if (!gpuProbe.ready) {
 
     const stage1Result = stage1.results.find((entry) => entry.name === 'ul-stage1');
     if (!stage1Result || stage1Result.passed !== true) {
-      if (isShaderFetchFailure(stage1Result?.error)) {
-        console.log('ul-stage-workflow-regression.test: skipped (shader fetch unavailable in this environment)');
+      if (isProviderUnavailableError(stage1Result?.error)) {
+        console.log('ul-stage-workflow-regression.test: skipped (functional WebGPU runtime unavailable)');
       } else {
         assert.fail(`ul-stage1 did not pass: ${String(stage1Result?.error || 'unknown error')}`);
       }
@@ -53,8 +49,8 @@ if (!gpuProbe.ready) {
 
       const stage2Result = stage2.results.find((entry) => entry.name === 'ul-stage2');
       if (!stage2Result || stage2Result.passed !== true) {
-        if (isShaderFetchFailure(stage2Result?.error)) {
-          console.log('ul-stage-workflow-regression.test: skipped (shader fetch unavailable in this environment)');
+        if (isProviderUnavailableError(stage2Result?.error)) {
+          console.log('ul-stage-workflow-regression.test: skipped (functional WebGPU runtime unavailable)');
         } else {
           assert.fail(`ul-stage2 did not pass: ${String(stage2Result?.error || 'unknown error')}`);
         }
