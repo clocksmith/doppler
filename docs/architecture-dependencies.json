@@ -6491,6 +6491,7 @@
         "tests/integration/execution-graph-transforms.test.js",
         "tests/integration/execution-v1-capability-policy.test.js",
         "tests/integration/expert-loading-stats.test.js",
+        "tests/integration/failure-code-classification.test.js",
         "tests/integration/failure-taxonomy.test.js",
         "tests/integration/fault-injection.test.js",
         "tests/integration/flash-next-f32kv-policy.test.js",
