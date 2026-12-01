@@ -52,7 +52,7 @@ Mission and priorities: see [GOALS.md](GOALS.md#current-priorities).
 
 ## Evidence
 
-- Clean test execution via declared package verification suites (`npm test` and `npm run check:green`, the behavior gate plus input-triggered checks).
+- Clean test execution following the verification schedule in [docs/testing-runbook.md](docs/testing-runbook.md#verification-schedule-pre-push-vs-ci-vs-hardware) (pre-push fast/changed/contract checks, automatic CI `Smoke`, and hardware-capable `check:green` qualification).
 - Objective parity passing against reference model output oracles within declared tolerances.
 - Goal completion matrix recorded in `src/config/goal-completion-matrix.json`.
 - Clean-environment application acceptance (including lifecycle regressions,
