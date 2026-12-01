@@ -1,6 +1,7 @@
 import { resolveKernelConfig as resolveSchema } from "../schema/execution/kernel-registry.schema.js";
 export { mergeBindings } from "../schema/execution/kernel-registry.schema.js";
 import { loadJson } from '../../formats/load-json.js';
+import defaultKernelRegistry from './registry.json' with { type: 'json' };
 
 let cachedRegistry = null;
 
@@ -27,10 +28,10 @@ export async function getRegistry() {
     return cachedRegistry;
   }
 
-  const source = registryUrl || './registry.json';
-  cachedRegistry = deepFreeze(
-    await loadJson(source, import.meta.url, 'Failed to load kernel registry')
-  );
+  const raw = registryUrl
+    ? await loadJson(registryUrl, import.meta.url, 'Failed to load kernel registry')
+    : structuredClone(defaultKernelRegistry);
+  cachedRegistry = deepFreeze(raw);
   return cachedRegistry;
 }
 

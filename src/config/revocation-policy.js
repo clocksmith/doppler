@@ -1,6 +1,6 @@
 import { DopplerErrorBase } from '../errors/doppler-error.js';
 import { isPlainObject } from '../formats/plain-object.js';
-import { loadJson } from '../formats/load-json.js';
+import rawRevocationRegistry from './revocation-registry.json' with { type: 'json' };
 
 const TARGET_FIELDS = [
   'logicalModelIds',
@@ -194,17 +194,15 @@ export function validateRevocationRegistry(value) {
 }
 
 export async function loadRevocationRegistry() {
-  registryPromise ??= loadJson(
-    './revocation-registry.json',
-    import.meta.url,
-    'Cannot load Doppler revocations'
-  ).then(validateRevocationRegistry).then((registry) => {
-    if (registry.trust.distribution !== 'bundled-package') {
-      throw new Error('The package revocation registry must use bundled-package trust.');
-    }
-    bundledRegistryValue = registry;
-    return registry;
-  });
+  registryPromise ??= Promise.resolve(rawRevocationRegistry)
+    .then(validateRevocationRegistry)
+    .then((registry) => {
+      if (registry.trust.distribution !== 'bundled-package') {
+        throw new Error('The package revocation registry must use bundled-package trust.');
+      }
+      bundledRegistryValue = registry;
+      return registry;
+    });
   return registryPromise;
 }
 
