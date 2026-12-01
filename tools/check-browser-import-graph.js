@@ -11,6 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DEFAULT_ENTRIES = Object.freeze([
   'src/index-browser.js',
+  'src/client/compat.browser.js',
   'src/tooling-exports.browser.js',
 ]);
 const LOCAL_EXTENSIONS = Object.freeze(['.js', '.cjs']);

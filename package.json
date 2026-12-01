@@ -205,7 +205,7 @@
     },
     "./compat": {
       "types": "./src/index.d.ts",
-      "browser": "./src/index-browser.js",
+      "browser": "./src/client/compat.browser.js",
       "import": "./src/index.js"
     },
     "./provider": {
