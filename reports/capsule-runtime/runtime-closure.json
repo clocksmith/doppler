@@ -2,8 +2,8 @@
   "schema": "doppler.capsule-runtime-closure/v1",
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
-  "fileCount": 91,
-  "sourceBytes": 1321251,
+  "fileCount": 92,
+  "sourceBytes": 1322068,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -27,6 +27,13 @@
       "line": 13,
       "expression": "nodeModule('url')",
       "specifier": "node:url",
+      "environment": "node"
+    },
+    {
+      "path": "src/storage/runtime-env.js",
+      "line": 20,
+      "expression": "/* @vite-ignore */ specifier",
+      "specifier": "node:crypto",
       "environment": "node"
     }
   ],
@@ -129,8 +136,8 @@
     },
     {
       "path": "src/client/runtime/verified-capsule-artifact-store.js",
-      "sizeBytes": 15935,
-      "hash": "sha256:cad1258ce8ce240b422ae7e36ca22d3f4e116dc4bb47ac0b95d2118d11033674"
+      "sizeBytes": 16010,
+      "hash": "sha256:88c427c82ed77d01fac26594a36168cdc12505e44104b48655079313c9241d16"
     },
     {
       "path": "src/config/canonical-contract-codec.js",
@@ -264,8 +271,8 @@
     },
     {
       "path": "src/config/kernel-registry-contract.js",
-      "sizeBytes": 5465,
-      "hash": "sha256:84ebeb0dfe48253c6823cf3657d484e88f3c9228dad71edec72933053f903e83"
+      "sizeBytes": 5378,
+      "hash": "sha256:9b3222073e3bcb788953b2b728a7a24e2157cebeee7520f1e71078fe4da1f124"
     },
     {
       "path": "src/config/kernels/registry.json",
@@ -478,6 +485,11 @@
       "hash": "sha256:91b365fa423b0fc0f158fac64267d9696d89bcd5a3432bcf778e2cbfa5bfb291"
     },
     {
+      "path": "src/storage/runtime-env.js",
+      "sizeBytes": 829,
+      "hash": "sha256:abf7739979736a07901661c0f217e026c928831d4410927156f898fed43e4aa0"
+    },
+    {
       "path": "src/storage/verified-piece-reader.js",
       "sizeBytes": 11195,
       "hash": "sha256:4ba90ba279fc13f7169a25960310f7f87d960c3d156c040d3c503fa52cc8a4a6"
@@ -485,7 +497,7 @@
     {
       "path": "src/version.js",
       "sizeBytes": 97,
-      "hash": "sha256:945052783d9ad12e88550745a54f6c8787a3635d4d7f20cc6d199e3944b4b050"
+      "hash": "sha256:f07dace9004e1f4df26cc3ef214c9054c5f555b1511821ed59d6af5937dbf13b"
     }
   ],
   "passed": true
