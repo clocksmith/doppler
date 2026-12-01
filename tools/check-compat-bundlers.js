@@ -70,15 +70,20 @@ async function verifyBundledImport(browser, outDir, nodeExports) {
     const filePath = path.join(outDir, req.url.slice(1));
     if (req.url === '/') {
       res.setHeader('content-type', 'text/html');
-      res.end('<!doctype html>');
+      res.end('<!doctype html><link rel="icon" href="data:,">');
+    } else if (req.url === '/favicon.ico') {
+      res.statusCode = 204;
+      res.end();
     } else if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
       res.setHeader('content-type', 'text/javascript');
       res.end(fs.readFileSync(filePath));
     } else {
+      notFoundPaths.push(req.url);
       res.statusCode = 404;
       res.end();
     }
   });
+  const notFoundPaths = [];
   server.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const page = await browser.newPage();
@@ -86,13 +91,19 @@ async function verifyBundledImport(browser, outDir, nodeExports) {
   page.on('pageerror', (err) => pageErrors.push(err.message));
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
-    const browserExports = await page.evaluate(async () => {
+    const { browserExports, registries } = await page.evaluate(async () => {
       await import('/bundle.js');
-      return globalThis.__compatExports;
+      return {
+        browserExports: globalThis.__compatExports,
+        registries: globalThis.__compatRegistries,
+      };
     });
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
+    assert.deepEqual(notFoundPaths, [], `Bundled browser runtime attempted unbundled asset fetches: ${notFoundPaths.join(', ')}`);
     assert.deepEqual(browserExports, nodeExports, 'Bundled browser exports differ from Node exports');
-    return browserExports.length;
+    assert.ok(registries.quickstartCount > 0, 'Quickstart registry must resolve non-empty model list in bundle');
+    assert.equal(registries.hasGeluKernel, true, 'Kernel registry must resolve gelu config in bundle');
+    return { count: browserExports.length, registries };
   } finally {
     await page.close();
     server.close();
@@ -126,7 +137,17 @@ async function main() {
   const entryPath = path.join(consumerDir, '.compat-bundler-entry.mjs');
   fs.writeFileSync(
     entryPath,
-    "import * as m from 'dopplerx/compat';\nglobalThis.__compatExports = Object.keys(m).sort().map((k) => [k, typeof m[k]]);\n",
+    [
+      "import * as m from 'dopplerx/compat';",
+      "import { createKernelRegistry } from 'dopplerx/tooling/runtime';",
+      "const quickstart = await m.doppler.listModels();",
+      "const kernels = createKernelRegistry();",
+      "globalThis.__compatExports = Object.keys(m).sort().map((k) => [k, typeof m[k]]);",
+      "globalThis.__compatRegistries = {",
+      "  quickstartCount: quickstart.length,",
+      "  hasGeluKernel: Boolean(kernels.getKernelConfig('gelu', 'gelu')),",
+      "};",
+    ].join('\n') + '\n',
     'utf8'
   );
 
@@ -142,7 +163,7 @@ async function main() {
       outfile: path.join(esbuildOut, 'bundle.js'),
       logLevel: 'silent',
     });
-    const esbuildCount = await verifyBundledImport(browser, esbuildOut, nodeExports);
+    const esbuildResult = await verifyBundledImport(browser, esbuildOut, nodeExports);
 
     const viteOut = path.join(tempRoot, 'vite');
     fs.mkdirSync(viteOut, { recursive: true });
@@ -162,13 +183,13 @@ async function main() {
         },
       },
     });
-    const viteCount = await verifyBundledImport(browser, viteOut, nodeExports);
+    const viteResult = await verifyBundledImport(browser, viteOut, nodeExports);
 
     console.log(JSON.stringify({
       version: pkg.version,
       node: nodeExports.length,
-      esbuild: { count: esbuildCount, sameNamesAndTypes: true },
-      vite: { count: viteCount, sameNamesAndTypes: true },
+      esbuild: { ...esbuildResult, sameNamesAndTypes: true },
+      vite: { ...viteResult, sameNamesAndTypes: true },
     }));
   } finally {
     await browser.close();

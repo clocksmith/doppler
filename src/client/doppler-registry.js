@@ -1,7 +1,7 @@
 import { getCdnBasePath } from '../storage/download-types.js';
 import { buildHfResolveBaseUrl } from '../storage/hf-resolve-url.js';
-import { loadJson } from '../formats/load-json.js';
 import { assertBundledResolutionNotRevoked } from '../config/revocation-policy.js';
+import rawQuickstartRegistry from '../config/quickstart-registry.json' with { type: 'json' };
 
 let registryPromise = null;
 
@@ -74,11 +74,7 @@ function normalizeEntry(entry) {
 
 async function loadRegistry() {
   if (!registryPromise) {
-    registryPromise = loadJson(
-      '../config/quickstart-registry.json',
-      import.meta.url,
-      'Failed to load Doppler quickstart registry'
-    ).then((raw) => {
+    registryPromise = Promise.resolve(rawQuickstartRegistry).then((raw) => {
       const entries = Array.isArray(raw?.models)
         ? raw.models.map(normalizeEntry).filter(Boolean)
         : [];
