@@ -10,31 +10,35 @@ import { getUniformCache, toUniformArrayBuffer } from '../uniform-cache.js';
 // Uniform Buffer Creation
 // ============================================================================
 
+// Kernels encode a uniform on every dispatch, so a verified lookup allocates nothing.
+// The config that first presented a layout is found directly: it is frozen and cannot change.
+// Dispatch geometry wrappers share their registry's deeply frozen layout, so they are
+// found through it and each layout/variant pair is validated once, independent of wrapper lifetime.
+const verifiedConfigs = new WeakMap();
 const verifiedLayouts = new WeakMap();
 
 function getUniformWriter(config) {
+  const direct = verifiedConfigs.get(config);
+  if (direct) return direct;
+  const layout = config?.uniforms;
+  const known = layout && Object.isFrozen(config) ? verifiedLayouts.get(layout)?.get(config.variant) : undefined;
+  if (known && known.operation === config.operation) return known;
   const kernel = `${config?.operation}/${config?.variant}`;
   const writer = UNIFORM_WRITERS[kernel];
   if (!writer) throw new Error(`Kernel "${kernel}" has no generated uniform layout.`);
-  const layout = config.uniforms;
-  const verifiedKernels = verifiedLayouts.get(layout);
-  if (!Object.isFrozen(config)) {
+  const canonical = KERNEL_CONFIGS[config.operation]?.[config.variant];
+  if (!Object.isFrozen(config)
+    || !layout || !Object.isFrozen(layout) || !Array.isArray(layout.fields) || !Object.isFrozen(layout.fields)
+    || !layout.fields.every(Object.isFrozen)
+    || canonicalizeJson(layout) !== canonicalizeJson(canonical?.uniforms)) {
     throw new Error(`Kernel "${kernel}" must use its immutable registry uniform layout; generate layouts before packaging.`);
   }
-  if (!verifiedKernels?.has(kernel)) {
-    const canonical = KERNEL_CONFIGS[config.operation]?.[config.variant];
-    if (!layout || !Object.isFrozen(layout) || !Array.isArray(layout.fields) || !Object.isFrozen(layout.fields)
-      || !layout.fields.every(Object.isFrozen)
-      || canonicalizeJson(layout) !== canonicalizeJson(canonical?.uniforms)) {
-      throw new Error(`Kernel "${kernel}" must use its immutable registry uniform layout; generate layouts before packaging.`);
-    }
-    // Dispatch geometry wrappers share their registry's deeply frozen layout.
-    // Validate each layout/kernel pair once, independent of wrapper lifetime.
-    const kernels = verifiedKernels ?? new Set();
-    kernels.add(kernel);
-    verifiedLayouts.set(layout, kernels);
-  }
-  return { kernel, writer };
+  const resolved = { operation: config.operation, kernel, writer };
+  const variants = verifiedLayouts.get(layout) ?? new Map();
+  variants.set(config.variant, resolved);
+  verifiedLayouts.set(layout, variants);
+  verifiedConfigs.set(config, resolved);
+  return resolved;
 }
 
 export function writeUniformsFromObject(view, config, values) {
@@ -51,14 +55,10 @@ export function getUniformByteLength(config) {
   return getUniformWriter(config).writer.size;
 }
 
-export function createKernelUniformBuffer(label, config, values, recorder, deviceOverride) {
-  return createUniformBufferWithView(
-    label,
-    getUniformByteLength(config),
-    (view) => writeUniformsFromObject(view, config, values),
-    recorder,
-    deviceOverride
-  );
+export function createKernelUniformBuffer(label, config, values, recorder, deviceOverride, byteLength) {
+  const data = new ArrayBuffer(byteLength ?? getUniformByteLength(config));
+  writeUniformsFromObject(new DataView(data), config, values);
+  return createUniformBufferFromData(label, data, recorder, deviceOverride);
 }
 
 

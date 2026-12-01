@@ -3,7 +3,7 @@ import { acquireBuffer } from "../../../memory/buffer-pool.js";
 import { createTensor } from "../../tensor.js";
 import { KernelBase } from "../kernel-base.js";
 import { padToQ4KBlock } from "../../../config/schema/index.js";
-import { createUniformBufferWithView } from "../uniform-utils.js";
+import { createKernelUniformBuffer } from "../uniform-utils.js";
 import { getKernelConfig } from "../kernel-configs.js";
 import { getPipelineBindGroupLayout } from "../pipeline-cache.js";
 import { hasRequiredFeatures } from "../feature-check.js";
@@ -43,43 +43,7 @@ class AttentionContiguousQuantKernel extends KernelBase {
   }
 }
 
-function createContiguousQuantAttentionUniformBuffer(
-  device,
-  recorder,
-  params
-) {
-  const hasProdFields = params.packedStrideMSE != null;
-  const size = hasProdFields ? 64 : 48;
-  return createUniformBufferWithView(
-    'attention_contiguous_quant_uniforms',
-    size,
-    (view) => {
-      view.setUint32(0, params.numHeads, true);
-      view.setUint32(4, params.numKVHeads, true);
-      view.setUint32(8, params.headDim, true);
-      view.setUint32(12, params.kvLen, true);
-      view.setUint32(16, params.seqLen, true);
-      view.setFloat32(20, params.scale, true);
-      view.setUint32(24, params.causal ? 1 : 0, true);
-      view.setUint32(28, params.startPos, true);
-      view.setFloat32(32, params.attnSoftcap, true);
-      view.setUint32(36, params.slidingWindow, true);
-      if (hasProdFields) {
-        view.setUint32(40, params.packedStrideMSE, true);
-        view.setUint32(44, params.packedStrideResidual, true);
-        view.setUint32(48, 0, true);
-        view.setUint32(52, 0, true);
-        view.setUint32(56, 0, true);
-        view.setUint32(60, 0, true);
-      } else {
-        view.setUint32(40, params.packedStride, true);
-        view.setUint32(44, 0, true);
-      }
-    },
-    recorder,
-    device
-  );
-}
+const PROD_UNIFORM_BYTES = 64;
 
 // =============================================================================
 // Contiguous Quantized Attention (TurboQuant for full-attention models)
@@ -158,17 +122,28 @@ async function executeAttentionContiguousQuant(
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_contiguous_quant_output');
 
-  const uniformParams = isProd
-    ? {
-      numHeads, numKVHeads, headDim, kvLen, seqLen, scale, causal, startPos,
-      attnSoftcap, slidingWindow, packedStrideMSE, packedStrideResidual,
-    }
-    : {
-      numHeads, numKVHeads, headDim, kvLen, seqLen, scale, causal, startPos,
-      attnSoftcap, slidingWindow, packedStride,
-    };
-  const uniformBuffer = createContiguousQuantAttentionUniformBuffer(
-    execution.device, execution.recorder, uniformParams
+  // Each variant's registry layout selects the packed strides its shader reads.
+  const uniformBuffer = createKernelUniformBuffer(
+    'attention_contiguous_quant_uniforms',
+    config,
+    {
+      num_heads: numHeads,
+      num_kv_heads: numKVHeads,
+      head_dim: headDim,
+      kv_len: kvLen,
+      seq_len: seqLen,
+      scale,
+      is_causal: causal ? 1 : 0,
+      start_pos: startPos,
+      attn_softcap: attnSoftcap ?? 0,
+      sliding_window: slidingWindow ?? 0,
+      packed_stride: packedStride,
+      packed_stride_mse: packedStrideMSE,
+      packed_stride_residual: packedStrideResidual,
+    },
+    execution.recorder,
+    execution.device,
+    isProd ? PROD_UNIFORM_BYTES : undefined
   );
 
   let entries;

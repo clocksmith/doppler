@@ -3,7 +3,7 @@ import { acquireBuffer } from "../../../memory/buffer-pool.js";
 import { createTensor } from "../../tensor.js";
 import { KernelBase } from "../kernel-base.js";
 import { padToQ4KBlock } from "../../../config/schema/index.js";
-import { createUniformBufferWithView } from "../uniform-utils.js";
+import { createKernelUniformBuffer } from "../uniform-utils.js";
 import { getKernelConfig } from "../kernel-configs.js";
 import { getPipelineBindGroupLayout } from "../pipeline-cache.js";
 import { hasRequiredFeatures } from "../feature-check.js";
@@ -41,37 +41,7 @@ class AttentionTieredKernel extends KernelBase {
   }
 }
 
-function createTieredAttentionUniformBuffer(
-  device,
-  recorder,
-  params
-) {
-  return createUniformBufferWithView(
-    'attention_tiered_uniforms',
-    80,
-    (view) => {
-      view.setUint32(0, params.numHeads, true);
-      view.setUint32(4, params.numKVHeads, true);
-      view.setUint32(8, params.headDim, true);
-      view.setUint32(12, params.coldLen, true);
-      view.setUint32(16, params.hotLen, true);
-      view.setUint32(20, params.seqLen, true);
-      view.setFloat32(24, params.scale, true);
-      view.setUint32(28, params.causal ? 1 : 0, true);
-      view.setUint32(32, params.startPos, true);
-      view.setFloat32(36, params.attnSoftcap, true);
-      view.setUint32(40, params.slidingWindow, true);
-      view.setUint32(44, params.hotWindow, true);
-      view.setUint32(48, params.hotStart, true);
-      view.setUint32(52, params.coldPageSize, true);
-      view.setUint32(56, params.coldLayout ?? 0, true);
-      view.setUint32(60, params.hotLayout ?? 1, true);
-      view.setUint32(64, 0, true);
-    },
-    recorder,
-    device
-  );
-}
+const TIERED_UNIFORM_BYTES = 80;
 
 // -----------------------------------------------------------------------------
 // Flash-attention prefill path (head_dim = 256, f16 KV)
@@ -146,24 +116,31 @@ async function executeAttentionTiered(
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_tiered_output');
 
-  const uniformBuffer = createTieredAttentionUniformBuffer(execution.device, execution.recorder, {
-    numHeads,
-    numKVHeads,
-    headDim,
-    coldLen,
-    hotLen,
-    seqLen,
-    scale,
-    causal,
-    startPos,
-    attnSoftcap,
-    slidingWindow,
-    hotWindow,
-    hotStart,
-    coldPageSize,
-    coldLayout,
-    hotLayout,
-  });
+  const uniformBuffer = createKernelUniformBuffer(
+    'attention_tiered_uniforms',
+    config,
+    {
+      num_heads: numHeads,
+      num_kv_heads: numKVHeads,
+      head_dim: headDim,
+      cold_len: coldLen,
+      hot_len: hotLen,
+      seq_len: seqLen,
+      scale,
+      is_causal: causal ? 1 : 0,
+      start_pos: startPos,
+      attn_softcap: attnSoftcap ?? 0,
+      sliding_window: slidingWindow ?? 0,
+      hot_window: hotWindow,
+      hot_start: hotStart,
+      cold_page_size: coldPageSize,
+      cold_layout: coldLayout ?? 0,
+      hot_layout: hotLayout ?? 1,
+    },
+    execution.recorder,
+    execution.device,
+    TIERED_UNIFORM_BYTES
+  );
 
   const pageTableBinding = coldPageTable || getPageTableFallbackBuffer(execution.device);
   assertAttentionBindGroupBuffer('attention_tiered', variant, 0, 'uniforms', uniformBuffer);

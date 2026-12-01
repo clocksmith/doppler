@@ -5926,6 +5926,7 @@
         "tests/gpu/attention-online-constants.test.js",
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
+        "tests/gpu/attention-uniform-bytes.test.js",
         "tests/gpu/cast-large-dispatch-contract.test.js",
         "tests/gpu/check-stop-cleanup.test.js",
         "tests/gpu/command-recorder-cleanup.test.js",
