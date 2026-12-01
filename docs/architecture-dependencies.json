@@ -9355,7 +9355,7 @@
     {
       "file": "tests/tooling/package-source-closure.test.js",
       "kind": "asset",
-      "line": 16,
+      "line": 19,
       "expression": "new URL('../../' + kernelDir, import.meta.url)"
     },
     {

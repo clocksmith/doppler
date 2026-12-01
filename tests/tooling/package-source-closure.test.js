@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { loadShaderSource } from '../../src/gpu/kernels/shader-cache.js';
 import { buildPackageSourceClosure, renderReferenceNpmIgnore } from '../../tools/package-source-closure.js';
 
@@ -37,4 +40,42 @@ const missingAsset = structuredClone(packageJson);
 missingAsset.files.push('!src/config/kernels/registry.json');
 const brokenRuntime = await buildPackageSourceClosure(missingAsset);
 assert(brokenRuntime.issues.some((issue) => issue.includes('required runtime resource is excluded')));
+
+// A path opened against the caller's working directory cannot be read from an installed package.
+const workloadRegistry = 'src/experimental/training/workload-capsules/registry.json';
+assert.deepEqual(resourcePolicy.workingDirectoryResources, [workloadRegistry]);
+for (const entry of JSON.parse(await fs.readFile(workloadRegistry, 'utf8')).workloads) {
+  assert(closure.ignoredSourceFiles.has(entry.path.slice('src/'.length)), `registry names a shipped workload: ${entry.path}`);
+}
+for (const [resource, message] of [
+  ['src/config/kernels/registry.json', /not named only by package-root literals/u],
+  ['src/config/evidence/source-intake-policy.json', /not named only by package-root literals/u],
+  ['src/training.js', /Invalid working-directory resource/u],
+]) {
+  await assert.rejects(buildPackageSourceClosure(packageJson, {
+    ...resourcePolicy, workingDirectoryResources: [resource],
+  }), message);
+}
+
+// The archive npm would publish must hold exactly the closure resources.
+const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'doppler-closure-pack-'));
+try {
+  const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ['pack', '--dry-run', '--json', '--ignore-scripts', '--cache', cache],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(result.status, 0, result.stderr);
+  const packed = new Set(JSON.parse(result.stdout)[0].files.map((file) => file.path));
+  assert(!packed.has(workloadRegistry), 'the repository workload registry must not be published');
+  assert(packed.has('src/experimental/training/workloads.js'));
+  for (const file of [...closure.runtimeFiles, ...closure.typeFiles, ...closure.packageResourceFiles]) {
+    assert(packed.has(file), `archive is missing ${file}`);
+  }
+  for (const file of packed) {
+    if (/\.(?:json|wgsl|html)$/u.test(file) && file !== 'package.json') {
+      assert(closure.packageResourceFiles.has(file), `archive ships an unreachable resource: ${file}`);
+    }
+  }
+} finally {
+  await fs.rm(cache, { recursive: true, force: true });
+}
 console.log('package-source-closure.test: ok');
