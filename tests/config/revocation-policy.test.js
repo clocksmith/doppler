@@ -314,18 +314,33 @@ const hostModules = {
       revocationHostFixture.events.push({ scope }); return run(scope, action);
     };`,
 };
+// The registry each policy instance finds in its package.
+const packagedRegistries = new Map([[policyUrl, hostRegistry]]);
+for (const [name, value] of [
+  ['malformed', { ...registry(), schemaVersion: 2 }],
+  ['wrong-trust', { ...registry(), trust: { ...registry().trust, distribution: 'signed-live' } }],
+]) packagedRegistries.set(new URL(`../../src/config/revocation-policy.js?packaged-${name}`, import.meta.url).href, value);
 const hooks = registerHooks({ resolve(specifier, context, next) {
   if ([hostUrl, sourceFixtureUrl].includes(context.parentURL) && specifier === '../../config/revocation-policy.js') {
     return { shortCircuit: true, url: policyUrl };
   }
-  const source = context.parentURL === hostUrl ? hostModules[specifier]
-    : context.parentURL === policyUrl && specifier === '../formats/load-json.js'
-      ? 'export const loadJson = async () => structuredClone(revocationHostFixture.registry);'
-      : null;
+  const packaged = specifier === './revocation-registry.json' ? packagedRegistries.get(context.parentURL) : undefined;
+  if (packaged !== undefined) {
+    return { shortCircuit: true, importAttributes: { type: 'json' },
+      url: `data:application/json,${encodeURIComponent(JSON.stringify(packaged))}` };
+  }
+  const source = context.parentURL === hostUrl ? hostModules[specifier] : null;
   return source ? { shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(source)}` }
     : next(specifier, context);
 } });
 try {
+  for (const url of packagedRegistries.keys()) {
+    if (url === policyUrl) continue;
+    const policy = await import(url);
+    await assert.rejects(policy.loadRevocationRegistry(), /revocation registry|bundled-package/i, url);
+    await assert.rejects(policy.assertBundledResolutionNotRevoked({ modelId: 'any-model' }), /revocation registry|bundled-package/i,
+      'an invalid packaged registry must deny every model');
+  }
   const { createDopplerRuntimeService } = await import(hostUrl);
   const host = createDopplerRuntimeService({ ensureWebGPUAvailable: async () => {} });
   const revoked = error => {

@@ -2,8 +2,8 @@
   "schema": "doppler.capsule-runtime-closure/v1",
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
-  "fileCount": 92,
-  "sourceBytes": 1322068,
+  "fileCount": 91,
+  "sourceBytes": 1320898,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -15,20 +15,6 @@
     "/src/config/conversion/"
   ],
   "dynamicImports": [
-    {
-      "path": "src/formats/load-json.js",
-      "line": 12,
-      "expression": "nodeModule('fs/promises')",
-      "specifier": "node:fs/promises",
-      "environment": "node"
-    },
-    {
-      "path": "src/formats/load-json.js",
-      "line": 13,
-      "expression": "nodeModule('url')",
-      "specifier": "node:url",
-      "environment": "node"
-    },
     {
       "path": "src/storage/runtime-env.js",
       "line": 20,
@@ -316,8 +302,8 @@
     },
     {
       "path": "src/config/revocation-policy.js",
-      "sizeBytes": 10876,
-      "hash": "sha256:389ba34b15204c24d3a59becc4cd5d04b2e52a9317b1bb8a6ddfd86f375a9e52"
+      "sizeBytes": 10864,
+      "hash": "sha256:351966d15e0c37690cf748b1317eb8f7fef39bd7f74fe7bcb9776d7a505b6ae6"
     },
     {
       "path": "src/config/revocation-registry.json",
@@ -425,11 +411,6 @@
       "hash": "sha256:b3faf423ee67d7ee592205cecbdeecaf1d028eb928a431d4eb1411b10c578c2d"
     },
     {
-      "path": "src/formats/load-json.js",
-      "sizeBytes": 1158,
-      "hash": "sha256:71761a83b6d7a0e89962592f6d3181f9524eb6784bafb1879dcd4316b936ed5f"
-    },
-    {
       "path": "src/formats/plain-object.js",
       "sizeBytes": 113,
       "hash": "sha256:2d966f313816b1dfed810fd83bdabf3b38360ead2e926763ceadb6c3df81caf8"
@@ -497,7 +478,7 @@
     {
       "path": "src/version.js",
       "sizeBytes": 97,
-      "hash": "sha256:f07dace9004e1f4df26cc3ef214c9054c5f555b1511821ed59d6af5937dbf13b"
+      "hash": "sha256:8fba5c03dcd4cbd0226dbc37ec554251f2ebb5118b86276b3a5fe70ae8aad76c"
     }
   ],
   "passed": true
