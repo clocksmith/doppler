@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { parseRecordEvidenceArgs } from './lib/evidence-cli.js';
 import { normalizeText, requireText } from './lib/evidence-fields.js';
 import { isRepoRelativePath, readJson, writeJsonAtomically } from './lib/evidence-io.js';
 import { isPlainObject } from '../src/formats/plain-object.js';
@@ -413,32 +414,7 @@ export async function recordRuntimeOwnershipEvaluation(options) {
 }
 
 export function parseArgs(argv) {
-  const options = {
-    policyPath: DEFAULT_POLICY_PATH,
-    capturePath: '',
-    outputPolicyPath: '',
-    replace: false,
-    apply: false,
-    json: false,
-  };
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index];
-    if (token === '--policy') options.policyPath = argv[++index] || '';
-    else if (token === '--capture') options.capturePath = argv[++index] || '';
-    else if (token === '--out') options.outputPolicyPath = argv[++index] || '';
-    else if (token === '--replace') options.replace = true;
-    else if (token === '--apply') options.apply = true;
-    else if (token === '--json') options.json = true;
-    else throw new Error(`Unknown argument: ${token}`);
-  }
-  if (!options.capturePath) throw new Error('--capture is required.');
-  if (options.apply && options.outputPolicyPath) throw new Error('--apply and --out are mutually exclusive.');
-  if (options.apply) options.outputPolicyPath = options.policyPath;
-  if (!options.outputPolicyPath) throw new Error('--out is required unless --apply is used.');
-  if (!options.apply && path.resolve(options.outputPolicyPath) === path.resolve(options.policyPath)) {
-    throw new Error('Writing the source policy requires explicit --apply.');
-  }
-  return options;
+  return parseRecordEvidenceArgs(argv, { defaultPolicyPath: DEFAULT_POLICY_PATH });
 }
 
 export async function main(argv = process.argv.slice(2)) {
