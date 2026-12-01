@@ -488,6 +488,7 @@ experimental/training/workload-capsules/lora-doppler-wgsl-writer-qwen35-9b-v2-se
 experimental/training/workload-capsules/lora-doppler-wgsl-writer-qwen35-9b-v2-seed47.json
 experimental/training/workload-capsules/lora-toy-medium.json
 experimental/training/workload-capsules/lora-toy-tiny.json
+experimental/training/workload-capsules/registry.json
 experimental/training/workload-capsules/ul-training-medium.json
 experimental/training/workload-capsules/ul-training-tiny.json
 experimental/turboquant/codebook.d.ts

@@ -29,7 +29,8 @@ canonical input, then its `:check` command. `npm run kernels:sync` already
 orders kernel generators. A blanket sync is inappropriate for frozen Capsules,
 receipts and model artifacts: regeneration changes their identity.
 
-`package-resource-policy.json` owns published runtime resources. Package exports
+`package-resource-policy.json` owns published runtime resources and the files that
+source opens only relative to the caller's working directory, which do not ship. Package exports
 and bins own runtime reachability; `package-source-closure.js` derives the source
 and kernel-reference npm ignore files from that graph. `package.json.files`
 contains broad package roots, without a second runtime-profile exclusion list.

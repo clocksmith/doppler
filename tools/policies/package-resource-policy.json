@@ -4,6 +4,9 @@
     "src/config/conversion/",
     "src/config/platforms/"
   ],
+  "workingDirectoryResources": [
+    "src/experimental/training/workload-capsules/registry.json"
+  ],
   "runtimeResources": [
     "src/config/runtime/compute/f16-activations.json",
     "src/config/runtime/compute/f16-batched.json",

@@ -143,7 +143,7 @@ function isPackagedRuntimePath(repoPath) {
 async function scanRuntimeGraph(entrypoints) {
   const pending = [...entrypoints].map((entry) => path.join(ROOT_DIR, entry));
   const runtimeFiles = new Set();
-  const resourceFiles = new Set(REQUIRED_RESOURCE_FILES);
+  const resourceFiles = new Map(REQUIRED_RESOURCE_FILES.map((file) => [file, 'required']));
   const issues = [];
 
   while (pending.length > 0) {
@@ -172,7 +172,7 @@ async function scanRuntimeGraph(entrypoints) {
       if (resolvedRepoPath.endsWith('.js')) {
         pending.push(resolved);
       } else {
-        resourceFiles.add(resolvedRepoPath);
+        resourceFiles.set(resolvedRepoPath, 'module');
       }
     }
 
@@ -183,7 +183,9 @@ async function scanRuntimeGraph(entrypoints) {
       if (resolvedRepoPath.endsWith('.js')) {
         pending.push(resolved);
       } else {
-        resourceFiles.add(resolvedRepoPath);
+        const literalOnly = specifier.startsWith('src/')
+          && ['package-root-literal', undefined].includes(resourceFiles.get(resolvedRepoPath));
+        resourceFiles.set(resolvedRepoPath, literalOnly ? 'package-root-literal' : 'module');
       }
     }
   }
@@ -233,8 +235,21 @@ function excludesResource(packageJson, repoPath) {
 
 async function collectPublicResourceFiles(resourceFiles, packageJson, policy) {
   if (policy.schemaVersion !== 1 || !Array.isArray(policy.resourceDirectories)
-    || !Array.isArray(policy.runtimeResources)) throw new Error('Invalid package resource policy');
-  const output = new Set(resourceFiles);
+    || !Array.isArray(policy.runtimeResources)
+    || !Array.isArray(policy.workingDirectoryResources)) throw new Error('Invalid package resource policy');
+  const output = new Set(resourceFiles.keys());
+  // A 'src/...' literal opened relative to process.cwd() names the caller's repository,
+  // never the installed package. Anything an import or a module-relative URL reaches still ships.
+  for (const resource of policy.workingDirectoryResources) {
+    if (!resource.startsWith('src/') || resource.split('/').includes('..')
+      || !/\.(?:json|wgsl)$/u.test(resource)) {
+      throw new Error(`Invalid working-directory resource: ${resource}`);
+    }
+    if (resourceFiles.get(resource) !== 'package-root-literal') {
+      throw new Error(`Working-directory resource is not named only by package-root literals: ${resource}`);
+    }
+    output.delete(resource);
+  }
   for (const resourceDir of policy.resourceDirectories) {
     if (!['src/config/conversion/', 'src/config/platforms/'].includes(resourceDir)) {
       throw new Error(`Unsupported public resource directory: ${resourceDir}`);
