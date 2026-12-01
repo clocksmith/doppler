@@ -33,7 +33,7 @@ export function setPlatformsBaseUrl(baseUrl) {
   currentPlatform = null;
 }
 
-async function loadPlatformConfig(platformId) {
+async function loadPlatformConfig(platformId, failures) {
   if (platformCache.has(platformId)) {
     return platformCache.get(platformId) || null;
   }
@@ -42,23 +42,32 @@ async function loadPlatformConfig(platformId) {
     const baseUrl = platformsBaseUrl || new URL('./', import.meta.url).href;
     const config = await loadJson(`${platformId}.json`, baseUrl, 'Failed to load platform config');
     if (!config) {
-      return null;
+      throw new Error('Failed to load platform config: empty document');
     }
     platformCache.set(platformId, config);
     return config;
-  } catch {
+  } catch (error) {
+    // Detection continues without this profile, which can change kernel selection,
+    // so the loss is reported with the result instead of looking like a non-match.
+    if (!failures.some((failure) => failure.platformId === platformId)) {
+      failures.push({ platformId, message: error instanceof Error ? error.message : String(error) });
+    }
     return null;
   }
 }
 
 export async function detectPlatform(adapterInfo) {
+  return detectPlatformInto(adapterInfo, []);
+}
+
+async function detectPlatformInto(adapterInfo, failures) {
   const vendor = normalizeDetectionValue(adapterInfo.vendor);
   const architecture = normalizeDetectionValue(adapterInfo.architecture);
   const device = normalizeDetectionValue(adapterInfo.device);
   const description = normalizeDetectionValue(adapterInfo.description);
 
   for (const platformId of PLATFORM_FILES) {
-    const config = await loadPlatformConfig(platformId);
+    const config = await loadPlatformConfig(platformId, failures);
     if (!config) continue;
 
     const detection = config.detection;
@@ -82,7 +91,7 @@ export async function detectPlatform(adapterInfo) {
   }
 
   log.info('Platform', 'No specific platform matched for adapter (vendor=' + (adapterInfo.vendor || 'unknown') + ', arch=' + (adapterInfo.architecture || 'unknown') + '), falling back to generic');
-  const genericConfig = await loadPlatformConfig('generic');
+  const genericConfig = await loadPlatformConfig('generic', failures);
   if (genericConfig) {
     currentPlatform = genericConfig;
     return genericConfig;
@@ -101,7 +110,8 @@ export async function detectPlatform(adapterInfo) {
 
 export async function initializePlatform(adapter) {
   const adapterInfo = adapter.info;
-  const platform = await detectPlatform(adapterInfo);
+  const loadFailures = [];
+  const platform = await detectPlatformInto(adapterInfo, loadFailures);
 
   const features = adapter.features;
   currentCapabilities = {
@@ -117,6 +127,7 @@ export async function initializePlatform(adapter) {
   return {
     platform,
     capabilities: currentCapabilities,
+    ...(loadFailures.length > 0 ? { loadFailures } : {}),
   };
 }
 

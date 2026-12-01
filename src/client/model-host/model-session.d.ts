@@ -42,6 +42,8 @@ export interface DopplerGenerationBackendIdentity {
   kernelPathSource: string | null;
   executionPlanId: string | null;
   activationDtype: string | null;
+  /** Ids of platform profiles kernel selection ran without. Absent when every profile was read. */
+  platformLoadFailures?: string[];
 }
 
 export interface DopplerResolutionIdentity {
