@@ -51,6 +51,12 @@ export function parseByteTokenValue(token) {
   return hi >= 0 && lo >= 0 ? (hi << 4) | lo : null;
 }
 
+// Byte fallback covers one code point, never one half of a surrogate pair.
+export function encodeByteFallback(text, index) {
+  const char = String.fromCodePoint(text.codePointAt(index));
+  return { bytes: new TextEncoder().encode(char), length: char.length };
+}
+
 export function decodeByteFallbackTokens(tokens) {
   const parts = [];
   let bytes = [];

@@ -82,6 +82,24 @@ for (const [name, tokenizer] of Object.entries(tokenizers)) {
   assert.equal(decode([...byteIds([0xc3]), idOf.get('a'), ...byteIds([0xa9])]), '�a�', `${name} split run`);
 }
 
+// Encoding falls back per code point: no surrogate half is ever encoded alone.
+for (const [name, tokenizer] of Object.entries(tokenizers)) {
+  for (const text of ['é', '\u{1D11E}', '9~', 'é\u{1D11E}9\u{1F30D}é']) {
+    const ids = tokenizer.encode(text).filter((id) => id !== idOf.get('▁'));
+    assert.deepEqual(ids, utf8Ids(text), `${name} encodes ${text}`);
+    assert.equal(tokenizer.decode(tokenizer.encode(text)), text, `${name} round-trips ${text}`);
+  }
+  assert.deepEqual(
+    tokenizer.encode('b\u{1D11E}b').filter((id) => id !== idOf.get('▁')),
+    [idOf.get('b'), ...utf8Ids('\u{1D11E}'), idOf.get('b')], `${name} mixes pieces and bytes`
+  );
+  // A lone surrogate has no UTF-8 form and stays one replacement character.
+  assert.deepEqual(
+    tokenizer.encode('b\ud834b').filter((id) => id !== idOf.get('▁')),
+    [idOf.get('b'), ...byteIds([0xef, 0xbf, 0xbd]), idOf.get('b')], `${name} lone surrogate`
+  );
+}
+
 // Only the bundled tokenizer streams; it must agree with the whole-sequence decode.
 for (const name of ['bundled/unigram', 'bundled/bpe']) {
   for (const text of ['é', '\u{1D11E}', 'Az 09~']) {
