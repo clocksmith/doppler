@@ -1,5 +1,13 @@
 import { loadJson } from '../../formats/load-json.js';
 import { log } from '../../debug/index.js';
+import appleM3 from './apple-m3.json' with { type: 'json' };
+import appleM2 from './apple-m2.json' with { type: 'json' };
+import appleM1 from './apple-m1.json' with { type: 'json' };
+import amdStrixHaloGfx1151 from './amd-strix-halo-gfx1151.json' with { type: 'json' };
+import nvidiaRtx40 from './nvidia-rtx40.json' with { type: 'json' };
+import nvidiaRtx30 from './nvidia-rtx30.json' with { type: 'json' };
+import amdRdna3 from './amd-rdna3.json' with { type: 'json' };
+import generic from './generic.json' with { type: 'json' };
 
 let currentPlatform = null;
 
@@ -9,16 +17,17 @@ const platformCache = new Map();
 
 let platformsBaseUrl = null;
 
-const PLATFORM_FILES = [
-  'apple-m3',
-  'apple-m2',
-  'apple-m1',
-  'amd-strix-halo-gfx1151',
-  'nvidia-rtx40',
-  'nvidia-rtx30',
-  'amd-rdna3',
-  'generic',
-];
+// Detection order: the first matching profile wins.
+const PACKAGED_PLATFORMS = new Map([
+  ['apple-m3', appleM3],
+  ['apple-m2', appleM2],
+  ['apple-m1', appleM1],
+  ['amd-strix-halo-gfx1151', amdStrixHaloGfx1151],
+  ['nvidia-rtx40', nvidiaRtx40],
+  ['nvidia-rtx30', nvidiaRtx30],
+  ['amd-rdna3', amdRdna3],
+  ['generic', generic],
+]);
 
 function normalizeDetectionValue(value) {
   if (value == null) {
@@ -39,8 +48,9 @@ async function loadPlatformConfig(platformId, failures) {
   }
 
   try {
-    const baseUrl = platformsBaseUrl || new URL('./', import.meta.url).href;
-    const config = await loadJson(`${platformId}.json`, baseUrl, 'Failed to load platform config');
+    const config = platformsBaseUrl
+      ? await loadJson(`${platformId}.json`, platformsBaseUrl, 'Failed to load platform config')
+      : structuredClone(PACKAGED_PLATFORMS.get(platformId));
     if (!config) {
       throw new Error('Failed to load platform config: empty document');
     }
@@ -66,7 +76,7 @@ async function detectPlatformInto(adapterInfo, failures) {
   const device = normalizeDetectionValue(adapterInfo.device);
   const description = normalizeDetectionValue(adapterInfo.description);
 
-  for (const platformId of PLATFORM_FILES) {
+  for (const platformId of PACKAGED_PLATFORMS.keys()) {
     const config = await loadPlatformConfig(platformId, failures);
     if (!config) continue;
 

@@ -40,6 +40,7 @@ jobs:
       - run: node tests/config/runtime-transform-ownership.test.js
       - run: node tests/config/error-taxonomy.test.js
       - run: node tests/config/public-error-contract.test.js
+      - run: node tests/config/revocation-policy.test.js
       - run: npm run typecheck:source
       - run: node tools/run-node-tests.js tests/capsule/capsule-v2.test.js tests/capsule/capsule-v3.test.js tests/capsule/capsule-retained-local-use.test.js tests/runtime/capsule-artifact-source.test.js tests/runtime/capsule-load-options.test.js
       - run: node tests/integration/execution-graph-transforms.test.js
@@ -47,6 +48,19 @@ jobs:
       - run: npm run style:guides:check
       - run: npm run style:guides:test
       - run: npm run package:smoke
+
+  bundle-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      # esbuild and Vite ship their native binaries as optional packages.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run package:bundle-assets:check
 
   privacy-protocol-experiment:
     runs-on: ubuntu-24.04

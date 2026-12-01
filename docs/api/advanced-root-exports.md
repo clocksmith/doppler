@@ -78,7 +78,15 @@ fetches them from a base path derived from `globalThis.__DOPPLER_KERNEL_BASE_PAT
 or the module's `import.meta.url`, which needs an HTTP endpoint serving the
 `.wgsl` files.
 
-For bundled builds, preseed the shader cache with bundler-inlined strings
+Bundlers include the package's JSON but not its shaders. The simplest bundled
+setup copies `node_modules/dopplerx/src/gpu/kernels/` to a served directory and
+names it before the bundle loads:
+
+```html
+<script>globalThis.__DOPPLER_KERNEL_BASE_PATH__ = '/kernels';</script>
+```
+
+To avoid serving that directory, preseed the shader cache with bundler-inlined strings
 before any pipeline init:
 
 ```js
