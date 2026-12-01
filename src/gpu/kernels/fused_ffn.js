@@ -4,7 +4,7 @@ import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor } from '../tensor.js';
 import { KernelBase } from './kernel-base.js';
 import { FFN_DISPATCH } from './constants.js';
-import { createUniformBufferWithView } from './uniform-utils.js';
+import { createKernelUniformBuffer } from './uniform-utils.js';
 import { getCachedPipeline, getPipelineBindGroupLayout } from './pipeline-cache.js';
 import { recordDispatch } from './dispatch.js';
 import { trace } from '../../debug/index.js';
@@ -106,43 +106,21 @@ function selectFFNVariant(batchSize, weightDtype, intermediateSize, hiddenSize, 
 }
 
 
-function createFFNUniformBuffer(device, recorder, params) {
-  const swigluLimit = resolveSwigluLimit(params.swigluLimit, 'FusedFFN uniforms');
-  return createUniformBufferWithView(
-    'fused_ffn_uniforms',
-    32,
-    (view) => {
-      view.setUint32(0, params.M, true);
-      view.setUint32(4, params.hiddenSize, true);
-      view.setUint32(8, params.intermediateSize, true);
-      view.setFloat32(12, params.alpha, true);
-      view.setUint32(16, params.activation === 'silu' ? 0 : 1, true);
-      // Q4K needs num_blocks_per_row at offset 20
-      if (params.isQ4K) {
-        view.setUint32(20, Math.ceil(params.hiddenSize / 256), true);
-      }
-      view.setFloat32(24, swigluLimit, true);
-    },
-    recorder,
-    device
-  );
-}
-
-function createNormedFFNUniformBuffer(device, recorder, params) {
-  const swigluLimit = resolveSwigluLimit(params.swigluLimit, 'FusedNormedFFN uniforms');
-  return createUniformBufferWithView(
-    'fused_normed_ffn_uniforms',
-    48,
-    (view) => {
-      view.setUint32(0, params.M, true);
-      view.setUint32(4, params.hiddenSize, true);
-      view.setUint32(8, params.intermediateSize, true);
-      view.setFloat32(12, params.alpha, true);
-      view.setUint32(16, params.activation === 'silu' ? 0 : 1, true);
-      view.setUint32(20, Math.ceil(params.hiddenSize / QK_K), true);
-      view.setFloat32(24, swigluLimit, true);
-      view.setUint32(28, params.rmsNormWeightOffset ? 1 : 0, true);
-      view.setUint32(32, params.normWeightDtype === 'f16' ? 1 : 0, true);
+// Q4K variants carry num_blocks_per_row before clamp_max; dense variants do not.
+// The registry layout of the selected variant is the only owner of both offsets.
+function createFFNUniformBuffer(label, config, recorder, device, params, context) {
+  return createKernelUniformBuffer(
+    label,
+    config,
+    {
+      M: params.M,
+      hidden_size: params.hiddenSize,
+      intermediate_size: params.intermediateSize,
+      alpha: params.alpha,
+      activation: params.activation === 'silu' ? 0 : 1,
+      num_blocks_per_row: Math.ceil(params.hiddenSize / QK_K),
+      clamp_max: params.activation === 'silu' ? resolveSwigluLimit(params.swigluLimit, context) : 0,
+      ...params.normFields,
     },
     recorder,
     device
@@ -368,18 +346,17 @@ async function executeFusedFFN(
   const ownedOutput = outputBuffer ? null : acquireBuffer(outputSize, undefined, 'fused_ffn_output');
   const output = outputBuffer || ownedOutput;
 
-  // Create uniform buffer
-  const uniformBuffer = createFFNUniformBuffer(device, recorder, {
-    M: batchSize,
-    hiddenSize,
-    intermediateSize,
-    alpha,
-    activation,
-    isQ4K,
-    swigluLimit: activation === 'silu' ? swigluLimit : null,
-  });
+  let uniformBuffer = null;
 
   try {
+    uniformBuffer = createFFNUniformBuffer(
+      'fused_ffn_uniforms',
+      getKernelConfig('fused_ffn', variant),
+      recorder,
+      device,
+      { M: batchSize, hiddenSize, intermediateSize, alpha, activation, swigluLimit },
+      'FusedFFN uniforms'
+    );
     const bindingDescriptor = {
       label: 'fused_ffn_bind_group',
       layout: getPipelineBindGroupLayout(pipeline, 0),
@@ -519,17 +496,27 @@ async function executeFusedFFNFromRMSNormStats(
   const outputSize = batchSize * intermediateSize * 4;
   const ownedOutput = options.outputBuffer ? null : acquireBuffer(outputSize, undefined, 'fused_normed_ffn_output');
   const output = options.outputBuffer || ownedOutput;
-  const uniformBuffer = createNormedFFNUniformBuffer(device, recorder, {
-    M: batchSize,
-    hiddenSize,
-    intermediateSize,
-    alpha: options.alpha ?? 1.0,
-    activation,
-    swigluLimit: activation === 'silu' ? options.swigluLimit : null,
-    rmsNormWeightOffset: options.rmsNormWeightOffset === true,
-    normWeightDtype,
-  });
+  let uniformBuffer = null;
   try {
+    uniformBuffer = createFFNUniformBuffer(
+      'fused_normed_ffn_uniforms',
+      getKernelConfig('fused_ffn', 'q4k_normed'),
+      recorder,
+      device,
+      {
+        M: batchSize,
+        hiddenSize,
+        intermediateSize,
+        alpha: options.alpha ?? 1.0,
+        activation,
+        swigluLimit: options.swigluLimit,
+        normFields: {
+          rms_norm_weight_offset: options.rmsNormWeightOffset === true ? 1 : 0,
+          norm_weight_is_f16: normWeightDtype === 'f16' ? 1 : 0,
+        },
+      },
+      'FusedNormedFFN uniforms'
+    );
     const pipeline = await getFusedNormedFFNPipeline(device, constants);
     const bindGroup = createFusedNormedBindGroup(device, pipeline, uniformBuffer, input, normWeight, invRmsBuffer, W_gate, W_up, output);
     const { workgroupsX, workgroupsY } = calculateFusedNormedDispatch(batchSize, intermediateSize, constants);
@@ -545,8 +532,7 @@ async function executeFusedFFNFromRMSNormStats(
       device.queue.submit([encoder.finish()]);
     }
   } catch (error) {
-    if (ownedOutput) releaseBuffer(ownedOutput);
-    if (!recorder) uniformBuffer.destroy();
+    releaseRunResources(recorder ? null : uniformBuffer, [ownedOutput]);
     throw error;
   }
   if (!recorder) uniformBuffer.destroy();
