@@ -156,3 +156,35 @@ export function createBackwardKernel(opName, spec) {
 
   return { run, record };
 }
+
+export function createElementwiseBackwardKernel(opName, overrides = {}) {
+  const { run, record } = createBackwardKernel(opName, {
+    uniformSize: 16,
+    writeUniforms: (view, opts) => {
+      view.setUint32(0, opts._count, true);
+    },
+    calcWorkgroups: (opts) => Math.ceil(opts._count / WORKGROUP_SIZES.DEFAULT),
+    outputBytes: (opts) => opts._count * opts._bytesPerElement,
+    outputShape: (opts) => opts._shape,
+    dtype: (opts) => opts._dtype,
+    getDevice: true,
+    ...overrides,
+  });
+
+  const resolveOptions = (gradOutput, options) => {
+    const bytesPerElement = dtypeBytes(gradOutput.dtype);
+    const count = options.count ?? Math.floor(gradOutput.buffer.size / bytesPerElement);
+    return {
+      ...options,
+      _count: count,
+      _bytesPerElement: bytesPerElement,
+      _shape: [...gradOutput.shape],
+      _dtype: gradOutput.dtype,
+    };
+  };
+
+  return {
+    run: (input, gradOutput, options = {}) => run(input, gradOutput, resolveOptions(gradOutput, options)),
+    record: (recorder, input, gradOutput, options = {}) => record(recorder, input, gradOutput, resolveOptions(gradOutput, options)),
+  };
+}

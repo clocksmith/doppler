@@ -2,6 +2,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { pathExists } from './lib/evidence-io.js';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { buildDependencyGraph, dependencyPolicyErrors } from './lib/module-dependencies.js';
@@ -47,15 +48,6 @@ function isLocalSpecifier(specifier) {
   return specifier.startsWith('./')
     || specifier.startsWith('../')
     || specifier.startsWith('/');
-}
-
-async function pathExists(filePath) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function resolveLocalPath(importerPath, rawSpecifier) {

@@ -23,6 +23,16 @@ export async function writeJsonAtomically(filePath, value) {
   }
 }
 
+/** @param {string} filePath */
+export async function pathExists(filePath) {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** @param {unknown} value */
 export function isRepoRelativePath(value) {
   const normalized = normalizeText(value);

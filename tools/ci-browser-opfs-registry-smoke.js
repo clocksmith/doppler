@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { pathExists } from './lib/evidence-io.js';
 
 import { runBrowserCommandInNode } from '../src/tooling/node-browser-command-runner.js';
 import { parseManifest } from '../src/formats/rdrr/index.js';
@@ -625,15 +626,6 @@ function collectTokenizerPaths(tokenizer) {
     }
   }
   return [...new Set(paths)];
-}
-
-async function pathExists(filePath) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function fetchWithRetry(url, options = {}) {

@@ -2,6 +2,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { pathExists } from './lib/evidence-io.js';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
@@ -405,15 +406,6 @@ function toRepoPath(filePath) {
 
 function recordIssue(filePath, message) {
   issues.push(`${toRepoPath(filePath)}: ${message}`);
-}
-
-async function pathExists(filePath) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function collectJsonFiles(dirPath) {
