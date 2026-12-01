@@ -12,31 +12,55 @@
 export const EXECUTION_SCHEDULE_KINDS = Object.freeze(/** @type {const} */ (['linear', 'fixed-loop']));
 export const EXECUTION_ANCHOR_ACTIONS = Object.freeze(/** @type {const} */ (['none', 'save-prelude', 'restore-prelude']));
 
-const SLIDING_TYPE_SET = new Set([
-  'sliding-attention',
-  'hybrid-sliding',
-  'local-attention',
-  'local',
-  'sliding',
-]);
+// The one mapping from accepted layer-type spellings; every reader imports it.
+const LAYER_TYPE_ALIASES = Object.freeze({
+  full_attention: ['full_attention', 'global_attention', 'full', 'global', 'attention'],
+  sliding_attention: ['sliding_attention', 'hybrid_sliding', 'local_attention', 'local', 'sliding'],
+  linear_attention: ['linear_attention', 'linear', 'gated_delta', 'gated_delta_net'],
+  conv: ['conv', 'convolution', 'liv_conv', 'liv_convolution'],
+  moe: ['moe'],
+  mamba: ['mamba'],
+  rwkv: ['rwkv'],
+});
 
-const FULL_TYPE_SET = new Set([
-  'full-attention',
-  'global-attention',
-  'full',
-  'global',
-  'attention',
-]);
+/** @type {Map<string, import('./execution-schedule.schema.js').LayerType>} */
+const CANONICAL_LAYER_TYPES = new Map(Object.entries(LAYER_TYPE_ALIASES).flatMap(([layerType, aliases]) => (
+  aliases.map((alias) => /** @type {[string, import('./execution-schedule.schema.js').LayerType]} */ ([alias, layerType]))
+)));
+
+/** @type {typeof import('./execution-schedule.schema.js').layerTypeTag} */
+export function layerTypeTag(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+/** @type {typeof import('./execution-schedule.schema.js').normalizeLayerType} */
+export function normalizeLayerType(value) {
+  return CANONICAL_LAYER_TYPES.get(layerTypeTag(value)) ?? null;
+}
+
+/** @type {typeof import('./execution-schedule.schema.js').isSlidingLayerType} */
+export function isSlidingLayerType(value) {
+  return normalizeLayerType(value) === 'sliding_attention';
+}
+
+/** @type {typeof import('./execution-schedule.schema.js').isLinearLayerType} */
+export function isLinearLayerType(value) {
+  return normalizeLayerType(value) === 'linear_attention';
+}
+
+/** @type {typeof import('./execution-schedule.schema.js').isConvLayerType} */
+export function isConvLayerType(value) {
+  return normalizeLayerType(value) === 'conv';
+}
 
 /** @type {typeof import('./execution-schedule.schema.js').normalizeScheduleLayerType} */
 export function normalizeScheduleLayerType(layerType) {
   if (typeof layerType !== 'string') return null;
   const raw = layerType.trim().toLowerCase();
   if (!raw) return null;
-  const normalized = raw.replaceAll('_', '-');
-  if (SLIDING_TYPE_SET.has(normalized)) return 'sliding_attention';
-  if (FULL_TYPE_SET.has(normalized)) return 'full_attention';
-  return raw;
+  // Schedules also accept hyphenated spellings and pass other layer types through.
+  const layerTypeName = normalizeLayerType(raw.replaceAll('-', '_'));
+  return layerTypeName === 'sliding_attention' || layerTypeName === 'full_attention' ? layerTypeName : raw;
 }
 
 /** @param {unknown} value @param {string} label */

@@ -1,6 +1,6 @@
 import { RMSNORM_PAIR_CACHE_LIMIT } from "../../../../gpu/kernels/rmsnorm-pair.js";
 import { postNormContractMatchesBase } from "../normalization-contract.js";
-import { isConvLayerType, normalizeLayerType } from "./layer-input-execution.js";
+import { isConvLayerType, isLinearLayerType, layerTypeTag } from "../../../../config/schema/execution/execution-schedule.schema.js";
 
 // ============================================================================
 // Architecture Detection
@@ -56,7 +56,7 @@ export function shouldUseSandwichRMSNormPairFusion({
 const UNSUPPORTED_LAYER_RUNTIME_SET = new Set(['mamba', 'rwkv']);
 
 export function assertSupportedLayerRuntime(layerIdx, config) {
-  const modelType = normalizeLayerType(config?.modelType);
+  const modelType = layerTypeTag(config?.modelType);
   if (UNSUPPORTED_LAYER_RUNTIME_SET.has(modelType)) {
     throw new Error(
       `Unsupported runtime family "${modelType}" for layer ${layerIdx}. ` +
@@ -64,7 +64,7 @@ export function assertSupportedLayerRuntime(layerIdx, config) {
     );
   }
 
-  const layerType = normalizeLayerType(config?.layerTypes?.[layerIdx]);
+  const layerType = layerTypeTag(config?.layerTypes?.[layerIdx]);
   if (UNSUPPORTED_LAYER_RUNTIME_SET.has(layerType)) {
     throw new Error(
       `Unsupported layer type "${layerType}" at layer ${layerIdx}. ` +
@@ -81,10 +81,4 @@ export function hasConvLayers(layerTypes) {
   return false;
 }
 
-export function isLinearLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'linear_attention'
-    || normalized === 'linear'
-    || normalized === 'gated_delta'
-    || normalized === 'gated_delta_net';
-}
+export { isLinearLayerType };

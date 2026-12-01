@@ -5718,6 +5718,7 @@
         "tests/config/kernel-registry-loader.test.js",
         "tests/config/kernel-thresholds-state-isolation.test.js",
         "tests/config/layer-pattern-contract-check.test.js",
+        "tests/config/layer-types.test.js",
         "tests/config/lean-execution-contract-config-sweep.test.js",
         "tests/config/lean-execution-contract-sweep.test.js",
         "tests/config/lfm2-conversion-contract.test.js",

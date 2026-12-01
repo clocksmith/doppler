@@ -1,4 +1,5 @@
 import { LINEAR_NORM_GATE_ACTIVATIONS } from "../config/schema/manifest/manifest.schema.js";
+import { isLinearLayerType } from "../config/schema/execution/execution-schedule.schema.js";
 
 // Source semantics of the linear-attention gated RMSNorm activation, as pinned
 // in artifacts/qwen38-flash-next-20261013/source (Transformers e0eb2810):
@@ -12,7 +13,6 @@ const QWEN35_FAMILIES = new Set(['qwen3_5', 'qwen3_5_text', 'qwen3_5_moe', 'qwen
 const QWEN4_EXP_FAMILIES = new Set(['qwen4_exp', 'qwen4_exp_text']);
 /** @type {ReadonlySet<unknown>} */
 const QWEN35_CONSISTENT_GATE_TYPES = new Set(['silu', 'swish']);
-const LINEAR_LAYER_TYPES = new Set(['linear_attention', 'linear', 'gated_delta', 'gated_delta_net']);
 
 /** @param {Record<string, unknown> | null | undefined} rawConfig @param {string} key @returns {unknown} */
 function readSourceField(rawConfig, key) {
@@ -36,7 +36,7 @@ export function normalizeSourceModelFamily(rawConfig) {
 export function sourceDeclaresLinearAttention(rawConfig) {
   const layerTypes = readSourceField(rawConfig, 'layer_types');
   return Array.isArray(layerTypes)
-    && layerTypes.some(entry => LINEAR_LAYER_TYPES.has(String(entry ?? '').trim().toLowerCase()));
+    && layerTypes.some(isLinearLayerType);
 }
 
 /** @type {typeof import('./linear-norm-gate.js').resolveSourceLinearNormGateActivation} */

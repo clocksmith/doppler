@@ -1,18 +1,6 @@
 import { getDevice } from '../../gpu/device.js';
 import { recordKVCacheWriteF32ToF16 } from '../../gpu/kernels/kv-cache-write.js';
-
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'hybrid_sliding'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
-}
+import { isSlidingLayerType } from '../../config/schema/execution/execution-schedule.schema.js';
 
 function buildLayerSpecs(config, bytesPerElem) {
   const layerTypes = Array.isArray(config.layerTypes) ? config.layerTypes : null;

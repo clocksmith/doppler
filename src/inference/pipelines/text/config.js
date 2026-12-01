@@ -5,7 +5,7 @@ import { validateModelOverrides } from "../../../config/param-validator.js";
 import { selectRuleValue } from "../../../rules/rule-registry.js";
 import { resolveLinearAttentionConfig } from "./configuration/config-components.js";
 import { resolveHeterogeneousAttentionContract } from "../../../config/heterogeneous-attention-contract.js";
-import { compileExecutionSchedule } from "../../../config/schema/execution/execution-schedule.schema.js";
+import { compileExecutionSchedule, isSlidingLayerType, layerTypeTag, normalizeLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
 import { resolvePostNormContract } from "./normalization-contract.js";
 import { resolveHyperConnectionDecoderContracts } from "../../../config/schema/execution/hyper-connection-decoder.schema.js";
 import { resolveEmbeddingNormalization } from "./embedding/embedding-contract.js";
@@ -95,49 +95,6 @@ function hasManifestInference(manifest) {
   return 'inference' in manifest && manifest.inference != null;
 }
 
-function normalizeLayerTypeTag(value) {
-  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  if (!normalized) return null;
-  if (
-    normalized === 'full_attention'
-    || normalized === 'global_attention'
-    || normalized === 'full'
-    || normalized === 'global'
-    || normalized === 'attention'
-  ) {
-    return 'full_attention';
-  }
-  if (
-    normalized === 'sliding_attention'
-    || normalized === 'hybrid_sliding'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding'
-  ) {
-    return 'sliding_attention';
-  }
-  if (
-    normalized === 'linear_attention'
-    || normalized === 'linear'
-    || normalized === 'gated_delta'
-    || normalized === 'gated_delta_net'
-  ) {
-    return 'linear_attention';
-  }
-  if (
-    normalized === 'conv'
-    || normalized === 'convolution'
-    || normalized === 'liv_conv'
-    || normalized === 'liv_convolution'
-  ) {
-    return 'conv';
-  }
-  if (normalized === 'moe' || normalized === 'mamba' || normalized === 'rwkv') {
-    return normalized;
-  }
-  return null;
-}
-
 function parseCustomLayerTypes(layerTypes, numLayers, modelId) {
   if (!Array.isArray(layerTypes) || layerTypes.length === 0) {
     throw new Error(
@@ -152,7 +109,7 @@ function parseCustomLayerTypes(layerTypes, numLayers, modelId) {
     );
   }
   return layerTypes.map((layerType, index) => {
-    const normalized = normalizeLayerTypeTag(layerType);
+    const normalized = normalizeLayerType(layerType);
     if (!normalized) {
       throw new Error(
         `Manifest "${modelId}" has unknown layerPattern.layerTypes[${index}]="${layerType}". ` +
@@ -498,9 +455,7 @@ function toParsedConfigFromMerged(merged, manifest) {
     const tensors = manifest?.tensors && typeof manifest.tensors === 'object' ? manifest.tensors : null;
     if (!tensors) return null;
     const globalLayerIdx = layerTypes.findIndex((layerType) => {
-      const normalized = typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-      return normalized && normalized !== 'sliding_attention' && normalized !== 'local_attention'
-        && normalized !== 'local' && normalized !== 'sliding';
+      return layerTypeTag(layerType) !== '' && !isSlidingLayerType(layerType);
     });
     if (globalLayerIdx < 0) return null;
     const layerMarker = `.layers.${globalLayerIdx}.`;

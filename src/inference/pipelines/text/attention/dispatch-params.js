@@ -5,22 +5,13 @@ import { createTensor } from '../../../../gpu/tensor.js';
 import { SlidingWindowKVCache } from '../../../kv-cache/sliding-window.js';
 import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
+import { isSlidingLayerType } from '../../../../config/schema/execution/execution-schedule.schema.js';
 
 // ============================================================================
 // Layer Type Helpers
 // ============================================================================
 
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-export function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
-}
+export { isSlidingLayerType };
 
 // ============================================================================
 // KV Cache State Resolution

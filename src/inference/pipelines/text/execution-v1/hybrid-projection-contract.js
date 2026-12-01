@@ -1,24 +1,9 @@
 import { isGgufBlockDtype } from "../../../../formats/gguf/block-storage.js";
 import { kernelPathRequiresWeightDtype } from "../../../../config/kernel-path-loader.js";
-
-function normalizeExecutionLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-function isLinearExecutionLayerType(layerType) {
-  const normalized = normalizeExecutionLayerType(layerType);
-  return normalized === 'linear_attention'
-    || normalized === 'linear'
-    || normalized === 'gated_delta'
-    || normalized === 'gated_delta_net';
-}
+import { isLinearLayerType, layerTypeTag, normalizeLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
 
 function isFullAttentionExecutionLayerType(layerType) {
-  const normalized = normalizeExecutionLayerType(layerType);
-  return normalized === 'full_attention'
-    || normalized === 'full'
-    || normalized === 'global'
-    || normalized === 'standard';
+  return normalizeLayerType(layerType) === 'full_attention' || layerTypeTag(layerType) === 'standard';
 }
 
 // Linear-attention layers alias q_proj/o_proj: global programs must match packed storage.
@@ -92,7 +77,7 @@ export function assertHybridLinearProjectionIsolation(execution, layerTypes, mod
 
   const linearLayers = layerTypes
     .map((layerType, layerIdx) => ({ layerType, layerIdx }))
-    .filter(({ layerType }) => isLinearExecutionLayerType(layerType))
+    .filter(({ layerType }) => isLinearLayerType(layerType))
     .map(({ layerIdx }) => layerIdx);
   const fullAttentionLayers = layerTypes
     .map((layerType, layerIdx) => ({ layerType, layerIdx }))

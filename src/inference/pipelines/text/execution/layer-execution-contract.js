@@ -1,6 +1,6 @@
 import { recordScale, runScale } from "../../../../gpu/kernels/scale.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
-import { normalizeLayerType } from './layer-input-execution.js';
+import { isSlidingLayerType } from '../../../../config/schema/execution/execution-schedule.schema.js';
 
 export function resolveActivationDtype(dtype) {
   return selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', { dtype });
@@ -11,13 +11,7 @@ export function getConvLayerState(convLayerStates, layerIdx) {
   return convLayerStates.get(layerIdx) ?? {};
 }
 
-export function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
-}
+export { isSlidingLayerType };
 
 export function resolveAttentionRotaryDim(config, layerType) {
   if (isSlidingLayerType(layerType)) {

@@ -130,3 +130,16 @@ export declare function compileExecutionSchedule(
   rawSchedule: ExecutionScheduleSchema | null | undefined,
   options: CompileExecutionScheduleOptions
 ): CompiledExecutionSchedule;
+
+export type LayerType =
+  | 'full_attention' | 'sliding_attention' | 'linear_attention' | 'conv' | 'moe' | 'mamba' | 'rwkv';
+
+/** Trimmed, lower-case spelling; an empty string for anything but a string. */
+export function layerTypeTag(value: unknown): string;
+
+/** The one mapping from accepted spellings to a layer type; null when unknown. */
+export function normalizeLayerType(value: unknown): LayerType | null;
+
+export function isSlidingLayerType(value: unknown): boolean;
+export function isLinearLayerType(value: unknown): boolean;
+export function isConvLayerType(value: unknown): boolean;

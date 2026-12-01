@@ -1017,7 +1017,7 @@
     "src/inference/pipelines/text/attention/projection-plan.d.ts": 7,
     "src/inference/pipelines/text/config/normalization.d.ts": 4,
     "src/inference/pipelines/text/embedding/embedding-extraction.d.ts": 2,
-    "src/inference/pipelines/text/execution/layer-input-execution.d.ts": 11,
+    "src/inference/pipelines/text/execution/layer-input-execution.d.ts": 10,
     "src/inference/pipelines/text/execution/layer-plan-gpu.d.ts": 9,
     "src/inference/pipelines/text/ffn/dense-executor.d.ts": 10,
     "src/inference/pipelines/text/ffn/dense-plan.d.ts": 12,

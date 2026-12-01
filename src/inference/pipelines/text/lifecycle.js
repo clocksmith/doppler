@@ -67,6 +67,7 @@ import { resolveVisionWeightLoader } from '../vision/weight-loading.js';
 import { resolveVisionCapability, describeVisionUnavailable } from '../vision/support.js';
 import { resolveKVCacheAllocation } from "./loading/load-policy.js";
 import { runWarmGeneration } from "./generator/session/warm-generation.js";
+import { isConvLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
 export async function initialize(contexts = {}) {
     this.modelPartition = contexts.partition == null ? null : structuredClone(contexts.partition);
     const { runtimeConfig, sharedDebug } = applyPipelineContexts(this, contexts, {
@@ -572,8 +573,7 @@ export async function _initConvLayerStates() {
     const convStates = new Map();
 
     for (let i = 0; i < config.layerTypes.length; i++) {
-      const lt = String(config.layerTypes[i] ?? '').toLowerCase();
-      if (lt !== 'conv' && lt !== 'convolution') continue;
+      if (!isConvLayerType(config.layerTypes[i])) continue;
 
       const layerWeights = this.weights.get(`layer_${i}`);
       if (!layerWeights) continue;

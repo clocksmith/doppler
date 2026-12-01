@@ -29,6 +29,7 @@ import { createPerLayerInputTensor, resolveDensePleProjectionWeight } from "../p
 import { isGpuBufferInstance, isWeightBuffer } from "../../../../gpu/weight-buffer.js";
 import { isRoPEDisabledForLayer } from "../../../../config/heterogeneous-attention-contract.js";
 import { postNormContractMatchesBase } from "../normalization-contract.js";
+import { isConvLayerType, layerTypeTag } from "../../../../config/schema/execution/execution-schedule.schema.js";
 
 export function shouldUsePostFfnNextInputRMSNormPairFusion({
   context,
@@ -134,17 +135,7 @@ export function shouldUseStandardPostFfnNextInputRMSNormPairFusion({
 }
 
 
-export function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-export function isConvLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'conv'
-    || normalized === 'convolution'
-    || normalized === 'liv_conv'
-    || normalized === 'liv_convolution';
-}
+export { isConvLayerType };
 
 export function resolveAttentionKVSharing(config, layerIdx, layerType) {
   const layerTypes = Array.isArray(config?.layerTypes) ? config.layerTypes : null;
@@ -158,14 +149,14 @@ export function resolveAttentionKVSharing(config, layerIdx, layerType) {
     return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
   }
 
-  const normalizedLayerType = normalizeLayerType(layerType);
+  const normalizedLayerType = layerTypeTag(layerType);
   if (!normalizedLayerType) {
     return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
   }
 
   let sourceLayerIdx = null;
   for (let index = firstKvSharedLayerIdx - 1; index >= 0; index -= 1) {
-    if (normalizeLayerType(layerTypes[index]) === normalizedLayerType) {
+    if (layerTypeTag(layerTypes[index]) === normalizedLayerType) {
       sourceLayerIdx = index;
       break;
     }
