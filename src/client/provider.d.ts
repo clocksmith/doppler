@@ -167,6 +167,11 @@ export interface ProviderGenerateOptions {
   prompt?: string;
   temperature?: number;
   maxTokens?: number;
+  /**
+   * Cancels the call. A cancelled call rejects with the cancellation error and never
+   * runs, or continues running, on the other provider.
+   */
+  signal?: AbortSignal;
 }
 
 export interface DopplerProvider {

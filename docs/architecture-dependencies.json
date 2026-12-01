@@ -6474,6 +6474,7 @@
         "tests/integration/doppler-cli-external-model-resolution.test.js",
         "tests/integration/doppler-generation-evidence.test.js",
         "tests/integration/doppler-model-session-reset.test.js",
+        "tests/integration/doppler-provider-cancellation.test.js",
         "tests/integration/doppler-provider-contract.test.js",
         "tests/integration/doppler-provider-generation-contract.test.js",
         "tests/integration/doppler-public-logits-api-contract.test.js",
