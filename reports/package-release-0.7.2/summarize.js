@@ -52,19 +52,39 @@ const prefix = (a, b) => {
   const position = a.findIndex((token, i) => token !== b[i]);
   return position < 0 ? Math.min(a.length, b.length) : position;
 };
-const dTokens = doppler27.samples[1].evidence.tokenIds;
-const oTokens = onnx27.samples[1].generatedIds;
-const nTokens = native27.samples[1].tokens;
+const dopplerRuns = doppler27.samples.filter(sample => !sample.warmup);
+const onnxRuns = onnx27.samples.filter(sample => !sample.warmup);
+const nativeRuns = native27.samples.filter(sample => !sample.warmup);
+const expectedRuns = doppler27.contract.runs;
+if (!Number.isSafeInteger(expectedRuns) || expectedRuns < 1 ||
+    [dopplerRuns, onnxRuns, nativeRuns].some(runs => runs.length !== expectedRuns)) {
+  throw new Error(`Expected ${expectedRuns} timed 27B requests per runtime. Found Doppler ${dopplerRuns.length}, ONNX ${onnxRuns.length}, llama.cpp ${nativeRuns.length}.`);
+}
+const promptIds = JSON.stringify(doppler27.contract.inputTokenIds);
+const nativeInputMatches = promptIds === JSON.stringify(native27.inputTokenIds);
+const timedTokenComparisons = dopplerRuns.map((sample, i) => {
+  const dopplerIds = sample.evidence.tokenIds;
+  const onnxIds = onnxRuns[i].generatedIds;
+  const nativeIds = nativeRuns[i].tokens;
+  return {
+    run: i + 1,
+    inputTokensMatch: nativeInputMatches && promptIds === JSON.stringify(onnxRuns[i].inputIds),
+    outputTokens: { doppler: dopplerIds.length, native: nativeIds.length, onnx: onnxIds.length },
+    dopplerNativeMatchingPrefix: prefix(dopplerIds, nativeIds),
+    dopplerOnnxMatchingPrefix: prefix(dopplerIds, onnxIds),
+  };
+});
 const largeModel = {
-  inputTokensMatch: JSON.stringify(doppler27.contract.inputTokenIds) === JSON.stringify(onnx27.samples[1].inputIds)
-    && JSON.stringify(doppler27.contract.inputTokenIds) === JSON.stringify(native27.inputTokenIds),
-  dopplerNativeMatchingPrefix: prefix(dTokens, nTokens),
-  dopplerOnnxMatchingPrefix: prefix(dTokens, oTokens),
-  doppler: timing(doppler27.samples.filter(sample => !sample.warmup).map(sample => ({
+  inputTokensMatch: timedTokenComparisons.every(run => run.inputTokensMatch),
+  // The aggregate prefix is the smallest matching prefix across the timed pairs.
+  dopplerNativeMatchingPrefix: Math.min(...timedTokenComparisons.map(run => run.dopplerNativeMatchingPrefix)),
+  dopplerOnnxMatchingPrefix: Math.min(...timedTokenComparisons.map(run => run.dopplerOnnxMatchingPrefix)),
+  timedTokenComparisons,
+  doppler: timing(dopplerRuns.map(sample => ({
     completeRequestMs: sample.completeRequestMs, firstTokenMs: sample.evidence.stats.ttftMs,
     decodeTokensPerSecond: (sample.evidence.tokenIds.length - 1) * 1000 / sample.evidence.stats.decodeTimeMs,
   }))),
-  onnx: timing(onnx27.samples.filter(sample => !sample.warmup).map(sample => ({
+  onnx: timing(onnxRuns.map(sample => ({
     completeRequestMs: sample.elapsedMs, firstTokenMs: sample.firstTokenMs,
     decodeTokensPerSecond: sample.tokensPerSecondAfterFirst,
   }))),

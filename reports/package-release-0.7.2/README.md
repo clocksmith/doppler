@@ -91,11 +91,27 @@ The 27B RDRR and ONNX artifacts name the same source checkpoint revision
   The 64-token cap
   truncates a requested eighty-word explanation; these are fixed-work tests,
   not successful instruction-following or complete-answer evaluations.
-- **27B on Jupiter:** identical 36-token input, 64-token output budget.
-  Doppler Node/WebGPU averaged 8.393 s, direct browser ONNX 8.328 s, native Vulkan
-  5.393 s. Doppler matches all 64 native token IDs; ONNX first differs at index
-  four. No ONNX-versus-Doppler winner is qualified. Browser/Node differences,
-  quantization and context allocation strategies remain explicit boundaries.
+
+### 27B on Jupiter
+
+All three runtimes received the same 36 input tokens and generated 64 tokens
+on each timed request. The table compares each runtime with Doppler in recorded
+run order. A prefix of 8 means the first eight output token IDs agreed and the
+ninth differed.
+
+| Runtime | Mean request time | Matching prefix, run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|---:|
+| [Doppler Node/WebGPU](benchmarks/qwen27-doppler-node.json) | 8.393 s | Reference | Reference | Reference |
+| [llama.cpp/Vulkan](benchmarks/qwen27-llamacpp-vulkan.json) | 5.393 s | 64 | 8 | 24 |
+| [ONNX browser/WebGPU](benchmarks/qwen27-onnx-webgpu.json) | 8.328 s | 4 | 4 | 4 |
+
+Only the first llama.cpp pair agreed with Doppler on the entire output. ONNX
+first differed at the fifth token in all three pairs. The two aggregate prefix
+fields in [summary.json](summary.json) give the shortest observed prefix for
+each comparison. The timings describe this prompt and these quantized artifacts.
+Browser and Node execution and context allocation also differ between configurations.
+
+### Host conditions
 
 The Mac was in normal use. Disk pressure and host load changed during the
 campaign. Only campaign-owned downloads and its localhost browser cache were
