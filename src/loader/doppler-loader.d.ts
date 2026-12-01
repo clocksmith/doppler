@@ -14,7 +14,7 @@ import type { MemoryCapabilities } from '../memory/capability.js';
 import type { HeapManager } from '../memory/heap-manager.js';
 import type { RDRRManifest } from '../formats/rdrr/index.js';
 import type { RuntimeModelContract } from '../inference/runtime-model.js';
-import type { WeightBuffer, WeightLayout, CpuWeightBuffer } from '../gpu/weight-buffer.js';
+import type { WeightBuffer, WeightLayout, CpuWeightBuffer, SplitWeightBuffer } from '../gpu/weight-buffer.js';
 import type { Tensor } from '../gpu/tensor.js';
 import type { ExpertCache, CacheStats } from './experts/expert-cache.js';
 import type { ExpertWeights } from './weights.js';
@@ -89,7 +89,7 @@ export declare class DopplerLoader {
   getRoutedReadbackStats(): { scope: string; phases: Record<string, { calls: number; bytes: number; wallMs: number }> };
   getRoutedExpertCacheStats(): import('./experts/routed-expert-cache.js').RoutedExpertCacheStats | null;
   _getExpertLoaderContext(): import('./experts/expert-loader.js').ExpertLoaderContext;
-  lmHead: GPUBuffer | WeightBuffer | CpuWeightBuffer | Float32Array | null;
+  lmHead: GPUBuffer | WeightBuffer | CpuWeightBuffer | SplitWeightBuffer | Float32Array | null;
   lmHeadBias: Float32Array | null;
   finalNorm: GPUBuffer | Float32Array | null;
   hyperConnectionMixer: import('../inference/pipelines/text/hyper-connection/decoder-layer.js').GatedResidualWeights | null;

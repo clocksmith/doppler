@@ -8,7 +8,7 @@ import { log } from "../../../../../debug/index.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";
 import { selectRuleValue } from "../../../../../rules/rule-registry.js";
 import { isStopToken } from "../../init.js";
-import { isCpuWeightBuffer } from "../../../../../gpu/weight-buffer.js";
+import { isCpuWeightBuffer, isSplitWeightBuffer } from "../../../../../gpu/weight-buffer.js";
 import { decodeStep, advanceWithToken as runAdvanceWithToken, generateNTokensGPU, shouldUseBatchDecode, advanceWithTokenAndEmbedding as runAdvanceWithTokenAndEmbedding } from "../generator-steps.js";
 import { debugCheckBuffer as debugCheckBufferHelper, resolvePerLayerInputsSession } from "../session/session-context.js";
 import { resolveAdvanceEmbeddingMode } from "../session/generator-runtime.js";
@@ -59,7 +59,8 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
       || embedBuffer instanceof Float32Array;
     const hasLinearLayers = hasLinearAttentionLayers(this._state.modelConfig.layerTypes);
     const replayPrefillDecode = usesReplayPrefillDecode(this._state);
-    const gpuSamplingAvailable = isGPUSamplingAvailable() && !hasCpuWeights;
+    const splitLmHead = isSplitWeightBuffer(lmHead);
+    const gpuSamplingAvailable = isGPUSamplingAvailable() && !hasCpuWeights && !splitLmHead;
     const hasSuppressedSamplingTokens = Array.isArray(opts.suppressTokenIds) && opts.suppressTokenIds.length > 0;
     const hasRangeBackedPerLayerInputs = hasRangeBackedPerLayerInputEmbeddings({
       config: this._state.modelConfig,
@@ -99,6 +100,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
       let reason = null;
       if (replayPrefillDecode) reason = 'replay-prefill-decode';
       else if (hasCpuWeights) reason = 'cpu-weights';
+      else if (splitLmHead) reason = 'split-lm-head';
       else if (!this._state.useGPU) reason = 'no-gpu';
       else if (!gpuSamplingAvailable) reason = 'no-gpu-sampling';
       else if (executionPlan.disableCommandBatching) reason = 'command-batching-disabled';

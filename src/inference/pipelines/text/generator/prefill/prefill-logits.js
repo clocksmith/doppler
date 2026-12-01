@@ -1,4 +1,4 @@
-import { isCpuWeightBuffer } from "../../../../../gpu/weight-buffer.js";
+import { isCpuWeightBuffer, isSplitWeightBuffer } from "../../../../../gpu/weight-buffer.js";
 import { computeLogits, recordLogitsGPU, extractLastPositionLogits } from "../../logits/index.js";
 import { getLogitsConfig, getLogitsWeights } from "../../logits/logits-config.js";
 import { recordPrefillRecorderStats } from "../session/text.js";
@@ -32,6 +32,7 @@ export async function computePrefillLogits({
         && selectedLogitTokenIds === null
         && !!lmHead
         && !isCpuWeightBuffer(lmHead)
+        && !isSplitWeightBuffer(lmHead)
         && !state.disableRecordedLogits
         && numTokens === 1;
       if (currentRecorder && canRecordLogits) {

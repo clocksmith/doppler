@@ -13,6 +13,7 @@ import type {
   WeightBuffer,
   WeightLayout,
   CpuWeightBuffer,
+  SplitWeightBuffer,
 } from '../gpu/weight-buffer.js';
 import type {
   ManifestEmbeddingPostprocessorSchema,
@@ -51,6 +52,7 @@ export interface FinalWeightsContext {
   weightRepresentationPlan?: import('./weight-representation-plan.js').WeightRepresentationPlan | null;
   /** Load a tensor by name */
   loadTensor: TensorLoader;
+  loadShardRange?: (index: number, offset: number, length: number) => Promise<ArrayBuffer>;
   /** Check if model needs norm weight offset */
   needsNormWeightOffset: () => boolean;
   /** Check if large weight should stream to CPU */
@@ -87,7 +89,7 @@ export interface FinalWeightsResult {
   /** Optional final LayerNorm bias, held on CPU for embedding extraction. */
   finalNormBias: Float32Array | null;
   /** LM head tensor */
-  lmHead: GPUBuffer | WeightBuffer | CpuWeightBuffer | Float32Array | null;
+  lmHead: GPUBuffer | WeightBuffer | SplitWeightBuffer | CpuWeightBuffer | Float32Array | null;
   /** Optional additive LM-head bias, held on CPU for exact post-projection application. */
   lmHeadBias: Float32Array | null;
   /** Optional embedding-only postprocessor weights */

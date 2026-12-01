@@ -233,8 +233,8 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
       ? 0
       : config.finalLogitSoftcapping;
     const padTokenId = state.tokenizer?.getSpecialTokens?.()?.pad ?? null;
-    const lmHeadIsCpu = isCpuWeightBuffer(state.weights.get('lm_head'));
-    const useGPUSampling = state.useGPU && isGPUSamplingAvailable() && !lmHeadIsCpu;
+    const lmHead = state.weights.get('lm_head');
+    const useGPUSampling = state.useGPU && isGPUSamplingAvailable() && !isCpuWeightBuffer(lmHead) && !isSplitWeightBuffer(lmHead);
     const useFusedDecode = shouldUseFusedDecodeSampling({
       recorderEnabled: Boolean(recorder),
       gpuSamplingEnabled: useGPUSampling,
