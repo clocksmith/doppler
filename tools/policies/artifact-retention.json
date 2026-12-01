@@ -563,7 +563,7 @@
       "retentionClass": "runtime-source-inventory",
       "files": 3,
       "bytes": 18303,
-      "inventoryHash": "sha256:9ebcd128cb8619b109f2fb3ef0951a63d8ee1299a41902b1c637ed1c70332d05"
+      "inventoryHash": "sha256:d19df3571188e528365f5ab99653fe43428aaf9764e9a845c5f25fce275df6ce"
     },
     "reports/channel-gain-20261112": {
       "retentionClass": "frozen-evidence",
