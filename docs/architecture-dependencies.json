@@ -6679,6 +6679,7 @@
         "tests/kernels/indexed-attention-gpu.test.js",
         "tests/kernels/inkling-attention-boundary-physical.test.js",
         "tests/kernels/inkling-packed-experts-physical.test.js",
+        "tests/kernels/kernel-tolerance.test.js",
         "tests/kernels/kernel-uniform-echo-physical.test.js",
         "tests/kernels/linear-activation-diagnostic.js",
         "tests/kernels/matmul-f16w-f32a-tiled-parity.test.js",
