@@ -2,6 +2,7 @@
 
 
 export const KERNEL_TOLERANCES = {
+  matmul: { rtol: 1e-5, atol: 1e-8 },
   matmul_f32: { rtol: 1e-5, atol: 1e-6 },
   matmul_f16: { rtol: 1e-2, atol: 1e-3 }, // FP16 has ~3 decimal digits
 
@@ -33,6 +34,8 @@ export const KERNEL_TOLERANCES = {
 };
 
 
+// A value passes when it equals the expected value (covering matching infinities) or both are
+// finite and within tolerance. NaN never passes, and neither does an empty comparison.
 export function compareArrays(expected, actual, options = {}) {
   const { rtol = 1e-5, atol = 1e-8 } = options;
 
@@ -45,6 +48,9 @@ export function compareArrays(expected, actual, options = {}) {
       mismatchCount: expected.length,
     };
   }
+  if (expected.length === 0) {
+    return { passed: false, error: 'Nothing to compare', maxError: Infinity, avgError: Infinity, mismatchCount: 0 };
+  }
 
   let maxError = 0;
   let sumError = 0;
@@ -54,13 +60,14 @@ export function compareArrays(expected, actual, options = {}) {
   for (let i = 0; i < expected.length; i++) {
     const e = expected[i];
     const a = actual[i];
-    const error = Math.abs(e - a);
+    const finite = Number.isFinite(e) && Number.isFinite(a);
+    const error = e === a ? 0 : finite ? Math.abs(e - a) : Infinity;
     const threshold = atol + rtol * Math.abs(e);
 
     maxError = Math.max(maxError, error);
     sumError += error;
 
-    if (error > threshold) {
+    if (e !== a && !(finite && error <= threshold)) {
       mismatchCount++;
       if (mismatches.length < 10) {
         mismatches.push({ index: i, expected: e, actual: a, error, threshold });
