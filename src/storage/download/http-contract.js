@@ -1,4 +1,4 @@
-import { ERROR_CODES, createDopplerError } from '../../errors/doppler-error.js';
+import { ERROR_CODES, createAbortError, createDopplerError } from '../../errors/doppler-error.js';
 import { DEFAULT_DISTRIBUTION_CONFIG } from "../../config/schema/runtime/distribution.schema.js";
 export const DISTRIBUTION_SOURCE_HTTP = 'http';
 
@@ -192,8 +192,4 @@ export function assertExpectedManifestVersionSet(resultVersionSet, expectedVersi
   }
 }
 
-export function createAbortError(label = 'operation aborted') {
-  const error = new Error(label);
-  error.name = 'AbortError';
-  return error;
-}
+export { createAbortError };

@@ -4,5 +4,5 @@ export declare class AbortError extends DopplerErrorBase {
   constructor(message?: string);
 }
 
-export declare function isAbortError(error: unknown): boolean;
+export { isAbortError, isCancellation } from '../../../../errors/doppler-error.js';
 export declare function assertNotAborted(signal?: AbortSignal | null): void;

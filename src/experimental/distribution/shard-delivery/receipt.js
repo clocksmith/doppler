@@ -13,6 +13,7 @@ import {
   evaluateP2PPolicyDecision,
 } from '../p2p-control-plane.js';
 import { DEFAULT_P2P_MAX_CONSECUTIVE_FAILURES, DEFAULT_P2P_QUARANTINE_MS, DISTRIBUTION_SOURCE_P2P, assertP2PPayloadBoundary, createP2PPolicyDeniedError, createShardSizeMismatchError, enforceP2PSecurityAndAbusePolicy, normalizeOptionalTimestamp, normalizeOptionalToken } from './retry.js';
+import { isCancellation, waitUnlessAborted } from '../../../errors/doppler-error.js';
 import { appendHttpTransferChunk, clearPersistedShardState, createHttpTransferState, finalizeHttpTransferState, persistHttpTransferState, resetHttpTransferState, resolvePersistedResumeOffset } from '../../../storage/download/http-transport.js';
 
 export const p2pTransportPolicyState = new WeakMap();
@@ -464,6 +465,13 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
         throw error;
       }
 
+      if (isCancellation(error, options.signal)) {
+        if (writeToStore) {
+          await persistHttpTransferState(transferState);
+        }
+        throw createAbortError(String(error?.message || 'P2P transport aborted'));
+      }
+
       const normalized = normalizeP2PTransportError(error, {
         shardIndex,
         attempt,
@@ -485,7 +493,12 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
         throw abortError;
       }
       if (attempt < maxRetries && isP2PTransportRetryable(normalized)) {
-        await new Promise((resolve) => setTimeout(resolve, p2pConfig.retryDelayMs));
+        try {
+          await waitUnlessAborted(p2pConfig.retryDelayMs, options.signal);
+        } catch (cancellation) {
+          if (writeToStore) await persistHttpTransferState(transferState);
+          throw createAbortError(String(cancellation?.message || 'P2P transport aborted'));
+        }
         continue;
       }
       if (writeToStore) {

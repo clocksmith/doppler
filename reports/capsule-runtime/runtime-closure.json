@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 91,
-  "sourceBytes": 1319655,
+  "sourceBytes": 1321251,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -399,8 +399,8 @@
     },
     {
       "path": "src/errors/doppler-error.js",
-      "sizeBytes": 3982,
-      "hash": "sha256:1784a9b4935a2f56d3cf21469980a39cff6f6f907fe84ba337211c7f8161dd2c"
+      "sizeBytes": 5578,
+      "hash": "sha256:ba01f0d017c0a6321be687ec0346f325828f2fde9b5e2684797a4b0aa0086c0d"
     },
     {
       "path": "src/formats/canonical-hash.js",

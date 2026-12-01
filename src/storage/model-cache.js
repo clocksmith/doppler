@@ -12,7 +12,7 @@ import {
 import { requireManifestHashAlgorithm } from './shards/integrity.js';
 import { createOpfsArtifactStorageContext } from './artifact-storage-context.js';
 import { downloadModel, estimateTimeRemaining, formatSpeed } from './downloader.js';
-import { createAbortError } from './download/retry.js';
+import { createAbortError, isCancellation } from './download/retry.js';
 import { normalizeExpectedManifestHash, resolveManifestReference, assertManifestHash } from './download/integrity.js';
 import { isOPFSAvailable, formatBytes } from './quota.js';
 import { parseManifest, getExpectedShardHash } from '../formats/rdrr/index.js';
@@ -312,7 +312,7 @@ async function resolvePinnedCacheHit(modelId, expectedManifestHash, onProgress, 
       totalBytes,
     };
   } catch (error) {
-    if (error?.name === 'AbortError') throw error;
+    if (isCancellation(error, signal)) throw error;
     log.warn(MODULE, `Pinned cache validation failed for "${modelId}": ${toErrorMessage(error)}`);
     return null;
   }
@@ -488,7 +488,7 @@ async function ensureModelCachedUnlocked(modelId, modelBaseUrl, onProgress = nul
           needsFullImport = true;
         }
       } catch (error) {
-        if (error?.name === 'AbortError') throw error;
+        if (isCancellation(error, signal)) throw error;
         const message = toErrorMessage(error);
         log.warn(MODULE, `Cache validation failed (${message}); refusing cached model "${modelId}"`);
         return {
@@ -501,7 +501,7 @@ async function ensureModelCachedUnlocked(modelId, modelBaseUrl, onProgress = nul
       }
     }
   } catch (error) {
-    if (error?.name === 'AbortError') throw error;
+    if (isCancellation(error, signal)) throw error;
     const message = toErrorMessage(error);
     log.warn(MODULE, `Cache check failed: ${message}`);
     return {
@@ -555,7 +555,7 @@ async function ensureModelCachedUnlocked(modelId, modelBaseUrl, onProgress = nul
       error: 'download-incomplete',
     };
   } catch (error) {
-    if (error?.name === 'AbortError') throw error;
+    if (isCancellation(error, signal)) throw error;
     const message = toErrorMessage(error);
     log.error(MODULE, `Import failed: ${message}`);
     return {

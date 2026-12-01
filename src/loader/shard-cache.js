@@ -5,6 +5,7 @@ import {
   computeHash,
   getStorageBackendType,
 } from '../storage/shard-manager.js';
+import { isCancellation } from '../storage/download/retry.js';
 import { getExpectedShardHash } from '../formats/rdrr/index.js';
 import { formatBytes } from '../storage/quota.js';
 import { log, trace as debugTrace } from '../debug/index.js';
@@ -401,6 +402,7 @@ export class ShardCache {
           }
         }
       } catch (error) {
+        if (isCancellation(error)) throw error;
         const unsupported = this.#isUnsupportedRangeOrStream(error);
         if (!this.#customRangeLoader || (!unsupported && produced <= 0)) {
           throw error;
