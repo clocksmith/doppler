@@ -27,6 +27,14 @@
       "environment": "node",
       "sourceHash": "sha256:71761a83b6d7a0e89962592f6d3181f9524eb6784bafb1879dcd4316b936ed5f",
       "reason": "Reviewed file-URL branch uses Node built-ins; browser branch fetches the declared JSON resource."
+    },
+    {
+      "path": "src/storage/runtime-env.js",
+      "expression": "/* @vite-ignore */ specifier",
+      "specifier": "node:crypto",
+      "environment": "node",
+      "sourceHash": "sha256:abf7739979736a07901661c0f217e026c928831d4410927156f898fed43e4aa0",
+      "reason": "The Capsule core's only caller, verified-capsule-artifact-store.js, requests node:crypto after checking for a Node host."
     }
   ]
 }

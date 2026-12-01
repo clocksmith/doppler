@@ -562,8 +562,8 @@
     "reports/capsule-runtime": {
       "retentionClass": "runtime-source-inventory",
       "files": 3,
-      "bytes": 18303,
-      "inventoryHash": "sha256:d19df3571188e528365f5ab99653fe43428aaf9764e9a845c5f25fce275df6ce"
+      "bytes": 18661,
+      "inventoryHash": "sha256:2f767452bbbd68a277d9714026aa6296f800a1803a15b96a5ce4002303f6466d"
     },
     "reports/channel-gain-20261112": {
       "retentionClass": "frozen-evidence",
