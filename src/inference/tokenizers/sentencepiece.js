@@ -1,6 +1,7 @@
 
 
 import { BaseTokenizer } from './base.js';
+import { decodeByteFallbackTokens } from './bundled/decoders.js';
 import { log } from '../../debug/index.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 
@@ -428,18 +429,12 @@ export class SentencePieceTokenizer extends BaseTokenizer {
 
       const token = this.#reverseVocab.get(id);
       if (token) {
-        // Handle byte tokens
-        if (token.match(/^<0x[0-9A-Fa-f]{2}>$/)) {
-          const byteVal = parseInt(token.slice(3, 5), 16);
-          tokens.push(String.fromCharCode(byteVal));
-        } else {
-          tokens.push(token);
-        }
+        tokens.push(token);
       }
     }
 
     // Join and convert ▁ back to spaces
-    const result = tokens.join('').replace(/▁/g, ' ');
+    const result = decodeByteFallbackTokens(tokens).replace(/▁/g, ' ');
     return trim ? result.trim() : result;
   }
 }
