@@ -1091,6 +1091,7 @@
         "tools/lib/canonical-json.js",
         "tools/lib/embedding-qualification-lifecycle.js",
         "tools/lib/engine-compare-cli.js",
+        "tools/lib/evidence-cli.js",
         "tools/lib/evidence-fields.js",
         "tools/lib/evidence-io.js",
         "tools/lib/gpu-memory-budget.js",
@@ -3585,6 +3586,7 @@
         "src/cli/doppler-serve.js",
         "src/client/capsule-host.browser.js",
         "src/client/capsule-host.js",
+        "src/client/compat.browser.js",
         "src/client/electron/index.js",
         "src/client/provider.js",
         "src/client/runtime/model-manager.js",
@@ -3622,6 +3624,7 @@
         "src/cli/serve/receipt.js",
         "src/client/capsule-host.browser.js",
         "src/client/capsule-host.js",
+        "src/client/compat.browser.js",
         "src/client/doppler-api.browser.js",
         "src/client/doppler-api.js",
         "src/client/doppler-registry.js",
@@ -6447,6 +6450,7 @@
         "tests/integration/command-api.test.js",
         "tests/integration/command-envelope.test.js",
         "tests/integration/command-runner-shared.test.js",
+        "tests/integration/compat-browser-export-parity.test.js",
         "tests/integration/consumer-entry-points.test.js",
         "tests/integration/debug-config-contract.test.js",
         "tests/integration/debug-signals-contract.test.js",
@@ -9151,6 +9155,18 @@
       "kind": "dynamic",
       "line": 59,
       "expression": "import(pathToFileURL(resolve(packageRoot, metadata.exports['.'].import)))"
+    },
+    {
+      "file": "tests/integration/compat-browser-export-parity.test.js",
+      "kind": "dynamic",
+      "line": 6,
+      "expression": "import(new URL(`../../${manifest.exports['./compat'][condition]}`, import.meta.url))"
+    },
+    {
+      "file": "tests/integration/compat-browser-export-parity.test.js",
+      "kind": "asset",
+      "line": 6,
+      "expression": "new URL(`../../${manifest.exports['./compat'][condition]}`, import.meta.url)"
     },
     {
       "file": "tests/integration/consumer-entry-points.test.js",

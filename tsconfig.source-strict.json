@@ -131,6 +131,7 @@
     "src/inference/pipelines/text/generator/sampling/sampling-config.js",
     "src/inference/pipelines/text/generator/request/generation-request.js",
     "src/storage/model-read-session.js",
+    "src/client/compat.browser.js",
     "tests/types/ownership-contracts.js",
     "src/inference/pipelines/text/execution/layer-partition-contract.js",
     "src/inference/generation-step.js",
