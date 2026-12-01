@@ -33,7 +33,6 @@ import {
   computeChunkedLogitsTensorGPU,
   computeSplitLogitsTensorGPU,
 } from './gpu.js';
-import { finalizeLogits } from './cpu-output.js';
 import { readBufferWithCleanup } from './readback.js';
 import { resolveLogitInputScale, resolveLogitOutputScale } from './scale-policy.js';
 import { getLogitsHealth } from '../debug-utils/health-metrics.js';

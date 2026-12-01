@@ -1,35 +1,19 @@
-import { initDevice, getKernelCapabilities, getDevice } from '../../../gpu/device.js';
+import { initDevice, getKernelCapabilities } from '../../../gpu/device.js';
 import { setPlatformsBaseUrl } from '../../../config/platforms/loader.js';
 import { setRegistryUrl } from '../../../config/kernels/registry.js';
 import { createTrainingConfig } from '../../../config/training-defaults.js';
-import { runMatmul } from '../../../gpu/kernels/matmul.js';
-import { runResidualAdd } from '../../../gpu/kernels/residual.js';
-import { createTensor } from '../../../gpu/tensor.js';
-import { acquireBuffer, uploadData, releaseBuffer } from '../../../memory/buffer-pool.js';
-import { OpType } from '../autograd.js';
 import { AdamOptimizer } from '../optimizer.js';
 import { TrainingRunner } from '../runner.js';
 import { trainStep } from '../trainer.js';
 import { crossEntropyLoss } from '../loss.js';
 import { clipGradients } from '../clip.js';
-import { exportLoRAAdapter } from '../export.js';
 import { sha256Hex } from '../../../formats/sha256.js';
-import { computeSampleStats } from '../../../debug/stats.js';
-import { parseJsonl } from '../datasets/jsonl.js';
 import {
-  buildDistillCandidatePrompt,
-  buildDistillPrompt,
-  encodeDistillRow,
   normalizeDistillDatasetPath,
   normalizeOptionalString,
   resolveDistillDataScope,
-  summarizeDirectionCounts,
 } from '../distillation/suite-data.js';
 import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
-import { initializeInference } from '../../../tooling/test-harness.js';
-import { createPipeline } from '../../../inference/pipelines/text.js';
-import { parseManifest } from '../../../formats/rdrr/index.js';
-import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';
 import { DISTILL_ADAPTER_TOP_K, UL_STAGE_SET, buildDistillTrainingOverrides, clampDistillTopK, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, normalizeTrainingConfigOverride, normalizeTrainingStage } from './plan.js';
 
 export const LEGACY_BROWSER_TESTS = Object.freeze([

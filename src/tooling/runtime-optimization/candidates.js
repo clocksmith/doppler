@@ -1,9 +1,7 @@
 import { cloneJsonValue } from '../../formats/clone-json.js';
 import { computeCanonicalSha256, canonicalizeJson } from '../../formats/canonical-hash.js';
 import { isPlainObject } from '../../formats/plain-object.js';
-import { runBrowserCommand } from '../browser-command-runner.js';
 import {
-  finalizeRuntimeOptimizationReceipt,
   validateRuntimeOptimizationCampaign,
 } from '../runtime-optimization-campaign.js';
 

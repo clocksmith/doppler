@@ -3,7 +3,6 @@ import { acquireBuffer } from '../../../memory/buffer-pool.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { dispatch, recordDispatch } from '../dispatch.js';
-import { WORKGROUP_SIZES } from '../constants.js';
 import { getDevice } from '../../device.js';
 
 export async function runLayerNormBackward(input, weight, gradOutput, options = {}) {

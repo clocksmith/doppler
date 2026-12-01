@@ -4,17 +4,11 @@ import { detectUnifiedMemory } from '../memory/unified-detect.js';
 import { getHeapManager } from '../memory/heap-manager.js';
 import {
   initStorage,
-  openModelStore,
-  verifyIntegrity,
-  loadManifestFromStore,
-  loadAuxFile,
-  computeHash,
 } from '../storage/shard-manager.js';
-import { clearManifest, getManifest, parseManifest, setManifest as setCurrentManifest } from '../formats/rdrr/index.js';
-import { initDevice, getDevice, getKernelCapabilities } from '../gpu/device.js';
+import { clearManifest, getManifest, setManifest as setCurrentManifest } from '../formats/rdrr/index.js';
+import { initDevice, getKernelCapabilities } from '../gpu/device.js';
 import {
   PersistentBufferSet,
-  acquireBuffer,
   isBufferActive,
   releaseBuffer,
   forceBufferPoolReclaim,
@@ -24,39 +18,25 @@ import { formatBytes } from '../storage/quota.js';
 import { log, trace as debugTrace } from '../debug/index.js';
 import { isGpuBufferInstance, isWeightBuffer } from '../gpu/weight-buffer.js';
 import { createShardCache } from './shard-cache.js';
-import { validateManifestInference } from '../config/schema/index.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { loadGpuTensor as loadGpuTensorImpl } from './gpu-tensor-materialization.js';
 import { buildTensorLocations } from './shard-resolver.js';
 import {
   needsNormWeightOffset,
   resolveWeightLayout,
-  requiresCpuF16ToF32MatmulMaterialization,
   shouldStreamLargeWeight,
 } from './manifest-config.js';
 import { MemoryMonitor } from './memory-monitor.js';
-import {
-  loadTensorToGPU,
-  loadTensorToCPU,
-  isLiteRTAffineInt4FusedEligible,
-} from './tensors/tensor-loader.js';
 import { detectMoE } from './model-load-validation.js';
 import { getTensorShardIndices } from './tensor-shard-indices.js';
-import { loadEmbeddings } from './embedding-loader.js';
-import { loadPerLayerInputWeights } from './per-layer-input-loader.js';
-import { loadLayer } from './layer-loader.js';
-import { loadFinalWeights } from './final-weights-loader.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
-import { assertFunctionalDescriptorManifest } from '../formats/rdrr/functional-descriptor.js';
 import {
   loadExpert as loadExpertFromModule,
   isExpertResident as isExpertResidentInModule,
   prefetchExperts as prefetchExpertsFromModule,
   predictNextLayerExperts as predictNextLayerExpertsFromModule,
 } from './experts/expert-loader.js';
-import { assembleShardData } from './tensors/tensor-reader.js';
 import { ExpertDequantCache } from './experts/expert-dequant-cache.js';
-import { hasSourceTransform } from './tensors/source-transform.js';
 import { getRoutedExpertCapacity, prepareRoutedExpertResidency, getResidentRoutedExpertWeights, prepareExpertLayer, prepareRoutedExperts, disposeRoutedExperts, createExpertLoaderContext, recordRoutedReadback, getRoutedReadbackStats } from './experts/loader-bindings.js';
 import {
   load as loadImpl,

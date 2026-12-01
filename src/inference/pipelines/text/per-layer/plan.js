@@ -1,25 +1,15 @@
 import {
-  createWeightBuffer,
-  getBufferDtype,
   getLayout,
   getWeightDtype,
   isCpuWeightBuffer,
-  isGpuBufferInstance,
-  isWeightBuffer,
 } from '../../../../gpu/weight-buffer.js';
-import { createTensor } from '../../../../gpu/tensor.js';
 import { castF16ToF32, castF32ToF16, recordCastF16ToF32, recordCastF32ToF16 } from '../../../../gpu/kernels/cast.js';
 import { recordActivationStaticQdq, runActivationStaticQdq } from '../../../../gpu/kernels/activation-static-qdq.js';
-import { recordScale, runScale } from '../../../../gpu/kernels/scale.js';
-import { getNormWeightBuffer, getWeightBuffer } from "../loading/weights.js";
-import { doCast, doMatmul, doRMSNorm, releaseOrTrack } from "../execution/ops.js";
-import { runProbes } from "../observation/probes.js";
-import { embed, isRangeBackedCpuEmbeddingSource, normalizeRangeBytes, decodeRangeChunkIntoOutput } from "../embedding/embed.js";
+import { releaseOrTrack } from "../execution/ops.js";
+import { isRangeBackedCpuEmbeddingSource, normalizeRangeBytes, decodeRangeChunkIntoOutput } from "../embedding/embed.js";
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
-import { getDevice } from '../../../../gpu/device.js';
-import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
-import { f16ToF32 } from '../../../../loader/dtype-utils.js';
-import { destroyPleHotVocabularyRuntime, destroyPleRuntimeCacheEntry, ensurePleScaledProjectionNormWeight, getPerLayerInputWeights, getPleHotCachePolicy, getPleRangeRowLoadConfig, getPleSplitTablePolicy, pleRuntimeCache } from './materialize.js';
+import { releaseBuffer } from '../../../../memory/buffer-pool.js';
+import { getPleHotCachePolicy, getPleRangeRowLoadConfig } from './materialize.js';
 
 export const pleRangeRowCache = new WeakMap();
 

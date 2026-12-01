@@ -17,8 +17,6 @@ import { runPixelShuffle, recordPixelShuffle } from '../../../gpu/kernels/pixel_
 import {
   expectDiffusionWeight,
   inferDiffusionMatmulDtypeFromBuffer,
-  normalizeDiffusionLocationDtype,
-  normalizeDiffusionMatmulLocationDtype,
   resolveDiffusionActivationDtype,
 } from './weight-contract.js';
 import {

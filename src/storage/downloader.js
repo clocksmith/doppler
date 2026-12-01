@@ -5,14 +5,6 @@ import {
 
 import {
   openModelStoreSession,
-  shardExists,
-  loadShard,
-  loadFileFromStore,
-  deleteShard,
-  deleteFileFromStore,
-  saveManifest,
-  saveTokenizer,
-  saveTokenizerModel,
 } from './shard-manager.js';
 
 import {

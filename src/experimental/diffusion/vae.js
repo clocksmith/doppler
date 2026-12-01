@@ -1,7 +1,6 @@
 import { getDevice } from '../../gpu/device.js';
 import { acquireBuffer, releaseBuffer, readBuffer, isBufferActive } from '../../memory/buffer-pool.js';
 import { createTensor, dtypeBytes } from '../../gpu/tensor.js';
-import { getBuffer, getWeightDtype } from '../../gpu/weight-buffer.js';
 import { CommandRecorder } from '../../gpu/command-recorder.js';
 import { runConv2D, recordConv2D } from '../../gpu/kernels/conv2d.js';
 import { runGroupNorm, recordGroupNorm } from '../../gpu/kernels/groupnorm.js';

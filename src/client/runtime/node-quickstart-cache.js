@@ -2,7 +2,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { getManifestUrl } from '../../formats/rdrr/index.js';
 import { createStreamingHasher } from '../../storage/shard-manager.js';
 import { isNodeRuntime } from '../../storage/runtime-env.js';
 

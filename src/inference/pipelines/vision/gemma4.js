@@ -11,7 +11,7 @@ import { runRMSNorm } from '../../../gpu/kernels/rmsnorm.js';
 import { acquireBuffer, releaseBuffer, uploadData } from '../../../memory/buffer-pool.js';
 import { createImmediateResourceScope } from '../../resource-scope.js';
 import { getQKNormOnesBuffer } from '../text/attention/types.js';
-import { shouldClamp, runClippableLinear } from '../shared/clipped-linear.js';
+import { runClippableLinear } from '../shared/clipped-linear.js';
 
 function createTensorFromBuffer(buffer, shape, label) {
   return createTensor(buffer, 'f32', shape, label);

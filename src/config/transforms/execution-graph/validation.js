@@ -1,5 +1,5 @@
-import { F16_TO_F32_ACTIVATION_MAP, F32_TO_F16_ACTIVATION_MAP, KERNEL_FILE_PRECISION_PATCHES, cloneGraph, deriveF16AttentionKernelEntry, deriveKernelEntry, deriveKernelEntryWithPrecision, deriveKernelKey, deriveLinearDecodeF16KernelEntry, deriveLmHeadDecodeF16KernelEntry, deriveQ4DecodeF16KernelEntry, deriveQ4PrefillF16AccumKernelEntry, deriveQ4PrefillF16KernelEntry, deriveQ4WideTilePrefillF16KernelEntry, findPhaseStep, narrowToF16Activations, replacePhaseStepKernelKey, useQwen36F16Activations, useQwenDecodeF16Matmuls, useQwenF16PrimaryMatmuls } from './dtype.js';
-import { LAYER_PROJECTION_OPS, useGemma4Int4PleAf16Activations, useGemma4Int4PleSelectiveF16Decode, useGemma4TextF16ActivationsForLane } from './fusion.js';
+import { F16_TO_F32_ACTIVATION_MAP, cloneGraph, deriveKernelEntry, deriveKernelEntryWithPrecision, deriveKernelKey } from './dtype.js';
+import { LAYER_PROJECTION_OPS } from './fusion.js';
 
 export const SUBGROUP_REQUIRING_FILES = new Set([
   'attention_decode_online_f16kv.wgsl',

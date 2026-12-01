@@ -1,34 +1,19 @@
-import { log } from '../../../debug/index.js';
-import { getExpectedShardHash } from '../../../formats/rdrr/index.js';
 import {
   computeHash,
-  createStreamingHasher,
-  createShardWriter,
-  deleteShard,
-  getShardStoredSize,
-  loadShard as loadShardFromStore,
-  shardExists,
-  streamShardRange,
 } from '../../../storage/shard-manager.js';
-import { ERROR_CODES, createDopplerError } from '../../../errors/doppler-error.js';
-import { DEFAULT_DISTRIBUTION_CONFIG } from "../../../config/schema/runtime/distribution.schema.js";
 import {
-  P2P_TRANSPORT_CONTRACT_VERSION,
   P2P_TRANSPORT_ERROR_CODES,
-  assertSupportedP2PTransportContract,
   createP2PTransportError,
   normalizeP2PTransportError,
   normalizeP2PTransportResult,
   isP2PTransportRetryable,
 } from '../p2p-transport-contract.js';
 import {
-  normalizeP2PControlPlaneConfig,
   resolveP2PSessionToken,
   evaluateP2PPolicyDecision,
 } from '../p2p-control-plane.js';
-import { createBrowserWebRTCDataPlaneTransport } from '../p2p-webrtc-browser.js';
-import { DEFAULT_P2P_MAX_CONSECUTIVE_FAILURES, DEFAULT_P2P_QUARANTINE_MS, DISTRIBUTION_SOURCES, DISTRIBUTION_SOURCE_CACHE, DISTRIBUTION_SOURCE_HTTP, DISTRIBUTION_SOURCE_P2P, assertP2PPayloadBoundary, createDeliveryMetrics, createP2PPolicyDeniedError, createShardSizeMismatchError, enforceP2PSecurityAndAbusePolicy, normalizeOptionalTimestamp, normalizeOptionalToken, normalizeP2PConfig, normalizeRequiredInteger } from './retry.js';
-import { appendHttpTransferChunk, clearPersistedShardState, createHttpTransferState, downloadShardFromHttp, finalizeHttpTransferState, persistHttpTransferState, resetHttpTransferState, resolvePersistedResumeOffset } from '../../../storage/download/http-transport.js';
+import { DEFAULT_P2P_MAX_CONSECUTIVE_FAILURES, DEFAULT_P2P_QUARANTINE_MS, DISTRIBUTION_SOURCE_P2P, assertP2PPayloadBoundary, createP2PPolicyDeniedError, createShardSizeMismatchError, enforceP2PSecurityAndAbusePolicy, normalizeOptionalTimestamp, normalizeOptionalToken } from './retry.js';
+import { appendHttpTransferChunk, clearPersistedShardState, createHttpTransferState, finalizeHttpTransferState, persistHttpTransferState, resetHttpTransferState, resolvePersistedResumeOffset } from '../../../storage/download/http-transport.js';
 
 export const p2pTransportPolicyState = new WeakMap();
 

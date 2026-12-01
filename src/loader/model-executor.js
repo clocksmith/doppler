@@ -1,33 +1,17 @@
-import { getMemoryCapabilities } from '../memory/capability.js';
-import { detectUnifiedMemory } from '../memory/unified-detect.js';
-import { getHeapManager } from '../memory/heap-manager.js';
 import {
-  initStorage,
   loadAuxFile,
   computeHash,
 } from '../storage/shard-manager.js';
-import { clearManifest, setManifest as setCurrentManifest } from '../formats/rdrr/index.js';
-import { initDevice, getDevice, getKernelCapabilities } from '../gpu/device.js';
+import { getDevice } from '../gpu/device.js';
 import {
-  PersistentBufferSet,
   acquireBuffer,
-  isBufferActive,
   releaseBuffer,
-  forceBufferPoolReclaim,
 } from '../memory/buffer-pool.js';
-import { getExpertCache } from './experts/expert-cache.js';
 import { log, trace as debugTrace } from '../debug/index.js';
-import { isGpuBufferInstance, isWeightBuffer } from '../gpu/weight-buffer.js';
-import { createShardCache } from './shard-cache.js';
-import { getRuntimeConfig } from '../config/runtime.js';
-import { buildTensorLocations } from './shard-resolver.js';
+import { isGpuBufferInstance } from '../gpu/weight-buffer.js';
 import {
-  needsNormWeightOffset,
-  resolveWeightLayout,
   requiresCpuF16ToF32MatmulMaterialization,
-  shouldStreamLargeWeight,
 } from './manifest-config.js';
-import { MemoryMonitor } from './memory-monitor.js';
 import {
   loadTensorToGPU,
   loadTensorToCPU,
@@ -43,13 +27,7 @@ import { resolveEmbeddingKernel } from './embedding-limit-preflight.js';
 import { loadPerLayerInputWeights } from './per-layer-input-loader.js';
 import { loadLayer } from './layer-loader.js';
 import { loadFinalWeights } from './final-weights-loader.js';
-import { cloneJsonValue } from '../formats/clone-json.js';
 import { assertFunctionalDescriptorManifest } from '../formats/rdrr/functional-descriptor.js';
-import {
-  loadExpert as loadExpertFromModule,
-  prefetchExperts as prefetchExpertsFromModule,
-  predictNextLayerExperts as predictNextLayerExpertsFromModule,
-} from './experts/expert-loader.js';
 import { assembleShardData } from './tensors/tensor-reader.js';
 import { hasSourceTransform } from './tensors/source-transform.js';
 

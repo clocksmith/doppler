@@ -1,21 +1,18 @@
 import { computeSampleStats } from '../../debug/stats.js';
 import {
   resolveDeviceInfo,
-  resolveKernelPathForModel,
 } from './model-resolution.js';
 import {
   normalizeDecodeRecordOpLabels,
-  normalizeUniformCacheStats,
   buildDecodeRecordTopOps,
   buildDecodeRecordTopOpGroups,
-  isCoherentOutput,
 } from './text-evidence.js';
 import { sha256Hex } from '../../formats/sha256.js';
 import {
   buildTokenCostLedger,
   isExecutionObservationRequested,
 } from '../execution-cost-ledger.js';
-import { createUnsupportedWorkloadError, hashStableJson, resolveDecodeCadence, resolveDispatchSuite, resolveExecutionGraphHash, resolveHarnessContext, resolveHarnessMode, resolveWorkload } from './request.js';
+import { hashStableJson, resolveExecutionGraphHash } from './request.js';
 
 export function resolvePipelineLoadTimings(pipeline) {
   if (!pipeline || typeof pipeline.getStats !== 'function') {
