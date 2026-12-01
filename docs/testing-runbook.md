@@ -40,13 +40,19 @@ Overlapping roots run each file once. `.pending.test.js` files are omitted from
 directory discovery unless `--include-pending` is supplied; explicitly naming a
 pending file still runs it.
 
+## Verification schedule (pre-push vs. CI vs. hardware)
+
+1. **Required pre-push (no GPU):** Run focused test files (`node tools/run-node-tests.js <file>`), `npm run check:fast`, `npm run check:changed`, and the contract tests for the behavior you changed (`npm run typecheck:source` when declarations or exports change).
+2. **Automatic CI (`Smoke` in `.github/workflows/check-green.yml`, no GPU):** Runs on every push to `main` without optional GPU packages, browsers, or model downloads—covering contract tests, declaration types, `check:fast`, style guides, and the installed-package smoke.
+3. **Hardware-capable & full-suite qualification (manual / release):** `npm run check:green`, `npm run check:behavior`, `npm run test:unit`, `test:unit:webgpu`, `test:gpu`, and the browser harnesses open a GPU device (or require hardware) and are reserved for releases, hardware work, or changes that justify them—not every routine push.
+
 ## Repository gate
 
 [`tools/policies/check-gate-policy.json`](../tools/policies/check-gate-policy.json)
-splits the read-only checks into two sets, run by `tools/run-check-gate.js`:
+splits the read-only gate checks into two sets, run by `tools/run-check-gate.js`:
 
-- `behavior`: unit tests, declaration types, the browser import graph, package
-  export parity, and the command surface contract. These run on every change.
+- `behavior`: unit tests (including GPU-capable suites), declaration types, the browser import graph, package
+  export parity, and the command surface contract. These run whenever `check:green` or `check:behavior` is invoked (releases, hardware work, or changes that justify a full-suite run), not on every routine push.
 - `triggered`: mirror, drift, freshness and policy checks. Each runs only when
   a changed file matches its inputs: the declared globs, repository paths named
   inside its `referencedBy` JSON files, or the local import closure of the tools

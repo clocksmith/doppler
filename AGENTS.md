@@ -67,10 +67,11 @@ full guides below.
 
 Owner documents are lookups for the change at hand; there is no reading list.
 
-| Change | Relevant owner reference |
+| Change | Single canonical owner |
 | --- | --- |
-| Cross-cutting runtime behavior | [Engineering checklist](docs/style/general-style-guide.md#invariants-quick-reference) and the relevant invariant sections |
-| Config merge, manifest-first resolution, execution-v1, kernel-path selection, runtime fallback | General guide: `Explicit over Implicit`, `No Runtime Defaults in Code`, `Nullable Required Fields`; JavaScript guide: `Manifest-First Contract`, `Runtime Configuration (Performance Invariants)`; [config guide](docs/style/config-style-guide.md) |
+| Execution, fallback & logging constraints | [General style guide](docs/style/general-style-guide.md#invariants-quick-reference) |
+| Config composition, precedence, manifest-first resolution & kernel-path selection | [Config style guide](docs/style/config-style-guide.md) (with JS enforcement in [JavaScript guide](docs/style/javascript-style-guide.md)) |
+| CLI input validation, flag mutual exclusion & command parity | [Command-interface guide](docs/style/command-interface-design-guide.md) |
 | Kernels or shaders | [WGSL guide](docs/style/wgsl-style-guide.md), [JavaScript guide](docs/style/javascript-style-guide.md); `doppler-kernel-reviewer` adds the config guide when review touches rule selection, dtype policy or kernel-path metadata |
 | Debugging inference output | [Debug protocol](docs/agents/debug-protocol.md), [hardware notes](docs/agents/hardware-notes.md), [harness guide](docs/style/harness-style-guide.md), [command-interface guide](docs/style/command-interface-design-guide.md) |
 | Benchmarks or performance | [Benchmark protocol](docs/agents/benchmark-protocol.md), [benchmark guide](docs/style/benchmark-style-guide.md), [harness guide](docs/style/harness-style-guide.md); the WGSL guide for shader changes and the command-interface guide when `bench`/`debug` behavior changes |
