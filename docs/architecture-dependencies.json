@@ -6406,6 +6406,7 @@
         "tests/inference/tokenizer-bundled-split-pretokenizer.test.js",
         "tests/inference/tokenizer-bundled-unicode-decode.test.js",
         "tests/inference/tokenizer-bundled-wordpiece.test.js",
+        "tests/inference/tokenizer-byte-fallback.test.js",
         "tests/inference/tokenizer-incremental-decode.test.js",
         "tests/inference/tokenizer-load-timing.test.js",
         "tests/inference/tokenizer-reload-cleanup.test.js",
