@@ -93,6 +93,19 @@ export declare class InferencePipeline extends PipelineState {
 
   resetToSeqLen(seqLen: number): void;
   resetGenerationState(): void;
+  getPrefillSchedulingPolicy(): import('./generator/prefill/prefill-scheduling-policy.js').PrefillSchedulingPolicy | null;
+  setPrefillSchedulingPolicy(
+    policy: import('./generator/prefill/prefill-scheduling-policy.js').PrefillSchedulingPolicyInput | null
+  ): {
+    previousPolicy: import('./generator/prefill/prefill-scheduling-policy.js').PrefillSchedulingPolicy | null;
+    policy: import('./generator/prefill/prefill-scheduling-policy.js').PrefillSchedulingPolicy | null;
+    appliedAtBoundary: 'next-completed-chunk';
+  };
+  resetPrefillSchedulingPolicy(): {
+    previousPolicy: import('./generator/prefill/prefill-scheduling-policy.js').PrefillSchedulingPolicy | null;
+    policy: import('./generator/prefill/prefill-scheduling-policy.js').PrefillSchedulingPolicy | null;
+    appliedAtBoundary: 'next-completed-chunk';
+  };
 
   decodeStepLogits(currentIds: number[], options?: GenerateOptions): Promise<LogitsStepResult>;
   prefillWithToken(prompt: PromptInput, options: GenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import("./generator/sampling/token-selection.js").SelectedTokenResult>;

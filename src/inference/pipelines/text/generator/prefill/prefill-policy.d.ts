@@ -1,7 +1,9 @@
 import type { InputSpan } from './prefix-embedding.js';
+import type { PrefillSchedulingPolicy } from './prefill-scheduling-policy.js';
 
 export interface PrefillPolicyState {
   dopplerLoader?: { getRoutedExpertPolicy?(): { enabled: boolean } | null } | null;
+  prefillSchedulingPolicy?: PrefillSchedulingPolicy | null;
   runtimeConfig?: { inference?: { session?: {
     prefillTokenChunkSize?: number | null;
     prefillMaxInFlightChunks?: number;
