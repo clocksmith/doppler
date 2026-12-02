@@ -5,6 +5,7 @@
 export declare class OrderedReuse {
   /** @param poolOrDestroy returns a buffer to the pool's buckets, or retires it when they are full */
   constructor(poolOrDestroy: (buffer: GPUBuffer) => unknown);
+  getReserveStats(): { bytes: number; peakBytes: number };
   /** Starts a step over `reserve` (emptied). False when `allowed` is false or a step is active. */
   begin(reserve: GPUBuffer[], allowed: boolean): boolean;
   /** Ends the step; returns the buffers acquired and released during it, in acquisition order. */

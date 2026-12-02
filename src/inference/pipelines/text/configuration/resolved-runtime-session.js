@@ -92,6 +92,10 @@ export function createResolvedRuntimeSession(options = {}) {
   }
 
   const session = cloneJsonRecord(runtimeConfig.inference.session, 'runtime session');
+  if (session.decodeLoop && Object.hasOwn(session.decodeLoop, 'bindGroupReuse')) {
+    delete session.decodeLoop.bindGroupReuse;
+    if (Object.keys(session.decodeLoop).length === 0) session.decodeLoop = null;
+  }
   const compute = cloneJsonRecord(runtimeConfig.inference.compute, 'compute policy');
   const manifestInference = cloneJsonRecord(manifest?.inference ?? null, 'manifest inference contract');
   const kernelPath = cloneJsonRecord(resolvedKernelPath, 'resolved kernel path');

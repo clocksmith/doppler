@@ -18,6 +18,20 @@ export class OrderedReuse {
   #step = null;
   /** @type {Set<GPUBuffer[]>} */
   #idleReserves = new Set();
+  #reservePeakBytes = 0;
+
+  // Count only finished-step reserves. The allocated-byte peak covers active steps.
+  #reserveBytes() {
+    let bytes = 0;
+    for (const reserve of this.#idleReserves) {
+      for (const buffer of reserve) bytes += buffer.size;
+    }
+    return bytes;
+  }
+
+  getReserveStats() {
+    return { bytes: this.#reserveBytes(), peakBytes: this.#reservePeakBytes };
+  }
 
   /** @param {(buffer: GPUBuffer) => unknown} poolOrDestroy */
   constructor(poolOrDestroy) {
@@ -42,7 +56,10 @@ export class OrderedReuse {
     this.#step = null;
     this.#poolAll(step.previous.slice(step.cursor));
     const reserve = step.acquired.filter((buffer) => step.released.has(buffer));
-    if (reserve.length > 0) this.#idleReserves.add(reserve);
+    if (reserve.length > 0) {
+      this.#idleReserves.add(reserve);
+      this.#reservePeakBytes = Math.max(this.#reservePeakBytes, this.#reserveBytes());
+    }
     return reserve;
   }
 

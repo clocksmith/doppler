@@ -293,7 +293,15 @@ function normalizeSessionContracts(inference, base, overrides) {
     inference.session.kvcache = replaceSubtree(overrideSession.kvcache, baseSession.kvcache);
   }
   if (hasOwn(overrideSession, 'decodeLoop')) {
-    inference.session.decodeLoop = replaceSubtree(overrideSession.decodeLoop, baseSession.decodeLoop);
+    const override = overrideSession.decodeLoop;
+    const baseLoop = baseSession.decodeLoop;
+    const hintOnly = isPlainObject(override)
+      && Object.keys(override).length === 1 && hasOwn(override, 'bindGroupReuse');
+    const decodeLoop = hintOnly ? { ...baseLoop, ...override } : replaceSubtree(override, baseLoop);
+    const reuse = override?.bindGroupReuse ?? baseLoop?.bindGroupReuse;
+    inference.session.decodeLoop = isPlainObject(decodeLoop) && reuse !== undefined
+      ? { ...decodeLoop, bindGroupReuse: reuse }
+      : decodeLoop;
   }
   if (hasOwn(overrideSession, 'perLayerInputs')) {
     inference.session.perLayerInputs = replaceSubtree(

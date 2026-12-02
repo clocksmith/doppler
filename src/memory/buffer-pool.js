@@ -648,6 +648,7 @@ export class BufferPool {
     for (const buffer of this.#pendingDestruction) account(resources.deferredCleanup, buffer);
     return {
       ...this.#stats,
+      orderedReuse: this.#ordered.getReserveStats(),
       resources,
       activeBuffers: this.#activeBuffers.size,
       pooledBuffers: this.#getTotalPooledCount(),
@@ -660,7 +661,6 @@ export class BufferPool {
         : '0%',
     };
   }
-
   getLabelStats() {
     const totals = new Map();
     for (const buffer of this.#activeBuffers) {

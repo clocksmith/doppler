@@ -549,6 +549,8 @@ export class InferencePipeline extends PipelineState {
     await cleanup(() => cache?.destroy());
     await cleanup(() => this.hyperConnectionSession?.destroy());
     this.hyperConnectionSession = null;
+    await cleanup(() => this.loopSession?.destroy());
+    this.loopSession = null;
     await cleanup(() => this.releaseGPUResources());
     const ropeLease = this.ropeFrequencyLease;
     this.ropeFrequencyLease = null;

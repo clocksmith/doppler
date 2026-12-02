@@ -3,12 +3,28 @@
 // A GPUBindGroup is an immutable set of references. Two descriptors that name the same layout
 // and the same buffers at the same offsets and sizes are interchangeable, so a decode step that
 // issues thousands of dispatches over recurring buffers can reuse earlier bind groups instead of
-// creating them again. Buffers are identified by object, never by label or size: a destroyed
-// buffer's entry can no longer be looked up and is dropped at the next reset.
+// creating them again. Buffer destruction evicts every cached group using that buffer.
 
 /** @type {WeakMap<object, number>} */
 const objectIds = new WeakMap();
 let nextObjectId = 1;
+/** @type {WeakMap<GPUBuffer, { destroyed: boolean, evict: Set<() => void> }>} */
+const bufferLifetimes = new WeakMap();
+
+/** @param {GPUBuffer} buffer */
+function observeBuffer(buffer) {
+  let lifetime = bufferLifetimes.get(buffer);
+  if (lifetime) return lifetime;
+  const state = { destroyed: false, evict: new Set() };
+  const destroy = buffer.destroy.bind(buffer);
+  buffer.destroy = () => {
+    destroy();
+    state.destroyed = true;
+    for (const evict of state.evict) evict();
+  };
+  bufferLifetimes.set(buffer, state);
+  return state;
+}
 
 /** @param {object} value */
 function identityOf(value) {
@@ -34,6 +50,7 @@ function buildBindGroupKey(descriptor) {
     if (!resource || typeof resource !== 'object' || !('buffer' in resource) || !resource.buffer) {
       return null;
     }
+    if (bufferLifetimes.get(resource.buffer)?.destroyed) return null;
     key += `|${entry.binding}:${identityOf(resource.buffer)}:${resource.offset ?? 0}:${resource.size ?? -1}`;
   }
   return key;
@@ -42,7 +59,7 @@ function buildBindGroupKey(descriptor) {
 export const DEFAULT_BIND_GROUP_CACHE_ENTRIES = 16384;
 
 export class BindGroupCache {
-  /** @type {Map<string, GPUBindGroup>} */
+  /** @type {Map<string, { bindGroup: GPUBindGroup, evict: () => void }>} */
   #entries = new Map();
   /** @type {number} */
   #maxEntries;
@@ -70,14 +87,21 @@ export class BindGroupCache {
     const cached = this.#entries.get(key);
     if (cached) {
       this.#hits += 1;
-      return cached;
+      return cached.bindGroup;
     }
     const bindGroup = create(descriptor);
     if (this.#entries.size >= this.#maxEntries) {
-      this.#entries.clear();
+      this.clear();
       this.#resets += 1;
     }
-    this.#entries.set(key, bindGroup);
+    const lifetimes = Array.from(descriptor.entries, ({ resource }) =>
+      observeBuffer(/** @type {GPUBufferBinding} */ (resource).buffer));
+    const evict = () => {
+      this.#entries.delete(key);
+      for (const lifetime of lifetimes) lifetime.evict.delete(evict);
+    };
+    for (const lifetime of lifetimes) lifetime.evict.add(evict);
+    this.#entries.set(key, { bindGroup, evict });
     this.#misses += 1;
     return bindGroup;
   }
@@ -93,6 +117,6 @@ export class BindGroupCache {
   }
 
   clear() {
-    this.#entries.clear();
+    for (const entry of this.#entries.values()) entry.evict();
   }
 }

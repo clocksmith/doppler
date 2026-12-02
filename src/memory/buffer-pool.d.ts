@@ -12,6 +12,8 @@ import type { BufferPoolConfigSchema } from '../config/schema/index.js';
  */
 export interface PoolStats {
   /** Pool-owned allocations only; direct session/device allocations are separate. */
+  /** Finished-step buffers reserved for ordered reuse, across sessions on this pool. */
+  orderedReuse: { bytes: number; peakBytes: number };
   resources: Record<'retainedModel' | 'active' | 'reusable' | 'deferredCleanup', {
     bytes: number;
     count: number;

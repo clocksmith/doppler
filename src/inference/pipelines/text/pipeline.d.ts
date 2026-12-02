@@ -215,7 +215,7 @@ export declare class InferencePipeline extends PipelineState {
 
   getMemoryStats(): {
     used: number;
-    pool?: { currentBytesAllocated?: number; peakBytesAllocated?: number; activeBuffers?: number; pooledBuffers?: number };
+    pool?: import('../../../memory/buffer-pool.js').PoolStats;
     kvCache?: {
       allocated?: number;
       used?: number;
