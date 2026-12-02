@@ -2,6 +2,10 @@ export { releasePerLayerInputBuffer } from "../../per-layer/per-layer-buffer.js"
 
 /** @type {typeof import('./prefill-policy.js').resolvePrefillMaxInFlightChunks} */
 export function resolvePrefillMaxInFlightChunks(state) {
+  const override = state?.prefillSchedulingPolicy?.maxInFlightChunks;
+  if (override !== undefined && override !== null) {
+    return override;
+  }
   const limit = state?.runtimeConfig?.inference?.session?.prefillMaxInFlightChunks;
   if (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit <= 0) {
     throw new Error('inference.session.prefillMaxInFlightChunks is required and must be a positive safe integer.');
@@ -11,6 +15,10 @@ export function resolvePrefillMaxInFlightChunks(state) {
 
 /** @type {typeof import('./prefill-policy.js').resolveEffectivePrefillTokenChunkSize} */
 export function resolveEffectivePrefillTokenChunkSize(state) {
+  const override = state?.prefillSchedulingPolicy?.tokenChunkSize;
+  if (override !== undefined && override !== null) {
+    return override;
+  }
   const runtimeSession = state?.runtimeConfig?.inference?.session;
   const runtimeChunkSize = runtimeSession?.prefillTokenChunkSize;
   if (runtimeChunkSize !== undefined && runtimeChunkSize !== null) {

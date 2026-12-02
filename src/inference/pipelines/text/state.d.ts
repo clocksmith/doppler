@@ -38,6 +38,7 @@ import type { PerLayerInputWeights } from '../../../loader/loader-types.js';
 import type { CommandContext } from '../../../tooling/command-context.js';
 import type { ObservationContext } from '../../observation-context.js';
 import type { ResolvedRuntimeSession } from "./configuration/resolved-runtime-session.js";
+import type { PrefillSchedulingPolicy } from "./generator/prefill/prefill-scheduling-policy.js";
 
 export class PipelineState {
   // Components
@@ -74,6 +75,7 @@ export class PipelineState {
   resolvedRuntimeSession: ResolvedRuntimeSession | null;
   disableRecordedLogits: boolean;
   disableFusedDecode: boolean;
+  prefillSchedulingPolicy: PrefillSchedulingPolicy | null;
 
   // Model state
   manifest: Manifest | null;

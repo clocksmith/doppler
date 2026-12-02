@@ -56,6 +56,8 @@ export class PipelineState {
 
     this.disableFusedDecode = false;
 
+    this.prefillSchedulingPolicy = null;
+
     // Model state
 
     this.manifest = null;

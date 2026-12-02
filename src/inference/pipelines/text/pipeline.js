@@ -16,6 +16,16 @@ const researchRequestOwners = new WeakMap();
 import { createChannelGainRequest, assertChannelGainIdle, withChannelGainOperation } from "./generator/activation/channel-gain.js";
 import { PipelineState } from './state.js';
 import { PipelineGenerator } from "./generator/generator.js";
+import {
+  PREFILL_POLICY_THROUGHPUT,
+  PREFILL_POLICY_INTERACTIVE,
+  normalizePrefillSchedulingPolicy,
+} from "./generator/prefill/prefill-scheduling-policy.js";
+export {
+  PREFILL_POLICY_THROUGHPUT,
+  PREFILL_POLICY_INTERACTIVE,
+  normalizePrefillSchedulingPolicy,
+};
 import { createGenerationContext, closeGenerationContexts, supportsGenerationContext } from "./generator/session/sequence-state.js";
 import {
   destroyEmulation,
@@ -231,6 +241,25 @@ export class InferencePipeline extends PipelineState {
   resetGenerationState() {
     assertChannelGainIdle(this);
     return this.generator.resetGenerationState();
+  }
+
+  getPrefillSchedulingPolicy() {
+    return this.prefillSchedulingPolicy;
+  }
+
+  setPrefillSchedulingPolicy(policy) {
+    const normalized = normalizePrefillSchedulingPolicy(policy);
+    const previousPolicy = this.prefillSchedulingPolicy;
+    this.prefillSchedulingPolicy = normalized;
+    return {
+      previousPolicy,
+      policy: normalized,
+      appliedAtBoundary: 'next-completed-chunk',
+    };
+  }
+
+  resetPrefillSchedulingPolicy() {
+    return this.setPrefillSchedulingPolicy(null);
   }
 
   decodeStepLogits(currentIds, options = {}) {

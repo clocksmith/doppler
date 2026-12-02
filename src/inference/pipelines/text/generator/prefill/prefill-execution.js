@@ -29,6 +29,7 @@ import { preparePerLayerInputs } from "../../per-layer/per-layer-inputs.js";
 import { getActivationRepresentation } from "../session/activation-storage.js";
 import { createTensor, tensorElementBytes } from "../../../../../gpu/tensor.js";
 import { releasePerLayerInputBuffer, resolvePrefillMaxInFlightChunks, shouldDisablePrefillCommandBatching } from "./prefill-policy.js";
+import { submitPrefillLayerChunk } from "./prefill-scheduling-policy.js";
 import { logPrefillCacheState, probePrefillEmbedding, tracePrefillEmbeddingIds } from "./prefill-observation.js";
 import { normalizePrefixEmbeddingOverride, resolvePrefillEmbeddingInputIds, resolvePrefillMultimodalBidirectionalSpan, applyPrefixEmbeddingOverride, resolvePrefixEmbeddingOverrideTransitionDeclaredBy } from "./prefix-embedding.js";
 import { recordPrefillProfileStep, resolveTokenText } from "../../policy/generator-decode-policy.js";
@@ -316,11 +317,15 @@ async function _prefillBody(inputIds, opts) {
     // Chunked recorder submission: submit every N layers to release tracked intermediate
     // buffers, preventing unbounded memory growth during large prefills. Critical for
     // replay-prefill models where each decode step re-runs a prefill-style layer pass.
-    const prefillRecorderChunkLayers = resolvePrefillRecorderChunkLayers({
+    const basePrefillRecorderChunkLayers = resolvePrefillRecorderChunkLayers({
       configuredPrefillChunkLayers: this._state.runtimeConfig?.inference?.session?.prefillChunkLayers,
       hasGpuSplitPerLayerInputs: context.perLayerInputsSession?.materialization === 'gpu-split-tables',
       numTokens,
     });
+    let layersSinceChunkSubmit = 0;
+    let lastChunkPolicyId = this._state.prefillSchedulingPolicy?.id ?? 'default';
+    this._state.stats.prefillChunkCount = 0;
+    this._state.stats.prefillPolicyTransitions = [];
 
     const residualWidth = config.hyperConnections ? config.hyperConnections.streamCount * config.hiddenSize : config.hiddenSize;
     const prefillBuffers = { hidden: hiddenStates.buffer };
@@ -421,12 +426,14 @@ async function _prefillBody(inputIds, opts) {
           }
           context.perLayerInputBuffer = null;
 
+          layersSinceChunkSubmit += 1;
+          const activeChunkLayers = this._state.prefillSchedulingPolicy?.chunkLayers ?? basePrefillRecorderChunkLayers;
           const isCheckpoint = useCheckpoints && opts.debugLayers?.includes(l);
           const isChunkBoundary = !isCheckpoint
             && !traceLayerHealthEnabled
             && currentRecorder
             && l < config.numLayers - 1
-            && (l + 1) % prefillRecorderChunkLayers === 0;
+            && layersSinceChunkSubmit >= activeChunkLayers;
 
           if (isCheckpoint && currentRecorder) {
             prefillBuffers.hidden = preserveBufferAcrossRecorderSubmit(
@@ -504,35 +511,22 @@ async function _prefillBody(inputIds, opts) {
           }
 
           if (isChunkBoundary) {
+            layersSinceChunkSubmit = 0;
             prefillBuffers.hidden = preserveBufferAcrossRecorderSubmit(
               prefillBuffers.hidden,
               currentRecorder,
               'prefill_chunk_carry'
             );
-            // Chunk boundary exists only to bound intermediate buffer lifetime.
-            // When the runtime opts into async chunk submit AND profile timings
-            // are not being collected, overlap within the runtime queue bound: queue order is
-            // preserved across submits and queue-owned cleanup releases
-            // tracked buffers when GPU work completes. Retain each recorder
-            // until completion to observe failures. Profile runs keep the
-            // sync path because resolveProfileTimings requires the submitted
-            // work to be done.
-            const chunkSubmitMode = resolvePrefillChunkSubmitMode(this._state.runtimeConfig, this._state.modelConfig);
-            const chunkSubmitStart = performance.now();
-            recordPrefillRecorderStats(this._state, currentRecorder);
-            if (chunkSubmitMode === 'async' && !opts.profile) {
-              const maxInFlightChunks = resolvePrefillMaxInFlightChunks(this._state);
-              currentRecorder.submit({ cleanup: 'queue' });
-              submittedChunks.push(currentRecorder);
-              if (submittedChunks.length >= maxInFlightChunks) {
-                await submittedChunks[0].completeDeferredCleanup();
-                submittedChunks.shift();
-              }
-            } else {
-              await currentRecorder.submitAndWait();
-              await recordProfile(currentRecorder);
-            }
-            prefillSubmitWaitMs += performance.now() - chunkSubmitStart;
+            const submitted = await submitPrefillLayerChunk({
+              state: this._state, layer: l, numLayers: config.numLayers, numTokens, startPos,
+              baseChunkLayers: basePrefillRecorderChunkLayers,
+              fallbackSubmitMode: resolvePrefillChunkSubmitMode(this._state.runtimeConfig, this._state.modelConfig),
+              resolveMaxInFlight: () => resolvePrefillMaxInFlightChunks(this._state),
+              lastPolicyId: lastChunkPolicyId, currentRecorder, submittedChunks, settleSubmittedChunks,
+              recordRecorderStats: recordPrefillRecorderStats, recordProfile, opts,
+            });
+            lastChunkPolicyId = submitted.policyId;
+            prefillSubmitWaitMs += submitted.chunkSubmitWaitMs;
             await traceActivationHealth(
               `PREFILL_LAYER_${l}_HEALTH`,
               prefillBuffers.hidden,
@@ -542,6 +536,7 @@ async function _prefillBody(inputIds, opts) {
             if (tracePrefillEnabled) {
               trace.perf('Prefill chunk submitted', {
                 layer: l,
+                policyId: lastChunkPolicyId,
                 elapsedMs: performance.now() - layerLoopTraceStart,
                 prefillRecordMs,
                 prefillSubmitWaitMs,

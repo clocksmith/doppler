@@ -179,6 +179,7 @@
     "src/loader/tensors/buffer-write.js",
     "src/inference/pipelines/text/per-layer/per-layer-buffer.js",
     "src/inference/pipelines/text/generator/prefill/prefill-policy.js",
+    "src/inference/pipelines/text/generator/prefill/prefill-scheduling-policy.js",
     "src/inference/pipelines/text/generator/session/recorder-stats.js",
     "src/loader/tensors/range-backed-weights.js",
     "src/formats/flatbuffer-tables.js",
