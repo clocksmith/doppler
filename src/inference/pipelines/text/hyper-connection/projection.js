@@ -33,7 +33,7 @@ export function resolveHyperConnectionMixBranch({ kernelPath, phase, layerIdx })
   const digest = config ? KERNEL_REF_CONTENT_DIGESTS[`${config.shaderFile}#${config.entryPoint}`] : null;
   const constants = step?.constants ?? {};
   const registered = config?.wgslOverrides ?? {};
-  if (!config || config.variant !== 'f32' || !digest || step.digest !== `sha256:${digest}`
+  if (!step || !config || config.variant !== 'f32' || !digest || step.digest !== `sha256:${digest}`
     || Object.keys(constants).some(key => constants[key] !== registered[key])) {
     throw new Error('[HyperConnection] hc_mix_branch requires one registered refined F32 kernel with its compiled entry digest and model-bound geometry.');
   }
@@ -56,7 +56,7 @@ export function resolveHyperConnectionUpMixBranch({ kernelPath, phase, layerIdx,
   const registered = config?.wgslOverrides ?? {};
   const sourceVariant = getKernelPathMatmulVariant(`${role}_up`, phase, layerIdx, kernelPath);
   const source = sourceVariant ? getKernelConfigs().matmul?.[sourceVariant] : null;
-  if (phase !== 'decode' || !config || config.variant !== 'q4_0_gemv32_f32'
+  if (phase !== 'decode' || !step || !config || config.variant !== 'q4_0_gemv32_f32'
     || !digest || step.digest !== `sha256:${digest}`
     || Object.keys(constants).some(key => constants[key] !== registered[key])
     || sourceVariant !== 'q4_0_gemv' || source?.shaderFile !== 'matmul_q4_0.wgsl' || source.entryPoint !== 'gemv'

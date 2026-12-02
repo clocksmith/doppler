@@ -7,8 +7,11 @@ import {
   setActiveKernelPath,
 } from '../../src/config/kernel-path-loader.js';
 import { computeRatePerSecond } from '../../src/debug/stats.js';
+import { installNodeFileFetchShim } from '../../src/tooling/node-file-fetch.js';
 import { loadRuntimeProfile } from '../../src/tooling/browser-harness/runtime-config.js';
 import { buildDiffusionPerformanceArtifact } from '../../src/tooling/browser-harness/diffusion-performance.js';
+
+installNodeFileFetchShim();
 
 // 1. Deprecated profile alias inherits from its replacement without duplicating runtime payload.
 {
