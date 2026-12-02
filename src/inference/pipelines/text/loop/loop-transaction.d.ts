@@ -15,8 +15,8 @@ export declare function withLoopSequenceTransaction<T>(
 ): Promise<T>;
 /**
  * Runs one decode step with the fixed-loop session's bind-group cache active on the device,
- * when `DOPPLER_LOOP_BIND_GROUP_REUSE` is `1` or `true`. Otherwise, for other pipelines, and where
- * there is no process environment, the action runs unchanged.
+ * when decodeLoop.bindGroupReuse is true, or when omitted and Node's
+ * DOPPLER_LOOP_BIND_GROUP_REUSE is 1 or true. Other pipelines run unchanged.
  */
 export declare function withLoopDecodeBindGroupReuse<T>(
   state: PipelineState,

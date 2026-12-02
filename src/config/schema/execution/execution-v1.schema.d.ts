@@ -109,6 +109,9 @@ export interface ExecutionV1DecodeLoopSchema {
   submitLatencyThresholdMs: number | null;
   /** Explicit cap for one multi-token decode submission. Absent uses rule policy. */
   maxBatchDecodeTokens?: number | null;
+  /** Runtime hint outside execution identity. An explicit boolean wins over
+   * Node's DOPPLER_LOOP_BIND_GROUP_REUSE (1 or true); otherwise reuse is off. */
+  bindGroupReuse?: boolean;
   /**
    * Recorded single-token decode submits the work encoded so far after every N layers,
    * so the GPU executes earlier layers while later ones are encoded. Absent or null

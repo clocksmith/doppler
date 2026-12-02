@@ -660,6 +660,7 @@ export function buildGenerationPhaseFromStats(pipeline, durationMs, tokenCount) 
       prefillTokensPerSecTtft,
       decodeTokensPerSec,
       gpu: gpuPhase,
+      orderedReuse: memoryStats.pool?.orderedReuse ?? null,
       prefillProfileSteps: Array.isArray(stats.prefillProfileSteps)
         ? stats.prefillProfileSteps
         : null,

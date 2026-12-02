@@ -116,6 +116,16 @@ test('resolved runtime session is immutable and detached from mutable inputs', (
   }, TypeError);
 });
 
+test('ordered bind group reuse does not change execution identity', () => {
+  const inputs = createInputs();
+  inputs.runtimeConfig.inference.session.decodeLoop = { batchSize: 1 };
+  const baseline = createResolvedRuntimeSession(inputs);
+  for (const bindGroupReuse of [true, false]) {
+    inputs.runtimeConfig.inference.session.decodeLoop.bindGroupReuse = bindGroupReuse;
+    assert.deepEqual(createResolvedRuntimeSession(inputs), baseline);
+  }
+});
+
 test('attention accepts only the resolved session boundary', () => {
   assert.throws(
     () => resolveAttentionRuntimeSession({}),

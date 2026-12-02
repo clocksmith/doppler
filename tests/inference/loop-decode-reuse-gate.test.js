@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { resolveRuntimeConfig } from '../../src/config/runtime.js';
+import { mergeRuntimeValues } from '../../src/config/runtime-merge.js';
 import { BindGroupCache } from '../../src/gpu/bind-group-cache.js';
 import { getActiveBindGroupCache } from '../../src/gpu/device-bindings.js';
 import { setDevice } from '../../src/gpu/device.js';
@@ -99,6 +101,22 @@ try {
     getBufferPool(device).releaseOrderedReuse(session.reserve);
   }
 
+  const runtimeHint = value => ({ inference: { session: { decodeLoop: { bindGroupReuse: value } } } });
+  assert.equal(resolveRuntimeConfig().inference.session.decodeLoop?.bindGroupReuse, undefined);
+  assert.throws(() => resolveRuntimeConfig(runtimeHint('true')), /bindGroupReuse must be a boolean/);
+  const capsule = runtimeHint(false);
+  const profile = runtimeHint(false);
+  for (const setting of [true, false]) {
+    const session = createSession();
+    const state = fixedLoopState(session);
+    state.runtimeConfig = resolveRuntimeConfig(
+      mergeRuntimeValues(mergeRuntimeValues(capsule, profile), runtimeHint(setting))
+    );
+    const observed = await runStep(setting ? '0' : '1', state);
+    assert.equal(observed.sameBindGroup, setting, 'explicit runtime config wins over Node');
+    getBufferPool(device).releaseOrderedReuse(session.reserve);
+  }
+
   // 3. On, but not a fixed-loop model: unchanged.
   {
     const session = createSession();
@@ -125,6 +143,23 @@ try {
     assert.equal(await pending, 'stepped');
     assert.equal(observed.activeCache, null, 'without a process environment the reuse stays off');
     assert.deepEqual(session.calls, []);
+  }
+  for (const setting of [true, false]) {
+    const session = createSession();
+    const state = fixedLoopState(session);
+    state.runtimeConfig = { inference: { session: { decodeLoop: { bindGroupReuse: setting } } } };
+    const observed = { layout: {} };
+    const nodeProcess = globalThis.process;
+    let pending;
+    try {
+      globalThis.process = undefined;
+      pending = withLoopDecodeBindGroupReuse(state, createStep(observed));
+    } finally {
+      globalThis.process = nodeProcess;
+    }
+    assert.equal(await pending, 'stepped');
+    assert.equal(observed.sameBindGroup, setting, 'browser-style config works without process');
+    getBufferPool(device).releaseOrderedReuse(session.reserve);
   }
 } finally {
   if (savedSwitch === undefined) delete process.env[SWITCH];

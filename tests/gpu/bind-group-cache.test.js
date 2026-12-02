@@ -82,4 +82,19 @@ const entry = (binding, resourceBuffer, extra = {}) => ({ binding, resource: { b
   assert.equal(native, 4);
 }
 
+{
+  const layout = {};
+  const shared = buffer();
+  const other = buffer();
+  const caches = [new BindGroupCache(), new BindGroupCache()];
+  for (const cache of caches) {
+    cache.resolve({ layout, entries: [entry(0, shared)] }, create);
+    cache.resolve({ layout, entries: [entry(0, other)] }, create);
+  }
+  shared.destroy();
+  for (const cache of caches) assert.equal(cache.getStats().entries, 1);
+  other.destroy();
+  for (const cache of caches) assert.equal(cache.getStats().entries, 0);
+}
+
 console.log('bind-group-cache.test: passed');

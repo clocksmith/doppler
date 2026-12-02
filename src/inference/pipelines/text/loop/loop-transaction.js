@@ -29,10 +29,10 @@ export function assertLoopSessionUsable(state) {
   }
 }
 
-// Off unless DOPPLER_LOOP_BIND_GROUP_REUSE=1: the reuse is measured on the packed test model only.
-// It stays opt-in, and unavailable where there is no process environment, until a full-checkpoint
-// run shows matching tokens, a faster request and the memory its held buffers cost.
-function loopDecodeBindGroupReuseEnabled() {
+/** @param {import('../state.js').PipelineState} state */
+function loopDecodeBindGroupReuseEnabled(state) {
+  const configured = state.runtimeConfig?.inference?.session?.decodeLoop?.bindGroupReuse;
+  if (typeof configured === 'boolean') return configured;
   const env = typeof process !== 'undefined' ? process?.env?.DOPPLER_LOOP_BIND_GROUP_REUSE : null;
   return env === '1' || env === 'true';
 }
@@ -43,7 +43,7 @@ function loopDecodeBindGroupReuseEnabled() {
 /** @template T @type {typeof import('./loop-transaction.js').withLoopDecodeBindGroupReuse<T>} */
 export async function withLoopDecodeBindGroupReuse(state, action) {
   const device = getDevice();
-  if (!isFixedLoopPipelineState(state) || !device || !state.loopSession || !loopDecodeBindGroupReuseEnabled()) {
+  if (!isFixedLoopPipelineState(state) || !device || !state.loopSession || !loopDecodeBindGroupReuseEnabled(state)) {
     return action();
   }
   const session = state.loopSession;

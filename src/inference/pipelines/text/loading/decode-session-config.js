@@ -98,7 +98,8 @@ function buildResolvedDecodeLoopRuntimePatch(
     runtimeSession ?? {}
   );
   const decodeLoop = resolvedSession?.decodeLoop;
-  if (decodeLoop == null) {
+  if (decodeLoop == null
+    || (Object.keys(decodeLoop).length === 1 && Object.hasOwn(decodeLoop, 'bindGroupReuse'))) {
     return null;
   }
   const modelId = String(manifest?.modelId ?? 'unknown').trim() || 'unknown';

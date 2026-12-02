@@ -41,6 +41,8 @@ const acquireSequence = (pool, sequence = SEQUENCE) => sequence.map(([size, usag
   for (const buffer of first) pool.release(buffer);
   let held = pool.endOrderedReuse();
   assert.deepEqual(held, first, 'held buffers keep acquisition order');
+  const reserveBytes = first.reduce((sum, buffer) => sum + buffer.size, 0);
+  assert.deepEqual(pool.getStats().orderedReuse, { bytes: reserveBytes, peakBytes: reserveBytes });
   const createdAfterFirst = device.created;
 
   for (let step = 0; step < 3; step += 1) {
@@ -57,6 +59,7 @@ const acquireSequence = (pool, sequence = SEQUENCE) => sequence.map(([size, usag
   assert.equal(device.destroyed, 0);
 
   pool.releaseOrderedReuse(held);
+  assert.deepEqual(pool.getStats().orderedReuse, { bytes: 0, peakBytes: reserveBytes });
   pool.destroy();
   await pool.settleDeferredDestruction();
   assert.equal(getDeviceMemorySnapshot(device).liveBytes, 0, 'held buffers are returned and freed with the pool');

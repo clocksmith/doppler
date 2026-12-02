@@ -173,6 +173,10 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
       session.useLargeBatchF16F32FusedGateUp
     );
   }
+  if (session?.decodeLoop?.bindGroupReuse !== undefined
+    && typeof session.decodeLoop.bindGroupReuse !== 'boolean') {
+    throw new Error('DopplerConfigError: runtime.inference.session.decodeLoop.bindGroupReuse must be a boolean.');
+  }
   if (session?.decodeLoop?.maxBatchDecodeTokens !== undefined) {
     assertNullablePositiveInt(
       'runtime.inference.session.decodeLoop.maxBatchDecodeTokens',
