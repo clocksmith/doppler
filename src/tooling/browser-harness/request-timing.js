@@ -5,9 +5,14 @@ export function buildRequestTiming(start, durationMs, tokenTimestamps) {
   const firstTokenMs = tokenTimestamps.length > 0 ? tokenTimestamps[0] - start : null;
   const decodeMs = firstTokenMs === null ? null : durationMs - firstTokenMs;
   const decodeTokens = Math.max(0, tokenTimestamps.length - 1);
+  const lastTokenMs = tokenTimestamps.length > 0 ? tokenTimestamps[tokenTimestamps.length - 1] - start : null;
+  const firstToLastTokenMs = firstTokenMs === null || lastTokenMs === null ? null : lastTokenMs - firstTokenMs;
   return {
     scope: /** @type {const} */ ('generation-call-through-completion'),
-    firstTokenMs, totalRunMs: durationMs, decodeMs, decodeTokens,
+    firstTokenMs, lastTokenMs, firstToLastTokenMs, totalRunMs: durationMs, decodeMs, decodeTokens,
+    postFirstTokenTokensPerSec: firstToLastTokenMs !== null && firstToLastTokenMs > 0
+      ? (decodeTokens / firstToLastTokenMs) * 1000
+      : 0,
     tokensGenerated: tokenTimestamps.length,
     decodeTokensPerSec: decodeMs !== null && decodeMs > 0 ? (decodeTokens / decodeMs) * 1000 : 0,
     perTokenMs: tokenTimestamps.slice(1).map((time, index) => time - tokenTimestamps[index]),

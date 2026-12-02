@@ -1,4 +1,6 @@
 import { getDevice } from '../../../../gpu/device.js';
+import { BindGroupCache } from '../../../../gpu/bind-group-cache.js';
+import { getBufferPool } from '../../../../memory/buffer-pool.js';
 
 /** @typedef {import('./loop-session.js').LoopConvBufferKind} LoopConvBufferKind */
 /** @typedef {import('./loop-session.js').LoopConvSnapshot} LoopConvSnapshot */
@@ -52,6 +54,10 @@ export class LoopSlotSession {
     this.historyLen = convKernelSize - 1;
     this.slotSeqLens = new Int32Array(stateSlotCount);
     this.destroyed = false;
+    /** @type {BindGroupCache | null} */
+    this.decodeBindGroupCache = null;
+    /** @type {GPUBuffer[]} */
+    this.decodeBufferReserve = [];
 
     const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     const kvSlotFloats = this.historyLen * this.kvWidth;
@@ -227,8 +233,44 @@ export class LoopSlotSession {
     return this.destroyed ? 0 : this.memoryBytes;
   }
 
+  // Bind groups recorded by earlier decode steps of this session, reused when a step repeats them.
+  getDecodeBindGroupCache() {
+    this.assertAlive();
+    if (!this.decodeBindGroupCache) {
+      this.decodeBindGroupCache = new BindGroupCache();
+    }
+    return this.decodeBindGroupCache;
+  }
+
+  // Buffers the last decode step acquired and released, in acquisition order. The session keeps
+  // them between steps so the next step records over the same buffers.
+  /** @returns {GPUBuffer[]} */
+  takeDecodeBufferReserve() {
+    const reserve = this.decodeBufferReserve;
+    this.decodeBufferReserve = [];
+    return reserve;
+  }
+
+  /** @param {GPUBuffer[]} buffers */
+  setDecodeBufferReserve(buffers) {
+    this.decodeBufferReserve = buffers;
+  }
+
+  releaseDecodeReuse() {
+    this.decodeBindGroupCache?.clear();
+    this.decodeBindGroupCache = null;
+    const reserve = this.takeDecodeBufferReserve();
+    if (reserve.length === 0) return;
+    try {
+      getBufferPool(this.device).releaseOrderedReuse(reserve);
+    } catch {
+      // The pool or its device is already gone; the pool's teardown reclaimed the reserve.
+    }
+  }
+
   destroy() {
     this.destroyed = true;
+    this.releaseDecodeReuse();
     for (const kind of LOOP_CONV_BUFFER_KINDS) {
       try {
         this.buffers[kind]?.destroy?.();

@@ -401,6 +401,7 @@ export async function runInferenceSuite(options = {}) {
       prefillMs: safeToFixed(run.phase.prefillMs),
       decodeMs: safeToFixed(run.phase.decodeMs),
       wallRunMs: safeToFixed(run.phase.wallMs ?? run.durationMs),
+      requestTiming: run.requestTiming ?? null,
       prefillTokens: Math.round(run.phase.prefillTokens),
       decodeTokens: Math.round(run.phase.decodeTokens),
       stopReason: run.phase.stopReason ?? null,

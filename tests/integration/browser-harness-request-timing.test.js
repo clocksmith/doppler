@@ -72,6 +72,12 @@ assert.equal(request.latency.firstTokenMs.max, 300);
 assert.ok(Math.abs(request.latency.firstTokenMs.p95 - 205) < 1e-9);
 assert.equal(request.latency.firstTokenMs.outliersRemoved, 0);
 assert.equal(request.samples[0].tokensGenerated, 2);
+// First token at 10, last at 20, completion at 25: the post-first-token rate stops at the
+// last token, so it excludes the 5 ms of completion work that decodeMs includes.
+assert.equal(request.samples[0].lastTokenMs, 20);
+assert.equal(request.samples[0].firstToLastTokenMs, 10);
+assert.equal(request.samples[0].postFirstTokenTokensPerSec, 100);
+assert.equal(request.samples[0].decodeMs, 15);
 const tjs = { timing: { scope: result.timing.scope },
   metrics: { samplePolicy: { outlierPolicy: 'none' } },
   runs: [{ ttftMs: 10, totalMs: 25, decodeMs: 15 }] };

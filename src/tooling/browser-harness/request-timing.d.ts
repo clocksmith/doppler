@@ -2,6 +2,11 @@ import type { SampleStats } from '../../debug/stats.js';
 export interface RequestTimingSample {
   scope: 'generation-call-through-completion';
   firstTokenMs: number | null;
+  /** Last emitted token, measured from the generation call like firstTokenMs. */
+  lastTokenMs: number | null;
+  firstToLastTokenMs: number | null;
+  /** Tokens after the first divided by first-to-last emission time; excludes completion work after the last token. */
+  postFirstTokenTokensPerSec: number;
   totalRunMs: number;
   decodeMs: number | null;
   decodeTokens: number;

@@ -135,6 +135,14 @@ export class PipelineGenerator {
     this._state.stats.singleTokenReadbackCleanupMs = 0;
     this._state.stats.singleTokenReadbackCopyMs = 0;
     this._state.stats.singleTokenOrchestrationMs = 0;
+    this._state.stats.singleTokenLogitsSteps = 0;
+    this._state.stats.singleTokenRecordMs = 0;
+    this._state.stats.singleTokenLogitsMs = 0;
+    this._state.stats.loopSnapshotMs = 0;
+    this._state.stats.loopSnapshotCount = 0;
+    this._state.stats.loopSnapshotBytes = 0;
+    this._state.stats.loopBindGroupHits = 0;
+    this._state.stats.loopBindGroupMisses = 0;
     this._state.stats.pleHotVocabularyHits = 0;
     this._state.stats.pleHotVocabularyMisses = 0;
     this._state.stats.plePreparedTokenCacheHits = 0;

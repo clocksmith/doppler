@@ -1,4 +1,6 @@
 import { getDevice } from '../../../../gpu/device.js';
+import { getActiveBindGroupCache, setActiveBindGroupCache } from '../../../../gpu/device-bindings.js';
+import { getBufferPool } from '../../../../memory/buffer-pool.js';
 import { MixedGeometryKVCache } from '../../../kv-cache/mixed-geometry.js';
 
 const LOOP_TRANSACTION = Symbol('loop-sequence-transaction');
@@ -24,6 +26,44 @@ export function assertLoopSessionUsable(state) {
   }
   if (!(state.kvCache instanceof MixedGeometryKVCache)) {
     throw new Error('[LoopSession] Fixed-loop execution requires MixedGeometryKVCache.');
+  }
+}
+
+function loopDecodeBindGroupReuseEnabled() {
+  const env = typeof process !== 'undefined' ? process?.env?.DOPPLER_LOOP_BIND_GROUP_REUSE : null;
+  return env !== '0' && env !== 'false';
+}
+
+// A fixed-loop decode step records the same dispatches every token. The step takes its
+// temporary buffers in the order the previous step did, so each operation sees the same buffers
+// again and its bind group is taken from the session's cache instead of being created.
+/** @template T @type {typeof import('./loop-transaction.js').withLoopDecodeBindGroupReuse<T>} */
+export async function withLoopDecodeBindGroupReuse(state, action) {
+  const device = getDevice();
+  if (!isFixedLoopPipelineState(state) || !device || !state.loopSession || !loopDecodeBindGroupReuseEnabled()) {
+    return action();
+  }
+  const session = state.loopSession;
+  const cache = session.getDecodeBindGroupCache();
+  const previous = getActiveBindGroupCache(device);
+  const before = cache.getStats();
+  const pool = getBufferPool(device);
+  const ordered = pool.beginOrderedReuse(session.takeDecodeBufferReserve());
+  setActiveBindGroupCache(device, cache);
+  try {
+    return await action();
+  } finally {
+    setActiveBindGroupCache(device, previous);
+    if (ordered) {
+      const held = pool.endOrderedReuse();
+      if (session.destroyed) pool.releaseOrderedReuse(held);
+      else session.setDecodeBufferReserve(held);
+    }
+    if (state.stats) {
+      const after = cache.getStats();
+      state.stats.loopBindGroupHits = (state.stats.loopBindGroupHits ?? 0) + (after.hits - before.hits);
+      state.stats.loopBindGroupMisses = (state.stats.loopBindGroupMisses ?? 0) + (after.misses - before.misses);
+    }
   }
 }
 
@@ -64,8 +104,16 @@ export async function withLoopSequenceTransaction(state, opts, action) {
   let began = false;
 
   try {
+    const snapshotStart = performance.now();
     kvSnapshot = await kvCache.captureRingSnapshot();
     convSnapshot = await loopSession.snapshot();
+    if (state.stats) {
+      state.stats.loopSnapshotMs = (state.stats.loopSnapshotMs ?? 0) + (performance.now() - snapshotStart);
+      state.stats.loopSnapshotCount = (state.stats.loopSnapshotCount ?? 0) + 1;
+      state.stats.loopSnapshotBytes = (state.stats.loopSnapshotBytes ?? 0)
+        + kvSnapshot.ringEntries.reduce((sum, entry) => sum + entry.capacityBytes * 2, 0)
+        + Object.values(convSnapshot.buffers ?? {}).reduce((sum, buffer) => sum + buffer.size, 0);
+    }
     safeOpts.signal?.throwIfAborted?.();
     began = true;
     const result = await action(scopedOpts);

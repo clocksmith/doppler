@@ -120,6 +120,14 @@ export interface PipelineStats {
   singleTokenReadbackCleanupMs?: number;
   singleTokenReadbackCopyMs?: number;
   singleTokenOrchestrationMs?: number;
+  singleTokenLogitsSteps?: number;
+  singleTokenRecordMs?: number;
+  singleTokenLogitsMs?: number;
+  loopSnapshotMs?: number;
+  loopSnapshotCount?: number;
+  loopSnapshotBytes?: number;
+  loopBindGroupHits?: number;
+  loopBindGroupMisses?: number;
   batching?: BatchingStats | null;
   plePreparedTokenCacheHits?: number;
   plePreparedTokenCacheMisses?: number;
