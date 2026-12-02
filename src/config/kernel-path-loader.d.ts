@@ -198,6 +198,18 @@ export function getActiveKernelPathPolicy(): KernelPathPolicy;
 
 export function getKernelPathStrict(): boolean;
 
+export function resolveUniqueLayerStep(
+  kernelPath: KernelPathSchema,
+  layerIdx: number,
+  phase: 'decode' | 'prefill',
+  stepOp: string,
+  kernelOp?: string
+): {
+  present: boolean;
+  step: KernelStepSchema | null;
+  config: import('./kernel-registry-contract.js').KernelConfig | null;
+};
+
 /**
  * Check if a kernel path uses fused Q4K matmul.
  */

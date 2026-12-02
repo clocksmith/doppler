@@ -1,10 +1,9 @@
+import { computeRatePerSecond } from '../../debug/stats.js';
 import { safeStatsValue } from './suite-summary.js';
 
 function calculateRatePerSecond(count, durationMs) {
-  const safeCount = safeStatsValue(count);
-  const safeDurationMs = safeStatsValue(durationMs);
-  if (safeCount <= 0 || safeDurationMs <= 0) return 0;
-  return Number(((safeCount * 1000) / safeDurationMs).toFixed(2));
+  const rate = computeRatePerSecond(safeStatsValue(count), safeStatsValue(durationMs));
+  return rate > 0 ? Number(rate.toFixed(2)) : 0;
 }
 
 export function buildDiffusionPerformanceArtifact({

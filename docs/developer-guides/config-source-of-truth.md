@@ -16,7 +16,7 @@ same behavior in multiple places. This is the front door for answering:
 | --- | --- | --- | --- |
 | command request | user intent, workload, surface support | `src/tooling/command-api.js`, `src/rules/tooling/command-runtime.rules.json` | CLI/help/browser command checks |
 | conversion policy | model-owned inference behavior, quantization, execution graph | `src/config/conversion/**` | stamped `manifest.json` |
-| runtime policy | session, storage, debug, benchmark, capability policy | `src/config/schema/*.schema.js`, `src/config/runtime/**` | resolved runtime config |
+| runtime policy | session, storage, debug, benchmark, capability policy | `src/config/schema/**/*.schema.js`, `src/config/runtime/**` | resolved runtime config |
 | rule policy | dtype, kernel, capability, and compatibility selection | `src/rules/**/*.rules.json` | `npm run config:single-source:check`, `npm run capability-policy:check` |
 | kernel identity | WGSL operation IDs, variant IDs, files, entry points, features, bindings, uniforms, metadata | `src/config/kernels/registry.json` | `src/config/kernels/kernel-ref-digests.js`, reachability reports |
 | model registry | supported model metadata, lifecycle, HF coordinates, artifact identity | `models/catalog.json` | quickstart registry, support matrix, support inventory, HF registry |

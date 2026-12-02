@@ -2,6 +2,7 @@ import { prepareActivityRecording } from "../activation/activity-weights.js";
 import { beginGenerationContext, beginSequenceMemoryBoundary, finishGenerationContext, generationContextInput } from "./sequence-state.js";
 import { markWarmed as markKernelCacheWarmed } from "../../../../../gpu/kernel-selection-cache.js";
 import { log, trace } from "../../../../../debug/index.js";
+import { computeRatePerSecond } from "../../../../../debug/stats.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";
 import { getTopK } from "../sampling/sampling.js";
 import { isStopToken } from "../../init.js";
@@ -171,7 +172,7 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
 
       const ttft = this._state.stats.ttftMs ?? this._state.stats.prefillTimeMs;
       const decodeTokens = Math.max(0, tokensGenerated - 1);
-      const decodeSpeed = decodeTokens > 0 ? (decodeTokens / this._state.stats.decodeTimeMs * 1000) : 0;
+      const decodeSpeed = computeRatePerSecond(decodeTokens, this._state.stats.decodeTimeMs);
       const loadMs = this._state.stats.modelLoadMs;
       const loadLabel = Number.isFinite(loadMs) ? `Load: ${loadMs.toFixed(0)}ms | ` : '';
       if (opts.benchmark) {

@@ -15,7 +15,7 @@ Add a named runtime profile that changes behavior through JSON only.
 
 ## Required Touch Points
 
-- `src/config/runtime/profiles/<bucket>/<id>.json`
+- `src/config/runtime/profiles/<id>.json` (profiles are flat under `src/config/runtime/profiles/`)
 - Optional docs if the profile becomes a canonical workflow
 
 ## Recommended Order
@@ -68,5 +68,5 @@ node src/cli/doppler-cli.js debug \
 
 - [../config.md](../config.md)
 - [../style/config-style-guide.md](../style/config-style-guide.md)
-- `src/config/runtime/default.json`
-- `src/config/schema/runtime/doppler.schema.js`
+- `src/config/runtime/profiles/default.json` (canonical empty base profile)
+- `src/config/schema/runtime/doppler.schema.js` (single owner of canonical runtime defaults)

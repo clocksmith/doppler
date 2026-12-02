@@ -4,7 +4,7 @@ import { createTensor } from '../tensor.js';
 import { getKernelConfig } from './kernel-configs.js';
 import { assertQ40Buffer } from './q4_0.js';
 import { unifiedKernelWrapper, withKernelOutput } from './kernel-execution.js';
-import { getLayerSteps, getKernelPathStepConfig } from '../../config/kernel-path-loader.js';
+import { resolveUniqueLayerStep } from '../../config/kernel-path-loader.js';
 
 /** @param {import('./moe-grouped.js').GroupedPrefillGeometry} options @param {string} operation */
 function groupedConfig(options, operation) {
@@ -14,10 +14,8 @@ function groupedConfig(options, operation) {
   if (options.phase !== 'prefill' || !Number.isSafeInteger(options.layerIdx) || Number(options.layerIdx) < 0) {
     throw new Error('[MoE grouped prefill] Explicit prefill phase and layer required for declared projections.');
   }
-  const steps = getLayerSteps(options.kernelPath, Number(options.layerIdx), options.phase)
-    .filter(step => step.op === operation);
-  const config = steps.length === 1 ? getKernelPathStepConfig(operation, steps[0], options.phase) : null;
-  if (!config || (steps[0].constants && Object.keys(steps[0].constants).length)) {
+  const { step, config } = resolveUniqueLayerStep(options.kernelPath, Number(options.layerIdx), options.phase, operation);
+  if (!config || (step?.constants && Object.keys(step.constants).length)) {
     throw new Error(`[MoE grouped prefill] Declare one registered ${operation} entry without geometry overrides.`);
   }
   return config;

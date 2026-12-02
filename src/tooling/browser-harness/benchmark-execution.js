@@ -722,6 +722,7 @@ export async function runBenchSuite(options = {}) {
     ];
 
     const normalizedFirstTokenMs = sampleTimingNumber(ttftMsStats, 'median', null);
+    const normalizedFirstResponseMs = Number.isFinite(normalizedFirstTokenMs) ? safeModelLoadMs + normalizedFirstTokenMs : null;
 
     metrics = {
       samplePolicy: { ...samplePolicy },
@@ -740,7 +741,7 @@ export async function runBenchSuite(options = {}) {
       avgPrefillTokensPerSecTtft: sampleTimingNumber(prefillTokensPerSecTtftStats, 'mean'),
       avgDecodeTokensPerSec: sampleTimingNumber(decodeTokensPerSecStats, 'mean'),
       firstTokenMs: normalizedFirstTokenMs,
-      firstResponseMs: safeToFixed(safeModelLoadMs + normalizedFirstTokenMs, null),
+      firstResponseMs: safeToFixed(normalizedFirstResponseMs, null),
       prefillMs: sampleTimingNumber(prefillMsStats, 'median'),
       decodeMs: sampleTimingNumber(decodeMsStats, 'median'),
       totalRunMs: sampleTimingNumber(totalMsStats, 'median'),
@@ -787,9 +788,7 @@ export async function runBenchSuite(options = {}) {
     timing = buildCanonicalTiming({
       modelLoadMs: safeModelLoadMs,
       firstTokenMs: normalizedFirstTokenMs,
-      firstResponseMs: Number.isFinite(normalizedFirstTokenMs)
-        ? safeModelLoadMs + normalizedFirstTokenMs
-        : null,
+      firstResponseMs: normalizedFirstResponseMs,
       prefillMs: prefillMsStats?.median ?? null,
       decodeMs: decodeMsStats?.median ?? null,
       decodeMsPerTokenP50: decodeMsPerTokenStats?.median ?? null,

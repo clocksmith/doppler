@@ -1,6 +1,6 @@
 import { DEFAULT_ENTRY } from "./schema/execution/kernel-path.schema.js";
 import { getKernelConfigs, getKernelRegistryIdentity } from './kernel-registry-contract.js';
-import { mergeKernelPathPolicy } from './merge/kernel-path-policy.js';
+import { DEFAULT_KERNEL_PATH_POLICY, mergeKernelPathPolicy } from './merge/kernel-path-policy.js';
 
 const PATH_LOOKUP_CACHE = new WeakMap();
 const STEP_BY_OP_CACHE = new WeakMap();
@@ -593,19 +593,24 @@ export function getKernelPathAttentionPrecision(
 
 let activeKernelPath = null;
 let activeKernelPathSource = 'none';
-const DEFAULT_ACTIVE_KERNEL_PATH_POLICY = {
-  mode: 'locked',
-  sourceScope: ['model', 'manifest'],
-  onIncompatible: 'error',
-};
-let activeKernelPathPolicy = DEFAULT_ACTIVE_KERNEL_PATH_POLICY;
+let activeKernelPathPolicy = DEFAULT_KERNEL_PATH_POLICY;
 
 export function setActiveKernelPath(path, source = 'none', policy = undefined) {
   invalidateKernelPathCache(activeKernelPath);
   invalidateKernelPathCache(path);
   activeKernelPath = path;
   activeKernelPathSource = path ? source : 'none';
-  activeKernelPathPolicy = mergeKernelPathPolicy(DEFAULT_ACTIVE_KERNEL_PATH_POLICY, policy);
+  activeKernelPathPolicy = mergeKernelPathPolicy(DEFAULT_KERNEL_PATH_POLICY, policy);
+}
+
+export function resolveUniqueLayerStep(kernelPath, layerIdx, phase, stepOp, kernelOp = stepOp) {
+  const steps = getLayerSteps(kernelPath, layerIdx, phase).filter((step) => step.op === stepOp);
+  if (steps.length === 0) {
+    return { present: false, step: null, config: null };
+  }
+  const step = steps.length === 1 ? steps[0] : null;
+  const config = step ? getKernelPathStepConfig(kernelOp, step, phase) : null;
+  return { present: true, step, config };
 }
 
 export function getActiveKernelPath() {

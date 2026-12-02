@@ -1,3 +1,10 @@
+export function computeRatePerSecond(count, durationMs) {
+  if (!Number.isFinite(count) || count <= 0 || !Number.isFinite(durationMs) || durationMs <= 0) {
+    return 0;
+  }
+  return (count / durationMs) * 1000;
+}
+
 export function percentile(sorted, p) {
   if (!sorted.length) return 0;
   if (sorted.length === 1) return sorted[0];
