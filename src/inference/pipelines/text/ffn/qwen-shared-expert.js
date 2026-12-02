@@ -44,7 +44,7 @@ export function resolveQwenNormRouter(options) {
   }
   const { present, step, config } = resolveUniqueLayerStep(options.kernelPath, options.layerIdx, options.phase, 'moe_norm_router');
   if (!present) return false;
-  if (!config || (step.constants && Object.keys(step.constants).length)
+  if (!step || !config || (step.constants && Object.keys(step.constants).length)
     || (config.variant !== 'f32' && config.variant !== 'f32_single_pass')) {
     throw new Error('[MoE] Norm + router requires one registered step with model-bound geometry.');
   }
@@ -124,7 +124,7 @@ export function resolveQwenSharedExpertCombine(options) {
     options.kernelPath, options.layerIdx, options.phase, 'moe_shared_combine', 'sigmoid_gated_add'
   );
   if (!present) { plans.set(key, false); return false; }
-  if (!config) {
+  if (!step || !config) {
     throw new Error('[MoE] Shared combine requires exactly one registered sigmoid_gated_add kernel step.');
   }
   if (step.constants && Object.keys(step.constants).length !== 0) {
