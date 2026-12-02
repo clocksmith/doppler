@@ -5885,6 +5885,7 @@
         "tests/config/session-flags-merge.test.js",
         "tests/config/signed-revocation-authority-qualification.test.js",
         "tests/config/signed-revocation-updates.test.js",
+        "tests/config/single-owner-cleanup-regression.test.js",
         "tests/config/speculation-self-schema.test.js",
         "tests/config/subgroup-partition.test.js",
         "tests/config/summarize-conversion-reports.test.js",

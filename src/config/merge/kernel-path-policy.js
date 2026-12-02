@@ -1,4 +1,4 @@
-const DEFAULT_KERNEL_PATH_POLICY = Object.freeze({
+export const DEFAULT_KERNEL_PATH_POLICY = Object.freeze({
   mode: 'locked',
   sourceScope: Object.freeze(['model', 'manifest']),
   onIncompatible: 'error',

@@ -69,7 +69,7 @@ See [the runtime contract](../config.md#whole-token-replay-windows).
 ## Fallback Rule: What Is Allowed
 
 - No behavior-changing fallback may be implemented as ad-hoc JS branching.
-- Runtime defaults for tunables live in `src/config/schema/*.schema.js` and
+- Runtime defaults for tunables live in `src/config/schema/**/*.schema.js` and
   checked-in runtime profiles/config assets. Manifest defaults live in the
   conversion config and stamped manifest. Run code consumes the resolved
   object only.

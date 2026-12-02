@@ -26,6 +26,11 @@ Required metrics:
 - `decodeMsPerTokenP95`
 - `decodeMsPerTokenP99`
 
+Backing implementation and scope distinction:
+- Canonical benchmark summary assembly lives in `src/tooling/browser-harness/benchmark-execution.js`, request-boundary timing in `src/tooling/browser-harness/request-timing.js`, decode bottleneck diagnostics in `src/tooling/browser-harness/timing-diagnostics.js`, and shared rate/percentile helpers in `src/debug/stats.js` (`computeRatePerSecond`, `computeSampleStats`).
+- `result.metrics.decodeMsPerTokenP50/P95/P99` and `result.metrics.decodeTokensPerSec` summarize internal decode-loop run-level averages across timed runs (`stats.decodeTimeMs / decodeTokens`).
+- `result.timing.decodeMsPerTokenP50/P95/P99` and `result.timing.decodeTokensPerSec` summarize request-level inter-token latencies (`tokenTimestamps[i] - tokenTimestamps[i - 1]`) and call-through-completion decode duration (`durationMs - firstTokenMs`). Compare those scopes separately rather than treating them as interchangeable.
+
 Compare-artifact note:
 - Cross-engine compare artifacts use apples-to-apples prompt metrics only:
   `firstTokenMs` and `promptTokensPerSecToFirstToken`.

@@ -2,7 +2,7 @@ import { doMatmul } from "../execution/ops.js";
 import { isWeightBuffer } from '../../../../gpu/weight-buffer.js';
 import { KERNEL_REF_CONTENT_DIGESTS } from '../../../../config/kernels/kernel-ref-digests.js';
 import { getKernelConfigs } from '../../../../config/kernel-registry-contract.js';
-import { getKernelPathMatmulVariant, getLayerSteps, getKernelPathStepConfig } from '../../../../config/kernel-path-loader.js';
+import { getKernelPathMatmulVariant, resolveUniqueLayerStep } from '../../../../config/kernel-path-loader.js';
 
 /** @type {typeof import('./projection.js').createHyperConnectionProjection} */
 export function createHyperConnectionProjection({ recorder, kernelPath, phase, layerIdx }) {
@@ -28,13 +28,12 @@ export function resolveHyperConnectionMixBranch({ kernelPath, phase, layerIdx })
   if ((phase !== 'prefill' && phase !== 'decode') || !Number.isSafeInteger(layerIdx) || layerIdx < 0) {
     throw new Error('[HyperConnection] Mix-branch selection requires explicit phase and layer index.');
   }
-  const steps = getLayerSteps(kernelPath, layerIdx, phase).filter(step => step.op === 'hc_mix_branch');
-  if (steps.length === 0) return false;
-  const config = steps.length === 1 ? getKernelPathStepConfig('hyper_connection_mix_branch', steps[0], phase) : null;
+  const { present, step, config } = resolveUniqueLayerStep(kernelPath, layerIdx, phase, 'hc_mix_branch', 'hyper_connection_mix_branch');
+  if (!present) return false;
   const digest = config ? KERNEL_REF_CONTENT_DIGESTS[`${config.shaderFile}#${config.entryPoint}`] : null;
-  const constants = steps[0]?.constants ?? {};
+  const constants = step?.constants ?? {};
   const registered = config?.wgslOverrides ?? {};
-  if (!config || config.variant !== 'f32' || !digest || steps[0].digest !== `sha256:${digest}`
+  if (!config || config.variant !== 'f32' || !digest || step.digest !== `sha256:${digest}`
     || Object.keys(constants).some(key => constants[key] !== registered[key])) {
     throw new Error('[HyperConnection] hc_mix_branch requires one registered refined F32 kernel with its compiled entry digest and model-bound geometry.');
   }
@@ -50,16 +49,15 @@ export function resolveHyperConnectionUpMixBranch({ kernelPath, phase, layerIdx,
   if ((phase !== 'prefill' && phase !== 'decode') || !Number.isSafeInteger(layerIdx) || layerIdx < 0) {
     throw new Error('[HyperConnection] Up-mix selection requires explicit phase and layer index.');
   }
-  const steps = getLayerSteps(kernelPath, layerIdx, phase).filter(step => step.op === `${role}_up_mix_branch`);
-  if (steps.length === 0) return false;
-  const config = steps.length === 1 ? getKernelPathStepConfig('hyper_connection_up_mix_branch', steps[0], phase) : null;
+  const { present, step, config } = resolveUniqueLayerStep(kernelPath, layerIdx, phase, `${role}_up_mix_branch`, 'hyper_connection_up_mix_branch');
+  if (!present) return false;
   const digest = config ? KERNEL_REF_CONTENT_DIGESTS[`${config.shaderFile}#${config.entryPoint}`] : null;
-  const constants = steps[0]?.constants ?? {};
+  const constants = step?.constants ?? {};
   const registered = config?.wgslOverrides ?? {};
   const sourceVariant = getKernelPathMatmulVariant(`${role}_up`, phase, layerIdx, kernelPath);
   const source = sourceVariant ? getKernelConfigs().matmul?.[sourceVariant] : null;
   if (phase !== 'decode' || !config || config.variant !== 'q4_0_gemv32_f32'
-    || !digest || steps[0].digest !== `sha256:${digest}`
+    || !digest || step.digest !== `sha256:${digest}`
     || Object.keys(constants).some(key => constants[key] !== registered[key])
     || sourceVariant !== 'q4_0_gemv' || source?.shaderFile !== 'matmul_q4_0.wgsl' || source.entryPoint !== 'gemv'
     || source.wgslOverrides?.WORKGROUP_SIZE !== 128 || source.wgslOverrides?.THREADS_PER_COL_GEMV !== 32

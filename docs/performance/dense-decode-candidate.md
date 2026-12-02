@@ -1,8 +1,8 @@
 # Dense decode specialization screening
 
-The dense-decode candidate tool builds an explicit inline kernel path. It does
+The dense-decode candidate tool (`tools/experiments/dense-decode-candidate.js`) builds an explicit inline kernel path. It does
 not change runtime defaults or promote a kernel. Selection policy lives in the
-canonical matmul rule map; the existing rule-bundle generator supplies its mirror.
+canonical matmul rule map (`src/rules/kernels/matmul.rules.json`); the existing rule-bundle generator supplies its mirror (`src/rules/generated/rule-bundle.json`).
 
 Input contains kernelPath, bindings and capabilities. Each binding names one
 declared decode operation and its section (layer or postLayer), actual
@@ -23,7 +23,7 @@ materialized per-layer plans. The builder refuses them instead of applying a
 shared dtype assumption to mixed-format layers. Missing, duplicate or unknown
 projection bindings also fail. These are intake limits, not fallback support.
 
-Run the focused contract test, then physically qualify the emitted programs and
+Run the focused contract test (`tests/config/dense-decode-candidate.test.js`), then physically qualify the emitted programs and
 full model using unchanged weights, reference tolerances and output delivery.
 Keep diagnostic instrumentation separate from uninstrumented paired timing.
 CPU admission proves selection and boundary handling, not numerics or speed.
@@ -37,4 +37,6 @@ an actual selected-variant receipt.
 
 This source reconstruction is separate from the 405409c9 measured execution
 receipt and from the native packed-format 5d2c13bf lane. Use actual per-operation
-receipts before attributing a selected entry point or cost to either run.
+receipts before attributing a selected entry point or cost to either run. (Note:
+the historical `b72ad041`, `405409c9`, and `5d2c13bf` run receipts are external
+run identifiers not checked into this repository.)

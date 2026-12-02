@@ -191,7 +191,7 @@ Every configurable must have a schema; no runtime defaults live in JS logic.
 
 ### Config Vocabulary
 
-- Schema: blueprint + defaults (`src/config/schema/*.schema.js`).
+- Schema: blueprint + defaults (`src/config/schema/**/*.schema.js`).
 - Config: schema-shaped instance (default, profile, override, asset).
 - Default config: `DEFAULT_*` export from a schema module.
 - Profile/config asset: JSON overlay (runtime profiles, kernel paths, platforms, conversion configs).

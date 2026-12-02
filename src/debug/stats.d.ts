@@ -32,6 +32,7 @@ export interface BasicStats {
   count: number;
 }
 
+export declare function computeRatePerSecond(count: number, durationMs: number): number;
 export declare function percentile(sorted: number[], p: number): number;
 export declare function median(sorted: number[]): number;
 export declare function computeSampleStats(values: number[], options?: { outlierIqrMultiplier?: number; outlierPolicy?: 'iqr' | 'none' }): SampleStats;

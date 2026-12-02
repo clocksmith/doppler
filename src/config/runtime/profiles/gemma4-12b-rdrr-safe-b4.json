@@ -9,38 +9,6 @@
   "createdAtUtc": "2026-06-07T00:00:00Z",
   "deprecatedAtUtc": "2026-06-08T00:00:00Z",
   "replacementId": "profiles/gemma4-12b-rdrr-safe-single",
-  "extends": "profiles/default",
-  "runtime": {
-    "shared": {
-      "debug": {
-        "logLevel": {
-          "defaultLogLevel": "info"
-        },
-        "trace": {
-          "enabled": false
-        }
-      }
-    },
-    "inference": {
-      "largeWeights": {
-        "lmHeadChunkRows": 16384
-      },
-      "session": {
-        "prefillTokenChunkSize": 64,
-        "decodeLoop": {
-          "batchSize": 1,
-          "stopCheckMode": "batch",
-          "readbackInterval": 1,
-          "readbackMode": "sequential",
-          "ringTokens": 1,
-          "ringStop": 1,
-          "ringStaging": 2,
-          "disableCommandBatching": true
-        },
-        "kvcache": {
-          "maxSeqLen": 1024
-        }
-      }
-    }
-  }
+  "extends": "profiles/gemma4-12b-rdrr-safe-single",
+  "runtime": {}
 }

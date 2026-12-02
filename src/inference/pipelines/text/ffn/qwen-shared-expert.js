@@ -7,7 +7,7 @@ import { runRepeatChannels, recordRepeatChannels } from '../../../../gpu/kernels
 import { runResidualAdd, recordResidualAdd } from '../../../../gpu/kernels/residual.js';
 import { releaseOrTrack } from "../execution/ops.js";
 import { getKernelConfigs } from '../../../../config/kernel-registry-contract.js';
-import { getLayerSteps, getKernelPathStepConfig } from '../../../../config/kernel-path-loader.js';
+import { getLayerSteps, getKernelPathStepConfig, resolveUniqueLayerStep } from '../../../../config/kernel-path-loader.js';
 import { runSigmoidGatedAdd, recordSigmoidGatedAdd } from '../../../../gpu/kernels/sigmoid-gated-add.js';
 
 const combinePlans = new WeakMap();
@@ -42,11 +42,9 @@ export function resolveQwenNormRouter(options) {
     || !Number.isSafeInteger(options.layerIdx) || options.layerIdx < 0) {
     throw new Error('[MoE] Norm + router lookup requires explicit phase and layer index.');
   }
-  const steps = getLayerSteps(options.kernelPath, options.layerIdx, options.phase)
-    .filter(step => step.op === 'moe_norm_router');
-  if (steps.length === 0) return false;
-  const config = steps.length === 1 ? getKernelPathStepConfig('moe_norm_router', steps[0], options.phase) : null;
-  if (!config || (steps[0].constants && Object.keys(steps[0].constants).length)
+  const { present, step, config } = resolveUniqueLayerStep(options.kernelPath, options.layerIdx, options.phase, 'moe_norm_router');
+  if (!present) return false;
+  if (!config || (step.constants && Object.keys(step.constants).length)
     || (config.variant !== 'f32' && config.variant !== 'f32_single_pass')) {
     throw new Error('[MoE] Norm + router requires one registered step with model-bound geometry.');
   }
@@ -60,11 +58,9 @@ export function resolveDeclaredTopK(options) {
     || !Number.isSafeInteger(options.layerIdx) || options.layerIdx < 0) {
     throw new Error('[MoE] Top-k lookup requires explicit phase and layer index.');
   }
-  const steps = getLayerSteps(options.kernelPath, options.layerIdx, options.phase)
-    .filter(step => step.op === 'moe_topk');
-  if (steps.length === 0) return null;
-  const config = steps.length === 1 ? getKernelPathStepConfig('topk', steps[0], options.phase) : null;
-  const supplied = steps[0]?.constants ?? {};
+  const { present, step, config } = resolveUniqueLayerStep(options.kernelPath, options.layerIdx, options.phase, 'moe_topk', 'topk');
+  if (!present) return null;
+  const supplied = step?.constants ?? {};
   const registered = config?.wgslOverrides ?? {};
   if (!config || Object.keys(supplied).length !== Object.keys(registered).length
     || Object.keys(supplied).some(key => supplied[key] !== registered[key])) {
@@ -124,13 +120,14 @@ export function resolveQwenSharedExpertCombine(options) {
   if (!plans) { plans = new Map(); registries.set(configs, plans); }
   const key = `${options.phase}:${options.layerIdx}`;
   if (plans.has(key)) return plans.get(key);
-  const steps = getLayerSteps(options.kernelPath, options.layerIdx, options.phase)
-    .filter(step => step.op === 'moe_shared_combine');
-  if (steps.length === 0) { plans.set(key, false); return false; }
-  if (steps.length !== 1 || !getKernelPathStepConfig('sigmoid_gated_add', steps[0], options.phase)) {
+  const { present, step, config } = resolveUniqueLayerStep(
+    options.kernelPath, options.layerIdx, options.phase, 'moe_shared_combine', 'sigmoid_gated_add'
+  );
+  if (!present) { plans.set(key, false); return false; }
+  if (!config) {
     throw new Error('[MoE] Shared combine requires exactly one registered sigmoid_gated_add kernel step.');
   }
-  if (steps[0].constants && Object.keys(steps[0].constants).length !== 0) {
+  if (step.constants && Object.keys(step.constants).length !== 0) {
     throw new Error('[MoE] Shared combine geometry comes from resolved model dimensions, not step overrides.');
   }
   plans.set(key, true);

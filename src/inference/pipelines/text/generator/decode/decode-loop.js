@@ -5,6 +5,7 @@ import { samplingSeedForToken } from "../../../../token-sampling.js";
 import { matchesStopSequence } from "../sampling/stopping.js";
 import { markWarmed as markKernelCacheWarmed } from "../../../../../gpu/kernel-selection-cache.js";
 import { log } from "../../../../../debug/index.js";
+import { computeRatePerSecond } from "../../../../../debug/stats.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";
 import { selectRuleValue } from "../../../../../rules/rule-registry.js";
 import { isStopToken } from "../../init.js";
@@ -429,7 +430,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
 
           if (opts.debug || opts.benchmark) {
             const elapsedMs = performance.now() - decodeStart;
-            const tokPerSec = (Math.max(0, tokensGenerated - 1) / elapsedMs) * 1000;
+            const tokPerSec = computeRatePerSecond(Math.max(0, tokensGenerated - 1), elapsedMs);
             log.debug('Decode', `#${tokensGenerated} speculation:self (${tokPerSec.toFixed(2)} tok/s avg)`);
           }
 
@@ -499,7 +500,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
 
         if (opts.debug || opts.benchmark) {
           const elapsedMs = performance.now() - decodeStart;
-          const tokPerSec = (Math.max(0, tokensGenerated - 1) / elapsedMs) * 1000;
+          const tokPerSec = computeRatePerSecond(Math.max(0, tokensGenerated - 1), elapsedMs);
           log.debug('Decode', `#${tokensGenerated} "${tokenText}" ${tokenTime.toFixed(0)}ms (${tokPerSec.toFixed(2)} tok/s avg)`);
         }
 

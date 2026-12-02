@@ -1,4 +1,4 @@
-import { getLayerSteps, getKernelPathStepConfig } from '../../../../config/kernel-path-loader.js';
+import { resolveUniqueLayerStep } from '../../../../config/kernel-path-loader.js';
 import { recordLinearNormAB } from '../../../../gpu/kernels/linear-norm-ab.js';
 import { createTensor } from '../../../../gpu/tensor.js';
 import { acquireBuffer } from '../../../../memory/buffer-pool.js';
@@ -7,11 +7,9 @@ import { isGpuBuffer, releaseOrTrackBuffer } from './plan.js';
 /** @type {typeof import('./norm-ab.js').resolveLinearNormAB} */
 export function resolveLinearNormAB(kernelPath, layerIdx, phase) {
   if (kernelPath == null) return null;
-  const steps = getLayerSteps(kernelPath, layerIdx, phase).filter(step => step.op === 'linear_norm_ab');
-  if (steps.length === 0) return null;
-  const config = steps.length === 1 && phase === 'decode'
-    ? getKernelPathStepConfig('linear_norm_ab', steps[0], phase) : null;
-  if (!config || (steps[0].constants && Object.keys(steps[0].constants).length)
+  const { present, step, config } = resolveUniqueLayerStep(kernelPath, layerIdx, phase, 'linear_norm_ab');
+  if (!present) return null;
+  if (phase !== 'decode' || !config || (step?.constants && Object.keys(step.constants).length)
     || (config.variant !== 'f32' && config.variant !== 'f32_single_pass')) {
     throw new Error(`Layer ${layerIdx} linear_norm_ab requires one registered decode step with model-bound geometry.`);
   }
