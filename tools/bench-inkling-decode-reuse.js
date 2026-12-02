@@ -205,4 +205,9 @@ async function main() {
 main().finally(releaseNodeWebGPU).catch((error) => {
   console.error(error);
   process.exitCode = 1;
+}).finally(() => {
+  // Leave explicitly once the receipt is written. After the Node WebGPU provider is released the
+  // process crashes during natural exit, and without the release it never exits; either would
+  // hide the verdict or keep the checkpoint's GPU memory held.
+  setImmediate(() => process.exit(process.exitCode ?? 0));
 });
