@@ -37,6 +37,10 @@ export declare class LoopSlotSession {
   restore(snapshot: LoopConvSnapshot): Promise<void>;
   releaseSnapshot(snapshot: LoopConvSnapshot): void;
   getMemoryBytes(): number;
+  getDecodeBindGroupCache(): import('../../../../gpu/bind-group-cache.js').BindGroupCache;
+  takeDecodeBufferReserve(): GPUBuffer[];
+  setDecodeBufferReserve(buffers: GPUBuffer[]): void;
+  releaseDecodeReuse(): void;
   destroy(): void;
 }
 

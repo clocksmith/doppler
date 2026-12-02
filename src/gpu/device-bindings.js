@@ -58,6 +58,21 @@ function validateBindGroupDescriptor(descriptor, device) {
   }
 }
 
+/** @type {WeakMap<GPUDevice, import('./bind-group-cache.js').BindGroupCache>} */
+const activeBindGroupCaches = new WeakMap();
+
+/** @type {typeof import('./device-bindings.js').getActiveBindGroupCache} */
+export function getActiveBindGroupCache(device) {
+  return device ? activeBindGroupCaches.get(device) ?? null : null;
+}
+
+/** @type {typeof import('./device-bindings.js').setActiveBindGroupCache} */
+export function setActiveBindGroupCache(device, cache) {
+  if (!device) return;
+  if (cache) activeBindGroupCaches.set(device, cache);
+  else activeBindGroupCaches.delete(device);
+}
+
 function shouldValidateBindGroupDescriptors() {
   const env = typeof process !== 'undefined' ? process?.env?.DOPPLER_VALIDATE_BIND_GROUPS : null;
   if (env === '1' || env === 'true') {
@@ -86,7 +101,8 @@ export function wrapDeviceCreateBindGroup(device) {
         }
       }
     }
-    return originalCreateBindGroup(descriptor);
+    const cache = activeBindGroupCaches.get(device);
+    return cache ? cache.resolve(descriptor, originalCreateBindGroup) : originalCreateBindGroup(descriptor);
   };
   Object.defineProperty(device, '__dopplerBindGroupValidationWrapped', {
     value: true,

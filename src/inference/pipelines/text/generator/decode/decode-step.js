@@ -21,7 +21,7 @@ import {
   walkExecutionSchedule,
   executeFixedLoopSchedule,
 } from "../../execution/schedule-executor.js";
-import { withLoopSequenceTransaction } from "../../loop/loop-transaction.js";
+import { withLoopDecodeBindGroupReuse, withLoopSequenceTransaction } from "../../loop/loop-transaction.js";
 import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits } from "../../logits/index.js";
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from "../../../../../gpu/weight-buffer.js";
 import { decodeReadback } from "../../debug-utils/readback-decoding.js";
@@ -38,12 +38,12 @@ const recordedStep = (state, currentIds, opts, helpers, dryRun) => (attach) => d
   (s, o) => { const recorder = createDecodeRecorder(s, o); attach?.(recorder); return recorder; }, dryRun);
 
 export async function decodeStep(state, currentIds, opts, helpers) {
-  return withLoopSequenceTransaction(state, opts, (scopedOpts) => {
+  return withLoopSequenceTransaction(state, opts, (scopedOpts) => withLoopDecodeBindGroupReuse(state, () => {
     const runRecorded = recordedStep(state, currentIds, scopedOpts, helpers, false);
     return wholeTokenProgramRequested(state, scopedOpts)
       ? decodeWholeTokenStep(state, currentIds, runRecorded)
       : runRecorded(null);
-  });
+  }));
 }
 
 // Verify a kept whole-token program on decode step 1 before it runs: the ordinary step at
@@ -588,9 +588,9 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
 }
 
 export async function decodeStepLogits(state, currentIds, opts, helpers) {
-  return withLoopSequenceTransaction(state, opts, (scopedOpts) => (
+  return withLoopSequenceTransaction(state, opts, (scopedOpts) => withLoopDecodeBindGroupReuse(state, () => (
     decodeStepLogitsBody(state, currentIds, scopedOpts, helpers)
-  ));
+  )));
 }
 
 async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
@@ -600,6 +600,10 @@ async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
 
   advanceDecodeStepCount(state);
   const recorder = createDecodeRecorder(state, opts);
+  // Wall-clock split of this otherwise unattributed path: layer recording, layer submit wait,
+  // LM-head dispatch and logits readback. Whatever is left stays in singleTokenOrchestrationMs.
+  const stepWallStart = performance.now();
+  let recordMs = 0, submitWaitMs = 0, logitsMs = 0, readbackWaitMs = 0;
 
   let hiddenStates, decodeHiddenBuffer, decodeAltBuffer, debugCheckBuffer;
   let logitsBuffer = null, returned = false;
@@ -618,14 +622,18 @@ async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
         },
       }
     ));
+    recordMs = performance.now() - stepWallStart;
 
+    const submitStart = performance.now();
     await submitDecodeRecorderProfile(state, opts, recorder, ' (layers only)');
+    submitWaitMs = performance.now() - submitStart;
 
     let logitsDtype = null;
     let rawVocabSize = config.vocabSize;
     let logits = null;
 
     if (state.useGPU && !isCpuWeightBuffer(state.weights.get('lm_head'))) {
+      const logitsStart = performance.now();
       const logitsResult = await computeLogitsGPU(
         hiddenStates,
         numTokens,
@@ -635,6 +643,7 @@ async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
         state.operatorDiagnostics,
         { applySoftcap: true }
       );
+      logitsMs = performance.now() - logitsStart;
 
       if (logitsResult) {
         logitsBuffer = logitsResult.logitsBuffer;
@@ -643,7 +652,9 @@ async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
 
         if (opts._returnGpuLogits !== true) {
           const logitsBytes = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: logitsDtype });
+          const readbackStart = performance.now();
           const logitsData = await readBuffer(logitsBuffer, numTokens * rawVocabSize * logitsBytes);
+          readbackWaitMs = performance.now() - readbackStart;
           const rawLogits = decodeReadback(logitsData, logitsDtype);
           logits = extractLastPositionLogits(rawLogits, numTokens, config.vocabSize);
           releaseBuffer(logitsBuffer);
@@ -675,6 +686,14 @@ async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
 
     state.currentSeqLen++;
     returned = true;
+    const stats = state.stats;
+    stats.singleTokenLogitsSteps = (stats.singleTokenLogitsSteps ?? 0) + 1;
+    stats.singleTokenRecordMs = (stats.singleTokenRecordMs ?? 0) + recordMs;
+    stats.singleTokenSubmitWaitMs = (stats.singleTokenSubmitWaitMs ?? 0) + submitWaitMs;
+    stats.singleTokenLogitsMs = (stats.singleTokenLogitsMs ?? 0) + logitsMs;
+    stats.singleTokenReadbackWaitMs = (stats.singleTokenReadbackWaitMs ?? 0) + readbackWaitMs;
+    stats.singleTokenOrchestrationMs = (stats.singleTokenOrchestrationMs ?? 0)
+      + Math.max(0, performance.now() - stepWallStart - recordMs - submitWaitMs - logitsMs - readbackWaitMs);
     return { logits, logitsBuffer, logitsDtype, rawVocabSize, vocabSize: config.vocabSize };
   } finally {
     if (hiddenStates && !isOwnedDecodeBuffer(hiddenStates, decodeHiddenBuffer, decodeAltBuffer)) releaseBuffer(hiddenStates);

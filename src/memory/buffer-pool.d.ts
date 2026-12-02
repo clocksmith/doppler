@@ -84,6 +84,22 @@ export declare class BufferPool {
    * Release a buffer back to the pool
    */
   release(buffer: GPUBuffer): void;
+  /**
+   * Ordered reuse for a caller that repeats one acquisition sequence, such as one decode step
+   * of a fixed-loop model. Until endOrderedReuse, acquisitions take the buffers of `reserve` in
+   * order while size and usage match, so each position gets the buffer it had last time.
+   * `reserve` must be the array the last endOrderedReuse returned; it is emptied. Returns false
+   * when another ordered step is active or pooling is off, and then the reserve goes to the pool.
+   */
+  beginOrderedReuse(reserve?: GPUBuffer[]): boolean;
+  /**
+   * Ends the step and returns its reserve: the buffers acquired and released during it, in
+   * acquisition order, held out of the buckets. The pool keeps the reserve reclaimable: a
+   * budget trim, clearPool or destroy empties the returned array in place.
+   */
+  endOrderedReuse(): GPUBuffer[];
+  /** Returns a reserve from endOrderedReuse to the pool once its owner is finished. */
+  releaseOrderedReuse(reserve: GPUBuffer[]): void;
 
   /**
    * Force-dispose an active buffer instead of returning it to the pool.

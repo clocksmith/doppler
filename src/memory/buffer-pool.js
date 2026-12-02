@@ -1,4 +1,5 @@
 import { readPooledBufferSlice } from './buffer-pool/readback.js';
+import { OrderedReuse } from './ordered-reuse.js';
 import { log, trace, isTraceEnabled } from '../debug/index.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { getBufferDevice, isDeviceLost, observeDeviceLoss, registerBufferDevice } from './device-residency.js';
@@ -128,6 +129,7 @@ export class BufferPool {
   // Device-scoped ownership for pooled buffers
   #device;
   #destroyed = false;
+  #ordered = new OrderedReuse((buffer) => this.#poolOrDestroy(buffer));
 
   constructor(debugMode = false, schemaConfig, device = currentDevice()) {
     if (!schemaConfig) {
@@ -221,8 +223,9 @@ export class BufferPool {
     // Reuse adds no allocation: preserve compatible buffers before trimming.
     // Try to get from pool
     if (this.#config.enablePooling) {
-      const pooled = this.#getFromPool(bucket, usage);
+      const pooled = this.#ordered.take(bucket, usage) ?? this.#getFromPool(bucket, usage);
       if (pooled) {
+        this.#ordered.noteAcquired(pooled);
         this.#activeBuffers.add(pooled);
         this.#stats.reuses++;
         this.#requestedSizes.set(pooled, alignedSize);
@@ -279,9 +282,12 @@ export class BufferPool {
     }
 
     this.#traceAcquire(buffer, bucket, alignedSize, usage, label, false);
-
+    this.#ordered.noteAcquired(buffer);
     return buffer;
   }
+  beginOrderedReuse(reserve = []) { return this.#ordered.begin(reserve, !this.#destroyed && this.#config.enablePooling); }
+  endOrderedReuse() { return this.#ordered.end(); }
+  releaseOrderedReuse(reserve) { this.#ordered.release(reserve); }
 
   release(buffer) {
     if (!this.#activeBuffers.has(buffer)) {
@@ -334,31 +340,28 @@ export class BufferPool {
       return;
     }
 
-    const bucket = buffer.size;
-    const usage = buffer.usage;
-
-    if (!this.#pools.has(usage)) {
-      this.#pools.set(usage, new Map());
+    // A buffer of the active ordered step is held for that step's reserve, not pooled.
+    const pooled = this.#ordered.holdReleased(buffer) || this.#poolOrDestroy(buffer);
+    this.#traceRelease(buffer, requestedSize, pooled);
+  }
+  #poolOrDestroy(buffer) {
+    if (!this.#pools.has(buffer.usage)) {
+      this.#pools.set(buffer.usage, new Map());
     }
-    const usagePool = this.#pools.get(usage);
-
-    if (!usagePool.has(bucket)) {
-      usagePool.set(bucket, []);
+    const usagePool = this.#pools.get(buffer.usage);
+    if (!usagePool.has(buffer.size)) {
+      usagePool.set(buffer.size, []);
     }
-    const bucketPool = usagePool.get(bucket);
-
-    let pooled = false;
+    const bucketPool = usagePool.get(buffer.size);
     if (bucketPool.length < this.#config.maxPoolSizePerBucket &&
         this.#getTotalPooledCount() < this.#config.maxTotalPooledBuffers) {
       bucketPool.push(buffer);
       this.#totalPooledBuffers++;
-      pooled = true;
-    } else {
-      this.#deferDestroy(buffer);
-      this.#stats.currentBytesAllocated -= buffer.size;
+      return true;
     }
-
-    this.#traceRelease(buffer, requestedSize, pooled);
+    this.#deferDestroy(buffer);
+    this.#stats.currentBytesAllocated -= buffer.size;
+    return false;
   }
   #deferDestroy(buffer) {
     this.#pendingDestruction.add(buffer);
@@ -461,12 +464,8 @@ export class BufferPool {
     }
   }
   #trimPooledBuffersTo(targetBytes) {
-    while (this.#stats.currentBytesAllocated > targetBytes) {
-      const evicted = this.#evictOnePooledBuffer();
-      if (!evicted) {
-        break;
-      }
-    }
+    while (this.#stats.currentBytesAllocated > targetBytes
+      && (this.#evictOnePooledBuffer() || this.#ordered.reclaim())) { /* buckets first, then idle ordered-reuse reserves */ }
   }
   #evictOnePooledBuffer() {
     for (const usagePool of this.#pools.values()) {
@@ -591,6 +590,7 @@ export class BufferPool {
   }
 
   clearPool() {
+    this.#ordered.reclaim();
     for (const usagePool of this.#pools.values()) {
       for (const bucketPool of usagePool.values()) {
         for (const buffer of bucketPool) {
