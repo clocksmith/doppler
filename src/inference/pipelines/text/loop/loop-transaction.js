@@ -29,9 +29,12 @@ export function assertLoopSessionUsable(state) {
   }
 }
 
+// Off unless DOPPLER_LOOP_BIND_GROUP_REUSE=1: the reuse is measured on the packed test model only.
+// It stays opt-in, and unavailable where there is no process environment, until a full-checkpoint
+// run shows matching tokens, a faster request and the memory its held buffers cost.
 function loopDecodeBindGroupReuseEnabled() {
   const env = typeof process !== 'undefined' ? process?.env?.DOPPLER_LOOP_BIND_GROUP_REUSE : null;
-  return env !== '0' && env !== 'false';
+  return env === '1' || env === 'true';
 }
 
 // A fixed-loop decode step records the same dispatches every token. The step takes its

@@ -14,8 +14,9 @@ export declare function withLoopSequenceTransaction<T>(
   action: (scopedOpts: LoopTransactionOptions) => Promise<T>
 ): Promise<T>;
 /**
- * Runs one decode step with the fixed-loop session's bind-group cache active on the device.
- * Other pipelines, and `DOPPLER_LOOP_BIND_GROUP_REUSE=0`, run the action unchanged.
+ * Runs one decode step with the fixed-loop session's bind-group cache active on the device,
+ * when `DOPPLER_LOOP_BIND_GROUP_REUSE=1`. Without it, and for other pipelines, the action runs
+ * unchanged.
  */
 export declare function withLoopDecodeBindGroupReuse<T>(
   state: PipelineState,
