@@ -497,28 +497,27 @@ Any unresolved behavior choice is a contract error at runtime boundary, not an i
 
 ### Multi-Model Primitives
 
-When multiple models are loaded, these operations are exposed as DOPPLER primitives to avoid avoidable CPU round-trips:
+DOPPLER exposes single-model execution and resident partition boundaries rather than cross-model orchestration primitives (`setSharedPrefix`, `setSharedPrefixSnapshot`, `executeExpert`, and `executeGenome` are not present in DOPPLER source):
 
-| Operation | DOPPLER Primitive | Orchestrator Decides |
-|-----------|-------------------|-----------------|
-| Logit merging | `LogitMergeKernel.mergeMultiple(logitBuffers, vocabSize, config)` | Which buffers, what weights |
-| KV cache sharing | `setSharedPrefix(prompt, options)` / `setSharedPrefixSnapshot(snapshot)` | When to share, which prefix |
-| Sampling | `sample(logits, params)` (or GPU sample kernels when enabled) | Temperature, top-k, top-p |
-| Expert execution | `executeExpert(expertId, prompt, options, overrides)` | Which expert, what prompt |
-| Network execution | `executeGenome(genome, prompt, options, router)` | Genome structure |
+| Capability | Current Surface / Owner | Orchestrator Decides |
+|-----------|-------------------------|----------------------|
+| Logit merging | `LogitMergeKernel.mergeMultiple(logitBuffers, vocabSize, config)` (internal kernel in `src/gpu/kernels/logit-merge.js`, not a public package export) | Which buffers, what weights |
+| Sampling | `src/inference/pipelines/text/generator/sampling/` (`dopplerx/generation-contract` exports scalar sampling helpers) | Temperature, top-k, top-p |
+| Resident partition execution | `dopplerx/partitions` | Which partitions, routing, lifecycle |
+| Cross-model routing, shared-prefix policy, expert selection | External policy layer (for example Reploid), not DOPPLER runtime primitives | Prefix policy, expert selection, genome structure |
 
 ### What Belongs Where
 
 | Feature | DOPPLER (Engine) | Orchestrator (Policy) |
 |---------|------------------|------------------|
-| Inference | ✅ GPU kernels, buffer pools | ❌ |
-| KV Cache | ✅ Memory management | ❌ |
-| Logit Merge | ✅ GPU tensor ops | Weights, strategy |
-| Prompt Templates | ❌ | ✅ "Review this code..." |
-| Loop Logic | ❌ | ✅ for (i=0; i<turns; i++) |
-| Expert Selection | ❌ | ✅ UCB1, bandit algorithms |
-| Evolution | ❌ | ✅ GA, mutation, crossover |
-| Fitness Scoring | ❌ | ✅ Quality heuristics |
+| Inference | ✓ GPU kernels, buffer pools | ✗ |
+| KV Cache | ✓ Memory management | ✗ |
+| Logit Merge | ✓ Internal GPU tensor ops | Weights, strategy |
+| Prompt Templates | ✗ | ✓ "Review this code..." |
+| Loop Logic | ✗ | ✓ for (i=0; i<turns; i++) |
+| Expert Selection | ✗ | ✓ UCB1, bandit algorithms |
+| Evolution | ✗ | ✓ GA, mutation, crossover |
+| Fitness Scoring | ✗ | ✓ Quality heuristics |
 
 ### Migration Note
 

@@ -74,7 +74,8 @@ model, role, or workload fields.
 
 Doppler does not substitute a receipt digest for its native execution identity.
 Its `dopplerExecution` evidence must be a local
-`doppler_provider_receipt_v1` whose resolved manifest and execution SHA-256
+`doppler-provider-receipt-v1` (pre-0.2.0 receipts may carry
+`doppler_provider_receipt_v1`) whose resolved manifest and execution SHA-256
 values exactly match the decision. Fallback, failed, unresolved, or environment-
 free receipts remain retained but non-claimable. Failed source receipts remain
 negative evidence. A failed incumbent receipt can support a claim only when a

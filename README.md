@@ -27,7 +27,7 @@ Use Node 22 (what CI and qualified runs use) and a WebGPU provider; the first ru
 
 <picture>
   <source media="(max-width: 640px)" srcset="assets/readme/retrieval-benchmarks-mobile.svg" />
-  <img src="assets/readme/retrieval-benchmarks.svg" alt="Doppler delivers 5.1x embedding and 1.7x reranking throughput versus Transformers.js in recorded Radeon 8060S WebGPU benchmarks, July 2026. 15 warm runs, loading excluded." />
+  <img src="assets/readme/retrieval-benchmarks.svg" alt="Doppler delivers 5.1x Qwen3 Embedding 0.6B and 1.7x Qwen3 Reranker 0.6B throughput versus Transformers.js in recorded Radeon 8060S WebGPU benchmarks, July 2026. 15 warm runs, loading excluded." />
 </picture>
 
 [Setup and receipts](docs/model-competition-scoreboard.md)

@@ -14,7 +14,7 @@ explicit promotion receipt exists.
 
 Each workload binds its logical model and named manifest variant to the
 runtime-observed manifest and execution SHA-256 identities in a local
-`doppler_provider_receipt_v1`. Every additional receipt binds those identities
+`doppler-provider-receipt-v1` (pre-0.2.0 receipts may carry `doppler_provider_receipt_v1`). Every additional receipt binds those identities
 plus the exact Bun version, WebGPU implementation, provider, harness revision,
 and environment fingerprint.
 

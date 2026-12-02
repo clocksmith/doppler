@@ -604,6 +604,7 @@ This is a reference inventory, not the behavior guide. Manual API guides live on
   - `NativeQwenSftLoRAOptions`
   - `normalizeTrainingWorkloadCapsule`
   - `OpType`
+  - `parseLoRATensorName`
   - `qualityGateLoraRun`
   - `recordAttentionForward`
   - `releaseNativeTrainingHost`
