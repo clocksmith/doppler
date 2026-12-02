@@ -53,7 +53,7 @@ or `doe-gpu` package, so a checkout installed with `npm ci --omit=optional`, as 
 cannot open one (device tests fail there instead). In a default install, check a file before
 running it on a machine whose GPU someone is timing:
 `grep -lE "bootstrapNodeWebGPU|requestAdapter\(|initDevice\(|getDevice\(" <files>`. The
-`unit-webgpu` suite in `tools/policies/test-coverage-policy.json` lists 37 such files, but
+`unit-webgpu` suite in `tools/policies/test-coverage-policy.json` lists 39 such files, but
 about 70 more still sit in the `unit` suite, so `npm test`, `check:behavior` and
 `check:green` open a device. `node tools/run-node-tests.js --suite unit --list` prints
 the selection without running it.

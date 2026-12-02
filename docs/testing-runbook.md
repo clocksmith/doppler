@@ -111,9 +111,10 @@ to `main` (and on pull requests and manual dispatch) on Node 22, with no browser
 GPU provider, or model download. Its `smoke` job runs, in order:
 
 1. `npm ci --ignore-scripts --omit=optional --no-audit --no-fund`
-2. four contract tests: `tests/inference/execution-backend-contract.test.js`,
+2. five contract tests: `tests/inference/execution-backend-contract.test.js`,
    `tests/config/runtime-transform-ownership.test.js`,
-   `tests/config/error-taxonomy.test.js`, `tests/config/public-error-contract.test.js`
+   `tests/config/error-taxonomy.test.js`, `tests/config/public-error-contract.test.js`,
+   `tests/config/revocation-policy.test.js`
 3. `npm run typecheck:source`
 4. the Capsule tests through `node tools/run-node-tests.js` (`tests/capsule/capsule-v2.test.js`,
    `capsule-v3.test.js`, `capsule-retained-local-use.test.js`,
@@ -123,7 +124,7 @@ GPU provider, or model download. Its `smoke` job runs, in order:
 7. `npm run package:smoke`: packs and installs the library offline, checks public
    imports and declarations, and exercises synthetic consumer contracts.
 
-A separate `privacy-protocol-experiment` job runs `npm test --prefix tools/privacy-demo`.
+Separate jobs run `bundle-assets` (`npm ci --ignore-scripts --no-audit --no-fund` and `npm run package:bundle-assets:check`) and `privacy-protocol-experiment` (`npm ci --prefix tools/privacy-demo --ignore-scripts --no-audit --no-fund` and `npm test --prefix tools/privacy-demo`).
 Reproduce a step locally after the same `npm ci` command; because CI installs
 with `--omit=optional`, no Node test there can open a GPU device.
 

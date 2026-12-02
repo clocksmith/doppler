@@ -28,7 +28,7 @@ workload, named owner, owner repository, exact application revision,
 maintenance state, and confirmation time. That time must equal the policy's
 `ownerConfirmedAtUtc` and remain within the configured age limit.
 
-`identity` is a native local `doppler_provider_receipt_v1`. Its logical model,
+`identity` is a native local `doppler-provider-receipt-v1` (pre-0.2.0 receipts may carry `doppler_provider_receipt_v1`). Its logical model,
 resolved manifest SHA-256, and resolved execution SHA-256 must exactly match the
 integration. A fallback, failed, unresolved, or environment-free receipt is
 retained evidence but cannot qualify the integration.

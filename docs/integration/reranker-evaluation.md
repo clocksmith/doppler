@@ -5,8 +5,11 @@ workflow, not an external adopter or a claim of general model equivalence.
 
 ## Reproduce the reference and candidate
 
-1. Acquire the files listed by `tools/policies/qwen-reranker-source-reference.json`
-   from its exact Hugging Face commit, retaining the snapshot metadata and model
+1. Acquire the files listed by
+   [qwen-reranker-source-reference.json at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/tools/policies/qwen-reranker-source-reference.json)
+   (removed from current HEAD in commit `439b316c8`) from the pinned Hugging Face
+   snapshot (`Qwen/Qwen3-Reranker-0.6B` at revision
+   `e61197ed45024b0ed8a2d74b80b4d909f1255473`), retaining the snapshot metadata and model
    license. The capture tool checks each file's recorded source revision and
    records byte hashes. Install the declared reference dependencies separately.
 2. Capture the reference outside Doppler with the pinned Transformers stack.

@@ -182,8 +182,6 @@ and attention phase share before reopening projection math.
 - If one engine fails, the artifact must mark the section as an invalid paired comparison instead of presenting it as a speed result.
 - Compare runners must not retry with different semantics inside the same reported lane.
 
-## Tooling contract
-
 ## Operator-mechanism evidence
 
 Operator ablations may compare different dispatch counts when fusion is the
