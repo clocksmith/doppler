@@ -1002,6 +1002,7 @@ loader/weight-downcast.d.ts
 memory/address-table.d.ts
 memory/buffer-pool/readback.d.ts
 memory/device-residency.d.ts
+memory/ordered-reuse.d.ts
 memory/sequence-retirement.d.ts
 rules/capability-transform-resolver.d.ts
 rules/converter/execution.rules.json

@@ -97,7 +97,8 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // RDRR manifest parsing to read legacy snake_case spellings: measured 2070.
   // TabGPT full training adds 11 files (npm 10.9.3); preserve the prior margin.
   // DopplerX 0.2.1 (Inkling 2 Mini loader, NVFP4/MXFP8 kernels, conversion config, declarations, typed generation phases): measured 2117 entries.
-  maxEntryCount: 2117,
+  // DopplerX 0.2.9 (+5 entries since 0.2.1: compat.browser.{js,d.ts}, bind-group-cache.js, ordered-reuse.js, prefill-scheduling-policy.js): measured 2122 entries.
+  maxEntryCount: 2122,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.
