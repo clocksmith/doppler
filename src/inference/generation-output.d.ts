@@ -26,6 +26,40 @@ export function decodeGenerationStream(tokens: AsyncIterable<number>, decoder: I
     onPhase?: ((phase: GenerationPhase) => void) | null;
     getStopReason?: () => string | null | undefined }): AsyncGenerator<string>;
 
+export interface DecodedTokenIdsPipeline {
+  tokenizer?: OutputTokenizer & {
+    backend?: { createIncrementalDecoder?: () => IncrementalTokenDecoder };
+    getSpecialTokens?: () => { eos?: number };
+  };
+  modelConfig?: {
+    stopTokenIds?: readonly number[];
+    reasoningOutput?: ReasoningOutputContract | null;
+    chatTemplateType?: string | null;
+  };
+  getStats?: () => { stopReason?: string | null } | null;
+  generateTokenIds(prompt: unknown, options?: Record<string, unknown>): Promise<{
+    inputTokenIds?: ArrayLike<number> | null;
+    tokenIds?: ArrayLike<number> | null;
+    stats?: { stopReason?: string | null } | null;
+  } | null | undefined>;
+}
+
+export function generateDecodedTokenIds(
+  pipeline: DecodedTokenIdsPipeline,
+  prompt: unknown,
+  executionOptions: Record<string, unknown> & {
+    onToken?: ((id: number, text: string) => void) | null;
+    onPhase?: ((phase: GenerationPhase) => void) | null;
+    useChatTemplate?: boolean;
+    inputIds?: unknown;
+  }
+): Promise<{
+  inputTokenIds: number[] | null;
+  tokenIds: number[];
+  stats: Record<string, unknown> | null;
+  outputText: string;
+}>;
+
 export interface ReasoningDecoderControl {
   state: string;
   rawCharacters: number;

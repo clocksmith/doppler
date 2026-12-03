@@ -7,7 +7,7 @@ import { getKernelCapabilities } from '../../gpu/device.js';
 import { createActivationTrace } from '../../debug/activation-trace.js';
 import { resolveActivityCapture } from '../../debug/activity-trace.js';
 import { DOPPLER_VERSION } from '../../version.js';
-import { createGenerationOutputDecoder, decodeGenerationOutput } from '../../inference/generation-output.js';
+import { createGenerationOutputDecoder, decodeGenerationOutput, generateDecodedTokenIds } from '../../inference/generation-output.js';
 import { formatChatMessages } from "../../inference/pipelines/text/generator/request/chat-format.js";
 import { applyChatTemplate } from "../../inference/pipelines/text/initialization/init-chat-templates.js";
 import { resolveTextGenerationRequest, generationRequestEvidence } from "../../inference/pipelines/text/generator/request/generation-request.js";
@@ -121,15 +121,6 @@ function outputStopTokens(pipeline) {
     .filter(Number.isSafeInteger);
 }
 
-function decodeGeneratedTokens(pipeline, tokenIds, inputTokenIds, generation) {
-  if (!pipeline?.tokenizer || typeof pipeline.tokenizer.decode !== 'function') {
-    throw new Error('Loaded Doppler pipeline does not expose tokenizer.decode().');
-  }
-  return decodeGenerationOutput(pipeline.tokenizer, pipeline.modelConfig?.reasoningOutput,
-    outputStopTokens(pipeline), tokenIds, true, pipeline.getStats?.()?.stopReason,
-    { promptTokenIds: inputTokenIds, inkling2Chat: pipeline.modelConfig?.chatTemplateType === 'inkling2' && generation.useChatTemplate && !generation.inputIds });
-}
-
 function resolveInspectionBrowserIdentity() {
   const navigatorValue = globalThis.navigator;
   return {
@@ -212,11 +203,7 @@ export function createModelHandle(pipeline, resolved) {
     return runPipelineOperation(pipeline, async (pipeline) => {
       assertExecutionMayStart(resolutionPolicy);
       const activeAdapter = getActiveLoRAIdentityForPipeline(pipeline);
-      const result = await pipeline.generateTokenIds(prompt, executionOptions);
-      const inputTokenIds = Array.isArray(result?.inputTokenIds) ? Array.from(result.inputTokenIds, Number) : null;
-      const tokenIds = Array.from(result?.tokenIds || [], Number);
-      const outputText = decodeGeneratedTokens(pipeline, tokenIds, inputTokenIds, executionOptions);
-      const stats = result?.stats || pipeline.getStats?.() || null;
+      const { inputTokenIds, tokenIds, stats, outputText } = await generateDecodedTokenIds(pipeline, prompt, executionOptions);
       const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
         ? pipeline.getKernelCapabilities()
         : getKernelCapabilities();
