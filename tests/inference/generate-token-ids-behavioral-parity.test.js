@@ -637,3 +637,32 @@ for (const surface of ['generate', 'generateTokenIds', 'generateWithPrefixKV']) 
   }
 }
 console.log('  ok: first-token public stopping classification across generation surfaces');
+
+// generateTokenIds invokes _onPrefillStart before prefill and _onPromptTokenIds
+// with the exact inputIds before onToken receives the first token.
+{
+  const state = createMinimalState();
+  const generator = new PipelineGenerator(state);
+  stubGenerator(generator, [9, EOS_TOKEN]);
+  const events = [];
+  const basePrefill = generator._prefillPromptToLogits.bind(generator);
+  generator._prefillPromptToLogits = async (...args) => {
+    events.push(['prefill']);
+    return basePrefill(...args);
+  };
+  const result = await generator.generateTokenIds('lifecycle', {
+    useChatTemplate: false,
+    _onPrefillStart: () => events.push(['onPrefillStart']),
+    _onPromptTokenIds: (ids) => events.push(['onPromptTokenIds', [...ids]]),
+    onToken: (tokenId, text) => events.push(['onToken', tokenId, text]),
+  });
+  assert.deepEqual(result.tokenIds, [9, EOS_TOKEN]);
+  assert.deepEqual(events, [
+    ['onPrefillStart'],
+    ['prefill'],
+    ['onPromptTokenIds', [1, 5, 7]],
+    ['onToken', 9, ''],
+    ['onToken', EOS_TOKEN, ''],
+  ]);
+}
+console.log('  ok: generateTokenIds prefill/prompt lifecycle hooks order');

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { createModelHandle } from '../../src/client/runtime/model-session.js';
+import { BundledTokenizer } from '../../src/inference/tokenizers/bundled.js';
 
 function canonicalize(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
@@ -595,4 +596,139 @@ console.log('doppler-generation-evidence exact-prefix replay: ok');
   await assert.rejects(projecting.inspect.projectLayerOutputs({ vectors: [first, new Float32Array(3)], topK: 1 }), /vectors of one length/);
   await assert.rejects(projecting.inspect.projectLayerOutputs({ vectors: [[1, 2]], topK: 1 }), /Float32Array/);
   await assert.rejects(handle.inspect.projectLayerOutputs({ vectors: [first], topK: 1 }), /cannot project hidden states/);
+}
+
+// Incremental token text and phase delivery through generateWithEvidence (used
+// when adapters/loRAs execute through session.generate instead of session.stream).
+{
+  const streamTokenizer = new BundledTokenizer({
+    vocabSize: 0,
+    deferSpecialTokens: true,
+    addBosToken: false,
+    addEosToken: false,
+  });
+  const markers = ['<think>', '</think>', '<eos>'];
+  streamTokenizer.load({
+    model: {
+      type: 'BPE',
+      vocab: {
+        ...Object.fromEntries(Array.from({ length: 256 }, (_, i) => [`<0x${i.toString(16).padStart(2, '0')}>`, i])),
+        ...Object.fromEntries(markers.map((text, i) => [text, 256 + i])),
+      },
+      merges: [],
+      byte_fallback: true,
+    },
+    pre_tokenizer: { type: 'ByteLevel', add_prefix_space: false },
+    added_tokens: markers.map((content, i) => ({ id: 256 + i, content, special: true })),
+  });
+  const encodeBytes = (text) => [...new TextEncoder().encode(text)];
+  const streamStats = { ...stats, stopReason: 'stop-token' };
+
+  // 1. Plain tokenizer with split multi-byte UTF-8 streams cleanly with no U+FFFD.
+  {
+    const plainIds = [...encodeBytes('Cost: €12'), 258];
+    const tokenEvents = [];
+    const phases = [];
+    const streamingHandle = createModelHandle({
+      ...pipeline,
+      modelConfig: { ...pipeline.modelConfig, stopTokenIds: [258] },
+      tokenizer: streamTokenizer,
+      getStats: () => streamStats,
+      async generateTokenIds(_prompt, options) {
+        options._onPrefillStart?.();
+        options._onPromptTokenIds?.(encodeBytes('hi'));
+        for (const tokenId of plainIds) {
+          options.onToken?.(tokenId, '');
+        }
+        return { inputTokenIds: encodeBytes('hi'), tokenIds: plainIds, stats: streamStats };
+      },
+    }, { modelId: 'qwen-test', manifestHash: 'a'.repeat(64) });
+    const evidence = await streamingHandle.generateWithEvidence('hi', {
+      useChatTemplate: false,
+      onToken: (tokenId, delta) => tokenEvents.push({ tokenId, delta }),
+      onPhase: (phase) => phases.push(phase),
+    });
+    assert.equal(evidence.outputText, 'Cost: €12');
+    assert.deepEqual(phases, ['preparing', 'writing']);
+    assert.equal(tokenEvents.map((event) => event.delta).join(''), 'Cost: €12');
+    assert.equal(tokenEvents.some((event) => event.delta.includes('\ufffd')), false);
+  }
+
+  // 2. Inkling 2 protocol suppresses thinking text and streams visible writing deltas.
+  {
+    const inklingMarkers = {
+      200001: '<|message_model|>',
+      200004: '<|content_text|>',
+      200006: '<|content_model_end_sampling|>',
+      200008: '<|content_thinking|>',
+      200010: '<|end_message|>',
+    };
+    const inklingTokenizer = {
+      encode: (text) => streamTokenizer.encode(text),
+      decode: (ids) => (ids.length === 1 && inklingMarkers[ids[0]] ? inklingMarkers[ids[0]] : streamTokenizer.decode(ids, true, false)),
+      createIncrementalDecoder: () => streamTokenizer.createIncrementalDecoder(),
+    };
+    const inklingIds = [200001, 200008, ...encodeBytes('hidden'), 200010, 200001, 200004, ...encodeBytes('19 €'), 200010, 200006];
+    const tokenEvents = [];
+    const phases = [];
+    const inklingHandle = createModelHandle({
+      ...pipeline,
+      modelConfig: { ...pipeline.modelConfig, chatTemplateType: 'inkling2', stopTokenIds: [200006] },
+      tokenizer: inklingTokenizer,
+      getStats: () => streamStats,
+      async generateTokenIds(_prompt, options) {
+        options._onPrefillStart?.();
+        options._onPromptTokenIds?.(encodeBytes('prompt'));
+        for (const tokenId of inklingIds) {
+          options.onToken?.(tokenId, '');
+        }
+        return { inputTokenIds: encodeBytes('prompt'), tokenIds: inklingIds, stats: streamStats };
+      },
+    }, { modelId: 'inkling-test', manifestHash: 'a'.repeat(64) });
+    const evidence = await inklingHandle.generateWithEvidence('prompt', {
+      useChatTemplate: true,
+      onToken: (tokenId, delta) => tokenEvents.push({ tokenId, delta }),
+      onPhase: (phase) => phases.push(phase),
+    });
+    assert.equal(evidence.outputText, '19 €');
+    assert.deepEqual(phases, ['preparing', 'thinking', 'writing']);
+    assert.equal(tokenEvents.map((event) => event.delta).join(''), '19 €');
+    assert.equal(tokenEvents.some((event) => event.delta.includes('hidden')), false);
+  }
+
+  // 3. Reasoning model with prompt-opened <think> uses _onPromptTokenIds for phases & deltas.
+  {
+    const reasoningContract = {
+      schema: 'doppler.reasoning-output/v1',
+      openingToken: { id: 256, text: '<think>' },
+      closingToken: { id: 257, text: '</think>' },
+    };
+    const promptWithOpenThink = [...encodeBytes('<|im_start|>assistant\n'), 256, ...encodeBytes('\n')];
+    const generatedIds = [...encodeBytes('secret thought'), 257, ...encodeBytes('Visible €'), 258];
+    const tokenEvents = [];
+    const phases = [];
+    const reasoningHandle = createModelHandle({
+      ...pipeline,
+      modelConfig: { ...pipeline.modelConfig, reasoningOutput: reasoningContract, stopTokenIds: [258] },
+      tokenizer: streamTokenizer,
+      getStats: () => streamStats,
+      async generateTokenIds(_prompt, options) {
+        options._onPrefillStart?.();
+        options._onPromptTokenIds?.(promptWithOpenThink);
+        for (const tokenId of generatedIds) {
+          options.onToken?.(tokenId, '');
+        }
+        return { inputTokenIds: promptWithOpenThink, tokenIds: generatedIds, stats: streamStats };
+      },
+    }, { modelId: 'reasoning-test', manifestHash: 'a'.repeat(64) });
+    const evidence = await reasoningHandle.generateWithEvidence('prompt', {
+      useChatTemplate: false,
+      onToken: (tokenId, delta) => tokenEvents.push({ tokenId, delta }),
+      onPhase: (phase) => phases.push(phase),
+    });
+    assert.equal(evidence.outputText, 'Visible €');
+    assert.deepEqual(phases, ['preparing', 'thinking', 'writing']);
+    assert.equal(tokenEvents.map((event) => event.delta).join(''), 'Visible €');
+    assert.equal(tokenEvents.some((event) => event.delta.includes('secret')), false);
+  }
 }

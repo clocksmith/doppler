@@ -263,3 +263,117 @@ function createInkling2OutputDecoder(tokenizer, onPhase = () => {}) {
     },
   };
 }
+
+/** @param {import('./generation-output.js').DecodedTokenIdsPipeline} pipeline
+ * @returns {number[]} */
+function collectOutputStopTokens(pipeline) {
+  /** @type {number[]} */
+  const ids = [];
+  for (const id of pipeline.modelConfig?.stopTokenIds ?? []) {
+    if (Number.isSafeInteger(id)) ids.push(id);
+  }
+  const eos = pipeline.tokenizer?.getSpecialTokens?.()?.eos;
+  if (typeof eos === 'number' && Number.isSafeInteger(eos)) ids.push(eos);
+  return ids;
+}
+
+/** @param {import('./generation-output.js').DecodedTokenIdsPipeline['tokenizer']} tokenizer
+ * @returns {boolean} */
+function supportsIncrementalOutputDecoder(tokenizer) {
+  if (typeof tokenizer?.createIncrementalDecoder !== 'function') return false;
+  if ('backend' in tokenizer) return typeof tokenizer.backend?.createIncrementalDecoder === 'function';
+  return true;
+}
+
+/** @type {import('./generation-output.js').generateDecodedTokenIds} */
+export async function generateDecodedTokenIds(pipeline, prompt, executionOptions) {
+  const userOnToken = typeof executionOptions.onToken === 'function' ? executionOptions.onToken : null;
+  const userOnPhase = typeof executionOptions.onPhase === 'function' ? executionOptions.onPhase : null;
+  const tokenizer = pipeline?.tokenizer;
+  if ((userOnToken === null && userOnPhase === null) || !tokenizer || !supportsIncrementalOutputDecoder(tokenizer)) {
+    const result = await pipeline.generateTokenIds(prompt, executionOptions);
+    const inputTokenIds = Array.isArray(result?.inputTokenIds) ? Array.from(result.inputTokenIds, Number) : null;
+    const tokenIds = Array.from(result?.tokenIds || [], Number);
+    const stats = /** @type {Record<string, unknown> | null} */ (result?.stats || pipeline.getStats?.() || null);
+    if (!tokenizer || typeof tokenizer.decode !== 'function') {
+      throw new Error('Loaded Doppler pipeline does not expose tokenizer.decode().');
+    }
+    const outputText = decodeGenerationOutput(
+      tokenizer,
+      pipeline.modelConfig?.reasoningOutput,
+      collectOutputStopTokens(pipeline),
+      tokenIds,
+      true,
+      /** @type {string | null | undefined} */ (stats?.stopReason) ?? pipeline.getStats?.()?.stopReason,
+      { promptTokenIds: inputTokenIds, inkling2Chat: pipeline.modelConfig?.chatTemplateType === 'inkling2' && executionOptions.useChatTemplate && !executionOptions.inputIds }
+    );
+    return { inputTokenIds, tokenIds, stats, outputText };
+  }
+  /** @type {import('./generation-output.js').GenerationPhase | null} */
+  let lastPhase = null;
+  /** @param {import('./generation-output.js').GenerationPhase} phase */
+  const emitPhase = (phase) => {
+    if (!userOnPhase || lastPhase === phase) return;
+    lastPhase = phase;
+    userOnPhase(phase);
+  };
+  const inkling2Chat = Boolean(
+    pipeline.modelConfig?.chatTemplateType === 'inkling2' && executionOptions.useChatTemplate && !executionOptions.inputIds
+  );
+  const decoder = createGenerationOutputDecoder(
+    tokenizer,
+    pipeline.modelConfig?.reasoningOutput,
+    collectOutputStopTokens(pipeline),
+    { onPhase: userOnPhase ? emitPhase : undefined, inkling2Chat }
+  );
+  let emittedWriting = false;
+  let streamedText = '';
+  let streamedTokens = 0;
+  const result = await pipeline.generateTokenIds(prompt, {
+    ...executionOptions,
+    onPhase: undefined,
+    _onPrefillStart: () => emitPhase('preparing'),
+    _onPromptTokenIds: (/** @type {readonly number[]} */ ids) => decoder.configurePrompt?.(ids),
+    onToken: (/** @type {number} */ tokenId) => {
+      const delta = decoder.push(tokenId);
+      streamedTokens += 1;
+      if (delta) {
+        if (!emittedWriting) {
+          emittedWriting = true;
+          emitPhase('writing');
+        }
+        streamedText += delta;
+      }
+      userOnToken?.(tokenId, delta);
+    },
+  });
+  const inputTokenIds = Array.isArray(result?.inputTokenIds) ? Array.from(result.inputTokenIds, Number) : null;
+  const tokenIds = Array.from(result?.tokenIds || [], Number);
+  const stats = /** @type {Record<string, unknown> | null} */ (result?.stats || pipeline.getStats?.() || null);
+  let outputText;
+  if (streamedTokens > 0 && streamedTokens === tokenIds.length) {
+    const tail = decoder.finish({ stopReason: /** @type {string | null | undefined} */ (stats?.stopReason) ?? pipeline.getStats?.()?.stopReason });
+    if (tail) {
+      if (!emittedWriting) {
+        emittedWriting = true;
+        emitPhase('writing');
+      }
+      streamedText += tail;
+    }
+    outputText = streamedText;
+  } else {
+    if (typeof tokenizer.decode !== 'function') {
+      throw new Error('Loaded Doppler pipeline does not expose tokenizer.decode().');
+    }
+    outputText = decodeGenerationOutput(
+      tokenizer,
+      pipeline.modelConfig?.reasoningOutput,
+      collectOutputStopTokens(pipeline),
+      tokenIds,
+      true,
+      /** @type {string | null | undefined} */ (stats?.stopReason) ?? pipeline.getStats?.()?.stopReason,
+      { promptTokenIds: inputTokenIds, inkling2Chat }
+    );
+  }
+  return { inputTokenIds, tokenIds, stats, outputText };
+}
