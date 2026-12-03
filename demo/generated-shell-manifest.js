@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:fb44663e8e9a9a59b46ddd590ee7f01e712228b4845da0de1596347520a73272';
-export const CACHE_NAME = 'doppler-demo-shell-fb44663e8e9a9a59';
+export const SHELL_MANIFEST_DIGEST = 'sha256:c95f4e1b38b552757ebfd235030d53f6f1a4219ea5d34f80667640bea2efdced';
+export const CACHE_NAME = 'doppler-demo-shell-c95f4e1b38b55275';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/activity-preview-attention-prefill.png",
   "/demo/assets/activity-preview-contributions.png",
@@ -90,7 +90,6 @@ export const APP_SHELL = Object.freeze([
   "/src/client/runtime/lora.js",
   "/src/client/runtime/model-rerank.js",
   "/src/client/runtime/model-source.js",
-  "/src/client/runtime/node-quickstart-cache.js",
   "/src/client/runtime/resolution-policy.js",
   "/src/client/runtime/resource-binder.js",
   "/src/client/runtime/scoped-session.js",
@@ -151,11 +150,19 @@ export const APP_SHELL = Object.freeze([
   "/src/config/ordered-resident-qualification.js",
   "/src/config/param-categories.js",
   "/src/config/param-validator.js",
+  "/src/config/platforms/amd-rdna3.json",
+  "/src/config/platforms/amd-strix-halo-gfx1151.json",
+  "/src/config/platforms/apple-m1.json",
+  "/src/config/platforms/apple-m2.json",
+  "/src/config/platforms/apple-m3.json",
+  "/src/config/platforms/generic.json",
   "/src/config/platforms/loader.js",
   "/src/config/platforms/nvidia-gb200-8gpu.json",
   "/src/config/platforms/nvidia-gb200-nvl72.json",
   "/src/config/platforms/nvidia-gh200-nvl2.json",
   "/src/config/platforms/nvidia-gh200.json",
+  "/src/config/platforms/nvidia-rtx30.json",
+  "/src/config/platforms/nvidia-rtx40.json",
   "/src/config/quickstart-registry.json",
   "/src/config/reasoning-output.js",
   "/src/config/required-inference-fields-contract-check.js",
@@ -316,6 +323,7 @@ export const APP_SHELL = Object.freeze([
   "/src/formats/sorted-json.js",
   "/src/formats/source-runtime.js",
   "/src/formats/stable-sort-object.js",
+  "/src/gpu/bind-group-cache.js",
   "/src/gpu/buffer-identity.js",
   "/src/gpu/command-recorder.js",
   "/src/gpu/constant-buffer.js",
@@ -632,6 +640,7 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/generator/prefill/prefill-observation.js",
   "/src/inference/pipelines/text/generator/prefill/prefill-policy.js",
   "/src/inference/pipelines/text/generator/prefill/prefill-runtime.js",
+  "/src/inference/pipelines/text/generator/prefill/prefill-scheduling-policy.js",
   "/src/inference/pipelines/text/generator/prefill/prefill-sequence.js",
   "/src/inference/pipelines/text/generator/prefill/prefix-embedding.js",
   "/src/inference/pipelines/text/generator/request/chat-format.js",
@@ -856,6 +865,7 @@ export const APP_SHELL = Object.freeze([
   "/src/memory/device-budget.js",
   "/src/memory/device-residency.js",
   "/src/memory/heap-manager.js",
+  "/src/memory/ordered-reuse.js",
   "/src/memory/sequence-retirement.js",
   "/src/memory/unified-detect.js",
   "/src/rules/capability-transform-resolver.js",
