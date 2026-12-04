@@ -6,7 +6,8 @@ import { createCapsuleOperationAdapters } from '../../src/client/runtime/capsule
 import { PipelineGenerator } from "../../src/inference/pipelines/text/generator/generator.js";
 import { matchesStopSequence } from "../../src/inference/pipelines/text/generator/sampling/stopping.js";
 import { createModelHandle } from '../../src/client/model-host/model-session.js';
-import { formatChatMessages, THINKING_PROMPT_CONTRACTS } from '../../src/inference/pipelines/text/generator/request/chat-format.js';
+import { formatChatMessages, supportsChatTemplateThinking, THINKING_PROMPT_CONTRACTS } from '../../src/inference/pipelines/text/generator/request/chat-format.js';
+import { resolveEffectiveThinking, resolvePromptInput } from '../../src/inference/pipelines/text/generator/request/prompt-input.js';
 
 const tokenizer = new BundledTokenizer({ vocabSize: 0, deferSpecialTokens: true, addBosToken: false, addEosToken: false });
 const markers = ['<think>', '</think>', '<eos>'];
@@ -234,6 +235,20 @@ for (const reasoningOutput of [null, undefined]) {
 // open its own response block when thinking is explicitly enabled.
 {
   assert.deepEqual(Object.keys(THINKING_PROMPT_CONTRACTS).sort(), ['gemma4', 'glmocr', 'inkling2', 'qwen']);
+  assert.equal(supportsChatTemplateThinking('inkling2'), true);
+  assert.equal(supportsChatTemplateThinking('qwen'), true);
+  assert.equal(supportsChatTemplateThinking('llama3'), false);
+  assert.equal(supportsChatTemplateThinking(null), false);
+  const inklingState = { modelConfig: { chatTemplateType: 'inkling2', chatTemplateThinking: false } };
+  assert.equal(resolveEffectiveThinking(inklingState.modelConfig, true, undefined), false);
+  assert.equal(resolveEffectiveThinking(inklingState.modelConfig, true, true), true);
+  assert.equal(resolveEffectiveThinking(inklingState.modelConfig, true, false), false);
+  assert.ok(resolvePromptInput(inklingState, 'Hi', true, 'test', true).includes('Thinking effort level: 0.9'));
+  assert.ok(resolvePromptInput(inklingState, 'Hi', true, 'test', false).endsWith('<|message_model|><|content_text|>'));
+  assert.throws(
+    () => resolvePromptInput({ modelConfig: { chatTemplateType: 'llama3' } }, 'Hi', true, 'test', true),
+    /does not support per-request thinking/
+  );
   const messages = [
     { role: 'system', content: 'Be concise.' },
     { role: 'user', content: 'First?' },

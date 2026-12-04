@@ -358,6 +358,8 @@ export interface GenerateOptions {
 
   /** @category hybrid Apply chat template (auto-detected for Gemma) */
   useChatTemplate?: boolean;
+  /** @category generation Per-request thinking override when the chat template supports it */
+  thinking?: boolean;
   onToken?: ((tokenId: number, text: string) => void) | null;
   onPhase?: ((phase: import('../../generation-output.js').GenerationPhase) => void) | null;
   /** @internal Owned by the explicit activation-trace inspection policy. */

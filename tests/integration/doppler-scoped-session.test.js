@@ -205,6 +205,25 @@ test('stream yields thinking text as its own events, in order and never in the a
   assert.deepEqual(observed, ['Let me ', 'check.']);
 });
 
+test('scoped session exposes thinking capability and thinkingApplied on complete', async () => {
+  const inklingSession = createScopedModelSession(makeHandle({
+    manifest: { inference: { chatTemplate: { type: 'inkling2', enabled: true } } },
+    advanced: {
+      getStats: () => ({ stopReason: 'eos-token', prefillTokens: 3, tokensGenerated: 2, thinkingApplied: true }),
+    },
+    async *generate() { yield 'ok'; },
+  }));
+  assert.equal(inklingSession.supports('thinking'), true);
+  const events = [];
+  for await (const event of inklingSession.stream('prompt', { thinking: true })) events.push(event);
+  assert.equal(events.at(-1).thinkingApplied, true);
+
+  const llamaSession = createScopedModelSession(makeHandle({
+    manifest: { inference: { chatTemplate: { type: 'llama3', enabled: true } } },
+  }));
+  assert.equal(llamaSession.supports('thinking'), false);
+});
+
 test('scoped completion preserves declared stopping reasons and raw token counts', async () => {
   for (const stopReason of ['max-tokens', 'eos-token', 'stop-token', 'stop-sequence']) {
     const stats = { stopReason, prefillTokens: 4, tokensGenerated: 7 };

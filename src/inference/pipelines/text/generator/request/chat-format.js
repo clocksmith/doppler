@@ -519,6 +519,10 @@ const CHAT_FORMATTERS = {
 
 export const CHAT_FORMATTER_TYPES = Object.freeze(Object.keys(CHAT_FORMATTERS));
 
+export function supportsChatTemplateThinking(templateType) {
+  return typeof templateType === 'string' && Object.hasOwn(THINKING_PROMPT_CONTRACTS, templateType);
+}
+
 export function formatChatMessages(messages, templateType, options) {
   if (!Array.isArray(messages)) {
     throw new Error('formatChatMessages expects an array of messages.');

@@ -35,7 +35,7 @@ import { resetActiveExecutionPlan, resolveActiveExecutionPlan } from "../executi
 import { resetLinearAttentionSequence } from "../linear-attention/linear-attention.js";
 
 // Extracted standalone helpers
-import { resolvePromptInput } from "./request/prompt-input.js";
+import { resolveEffectiveThinking, resolvePromptInput } from "./request/prompt-input.js";
 import { resolveChatTemplateSetting } from "./request/generation-request.js";
 import { resolvePrefillTokenChunkSize } from "./prefill/prefill-policy.js";
 import { usesReplayPrefillDecode, summarizeExecutionPlan } from "../policy/generator-decode-policy.js";
@@ -368,19 +368,26 @@ export class PipelineGenerator {
     );
   }
 
-  _resolvePromptTokenIds(prompt, useChatTemplate, contextLabel) {
-    const processedPrompt = resolvePromptInput(this._state, prompt, useChatTemplate, contextLabel);
+  _resolvePromptTokenIds(prompt, useChatTemplate, contextLabel, thinking = undefined) {
+    const processedPrompt = resolvePromptInput(this._state, prompt, useChatTemplate, contextLabel, thinking);
+    const effectiveThinking = resolveEffectiveThinking(this._state.modelConfig, useChatTemplate, thinking);
+    if (this._state.stats && typeof this._state.stats === 'object') {
+      this._state.stats.thinkingApplied = effectiveThinking;
+    }
     const inputIds = this._state.tokenizer.encode(processedPrompt);
     this._assertTokenIdsInRange(inputIds, `${contextLabel}.encode`);
     return inputIds;
   }
 
-  _resolvePromptOrInputIds(prompt, useChatTemplate, contextLabel, explicitInputIds = null) {
+  _resolvePromptOrInputIds(prompt, useChatTemplate, contextLabel, explicitInputIds = null, thinking = undefined) {
     if (Array.isArray(explicitInputIds)) {
+      if (this._state.stats && typeof this._state.stats === 'object') {
+        this._state.stats.thinkingApplied = null;
+      }
       this._assertTokenIdsInRange(explicitInputIds, `${contextLabel}.inputIds`);
       return explicitInputIds;
     }
-    return this._resolvePromptTokenIds(prompt, useChatTemplate, contextLabel);
+    return this._resolvePromptTokenIds(prompt, useChatTemplate, contextLabel, thinking);
   }
 
   _sampleNextTokenFromLogits(logits, generatedIds, opts) {

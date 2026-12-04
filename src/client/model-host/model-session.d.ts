@@ -285,7 +285,7 @@ export interface DopplerModelHandle {
   };
   readonly advanced: {
   tokenizeText(text: string): number[];
-  tokenizePrompt(prompt: unknown, options?: { useChatTemplate?: boolean }): number[];
+  tokenizePrompt(prompt: unknown, options?: { useChatTemplate?: boolean; thinking?: boolean }): number[];
     /** Stateful visible-output decoder; optional raw usage includes hidden reasoning. */
     createIncrementalDecoder(): import('../../inference/tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder;
     createRawIncrementalDecoder(): import('../../inference/tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder;

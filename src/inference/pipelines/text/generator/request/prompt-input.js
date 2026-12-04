@@ -1,4 +1,4 @@
-import { formatChatMessages } from "./chat-format.js";
+import { formatChatMessages, supportsChatTemplateThinking } from "./chat-format.js";
 import { applyChatTemplate } from "../../init.js";
 
 function isStructuredChatRequest(prompt) {
@@ -8,8 +8,35 @@ function isStructuredChatRequest(prompt) {
     && Array.isArray(prompt.messages);
 }
 
-export function resolvePromptInput(state, prompt, useChatTemplate, contextLabel) {
-  const chatOptions = state.modelConfig.chatTemplateThinking === true ? { thinking: true } : undefined;
+export function resolveEffectiveThinking(modelConfig, useChatTemplate, thinkingOverride) {
+  if (thinkingOverride !== undefined && typeof thinkingOverride !== 'boolean') {
+    throw new Error('Generation thinking must be a boolean when supplied.');
+  }
+  const templateType = useChatTemplate ? modelConfig?.chatTemplateType : null;
+  if (typeof thinkingOverride === 'boolean') {
+    if (!useChatTemplate || !supportsChatTemplateThinking(templateType)) {
+      throw new Error(
+        `Chat template "${templateType ?? 'none'}" does not support per-request thinking.`
+      );
+    }
+    return thinkingOverride;
+  }
+  if (!useChatTemplate || !supportsChatTemplateThinking(templateType)) {
+    return null;
+  }
+  if (typeof modelConfig?.chatTemplateThinking === 'boolean') {
+    return modelConfig.chatTemplateThinking;
+  }
+  return null;
+}
+
+export function resolvePromptInput(state, prompt, useChatTemplate, contextLabel, thinkingOverride = undefined) {
+  const effectiveThinking = resolveEffectiveThinking(state.modelConfig, useChatTemplate, thinkingOverride);
+  const chatOptions = effectiveThinking === true
+    ? { thinking: true }
+    : effectiveThinking === false
+      ? { thinking: false }
+      : undefined;
   if (typeof prompt === 'string') {
     if (useChatTemplate && state.modelConfig.chatTemplateType) {
       if (state.modelConfig.chatTemplateType === 'translategemma') {

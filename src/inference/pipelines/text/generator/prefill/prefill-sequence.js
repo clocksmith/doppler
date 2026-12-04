@@ -79,7 +79,7 @@ export async function _prefillInputIdsToLogits(inputIds, opts) {
 
 export async function _prefillPromptToLogits(prompt, opts, contextLabel) {
     const inputStart = performance.now();
-    const inputIds = this._resolvePromptOrInputIds(prompt, opts.useChatTemplate, contextLabel, opts.inputIds);
+    const inputIds = this._resolvePromptOrInputIds(prompt, opts.useChatTemplate, contextLabel, opts.inputIds, opts.thinking);
     generationContextInput(this._state, inputIds);
     const prefillStartSeqLen = this._state.currentSeqLen;
     const inputMs = performance.now() - inputStart;

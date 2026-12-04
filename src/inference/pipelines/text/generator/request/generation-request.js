@@ -36,6 +36,9 @@ export function resolveTextGenerationRequest(options, runtimeConfig, modelConfig
   if (useSpeculative === true && !speculation) {
     throw new Error('Generation useSpeculative=true requires an explicit supported speculation policy.');
   }
+  if (options.thinking !== undefined && typeof options.thinking !== 'boolean') {
+    throw new Error('Generation thinking must be a boolean when supplied.');
+  }
   const request = Object.freeze({
     ...options,
     ...sampling,
@@ -43,6 +46,7 @@ export function resolveTextGenerationRequest(options, runtimeConfig, modelConfig
     seed: options.seed,
     useSpeculative,
     speculation,
+    ...(options.thinking !== undefined ? { thinking: options.thinking } : {}),
     useChatTemplate: resolveChatTemplateSetting(options, runtimeConfig, modelConfig),
     suppressTokenIds: Object.freeze([...sampling.suppressTokenIds]),
     stopSequences: Object.freeze([...stopSequences]),
@@ -69,5 +73,6 @@ export function generationRequestEvidence(request) {
     useSpeculative: request.useSpeculative ?? null,
     speculation: request.speculation,
     seed: request.seed ?? null,
+    ...(request.thinking !== undefined ? { thinking: request.thinking } : {}),
   });
 }

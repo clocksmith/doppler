@@ -7,6 +7,7 @@ export interface GenerationRequestOptions extends SamplingCallOptions {
   useSpeculative?: boolean;
   speculation?: Partial<SelfSpeculationConfig> | null;
   useChatTemplate?: boolean;
+  thinking?: boolean;
   stopSequences?: readonly string[];
 }
 export interface GenerationRequestRuntime {
@@ -24,6 +25,7 @@ export type ResolvedTextGenerationRequest = Readonly<Omit<ResolvedSamplingConfig
   useSpeculative: boolean | undefined;
   speculation: Readonly<SelfSpeculationConfig> | null;
   useChatTemplate: boolean;
+  thinking?: boolean | undefined;
   stopSequences: readonly string[];
 }>;
 export type GenerationRequestEvidence = Omit<ResolvedTextGenerationRequest, 'seed' | 'useSpeculative'> & {
