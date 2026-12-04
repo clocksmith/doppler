@@ -174,6 +174,36 @@ test('stream yields typed phase events immediately before answer text arrives', 
   assert.equal(rest.at(-1).outputText, 'answer');
 });
 
+test('stream yields thinking text as its own events, in order and never in the answer', async () => {
+  let releaseAnswer;
+  const answerReady = new Promise((resolve) => { releaseAnswer = resolve; });
+  const observed = [];
+  const session = createScopedModelSession(makeHandle({
+    async *generate(_input, options = {}) {
+      options.onPhase?.('thinking');
+      options.onThinking?.('Let me ');
+      await Promise.resolve();
+      options.onThinking?.('check.');
+      await answerReady;
+      options.onPhase?.('writing');
+      yield 'answer';
+    },
+  }));
+  const stream = session.stream('prompt', { onThinking: (text) => observed.push(text) });
+  const head = [];
+  for (let i = 0; i < 3; i++) head.push((await stream.next()).value);
+  // Both thinking chunks arrive while the answer is still blocked.
+  assert.deepEqual(head.map((event) => [event.type, event.phase ?? event.text]),
+    [['phase', 'thinking'], ['thinking-delta', 'Let me '], ['thinking-delta', 'check.']]);
+  assert.equal(head[1].schema, 'doppler.generation-event/v1');
+  releaseAnswer();
+  const rest = [];
+  for await (const event of stream) rest.push(event);
+  assert.deepEqual(rest.map((event) => event.type), ['phase', 'text-delta', 'complete']);
+  assert.equal(rest.at(-1).outputText, 'answer');
+  assert.deepEqual(observed, ['Let me ', 'check.']);
+});
+
 test('scoped completion preserves declared stopping reasons and raw token counts', async () => {
   for (const stopReason of ['max-tokens', 'eos-token', 'stop-token', 'stop-sequence']) {
     const stats = { stopReason, prefillTokens: 4, tokensGenerated: 7 };

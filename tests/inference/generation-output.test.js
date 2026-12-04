@@ -277,6 +277,50 @@ for (const reasoningOutput of [null, undefined]) {
   };
   await assert.rejects(Array.fromAsync(pipeline.generate('prompt', { useChatTemplate: true })),
     /Invalid Inkling 2 text response boundary/);
+
+  // Thinking text reaches onThinking on its own channel, never the answer, across blocks and truncation.
+  let inklingThinking = '';
+  pipeline._generateTokensInternal = async function* () {
+    yield* [200001, 200008, ...bytes('hidden 🧑🏽‍💻'), 200010, 200001, 200004, ...bytes('19 🌍'), 200010, 200006];
+  };
+  const inklingChunks = await Array.fromAsync(pipeline.generate('prompt', {
+    useChatTemplate: true, onThinking: text => { inklingThinking += text; },
+  }));
+  assert.equal(inklingChunks.join(''), '19 🌍');
+  assert.equal(inklingThinking, 'hidden 🧑🏽‍💻');
+  let blockThinking = '';
+  const twoThinking = [200001, 200008, ...bytes('one'), 200010, ...blocks.slice(0, -1), 200006];
+  assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], twoThinking, true, 'stop-token',
+    { inkling2Chat: true, onThinking: text => { blockThinking += text; } }), 'first second');
+  assert.equal(blockThinking, 'onehidden');
+  let cutThinking = '';
+  assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], [200001, 200008, ...bytes('cut 🌍')],
+    true, 'max-tokens', { inkling2Chat: true, onThinking: text => { cutThinking += text; } }), '');
+  assert.equal(cutThinking, 'cut 🌍');
+}
+
+// The same channel for a reasoning-marker contract, including partial characters, forks and truncation.
+{
+  let thought = '';
+  assert.equal(decodeGenerationOutput(tokenizer, contract, [258], ids, true, null,
+    { onThinking: text => { thought += text; } }), expected);
+  assert.equal(thought, 'private 🧑🏽‍💻');
+  const parentThought = [], childThought = [];
+  const parent = createGenerationOutputDecoder(tokenizer, contract, [258], { onThinking: text => parentThought.push(text) });
+  for (const token of [256, ...bytes('ab'), 0xe2, 0x82]) parent.push(token);
+  const child = parent.clone();
+  assert.equal(parent.snapshot().thinking !== undefined, true);
+  child.push(0xac); child.push(257);
+  assert.equal(parentThought.join(''), 'ab€', 'a fork reports through the same callback');
+  parent.push(0xac); parent.push(257);
+  // The parent kept its own partial bytes: it completes '€' once more, not 'ab' again.
+  assert.equal(parentThought.join(''), 'ab€€');
+  let truncated = '';
+  assert.equal(decodeGenerationOutput(tokenizer, contract, [258], [256, ...bytes('partial')], true, 'max-tokens',
+    { onThinking: text => { truncated += text; } }), '');
+  assert.equal(truncated, 'partial');
+  // Without a callback nothing about thinking changes.
+  assert.equal(createGenerationOutputDecoder(tokenizer, contract, [258]).snapshot().thinking, undefined);
 }
 
 console.log('generation-output.test: ok (synthetic decoding and control, no model qualification)');
