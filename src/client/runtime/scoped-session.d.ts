@@ -88,6 +88,13 @@ export type DopplerGenerationEvent =
   }
   | {
     schema: 'doppler.generation-event/v1';
+    /** Text the model wrote inside a thinking block. It is never part of `text-delta` or `outputText`. */
+    type: 'thinking-delta';
+    text: string;
+    observationPolicyId: DopplerObservationPolicyId;
+  }
+  | {
+    schema: 'doppler.generation-event/v1';
     type: 'complete';
     outputText: string;
     /** Counts raw generated tokens, including tokens hidden from visible output. */

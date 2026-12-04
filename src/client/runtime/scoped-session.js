@@ -187,58 +187,55 @@ export function createScopedModelSession(handle) {
         observe: _observe,
         observationPolicy: _observationPolicy,
         onPhase: userOnPhase,
+        onThinking: userOnThinking,
         ...generationOptions
       } = options;
-      const pendingPhases = [];
-      let wakePhase = null;
+      // Phases and thinking text arrive by callback while a token is being produced;
+      // they are queued and yielded in order, before the text that follows them.
+      const pendingEvents = [];
+      let wakeEvent = null;
       let lastPhase = null;
+      const queue = (event) => {
+        pendingEvents.push({ schema: EVENT_SCHEMA, ...event, observationPolicyId: policy.id });
+        if (wakeEvent) {
+          const resolve = wakeEvent;
+          wakeEvent = null;
+          resolve();
+        }
+      };
       const pushPhase = (phase) => {
         if (!GENERATION_PHASES.includes(phase) || phase === lastPhase) return;
         lastPhase = phase;
-        pendingPhases.push(phase);
-        if (wakePhase) {
-          const resolve = wakePhase;
-          wakePhase = null;
-          resolve();
-        }
+        queue({ type: 'phase', phase });
         userOnPhase?.(phase);
       };
-      const iterator = handle.generate(input, { ...generationOptions, onPhase: pushPhase })[Symbol.asyncIterator]();
+      const pushThinking = (text) => {
+        if (typeof text !== 'string' || !text) return;
+        queue({ type: 'thinking-delta', text });
+        userOnThinking?.(text);
+      };
+      const iterator = handle.generate(input, { ...generationOptions, onPhase: pushPhase, onThinking: pushThinking })[Symbol.asyncIterator]();
       let outputText = '';
       let inFlight = null;
       try {
         while (true) {
-          while (pendingPhases.length > 0) {
-            yield {
-              schema: EVENT_SCHEMA,
-              type: 'phase',
-              phase: pendingPhases.shift(),
-              observationPolicyId: policy.id,
-            };
-          }
+          while (pendingEvents.length > 0) yield pendingEvents.shift();
           if (!inFlight) {
             inFlight = iterator.next().then(
               (result) => ({ kind: 'next', result }),
               (error) => ({ kind: 'error', error })
             );
           }
-          if (pendingPhases.length > 0) continue;
-          const phaseWait = new Promise((resolve) => { wakePhase = resolve; });
+          if (pendingEvents.length > 0) continue;
+          const eventWait = new Promise((resolve) => { wakeEvent = resolve; });
           const outcome = await Promise.race([
             inFlight,
-            phaseWait.then(() => ({ kind: 'phase' })),
+            eventWait.then(() => ({ kind: 'event' })),
           ]);
-          wakePhase = null;
-          if (outcome.kind === 'phase') continue;
+          wakeEvent = null;
+          if (outcome.kind === 'event') continue;
           inFlight = null;
-          while (pendingPhases.length > 0) {
-            yield {
-              schema: EVENT_SCHEMA,
-              type: 'phase',
-              phase: pendingPhases.shift(),
-              observationPolicyId: policy.id,
-            };
-          }
+          while (pendingEvents.length > 0) yield pendingEvents.shift();
           if (outcome.kind === 'error') throw outcome.error;
           if (outcome.result.done) break;
           const delta = String(outcome.result.value ?? '');
@@ -258,7 +255,7 @@ export function createScopedModelSession(handle) {
           observationPolicyId: policy.id,
         };
       } finally {
-        wakePhase = null;
+        wakeEvent = null;
         await iterator.return?.();
       }
     },

@@ -10,6 +10,8 @@ export interface OutputTokenizer {
 export interface GenerationOutputDecoderOptions {
   promptTokenIds?: readonly number[] | null;
   onPhase?: ((phase: GenerationPhase) => void) | null;
+  /** Receives text from thinking blocks as it becomes stable; without it thinking is not decoded. */
+  onThinking?: ((text: string) => void) | null;
   inkling2Chat?: boolean;
 }
 export function createGenerationOutputDecoder(tokenizer: OutputTokenizer,
@@ -50,6 +52,7 @@ export function generateDecodedTokenIds(
   executionOptions: Record<string, unknown> & {
     onToken?: ((id: number, text: string) => void) | null;
     onPhase?: ((phase: GenerationPhase) => void) | null;
+    onThinking?: ((text: string) => void) | null;
     useChatTemplate?: boolean;
     inputIds?: unknown;
   }
@@ -58,6 +61,8 @@ export function generateDecodedTokenIds(
   tokenIds: number[];
   stats: Record<string, unknown> | null;
   outputText: string;
+  /** Present when `onThinking` was given: all thinking text, in order. */
+  thinkingText?: string;
 }>;
 
 export interface ReasoningDecoderControl {

@@ -537,7 +537,7 @@ export class PipelineGenerator {
       && resolveChatTemplateSetting(options, runtimeConfig, modelConfig);
     return createGenerationOutputDecoder(tokenizer, modelConfig?.reasoningOutput,
       [...modelConfig.stopTokenIds, tokenizer.getSpecialTokens?.()?.eos].filter(Number.isSafeInteger),
-      { onPhase, inkling2Chat });
+      { onPhase, onThinking: typeof options.onThinking === 'function' ? options.onThinking : undefined, inkling2Chat });
   }
 
   async *generate(prompt, options = {}) {
@@ -555,6 +555,7 @@ export class PipelineGenerator {
         ...options,
         onToken: undefined,
         onPhase: undefined,
+        onThinking: undefined,
         _onPrefillStart: () => emitPhase('preparing'),
         _onPromptTokenIds: (inputIds) => decoder.configurePrompt?.(inputIds),
       }, 'token'),
@@ -629,7 +630,7 @@ export class PipelineGenerator {
     const decoder = this._createOutputDecoder(options, emitPhase);
     try {
       yield* decodeGenerationStream(generateWithPrefixKVImpl.call(this, prefix, prompt,
-        { ...options, onToken: undefined, onPhase: undefined }, 'token'), decoder,
+        { ...options, onToken: undefined, onPhase: undefined, onThinking: undefined }, 'token'), decoder,
         { ...options, onPhase: emitPhase, getStopReason: () => this._state.stats.stopReason });
     } finally {
       const usage = decoder.getUsage?.();
