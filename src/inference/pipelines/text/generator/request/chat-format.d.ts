@@ -42,6 +42,22 @@ export interface ChatFormatOptions {
   thinking?: boolean;
 }
 
+export interface ThinkingPromptContract {
+  readonly defaultThinking: boolean;
+  readonly thinkingOnSuffix: string;
+  readonly thinkingOffSuffix: string;
+  readonly userOffSuffix?: string;
+  readonly effortLevelOn?: string;
+  readonly effortLevelOff?: string;
+}
+
+export declare const THINKING_PROMPT_CONTRACTS: Readonly<{
+  gemma4: ThinkingPromptContract;
+  qwen: ThinkingPromptContract;
+  glmocr: ThinkingPromptContract;
+  inkling2: ThinkingPromptContract;
+}>;
+
 export declare const CHAT_FORMATTER_TYPES: readonly Exclude<ChatTemplateType, null>[];
 
 export declare function formatChatMessages(messages: ChatMessage[], templateType?: ChatTemplateType, options?: ChatFormatOptions): string;

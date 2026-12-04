@@ -6,7 +6,7 @@ import { createCapsuleOperationAdapters } from '../../src/client/runtime/capsule
 import { PipelineGenerator } from "../../src/inference/pipelines/text/generator/generator.js";
 import { matchesStopSequence } from "../../src/inference/pipelines/text/generator/sampling/stopping.js";
 import { createModelHandle } from '../../src/client/model-host/model-session.js';
-import { formatChatMessages } from '../../src/inference/pipelines/text/generator/request/chat-format.js';
+import { formatChatMessages, THINKING_PROMPT_CONTRACTS } from '../../src/inference/pipelines/text/generator/request/chat-format.js';
 
 const tokenizer = new BundledTokenizer({ vocabSize: 0, deferSpecialTokens: true, addBosToken: false, addEosToken: false });
 const markers = ['<think>', '</think>', '<eos>'];
@@ -230,17 +230,27 @@ for (const reasoningOutput of [null, undefined]) {
   assert.deepEqual(phases, ['preparing', 'writing']);
 }
 
-// The published Inkling template lets the model open its own response block.
-// The model may still emit reasoning with effort set to zero.
+// Inkling 2 forces the answer block open when thinking is off, and lets the model
+// open its own response block when thinking is explicitly enabled.
 {
-  const prompt = formatChatMessages([
+  assert.deepEqual(Object.keys(THINKING_PROMPT_CONTRACTS).sort(), ['gemma4', 'glmocr', 'inkling2', 'qwen']);
+  const messages = [
     { role: 'system', content: 'Be concise.' },
     { role: 'user', content: 'First?' },
     { role: 'assistant', content: 'One.' },
     { role: 'user', content: 'Next?' },
-  ], 'inkling2');
-  assert.equal(prompt, '<|message_system|><|content_text|>Be concise.<|end_message|>'
+  ];
+  const promptOff = formatChatMessages(messages, 'inkling2');
+  assert.equal(promptOff, '<|message_system|><|content_text|>Be concise.<|end_message|>'
     + '<|message_system|><|content_text|>Thinking effort level: 0<|end_message|>'
+    + '<|message_user|><|content_text|>First?<|end_message|>'
+    + '<|message_model|><|content_text|>One.<|end_message|><|content_model_end_sampling|>'
+    + '<|message_user|><|content_text|>Next?<|end_message|>'
+    + '<|message_model|><|content_text|>');
+  assert.equal(formatChatMessages(messages, 'inkling2', { thinking: false }), promptOff);
+  const promptOn = formatChatMessages(messages, 'inkling2', { thinking: true });
+  assert.equal(promptOn, '<|message_system|><|content_text|>Be concise.<|end_message|>'
+    + '<|message_system|><|content_text|>Thinking effort level: 0.9<|end_message|>'
     + '<|message_user|><|content_text|>First?<|end_message|>'
     + '<|message_model|><|content_text|>One.<|end_message|><|content_model_end_sampling|>'
     + '<|message_user|><|content_text|>Next?<|end_message|>');
@@ -266,6 +276,32 @@ for (const reasoningOutput of [null, undefined]) {
   }));
   assert.equal(chunks.join(''), '19 🌍');
   assert.deepEqual(phases, ['preparing', 'thinking', 'writing']);
+
+  // Prefilled <|message_model|><|content_text|> starts directly in text mode and suppresses late thinking blocks.
+  const prefillPhases = [];
+  let prefillThinking = '';
+  pipeline._generateTokensInternal = async function* (_prompt, options) {
+    options._onPrefillStart?.();
+    options._onPromptTokenIds?.([10, 20, 200001, 200004]);
+    yield* [...bytes('1. Pulp Fiction'), 200010, 200006];
+  };
+  const prefillChunks = await Array.fromAsync(pipeline.generate('prompt', {
+    useChatTemplate: true,
+    onPhase: phase => prefillPhases.push(phase),
+    onThinking: text => { prefillThinking += text; },
+  }));
+  assert.equal(prefillChunks.join(''), '1. Pulp Fiction');
+  assert.deepEqual(prefillPhases, ['preparing', 'writing']);
+  assert.equal(prefillThinking, '');
+
+  let lateThinking = '';
+  const lateBlocks = [...bytes('1. Pulp Fiction'), 200010, 200001, 200008, ...bytes('more thought'), 200010, 200006];
+  assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], lateBlocks, true, 'stop-token', {
+    inkling2Chat: true,
+    promptTokenIds: [10, 20, 200001, 200004],
+    onThinking: text => { lateThinking += text; },
+  }), '1. Pulp Fiction');
+  assert.equal(lateThinking, '');
   const blocks = [200001, 200004, ...bytes('first '), 200010, 200001, 200008, ...bytes('hidden'),
     200010, 200001, 200004, ...bytes('second'), 200010, 200006];
   assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], blocks, true, 'stop-token', { inkling2Chat: true }),

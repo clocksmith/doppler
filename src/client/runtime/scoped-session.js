@@ -209,8 +209,10 @@ export function createScopedModelSession(handle) {
         queue({ type: 'phase', phase });
         userOnPhase?.(phase);
       };
+      let thinkingText = '';
       const pushThinking = (text) => {
         if (typeof text !== 'string' || !text) return;
+        thinkingText += text;
         queue({ type: 'thinking-delta', text });
         userOnThinking?.(text);
       };
@@ -251,6 +253,7 @@ export function createScopedModelSession(handle) {
           schema: EVENT_SCHEMA,
           type: 'complete',
           outputText,
+          ...(thinkingText ? { thinkingText } : {}),
           completion: generationCompletion(handle.advanced?.getStats?.()),
           observationPolicyId: policy.id,
         };

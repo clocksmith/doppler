@@ -63,6 +63,32 @@ const TRANSLATEGEMMA_LANGUAGE_NAMES = new Map();
 const CHAT_ROLES = Object.freeze(['system', 'user', 'assistant']);
 const CHAT_ROLE_SET = new Set(CHAT_ROLES);
 
+export const THINKING_PROMPT_CONTRACTS = Object.freeze({
+  gemma4: Object.freeze({
+    defaultThinking: false,
+    thinkingOnSuffix: '<|turn>model\n<|think|>\n',
+    thinkingOffSuffix: '<|turn>model\n<|channel>thought\n<channel|>',
+  }),
+  qwen: Object.freeze({
+    defaultThinking: false,
+    thinkingOnSuffix: '<|im_start|>assistant\n<think>\n',
+    thinkingOffSuffix: '<|im_start|>assistant\n<think>\n\n</think>\n\n',
+  }),
+  glmocr: Object.freeze({
+    defaultThinking: true,
+    thinkingOnSuffix: '<|assistant|>\n',
+    thinkingOffSuffix: '<|assistant|>\n<think></think>\n',
+    userOffSuffix: '/nothink',
+  }),
+  inkling2: Object.freeze({
+    defaultThinking: false,
+    thinkingOnSuffix: '',
+    thinkingOffSuffix: '<|message_model|><|content_text|>',
+    effortLevelOn: '0.9',
+    effortLevelOff: '0',
+  }),
+});
+
 function assertSupportedChatRole(role, templateName, messageIndex) {
   if (!CHAT_ROLE_SET.has(role)) {
     const suffix = Number.isInteger(messageIndex) ? ` at message index ${messageIndex}` : '';
@@ -226,11 +252,8 @@ function formatGemma4(messages, options) {
       parts.push(`<|turn>model\n${content}<turn|>\n`);
     }
   }
-  if (options?.thinking === true) {
-    parts.push('<|turn>model\n<|think|>\n');
-  } else {
-    parts.push('<|turn>model\n<|channel>thought\n<channel|>');
-  }
+  const contract = THINKING_PROMPT_CONTRACTS.gemma4;
+  parts.push(options?.thinking === true ? contract.thinkingOnSuffix : contract.thinkingOffSuffix);
   return parts.join('');
 }
 
@@ -281,9 +304,8 @@ function formatChatML(messages) {
 }
 
 function getQwenAssistantSuffix(options) {
-  return options?.thinking === true
-    ? '<|im_start|>assistant\n<think>\n'
-    : '<|im_start|>assistant\n<think>\n\n</think>\n\n';
+  const contract = THINKING_PROMPT_CONTRACTS.qwen;
+  return options?.thinking === true ? contract.thinkingOnSuffix : contract.thinkingOffSuffix;
 }
 
 function formatQwen(messages, options) {
@@ -317,6 +339,7 @@ function renderGlmOcrContent(content) {
 }
 
 function formatGlmOcr(messages, options) {
+  const contract = THINKING_PROMPT_CONTRACTS.glmocr;
   const parts = ['[gMASK]<sop>'];
   const disableThinking = options?.thinking === false;
   for (const [index, message] of messages.entries()) {
@@ -326,17 +349,15 @@ function formatGlmOcr(messages, options) {
       parts.push(`<|system|>\n${renderGlmOcrContent(message?.content)}`);
     } else if (role === 'user') {
       const content = renderGlmOcrContent(message?.content);
-      const thinkingControl = disableThinking && !content.endsWith('/nothink')
-        ? '/nothink'
+      const thinkingControl = disableThinking && !content.endsWith(contract.userOffSuffix)
+        ? contract.userOffSuffix
         : '';
       parts.push(`<|user|>\n${content}${thinkingControl}`);
     } else {
       parts.push(`<|assistant|>\n${renderGlmOcrContent(message?.content)}`);
     }
   }
-  parts.push(disableThinking
-    ? '<|assistant|>\n<think></think>\n'
-    : '<|assistant|>\n');
+  parts.push(disableThinking ? contract.thinkingOffSuffix : contract.thinkingOnSuffix);
   return parts.join('');
 }
 
@@ -456,7 +477,10 @@ function formatPlaintext(messages) {
 }
 
 function formatInkling2(messages, options) {
-  const effort = `<|message_system|><|content_text|>Thinking effort level: ${options?.thinking === true ? '0.9' : '0'}<|end_message|>`;
+  const contract = THINKING_PROMPT_CONTRACTS.inkling2;
+  const thinkingOn = options?.thinking === true;
+  const effortLevel = thinkingOn ? contract.effortLevelOn : contract.effortLevelOff;
+  const effort = `<|message_system|><|content_text|>Thinking effort level: ${effortLevel}<|end_message|>`;
   let out = '';
   let emittedEffort = false;
   for (let i = 0; i < messages.length; i += 1) {
@@ -475,7 +499,8 @@ function formatInkling2(messages, options) {
     out += `${tag}<|content_text|>${content}<|end_message|>`;
     if (role === 'assistant') out += '<|content_model_end_sampling|>';
   }
-  return emittedEffort ? out : out + effort;
+  const body = emittedEffort ? out : out + effort;
+  return body + (thinkingOn ? contract.thinkingOnSuffix : contract.thinkingOffSuffix);
 }
 
 // Template type to formatter mapping.
