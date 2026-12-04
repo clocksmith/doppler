@@ -60,4 +60,6 @@ export declare const THINKING_PROMPT_CONTRACTS: Readonly<{
 
 export declare const CHAT_FORMATTER_TYPES: readonly Exclude<ChatTemplateType, null>[];
 
+export declare function supportsChatTemplateThinking(templateType: ChatTemplateType | string | null | undefined): boolean;
+
 export declare function formatChatMessages(messages: ChatMessage[], templateType?: ChatTemplateType, options?: ChatFormatOptions): string;

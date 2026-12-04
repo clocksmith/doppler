@@ -1,5 +1,6 @@
 import { GENERATION_CONTRACT } from '../../config/generation-contract.js';
 import { GENERATION_PHASES } from '../../inference/generation-output.js';
+import { supportsChatTemplateThinking } from '../../inference/pipelines/text/generator/request/chat-format.js';
 
 const SESSION_SCHEMA = 'doppler.scoped-session/v1';
 const RESULT_SCHEMA = 'doppler.generation-result/v1';
@@ -38,9 +39,15 @@ function resolveObservationPolicy(value = 'always') {
 
 function capabilityMap(handle) {
   const specializedModel = handle?.supportsEmbedding === true || handle?.supportsSequence === true;
+  const chatTemplate = handle?.manifest?.inference?.chatTemplate;
+  const supportsThinking = !specializedModel
+    && (typeof handle?.generate === 'function' || typeof handle?.generateWithEvidence === 'function')
+    && chatTemplate?.enabled !== false
+    && supportsChatTemplateThinking(chatTemplate?.type);
   return Object.freeze({
     generate: !specializedModel && typeof handle?.generateWithEvidence === 'function',
     stream: !specializedModel && typeof handle?.generate === 'function',
+    thinking: supportsThinking,
     embed: handle?.supportsEmbedding === true && typeof handle?.embed === 'function',
     sequence: handle?.supportsSequence === true && typeof handle?.encodeSequence === 'function',
     inspect: typeof handle?.inspect?.generate === 'function',
@@ -92,6 +99,9 @@ function buildGenerationResult(evidence, policy, inspectionReceipt = null) {
     content: outputText,
     tokenIds,
     completion: generationCompletion(evidence?.stats, tokenIds.length),
+    ...(typeof evidence?.stats?.thinkingApplied === 'boolean'
+      ? { thinkingApplied: evidence.stats.thinkingApplied }
+      : {}),
     resolution,
     usage: {
       promptTokens: null,
@@ -249,12 +259,15 @@ export function createScopedModelSession(handle) {
             observationPolicyId: policy.id,
           };
         }
+        const stats = handle.advanced?.getStats?.();
+        const thinkingApplied = typeof stats?.thinkingApplied === 'boolean' ? stats.thinkingApplied : undefined;
         yield {
           schema: EVENT_SCHEMA,
           type: 'complete',
           outputText,
           ...(thinkingText ? { thinkingText } : {}),
-          completion: generationCompletion(handle.advanced?.getStats?.()),
+          ...(thinkingApplied !== undefined ? { thinkingApplied } : {}),
+          completion: generationCompletion(stats),
           observationPolicyId: policy.id,
         };
       } finally {

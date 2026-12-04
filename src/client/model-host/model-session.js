@@ -66,15 +66,23 @@ function tokenizePrompt(pipeline, prompt, options = {}) {
   const templateType = templateEnabled
     ? (pipeline?.manifest?.inference?.chatTemplate?.type ?? null)
     : null;
+  const resolvedThinking = typeof options.thinking === 'boolean'
+    ? options.thinking
+    : pipeline.modelConfig?.chatTemplateThinking;
+  const chatOptions = resolvedThinking === true
+    ? { thinking: true }
+    : resolvedThinking === false
+      ? { thinking: false }
+      : undefined;
   let text;
   if (typeof prompt === 'string') {
     text = templateType
-      ? applyChatTemplate(prompt, templateType, pipeline.modelConfig?.chatTemplateThinking === true ? { thinking: true } : undefined)
+      ? applyChatTemplate(prompt, templateType, chatOptions)
       : prompt;
   } else {
     const messages = Array.isArray(prompt) ? prompt : prompt?.messages;
     if (!Array.isArray(messages)) throw new Error('Doppler advanced.tokenizePrompt requires text or chat messages.');
-    text = formatChatMessages(messages, templateType, pipeline.modelConfig?.chatTemplateThinking === true ? { thinking: true } : undefined);
+    text = formatChatMessages(messages, templateType, chatOptions);
   }
   return Array.from(pipeline.tokenizer.encode(text));
 }
