@@ -56,7 +56,12 @@ export function validateGenerationOutputTokenizer(tokenizer, outputContract, sto
 /** @type {import('./generation-output.js').createGenerationOutputDecoder} */
 export function createGenerationOutputDecoder(tokenizer, outputContract, stopTokenIds = [], options = {}) {
   if (options.inkling2Chat) {
-    return createInkling2OutputDecoder(tokenizer, options.onPhase ?? undefined, createThinkingChannel(tokenizer, options.onThinking));
+    return createInkling2OutputDecoder(
+      tokenizer,
+      options.onPhase ?? undefined,
+      createThinkingChannel(tokenizer, options.onThinking),
+      options.promptTokenIds ?? null
+    );
   }
   const contract = validateGenerationOutputTokenizer(tokenizer, outputContract, stopTokenIds);
   if (contract == null) return tokenizer.createIncrementalDecoder();
@@ -227,25 +232,44 @@ const MARKERS = new Map([
   [200010, '<|end_message|>'],
 ]);
 
+/** @param {readonly number[] | null | undefined} promptTokenIds
+ * @returns {boolean} */
+function isInkling2PrefilledTextPrompt(promptTokenIds) {
+  return Array.isArray(promptTokenIds)
+    && promptTokenIds.length >= 2
+    && promptTokenIds[promptTokenIds.length - 2] === 200001
+    && promptTokenIds[promptTokenIds.length - 1] === 200004;
+}
+
 /** @param {import('./generation-output.js').OutputTokenizer} tokenizer
  * @param {((phase: import('./generation-output.js').GenerationPhase) => void) | undefined} onPhase
  * @param {ReturnType<typeof createThinkingChannel>} [thinking]
+ * @param {readonly number[] | null} [promptTokenIds]
  * @returns {import('./tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder} */
-function createInkling2OutputDecoder(tokenizer, onPhase = () => {}, thinking = null) {
+function createInkling2OutputDecoder(tokenizer, onPhase = () => {}, thinking = null, promptTokenIds = null) {
   for (const [id, marker] of MARKERS) {
     if (tokenizer.decode([id], false, false) !== marker) {
       throw new Error('Inkling 2 output markers do not match the tokenizer.');
     }
   }
   let visible = tokenizer.createIncrementalDecoder();
-  let state = 'between';
+  let prefilledText = isInkling2PrefilledTextPrompt(promptTokenIds);
+  let state = prefilledText ? 'text' : 'between';
   let hasAnswer = false;
+  let emittedWriting = false;
+  let suppressedLateThinking = false;
 
   function invalid() {
     throw createDopplerError(ERROR_CODES.GENERATION_OUTPUT_INVALID, 'Invalid Inkling 2 text response boundary.');
   }
 
   return {
+    configurePrompt(inputIds) {
+      if (state === 'between' && !hasAnswer && isInkling2PrefilledTextPrompt(inputIds)) {
+        prefilledText = true;
+        state = 'text';
+      }
+    },
     push(tokenId) {
       if (state === 'between') {
         if (tokenId === 200001) state = 'header';
@@ -256,8 +280,14 @@ function createInkling2OutputDecoder(tokenizer, onPhase = () => {}, thinking = n
       if (state === 'header') {
         if (tokenId === 200004) {
           state = 'text';
+          emittedWriting = true;
           onPhase('writing');
         } else if (tokenId === 200008) {
+          if (prefilledText && hasAnswer) {
+            state = 'stopped';
+            suppressedLateThinking = true;
+            return '';
+          }
           state = 'thinking';
           onPhase('thinking');
         } else {
@@ -265,7 +295,10 @@ function createInkling2OutputDecoder(tokenizer, onPhase = () => {}, thinking = n
         }
         return '';
       }
-      if (state === 'stopped') invalid();
+      if (state === 'stopped') {
+        if (suppressedLateThinking) return '';
+        invalid();
+      }
       if (tokenId === 200010) {
         if (state === 'thinking') thinking?.close();
         const tail = state === 'text' ? visible.finish() : '';
@@ -278,6 +311,10 @@ function createInkling2OutputDecoder(tokenizer, onPhase = () => {}, thinking = n
       if (state === 'thinking') {
         thinking?.push(tokenId);
         return '';
+      }
+      if (!emittedWriting) {
+        emittedWriting = true;
+        onPhase('writing');
       }
       const text = visible.push(tokenId);
       hasAnswer ||= text.trim().length > 0;

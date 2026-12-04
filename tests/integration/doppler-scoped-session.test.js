@@ -201,6 +201,7 @@ test('stream yields thinking text as its own events, in order and never in the a
   for await (const event of stream) rest.push(event);
   assert.deepEqual(rest.map((event) => event.type), ['phase', 'text-delta', 'complete']);
   assert.equal(rest.at(-1).outputText, 'answer');
+  assert.equal(rest.at(-1).thinkingText, 'Let me check.');
   assert.deepEqual(observed, ['Let me ', 'check.']);
 });
 
