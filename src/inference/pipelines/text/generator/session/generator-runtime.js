@@ -167,6 +167,7 @@ export function resolveStepOptions(state, options = {}) {
     multimodalBidirectionalSpan: options.__internalMultimodalBidirectionalSpan ?? null,
     _onAfterLoopSlotKVWrite: options._onAfterLoopSlotKVWrite ?? null,
     _simulateLoopRollbackFailure: options._simulateLoopRollbackFailure === true,
+    _loopRollbackMode: options._loopRollbackMode ?? null,
   };
 }
 
@@ -220,6 +221,7 @@ export function resolveGenerateOptions(state, options = {}) {
     multimodalBidirectionalSpan: options.__internalMultimodalBidirectionalSpan ?? null,
     _onAfterLoopSlotKVWrite: options._onAfterLoopSlotKVWrite ?? null,
     _simulateLoopRollbackFailure: options._simulateLoopRollbackFailure === true,
+    _loopRollbackMode: options._loopRollbackMode ?? null,
   };
 }
 
@@ -248,6 +250,7 @@ export function resolvePrefillOptions(state, options = {}) {
     multimodalBidirectionalSpan: options.__internalMultimodalBidirectionalSpan ?? null,
     _onAfterLoopSlotKVWrite: options._onAfterLoopSlotKVWrite ?? null,
     _simulateLoopRollbackFailure: options._simulateLoopRollbackFailure === true,
+    _loopRollbackMode: options._loopRollbackMode ?? null,
   };
 }
 

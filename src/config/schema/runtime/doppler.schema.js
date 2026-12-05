@@ -295,8 +295,8 @@ function normalizeSessionContracts(inference, base, overrides) {
   if (hasOwn(overrideSession, 'decodeLoop')) {
     const override = overrideSession.decodeLoop;
     const baseLoop = baseSession.decodeLoop;
-    const hintOnly = isPlainObject(override)
-      && Object.keys(override).length === 1 && hasOwn(override, 'bindGroupReuse');
+    const hintOnly = isPlainObject(override) && Object.keys(override).length > 0
+      && Object.keys(override).every((key) => key === 'bindGroupReuse' || key === 'rollback');
     const decodeLoop = hintOnly ? { ...baseLoop, ...override } : replaceSubtree(override, baseLoop);
     const reuse = override?.bindGroupReuse ?? baseLoop?.bindGroupReuse;
     inference.session.decodeLoop = isPlainObject(decodeLoop) && reuse !== undefined

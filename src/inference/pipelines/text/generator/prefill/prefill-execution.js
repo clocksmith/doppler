@@ -36,7 +36,7 @@ import { recordPrefillProfileStep, resolveTokenText } from "../../policy/generat
 import { FINITENESS_RESET_WORDS, normalizeSelectedLogitTokenIds, recordPrefillRecorderStats, resolvePrefillChunkSubmitMode, traceActivationHealth } from "../session/text.js";
 
 export async function _prefill(inputIds, opts) {
-    return withLoopSequenceTransaction(this._state, opts, (scopedOpts) => _prefillBody.call(this, inputIds, scopedOpts));
+    return withLoopSequenceTransaction(this._state, opts, (scopedOpts) => _prefillBody.call(this, inputIds, scopedOpts), { tokens: inputIds.length });
 }
 
 async function _prefillBody(inputIds, opts) {

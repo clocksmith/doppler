@@ -2,6 +2,12 @@ import { getDevice } from '../../../../gpu/device.js';
 import { getActiveBindGroupCache, setActiveBindGroupCache } from '../../../../gpu/device-bindings.js';
 import { getBufferPool } from '../../../../memory/buffer-pool.js';
 import { MixedGeometryKVCache } from '../../../kv-cache/mixed-geometry.js';
+import {
+  captureRowJournal,
+  endRowJournal,
+  recordRowJournalRestore,
+  restoreRowJournalMetadata,
+} from '../../../kv-cache/mixed-row-journal.js';
 
 const LOOP_TRANSACTION = Symbol('loop-sequence-transaction');
 /** @type {WeakMap<object, object>} */
@@ -70,8 +76,32 @@ export async function withLoopDecodeBindGroupReuse(state, action) {
   }
 }
 
+/** @type {typeof import('./loop-transaction.js').resolveLoopRollbackMode} */
+export function resolveLoopRollbackMode(state, opts) {
+  const requested = opts?._loopRollbackMode;
+  if (requested === 'full' || requested === 'delta') return requested;
+  const configured = state?.runtimeConfig?.inference?.session?.decodeLoop?.rollback;
+  if (configured === 'full' || configured === 'delta') return configured;
+  const env = typeof process !== 'undefined' ? process?.env?.DOPPLER_LOOP_ROLLBACK : null;
+  return env === 'delta' ? 'delta' : 'full';
+}
+
+/**
+ * @param {import('../state.js').PipelineState} state
+ * @param {number} startTime
+ * @param {'full' | 'delta'} mode
+ * @param {number} bytes
+ */
+function recordCapture(state, startTime, mode, bytes) {
+  if (!state.stats) return;
+  state.stats.loopSnapshotMs = (state.stats.loopSnapshotMs ?? 0) + (performance.now() - startTime);
+  state.stats.loopSnapshotCount = (state.stats.loopSnapshotCount ?? 0) + 1;
+  state.stats.loopSnapshotBytes = (state.stats.loopSnapshotBytes ?? 0) + bytes;
+  state.stats.loopRollbackMode = mode;
+}
+
 /** @template T @type {typeof import('./loop-transaction.js').withLoopSequenceTransaction<T>} */
-export async function withLoopSequenceTransaction(state, opts, action) {
+export async function withLoopSequenceTransaction(state, opts, action, plan) {
   if (!isFixedLoopPipelineState(state)) {
     return action(opts ?? {});
   }
@@ -93,6 +123,11 @@ export async function withLoopSequenceTransaction(state, opts, action) {
   }
 
   safeOpts.signal?.throwIfAborted?.();
+  const plannedTokens = plan?.tokens;
+  const mode = resolveLoopRollbackMode(state, safeOpts);
+  if (mode === 'delta' && !(Number.isInteger(plannedTokens) && (plannedTokens ?? 0) > 0)) {
+    throw new Error('[LoopSession] Delta rollback needs the transaction\'s token count; this call site does not declare one.');
+  }
   const token = {};
   activeTransactions.set(state, token);
   const scopedOpts = { ...safeOpts, [LOOP_TRANSACTION]: token };
@@ -104,18 +139,26 @@ export async function withLoopSequenceTransaction(state, opts, action) {
 
   let kvSnapshot = null;
   let convSnapshot = null;
+  /** @type {import('../../../kv-cache/mixed-row-journal.js').MixedKVRowJournal | null} */
+  let journal = null;
+  /** @type {import('./loop-session.js').LoopConvShadow | null} */
+  let shadow = null;
   let began = false;
 
   try {
     const snapshotStart = performance.now();
-    kvSnapshot = await kvCache.captureRingSnapshot();
-    convSnapshot = await loopSession.snapshot();
-    if (state.stats) {
-      state.stats.loopSnapshotMs = (state.stats.loopSnapshotMs ?? 0) + (performance.now() - snapshotStart);
-      state.stats.loopSnapshotCount = (state.stats.loopSnapshotCount ?? 0) + 1;
-      state.stats.loopSnapshotBytes = (state.stats.loopSnapshotBytes ?? 0)
-        + kvSnapshot.ringEntries.reduce((sum, entry) => sum + entry.capacityBytes * 2, 0)
-        + Object.values(convSnapshot.buffers ?? {}).reduce((sum, buffer) => sum + buffer.size, 0);
+    if (mode === 'delta') {
+      const encoder = device.createCommandEncoder({ label: 'loop_row_journal' });
+      journal = captureRowJournal(kvCache, encoder, savedSeqLen, /** @type {number} */ (plannedTokens));
+      shadow = loopSession.captureShadow(encoder);
+      device.queue.submit([encoder.finish()]);
+      recordCapture(state, snapshotStart, mode, journal.bytes + shadow.bytes);
+    } else {
+      kvSnapshot = await kvCache.captureRingSnapshot();
+      convSnapshot = await loopSession.snapshot();
+      recordCapture(state, snapshotStart, mode,
+        kvSnapshot.ringEntries.reduce((sum, entry) => sum + entry.capacityBytes * 2, 0)
+        + Object.values(convSnapshot.buffers ?? {}).reduce((sum, buffer) => sum + buffer.size, 0));
     }
     safeOpts.signal?.throwIfAborted?.();
     began = true;
@@ -123,7 +166,8 @@ export async function withLoopSequenceTransaction(state, opts, action) {
     safeOpts.signal?.throwIfAborted?.();
     return result;
   } catch (error) {
-    if (!began || !kvSnapshot || !convSnapshot) {
+    const deltaCaptured = mode === 'delta' && journal !== null && shadow !== null;
+    if (!began || !(deltaCaptured || (kvSnapshot && convSnapshot))) {
       throw error;
     }
     try {
@@ -131,10 +175,27 @@ export async function withLoopSequenceTransaction(state, opts, action) {
       if (safeOpts._simulateLoopRollbackFailure === true) {
         throw new Error('Simulated loop rollback failure after ring write.');
       }
-      await kvCache.restoreRingSnapshot(kvSnapshot);
-      await loopSession.restore(convSnapshot);
+      if (journal && shadow) {
+        const restoreStart = performance.now();
+        const encoder = device.createCommandEncoder({ label: 'loop_row_journal_restore' });
+        recordRowJournalRestore(kvCache, encoder, journal);
+        loopSession.recordShadowRestore(encoder, shadow);
+        device.queue.submit([encoder.finish()]);
+        await device.queue.onSubmittedWorkDone();
+        restoreRowJournalMetadata(kvCache, journal);
+        loopSession.restoreShadowMetadata(shadow);
+        if (state.stats) {
+          state.stats.loopRollbackRestoreMs = (state.stats.loopRollbackRestoreMs ?? 0) + (performance.now() - restoreStart);
+        }
+      } else if (kvSnapshot && convSnapshot) {
+        await kvCache.restoreRingSnapshot(kvSnapshot);
+        await loopSession.restore(convSnapshot);
+      }
       state.currentSeqLen = savedSeqLen;
       state.decodeStepCount = savedDecodeSteps;
+      if (state.stats) {
+        state.stats.loopRollbackCount = (state.stats.loopRollbackCount ?? 0) + 1;
+      }
     } catch (rollbackError) {
       state.loopSequenceCorrupted = true;
       state.isLoaded = false;
@@ -146,6 +207,9 @@ export async function withLoopSequenceTransaction(state, opts, action) {
     }
     throw error;
   } finally {
+    if (mode === 'delta') {
+      try { endRowJournal(kvCache); } catch { /* preserve transaction cleanup */ }
+    }
     if (kvSnapshot) {
       try { kvCache.releaseRingSnapshot(kvSnapshot); } catch { /* ensure convSnapshot and activeTransactions clear */ }
     }

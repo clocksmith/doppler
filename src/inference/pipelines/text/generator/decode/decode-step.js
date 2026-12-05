@@ -43,7 +43,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
     return wholeTokenProgramRequested(state, scopedOpts)
       ? decodeWholeTokenStep(state, currentIds, runRecorded)
       : runRecorded(null);
-  }));
+  }), { tokens: 1 });
 }
 
 // Verify a kept whole-token program on decode step 1 before it runs: the ordinary step at
@@ -590,7 +590,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
 export async function decodeStepLogits(state, currentIds, opts, helpers) {
   return withLoopSequenceTransaction(state, opts, (scopedOpts) => withLoopDecodeBindGroupReuse(state, () => (
     decodeStepLogitsBody(state, currentIds, scopedOpts, helpers)
-  )));
+  )), { tokens: 1 });
 }
 
 async function decodeStepLogitsBody(state, currentIds, opts, helpers) {
