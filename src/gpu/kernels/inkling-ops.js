@@ -93,10 +93,13 @@ export async function runInklingDepthMixer(target, stateBuffers, queryBuffer, op
     throw new Error(`inkling_depth_mixer requires 1..32 depth states; got ${numStates}.`);
   }
   const recorder = asRecorder(target);
-  const stackedBuf = acquireBuffer(numTokens * numStates * hiddenSize * 4, undefined, 'inkling_depth_stacked');
-  const outBuf = outputBuffer ?? acquireBuffer(numTokens * numQueries * hiddenSize * 4, undefined, 'inkling_depth_out');
   const ownsOut = outputBuffer == null;
+  // Acquired inside the try so a failed later allocation releases the earlier ones.
+  let stackedBuf = null;
+  let outBuf = outputBuffer;
   try {
+    stackedBuf = acquireBuffer(numTokens * numStates * hiddenSize * 4, undefined, 'inkling_depth_stacked');
+    outBuf ??= acquireBuffer(numTokens * numQueries * hiddenSize * 4, undefined, 'inkling_depth_out');
     for (let s = 0; s < numStates; s += 1) {
       await runInklingPackDepthState(target, stateBuffers[s], stackedBuf, {
         numTokens,
@@ -125,7 +128,7 @@ export async function runInklingDepthMixer(target, stateBuffers, queryBuffer, op
     return createTensor(outBuf, 'f32', [numTokens, numQueries, hiddenSize], 'inkling_depth_out');
   } catch (error) {
     releaseTemp(recorder, stackedBuf);
-    if (ownsOut) releaseBuffer(outBuf);
+    if (ownsOut && outBuf) releaseBuffer(outBuf);
     throw error;
   }
 }
@@ -134,12 +137,15 @@ export async function runInklingDepthMixer(target, stateBuffers, queryBuffer, op
 export async function runInklingMessageGate(target, hiddenBuf, messageBuf, weights, options) {
   const { numTokens, hiddenSize, gateRank, eps = 1e-6 } = options;
   const recorder = asRecorder(target);
-  const concatBuf = acquireBuffer(numTokens * 2 * hiddenSize * 4, undefined, 'inkling_mg_concat');
+  // Acquired inside the try so a failed later allocation releases the earlier ones.
+  let concatBuf = null;
   let downTensor = null;
   let forgetTensor = null;
   let msgTensor = null;
-  const outBuf = acquireBuffer(numTokens * hiddenSize * 4, undefined, 'inkling_mg_out');
+  let outBuf = null;
   try {
+    concatBuf = acquireBuffer(numTokens * 2 * hiddenSize * 4, undefined, 'inkling_mg_concat');
+    outBuf = acquireBuffer(numTokens * hiddenSize * 4, undefined, 'inkling_mg_out');
     await unifiedKernelWrapper(
       'inkling_message_gate_norm_concat',
       target,
@@ -193,7 +199,7 @@ export async function runInklingMessageGate(target, hiddenBuf, messageBuf, weigh
     releaseTemp(recorder, downTensor?.buffer);
     releaseTemp(recorder, forgetTensor?.buffer);
     releaseTemp(recorder, msgTensor?.buffer);
-    releaseBuffer(outBuf);
+    if (outBuf) releaseBuffer(outBuf);
     throw error;
   }
 }
@@ -619,15 +625,22 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
 
   const inTensor = createTensor(asBuffer(inputBuf), 'f32', [numTokens, hiddenSize], 'inkling_moe_in');
   let routerLogits = null;
-  const indicesBuf = acquireBuffer(totalRoutes * 4, undefined, 'inkling_moe_indices');
-  const weightsBuf = acquireBuffer(totalRoutes * 4, undefined, 'inkling_moe_weights');
-  const gateUpBuf = acquireBuffer(totalRoutes * 2 * intermediateSize * 4, undefined, 'inkling_moe_gate_up');
-  const actBuf = acquireBuffer(totalRoutes * intermediateSize * 4, undefined, 'inkling_moe_act');
-  const downBuf = acquireBuffer(totalRoutes * hiddenSize * 4, undefined, 'inkling_moe_down');
-  const outBuf = outputBuffer ?? acquireBuffer(numTokens * hiddenSize * 4, undefined, 'inkling_moe_out');
   const ownsOut = outputBuffer == null;
+  // Acquired inside the try so a failed later allocation releases the earlier ones.
+  let indicesBuf = null;
+  let weightsBuf = null;
+  let gateUpBuf = null;
+  let actBuf = null;
+  let downBuf = null;
+  let outBuf = outputBuffer;
 
   try {
+    indicesBuf = acquireBuffer(totalRoutes * 4, undefined, 'inkling_moe_indices');
+    weightsBuf = acquireBuffer(totalRoutes * 4, undefined, 'inkling_moe_weights');
+    gateUpBuf = acquireBuffer(totalRoutes * 2 * intermediateSize * 4, undefined, 'inkling_moe_gate_up');
+    actBuf = acquireBuffer(totalRoutes * intermediateSize * 4, undefined, 'inkling_moe_act');
+    downBuf = acquireBuffer(totalRoutes * hiddenSize * 4, undefined, 'inkling_moe_down');
+    outBuf ??= acquireBuffer(numTokens * hiddenSize * 4, undefined, 'inkling_moe_out');
     routerLogits = recorder
       ? await recordMatmul(recorder, inTensor, moeWeights.routerWeight, numTokens, numExperts, hiddenSize, {
         transposeB: true, outputDtype: 'f32', role: 'inkling_moe_router',
@@ -721,7 +734,7 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
     releaseTemp(recorder, gateUpBuf);
     releaseTemp(recorder, actBuf);
     releaseTemp(recorder, downBuf);
-    if (ownsOut) releaseBuffer(outBuf);
+    if (ownsOut && outBuf) releaseBuffer(outBuf);
     throw error;
   }
 }

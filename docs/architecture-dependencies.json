@@ -6297,6 +6297,7 @@
         "tests/inference/hyper-connection-sequence.test.js",
         "tests/inference/image-transcription-node-url.test.js",
         "tests/inference/image-transcription-resource-scope.test.js",
+        "tests/inference/inkling-allocation-failure-cleanup.test.js",
         "tests/inference/inkling2-mixed-packed-pipeline-physical.test.js",
         "tests/inference/inkling2-tiny-pipeline-physical.test.js",
         "tests/inference/json-grammar-mask.test.js",
