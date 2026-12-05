@@ -526,6 +526,7 @@ async function initializeDevice(initializationEpoch) {
     kernelCapabilities.hasF16 && 'f16',
     kernelCapabilities.hasSubgroups && 'subgroups',
   ].filter(Boolean).join('/') || 'basic';
+  const probeMs = kernelCapabilities.submitProbeMs;
   const probeStr = probeMs != null ? ', submit probe: ' + probeMs.toFixed(1) + 'ms' : '';
   console.log('[GPU] ' + (adapterInfo.vendor || 'unknown') + ' ' + (adapterInfo.architecture || adapterInfo.device || '') + ', ' + features + ', ' + (kernelCapabilities.maxBufferSize / GB).toFixed(1) + 'GB' + probeStr);
 
