@@ -1,0 +1,330 @@
+#!/usr/bin/env node
+// Full-checkpoint qualification of fixed-loop rollback modes on Inkling 2 Mini.
+//
+//   parity: a ~1,000-token synthetic prompt whose decode crosses the 1024-row sliding ring.
+//           A control generates the greedy continuation. Then, per mode, a prefill fails after
+//           its last write and must leave an empty sequence; decode steps on both sides of the
+//           ring wrap fail after a slot write and are retried; every step's greedy token must
+//           match the control. Finally both modes generate and must equal the control.
+//   timing: alternating full/delta pairs of one warm 256-token request on the Dec 2 prompt,
+//           recording copy bytes, copy time and decode intervals per request.
+//
+// Options: --device-budget-gib N caps this process's Doppler GPU allocations: an allocation past
+// N GiB throws instead of growing into memory a shared host's other GPU tenants need. Set it;
+// the polling guards below cannot preempt a synchronous allocation burst.
+// --prefill-chunk N prefills in chunks of N tokens (runtime.inference.session.prefillTokenChunkSize).
+// --guard-gtt-gib N --guard-ram-gib N exit if free GTT (Linux amdgpu) or MemAvailable drops below N.
+// --watch-gpu-pid P records P's cumulative DRM engine time around each request; a request
+// during which P used the GPU is marked `overlap` and its pair is excluded from the verdict.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { appendFileSync, closeSync, openSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { snapshotRuntimeConfig } from '../src/config/runtime.js';
+import { mergeRuntimeValues } from '../src/config/runtime-merge.js';
+import { createDopplerConfig } from '../src/config/schema/index.js';
+import { parseManifest } from '../src/formats/rdrr/parsing.js';
+import { getKernelCapabilities, initDevice } from '../src/gpu/device.js';
+import { createPipeline } from '../src/inference/pipelines/text.js';
+import { getBufferPool } from '../src/memory/buffer-pool.js';
+import { getDeviceMemorySnapshot, setDeviceMemoryBudget } from '../src/memory/device-budget.js';
+import { createNodeFileArtifactStorageContext } from '../src/storage/artifact-storage-context.js';
+import { installNodeFileFetchShim } from '../src/tooling/node-file-fetch.js';
+import { bootstrapNodeWebGPU, releaseNodeWebGPU } from '../src/tooling/node-webgpu.js';
+
+const MODES = ['full', 'delta'];
+const TIMING_TOKENS = 256;
+const TIMING_PAIRS = 6;
+const TIMING_PROMPT = 'The capital of France is';
+const PARITY_DECODE_STEPS = 64;
+const PARITY_PROMPT_TARGET = 1000;
+const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
+  + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]';
+
+function parseFlags(argv) {
+  const flags = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const [key, value] = [argv[i], argv[i + 1]];
+    assert(['--device-budget-gib', '--prefill-chunk', '--guard-gtt-gib', '--guard-ram-gib', '--watch-gpu-pid'].includes(key)
+      && value !== undefined, usage);
+    flags[key.slice(2)] = Number(value);
+    assert(Number.isFinite(flags[key.slice(2)]), usage);
+  }
+  return flags;
+}
+
+function percentile(values, fraction) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = (sorted.length - 1) * fraction;
+  const lower = Math.floor(index);
+  return sorted[lower] + (sorted[Math.ceil(index)] - sorted[lower]) * (index - lower);
+}
+
+function argmax(values) {
+  let best = 0;
+  for (let i = 1; i < values.length; i += 1) if (values[i] > values[best]) best = i;
+  return best;
+}
+
+function hashJson(value) {
+  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+}
+
+function gttPath() {
+  for (const card of readdirSync('/sys/class/drm').filter((name) => /^card\d+$/.test(name))) {
+    const base = `/sys/class/drm/${card}/device/mem_info_gtt_`;
+    try {
+      if (Number(readFileSync(`${base}total`, 'utf8')) > 0) return base;
+    } catch { /* not an amdgpu card */ }
+  }
+  return null;
+}
+
+function hostMemory(gttBase) {
+  const meminfo = readFileSync('/proc/meminfo', 'utf8');
+  const ramAvailable = Number(/MemAvailable:\s+(\d+)/.exec(meminfo)[1]) * 1024;
+  const gttFree = gttBase
+    ? Number(readFileSync(`${gttBase}total`, 'utf8')) - Number(readFileSync(`${gttBase}used`, 'utf8'))
+    : null;
+  return { ramAvailable, gttFree };
+}
+
+// Cumulative DRM engine nanoseconds of a process (max over its DRM file descriptors).
+function engineNs(pid) {
+  let best = 0;
+  for (const fd of readdirSync(`/proc/${pid}/fdinfo`)) {
+    let text;
+    try { text = readFileSync(`/proc/${pid}/fdinfo/${fd}`, 'utf8'); } catch { continue; }
+    let total = 0;
+    for (const match of text.matchAll(/^drm-engine-[a-z]+:\s+(\d+) ns/gm)) total += Number(match[1]);
+    best = Math.max(best, total);
+  }
+  return best;
+}
+
+async function main() {
+  const [mode, directory, expectedManifestHash, receiptPath, ...rest] = process.argv.slice(2);
+  assert(['parity', 'timing'].includes(mode) && directory && /^[a-f0-9]{64}$/.test(expectedManifestHash ?? '')
+    && receiptPath, usage);
+  const flags = parseFlags(rest);
+  const modelDir = resolve(directory);
+  const raw = readFileSync(resolve(modelDir, 'manifest.json'), 'utf8');
+  const manifestHash = createHash('sha256').update(raw).digest('hex');
+  assert.equal(manifestHash, expectedManifestHash, 'Manifest SHA-256 must match the pinned input');
+  const manifest = parseManifest(raw);
+  assert.equal(manifest.modelId, 'inkling-2-mini-text-bf16-af32', 'Expected full Inkling 2 Mini');
+  closeSync(openSync(receiptPath, 'wx', 0o600));
+  const record = (row) => appendFileSync(receiptPath, JSON.stringify({ at: new Date().toISOString(), ...row }) + '\n');
+
+  const gttBase = process.platform === 'linux' ? gttPath() : null;
+  const guardGtt = (flags['guard-gtt-gib'] ?? 0) * 1024 ** 3;
+  const guardRam = (flags['guard-ram-gib'] ?? 0) * 1024 ** 3;
+  if (guardGtt || guardRam) {
+    assert(process.platform === 'linux', 'Memory guards read Linux /proc and amdgpu sysfs');
+    assert(!guardGtt || gttBase, 'No amdgpu GTT counters found for --guard-gtt-gib');
+    const check = () => {
+      const { ramAvailable, gttFree } = hostMemory(gttBase);
+      if ((guardGtt && gttFree < guardGtt) || (guardRam && ramAvailable < guardRam)) {
+        appendFileSync(receiptPath, JSON.stringify({ type: 'guard-exit', at: new Date().toISOString(), gttFree, ramAvailable }) + '\n');
+        console.error(`[guard] exiting: gttFree=${gttFree} ramAvailable=${ramAvailable}`);
+        process.exit(3);
+      }
+    };
+    check();
+    setInterval(check, 100).unref();
+  }
+  const watchPid = flags['watch-gpu-pid'] ?? null;
+  if (watchPid !== null) engineNs(watchPid);
+
+  installNodeFileFetchShim();
+  const provider = await bootstrapNodeWebGPU();
+  assert(provider.ok, 'Node WebGPU provider is unavailable');
+  const device = await initDevice();
+  const caps = getKernelCapabilities();
+  assert(device && caps?.hasF16, 'Inkling requires an f16-capable WebGPU device');
+  const budgetBytes = flags['device-budget-gib'] ? Math.floor(flags['device-budget-gib'] * 1024 ** 3) : null;
+  if (budgetBytes) setDeviceMemoryBudget(device, budgetBytes);
+  const prefillChunk = flags['prefill-chunk'] ?? null;
+  assert(prefillChunk === null || (Number.isInteger(prefillChunk) && prefillChunk > 0), usage);
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
+  const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
+  record({ type: 'setup', mode, manifestHash, modelId: manifest.modelId, commit, dirty: dirty.length > 0,
+    adapter: { vendor: device.adapterInfo?.vendor ?? null, architecture: device.adapterInfo?.architecture ?? null,
+      device: device.adapterInfo?.device ?? null, description: device.adapterInfo?.description ?? null,
+      provider: provider.provider },
+    node: process.version, deviceBudgetBytes: budgetBytes, prefillChunk,
+    guards: { gttGiB: flags['guard-gtt-gib'] ?? null, ramGiB: flags['guard-ram-gib'] ?? null },
+    watchPid, host: gttBase ? hostMemory(gttBase) : null });
+  assert(!dirty, 'Tracked files differ from the recorded commit');
+  const pool = getBufferPool(device);
+  const memory = () => {
+    const snapshot = getDeviceMemorySnapshot(device);
+    return { deviceLiveBytes: snapshot?.liveBytes ?? null, devicePeakBytes: snapshot?.peakBytes ?? null,
+      host: gttBase ? hostMemory(gttBase) : null };
+  };
+
+  const loadStart = performance.now();
+  const pipeline = await createPipeline(manifest, {
+    gpu: { device },
+    runtimeConfig: createDopplerConfig({ runtime: { inference: {
+      generation: { disableMultiTokenDecode: true },
+      ...(prefillChunk ? { session: { prefillTokenChunkSize: prefillChunk } } : {}),
+    } } }).runtime,
+    storage: createNodeFileArtifactStorageContext(modelDir, manifest, { verifyHashes: true }),
+  });
+  const loadedRuntime = pipeline.runtimeConfig;
+  record({ type: 'load', durationMs: performance.now() - loadStart, memory: memory() });
+  const setMode = (rollback) => {
+    pipeline.runtimeConfig = snapshotRuntimeConfig(mergeRuntimeValues(loadedRuntime, {
+      inference: { session: { decodeLoop: { rollback } } },
+    }));
+  };
+  const suppressTokenIds = [...new Set([
+    ...(pipeline.modelConfig.stopTokenIds ?? []), pipeline.tokenizer.getSpecialTokens?.()?.eos,
+  ].filter(Number.isInteger))];
+  const greedy = { useChatTemplate: false, temperature: 0, topK: 1, topP: 1, seed: 0, suppressTokenIds };
+
+  try {
+    assert(pipeline.loopSession, 'Loaded checkpoint did not activate its fixed-loop session');
+    if (mode === 'parity') {
+      let text = '';
+      let promptIds = [];
+      for (let n = 1; promptIds.length < PARITY_PROMPT_TARGET; n += 1) {
+        text += `${n}, `;
+        if (n % 50 === 0) promptIds = pipeline.tokenizer.encode(text);
+      }
+      promptIds = promptIds.slice(0, PARITY_PROMPT_TARGET);
+      const window = pipeline.modelConfig.slidingWindow;
+      assert(PARITY_PROMPT_TARGET < window && PARITY_PROMPT_TARGET + PARITY_DECODE_STEPS > window,
+        'Parity decode must cross the sliding window');
+      record({ type: 'parity-prompt', tokens: promptIds.length, sha256: hashJson(promptIds), window });
+
+      setMode('full');
+      pipeline.reset();
+      const control = await pipeline.generateTokenIds('', { ...greedy, inputIds: promptIds, maxTokens: PARITY_DECODE_STEPS, repetitionPenalty: 1 });
+      assert.equal(control.tokenIds.length, PARITY_DECODE_STEPS);
+      record({ type: 'parity-control', tokenIds: control.tokenIds, sha256: hashJson(control.tokenIds) });
+
+      const wrapStep = window - PARITY_PROMPT_TARGET - 1;
+      const failSteps = [0, wrapStep - 1, wrapStep, wrapStep + 1, PARITY_DECODE_STEPS - 2];
+      for (const rollback of MODES) {
+        setMode(rollback);
+        pipeline.reset();
+        // Prefill fails after its final slot write; the sequence must stay empty and reusable.
+        const lastSlot = pipeline.modelConfig.executionSchedule.stateSlotCount - 1;
+        let prefillFailed = false;
+        try {
+          await pipeline.prefillKVOnly('', { inputIds: promptIds, useChatTemplate: false,
+            _onAfterLoopSlotKVWrite: (step, span) => {
+              if (step.stateSlotId === lastSlot && span.startPos + span.numTokens === promptIds.length) {
+                throw new Error('injected prefill failure');
+              }
+            } });
+        } catch (error) {
+          assert.match(String(error), /injected prefill failure/);
+          prefillFailed = true;
+        }
+        assert(prefillFailed, 'Injected prefill failure did not fire');
+        assert.equal(pipeline.generator._state.currentSeqLen, 0, `${rollback}: failed prefill left tokens`);
+        assert.equal(pipeline.generator._state.loopSequenceCorrupted, false);
+        await pipeline.prefillKVOnly('', { inputIds: promptIds, useChatTemplate: false });
+        // Teacher-forced decode: step k feeds control token k and must predict control token k + 1.
+        const ids = [...promptIds, control.tokenIds[0]];
+        const failures = [];
+        for (let k = 0; k < PARITY_DECODE_STEPS - 1; k += 1) {
+          if (failSteps.includes(k)) {
+            const position = pipeline.generator._state.currentSeqLen;
+            await assert.rejects(pipeline.decodeStepLogits(ids, { _onAfterLoopSlotKVWrite: (step) => {
+              if (step.stateSlotId === 20) throw new Error('injected decode failure');
+            } }), /injected decode failure/);
+            assert.equal(pipeline.generator._state.currentSeqLen, position, `${rollback}: decode failure moved the sequence`);
+            failures.push({ step: k, position, ringRow: position % window });
+          }
+          const { logits } = await pipeline.decodeStepLogits(ids, {});
+          const token = argmax(logits);
+          assert.equal(token, control.tokenIds[k + 1], `${rollback}: step ${k} predicted ${token}, control ${control.tokenIds[k + 1]}`);
+          ids.push(token);
+        }
+        const stats = pipeline.generator._state.stats;
+        record({ type: 'parity-rollback', rollback, failures, steps: PARITY_DECODE_STEPS - 1, pass: true,
+          rollbackCount: stats.loopRollbackCount ?? null, restoreMs: stats.loopRollbackRestoreMs ?? null });
+
+        pipeline.reset();
+        const generated = await pipeline.generateTokenIds('', { ...greedy, inputIds: promptIds, maxTokens: PARITY_DECODE_STEPS, repetitionPenalty: 1 });
+        assert.deepEqual(generated.tokenIds, control.tokenIds, `${rollback}: generated tokens differ from control`);
+        record({ type: 'parity-generate', rollback, sha256: hashJson(generated.tokenIds), pass: true,
+          snapshotBytes: generated.stats.loopSnapshotBytes, snapshotMs: generated.stats.loopSnapshotMs,
+          snapshotCount: generated.stats.loopSnapshotCount, memory: memory() });
+      }
+      record({ type: 'parity-verdict', pass: true });
+    } else {
+      const request = async (rollback, phase, index) => {
+        setMode(rollback);
+        pipeline.reset();
+        const watchBefore = watchPid === null ? null : engineNs(watchPid);
+        const arrivals = [];
+        const start = performance.now();
+        const { tokenIds, inputTokenIds, stats } = await pipeline.generateTokenIds(TIMING_PROMPT, {
+          ...greedy, maxTokens: TIMING_TOKENS, repetitionPenalty: 1.1, onToken: () => arrivals.push(performance.now()),
+        });
+        const totalMs = performance.now() - start;
+        const watchNs = watchPid === null ? null : engineNs(watchPid) - watchBefore;
+        const intervals = arrivals.slice(1).map((time, i) => time - arrivals[i]);
+        const row = { type: phase, index, rollback, totalMs, ttftMs: arrivals[0] - start,
+          prefillMs: stats.prefillTimeMs, decodeMs: stats.decodeTimeMs,
+          decodeIntervalP50Ms: percentile(intervals, 0.5), decodeIntervalP95Ms: percentile(intervals, 0.95),
+          snapshotBytes: stats.loopSnapshotBytes, snapshotMs: stats.loopSnapshotMs, snapshotCount: stats.loopSnapshotCount,
+          rollbackMode: stats.loopRollbackMode, watchGpuNs: watchNs, overlap: watchNs !== null && watchNs > 0,
+          tokensSha256: hashJson(tokenIds), inputTokenIds, memory: memory() };
+        record(row);
+        assert.equal(tokenIds.length, TIMING_TOKENS, 'Prompt did not reach the frozen token count');
+        assert.equal(row.rollbackMode, rollback, 'Request ran a different rollback mode than requested');
+        return { ...row, tokenIds };
+      };
+      await request('full', 'warmup', 0);
+      await request('delta', 'warmup', 0);
+      const pairs = [];
+      for (let pair = 0; pair < TIMING_PAIRS; pair += 1) {
+        const order = pair % 2 === 0 ? MODES : [...MODES].reverse();
+        const rows = {};
+        for (const rollback of order) rows[rollback] = await request(rollback, 'timing', pair);
+        assert.deepEqual(rows.delta.tokenIds, rows.full.tokenIds, 'Pair generated tokens differ');
+        pairs.push({ full: rows.full, delta: rows.delta, excluded: rows.full.overlap || rows.delta.overlap });
+      }
+      const quiet = pairs.filter((pair) => !pair.excluded);
+      const summary = { type: 'timing-summary', pairs: pairs.length, quietPairs: quiet.length,
+        excludedPairs: pairs.length - quiet.length };
+      if (quiet.length >= 3) {
+        const med = (rows, key) => percentile(rows.map((row) => row[key]), 0.5);
+        const full = quiet.map((pair) => pair.full);
+        const delta = quiet.map((pair) => pair.delta);
+        Object.assign(summary, {
+          medianTotalMs: { full: med(full, 'totalMs'), delta: med(delta, 'totalMs') },
+          medianDecodeP50Ms: { full: med(full, 'decodeIntervalP50Ms'), delta: med(delta, 'decodeIntervalP50Ms') },
+          medianTtftMs: { full: med(full, 'ttftMs'), delta: med(delta, 'ttftMs') },
+          medianSnapshotMs: { full: med(full, 'snapshotMs'), delta: med(delta, 'snapshotMs') },
+          snapshotBytesPerStep: { full: full[0].snapshotBytes / full[0].snapshotCount, delta: delta[0].snapshotBytes / delta[0].snapshotCount },
+          deltaWins: quiet.filter((pair) => pair.delta.totalMs < pair.full.totalMs).length,
+        });
+        summary.medianTotalGain = 1 - summary.medianTotalMs.delta / summary.medianTotalMs.full;
+      } else {
+        summary.conclusive = false;
+      }
+      record(summary);
+    }
+  } finally {
+    await pipeline.unload();
+    pool.clearPool();
+    await pool.settleDeferredDestruction();
+    record({ type: 'teardown', memory: memory() });
+  }
+}
+
+main().finally(releaseNodeWebGPU).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(() => {
+  // See bench-inkling-decode-reuse.js: leave explicitly once the receipt is written.
+  setImmediate(() => process.exit(process.exitCode ?? 0));
+});
