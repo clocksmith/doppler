@@ -29,6 +29,7 @@ export {
 
 const DEFAULT_PORT = 8080;
 const DEFAULT_HOST = '127.0.0.1';
+const MAX_REQUEST_BODY_BYTES = 8 * 1024 * 1024;
 
 export function isLoopbackHost(host) {
   if (typeof host !== 'string') return false;
@@ -208,8 +209,18 @@ function requestError(message, statusCode = 400, type = 'invalid_request_error')
 
 async function readRequestBody(req) {
   const chunks = [];
+  let totalBytes = 0;
   for await (const chunk of req) {
-    chunks.push(chunk);
+    const bufferChunk = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += bufferChunk.byteLength;
+    if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+      throw requestError(
+        `Request body exceeds ${MAX_REQUEST_BODY_BYTES} byte limit.`,
+        413,
+        'request_too_large'
+      );
+    }
+    chunks.push(bufferChunk);
   }
   const raw = Buffer.concat(chunks).toString('utf8');
   if (!raw || raw.trim().length === 0) {
@@ -361,6 +372,7 @@ async function handleChatCompletions(req, res, dependencies) {
 
   if (stream) {
     return handleStreamingCompletion(
+      req,
       res,
       modelId,
       registryEntry,
@@ -479,6 +491,7 @@ async function handleNonStreamingCompletion(
 }
 
 async function handleStreamingCompletion(
+  req,
   res,
   requestedModel,
   registryEntry,
@@ -492,29 +505,20 @@ async function handleStreamingCompletion(
     dependencies.resolveRuntimeModel(registryEntry, requestedModel),
     requestedModel
   );
-  res.writeHead(200, {
-    'Content-Type': 'text/event-stream',
-    'Cache-Control': 'no-cache',
-    'Connection': 'keep-alive',
-    'Access-Control-Allow-Origin': '*',
-  });
-
-  function sendChunk(data) {
-    res.write(`data: ${JSON.stringify(data)}\n\n`);
-  }
-
-  sendChunk({
+  const controller = new AbortController();
+  const abortStream = () => controller.abort(new Error('HTTP client disconnected.'));
+  if (typeof req?.on === 'function') req.on('close', abortStream);
+  if (typeof res?.on === 'function') res.on('close', abortStream);
+  const isResponseClosed = () => Boolean(res.destroyed || res.writableEnded);
+  const sendChunk = (data) => {
+    if (!isResponseClosed()) res.write(`data: ${JSON.stringify(data)}\n\n`);
+  };
+  const sendCompletionDelta = (delta, finishReason = null) => sendChunk({
     id: completionId,
     object: 'chat.completion.chunk',
     created,
     model: registryEntry.modelId,
-    choices: [
-      {
-        index: 0,
-        delta: { role: 'assistant' },
-        finish_reason: null,
-      },
-    ],
+    choices: [{ index: 0, delta, finish_reason: finishReason }],
   });
 
   let lease = null;
@@ -522,52 +526,48 @@ async function handleStreamingCompletion(
   try {
     const acquired = await acquireServePrefixLease(dependencies, registryEntry, runtimeModel, messages);
     lease = acquired.lease;
+    const effectiveOptions = {
+      ...generationOptions,
+      ...(lease ? { generationContext: lease.context } : {}),
+      signal: controller.signal,
+    };
     const stream = acquired.modelHandle && typeof acquired.modelHandle.chat === 'function'
-      ? acquired.modelHandle.chat(
-        messages,
-        lease ? { ...generationOptions, generationContext: lease.context } : { ...generationOptions }
-      )
-      : dependencies.dopplerClient.chat(messages, { model: runtimeModel, ...generationOptions });
+      ? acquired.modelHandle.chat(messages, effectiveOptions)
+      : dependencies.dopplerClient.chat(messages, { model: runtimeModel, ...effectiveOptions });
+
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+    });
+    sendCompletionDelta({ role: 'assistant' });
+
     for await (const token of stream) {
-      if (res.destroyed) {
-        break;
-      }
-      sendChunk({
-        id: completionId,
-        object: 'chat.completion.chunk',
-        created,
-        model: registryEntry.modelId,
-        choices: [
-          {
-            index: 0,
-            delta: { content: token },
-            finish_reason: null,
-          },
-        ],
-      });
+      if (isResponseClosed() || controller.signal.aborted) break;
+      sendCompletionDelta({ content: token });
     }
-    if (!res.destroyed) {
+    if (!isResponseClosed() && !controller.signal.aborted) {
       completed = true;
+      sendCompletionDelta({}, 'stop');
+      res.write('data: [DONE]\n\n');
+      res.end();
     }
+  } catch (error) {
+    if (res.headersSent) {
+      if (!isResponseClosed()) {
+        sendChunk({ error: { message: error?.message || String(error), type: 'server_error' } });
+        res.write('data: [DONE]\n\n');
+        res.end();
+      }
+      return;
+    }
+    throw error;
   } finally {
+    if (typeof req?.off === 'function') req.off('close', abortStream);
+    if (typeof res?.off === 'function') res.off('close', abortStream);
     lease?.release({ discard: !completed });
   }
-
-  sendChunk({
-    id: completionId,
-    object: 'chat.completion.chunk',
-    created,
-    model: registryEntry.modelId,
-    choices: [
-      {
-        index: 0,
-        delta: {},
-        finish_reason: 'stop',
-      },
-    ],
-  });
-  res.write('data: [DONE]\n\n');
-  res.end();
 }
 
 async function handleListModels(res, dependencies) {
@@ -621,10 +621,15 @@ export function createServeHandler(dependencies = {}) {
       return handleCors(req, res);
     }
 
-    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    const pathname = url.pathname.replace(/\/+$/, '') || '/';
-
+    let pathname = '/';
     try {
+      let url;
+      try {
+        url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+      } catch {
+        throw requestError('Invalid request URL or Host header.');
+      }
+      pathname = url.pathname.replace(/\/+$/, '') || '/';
       if (pathname === '/v1/chat/completions' && req.method === 'POST') {
         return await handleChatCompletions(req, res, resolvedDependencies);
       }
@@ -644,6 +649,8 @@ export function createServeHandler(dependencies = {}) {
         } else {
           jsonError(res, 500, message, 'server_error');
         }
+      } else if (!res.destroyed && !res.writableEnded) {
+        res.end();
       }
     }
   };

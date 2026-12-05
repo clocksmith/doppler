@@ -255,3 +255,7 @@ export declare function initConvLayerState(
   label: string,
   layerIdx: number
 ): Promise<void>;
+
+export declare function releaseConvLayerStates(
+  convLayerStates: Map<number, Record<string, unknown>> | null | undefined
+): void;

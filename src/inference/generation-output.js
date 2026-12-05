@@ -448,7 +448,7 @@ export async function generateDecodedTokenIds(pipeline, prompt, executionOptions
       tokenIds,
       true,
       /** @type {string | null | undefined} */ (stats?.stopReason) ?? pipeline.getStats?.()?.stopReason,
-      { promptTokenIds: inputTokenIds, inkling2Chat }
+      { promptTokenIds: inputTokenIds, inkling2Chat, onThinking }
     );
   }
   return { inputTokenIds, tokenIds, stats, outputText, ...(onThinking ? { thinkingText } : {}) };

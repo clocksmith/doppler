@@ -463,37 +463,44 @@ async function initializeDevice(initializationEpoch) {
   // Wrap queue for submit tracking (when enabled)
   wrapQueueForTracking(device.queue);
 
-  // Cache kernel capabilities
-  let hasF16 = device.features.has(FEATURES.SHADER_F16);
-  if (hasF16) {
-    hasF16 = await probeShaderF16(device);
+  let hasF16 = false;
+  let capabilities;
+  try {
+    // Cache kernel capabilities
+    hasF16 = device.features.has(FEATURES.SHADER_F16);
+    if (hasF16) {
+      hasF16 = await probeShaderF16(device);
+    }
+    const hasSubgroups = device.features.has(FEATURES.SUBGROUPS);
+
+    capabilities = {
+      hasSubgroups,
+      wgslLanguageFeatures: [...(globalThis.navigator?.gpu?.wgslLanguageFeatures ?? [])],
+      // This is a derived compatibility bit, not a distinct WebGPU feature.
+      hasSubgroupsF16: hasSubgroups && hasF16,
+      hasF16,
+      hasTimestampQuery: device.features.has(FEATURES.TIMESTAMP_QUERY),
+      maxBufferSize: device.limits.maxStorageBufferBindingSize,
+      maxWorkgroupSize: device.limits.maxComputeInvocationsPerWorkgroup,
+      maxWorkgroupStorageSize: device.limits.maxComputeWorkgroupStorageSize,
+      adapterInfo: {
+        vendor: adapterInfo.vendor || 'unknown',
+        architecture: adapterInfo.architecture || 'unknown',
+        device: adapterInfo.device || 'unknown',
+        description: adapterInfo.description || '',
+        subgroupMinSize: adapterInfo.subgroupMinSize ?? null,
+        subgroupMaxSize: adapterInfo.subgroupMaxSize ?? null,
+      },
+      submitProbeMs: null,
+      ...(platformLoadFailures.length > 0 ? { platformLoadFailures } : {}),
+    };
+
+    const probeMs = await probeSubmitLatency(device);
+    capabilities.submitProbeMs = probeMs;
+  } catch (error) {
+    try { device.destroy?.(); } catch { /* preserve initialization probe error */ }
+    throw error;
   }
-  const hasSubgroups = device.features.has(FEATURES.SUBGROUPS);
-
-  const capabilities = {
-    hasSubgroups,
-    wgslLanguageFeatures: [...(globalThis.navigator?.gpu?.wgslLanguageFeatures ?? [])],
-    // This is a derived compatibility bit, not a distinct WebGPU feature.
-    hasSubgroupsF16: hasSubgroups && hasF16,
-    hasF16,
-    hasTimestampQuery: device.features.has(FEATURES.TIMESTAMP_QUERY),
-    maxBufferSize: device.limits.maxStorageBufferBindingSize,
-    maxWorkgroupSize: device.limits.maxComputeInvocationsPerWorkgroup,
-    maxWorkgroupStorageSize: device.limits.maxComputeWorkgroupStorageSize,
-    adapterInfo: {
-      vendor: adapterInfo.vendor || 'unknown',
-      architecture: adapterInfo.architecture || 'unknown',
-      device: adapterInfo.device || 'unknown',
-      description: adapterInfo.description || '',
-      subgroupMinSize: adapterInfo.subgroupMinSize ?? null,
-      subgroupMaxSize: adapterInfo.subgroupMaxSize ?? null,
-    },
-    submitProbeMs: null,
-    ...(platformLoadFailures.length > 0 ? { platformLoadFailures } : {}),
-  };
-
-  const probeMs = await probeSubmitLatency(device);
-  capabilities.submitProbeMs = probeMs;
 
   hydrateDeviceState();
   if (deviceEpoch !== initializationEpoch) {
@@ -674,10 +681,14 @@ export function destroyDevice() {
   hydrateDeviceState();
   invalidateDeviceInitialization();
   if (gpuDevice) {
-    markDeviceLost(gpuDevice);
-    gpuDevice.destroy();
-    clearActiveDeviceState();
-    advanceDeviceEpoch();
+    const target = gpuDevice;
+    try {
+      markDeviceLost(target);
+      target.destroy();
+    } finally {
+      clearActiveDeviceState();
+      advanceDeviceEpoch();
+    }
   }
 }
 

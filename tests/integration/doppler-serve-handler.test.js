@@ -599,4 +599,89 @@ function createLoadFailure() {
   assert.ok(res.state.headers['Access-Control-Allow-Methods'].includes('POST'));
 }
 
+// Malformed Host header returns 400 cleanly instead of rejecting unhandled
+{
+  const req = {
+    method: 'GET',
+    url: '/health',
+    headers: { host: 'bad host name\n:999999' },
+    async *[Symbol.asyncIterator]() {},
+  };
+  const res = createMockRes();
+  await handler(req, res);
+  assert.equal(res.state.statusCode, 400);
+  const body = parseBody(res);
+  assert.equal(body.error.type, 'invalid_request_error');
+}
+
+// Oversized request body returns 413 cleanly
+{
+  const req = {
+    method: 'POST',
+    url: '/v1/chat/completions',
+    headers: { host: '127.0.0.1:8080' },
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.alloc(9 * 1024 * 1024, 0x61);
+    },
+  };
+  const res = createMockRes();
+  await handler(req, res);
+  assert.equal(res.state.statusCode, 413);
+  const body = parseBody(res);
+  assert.equal(body.error.type, 'request_too_large');
+}
+
+// Streaming mid-stream error terminates SSE cleanly instead of hanging
+{
+  const errorHandler = createMockHandler({
+    dopplerClient: {
+      async chatText() { return {}; },
+      async *chat() {
+        yield 'first ';
+        throw new Error('boom mid-stream');
+      },
+    },
+  }).handler;
+  const req = createMockReq('POST', '/v1/chat/completions', {
+    model: 'gemma3-270m',
+    messages: [{ role: 'user', content: 'hi' }],
+    stream: true,
+  });
+  const res = createMockRes();
+  await errorHandler(req, res);
+  assert.equal(res.state.statusCode, 200);
+  assert.equal(res.state.ended, true);
+  const streamText = res.state.chunks.join('');
+  assert.ok(streamText.includes('first '));
+  assert.ok(streamText.includes('boom mid-stream'));
+  assert.ok(streamText.includes('data: [DONE]'));
+}
+
+// Pre-stream load failure returns JSON 500 without sending partial SSE headers
+{
+  const preFailHandler = createMockHandler({
+    prefixCache: {
+      policy: { enabled: true },
+      getStats: () => ({}),
+    },
+    getCachedModel: async () => {
+      throw new Error('load blew up before stream');
+    },
+    dopplerClient: {
+      async chatText() { return {}; },
+      async *chat() { yield 'never'; },
+    },
+  }).handler;
+  const req = createMockReq('POST', '/v1/chat/completions', {
+    model: 'gemma3-270m',
+    messages: [{ role: 'user', content: 'hi' }],
+    stream: true,
+  });
+  const res = createMockRes();
+  await preFailHandler(req, res);
+  assert.equal(res.state.statusCode, 500);
+  const body = parseBody(res);
+  assert.ok(body.error.message.includes('load blew up before stream'));
+}
+
 console.log('doppler-serve-handler.test: ok');

@@ -78,27 +78,37 @@ function restoreRuntimeState(runtimeBridge, snapshot) {
   if (!snapshot) {
     return;
   }
-
-  if (snapshot.runtimeConfig != null) {
-    runtimeBridge.setRuntimeConfig(snapshot.runtimeConfig);
-  } else {
-    resetRuntimeState(runtimeBridge);
+  const errors = [];
+  try {
+    if (snapshot.runtimeConfig != null) {
+      runtimeBridge.setRuntimeConfig(snapshot.runtimeConfig);
+    } else {
+      resetRuntimeState(runtimeBridge);
+    }
+  } catch (error) {
+    errors.push(error);
   }
 
-  if (
-    snapshot.activeKernelPath !== null
-    && typeof runtimeBridge.setActiveKernelPath === 'function'
-  ) {
-    runtimeBridge.setActiveKernelPath(
-      snapshot.activeKernelPath,
-      snapshot.activeKernelPathSource,
-      snapshot.activeKernelPathPolicy
-    );
-    return;
+  try {
+    if (
+      snapshot.activeKernelPath !== null
+      && typeof runtimeBridge.setActiveKernelPath === 'function'
+    ) {
+      runtimeBridge.setActiveKernelPath(
+        snapshot.activeKernelPath,
+        snapshot.activeKernelPathSource,
+        snapshot.activeKernelPathPolicy
+      );
+    } else if (typeof runtimeBridge.setActiveKernelPath === 'function') {
+      runtimeBridge.setActiveKernelPath(null, 'none', snapshot.activeKernelPathPolicy);
+    }
+  } catch (error) {
+    errors.push(error);
   }
 
-  if (typeof runtimeBridge.setActiveKernelPath === 'function') {
-    runtimeBridge.setActiveKernelPath(null, 'none', snapshot.activeKernelPathPolicy);
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) {
+    throw new AggregateError(errors, 'Runtime state restoration failed.', { cause: errors[0] });
   }
 }
 
@@ -138,10 +148,18 @@ export async function applyRuntimeInputs(request, runtimeBridge, options = {}) {
 
 export async function runWithRuntimeIsolation(runtimeBridge, run) {
   const snapshot = snapshotRuntimeState(runtimeBridge);
+  let primaryError = null;
   try {
     return await run();
+  } catch (error) {
+    primaryError = error;
+    throw error;
   } finally {
-    restoreRuntimeState(runtimeBridge, snapshot);
+    if (primaryError) {
+      try { restoreRuntimeState(runtimeBridge, snapshot); } catch { /* preserve primaryError */ }
+    } else {
+      restoreRuntimeState(runtimeBridge, snapshot);
+    }
   }
 }
 

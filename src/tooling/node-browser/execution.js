@@ -55,6 +55,33 @@ export async function runBrowserCommandInNode(commandRequest, options = {}) {
       await fs.rm(userDataDir, { recursive: true, force: true }).catch(() => {});
     }
 
+    const timeoutMs = normalizeTimeoutMs(options.timeoutMs);
+    const launchOptions = {
+      headless: normalizeHeadless(options.headless),
+      args: browserLaunchArgs(normalizeBrowserArgs(options.browserArgs)),
+      timeout: timeoutMs,
+    };
+
+    if (options.channel) {
+      launchOptions.channel = String(options.channel);
+    }
+    if (options.executablePath) {
+      launchOptions.executablePath = String(options.executablePath);
+    }
+
+    const runnerPath = normalizeRunnerPath(options.runnerPath);
+    const requestedLoadMode = sourceRequest.loadMode;
+    const requireOpfsLoad = requestedLoadMode === 'opfs';
+    const allowOpfsPromotion = requestedLoadMode == null;
+    if (requireOpfsLoad && useOpfsCache === false) {
+      throw new Error('browser command: loadMode=opfs requires OPFS cache support (remove --no-opfs-cache).');
+    }
+    if (requireOpfsLoad && sourceRequest.modelUrl && !sourceRequest.modelId) {
+      throw new Error(
+        'browser command: loadMode=opfs requires modelId when modelUrl is provided so the relay can verify and load the cached OPFS artifact.'
+      );
+    }
+
     const { chromium } = await import('playwright');
     // When OPFS caching is enabled, use a fixed port so the browser origin stays the same
     // across runs (OPFS is origin-scoped). Without this, random ports create new origins.
@@ -73,33 +100,7 @@ export async function runBrowserCommandInNode(commandRequest, options = {}) {
         );
       });
 
-    const timeoutMs = normalizeTimeoutMs(options.timeoutMs);
-    const launchOptions = {
-      headless: normalizeHeadless(options.headless),
-      args: browserLaunchArgs(normalizeBrowserArgs(options.browserArgs)),
-      timeout: timeoutMs,
-    };
-
-    if (options.channel) {
-      launchOptions.channel = String(options.channel);
-    }
-    if (options.executablePath) {
-      launchOptions.executablePath = String(options.executablePath);
-    }
-
-    const runnerPath = normalizeRunnerPath(options.runnerPath);
     const resolvedBaseUrl = baseUrl || server.baseUrl;
-    const requestedLoadMode = sourceRequest.loadMode;
-    const requireOpfsLoad = requestedLoadMode === 'opfs';
-    const allowOpfsPromotion = requestedLoadMode == null;
-    if (requireOpfsLoad && useOpfsCache === false) {
-      throw new Error('browser command: loadMode=opfs requires OPFS cache support (remove --no-opfs-cache).');
-    }
-    if (requireOpfsLoad && sourceRequest.modelUrl && !sourceRequest.modelId) {
-      throw new Error(
-        'browser command: loadMode=opfs requires modelId when modelUrl is provided so the relay can verify and load the cached OPFS artifact.'
-      );
-    }
 
     let browser = null;
     let context = null;

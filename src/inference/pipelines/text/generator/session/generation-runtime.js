@@ -58,13 +58,10 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
     if (this._state.isGenerating) throw new Error('Generation already in progress');
     validateCallTimeOptions(options);
     const opts = resolveGenerateOptions(this._state, options);
-    const startTime = this.beginGeneration(opts, options);
     let generatedIds = [];
     let promptTokenCount = 0;
     let completed = false;
-    if (opts.debug) {
-      log.debug('Pipeline', `ChatTemplate: options=${options.useChatTemplate}, final=${opts.useChatTemplate}`);
-    }
+    let primaryError = null;
     const emitToken = async function* (generator, tokenId, textDecoder) {
       if (mode === 'token') {
         yield tokenId;
@@ -75,6 +72,10 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
       yield tokenText;
       if (options.onToken) options.onToken(tokenId, tokenText);
     };
+    const startTime = this.beginGeneration(opts, options);
+    if (opts.debug) {
+      log.debug('Pipeline', `ChatTemplate: options=${options.useChatTemplate}, final=${opts.useChatTemplate}`);
+    }
     try {
       beginGenerationContext(this._state, options.generationContext, opts);
       await prepareActivityRecording(this._state, opts);
@@ -189,14 +190,18 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
         totalMs: this._state.stats.totalTimeMs,
       });
       completed = !options.signal?.aborted && !this._finitenessFallbackWindow;
+    } catch (error) {
+      primaryError = error;
+      throw error;
     } finally {
-      try { await opts.__activationTrace?.drain(); }
-      finally {
-        try { this._closeFinitenessFallbackWindow(opts); }
-        finally {
-          try { await finishGenerationContext(this._state, generatedIds, completed); }
-          finally { this.finishGeneration(options, startTime, generatedIds, promptTokenCount); }
-        }
+      const cleanupErrors = [];
+      try { await opts.__activationTrace?.drain(); } catch (error) { cleanupErrors.push(error); }
+      try { this._closeFinitenessFallbackWindow(opts); } catch (error) { cleanupErrors.push(error); }
+      try { await finishGenerationContext(this._state, generatedIds, completed); } catch (error) { cleanupErrors.push(error); }
+      try { this.finishGeneration(options, startTime, generatedIds, promptTokenCount); } catch (error) { cleanupErrors.push(error); }
+      if (!primaryError && cleanupErrors.length === 1) throw cleanupErrors[0];
+      if (!primaryError && cleanupErrors.length > 1) {
+        throw new AggregateError(cleanupErrors, 'Generation cleanup failed.', { cause: cleanupErrors[0] });
       }
     }
   }
@@ -211,6 +216,7 @@ export async function generateTokenIds(prompt, options = {}) {
     let generatedIds = [];
     let promptTokenCount = 0;
     let completed = false;
+    let primaryError = null;
 
     try {
       beginGenerationContext(this._state, options.generationContext, opts);
@@ -270,14 +276,18 @@ export async function generateTokenIds(prompt, options = {}) {
         inputTokenIds: [...inputIds],
         stats: this._state.stats,
       };
+    } catch (error) {
+      primaryError = error;
+      throw error;
     } finally {
-      try { await opts.__activationTrace?.drain(); }
-      finally {
-        try { this._closeFinitenessFallbackWindow(opts); }
-        finally {
-          try { await finishGenerationContext(this._state, generatedIds, completed); }
-          finally { this.finishGeneration(options, startTime, generatedIds, promptTokenCount); }
-        }
+      const cleanupErrors = [];
+      try { await opts.__activationTrace?.drain(); } catch (error) { cleanupErrors.push(error); }
+      try { this._closeFinitenessFallbackWindow(opts); } catch (error) { cleanupErrors.push(error); }
+      try { await finishGenerationContext(this._state, generatedIds, completed); } catch (error) { cleanupErrors.push(error); }
+      try { this.finishGeneration(options, startTime, generatedIds, promptTokenCount); } catch (error) { cleanupErrors.push(error); }
+      if (!primaryError && cleanupErrors.length === 1) throw cleanupErrors[0];
+      if (!primaryError && cleanupErrors.length > 1) {
+        throw new AggregateError(cleanupErrors, 'Generation cleanup failed.', { cause: cleanupErrors[0] });
       }
     }
   }

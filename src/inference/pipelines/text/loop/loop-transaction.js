@@ -147,10 +147,10 @@ export async function withLoopSequenceTransaction(state, opts, action) {
     throw error;
   } finally {
     if (kvSnapshot) {
-      kvCache.releaseRingSnapshot(kvSnapshot);
+      try { kvCache.releaseRingSnapshot(kvSnapshot); } catch { /* ensure convSnapshot and activeTransactions clear */ }
     }
     if (convSnapshot) {
-      loopSession.releaseSnapshot(convSnapshot);
+      try { loopSession.releaseSnapshot(convSnapshot); } catch { /* preserve transaction cleanup */ }
     }
     activeTransactions.delete(state);
   }

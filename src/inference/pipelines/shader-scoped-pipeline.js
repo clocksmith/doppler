@@ -100,10 +100,15 @@ function streamOperation(owner, key, action, signal) {
   function start() {
     if (!iterator) {
       const release = beginOperation(owner);
-      iterator = streamWithShaderSourceScope(owner.scope, () => stream(owner, key, () => {
-        assertOpen(owner);
-        return action();
-      }), signal);
+      try {
+        iterator = streamWithShaderSourceScope(owner.scope, () => stream(owner, key, () => {
+          assertOpen(owner);
+          return action();
+        }), signal);
+      } catch (error) {
+        release();
+        throw error;
+      }
       owner.streams.add(iterator);
       iterator.closed.catch(error => {
         if (!cleanupObserved) owner.cleanupFailures.add(error);
@@ -185,8 +190,15 @@ function enterCompatibilityContext(owner, operation) {
   const restoreKernels = enterKernelRegistry(owner.kernelRegistry);
   let restoreContext;
   const restore = () => {
-    try { restoreContext?.(); }
-    finally { restoreKernels(); restoreRules(); restoreObserver(); }
+    const errors = [];
+    for (const step of [restoreContext, restoreKernels, restoreRules, restoreObserver]) {
+      if (typeof step !== 'function') continue;
+      try { step(); } catch (error) { errors.push(error); }
+    }
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) {
+      throw new AggregateError(errors, 'Compatibility context cleanup failed.', { cause: errors[0] });
+    }
   };
   try {
     restoreContext = applyPipelineContexts({}, {
@@ -195,7 +207,7 @@ function enterCompatibilityContext(owner, operation) {
     }).restore;
     return restore;
   } catch (error) {
-    restore();
+    try { restore(); } catch { /* preserve context setup error */ }
     throw error;
   }
 }

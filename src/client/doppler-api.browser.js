@@ -17,7 +17,14 @@ async function resolveCapsuleInput(capsuleSource, options = {}) {
     }
     return { capsule: capsuleSource, artifactStore: options.artifactStore };
   }
-  const capsuleUrl = new URL(capsuleSource, globalThis.location?.href).href;
+  if (typeof capsuleSource !== 'string' || !capsuleSource.trim()) {
+    throw new Error('doppler.openCapsule() requires a Capsule object or HTTP(S) URL.');
+  }
+  const parsedUrl = new URL(capsuleSource, globalThis.location?.href);
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    throw new Error('Browser doppler.openCapsule() requires an HTTP(S) Capsule URL.');
+  }
+  const capsuleUrl = parsedUrl.href;
   return { capsule: await fetchCapsuleMetadata(capsuleUrl, options), artifactStore: options.artifactStore ?? createFetchCapsuleArtifactStore(capsuleUrl) };
 }
 

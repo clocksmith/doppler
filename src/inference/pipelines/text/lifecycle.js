@@ -38,7 +38,7 @@ import { createObservationContext } from '../../observation-context.js';
 import { createResolvedRuntimeSession } from "./configuration/resolved-runtime-session.js";
 import { resolveLayerPartition } from "./execution/layer-partition-contract.js";
 import { assertPartitionExecutionSupported } from "./partitions/partition-execution.js";
-import { initConvLayerState } from "./execution/ops.js";
+import { initConvLayerState, releaseConvLayerStates } from "./execution/ops.js";
 import {
   createPipelineLoadTiming,
   destroyMoERouter,
@@ -99,6 +99,7 @@ export async function loadModel(manifest, options = {}) {
     this.stats.pipelineLoadTiming = pipelineLoadTiming;
     this.manifest = manifest;
     this.decodeRing?.release();
+    releaseConvLayerStates(this.convLayerStates);
     if (this.sampleReadbackBuffer) {
       this.sampleReadbackBuffer.destroy();
       this.sampleReadbackBuffer = null;

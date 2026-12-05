@@ -160,16 +160,22 @@ export function applyPipelineContexts(target, contexts = {}, options = {}) {
         ?? (isRebindingCurrentDevice ? previousAdapterInfo : undefined);
       const nextPlatformConfig = contexts.gpu.platformConfig
         ?? (isRebindingCurrentDevice ? previousPlatformConfig : undefined);
+      const nextCapabilities = contexts.gpu.capabilities !== undefined
+        ? contexts.gpu.capabilities
+        : (isRebindingCurrentDevice ? previousCapabilities : undefined);
       setDevice(device, {
         ...(nextAdapterInfo ? { adapterInfo: nextAdapterInfo } : {}),
         ...(nextPlatformConfig !== undefined ? { platformConfig: nextPlatformConfig } : {}),
-        ...(contexts.gpu.capabilities !== undefined
-          ? { capabilities: contexts.gpu.capabilities }
-          : (isRebindingCurrentDevice ? { capabilities: previousCapabilities } : {})),
+        ...(nextCapabilities !== undefined ? { capabilities: nextCapabilities } : {}),
       });
       setGPUDevice(device);
       if (options.assignGpuContext) {
-        target.gpuContext = { device };
+        target.gpuContext = {
+          device,
+          ...(nextAdapterInfo ? { adapterInfo: nextAdapterInfo } : {}),
+          ...(nextPlatformConfig !== undefined ? { platformConfig: nextPlatformConfig } : {}),
+          ...(nextCapabilities !== undefined ? { capabilities: nextCapabilities } : {}),
+        };
       }
       if (options.assignUseGPU) {
         target.useGPU = true;

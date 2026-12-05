@@ -7,51 +7,28 @@ import { formatChatMessages } from '../generator/request/chat-format.js';
 // Simple prompt templates for single-turn chat.
 // For multi-turn conversations, use formatChatMessages from chat-format.js.
 
-function applyTurnBasedTemplate(prompt) {
-  // Turn-based format: <start_of_turn>role\ncontent<end_of_turn>
-  const userTurn = `<start_of_turn>user\n${prompt}<end_of_turn>\n`;
-  const modelTurn = '<start_of_turn>model\n';
-  return userTurn + modelTurn;
+function formatSingleTurnTemplate(templateType) {
+  return (prompt, options) => formatChatMessages(
+    [{ role: 'user', content: prompt }],
+    templateType,
+    options
+  );
 }
 
-function applyHeaderBasedTemplate(prompt) {
-  // Header-based format: <|start_header_id|>role<|end_header_id|>\n\ncontent<|eot_id|>
-  return `<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n${prompt}<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n`;
-}
-
-function applyChannelBasedTemplate(prompt) {
-  // Channel-based format: <|start|>role<|message|>content<|end|>
-  return `<|start|>user<|message|>${prompt}<|end|><|start|>assistant<|channel|>final<|message|>`;
-}
-
-function applyChatMLTemplate(prompt) {
-  // ChatML format: <|im_start|>role\ncontent<|im_end|>
-  return `<|im_start|>user\n${prompt}<|im_end|>\n<|im_start|>assistant\n`;
-}
-
-function getQwenAssistantPrefix(options) {
-  return options?.thinking === true
-    ? '<|im_start|>assistant\n<think>\n'
-    : '<|im_start|>assistant\n<think>\n\n</think>\n\n';
-}
-
-function applyQwenTemplate(prompt, options) {
-  return `<|im_start|>user\n${prompt}<|im_end|>\n${getQwenAssistantPrefix(options)}`;
-}
-
-function applyGemma4Template(prompt) {
-  return `<bos><|turn>user\n${prompt}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>`;
-}
+const applyTurnBasedTemplate = formatSingleTurnTemplate('gemma');
+const applyGemma4Template = formatSingleTurnTemplate('gemma4');
+const applyHeaderBasedTemplate = formatSingleTurnTemplate('llama3');
+const applyChannelBasedTemplate = formatSingleTurnTemplate('gpt-oss');
+const applyChatMLTemplate = formatSingleTurnTemplate('chatml');
+const applyQwenTemplate = formatSingleTurnTemplate('qwen');
+const applyGlmOcrTemplate = formatSingleTurnTemplate('glmocr');
+const applyInkling2Template = formatSingleTurnTemplate('inkling2');
 
 function applyTranslateGemmaTemplate() {
   throw new Error(
     'TranslateGemma template requires structured messages. ' +
     'Use formatChatMessages(messages, "translategemma") instead of applyChatTemplate(prompt, ...).'
   );
-}
-
-function applyInkling2Template(prompt, options) {
-  return formatChatMessages([{ role: 'user', content: prompt }], 'inkling2', options);
 }
 
 // Template type to formatter mapping.
@@ -63,6 +40,7 @@ const PROMPT_TEMPLATES = {
   'gpt-oss': applyChannelBasedTemplate,
   'chatml': applyChatMLTemplate,
   'qwen': applyQwenTemplate,
+  'glmocr': applyGlmOcrTemplate,
   'translategemma': applyTranslateGemmaTemplate,
   'inkling2': applyInkling2Template,
 };
