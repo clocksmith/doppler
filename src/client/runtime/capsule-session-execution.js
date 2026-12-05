@@ -55,6 +55,7 @@ export function createCapsuleSessionExecution() {
       const output = (async function* () {
         const lease = acquire(controller, signal);
         lease.stop = () => output.return();
+        let primaryError = null;
         try {
           controller.signal.throwIfAborted();
           while (true) {
@@ -63,8 +64,19 @@ export function createCapsuleSessionExecution() {
             if (step.done) return step.value;
             yield step.value;
           }
+        } catch (error) {
+          primaryError = error;
+          throw error;
         } finally {
-          try { await source.return?.(); } finally { lease.release(); }
+          try {
+            if (primaryError) {
+              try { await source.return?.(); } catch { /* preserve primaryError */ }
+            } else {
+              await source.return?.();
+            }
+          } finally {
+            lease.release();
+          }
         }
       })();
       return output;

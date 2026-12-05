@@ -6194,6 +6194,7 @@
         "tests/inference/channel-gain-request.test.js",
         "tests/inference/choice-calibration.test.js",
         "tests/inference/choice-scoring.test.js",
+        "tests/inference/code-audit-lifecycle-regressions.test.js",
         "tests/inference/config-lfm2-intermediate-runtime.test.js",
         "tests/inference/debug-contracts.test.js",
         "tests/inference/decode-buffer-device-lifecycle.test.js",

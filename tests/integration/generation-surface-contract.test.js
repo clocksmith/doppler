@@ -233,4 +233,27 @@ import { formatChatMessages } from "../../src/inference/pipelines/text/generator
   assert.ok(result.endsWith('<think>\n\n</think>\n\n'), 'qwen template must end with empty think block');
 }
 
+{
+  assert.equal(
+    applyChatTemplate('Hello', 'gemma4', { thinking: true }),
+    '<bos><|turn>user\nHello<turn|>\n<|turn>model\n<|think|>\n',
+    'gemma4 string prompt with thinking=true must emit thinking-on suffix'
+  );
+  assert.equal(
+    applyChatTemplate('Hello', 'gemma4', { thinking: false }),
+    '<bos><|turn>user\nHello<turn|>\n<|turn>model\n<|channel>thought\n<channel|>',
+    'gemma4 string prompt with thinking=false must emit thinking-off suffix'
+  );
+  assert.equal(
+    applyChatTemplate('Hello', 'glmocr'),
+    '[gMASK]<sop><|user|>\nHello<|assistant|>\n',
+    'glmocr string prompt must format via canonical glmocr template'
+  );
+  assert.equal(
+    applyChatTemplate('Hello', 'glmocr', { thinking: false }),
+    '[gMASK]<sop><|user|>\nHello/nothink<|assistant|>\n<think></think>\n',
+    'glmocr string prompt with thinking=false must append /nothink and closed think tags'
+  );
+}
+
 console.log('generation-surface-contract.test: ok');

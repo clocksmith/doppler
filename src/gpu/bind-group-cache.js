@@ -18,9 +18,12 @@ function observeBuffer(buffer) {
   const state = { destroyed: false, evict: new Set() };
   const destroy = buffer.destroy.bind(buffer);
   buffer.destroy = () => {
-    destroy();
-    state.destroyed = true;
-    for (const evict of state.evict) evict();
+    try {
+      destroy();
+    } finally {
+      state.destroyed = true;
+      for (const evict of state.evict) evict();
+    }
   };
   bufferLifetimes.set(buffer, state);
   return state;

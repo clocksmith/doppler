@@ -656,6 +656,10 @@ export function loadPersistentModelSource(modelId, onProgress = null, signal = n
       verifyHashes: false,
       hashesTrusted: true,
     });
+    if (signal?.aborted) {
+      await storageContext.close?.().catch(() => {});
+      throw createAbortError();
+    }
     return {
       cached: true,
       fromCache: true,

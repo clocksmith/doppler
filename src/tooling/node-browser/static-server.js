@@ -177,15 +177,33 @@ export async function createStaticFileServer(options = {}) {
   });
 
   const tryListen = (listenHost) => new Promise((resolve, reject) => {
-    const listener = listenHost == null ? server.listen(port) : server.listen(port, listenHost);
-    listener.once('error', reject);
-    listener.once('listening', () => resolve(listener));
+    let settled = false;
+    const onError = (error) => {
+      if (settled) return;
+      settled = true;
+      server.off('listening', onListening);
+      reject(error);
+    };
+    const onListening = () => {
+      if (settled) return;
+      settled = true;
+      server.off('error', onError);
+      resolve(server);
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    if (listenHost == null) {
+      server.listen(port);
+    } else {
+      server.listen(port, listenHost);
+    }
   });
   const tryHosts = options.host == null ? [...SERVER_HOSTS, null] : [host];
   let lastError = null;
   for (const listenHost of tryHosts) {
     try {
       await tryListen(listenHost);
+      lastError = null;
       break;
     } catch (error) {
       lastError = error;

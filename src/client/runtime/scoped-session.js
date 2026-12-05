@@ -229,6 +229,7 @@ export function createScopedModelSession(handle) {
       const iterator = handle.generate(input, { ...generationOptions, onPhase: pushPhase, onThinking: pushThinking })[Symbol.asyncIterator]();
       let outputText = '';
       let inFlight = null;
+      let primaryError = null;
       try {
         while (true) {
           while (pendingEvents.length > 0) yield pendingEvents.shift();
@@ -270,9 +271,16 @@ export function createScopedModelSession(handle) {
           completion: generationCompletion(stats),
           observationPolicyId: policy.id,
         };
+      } catch (error) {
+        primaryError = error;
+        throw error;
       } finally {
         wakeEvent = null;
-        await iterator.return?.();
+        if (primaryError) {
+          try { await iterator.return?.(); } catch { /* preserve primaryError */ }
+        } else {
+          await iterator.return?.();
+        }
       }
     },
     async inspect(input, options = {}) {

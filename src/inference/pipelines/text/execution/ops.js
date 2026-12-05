@@ -428,34 +428,91 @@ export async function initConvLayerState(convState, convKernel, convInProj, hidd
     log.error('Pipeline', `${label} conv kernel weights are all zeros after dequantization (dtype=${kernelDtype}, elements=${totalElements}). Conv layers will produce degenerate output.`);
   }
 
-  // Upload dequantized weights to GPU
-  const weightGPU = acquireBuffer(weightF32.byteLength, undefined, `${label}.conv_weight_f32`);
-  uploadData(weightGPU, weightF32);
+  // Upload dequantized weights and state to GPU; release acquired buffers on failure.
+  const acquiredBuffers = [];
+  let weightGPU = null;
+  let stateGPU = null;
+  let inProjGPU = null;
+  try {
+    weightGPU = acquireBuffer(weightF32.byteLength, undefined, `${label}.conv_weight_f32`);
+    acquiredBuffers.push(weightGPU);
+    uploadData(weightGPU, weightF32);
 
-  // Create zeroed conv state buffer
-  const stateSize = hiddenSize * (kernelSize - 1) * Float32Array.BYTES_PER_ELEMENT;
-  const stateGPU = acquireBuffer(stateSize, undefined, `${label}.conv_state`);
-  uploadData(stateGPU, new Float32Array(hiddenSize * (kernelSize - 1)));
+    const stateSize = hiddenSize * (kernelSize - 1) * Float32Array.BYTES_PER_ELEMENT;
+    stateGPU = acquireBuffer(stateSize, undefined, `${label}.conv_state`);
+    acquiredBuffers.push(stateGPU);
+    uploadData(stateGPU, new Float32Array(hiddenSize * (kernelSize - 1)));
+
+    // Pre-dequantize in_proj weight to F32 via CPU dequantization of the raw Q4K buffer.
+    // GPU readBuffer returns zeros for some Q4K weight buffers, so we dequantize from the
+    // WeightBuffer's raw bytes instead.
+    if (isWB && isWeightBuffer(convInProj)) {
+      const inProjDtype = String(convInProj.dtype ?? '').toLowerCase();
+      const isInProjQ4K = inProjDtype === 'q4k' || inProjDtype === 'q4_k_m' || inProjDtype === 'q4_k';
+      if (isInProjQ4K && convInProj.rawBytes) {
+        const inProjElements = hiddenSize * 3 * hiddenSize;
+        const inProjBlocks = Math.ceil(inProjElements / QK_K);
+        const inProjF32 = dequantizeQ4KM(new Uint8Array(convInProj.rawBytes), inProjBlocks, [inProjElements]);
+        inProjGPU = acquireBuffer(inProjF32.byteLength, undefined, `${label}.in_proj_f32`);
+        acquiredBuffers.push(inProjGPU);
+        uploadData(inProjGPU, inProjF32);
+      }
+    }
+  } catch (error) {
+    for (const buf of acquiredBuffers) {
+      try {
+        releaseBuffer(buf);
+      } catch {
+        // Preserve the original initialization/upload error.
+      }
+    }
+    throw error;
+  }
 
   convState.convWeightGPU = weightGPU;
   convState.convStateGPU = stateGPU;
   convState.hiddenSize = hiddenSize;
   convState.kernelSize = kernelSize;
+  if (inProjGPU) {
+    convState.inProjF32GPU = inProjGPU;
+  }
+}
 
-  // Pre-dequantize in_proj weight to F32 via CPU dequantization of the raw Q4K buffer.
-  // GPU readBuffer returns zeros for some Q4K weight buffers, so we dequantize from the
-  // WeightBuffer's raw bytes instead.
-  if (isWB && isWeightBuffer(convInProj)) {
-    const inProjDtype = String(convInProj.dtype ?? '').toLowerCase();
-    const isInProjQ4K = inProjDtype === 'q4k' || inProjDtype === 'q4_k_m' || inProjDtype === 'q4_k';
-    if (isInProjQ4K && convInProj.rawBytes) {
-      const inProjElements = hiddenSize * 3 * hiddenSize;
-      const inProjBlocks = Math.ceil(inProjElements / QK_K);
-      const inProjF32 = dequantizeQ4KM(new Uint8Array(convInProj.rawBytes), inProjBlocks, [inProjElements]);
-      const inProjGPU = acquireBuffer(inProjF32.byteLength, undefined, `${label}.in_proj_f32`);
-      uploadData(inProjGPU, inProjF32);
-      convState.inProjF32GPU = inProjGPU;
-    }
+function releaseConvBufferField(convState, key, releaseFn, errors) {
+  let buf = null;
+  if (key === 'convWeightGPU') {
+    buf = convState.convWeightGPU;
+    convState.convWeightGPU = null;
+  } else if (key === 'convStateGPU') {
+    buf = convState.convStateGPU;
+    convState.convStateGPU = null;
+  } else {
+    buf = convState.inProjF32GPU;
+    convState.inProjF32GPU = null;
+  }
+  if (!buf) return;
+  try {
+    releaseFn(buf);
+  } catch (error) {
+    errors.push(error);
+  }
+}
+
+export function releaseConvLayerStates(convLayerStates) {
+  if (!convLayerStates || typeof convLayerStates.values !== 'function') {
+    return;
+  }
+  const errors = [];
+  for (const convState of convLayerStates.values()) {
+    if (!convState || typeof convState !== 'object') continue;
+    releaseConvBufferField(convState, 'convWeightGPU', releaseBuffer, errors);
+    releaseConvBufferField(convState, 'convStateGPU', releaseBuffer, errors);
+    releaseConvBufferField(convState, 'inProjF32GPU', releaseBuffer, errors);
+  }
+  convLayerStates.clear?.();
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) {
+    throw new AggregateError(errors, 'Conv layer GPU resource release failed.', { cause: errors[0] });
   }
 }
 

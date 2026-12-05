@@ -17,9 +17,11 @@ Add a new built-in chat template type that can be referenced by `manifest.infere
 
 - `src/inference/pipelines/text/generator/request/chat-format.js`
 - `src/inference/pipelines/text/generator/request/chat-format.d.ts`
+- `src/inference/pipelines/text/initialization/init-chat-templates.js` (single-turn delegation via `formatChatMessages`)
+- `src/inference/pipelines/text/initialization/init-chat-templates.d.ts`
 - If you expose a named helper on the provider surface:
-  `src/client/runtime/model-session.js`
-  `src/client/runtime/model-session.d.ts`
+  `src/client/model-host/model-session.js`
+  `src/client/model-host/model-session.d.ts`
   `src/client/doppler-api.js`
   `src/client/doppler-api.d.ts`
 - A conversion config or test fixture that uses the new template key
@@ -28,14 +30,14 @@ Add a new built-in chat template type that can be referenced by `manifest.infere
 ## Recommended Order
 
 1. Implement the formatter in `src/inference/pipelines/text/generator/request/chat-format.js`.
-2. Register the new key in `CHAT_FORMATTERS`.
-3. Update `chat-format.d.ts` and any provider exports you want to keep public.
+2. Register the new key in `CHAT_FORMATTERS` (and wire `PROMPT_TEMPLATES` in `src/inference/pipelines/text/initialization/init-chat-templates.js` through `formatChatMessages` so single-turn string prompts stay aligned).
+3. Update `chat-format.d.ts`, `init-chat-templates.d.ts`, and any provider exports you want to keep public.
 4. Point a conversion config or test case at the new template key.
 5. Add tests for supported roles, rejected roles, and output shape.
 
 ## Verification
 
-- `npm test`
+- Focused non-GPU test: `node tools/run-node-tests.js tests/integration/generation-surface-contract.test.js` (note: `npm test` / `test:unit` includes WebGPU-opening suites)
 - Run one debug pass or direct formatter call with multi-turn messages and inspect the exact emitted prompt
 
 ## Common Misses

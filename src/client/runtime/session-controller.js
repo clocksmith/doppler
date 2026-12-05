@@ -16,6 +16,7 @@ export function createSessionController(commandExecutor, resourceBinder, program
   }
   let closed = false;
   let active = false;
+  let closePromise = null;
 
   return {
     // This is the ordinary numerical path. It never creates speculative state
@@ -41,6 +42,7 @@ export function createSessionController(commandExecutor, resourceBinder, program
       const target = createResidentTargetState(promptTokens, policy, vocabSize, generationId,
         createResidentOutputState(program.createRawIncrementalDecoder(), program.createIncrementalDecoder(), policy, vocabSize));
       let stepResult = null;
+      let primaryError = null;
       active = true;
       try {
         program.reset();
@@ -67,11 +69,17 @@ export function createSessionController(commandExecutor, resourceBinder, program
           });
           stepResult = phase.results.at(-1);
         }
+      } catch (error) {
+        primaryError = error;
+        throw error;
       } finally {
-        try { program.releaseStepResult(stepResult); }
-        finally {
-          try { resourceBinder.releaseTransient(); }
-          finally { active = false; }
+        const cleanupErrors = [];
+        try { program.releaseStepResult(stepResult); } catch (error) { cleanupErrors.push(error); }
+        try { resourceBinder.releaseTransient(); } catch (error) { cleanupErrors.push(error); }
+        active = false;
+        if (!primaryError && cleanupErrors.length === 1) throw cleanupErrors[0];
+        if (!primaryError && cleanupErrors.length > 1) {
+          throw new AggregateError(cleanupErrors, 'Capsule turn cleanup failed.', { cause: cleanupErrors[0] });
         }
       }
     },
@@ -98,6 +106,7 @@ export function createSessionController(commandExecutor, resourceBinder, program
       let stopTail = '';
       const tokenContract = program.getTokenContract();
       let stepResult = null;
+      let primaryError = null;
       active = true;
       try {
         program.reset();
@@ -141,24 +150,33 @@ export function createSessionController(commandExecutor, resourceBinder, program
           });
           stepResult = decode.results.at(-1);
         }
+      } catch (error) {
+        primaryError = error;
+        throw error;
       } finally {
-        try { program.releaseStepResult(stepResult); }
-        finally {
-          try { resourceBinder.releaseTransient(); }
-          finally { active = false; }
+        const cleanupErrors = [];
+        try { program.releaseStepResult(stepResult); } catch (error) { cleanupErrors.push(error); }
+        try { resourceBinder.releaseTransient(); } catch (error) { cleanupErrors.push(error); }
+        active = false;
+        if (!primaryError && cleanupErrors.length === 1) throw cleanupErrors[0];
+        if (!primaryError && cleanupErrors.length > 1) {
+          throw new AggregateError(cleanupErrors, 'Capsule generation cleanup failed.', { cause: cleanupErrors[0] });
         }
       }
     },
 
     async close() {
-      if (closed) return;
+      if (closePromise) return closePromise;
       if (active) throw new Error('Finish or cancel active generation before closing its runtime session.');
       closed = true;
-      const errors = [];
-      try { resourceBinder.releaseAll(); } catch (error) { errors.push(error); }
-      try { await program.close(); } catch (error) { errors.push(error); }
-      if (errors.length === 1) throw errors[0];
-      if (errors.length) throw new AggregateError(errors, 'Capsule session cleanup failed.', { cause: errors[0] });
+      closePromise = (async () => {
+        const errors = [];
+        try { resourceBinder.releaseAll(); } catch (error) { errors.push(error); }
+        try { await program.close(); } catch (error) { errors.push(error); }
+        if (errors.length === 1) throw errors[0];
+        if (errors.length) throw new AggregateError(errors, 'Capsule session cleanup failed.', { cause: errors[0] });
+      })();
+      return closePromise;
     },
   };
 }

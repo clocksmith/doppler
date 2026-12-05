@@ -201,6 +201,22 @@ export function createDopplerRun(ports) {
 
         if (selectivePieces) verification = freezeCapsuleV2({ ...verification,
           pieceVerification: { ...verifiedStore.getPieceVerification(), observation: 'resident-opening' } });
+        const runChecked = async (task) => {
+          await assertExecutionCurrent();
+          let primaryError = null;
+          try {
+            return await task();
+          } catch (error) {
+            primaryError = error;
+            throw error;
+          } finally {
+            if (primaryError) {
+              try { await assertExecutionCurrent(); } catch { /* preserve primaryError */ }
+            } else {
+              await assertExecutionCurrent();
+            }
+          }
+        };
         const session = {
           get generationContract() { return GENERATION_CONTRACT; },
           modelId: capsule.modelId,
@@ -220,46 +236,43 @@ export function createDopplerRun(ports) {
           observedInitialExecutionIdentity,
           units: { resourceBinder, commandExecutor, sessionController },
 
-          async forecast(request) {
+          forecast(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
             releaseAuthorization.assertAssignment(request?.assignmentHash);
-            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'forecast');
-            try {
-              return releaseAuthorization.bindResult(await executeCapsuleForecast({ identity: verification.identity,
-                release: verification.lifecycle?.release ?? capsule.release,
-                targetPlan: selectedPlan, targetPlanDigest, program, request,
-                artifactReceipts: verification.artifactReceipts,
-                releaseEventDigest: verification.lifecycle?.event.digest ?? null }));
-            } finally { await assertExecutionCurrent(); }
+            return runChecked(async () => releaseAuthorization.bindResult(await executeCapsuleForecast({
+              identity: verification.identity,
+              release: verification.lifecycle?.release ?? capsule.release,
+              targetPlan: selectedPlan, targetPlanDigest, program, request,
+              artifactReceipts: verification.artifactReceipts,
+              releaseEventDigest: verification.lifecycle?.event.digest ?? null,
+            })));
           },
 
-          async embed(request) {
+          embed(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
-            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'embed');
-            try {
-              return releaseAuthorization.bindResult(await executeCapsuleEmbedding({ identity: verification.identity,
-                release: verification.lifecycle?.release ?? capsule.release,
-                manifest, manifestHash: manifestArtifact.hash,
-                targetPlan: selectedPlan, targetPlanDigest, program, request,
-                artifactReceipts: verification.artifactReceipts,
-                releaseEventDigest: verification.lifecycle?.event.digest ?? null }));
-            } finally { await assertExecutionCurrent(); }
+            return runChecked(async () => releaseAuthorization.bindResult(await executeCapsuleEmbedding({
+              identity: verification.identity,
+              release: verification.lifecycle?.release ?? capsule.release,
+              manifest, manifestHash: manifestArtifact.hash,
+              targetPlan: selectedPlan, targetPlanDigest, program, request,
+              artifactReceipts: verification.artifactReceipts,
+              releaseEventDigest: verification.lifecycle?.event.digest ?? null,
+            })));
           },
 
-          async encodeSequence(sequence, sequenceOptions = {}) {
+          encodeSequence(sequence, sequenceOptions = {}) {
             if (closed) throw new Error('Capsule runtime session is closed.');
             releaseAuthorization.assertAssignment(sequenceOptions.assignment);
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'encodeSequence');
             if (typeof program.encodeSequence !== 'function') throw new Error('Selected Capsule program does not implement sequence execution.');
             if (sequenceOptions.signal?.aborted) throw sequenceOptions.signal.reason ?? new Error('Sequence execution cancelled.');
-            await assertExecutionCurrent();
             const { signal, ...requestOptions } = sequenceOptions;
             const executionOptions = { ...freezeCapsuleV2(structuredClone(requestOptions)), signal };
             const inputHash = hashCapsuleSequenceInput(sequence, executionOptions);
             const assignmentHash = executionOptions.assignment ? computeCanonicalSha256(executionOptions.assignment) : null;
-            try {
+            return runChecked(async () => {
               const result = await program.encodeSequence(sequence, executionOptions);
               if (sequenceOptions.signal?.aborted) throw sequenceOptions.signal.reason ?? new Error('Sequence execution cancelled.');
               const payload = {
@@ -275,7 +288,7 @@ export function createDopplerRun(ports) {
                 outputHash: hashCapsuleSequenceOutput(result),
               };
               return { ...result, receipt: releaseAuthorization.bindReceipt(freezeCapsuleV2({ ...payload, receiptDigest: computeCanonicalSha256(payload) })) };
-            } finally { await assertExecutionCurrent(); }
+            });
           },
 
           resetGenerationState() {
@@ -288,40 +301,55 @@ export function createDopplerRun(ports) {
             if (closed) throw new Error('Capsule runtime session is closed.');
             await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'generate');
+            let primaryError = null;
             try {
               return yield* sessionController.generateTokens(selectedPlan, { ...generationOptions, modules }, control);
+            } catch (error) {
+              primaryError = error;
+              throw error;
             } finally {
-              await assertExecutionCurrent();
+              if (primaryError) {
+                try { await assertExecutionCurrent(); } catch { /* preserve primaryError */ }
+              } else {
+                await assertExecutionCurrent();
+              }
             }
           },
 
           async generateText(generationOptions = {}) {
             const tokens = [];
             const iterator = this.generate(generationOptions);
+            let primaryError = null;
             try {
               while (true) {
                 const step = await iterator.next();
                 if (step.done) return { text: program.decodeTokens(tokens), tokenIds: tokens, modelId: capsule.modelId, ...step.value };
                 tokens.push(step.value);
               }
-            } finally { await iterator.return?.(); }
+            } catch (error) {
+              primaryError = error;
+              throw error;
+            } finally {
+              if (primaryError) {
+                try { await iterator.return?.(); } catch { /* preserve primaryError */ }
+              } else {
+                await iterator.return?.();
+              }
+            }
           },
 
-          async scoreChoices(request, control = {}) {
+          scoreChoices(request, control = {}) {
             const snapshot = snapshotChoiceScoringRequest(request);
             if (closed) throw new Error('Capsule runtime session is closed.');
-            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'scoreChoices');
             if (typeof program.scoreChoices !== 'function') throw new Error('Capsule program has no choice-scoring implementation.');
-            try { return validateChoiceScoringResult(snapshot, await program.scoreChoices(snapshot, control)); }
-            finally { await assertExecutionCurrent(); }
+            return runChecked(async () => validateChoiceScoringResult(snapshot, await program.scoreChoices(snapshot, control)));
           },
 
-          async rerank(request) {
+          rerank(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
-            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'rerank');
-            try {
+            return runChecked(async () => {
               const receipt = releaseAuthorization.bindReceipt(await executeCapsuleRerank({
                 capsule: verification.lifecycle ? { ...capsule, release: verification.lifecycle.release } : capsule,
                 targetPlan: selectedPlan,
@@ -336,9 +364,7 @@ export function createDopplerRun(ports) {
                 receiptDigest: receipt.receiptDigest,
               });
               return receipt;
-            } finally {
-              await assertExecutionCurrent();
-            }
+            });
           },
 
           close() {
@@ -391,17 +417,25 @@ export function createDopplerRun(ports) {
             || (descriptor.canonicalGenerationId ?? null) !== (canonical?.generationId ?? null)) {
             throw new Error('Loaded resident descriptor differs from its verified Capsule allocation.');
           }
-          const invokeResident = async (method, request) => {
-            if (closed) throw new Error('Capsule runtime session is closed.');
-            if (canonicalMethods.includes(method) && !canonical) throw new Error('Canonical resident execution was not allocated.');
-            if (ordered && ['executeGroup0', 'executeGroup1'].includes(method)) throw new Error('Legacy groups cannot execute an ordered allocation.');
-            if (!ordered && method === 'executeStage') throw new Error('Ordered stage execution requires a v3 layer plan.');
+          const invokeResident = (method, request) => {
+            if (closed) return Promise.reject(new Error('Capsule runtime session is closed.'));
+            if (canonicalMethods.includes(method) && !canonical) {
+              return Promise.reject(new Error('Canonical resident execution was not allocated.'));
+            }
+            if (ordered && ['executeGroup0', 'executeGroup1'].includes(method)) {
+              return Promise.reject(new Error('Legacy groups cannot execute an ordered allocation.'));
+            }
+            if (!ordered && method === 'executeStage') {
+              return Promise.reject(new Error('Ordered stage execution requires a v3 layer plan.'));
+            }
             releaseAuthorization.assertAssignment(residentAllocation);
-            const { signal, ...data } = request;
-            const snapshot = { ...structuredClone(data), signal };
-            await assertExecutionCurrent();
-            try { return await resident[method](snapshot); }
-            finally { await assertExecutionCurrent(); }
+            const { signal, ...data } = request ?? {};
+            const clonedData = structuredClone(data);
+            return execution.run(async (currentSignal) => {
+              if (closed) throw new Error('Capsule runtime session is closed.');
+              const snapshot = { ...clonedData, signal: currentSignal };
+              return runChecked(() => resident[method](snapshot));
+            }, signal);
           };
           session.residentPartition = Object.freeze({
             getDescriptor: () => ({ ...resident.getDescriptor(), ready: !closed && resident.getDescriptor().ready }),

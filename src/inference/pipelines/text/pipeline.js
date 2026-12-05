@@ -46,6 +46,7 @@ import { destroyMoERouter } from "./loading/pipeline-load-timing.js";
 import { releaseRoPEFrequencies } from "./initialization/init-rope.js";
 export { buildConservativeMultimodalGenerationOptions } from './modality-token-contract.js';
 import { destroyPleBufferCache, destroyPleRuntimeCache } from "./per-layer/per-layer-inputs.js";
+import { releaseConvLayerStates } from "./execution/ops.js";
 import {
   initialize as initializeImpl,
   loadModel as loadModelImpl,
@@ -378,13 +379,6 @@ export class InferencePipeline extends PipelineState {
 
   applyKVCacheSnapshot(snapshot) {
     if (this.modelConfig?.hyperConnections) throw new Error('[HyperConnection] Prefix KV snapshots do not include the complete decoder state and are not supported.');
-    this.kvCache = snapshot.cache.clone();
-    if (this.useGPU && this.kvCache) {
-      const device = getDevice();
-      if (device) {
-        this.kvCache.setGPUContext({ device });
-      }
-    }
     if (
       hasLinearAttentionLayers(this.modelConfig?.layerTypes)
       && snapshot.linearAttention == null
@@ -394,11 +388,28 @@ export class InferencePipeline extends PipelineState {
         'Regenerate the snapshot with the current runtime.'
       );
     }
-    this.linearAttentionRuntime = restoreLinearAttentionRuntime(
-      this.linearAttentionRuntime,
-      snapshot.linearAttention ?? null
-    );
-    this.currentSeqLen = snapshot.seqLen;
+    const previousCache = this.kvCache;
+    const nextCache = snapshot.cache.clone();
+    try {
+      if (this.useGPU && nextCache) {
+        const device = getDevice();
+        if (device) {
+          nextCache.setGPUContext({ device });
+        }
+      }
+      this.linearAttentionRuntime = restoreLinearAttentionRuntime(
+        this.linearAttentionRuntime,
+        snapshot.linearAttention ?? null
+      );
+      this.kvCache = nextCache;
+      this.currentSeqLen = snapshot.seqLen;
+    } catch (error) {
+      try { nextCache?.destroy?.(); } catch { /* preserve primary error */ }
+      throw error;
+    }
+    if (previousCache && previousCache !== nextCache) {
+      previousCache.destroy?.();
+    }
   }
 
   generateWithPrefixKV(prefix, prompt, options = {}) {
@@ -529,7 +540,14 @@ export class InferencePipeline extends PipelineState {
   createGenerationContext(options) { return createGenerationContext(this, options); }
 
   async unload() {
-    closeGenerationContexts(this);
+    const errors = [];
+    const cleanup = async action => {
+      try { await action(); } catch (error) { errors.push(error); }
+    };
+    const cleanupSync = action => {
+      try { action(); } catch (error) { errors.push(error); }
+    };
+    cleanupSync(() => closeGenerationContexts(this));
     const bufferPool = this.getBufferPool();
     const storageContext = this.storageContext;
     this.storageContext = null;
@@ -541,10 +559,6 @@ export class InferencePipeline extends PipelineState {
     this.dopplerLoader = null;
     this.ownsDopplerLoader = false;
     this.isLoaded = false;
-    const errors = [];
-    const cleanup = async action => {
-      try { await action(); } catch (error) { errors.push(error); }
-    };
     await cleanup(() => destroyEmulation(emulation));
     await cleanup(() => cache?.destroy());
     await cleanup(() => this.hyperConnectionSession?.destroy());
@@ -559,7 +573,7 @@ export class InferencePipeline extends PipelineState {
     this.weights.clear();
     this.expertWeights.clear();
     await cleanup(() => loader?.unload());
-    await cleanup(() => { this.linearAttentionRuntime = resetLinearAttentionRuntime(this.linearAttentionRuntime); });
+    cleanupSync(() => { this.linearAttentionRuntime = resetLinearAttentionRuntime(this.linearAttentionRuntime); });
     this.lora = null;
     this.revocationIdentity = null;
     await cleanup(() => storageContext?.close?.());
@@ -594,13 +608,24 @@ export class InferencePipeline extends PipelineState {
     return withChannelGainOperation(this, async () => {
       const request = createChannelGainRequest({ ...spec, transformKind: 'rotation', cacheArm: 're-prefill' });
       let hidden;
+      let primaryError = null;
       try {
         hidden = await capture.replayFinalLayer(request);
         return await computeLogits(hidden.buffer, spec.tokenCount, getLogitsWeights(this),
           getLogitsConfig(this, 'prefill'), true, this.debugFlags, undefined, undefined, null, { lastPositionOnly: true });
+      } catch (error) {
+        primaryError = error;
+        throw error;
       } finally {
-        if (hidden) releaseBuffer(hidden.buffer);
-        request.close();
+        const cleanupErrors = [];
+        if (hidden) {
+          try { releaseBuffer(hidden.buffer); } catch (error) { cleanupErrors.push(error); }
+        }
+        try { request.close(); } catch (error) { cleanupErrors.push(error); }
+        if (!primaryError && cleanupErrors.length === 1) throw cleanupErrors[0];
+        if (!primaryError && cleanupErrors.length > 1) {
+          throw new AggregateError(cleanupErrors, 'Channel rotation cleanup failed.', { cause: cleanupErrors[0] });
+        }
       }
     });
   }
@@ -661,25 +686,36 @@ export class InferencePipeline extends PipelineState {
   }
 
   releaseGPUResources() {
-    this.channelGainRequest?.close();
+    const errors = [];
+    const runCleanup = (action) => {
+      try { action(); } catch (error) { errors.push(error); }
+    };
+    const channelGainRequest = this.channelGainRequest;
     this.channelGainRequest = null;
-    this.wholeTokenProgram?.program.destroy();
+    runCleanup(() => channelGainRequest?.close());
+    const wholeTokenProgram = this.wholeTokenProgram;
     this.wholeTokenProgram = null;
-    this.decodeBuffers?.release();
-    this.decodeRing?.release();
-    destroyMoERouter(this.moeRouter);
+    runCleanup(() => wholeTokenProgram?.program.destroy());
+    runCleanup(() => this.decodeBuffers?.release());
+    runCleanup(() => this.decodeRing?.release());
+    runCleanup(() => releaseConvLayerStates(this.convLayerStates));
+    const moeRouter = this.moeRouter;
     this.moeRouter = null;
-    destroyPleRuntimeCache(this.weights.get('per_layer_inputs'));
-    destroyPleBufferCache(this.pleCache);
+    runCleanup(() => destroyMoERouter(moeRouter));
+    runCleanup(() => destroyPleRuntimeCache(this.weights.get('per_layer_inputs')));
+    const pleCache = this.pleCache;
     this.pleCache = null;
     this.plePrefetchPending = null;
-    if (this.finitenessBuffer) {
-      this.finitenessBuffer.destroy();
-      this.finitenessBuffer = null;
-    }
-    if (this.sampleReadbackBuffer) {
-      this.sampleReadbackBuffer.destroy();
-      this.sampleReadbackBuffer = null;
+    runCleanup(() => destroyPleBufferCache(pleCache));
+    const finitenessBuffer = this.finitenessBuffer;
+    this.finitenessBuffer = null;
+    runCleanup(() => finitenessBuffer?.destroy());
+    const sampleReadbackBuffer = this.sampleReadbackBuffer;
+    this.sampleReadbackBuffer = null;
+    runCleanup(() => sampleReadbackBuffer?.destroy());
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) {
+      throw new AggregateError(errors, 'Pipeline GPU resource release failed.', { cause: errors[0] });
     }
   }
 }
