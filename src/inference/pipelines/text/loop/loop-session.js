@@ -113,7 +113,13 @@ export class LoopSlotSession {
     }
 
     this.memoryBytes = kvBytes * 2 + hiddenBytes * 2;
-    this.reset();
+    try {
+      this.reset();
+    } catch (error) {
+      // No caller holds this session yet, so nothing else can free its buffers.
+      this.destroy();
+      throw error;
+    }
   }
 
   assertAlive() {

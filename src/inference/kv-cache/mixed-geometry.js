@@ -72,11 +72,18 @@ function createLayerBuffers(device, spec, kvDtype) {
     size: spec.capacityBytes,
     usage,
   });
-  const valuesGPU = device.createBuffer({
-    label: `mixed_kv_values_layer_${spec.layerIdx}`,
-    size: spec.capacityBytes,
-    usage,
-  });
+  let valuesGPU;
+  try {
+    valuesGPU = device.createBuffer({
+      label: `mixed_kv_values_layer_${spec.layerIdx}`,
+      size: spec.capacityBytes,
+      usage,
+    });
+  } catch (error) {
+    // The caller only cleans up slots it has received; this pair is not one yet.
+    destroyLayerBuffers({ keysGPU });
+    throw error;
+  }
   return {
     keysGPU,
     valuesGPU,
@@ -470,25 +477,28 @@ export class MixedGeometryKVCache {
         const spec = this.layerSpecs[slotId];
         if (spec.layout !== 'ring') continue;
         const layer = this.layers[slotId];
-        const keysCopy = device.createBuffer({
+        // Register the entry before each allocation so the catch below
+        // releases whatever this slot already holds.
+        const entry = {
+          slotId,
+          keysGPU: null,
+          valuesGPU: null,
+          seqLen: layer.seqLen,
+          capacityBytes: spec.capacityBytes,
+        };
+        ringEntries.push(entry);
+        entry.keysGPU = device.createBuffer({
           label: `mixed_kv_ring_snap_k_${slotId}`,
           size: spec.capacityBytes,
           usage,
         });
-        const valuesCopy = device.createBuffer({
+        entry.valuesGPU = device.createBuffer({
           label: `mixed_kv_ring_snap_v_${slotId}`,
           size: spec.capacityBytes,
           usage,
         });
-        encoder.copyBufferToBuffer(layer.keysGPU, 0, keysCopy, 0, spec.capacityBytes);
-        encoder.copyBufferToBuffer(layer.valuesGPU, 0, valuesCopy, 0, spec.capacityBytes);
-        ringEntries.push({
-          slotId,
-          keysGPU: keysCopy,
-          valuesGPU: valuesCopy,
-          seqLen: layer.seqLen,
-          capacityBytes: spec.capacityBytes,
-        });
+        encoder.copyBufferToBuffer(layer.keysGPU, 0, entry.keysGPU, 0, spec.capacityBytes);
+        encoder.copyBufferToBuffer(layer.valuesGPU, 0, entry.valuesGPU, 0, spec.capacityBytes);
       }
       if (ringEntries.length > 0) {
         device.queue.submit([encoder.finish()]);
