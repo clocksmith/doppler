@@ -112,6 +112,10 @@ export interface ExecutionV1DecodeLoopSchema {
   /** Runtime hint outside execution identity. An explicit boolean wins over
    * Node's DOPPLER_LOOP_BIND_GROUP_REUSE (1 or true); otherwise reuse is off. */
   bindGroupReuse?: boolean;
+  /** Runtime hint outside execution identity: how a fixed-loop sequence step saves state for
+   * rollback. 'full' copies every KV ring; 'delta' copies only the rows the step overwrites.
+   * Absent uses Node's DOPPLER_LOOP_ROLLBACK=delta, otherwise 'full'. */
+  rollback?: 'full' | 'delta';
   /**
    * Recorded single-token decode submits the work encoded so far after every N layers,
    * so the GPU executes earlier layers while later ones are encoded. Absent or null

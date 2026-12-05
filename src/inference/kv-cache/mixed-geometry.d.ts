@@ -122,6 +122,10 @@ export declare class MixedGeometryKVCache {
       valuesGPU?: GPUBuffer | null;
     }>;
   } | null | undefined): void;
+  /** Persistent row-journal storage, kept between transactions. */
+  _journalBuffer: GPUBuffer | null;
+  /** Positions the open journal covers; null when no journal is open. */
+  _journalWindow: { start: number; end: number } | null;
   hasGPUCache(): boolean;
   clear(): void;
   clone(): MixedGeometryKVCache;

@@ -353,6 +353,25 @@ tokens generated, the stop reason and whether a program is ready. A stop token
 before `maxTokens` is reported, not an error; an invalid policy or a failed
 generation fails the load.
 
+## Fixed-loop rollback
+
+Every prefill or decode step of a fixed-loop model (Inkling 2) runs as a
+sequence transaction: if the step throws or is aborted, its KV rings, full
+caches, convolution history and counters return to their state before the step.
+`session.decodeLoop.rollback` chooses how that state is saved:
+
+- `"full"` (default) copies every KV ring and the convolution history into new
+  buffers before each step and waits for the copy.
+- `"delta"` copies only the rows the step's positions can overwrite, plus the
+  convolution history, into buffers the session keeps, with no wait. A write
+  outside the declared positions fails before it is recorded.
+
+Both restore the same bytes (`tests/inference/loop-delta-rollback-physical.test.js`).
+The setting is a runtime hint outside execution identity; when it is absent,
+Node reads `DOPPLER_LOOP_ROLLBACK=delta`. Stats report `loopRollbackMode`,
+`loopSnapshotBytes`, `loopSnapshotMs`, `loopRollbackCount` and
+`loopRollbackRestoreMs`.
+
 ## Whole-token replay windows
 
 With `session.decodeLoop.wholeTokenProgram: true`, `batchSize > 1` and

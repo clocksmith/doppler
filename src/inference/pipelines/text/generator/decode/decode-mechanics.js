@@ -129,7 +129,7 @@ export function shouldUseFusedDecodeSampling(config) {
 export async function runDecodeLayers(state, tokenId, opts, helpers) {
   return withLoopSequenceTransaction(state, opts, (scopedOpts) => (
     runDecodeLayersBody(state, tokenId, scopedOpts, helpers)
-  ));
+  ), { tokens: 1 });
 }
 
 async function runDecodeLayersBody(state, tokenId, opts, helpers) {

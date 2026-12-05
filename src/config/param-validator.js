@@ -177,6 +177,10 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
     && typeof session.decodeLoop.bindGroupReuse !== 'boolean') {
     throw new Error('DopplerConfigError: runtime.inference.session.decodeLoop.bindGroupReuse must be a boolean.');
   }
+  if (session?.decodeLoop?.rollback !== undefined
+    && session.decodeLoop.rollback !== 'full' && session.decodeLoop.rollback !== 'delta') {
+    throw new Error('DopplerConfigError: runtime.inference.session.decodeLoop.rollback must be "full" or "delta".');
+  }
   if (session?.decodeLoop?.maxBatchDecodeTokens !== undefined) {
     assertNullablePositiveInt(
       'runtime.inference.session.decodeLoop.maxBatchDecodeTokens',

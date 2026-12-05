@@ -126,6 +126,16 @@ test('ordered bind group reuse does not change execution identity', () => {
   }
 });
 
+test('loop rollback mode does not change execution identity', () => {
+  const inputs = createInputs();
+  inputs.runtimeConfig.inference.session.decodeLoop = { batchSize: 1 };
+  const baseline = createResolvedRuntimeSession(inputs);
+  for (const rollback of ['full', 'delta']) {
+    inputs.runtimeConfig.inference.session.decodeLoop.rollback = rollback;
+    assert.deepEqual(createResolvedRuntimeSession(inputs), baseline);
+  }
+});
+
 test('attention accepts only the resolved session boundary', () => {
   assert.throws(
     () => resolveAttentionRuntimeSession({}),

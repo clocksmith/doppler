@@ -4,6 +4,7 @@ import { getBufferPool } from '../../../../memory/buffer-pool.js';
 
 /** @typedef {import('./loop-session.js').LoopConvBufferKind} LoopConvBufferKind */
 /** @typedef {import('./loop-session.js').LoopConvSnapshot} LoopConvSnapshot */
+/** @typedef {import('./loop-session.js').LoopConvShadow} LoopConvShadow */
 /** @typedef {import('./loop-session.js').LoopSlotSessionConfig} LoopSlotSessionConfig */
 
 /** @type {readonly LoopConvBufferKind[]} */
@@ -58,6 +59,8 @@ export class LoopSlotSession {
     this.decodeBindGroupCache = null;
     /** @type {GPUBuffer[]} */
     this.decodeBufferReserve = [];
+    /** @type {Record<LoopConvBufferKind, GPUBuffer> | null} */
+    this.shadowBuffers = null;
 
     const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     const kvSlotFloats = this.historyLen * this.kvWidth;
@@ -235,8 +238,59 @@ export class LoopSlotSession {
     snapshot.buffers = null;
   }
 
+  // Rollback copy for one sequence transaction, kept in buffers the session owns so a step
+  // allocates nothing. Records into `encoder`; the caller submits it ahead of the step's
+  // writes, so queue order makes the copy see the pre-step state without a wait.
+  /** @param {GPUCommandEncoder} encoder @returns {LoopConvShadow} */
+  captureShadow(encoder) {
+    this.assertAlive();
+    if (!this.shadowBuffers) {
+      /** @type {Partial<Record<LoopConvBufferKind, GPUBuffer>>} */
+      const created = {};
+      try {
+        for (const kind of LOOP_CONV_BUFFER_KINDS) {
+          const src = /** @type {GPUBuffer} */ (this.buffers[kind]);
+          created[kind] = this.device.createBuffer({
+            label: `loop_conv_shadow_${kind}`,
+            size: src.size,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+          });
+        }
+      } catch (error) {
+        for (const buffer of Object.values(created)) buffer?.destroy?.();
+        throw error;
+      }
+      this.shadowBuffers = /** @type {Record<LoopConvBufferKind, GPUBuffer>} */ (created);
+    }
+    let bytes = 0;
+    for (const kind of LOOP_CONV_BUFFER_KINDS) {
+      const src = /** @type {GPUBuffer} */ (this.buffers[kind]);
+      encoder.copyBufferToBuffer(src, 0, this.shadowBuffers[kind], 0, src.size);
+      bytes += src.size;
+    }
+    return { slotSeqLens: new Int32Array(this.slotSeqLens), bytes };
+  }
+
+  /** @param {GPUCommandEncoder} encoder @param {LoopConvShadow} shadow */
+  recordShadowRestore(encoder, shadow) {
+    this.assertAlive();
+    if (!this.shadowBuffers || !shadow) {
+      throw new Error('LoopSlotSession restore requires a captured shadow.');
+    }
+    for (const kind of LOOP_CONV_BUFFER_KINDS) {
+      const target = /** @type {GPUBuffer} */ (this.buffers[kind]);
+      encoder.copyBufferToBuffer(this.shadowBuffers[kind], 0, target, 0, target.size);
+    }
+  }
+
+  /** @param {LoopConvShadow} shadow */
+  restoreShadowMetadata(shadow) {
+    this.slotSeqLens.set(shadow.slotSeqLens);
+  }
+
   getMemoryBytes() {
-    return this.destroyed ? 0 : this.memoryBytes;
+    if (this.destroyed) return 0;
+    return this.memoryBytes * (this.shadowBuffers ? 2 : 1);
   }
 
   // Bind groups recorded by earlier decode steps of this session, reused when a step repeats them.
@@ -278,13 +332,17 @@ export class LoopSlotSession {
     this.destroyed = true;
     this.releaseDecodeReuse();
     for (const kind of LOOP_CONV_BUFFER_KINDS) {
-      try {
-        this.buffers[kind]?.destroy?.();
-      } catch {
-        // Ignore already-destroyed buffers.
+      for (const owner of [this.buffers, this.shadowBuffers]) {
+        if (!owner) continue;
+        try {
+          owner[kind]?.destroy?.();
+        } catch {
+          // Ignore already-destroyed buffers.
+        }
+        owner[kind] = null;
       }
-      this.buffers[kind] = null;
     }
+    this.shadowBuffers = null;
   }
 }
 

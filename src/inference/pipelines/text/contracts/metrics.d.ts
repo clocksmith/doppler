@@ -126,6 +126,10 @@ export interface PipelineStats {
   loopSnapshotMs?: number;
   loopSnapshotCount?: number;
   loopSnapshotBytes?: number;
+  /** Rollback mode of the last fixed-loop sequence transaction. */
+  loopRollbackMode?: 'full' | 'delta';
+  loopRollbackCount?: number;
+  loopRollbackRestoreMs?: number;
   loopBindGroupHits?: number;
   loopBindGroupMisses?: number;
   batching?: BatchingStats | null;

@@ -310,6 +310,7 @@
     "src/gpu/kernels/inkling-ops.js",
     "src/inference/pipelines/text/execution/schedule-executor.js",
     "src/inference/pipelines/text/loop/loop-layer-executor.js",
+    "src/inference/kv-cache/mixed-row-journal.js",
     "src/inference/pipelines/text/loop/loop-session.js",
     "src/inference/pipelines/text/loop/loop-transaction.js"
   ]

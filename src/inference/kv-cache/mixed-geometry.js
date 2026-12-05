@@ -150,6 +150,8 @@ export class MixedGeometryKVCache {
     this.currentSeqLen = 0;
     this.totalTokensSeen = 0;
     this.memoryUsage = 0;
+    this._journalBuffer = null;
+    this._journalWindow = null;
     this.gpuContext = { device };
     this._config = {
       ...config,
@@ -346,6 +348,7 @@ export class MixedGeometryKVCache {
     this._assertLayerIndex(layerIdx);
     this._assertStartPos(startPos);
     this._assertTokenCount(numTokens, 'MixedGeometryKVCache updateFromGPU');
+    this._assertJournaled(startPos, numTokens);
     if (numTokens === 0) {
       return;
     }
@@ -371,6 +374,7 @@ export class MixedGeometryKVCache {
     this._assertLayerIndex(layerIdx);
     this._assertStartPos(startPos);
     this._assertTokenCount(numTokens, 'MixedGeometryKVCache recordUpdateFromGPU');
+    this._assertJournaled(startPos, numTokens);
     if (numTokens === 0) {
       return;
     }
@@ -393,6 +397,7 @@ export class MixedGeometryKVCache {
       throw new Error('MixedGeometryKVCache recordUpdateF32ToF16FromGPU requires an f16 KV cache.');
     }
     this._assertTokenCount(numTokens, 'MixedGeometryKVCache recordUpdateF32ToF16FromGPU');
+    this._assertJournaled(startPos, numTokens);
     if (numTokens === 0) {
       return;
     }
@@ -545,6 +550,18 @@ export class MixedGeometryKVCache {
     }
   }
 
+  // Writes outside an open row journal's positions (see mixed-row-journal.js) are refused
+  // before they are recorded, so rollback never meets a row it did not save.
+  _assertJournaled(startPos, numTokens) {
+    const window = this._journalWindow;
+    if (window && (startPos < window.start || startPos + numTokens > window.end)) {
+      throw new Error(
+        `MixedGeometryKVCache write [${startPos}, ${startPos + numTokens}) is outside the row journal ` +
+        `[${window.start}, ${window.end}); refusing a write rollback could not undo.`
+      );
+    }
+  }
+
   releaseRingSnapshot(snapshot) {
     if (!snapshot || !Array.isArray(snapshot.ringEntries)) return;
     for (const entry of snapshot.ringEntries) {
@@ -673,5 +690,8 @@ export class MixedGeometryKVCache {
     for (const layer of this.layers) {
       destroyLayerBuffers(layer);
     }
+    this._journalBuffer?.destroy();
+    this._journalBuffer = null;
+    this._journalWindow = null;
   }
 }
