@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { getBufferPool, destroyBufferPool } from '../../src/memory/buffer-pool.js';
 import { setDevice } from '../../src/gpu/device.js';
 import { MixedGeometryKVCache } from '../../src/inference/kv-cache/mixed-geometry.js';
 import { verifySpeculativeTokens } from '../../src/inference/pipelines/text/generator/session/speculative-runtime.js';
@@ -15,12 +16,13 @@ const controlOpts = { ...opts, _loopRollbackMode: 'full' };
 const savedUsage = globalThis.GPUBufferUsage;
 globalThis.GPUBufferUsage = { STORAGE: 128, COPY_SRC: 4, COPY_DST: 8 };
 const device = {
-  features: new Set(), limits: { maxBufferSize: 1 << 20, maxStorageBufferBindingSize: 1 << 20 },
+  features: new Set(), limits: { maxBufferSize: 1 << 24, maxStorageBufferBindingSize: 1 << 24 },
   createBindGroup() { throw new Error('The rollback fixture has no kernels.'); },
-  createBuffer({ size }) {
-    return { size, bytes: new Uint8Array(size), destroy() {} };
+  createBuffer({ size, usage, label }) {
+    return { size, usage, label, bytes: new Uint8Array(size), destroy() {} };
   },
-  createCommandEncoder() {
+  omitRestore: null,
+  createCommandEncoder({ label } = {}) {
     const commands = [];
     return {
       clearBuffer(buffer, offset, size) {
@@ -28,7 +30,14 @@ const device = {
       },
       copyBufferToBuffer(src, srcOffset, dst, dstOffset, size) {
         assert.ok(srcOffset + size <= src.size && dstOffset + size <= dst.size);
-        commands.push(() => dst.bytes.set(src.bytes.subarray(srcOffset, srcOffset + size), dstOffset));
+        const skip = label === 'loop_row_journal_restore' && device.omitRestore?.(dst);
+        commands.push(() => {
+          if (!skip) { dst.bytes.set(src.bytes.subarray(srcOffset, srcOffset + size), dstOffset); return; }
+          // Drop only the selected destination bytes, including when two rows share one copy.
+          for (let i = 0; i < size; i++) {
+            if (dstOffset + i < skip.start || dstOffset + i >= skip.end) dst.bytes[dstOffset + i] = src.bytes[srcOffset + i];
+          }
+        });
       },
       finish() { return commands; },
     };
@@ -50,6 +59,8 @@ function makeTarget() {
     modelConfig: { vocabSize: vocab, useMoE: true, executionSchedule: { kind: 'fixed-loop' } },
     linearAttentionRuntime: { layers: new Map() }, convLayerStates: new Map(),
     currentSeqLen: start, decodeStepCount: 0, kvCache, loopSession,
+    // The measured lane leaves bindGroupReuse and its environment override unset (effective false).
+    runtimeConfig: { inference: { session: { decodeLoop: { rollback: 'delta', bindGroupReuse: false } } } },
   };
   const seed = device.createBuffer({ size: start * 4 });
   for (let i = 0; i < seed.size; i++) seed.bytes[i] = (i + 11) % 251;
@@ -69,8 +80,9 @@ function makeTarget() {
         for (const [i, token] of tokens.entries()) {
           const pos = state.currentSeqLen;
           const ring = kvCache.layers[0];
-          const next = (token + pos + ring.keysGPU.bytes[0] + ring.valuesGPU.bytes[4]
-            + loopSession.getBuffer('kConv').bytes[0]) % vocab;
+          const conv = LOOP_CONV_BUFFER_KINDS.reduce((sum, kind) => sum + loopSession.getBuffer(kind).bytes[0], 0);
+          const next = (token + pos + ring.keysGPU.bytes[0] + ring.valuesGPU.bytes[0]
+            + ring.keysGPU.bytes[4] + ring.valuesGPU.bytes[4] + conv) % vocab;
           logits[i * vocab + next] = 1;
           const key = device.createBuffer({ size: 4 });
           const value = device.createBuffer({ size: 4 });
@@ -130,6 +142,93 @@ async function checkRejection(count, rejected, mode) {
   } finally { target.close(); control.close(); }
 }
 
+// Physical row numbers refer to byte offsets within the ring allocation on this memory-backed device.
+function ringRow(target, row) {
+  const ring = target._state.kvCache.layers[0];
+  return [ring.keysGPU, ring.valuesGPU].map(b => [...b.bytes.slice(row * 4, (row + 1) * 4)]);
+}
+
+async function checkFourInputs(accepted, fault = null) {
+  const target = makeTarget(), control = makeTarget();
+  const { kvCache, loopSession } = target._state;
+  try {
+    const physicalRows = [1022, 1023, 0, 1];
+    const before = physicalRows.map(row => ringRow(target, row));
+    const tentativeRows = [];
+    const buffers = [];
+    target.afterWrite = call => {
+      if (call === 1) tentativeRows.push(...physicalRows.map(row => ringRow(target, row)));
+      buffers.push({ journal: kvCache._journalBuffer, shadows: { ...loopSession.shadowBuffers } });
+    };
+    const expected = [];
+    let carry = context.at(-1);
+    for (let i = 0; i <= accepted; i++) { carry = await ordinaryStep(control, carry); expected.push(carry); }
+    const drafts = Array.from({ length: 3 }, (_, i) => i < accepted ? expected[i] : (carry + 1 + i) % vocab);
+    if (fault) {
+      const buffer = fault.kind ? loopSession.getBuffer(fault.kind) : kvCache.layers[0][fault.field];
+      const offset = fault.kind ? 0 : fault.row * 4;
+      device.omitRestore = dst => dst === buffer ? { start: offset, end: fault.kind ? buffer.size : offset + 4 } : null;
+    }
+    // Inherit the fixed-loop delta setting, as the benchmark does for lookup target and replay.
+    const result = await verifySpeculativeTokens(target, context, drafts, { temperature: 0 }, undefined, () => false);
+    device.omitRestore = null;
+    target.afterWrite = null;
+    assert.deepEqual(result, { accepted, tokens: expected });
+    const committed = accepted + 1;
+    assert.deepEqual(target.calls, [{ start, rows: 4 }, { start, rows: committed }]);
+    assert.equal(target._state.currentSeqLen, start + committed);
+    const actualState = capture(target), controlState = capture(control);
+    if (!fault) {
+      for (const [i, row] of physicalRows.entries()) {
+        assert.notDeepEqual(tentativeRows[i], before[i], `verification wrote ring row ${row}`);
+        assert.deepEqual(ringRow(target, row), i < committed ? tentativeRows[i] : before[i], `committed ring row ${row}`);
+      }
+      for (const [i, kind] of LOOP_CONV_BUFFER_KINDS.entries()) {
+        assert.deepEqual(actualState.conv[i], controlState.conv[i], `committed ${kind} history`);
+      }
+      assert.deepEqual(actualState, controlState);
+      if (committed === 1) {
+        assert.equal(buffers[0].journal.size, 4 * 4 * 2);
+        assert.equal(buffers[1].journal, buffers[0].journal, 'one-row replay reused the four-row journal');
+        for (const kind of LOOP_CONV_BUFFER_KINDS) assert.equal(buffers[1].shadows[kind], buffers[0].shadows[kind]);
+        assert.equal(loopSession.decodeBindGroupCache, null);
+        assert.deepEqual(loopSession.decodeBufferReserve, []);
+      }
+    } else {
+      assert.notDeepEqual(actualState, controlState, 'the comparator must detect an intentionally omitted restore');
+    }
+    const generated = [], ordinary = [];
+    let input = carry, referenceInput = carry;
+    for (let i = 0; i < 4; i++) {
+      input = await ordinaryStep(target, input);
+      referenceInput = await ordinaryStep(control, referenceInput);
+      generated.push(input); ordinary.push(referenceInput);
+      if (!fault && accepted === 1 && i === 0) {
+        // Two committed rows end at 1024. The first continuation replaces row 0 and still reads old row 1.
+        assert.notDeepEqual(ringRow(target, 0), before[2]);
+        assert.deepEqual(ringRow(target, 0), ringRow(control, 0));
+        assert.deepEqual(ringRow(target, 1), before[3]);
+      }
+    }
+    if (fault) assert.notDeepEqual(generated, ordinary, 'a skipped restore must change the continuation');
+    else { assert.deepEqual(generated, ordinary); assert.deepEqual(capture(target), capture(control)); }
+  } finally { device.omitRestore = null; target.close(); control.close(); }
+}
+
+// Independent allocator check at the pinned checkpoint's real FP32 output widths.
+// Kernel allocations are outside this fixture; only the default pool is exercised here.
+function checkLogitPoolBuckets() {
+  const pool = getBufferPool(device);
+  const rowBytes = 200058 * Float32Array.BYTES_PER_ELEMENT;
+  const acquire = rows => pool.acquire(rows * rowBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC);
+  const four = acquire(4); pool.release(four);
+  const one = acquire(1); pool.release(one);
+  assert.notEqual(one, four, 'four and one logit rows occupy different pool buckets');
+  const next = acquire(1);
+  assert.equal(next, one, 'a subsequent one-row allocation reused its own bucket');
+  pool.release(next);
+}
+
 async function checkError(failure) {
   const control = makeTarget(), target = makeTarget();
   const abort = new AbortController();
@@ -155,10 +254,17 @@ try {
   for (const mode of ['delta', 'full']) {
     for (const [count, rejected] of [[1, 0], [2, 1], [4, 0], [4, 2]]) await checkRejection(count, rejected, mode);
   }
+  for (const accepted of [0, 1, 2]) await checkFourInputs(accepted);
+  // Each negative control gets an independent target and checkpoint. On the two-row commit,
+  // stale row 1 must stay observable until the following ordinary step overwrites it.
+  for (const row of [0, 1]) for (const field of ['keysGPU', 'valuesGPU']) await checkFourInputs(1, { row, field });
+  for (const kind of LOOP_CONV_BUFFER_KINDS) await checkFourInputs(1, { kind });
+  checkLogitPoolBuckets();
   await checkError('abort');
   await checkError('replay');
 } finally {
+  destroyBufferPool(device);
   setDevice(null);
   globalThis.GPUBufferUsage = savedUsage;
 }
-console.log('fixed-loop speculative recovery: 8 rejections and 2 failure paths passed');
+console.log('fixed-loop speculative recovery: 11 rejections, 8 independent restore omissions, buffer reuse and 2 failure paths passed');
