@@ -4,7 +4,9 @@ import { LOOP_CONV_BUFFER_KINDS } from '../src/inference/pipelines/text/loop/loo
 import { resolveGenerateOptions } from '../src/inference/pipelines/text/generator/session/generator-runtime.js';
 import { verifySpeculativeTokens } from '../src/inference/pipelines/text/generator/session/speculative-runtime.js';
 
-export const experimentModes = ['verify-correctness', 'verify-timing', 'prefill-only', 'decode-profile'];
+import { runInklingAcceptance } from './inkling-acceptance-benchmark.js';
+
+export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile'];
 const OUTPUT_TOKENS = 32;
 const counterNames = ['decodeRecordMs', 'decodeRecordOps', 'decodeRecordPasses', 'decodeSubmitWaitMs',
   'decodeReadbackWaitMs', 'decodeReadbackMapWaitMs', 'decodeReadbackCopyMs'];
@@ -133,7 +135,9 @@ async function decode(ctx, workload, ids, width, rollback, phase, position) {
   assert.equal(stats.loopRollbackMode, rollback);
   const attempts = stats.speculationAttempts ?? 0, accepted = stats.speculationAccepted ?? 0;
   const metrics = scoreDecode({ passes, width, promptTokens: ids.length, tokenIds, attempts, accepted, totalMs, ttftMs, decodeWallMs });
-  const counters = Object.fromEntries(counterNames.map(name => {
+  const keys = ctx.mode === 'decode-profile' ? [...counterNames, 'singleTokenLogitsSteps', 'singleTokenRecordMs',
+    'singleTokenSubmitWaitMs', 'singleTokenLogitsMs', 'singleTokenReadbackWaitMs', 'singleTokenOrchestrationMs'] : counterNames;
+  const counters = Object.fromEntries(keys.map(name => {
     const n = stats[name] ?? null;
     assert(n === null || Number.isFinite(n) && n >= 0, `Invalid ${name}`);
     return [name, n];
@@ -141,6 +145,7 @@ async function decode(ctx, workload, ids, width, rollback, phase, position) {
   ctx.record({ type: 'decode-request', runIndex, workload, width, phase, position, rollback, inputSha256: hashJson(ids),
     promptTokens: ids.length, tokenIds, tokensSha256: hashJson(tokenIds), outputTokens: tokenIds.length,
     attempts, accepted, passes, totalMs, ttftMs, decodeWallMs, ...metrics, ...watch, counters,
+    requestWallMsPerOutputToken: totalMs / tokenIds.length, decodeWallMsPerOutputToken: decodeWallMs / (tokenIds.length - 1),
     ...(ctx.mode === 'decode-profile' ? { profile: decodeProfile(stats, profile),
       arrivalIntervalsMs: arrivals.slice(1).map((time, index) => time - arrivals[index]) } : {}), memory: ctx.memory() });
   return tokenIds;
@@ -201,34 +206,39 @@ async function prefillOnly(ctx, phase) {
 }
 
 // Only committed rows are observable. Unwritten capacity and driver padding can contain other bytes.
-async function committedState(ctx) {
+async function committedState(ctx, perBuffer = false) {
   const { kvCache, loopSession, currentSeqLen } = ctx.pipeline.generator._state;
   const digest = createHash('sha256');
   const slots = [];
   let bytes = 0;
-  const hashBuffer = async (buffer, size) => {
+  const bufferDigests = {};
+  const hashBuffer = async (name, buffer, size) => {
+    const part = perBuffer ? createHash('sha256') : null;
     for (let offset = 0; offset < size; offset += 4 * 1024 ** 2) {
       ctx.checkHost();
       const count = Math.min(4 * 1024 ** 2, size - offset);
       const data = await ctx.pool.readBufferSlice(buffer, offset, count);
       assert.equal(data.byteLength, count);
-      digest.update(new Uint8Array(data));
+      const chunk = new Uint8Array(data);
+      digest.update(chunk);
+      part?.update(chunk);
       bytes += count;
     }
+    if (part) bufferDigests[name] = part.digest('hex');
   };
   for (const [slot, layer] of kvCache.layers.entries()) {
     const spec = kvCache.layerSpecs[slot];
     slots.push([slot, layer.seqLen]);
     const size = Math.min(spec.capacityTokens, layer.seqLen) * spec.bytesPerToken;
-    await hashBuffer(layer.keysGPU, size);
-    await hashBuffer(layer.valuesGPU, size);
+    await hashBuffer(`slot.${slot}.keys`, layer.keysGPU, size);
+    await hashBuffer(`slot.${slot}.values`, layer.valuesGPU, size);
   }
   for (const kind of LOOP_CONV_BUFFER_KINDS) {
     const buffer = loopSession.getBuffer(kind);
-    await hashBuffer(buffer, buffer.size);
+    await hashBuffer(`conv.${kind}`, buffer, buffer.size);
   }
   return { currentSeqLen, kvSeqLen: kvCache.currentSeqLen, kvTotalTokensSeen: kvCache.totalTokensSeen, slotSeqLens: [...loopSession.slotSeqLens],
-    slots, bytes, sha256: digest.digest('hex') };
+    slots, bytes, sha256: digest.digest('hex'), ...(perBuffer ? { bufferDigests } : {}) };
 }
 
 async function forcedRejection(ctx) {
@@ -339,7 +349,9 @@ async function controlledCosts(ctx, workload, ids, ordinary, widths) {
 export async function runInklingExperiment(ctx) {
   const { mode, runIndex } = ctx;
   assert.equal(ctx.longIds.length, 1000);
-  if (mode === 'prefill-only') {
+  if (mode === 'verify-acceptance') {
+    await runInklingAcceptance(ctx, { traceTargetPasses, committedState, replaceMethod, watchResult });
+  } else if (mode === 'prefill-only') {
     const warm = await prefillOnly(ctx, 'warmup');
     assert.equal(await prefillOnly(ctx, 'measured'), warm);
   } else {

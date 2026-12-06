@@ -265,7 +265,12 @@ function parseProcess(path, rows) {
     }
     assert.equal(costs.size, 12, 'missing prescribed controlled verification passes');
   }
-  return { path, setup, byKey, costs };
+  const settled = rows.at(-1).memory;
+  const peakBytes = count(settled?.devicePeakBytes, 'peak device buffer bytes');
+  const settledBytes = count(settled?.deviceLiveBytes, 'settled device buffer bytes');
+  assert(peakBytes > 0 && settledBytes <= peakBytes && peakBytes <= setup.deviceBudgetBytes,
+    'teardown memory counters outside process allocation budget');
+  return { path, setup, byKey, costs, memory: { peakBytes, settledBytes } };
 }
 
 const configurationOf = process => ({
@@ -347,6 +352,10 @@ function compare(pairs, kind) {
     tokensPerSecond: { baseline: describe(p => p.left.throughputTokensPerSecond), candidate: describe(p => p.right.throughputTokensPerSecond) } };
   const totalAccepted = quiet.reduce((n, p) => n + p.right.accepted, 0);
   return { ...decision, completedRequestMs: wallSummary, medianPairedSaving: saving,
+    completedRequestMsPerEmittedToken: {
+      ordinary: describe(p => p.left.totalMs / p.left.outputTokens),
+      lookup: describe(p => p.right.totalMs / p.right.outputTokens),
+    },
     ordinaryDecodeWallMsPerOutputToken: describe(p => p.left.decodeWallMs / (p.left.outputTokens - 1)),
     lookupDecodeWallMsPerOutputToken: describe(p => p.right.decodeWallMs / (p.right.outputTokens - 1)),
     pooledLookupDecodeWallMsPerAcceptedDraft: totalAccepted ? quiet.reduce((sum, p) => sum + p.right.decodeWallMs, 0) / totalAccepted : null,
@@ -376,7 +385,7 @@ export function summarize(receipts) {
       runs.set(key, process);
     } catch (failure) { invalid.push({ path, reason: failure.message }); }
   }
-  const result = { manifestHash, identity, receipts: [...runs.values()].map(p => ({ path: p.path, mode: p.setup.mode, runIndex: p.setup.runIndex, chunk: p.setup.prefillChunk })), invalid, identityErrors, minimumQuietProcesses: 3, comparisons: {} };
+  const result = { manifestHash, identity, receipts: [...runs.values()].map(p => ({ path: p.path, mode: p.setup.mode, runIndex: p.setup.runIndex, chunk: p.setup.prefillChunk, memory: p.memory })), invalid, identityErrors, minimumQuietProcesses: 3, comparisons: {} };
   const indices = mode => [...new Set([...runs.values()].filter(p => p.setup.mode === mode).map(p => p.setup.runIndex))].sort((a, b) => a - b);
   const get = (mode, runIndex, chunk, workload, width) => {
     const process = runs.get([mode, runIndex, chunk].join('/'));
