@@ -1,0 +1,62 @@
+# Inkling 2 Mini draft verification and prefill capacity
+
+The greedy lookup policy helped the short request. It found no proposals on the 1,000-token request. Keep ordinary decode as the default. Four draft tokens are a candidate for further evaluation on workloads where the lookup can predict repeated text.
+
+## Physical correctness
+
+The run used the full `inkling-2-mini-text-bf16-af32` checkpoint at manifest SHA-256 `ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17`, the AMD Radeon 8060S and Doppler revision `f7530106b09f81ce9184655f6deb93aeb4e0fdc8`. The process allocation cap was 24 GiB. Host guards reserved 12 GiB of free GTT and 32 GiB of available RAM. The external watchdog checked the public provider, and its DRM counters identified overlapping requests.
+
+A five-row target pass began at position 1022, accepted two drafts, rejected the third and crossed the 1,024-row sliding window. Both rollback modes replayed the carried token and two accepted drafts. They produced the same SHA-256 over 205,193,216 bytes of committed KV and convolution state and the same four following ordinary tokens. On both prompts, natural lookup with limits of one, two and four drafts emitted the same 32 token IDs as the ordinary full-rollback control. The CPU fixture also rejected deliberately damaged ring or convolution recovery. The physical qualification covers these inputs.
+
+## End-to-end natural lookup
+
+Each of three fresh processes ran every arm once for warmup and once for measurement. Arm and prompt order varied by process. The 13-token prompt asked for a note about the weather. The 1,000-token prompt consisted of a deterministic number sequence. Each generated 32 tokens. All measured timing requests had zero observed provider GPU overlap.
+
+Decode wall time begins at the first emitted token and ends after generation returns. It includes lookup, verification, readout, rollback, replay, fallback decode and delivery. The output-token denominator is 31 because prefill produced the first token. The accepted-draft denominator includes only draft tokens confirmed by the target. Request savings use paired total wall time, including prefill.
+
+| Context | Draft limit | Request ms | Request ms / emitted token | Decode ms / output token | Accepted / proposed | Decode ms / accepted draft | Paired request saving |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 13 | ordinary | 4,641 | 145.0 | 136.0 | — | — | — |
+| 13 | 1 | 4,420 | 138.1 | 128.6 | 18 / 18 | 652 | 6.8% |
+| 13 | 2 | 4,136 | 129.2 | 115.5 | 24 / 24 | 444 | 14.2% |
+| 13 | 4 | 3,863 | 120.7 | 110.7 | 27 / 36 | 389 | 16.3% |
+| 1,000 | ordinary | 28,661 | 895.6 | 255.6 | — | — | — |
+| 1,000 | 1 | 28,503 | 890.7 | 257.9 | 0 / 0 | undefined | inconclusive |
+| 1,000 | 2 | 28,636 | 894.9 | 262.2 | 0 / 0 | undefined | inconclusive |
+| 1,000 | 4 | 28,856 | 901.8 | 260.2 | 0 / 0 | undefined | inconclusive |
+
+## Cost of an actual check pass
+
+Controlled proposals guarantee each width runs at each context. Each pair starts from the same checkpoint and either accepts every draft or rejects the first one. The table gives median verification wall time in milliseconds across three processes, including scoring, readout and any rollback and replay. Controlled proposals come from the ordinary continuation or its deliberately corrupted first token. They serve only to measure the pass cost. The natural lookup table measures drafting and acceptance in use.
+
+| Drafts | Target logit rows including carried input | Short, all accepted | Short, first rejected | 1,000, all accepted | 1,000, first rejected |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2 | 216 | 372 | 321 | 571 |
+| 2 | 3 | 237 | 373 | 339 | 586 |
+| 4 | 5 | 264 | 414 | 369 | 630 |
+
+With four drafts, the five target rows contain 4,001,160 bytes of FP32 logits over a vocabulary of 200,058 tokens. Reading, selecting and delivering target output is part of these costs.
+
+## Prefill chunk size
+
+Each width ran in three fresh processes on the same 1,000 tokens. The actual slot writes tiled the prompt at the requested width. Times below are medians from measured requests after warmup. Peak device bytes include model loading, prefill, snapshots and teardown within each process.
+
+| Chunk tokens | Actual chunks | Full API wall, s | Prefill tokens/s | Peak, GiB | Live after teardown, bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 16 | 20.32 | 49.2 | 20.28 | 15,232 |
+| 128 | 8 | 18.55 | 54.0 | 20.42 | 13,440 |
+| 256 | 4 | 17.91 | 55.9 | 20.68 | 12,544 |
+
+All three widths returned greedy token 11. Each width reproduced its own final-logit digest on every repeat. Both larger widths failed the preregistered full-logit parity check against 64 in all three pairs. Their elapsed times are descriptive. A speedup claim that requires identical logits fails this test. The results establish headroom and latency for this prompt, checkpoint, device cap and concurrency.
+
+## Memory after generation
+
+Each timing process peaked at 21,222,362,448 allocated device-buffer bytes (19.77 GiB), including model load. After unloading the model, clearing the pool and waiting for deferred destruction, each process still accounted for 76,464 live bytes. These three receipts recorded surviving bytes at settlement. They omitted the live buffer count and labels.
+
+## Reproduction
+
+From the repository root, this command prints the complete summary. It exits with status 1 for the two full-logit parity failures described above.
+
+```sh
+node tools/summarize-inkling-verification.js reports/inkling-verification-20261206/*.jsonl
+```
