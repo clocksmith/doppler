@@ -1,8 +1,26 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const noPasswdEntry = `
+  import os from 'node:os';
+  delete process.env.DOPPLER_EXTERNAL_MODELS_ROOT;
+  os.userInfo = () => {
+    throw Object.assign(new Error('No passwd entry'), {
+      code: 'ERR_SYSTEM_ERROR', info: { code: 'ENOENT' },
+    });
+  };
+`;
+const help = spawnSync(process.execPath, [
+  '--import', `data:text/javascript,${encodeURIComponent(noPasswdEntry)}`,
+  fileURLToPath(new URL('../../src/cli/doppler-cli.js', import.meta.url)),
+  '--help',
+], { encoding: 'utf8' });
+assert.equal(help.status, 0, help.stderr);
+assert.match(help.stdout, /doppler profiles/u);
 
 const {
   resolveBrowserModelUrl,

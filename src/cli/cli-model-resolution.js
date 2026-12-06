@@ -3,9 +3,8 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildHfResolveBaseUrl } from '../storage/hf-resolve-url.js';
-import { DEFAULT_EXTERNAL_MODELS_ROOT } from '../tooling/hf-registry/catalog-io.js';
+import { resolveExternalModelsRoot } from '../tooling/hf-registry/catalog-io.js';
 
-const DEFAULT_EXTERNAL_RDRR_ROOT = path.join(DEFAULT_EXTERNAL_MODELS_ROOT, 'rdrr');
 const PACKAGE_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CATALOG_PATH = path.join(PACKAGE_ROOT, 'models', 'catalog.json');
 
@@ -37,7 +36,7 @@ export function resolveStaticRootDir(browserOptions = {}) {
 }
 
 export function resolveRdrrRoot(options = {}) {
-  return path.resolve(asStringOrNull(options.rdrrRoot) || DEFAULT_EXTERNAL_RDRR_ROOT);
+  return path.resolve(asStringOrNull(options.rdrrRoot) || path.join(resolveExternalModelsRoot(), 'rdrr'));
 }
 
 async function findResolvableModelCandidate(candidates) {

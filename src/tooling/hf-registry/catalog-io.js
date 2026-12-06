@@ -8,21 +8,24 @@ export function normalizeText(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function detectDefaultExternalModelsRoot() {
+export function resolveExternalModelsRoot() {
   const envRoot = normalizeText(process.env.DOPPLER_EXTERNAL_MODELS_ROOT);
   if (envRoot) {
     return envRoot;
   }
-  const linuxMediaRoot = path.join('/media', os.userInfo().username, 'models');
-  for (const candidate of ['/Volumes/models', '/Volumes/models2', linuxMediaRoot]) {
+  for (const candidate of ['/Volumes/models', '/Volumes/models2']) {
     if (existsSync(candidate)) {
       return candidate;
     }
   }
-  return linuxMediaRoot;
+  try {
+    return path.join('/media', os.userInfo().username, 'models');
+  } catch (error) {
+    if (error.code !== 'ERR_SYSTEM_ERROR' || error.info?.code !== 'ENOENT') throw error;
+    return '/media/models';
+  }
 }
 
-export const DEFAULT_EXTERNAL_MODELS_ROOT = detectDefaultExternalModelsRoot();
 export { isPlainObject };
 
 
