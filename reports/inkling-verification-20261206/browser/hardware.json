@@ -1,0 +1,104 @@
+{
+  "scope": "Headed Chrome, secure loopback page, WebGPU adapter and compute readback",
+  "launches": [
+    {
+      "launch": "headed-playwright",
+      "rawReceiptSha256": "db3ffebf6c2ea55a40e19de1d53d81e8e8de8cc712756bd26691f92900bf1d5e",
+      "exitCode": 1,
+      "passed": false,
+      "started": "2026-12-06T21:03:03.967Z",
+      "finished": "2026-12-06T21:03:05.214Z",
+      "failure": "Browser exited with SIGTRAP before CDP connection"
+    },
+    {
+      "launch": "stock-x11",
+      "rawReceiptSha256": "669cb288fa9220ab982742acc01f2e4f9786aa098d63cac3181f3955937c44c9",
+      "exitCode": 1,
+      "passed": false,
+      "started": "2026-12-06T21:09:45.484Z",
+      "finished": "2026-12-06T21:09:46.359Z",
+      "page": {
+        "secure": true,
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36",
+        "stage": "request-adapter",
+        "version": [
+          {
+            "brand": "Chromium",
+            "version": "146.0.7680.177"
+          },
+          {
+            "brand": "Not-A.Brand",
+            "version": "24.0.0.0"
+          },
+          {
+            "brand": "Google Chrome",
+            "version": "146.0.7680.177"
+          }
+        ],
+        "error": "requestAdapter returned null"
+      },
+      "graphicsFlags": [
+        "--ozone-platform=x11"
+      ],
+      "shaderSha256": "8064fc2264476f9121f853e61b11f8e655fb35f3e65f94463d08f36b563447e6",
+      "failure": "requestAdapter returned null"
+    },
+    {
+      "launch": "headed-cdp",
+      "rawReceiptSha256": "2a60b22cb9bcebc73dfe91aae5055c46c01500e23a131c77d206e0ad486c3441",
+      "exitCode": 1,
+      "passed": false,
+      "started": "2026-12-06T21:07:11.674Z",
+      "finished": "2026-12-06T21:07:27.205Z",
+      "failure": "CDP port file did not become ready within 15 seconds"
+    },
+    {
+      "launch": "x11-vulkan-opt-in",
+      "rawReceiptSha256": "fa5d0684907439e7893bfd64133df4dfb381517e498514175ec84e0a427e6839",
+      "exitCode": 0,
+      "passed": true,
+      "started": "2026-12-06T21:10:26.365Z",
+      "finished": "2026-12-06T21:10:26.872Z",
+      "page": {
+        "secure": true,
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36",
+        "stage": "completed",
+        "version": [
+          {
+            "brand": "Chromium",
+            "version": "146.0.7680.177"
+          },
+          {
+            "brand": "Not-A.Brand",
+            "version": "24.0.0.0"
+          },
+          {
+            "brand": "Google Chrome",
+            "version": "146.0.7680.177"
+          }
+        ],
+        "adapter": {
+          "vendor": "amd",
+          "architecture": "rdna-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "timestampQuery": true,
+        "actual": [
+          11,
+          14,
+          17,
+          20
+        ]
+      },
+      "graphicsFlags": [
+        "--ozone-platform=x11",
+        "--enable-features=Vulkan",
+        "--enable-unsafe-webgpu",
+        "--use-angle=vulkan"
+      ],
+      "shaderSha256": "8064fc2264476f9121f853e61b11f8e655fb35f3e65f94463d08f36b563447e6"
+    }
+  ]
+}

@@ -121,6 +121,10 @@ Even the established width of 64 exceeds the numerical tolerance. For this count
 
 Each timing process peaked at 21,222,362,448 allocated device-buffer bytes (19.77 GiB), including model load. After unloading the model, clearing the pool and waiting for deferred destruction, each process still accounted for 76,464 live bytes. These three receipts recorded surviving bytes at settlement. They omitted the live buffer count and labels. A [fresh instrumented repeat](supplemental/verify-timing-0-64.jsonl) reproduced both byte counts and identified 2,849 live cached-uniform buffers out of 267,878 lifetime allocations, with zero rejected allocations.
 
+## Headed browser hardware smoke
+
+Chrome 146.0.7680.177 on X11 loaded the secure test page with stock graphics settings and returned no WebGPU adapter. With explicit Vulkan, ANGLE Vulkan and experimental WebGPU flags, the same sandboxed browser obtained a nonfallback AMD RDNA 3 adapter and read back all four expected integers, `[11, 14, 17, 20]`. Two earlier browser-control probes stopped before reaching the page. The [browser receipt](browser/hardware.json) records all four outcomes and the exact flags. This qualifies adapter access and a small compute dispatch on that launch; full-model browser parity remains open.
+
 ## Reproduction
 
 From the repository root, this command prints the complete summary. It exits with status 1 for the two full-logit parity failures described above.
