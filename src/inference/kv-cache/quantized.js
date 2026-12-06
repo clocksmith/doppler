@@ -41,6 +41,13 @@ export class QuantizedKVCache {
         'TurboQuant outlier high-precision buffers and decode kernels are not wired end to end.'
       );
     }
+    if (this.quantMode === 'turboquant-prod' || this.prodMode) {
+      throw new Error(
+        'QuantizedKVCache TurboQuant prodMode ("turboquant-prod" / prodMode=true) is disabled ' +
+        'until first-token divergence is fixed on both headDim=64 and headDim=256. ' +
+        'Use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
+      );
+    }
     if (!this.useGPU) {
       throw new Error('QuantizedKVCache requires GPU.');
     }

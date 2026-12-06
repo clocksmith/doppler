@@ -1,7 +1,7 @@
 {
   "id": "profiles/turboquant-contiguous-prod",
   "name": "turboquant-contiguous-prod",
-  "description": "Experimental contiguous TurboQuant prod profile with execution-v1-native session wiring and QJL residual buffers.",
+  "description": "Disabled experimental contiguous TurboQuant prod profile; rejected at runtime until first-token divergence is fixed on both headDim=64 and headDim=256.",
   "intent": "calibrate",
   "compatibleIntents": ["calibrate"],
   "stability": "experimental",

@@ -1,7 +1,7 @@
 {
   "id": "profiles/turboquant",
   "name": "turboquant",
-  "description": "Experimental tiered TurboQuant profile with execution-v1-native session KV cache settings.",
+  "description": "Experimental tiered TurboQuant memory tradeoff (~61-62% less allocated KV, ~2-3x slower requests; token parity shown only on tested small models; ordinary f16 decode remains default).",
   "intent": "calibrate",
   "compatibleIntents": ["calibrate"],
   "stability": "experimental",

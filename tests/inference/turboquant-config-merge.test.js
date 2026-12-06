@@ -360,58 +360,125 @@ try {
     assert.equal(sharedRotation.destroyed, true, 'shared rotation buffer must release after final cache destroy');
   }
 
-  // Full-attention + turboquant-prod creates QuantizedKVCache with QJL buffer
+  // Full-attention + turboquant-prod / prodMode=true must fail closed until fixed on headDim=64 and headDim=256
   {
-    const cache = createKVCache(
-      baseModelConfig({
-        layerTypes: ['full_attention'],
-      }),
-      true,
-      false,
-      baseRuntimeKV({
-        kvDtype: 'f16',
-        quantization: { mode: 'turboquant-prod', bitWidth: 4, prodMode: true },
-      })
+    assert.throws(
+      () => createKVCache(
+        baseModelConfig({
+          layerTypes: ['full_attention'],
+        }),
+        true,
+        false,
+        baseRuntimeKV({
+          kvDtype: 'f16',
+          quantization: { mode: 'turboquant-prod', bitWidth: 4, prodMode: true },
+        })
+      ),
+      /turboquant-prod.*disabled until first-token divergence is fixed/,
+      'contiguous turboquant-prod must fail closed'
     );
-    assert.ok(cache instanceof QuantizedKVCache);
-    assert.equal(cache.layout, 'contiguous-quantized');
-    assert.equal(cache.quantMode, 'turboquant-prod');
-    assert.equal(cache.prodMode, true);
-    assert.ok(cache.qjlMatrixBuffer, 'Prod mode should have QJL buffer');
-    cache.destroy();
   }
 
-  // Prod-mode QJL buffer should also be reused across caches.
   {
-    const cacheA = createKVCache(
-      baseModelConfig({
-        layerTypes: ['full_attention'],
-      }),
-      true,
-      false,
-      baseRuntimeKV({
-        kvDtype: 'f16',
-        quantization: { mode: 'turboquant-prod', bitWidth: 4, prodMode: true },
-      })
+    assert.throws(
+      () => createKVCache(
+        baseModelConfig({
+          layerTypes: ['full_attention'],
+        }),
+        true,
+        false,
+        baseRuntimeKV({
+          kvDtype: 'f16',
+          quantization: { mode: 'turboquant', bitWidth: 4, prodMode: true },
+        })
+      ),
+      /prodMode=true is disabled until TurboQuant prodMode first-token divergence is fixed/,
+      'contiguous quantization.prodMode=true must fail closed even with mode="turboquant"'
     );
-    const cacheB = createKVCache(
-      baseModelConfig({
-        layerTypes: ['full_attention'],
-      }),
-      true,
-      false,
-      baseRuntimeKV({
-        kvDtype: 'f16',
-        quantization: { mode: 'turboquant-prod', bitWidth: 4, prodMode: true },
-      })
-    );
+  }
 
-    assert.equal(cacheA.qjlMatrixBuffer, cacheB.qjlMatrixBuffer);
-    const sharedQjl = cacheA.qjlMatrixBuffer;
-    cacheA.destroy();
-    assert.equal(sharedQjl.destroyed, false, 'shared QJL buffer must stay alive until final release');
-    cacheB.destroy();
-    assert.equal(sharedQjl.destroyed, true, 'shared QJL buffer must release after final cache destroy');
+  {
+    assert.throws(
+      () => createKVCache(
+        baseModelConfig({
+          layerTypes: ['full_attention'],
+        }),
+        true,
+        false,
+        baseRuntimeKV({
+          kvDtype: 'f16',
+          tiering: {
+            ...DEFAULT_KVCACHE_CONFIG.tiering,
+            mode: 'turboquant-prod',
+            hotWindow: 256,
+            coldPageSize: 64,
+            compression: { mode: 'turboquant-prod', blockSize: 1, bitWidth: 4, prodMode: true },
+            gating: { mode: 'force-on', minAluBwRatio: 0 },
+          },
+        })
+      ),
+      /turboquant-prod.*disabled until first-token divergence is fixed/,
+      'tiered turboquant-prod must fail closed'
+    );
+  }
+
+  {
+    assert.throws(
+      () => createKVCache(
+        baseModelConfig({
+          layerTypes: ['full_attention'],
+        }),
+        true,
+        false,
+        baseRuntimeKV({
+          kvDtype: 'f16',
+          tiering: {
+            ...DEFAULT_KVCACHE_CONFIG.tiering,
+            mode: 'turboquant',
+            hotWindow: 256,
+            coldPageSize: 64,
+            compression: { mode: 'turboquant', blockSize: 1, bitWidth: 4, prodMode: true },
+            gating: { mode: 'force-on', minAluBwRatio: 0 },
+          },
+        })
+      ),
+      /prodMode=true is disabled until TurboQuant prodMode first-token divergence is fixed/,
+      'tiered compression.prodMode=true must fail closed even with mode="turboquant"'
+    );
+  }
+
+  {
+    setDevice(createGPUDevice(), { platformConfig: null });
+    assert.throws(
+      () => new QuantizedKVCache({
+        numLayers: 1,
+        numHeads: 1,
+        headDim: 8,
+        maxSeqLen: 16,
+        useGPU: true,
+        kvDtype: 'f16',
+        quantMode: 'turboquant-prod',
+        bitWidth: 4,
+        prodMode: false,
+      }),
+      /prodMode.*disabled until first-token divergence is fixed/,
+      'QuantizedKVCache must reject turboquant-prod directly'
+    );
+    assert.throws(
+      () => new QuantizedKVCache({
+        numLayers: 1,
+        numHeads: 1,
+        headDim: 8,
+        maxSeqLen: 16,
+        useGPU: true,
+        kvDtype: 'f16',
+        quantMode: 'turboquant',
+        bitWidth: 4,
+        prodMode: true,
+      }),
+      /prodMode.*disabled until first-token divergence is fixed/,
+      'QuantizedKVCache must reject prodMode=true directly'
+    );
   }
 
   // Full-attention + quantization.mode='none' (default) stays contiguous
