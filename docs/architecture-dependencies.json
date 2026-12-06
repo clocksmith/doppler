@@ -1324,6 +1324,7 @@
         "tools/serve-static.js",
         "tools/stage-tjs-model.js",
         "tools/summarize-conversion-reports.js",
+        "tools/summarize-inkling-rollback-audit.js",
         "tools/sync-api-docs.js",
         "tools/sync-catscan-index.js",
         "tools/sync-conversion-kernel-digests.js",

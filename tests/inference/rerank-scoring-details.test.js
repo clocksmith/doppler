@@ -137,6 +137,7 @@ const prefixPipeline = {
   },
   resetCount: 0,
   prefillKVOnlyCalls: 0,
+  releasedSnapshots: 0,
   prefixSelectedCalls: 0,
   currentSeqLen: 0,
   reset() {
@@ -155,6 +156,7 @@ const prefixPipeline = {
     this.currentSeqLen = options.inputIds.length;
     return {
       cache: {
+        destroy: () => { this.releasedSnapshots++; },
         clone() {
           return { setGPUContext() {} };
         },
@@ -209,6 +211,7 @@ assert.equal(prefixRun.ranking[0].scoringPath, 'prefix-selected-token-logits');
 assert.equal(prefixRun.ranking[1].scoringPath, 'prefix-selected-token-logits');
 assert.equal(prefixPipeline.resetCount, 1);
 assert.equal(prefixPipeline.prefillKVOnlyCalls, 1);
+assert.equal(prefixPipeline.releasedSnapshots, 1, 'the prefix KV copy is released');
 assert.equal(prefixPipeline.prefixSelectedCalls, 2);
 assert.ok(prefixPipeline.currentSeqLen > 0);
 assert.ok(prefixPipeline.currentSeqLen < prefixRun.ranking[0].tokenCount);

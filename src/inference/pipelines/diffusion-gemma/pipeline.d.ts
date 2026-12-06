@@ -62,6 +62,8 @@ export class DiffusionGemmaPipeline {
   };
   resetCoreEncoder(inputIds: ArrayLike<number>, options: DiffusionGemmaGenerateOptions): Promise<void>;
   appendCoreEncoderTokens(tokenIds: ArrayLike<number>, options: DiffusionGemmaGenerateOptions): Promise<void>;
+  /** Extends the core sequence and releases the KV copy prefillKVOnly returns. */
+  prefillCore(tokenIds: ArrayLike<number>, options: DiffusionGemmaGenerateOptions): Promise<void>;
   generateTokenIds(prompt: string | ArrayLike<number>, options?: DiffusionGemmaGenerateOptions): Promise<Int32Array>;
   generate(prompt: string | ArrayLike<number>, options?: DiffusionGemmaGenerateOptions): AsyncGenerator<string>;
   getStats(): DiffusionGemmaStats;

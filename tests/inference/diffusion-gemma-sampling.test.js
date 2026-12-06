@@ -233,8 +233,10 @@ assert.equal(resolveDenoisingTemperature(config, 1), 0.6000000000000001);
     resetToSeqLen(seqLen) {
       this.resetCalls.push(seqLen);
     },
+    releasedSnapshots: 0,
     async prefillKVOnly(_prompt, options) {
       this.prefillInputs.push([...options.inputIds]);
+      return { cache: { destroy: () => { this.releasedSnapshots += 1; } } };
     },
     async computeDiffusionGemmaCanvasLogits(args, options) {
       this.logitsCalls.push({
@@ -263,6 +265,7 @@ assert.equal(resolveDenoisingTemperature(config, 1), 0.6000000000000001);
   assert.equal(corePipeline.loadedManifest, manifest);
   assert.deepEqual(corePipeline.resetCalls, [0]);
   assert.deepEqual(corePipeline.prefillInputs, [[1, 2], [3, 4]]);
+  assert.equal(corePipeline.releasedSnapshots, corePipeline.prefillInputs.length, 'every core KV copy is released');
   assert.equal(corePipeline.logitsCalls.length, 2);
   assert.equal(corePipeline.logitsCalls[0].useChatTemplate, false);
   assert.equal(corePipeline.logitsCalls[0].internalGenerate, true);
@@ -310,7 +313,9 @@ assert.equal(resolveDenoisingTemperature(config, 1), 0.6000000000000001);
     async initialize() {},
     async loadModel() {},
     resetToSeqLen() {},
-    async prefillKVOnly() {},
+    async prefillKVOnly() {
+      return { cache: { destroy() {} } };
+    },
     async computeDiffusionGemmaCanvasStep(args, options) {
       this.statsCalls.push({
         canvasLength: args.canvas.length,
