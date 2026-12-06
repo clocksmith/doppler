@@ -50,7 +50,7 @@ All 18 measured pairs produced identical token IDs with zero observed provider o
 
 ## Independently scored holdout
 
-A separate author sealed ten new cases and an answer key before evaluation. Two cases each covered recall, multi-hop lookup, math, runnable code and long-context retrieval. A separate reviewer froze the scorer and [decision rule](independent-holdout/scoring-rules.md) before opening the case file. The three raw receipt hashes were fixed before the reviewer opened the key. The engine was pinned at `c212a1b13`, with native Inkling chat formatting, normal EOS, a 128-token output limit and a 180-second request limit. The two long-context cases contained 1,054 and 1,145 actual model input tokens including formatting.
+A separate author sealed ten new cases and an answer key before evaluation. Two cases each covered recall, multi-hop lookup, math, runnable code and long-context retrieval. The author created the cases without inspecting development cases. Overlap with model pretraining was not measured. A separate reviewer froze the scorer and [decision rule](independent-holdout/scoring-rules.md) before opening the case file. The three raw receipt hashes were fixed before the reviewer opened the key. The engine was pinned at `c212a1b13`, with native Inkling chat formatting, normal EOS, a 128-token output limit and a 180-second request limit. The two long-context cases contained 1,054 and 1,145 actual model input tokens including formatting.
 
 | Paired round | Ordinary seconds / correct answer | Lookup4 seconds / correct answer | Lookup4 faster |
 | --- | ---: | ---: | --- |
@@ -86,6 +86,12 @@ Three fresh [decode profiles](supplemental/decode-profile-0-64.jsonl) measured a
 | Orchestration | 0.15 | 0.16 |
 
 Each recorder needed 5,402 queries for complete per-dispatch timing. The device limit was 4,096. These receipts attribute the delay to the host wait phase. They cannot select a specific kernel within that submission. [Second repeat](supplemental/decode-profile-1-64.jsonl) · [Third repeat](supplemental/decode-profile-2-64.jsonl)
+
+### Individual GPU dispatches
+
+A [bounded hardware profile](kernel-profile/recorded-and-raw.jsonl) at revision `4e2d9328c` preserved the ordinary tokens, sampled-position logits and submitted dispatch sequence of its matched control. The first 64-token chunk submitted 2,750 dispatches. Of the 23 timed, individual MXFP8 and NVFP4 expert matrix multiplies took 14.68 and 10.03 ms. The last 40-token chunk submitted 2,753 dispatches. Of the 26 timed, an FP16-weight matrix multiply near the output took 20.45 ms and the two expert matrix multiplies took 9.24 and 6.03 ms.
+
+At three ordinary decode positions the same attention pipeline took 0.066 ms per sampled dispatch on the short request and 2.42–2.49 ms near 1,000 tokens. This is a concrete candidate for the increase in GPU wait time. Only 32 of 2,705 dispatches were timed at each selected decode position, so these samples do not give a whole-model percentage. The [earlier profile](kernel-profile/recorder-only.jsonl) measured the decode path but sampled zero raw dispatches in the two long prefill chunks.
 
 ## Prefill chunk size
 
