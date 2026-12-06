@@ -47,6 +47,8 @@ import { createNodeFileArtifactStorageContext } from '../src/storage/artifact-st
 import { installNodeFileFetchShim } from '../src/tooling/node-file-fetch.js';
 import { bootstrapNodeWebGPU, releaseNodeWebGPU } from '../src/tooling/node-webgpu.js';
 
+import { experimentModes, runInklingExperiment, validateExperimentFlags } from './inkling-verification-benchmark.js';
+
 const MODES = ['full', 'delta'];
 const TIMING_TOKENS = 256;
 const TIMING_PAIRS = 6;
@@ -59,7 +61,7 @@ const AUDIT_LONG_PROMPT_TOKENS = 900;
 const AUDIT_LONG_PARAGRAPH = 'The river town kept a ledger of every boat that passed the lock: the cargo, the crew, '
   + 'the hour, and the height of the water. Over the years the ledger grew into a record of floods and droughts, '
   + 'of trades that rose and faded, and of families who worked the same barges for generations. ';
-const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
+const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-timing|prefill-only|decode-profile> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
   + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]'
   + ' [--rollback full|delta --run-index N (audit)]';
 
@@ -127,26 +129,31 @@ function hostMemory(gttBase) {
   return { ramAvailable, gttFree };
 }
 
-// Cumulative DRM engine nanoseconds of a process (max over its DRM file descriptors).
+// Count each DRM client once, including processes that hold duplicate file descriptors.
 function engineNs(pid) {
-  let best = 0;
+  const clients = new Map();
   for (const fd of readdirSync(`/proc/${pid}/fdinfo`)) {
     let text;
     try { text = readFileSync(`/proc/${pid}/fdinfo/${fd}`, 'utf8'); } catch { continue; }
-    let total = 0;
-    for (const match of text.matchAll(/^drm-engine-[a-z]+:\s+(\d+) ns/gm)) total += Number(match[1]);
-    best = Math.max(best, total);
+    const client = /^drm-client-id:\s*(\d+)/m.exec(text)?.[1];
+    const matches = [...text.matchAll(/^drm-engine-[\w-]+:\s+(\d+) ns/gm)];
+    if (client && matches.length) {
+      const total = matches.reduce((sum, match) => sum + BigInt(match[1]), 0n);
+      clients.set(client, total);
+    }
   }
-  return best;
+  assert(clients.size, 'Watched process has no readable DRM engine counters');
+  return [...clients.values()].reduce((sum, value) => sum + value, 0n);
 }
 
 async function main() {
   const [mode, directory, expectedManifestHash, receiptPath, ...rest] = process.argv.slice(2);
-  assert(['parity', 'timing', 'audit'].includes(mode) && directory && /^[a-f0-9]{64}$/.test(expectedManifestHash ?? '')
+  assert(['parity', 'timing', 'audit', ...experimentModes].includes(mode) && directory && /^[a-f0-9]{64}$/.test(expectedManifestHash ?? '')
     && receiptPath, usage);
   const flags = parseFlags(rest);
   assert(mode !== 'audit' || (flags.rollback && Number.isInteger(flags['run-index']) && flags['run-index'] >= 0),
     `audit needs --rollback full|delta and --run-index N. ${usage}`);
+  if (experimentModes.includes(mode)) validateExperimentFlags(mode, flags);
   const modelDir = resolve(directory);
   const raw = readFileSync(resolve(modelDir, 'manifest.json'), 'utf8');
   const manifestHash = createHash('sha256').update(raw).digest('hex');
@@ -195,7 +202,7 @@ async function main() {
       provider: provider.provider },
     node: process.version, deviceBudgetBytes: budgetBytes, prefillChunk,
     guards: { gttGiB: flags['guard-gtt-gib'] ?? null, ramGiB: flags['guard-ram-gib'] ?? null },
-    watchPid, rollback: flags.rollback ?? null, runIndex: flags['run-index'] ?? null,
+    watchPid, processId: process.pid, rollback: flags.rollback ?? null, runIndex: flags['run-index'] ?? null,
     host: gttBase ? hostMemory(gttBase) : null });
   assert(!dirty, 'Tracked files differ from the recorded commit');
   const pool = getBufferPool(device);
@@ -227,7 +234,7 @@ async function main() {
   // Every request carries the slot-write hook: it runs the host memory guard during a prefill
   // (and, in parity, every step), then any injected failure.
   const guarded = (inject = null) => (step, span) => {
-    if (span.numTokens > 1 || mode === 'parity') checkHost();
+    if (span.numTokens > 1 || mode === 'parity' || mode === 'verify-correctness') checkHost();
     return inject?.(step, span);
   };
   const greedy = { useChatTemplate: false, temperature: 0, topK: 1, topP: 1, seed: 0, suppressTokenIds,
@@ -250,7 +257,7 @@ async function main() {
       onToken: () => arrivals.push(performance.now()),
     });
     const totalMs = performance.now() - start;
-    const watchNs = watchPid === null ? null : engineNs(watchPid) - watchBefore;
+    const watchNs = watchPid === null ? null : Number(engineNs(watchPid) - watchBefore);
     const intervals = arrivals.slice(1).map((time, i) => time - arrivals[i]);
     const row = { rollback, totalMs, ttftMs: arrivals[0] - start,
       prefillMs: stats.prefillTimeMs, decodeMs: stats.decodeTimeMs,
@@ -265,7 +272,14 @@ async function main() {
 
   try {
     assert(pipeline.loopSession, 'Loaded checkpoint did not activate its fixed-loop session');
-    if (mode === 'parity') {
+    if (experimentModes.includes(mode)) {
+      const ids = numberPromptIds(pipeline.tokenizer, 1023);
+      await runInklingExperiment({ mode, runIndex: flags['run-index'], prefillChunk, pipeline, pool,
+        setMode, greedy, memory, checkHost, guarded, prefillKV, record, hashJson,
+        timestampQueries: device.features.has('timestamp-query'),
+        watch: () => engineNs(watchPid), shortIds: pipeline.tokenizer.encode(AUDIT_SHORT_PROMPT),
+        longIds: ids.slice(0, 1000), wrapIds: ids });
+    } else if (mode === 'parity') {
       const promptIds = numberPromptIds(pipeline.tokenizer, PARITY_PROMPT_TARGET);
       const window = pipeline.modelConfig.slidingWindow;
       assert(PARITY_PROMPT_TARGET < window && PARITY_PROMPT_TARGET + PARITY_DECODE_STEPS > window,
@@ -406,6 +420,9 @@ async function main() {
       }
       record(summary);
     }
+  } catch (error) {
+    record({ type: 'experiment-error', mode, message: error.message });
+    throw error;
   } finally {
     await pipeline.unload();
     pool.clearPool();
