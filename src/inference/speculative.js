@@ -66,6 +66,34 @@ function assertTemperature(temperature, label) {
   }
 }
 
+// The input is borrowed. A distinct clone or forward result belongs to this operation.
+async function withForwardCache(model, borrowed, run) {
+  let current = borrowed?.clone?.() ?? borrowed;
+  const replace = (next) => {
+    const previous = current;
+    current = next;
+    if (previous !== borrowed && previous !== next) previous?.destroy?.();
+  };
+  const forward = async (inputIds, label) => {
+    const result = await model.forward(inputIds, current);
+    if (!result || typeof result !== 'object') {
+      throw new Error(`SpeculativeDecoder: ${label} forward() must return an object.`);
+    }
+    replace(result.newKVCache ?? current);
+    return coerceLogitsVector(result.logits, `${label} logits`);
+  };
+  const takeCache = () => {
+    const transferred = current;
+    current = borrowed;
+    return transferred;
+  };
+  try {
+    return await run(forward, takeCache);
+  } finally {
+    replace(borrowed);
+  }
+}
+
 export class SpeculativeDecoder {
   numDraftTokens;
   maxRejectionRetries;
@@ -115,46 +143,24 @@ export class SpeculativeDecoder {
     this.mainModel = model;
   }
 
-  async _forwardForLogits(model, inputIds, kvCache, label) {
-    const result = await model.forward(inputIds, kvCache);
-    if (!result || typeof result !== 'object') {
-      throw new Error(`SpeculativeDecoder: ${label} forward() must return an object.`);
-    }
-    return {
-      logits: coerceLogitsVector(result.logits, `${label} logits`),
-      kvCache: result.newKVCache ?? kvCache,
-    };
-  }
-
   async generateDraftTokens(inputIds, kvCache, numTokens = this.numDraftTokens) {
     if (!this.draftModel) {
       throw new Error('Draft model not set');
     }
 
-    const draftTokens = [];
-    const draftLogprobs = [];
-    let draftKVCache = kvCache?.clone?.() ?? kvCache;
-    let currentIds = [...inputIds];
-
-    for (let i = 0; i < numTokens; i++) {
-      const forwardResult = await this._forwardForLogits(
-        this.draftModel,
-        currentIds,
-        draftKVCache,
-        `draft step ${i}`
-      );
-      draftKVCache = forwardResult.kvCache;
-
-      const { token, logprob } = this.sampleToken(forwardResult.logits, this.temperature);
-      draftTokens.push(token);
-      draftLogprobs.push(logprob);
-      currentIds = [...currentIds, token];
-    }
-
-    return {
-      tokens: draftTokens,
-      logprobs: draftLogprobs,
-    };
+    return withForwardCache(this.draftModel, kvCache, async (forward) => {
+      const tokens = [];
+      const logprobs = [];
+      let currentIds = [...inputIds];
+      for (let i = 0; i < numTokens; i++) {
+        const logits = await forward(currentIds, `draft step ${i}`);
+        const { token, logprob } = this.sampleToken(logits, this.temperature);
+        tokens.push(token);
+        logprobs.push(logprob);
+        currentIds = [...currentIds, token];
+      }
+      return { tokens, logprobs };
+    });
   }
 
   sampleToken(logits, temperature) {
@@ -209,6 +215,12 @@ export class SpeculativeDecoder {
   }
 
   async verifyDraftTokens(inputIds, draftTokens, draftLogprobs, kvCache) {
+    return withForwardCache(this.mainModel, kvCache, (forward) =>
+      this._verifyDraftTokens(inputIds, draftTokens, draftLogprobs, forward)
+    );
+  }
+
+  async _verifyDraftTokens(inputIds, draftTokens, draftLogprobs, forward) {
     if (!this.mainModel) {
       throw new Error('Main model not set');
     }
@@ -223,18 +235,10 @@ export class SpeculativeDecoder {
     const acceptedTokens = [];
     let acceptedCount = 0;
     let verifyIds = [...inputIds];
-    let verifyKVCache = kvCache?.clone?.() ?? kvCache;
     let rejectedMainLogits = null;
 
     for (let i = 0; i < numDraft; i++) {
-      const forwardResult = await this._forwardForLogits(
-        this.mainModel,
-        verifyIds,
-        verifyKVCache,
-        `verify step ${i}`
-      );
-      verifyKVCache = forwardResult.kvCache;
-      const mainLogits = forwardResult.logits;
+      const mainLogits = await forward(verifyIds, `verify step ${i}`);
       const mainLogprob = this.logSoftmax(mainLogits);
       const draftToken = draftTokens[i];
       const draftLogprobVec = coerceLogitsVector(draftLogprobs[i], `draft logprobs[${i}]`);
@@ -267,13 +271,8 @@ export class SpeculativeDecoder {
 
     let sampledToken;
     if (acceptedCount === numDraft) {
-      const continuation = await this._forwardForLogits(
-        this.mainModel,
-        verifyIds,
-        verifyKVCache,
-        'verify continuation'
-      );
-      sampledToken = this.sampleToken(continuation.logits, this.temperature).token;
+      const logits = await forward(verifyIds, 'verify continuation');
+      sampledToken = this.sampleToken(logits, this.temperature).token;
     } else {
       if (!rejectedMainLogits) {
         throw new Error('SpeculativeDecoder: missing main logits for rejected token.');
@@ -354,21 +353,14 @@ export class SpeculativeDecoder {
     const { tokens: draftTokens, logprobs: draftLogprobs } =
       await this.generateDraftTokens(inputIds, draftKVCache);
 
-    const result = await this.verifyDraftTokens(
-      inputIds,
-      draftTokens,
-      draftLogprobs,
-      mainKVCache
-    );
-
-    const newTokens = [...result.acceptedTokens, result.sampledToken];
-    const draftedCount = draftTokens.length;
-
-    return {
-      newTokens,
-      mainKVCache,
-      acceptRate: draftedCount > 0 ? result.acceptedCount / draftedCount : 0,
-    };
+    return withForwardCache(this.mainModel, mainKVCache, async (forward, takeCache) => {
+      const result = await this._verifyDraftTokens(inputIds, draftTokens, draftLogprobs, forward);
+      return {
+        newTokens: [...result.acceptedTokens, result.sampledToken],
+        mainKVCache: takeCache(),
+        acceptRate: draftTokens.length > 0 ? result.acceptedCount / draftTokens.length : 0,
+      };
+    });
   }
 
   getStats() {

@@ -1,3 +1,6 @@
+import { MixedGeometryKVCache } from "../../../../kv-cache/mixed-geometry.js";
+import { SlidingWindowKVCache } from "../../../../kv-cache/sliding-window.js";
+import { isFixedLoopPipelineState, withLoopSequenceTransaction } from "../../loop/loop-transaction.js";
 import { checkpointLinearAttentionRuntime } from "../../linear-attention/state-checkpoint.js";
 
 /** @type {import('./speculative-runtime.js').lookupDraft} */
@@ -22,6 +25,9 @@ export function lookupDraft(context, maxTokens, maxMatchTokens, minMatchTokens) 
 export function assertSpeculativeCapability(state, options) {
   const config = state.modelConfig, cache = state.kvCache;
   if (!config || !cache || !state.linearAttentionRuntime || cache.layout !== 'contiguous' || state.convLayerStates.size
+    || cache instanceof SlidingWindowKVCache
+    || (cache instanceof MixedGeometryKVCache && !isFixedLoopPipelineState(state) && cache.layerSpecs.some(layer => layer.layout === 'ring'))
+    || (isFixedLoopPipelineState(state) && state.linearAttentionRuntime.layers.size > 0)
     || config.useMoE || config.numKvSharedLayers > 0 || state.modelPartition
     || options.temperature !== 0 || typeof options.logitMaskFn === 'function') {
     throw new Error('Draft verification requires greedy whole-model execution with contiguous state and no shared KV or independent convolution.');
@@ -29,7 +35,7 @@ export function assertSpeculativeCapability(state, options) {
 }
 
 /** Target verification owns tentative recurrent state until acceptance settles.
- * KV rollback is restricted to contiguous caches: no evicted prefix can be invented.
+ * Fixed-loop sessions journal ring rows and convolution history together.
  * @type {import('./speculative-runtime.js').verifySpeculativeTokens} */
 export async function verifySpeculativeTokens(generator, context, proposal, options, signal, shouldStop) {
   const state = generator._state, cache = state.kvCache, config = state.modelConfig;
@@ -44,15 +50,10 @@ export async function verifySpeculativeTokens(generator, context, proposal, opti
   if (state.currentSeqLen + inputs.length > cache.maxSeqLen) {
     throw new Error('Draft verification exceeds the configured contiguous cache capacity.');
   }
-  const sequence = state.currentSeqLen;
-  const snapshot = await checkpointLinearAttentionRuntime(state.linearAttentionRuntime);
-  const restore = async () => {
-    await snapshot.restore();
-    cache.truncate(sequence); state.currentSeqLen = sequence;
-  };
-  try {
+  /** @param {import('../../loop/loop-transaction.js').LoopTransactionOptions} scoped */
+  const score = async (scoped = {}) => {
     signal?.throwIfAborted();
-    const rows = await generator._prefill(inputs, { ...options, _returnAllLogits: true });
+    const rows = await generator._prefill(inputs, { ...options, ...scoped, _returnAllLogits: true });
     signal?.throwIfAborted();
     if (!(rows instanceof Float32Array) || rows.length !== inputs.length * config.vocabSize) {
       throw new Error('Target verification requires one full logit row per proposed input.');
@@ -65,6 +66,40 @@ export async function verifySpeculativeTokens(generator, context, proposal, opti
       if (row < proposal.length && token === proposal[row]) accepted++;
       if (shouldStop(history, token) || row === proposal.length || token !== proposal[row]) break;
     }
+    return { tokens, accepted };
+  };
+
+  if (isFixedLoopPipelineState(state)) {
+    const replay = Object.assign(new Error('Replay the committed prefix after restoring fixed-loop state.'), {
+      result: /** @type {{tokens: number[], accepted: number} | null} */ (null),
+    });
+    try {
+      return await withLoopSequenceTransaction(state, { ...options, signal }, async scoped => {
+        const result = await score(scoped);
+        if (result.tokens.length < inputs.length) {
+          replay.result = result;
+          throw replay;
+        }
+        return result;
+      }, { tokens: inputs.length });
+    } catch (error) {
+      const result = replay.result;
+      if (error !== replay || !result) throw error;
+      const committed = inputs.slice(0, result.tokens.length);
+      await withLoopSequenceTransaction(state, { ...options, signal }, scoped =>
+        generator._prefill(committed, { ...options, ...scoped }), { tokens: committed.length });
+      return result;
+    }
+  }
+
+  const sequence = state.currentSeqLen;
+  const snapshot = await checkpointLinearAttentionRuntime(state.linearAttentionRuntime);
+  const restore = async () => {
+    await snapshot.restore();
+    cache.truncate(sequence); state.currentSeqLen = sequence;
+  };
+  try {
+    const { tokens, accepted } = await score();
     if (tokens.length < inputs.length) {
       await restore();
       // Replay only the accepted prefix; rejected recurrent updates are never published.

@@ -1,3 +1,4 @@
+import { applyKVSnapshot } from "../session/sequence-state.js";
 import { getDevice } from "../../../../../gpu/device.js";
 import { beginPrefillDiagnostics, closePrefillDiagnostics, markDiagnosticSequenceStep } from "../session/diagnostic-sequence.js";
 import { acquireBuffer, releaseBuffer } from "../../../../../memory/buffer-pool.js";
@@ -20,11 +21,7 @@ import { extractEmbeddingFromHiddenGPU } from "../../embedding/embedding-extract
 import {
   resetActiveExecutionPlan,
 } from "../../execution/execution-plan.js";
-import {
-  cloneLinearAttentionRuntime,
-  hasLinearAttentionLayers,
-  restoreLinearAttentionRuntime,
-} from "../../linear-attention/linear-attention.js";
+import { cloneLinearAttentionRuntime } from "../../linear-attention/linear-attention.js";
 import { createTensor } from "../../../../../gpu/tensor.js";
 import {
   resolvePromptInput,
@@ -35,6 +32,12 @@ import {
   shouldRetryWithFinitenessFallback,
 } from "../../policy/generator-decode-policy.js";
 import { normalizeSelectedLogitTokenIds, recordPrefillRecorderStats } from "../session/text.js";
+
+function clonePrefillCache(state) {
+  const cache = state.kvCache?.clone();
+  if (!cache) throw new Error('KV cache unavailable after prefill');
+  return cache;
+}
 
 export async function prefillKVOnly(prompt, options = {}) {
     if (!this._state.isLoaded) throw new Error('Model not loaded');
@@ -52,6 +55,7 @@ export async function prefillKVOnly(prompt, options = {}) {
       log.debug('Pipeline', `PrefillKVOnly: ${inputIds.length} tokens`);
     }
 
+    let result;
     try {
       let prefillResult;
       try {
@@ -75,13 +79,7 @@ export async function prefillKVOnly(prompt, options = {}) {
       // Ensure prefill work completes before returning a usable snapshot.
       await this._commitPrefillHiddenChunk(prefillResult);
 
-      const snapshot = this._state.kvCache?.clone();
-      if (!snapshot) {
-        throw new Error('KV cache unavailable after prefill');
-      }
-
-      return {
-        cache: snapshot,
+      result = {
         seqLen: this._state.currentSeqLen,
         tokens: inputIds,
         linearAttention: await cloneLinearAttentionRuntime(this._state.linearAttentionRuntime),
@@ -89,6 +87,7 @@ export async function prefillKVOnly(prompt, options = {}) {
     } finally {
       this._closeFinitenessFallbackWindow(opts);
     }
+    return { ...result, cache: clonePrefillCache(this._state) };
   }
 
 export async function prefillForLoRATraining(inputIds, options = {}) {
@@ -208,6 +207,7 @@ export async function prefillWithEmbedding(prompt, options = {}) {
     this._state.stats.prefillProfileSteps = [];
     const opts = resolvePrefillEmbeddingOptions(this._state, options);
     const tsirFixtureCfg = this._state.runtimeConfig?.shared?.harness?.tsirFixture ?? null;
+    let result;
     try {
       beginPrefillDiagnostics(this._state, options, opts.executionPlan, tsirFixtureCfg);
       const prefillStartSeqLen = this._state.currentSeqLen;
@@ -354,32 +354,7 @@ export async function prefillWithEmbedding(prompt, options = {}) {
         gpuPrefillMs: this._state.stats.gpuTimePrefillMs ?? null,
       };
 
-      // Batch embedding skips expensive KV cache clone and linear attention clone
-      // since the caller will reset immediately after extracting the embedding.
-      if (options.__skipStateSnapshot) {
-        return {
-          cache: null,
-          seqLen: this._state.currentSeqLen,
-          tokens: inputIds,
-          embedding,
-          tokenEmbeddings,
-          pooledSequenceEmbedding: sequencePoolResult?.pooledEmbedding ?? null,
-          tokenMask: sequencePoolResult?.tokenMask ?? null,
-          includedTokenCount: sequencePoolResult?.includedTokenCount ?? 0,
-          logits,
-          embeddingMode: opts.embeddingMode,
-          phase,
-          linearAttention: null,
-        };
-      }
-
-      const snapshot = this._state.kvCache?.clone();
-      if (!snapshot) {
-        throw new Error('KV cache unavailable after prefill');
-      }
-
-      return {
-        cache: snapshot,
+      result = {
         seqLen: this._state.currentSeqLen,
         tokens: inputIds,
         embedding,
@@ -390,11 +365,12 @@ export async function prefillWithEmbedding(prompt, options = {}) {
         logits,
         embeddingMode: opts.embeddingMode,
         phase,
-        linearAttention: await cloneLinearAttentionRuntime(this._state.linearAttentionRuntime),
+        linearAttention: options.__skipStateSnapshot ? null : await cloneLinearAttentionRuntime(this._state.linearAttentionRuntime),
       };
     } finally {
       closePrefillDiagnostics(this, opts);
     }
+    return { ...result, cache: options.__skipStateSnapshot ? null : clonePrefillCache(this._state) };
   }
 
 export async function prefillWithLogits(prompt, options = {}) {
@@ -410,17 +386,12 @@ export async function prefillWithLogits(prompt, options = {}) {
     const opts = resolvePrefillOptions(this._state, options);
     // Inside an open diagnostic sequence the prefill records into that session.
     const inSequence = markDiagnosticSequenceStep(this._state, 'prefill', options);
+    let result;
     try {
       if (!inSequence) beginPrefillDiagnostics(this._state, options, opts.executionPlan);
       const { inputIds, logits, phase: prefillPhase } = await this._prefillPromptToLogits(prompt, opts, 'prefillWithLogits');
 
-      const snapshot = this._state.kvCache?.clone();
-      if (!snapshot) {
-        throw new Error('KV cache unavailable after prefill');
-      }
-
-      return {
-        cache: snapshot,
+      result = {
         seqLen: this._state.currentSeqLen,
         tokens: inputIds,
         logits,
@@ -434,6 +405,7 @@ export async function prefillWithLogits(prompt, options = {}) {
       if (inSequence) this._closeFinitenessFallbackWindow(opts);
       else closePrefillDiagnostics(this, opts);
     }
+    return { ...result, cache: clonePrefillCache(this._state) };
   }
 
 export async function prefillWithTokenLogits(prompt, tokenIds, options = {}) {
@@ -499,27 +471,7 @@ export async function prefillWithTokenLogitsFromKV(prefix, prompt, tokenIds, opt
       'prefillWithTokenLogitsFromKV.tokenIds'
     );
 
-    this._state.kvCache = prefix.cache.clone();
-    if (this._state.useGPU && this._state.kvCache) {
-      const device = getDevice();
-      if (device) {
-        this._state.kvCache.setGPUContext({ device });
-      }
-    }
-    if (
-      hasLinearAttentionLayers(this._state.modelConfig.layerTypes)
-      && prefix.linearAttention == null
-    ) {
-      throw new Error(
-        'Prefix snapshot is missing linear_attention recurrent state. ' +
-        'Regenerate the prefix snapshot using the current runtime.'
-      );
-    }
-    this._state.linearAttentionRuntime = restoreLinearAttentionRuntime(
-      this._state.linearAttentionRuntime,
-      prefix.linearAttention ?? null
-    );
-    this._state.currentSeqLen = prefix.seqLen;
+    applyKVSnapshot(this._state, prefix);
     this._state.stats.gpuTimePrefillMs = undefined;
     this._state.stats.prefillProfileSteps = [];
     this._state.decodeRing?.reset();
@@ -560,27 +512,7 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}, emissi
     validateCallTimeOptions(options);
 
     // Apply snapshot
-    this._state.kvCache = prefix.cache.clone();
-    if (this._state.useGPU && this._state.kvCache) {
-      const device = getDevice();
-      if (device) {
-        this._state.kvCache.setGPUContext({ device });
-      }
-    }
-    if (
-      hasLinearAttentionLayers(this._state.modelConfig.layerTypes)
-      && prefix.linearAttention == null
-    ) {
-      throw new Error(
-        'Prefix snapshot is missing linear_attention recurrent state. ' +
-        'Regenerate the prefix snapshot using the current runtime.'
-      );
-    }
-    this._state.linearAttentionRuntime = restoreLinearAttentionRuntime(
-      this._state.linearAttentionRuntime,
-      prefix.linearAttention ?? null
-    );
-    this._state.currentSeqLen = prefix.seqLen;
+    applyKVSnapshot(this._state, prefix);
 
     this._state.isGenerating = true;
     this._resetDecodeRuntimeState();

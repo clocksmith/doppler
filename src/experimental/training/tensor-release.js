@@ -23,3 +23,13 @@ export function releaseLoraGradients(projections) {
   if (!projections) return;
   for (const gradients of Object.values(projections)) releaseProjectionGradients(gradients);
 }
+
+/** @type {import('./tensor-release.js').disposePrefillSnapshot} */
+export function disposePrefillSnapshot(result) {
+  const cache = result?.cache;
+  if (typeof cache?.destroy === 'function') {
+    cache.destroy();
+  } else if (typeof cache?.clear === 'function') {
+    cache.clear();
+  }
+}

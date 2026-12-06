@@ -19,9 +19,9 @@ import { initializeInference } from '../../../tooling/test-harness.js';
 import { createPipeline } from '../../../inference/pipelines/text.js';
 import { parseManifest } from '../../../formats/rdrr/index.js';
 import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';
-import { releaseTensor } from '../tensor-release.js';
+import { disposePrefillSnapshot, releaseTensor } from '../tensor-release.js';
 
-export { releaseTensor };
+export { disposePrefillSnapshot, releaseTensor };
 
 export const DISTILL_ADAPTER_TOP_K = 64;
 
@@ -154,13 +154,6 @@ export function softmax(values, temperature = 1) {
     exps[i] /= sum;
   }
   return exps;
-}
-
-export function disposePrefillSnapshot(result) {
-  const cache = result?.cache;
-  if (cache && typeof cache.clear === 'function') {
-    cache.clear();
-  }
 }
 
 export function buildShuffledIndices(length, seed = 1337) {

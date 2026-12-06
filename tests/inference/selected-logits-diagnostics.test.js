@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createDopplerConfig } from '../../src/config/schema/index.js';
-import { prefillWithEmbedding, prefillWithLogits, prefillWithTokenLogits, prefillWithTokenLogitsFromKV } from "../../src/inference/pipelines/text/generator/adapters/training.js";
+import { generateWithPrefixKV, prefillWithEmbedding, prefillWithLogits, prefillWithTokenLogits, prefillWithTokenLogitsFromKV } from "../../src/inference/pipelines/text/generator/adapters/training.js";
 
 const diagnostics = { enabled: true, captureConfig: { defaultLevel: 'none', targetOpIds: ['layer.0.attn.q_proj'], targetLevel: 'full' } };
 const failure = new Error('projection failed');
@@ -65,6 +65,31 @@ for (const invoke of invocations) {
   assert.equal(closing._state.operatorDiagnostics, null);
   assert.equal(closing._state.stats.operatorDiagnostics.recordCount, 1);
 }
+
+// Both prefix callers own the replacement clone and borrow the supplied snapshot.
+for (const restore of [
+  (ctx, prefix) => generateWithPrefixKV.call(ctx, prefix, 'prompt').next(),
+  (ctx, prefix) => prefillWithTokenLogitsFromKV.call(ctx, prefix, 'prompt', [3, 4]),
+]) {
+  const ctx = context();
+  const state = ctx._state;
+  const oldCache = state.kvCache;
+  const oldLayers = new Map();
+  state.linearAttentionRuntime = { schemaVersion: 4, layers: oldLayers };
+  let releases = 0;
+  const prefix = { cache: { clone: () => ({ destroy() { releases++; } }) },
+    tokens: [], seqLen: 0, linearAttention: { schemaVersion: -1, layers: new Map() } };
+  await assert.rejects(restore(ctx, prefix), /schema version/);
+  assert.equal(releases, 1);
+  assert.equal(state.kvCache, oldCache);
+  assert.equal(state.currentSeqLen, 2);
+  assert.equal(state.linearAttentionRuntime.layers, oldLayers);
+}
+const cleanup = context({ enabled: false, closeError: new Error('late cleanup') });
+let clones = 0;
+cleanup._state.kvCache.clone = () => { clones++; return {}; };
+await assert.rejects(prefillWithLogits.call(cleanup, 'prompt'), /late cleanup/);
+assert.equal(clones, 0, 'snapshot ownership begins only after all diagnostic cleanup succeeds');
 
 // Embedding input validation runs inside the same observation lifetime.
 const embedding = context();

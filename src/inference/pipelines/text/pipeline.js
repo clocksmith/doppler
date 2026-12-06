@@ -1,5 +1,4 @@
 
-import { getDevice } from '../../../gpu/device.js';
 import { getUniformCacheStats } from '../../../gpu/uniform-cache.js';
 import { getBufferPool as getGlobalBufferPool, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { log } from '../../../debug/index.js';
@@ -26,7 +25,7 @@ export {
   PREFILL_POLICY_INTERACTIVE,
   normalizePrefillSchedulingPolicy,
 };
-import { createGenerationContext, closeGenerationContexts, supportsGenerationContext } from "./generator/session/sequence-state.js";
+import { applyKVSnapshot, createGenerationContext, closeGenerationContexts, supportsGenerationContext } from "./generator/session/sequence-state.js";
 import {
   destroyEmulation,
 } from './init.js';
@@ -34,10 +33,8 @@ import { resolveLayerPipeline } from "./execution/layer-plan.js";
 import { resolveActiveExecutionPlan } from "./execution/execution-plan.js";
 import {
   createLinearAttentionRuntime,
-  hasLinearAttentionLayers,
   resetLinearAttentionRuntime,
   resetLinearAttentionSequence,
-  restoreLinearAttentionRuntime,
 } from "./linear-attention/linear-attention.js";
 import { assertBundledAdapterAuthorized } from '../../../config/revocation-policy.js';
 import { assertNotAborted } from "./contracts/abort-contract.js";
@@ -379,37 +376,7 @@ export class InferencePipeline extends PipelineState {
 
   applyKVCacheSnapshot(snapshot) {
     if (this.modelConfig?.hyperConnections) throw new Error('[HyperConnection] Prefix KV snapshots do not include the complete decoder state and are not supported.');
-    if (
-      hasLinearAttentionLayers(this.modelConfig?.layerTypes)
-      && snapshot.linearAttention == null
-    ) {
-      throw new Error(
-        'Snapshot is missing linear_attention recurrent state. ' +
-        'Regenerate the snapshot with the current runtime.'
-      );
-    }
-    const previousCache = this.kvCache;
-    const nextCache = snapshot.cache.clone();
-    try {
-      if (this.useGPU && nextCache) {
-        const device = getDevice();
-        if (device) {
-          nextCache.setGPUContext({ device });
-        }
-      }
-      this.linearAttentionRuntime = restoreLinearAttentionRuntime(
-        this.linearAttentionRuntime,
-        snapshot.linearAttention ?? null
-      );
-      this.kvCache = nextCache;
-      this.currentSeqLen = snapshot.seqLen;
-    } catch (error) {
-      try { nextCache?.destroy?.(); } catch { /* preserve primary error */ }
-      throw error;
-    }
-    if (previousCache && previousCache !== nextCache) {
-      previousCache.destroy?.();
-    }
+    applyKVSnapshot(this, snapshot);
   }
 
   generateWithPrefixKV(prefix, prompt, options = {}) {

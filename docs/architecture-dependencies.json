@@ -6240,6 +6240,7 @@
         "tests/inference/finiteness-overflow-gate.test.js",
         "tests/inference/finiteness-policy.test.js",
         "tests/inference/first-load-composition.test.js",
+        "tests/inference/fixed-loop-speculative-recovery.test.js",
         "tests/inference/flash-control-gemv-gpu.test.js",
         "tests/inference/fp8-gpu.test.js",
         "tests/inference/fused-ffn-gelu-gpu-regression.test.js",

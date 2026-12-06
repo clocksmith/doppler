@@ -332,22 +332,18 @@ export function restoreLinearAttentionRuntime(runtime, snapshot) {
     }
     for (const state of states) { assertRecurrentStateLayout(state); assertConvolutionStateLayout(state); }
   }
-  releaseRuntimeLayerBuffers(target);
-  target.schemaVersion = LINEAR_RUNTIME_SCHEMA_VERSION;
-  target.layers = new Map();
-  if (!snapshot || typeof snapshot !== 'object') {
-    return target;
-  }
-  if (snapshot.layers instanceof Map) {
-    target.layers = cloneLayerMap(snapshot.layers);
-  } else if (Array.isArray(snapshot.layers)) {
+  const layers = snapshot?.layers instanceof Map ? cloneLayerMap(snapshot.layers) : new Map();
+  if (Array.isArray(snapshot?.layers)) {
     for (const item of snapshot.layers) {
       if (!item || typeof item !== 'object' || !Number.isFinite(item.layerIdx)) {
         continue;
       }
-      target.layers.set(Math.trunc(item.layerIdx), cloneLayerRuntimeState(item));
+      layers.set(Math.trunc(item.layerIdx), cloneLayerRuntimeState(item));
     }
   }
+  releaseRuntimeLayerBuffers(target);
+  target.schemaVersion = LINEAR_RUNTIME_SCHEMA_VERSION;
+  target.layers = layers;
   return target;
 }
 export async function runLinearAttentionLayer(inputTensor, layerWeights, options) {

@@ -41,7 +41,9 @@ function writePattern(buffer, size, seed) {
 }
 
 function createFakeDevice() {
+  const buffers = [];
   return {
+    buffers,
     queue: {
       submit(commandBuffers) {
         for (const buffer of commandBuffers) {
@@ -79,7 +81,9 @@ function createFakeDevice() {
       return {};
     },
     createBuffer(descriptor) {
-      return new FakeBuffer(descriptor);
+      const buffer = new FakeBuffer(descriptor);
+      buffers.push(buffer);
+      return buffer;
     },
     createCommandEncoder() {
       const ops = [];
@@ -145,6 +149,22 @@ try {
   writePattern(layer.residualNormsKGPU, scaleBytes, 79);
   writePattern(layer.residualNormsVGPU, scaleBytes, 97);
 
+  const sourceBuffers = device.buffers.filter(buffer => !buffer.destroyed);
+  const createBuffer = device.createBuffer;
+  device.createBuffer = (descriptor) => {
+    if (descriptor.label === 'kv_cache_cold_rnorm_v_0') throw new Error('cold allocation failed');
+    return createBuffer(descriptor);
+  };
+  assert.throws(() => cache.clone(), /cold allocation failed/);
+  assert.deepEqual(device.buffers.filter(buffer => !buffer.destroyed), sourceBuffers);
+  device.createBuffer = createBuffer;
+
+  const submit = device.queue.submit;
+  device.queue.submit = () => { throw new Error('cold clone submission failed'); };
+  assert.throws(() => cache.clone(), /cold clone submission failed/);
+  assert.deepEqual(device.buffers.filter(buffer => !buffer.destroyed), sourceBuffers);
+  device.queue.submit = submit;
+
   const cloned = cache.clone();
   const clonedLayer = cloned.coldLayers[0];
 
@@ -190,7 +210,39 @@ try {
   assert.equal(cloned.qjlMatrixBuffer, cache.qjlMatrixBuffer);
 
   cloned.destroy();
+  assert.ok(sourceBuffers.every(buffer => !buffer.destroyed));
   cache.destroy();
+  assert.ok(device.buffers.every(buffer => buffer.destroyed));
+
+  const paged = new TieredKVCache({
+    numLayers: 1, numHeads: 1, headDim: 2, maxSeqLen: 8, useGPU: true,
+    layout: 'tiered', kvDtype: 'f16', pageSize: 2,
+    tiering: { mode: 'fp16', hotWindow: 2, coldPageSize: 2, coldDtype: 'f16',
+      compression: { mode: 'none', blockSize: 1 }, gating: { mode: 'force-off' } },
+  });
+  const input = new FakeBuffer({ size: 8 });
+  input.data.set([1, 2, 3, 4, 5, 6, 7, 8]);
+  await paged.updateFromGPU(0, input, input, 0, 2);
+  const pagedSourceBuffers = device.buffers.filter(buffer => !buffer.destroyed);
+
+  device.createBuffer = (descriptor) => {
+    if (descriptor.label === 'kv_cache_values_paged_layer_0') throw new Error('paged cold clone failed');
+    return createBuffer(descriptor);
+  };
+  assert.throws(() => paged.clone(), /paged cold clone failed/);
+  assert.deepEqual(device.buffers.filter(buffer => !buffer.destroyed), pagedSourceBuffers);
+  device.createBuffer = createBuffer;
+
+  const resumed = paged.clone();
+  input.data.set([9, 10, 11, 12]);
+  await resumed.updateFromGPU(0, input, input, 2, 1);
+  assert.equal(resumed.currentSeqLen, 3);
+  assert.deepEqual([...resumed.getGPUBuffers(0).hotKeysGPU.data], [9, 10, 11, 12, 5, 6, 7, 8]);
+  assert.equal(paged.currentSeqLen, 2);
+  assert.deepEqual([...paged.getGPUBuffers(0).hotKeysGPU.data], [1, 2, 3, 4, 5, 6, 7, 8]);
+  resumed.destroy();
+  paged.destroy();
+  assert.ok(device.buffers.every(buffer => buffer.destroyed));
 } finally {
   setDevice(null);
 }

@@ -158,25 +158,29 @@ export async function scoreRerankDocument(
       benchmark: options.benchmark === true,
       signal: options.signal,
     });
-  options.signal?.throwIfAborted();
-  const logits = assertRerankLogitsVector(result?.logits);
-  const trueLogit = Number(logits[selected ? 0 : config.trueTokenId]);
-  const falseLogit = Number(logits[selected ? 1 : config.falseTokenId]);
-  const scored = buildRerankScoreRecord(
-    query,
-    document,
-    prompt,
-    Number.isFinite(result?.tokens?.length) ? result.tokens.length : 0,
-    trueLogit,
-    falseLogit,
-    config,
-    selected ? 'selected-token-logits' : 'full-logits',
-    {
-      ...(isPlainObject(result?.phase) ? result.phase : {}),
-      prefillCallMs: performance.now() - callStartedAt,
-      totalMs: performance.now() - startedAt,
-      promptChars: prompt.length,
-    }
-  );
-  return { ...scored, tokenIds: result?.tokens ? Array.from(result.tokens) : null };
+  try {
+    options.signal?.throwIfAborted();
+    const logits = assertRerankLogitsVector(result?.logits);
+    const trueLogit = Number(logits[selected ? 0 : config.trueTokenId]);
+    const falseLogit = Number(logits[selected ? 1 : config.falseTokenId]);
+    const scored = buildRerankScoreRecord(
+      query,
+      document,
+      prompt,
+      Number.isFinite(result?.tokens?.length) ? result.tokens.length : 0,
+      trueLogit,
+      falseLogit,
+      config,
+      selected ? 'selected-token-logits' : 'full-logits',
+      {
+        ...(isPlainObject(result?.phase) ? result.phase : {}),
+        prefillCallMs: performance.now() - callStartedAt,
+        totalMs: performance.now() - startedAt,
+        promptChars: prompt.length,
+      }
+    );
+    return { ...scored, tokenIds: result?.tokens ? Array.from(result.tokens) : null };
+  } finally {
+    result?.cache?.destroy?.();
+  }
 }

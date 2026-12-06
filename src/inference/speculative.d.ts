@@ -51,6 +51,7 @@ export interface MainModel {
  */
 export interface KVCache {
   clone?(): KVCache;
+  destroy?(): void;
   currentSeqLen?: number;
 }
 
@@ -112,7 +113,7 @@ interface DraftResult {
 export interface StepResult {
   /** New tokens generated (accepted + sampled) */
   newTokens: number[];
-  /** Updated main model KV cache */
+  /** Updated main cache. The caller owns a distinct result and retains the input cache. */
   mainKVCache?: KVCache;
   /** Acceptance rate for this step */
   acceptRate: number;
