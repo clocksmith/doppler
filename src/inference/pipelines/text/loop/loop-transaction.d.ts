@@ -12,7 +12,7 @@ export declare function assertLoopSessionUsable(state: Partial<PipelineState>): 
 export type LoopRollbackMode = 'full' | 'delta';
 /**
  * `_loopRollbackMode` in opts, then runtime.inference.session.decodeLoop.rollback, then Node's
- * DOPPLER_LOOP_ROLLBACK=delta; otherwise 'full'.
+ * DOPPLER_LOOP_ROLLBACK=full; otherwise 'delta'.
  */
 export declare function resolveLoopRollbackMode(
   state: Partial<PipelineState> | null | undefined,
