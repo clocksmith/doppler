@@ -2,18 +2,27 @@
 // Full-checkpoint qualification of fixed-loop rollback modes on Inkling 2 Mini.
 //
 //   parity: a ~1,000-token synthetic prompt whose decode crosses the 1024-row sliding ring.
-//           A control generates the greedy continuation. Then, per mode, a prefill fails after
-//           its last write and must leave an empty sequence; decode steps on both sides of the
-//           ring wrap fail after a slot write and are retried; every step's greedy token must
-//           match the control. Finally both modes generate and must equal the control.
-//   timing: alternating full/delta pairs of one warm 256-token request on the Dec 2 prompt,
-//           recording copy bytes, copy time and decode intervals per request.
+//           A control generates the greedy continuation. Then, per mode, prefillKVOnly runs the
+//           same token chunks; it fails in the second chunk, then (resumed from there) in the
+//           last chunk, and each time must leave the sequence at that chunk's start, unpoisoned.
+//           Resuming from the last chunk's start completes the prompt. Decode steps on both
+//           sides of the ring wrap then fail after a slot write and are retried; every step's
+//           greedy token must match the control. Finally both modes generate and must equal it.
+//   timing: alternating full/delta pairs of one warm 256-token request on the Dec 2 prompt.
+//           The verdict uses completed-request time, TTFT and decode token intervals.
+//           snapshotHostMs is host time to set up rollback state: full mode includes its GPU
+//           waits, delta mode stops at submission, so it is not a GPU copy-time comparison.
 //
 // Options: --device-budget-gib N caps this process's Doppler GPU allocations: an allocation past
 // N GiB throws instead of growing into memory a shared host's other GPU tenants need. Set it;
 // the polling guards below cannot preempt a synchronous allocation burst.
-// --prefill-chunk N prefills in chunks of N tokens (runtime.inference.session.prefillTokenChunkSize).
-// --guard-gtt-gib N --guard-ram-gib N exit if free GTT (Linux amdgpu) or MemAvailable drops below N.
+// --prefill-chunk N (required) prefills in chunks of N tokens (runtime.inference.session.prefillTokenChunkSize),
+// for prefillKVOnly as for generate; the receipt records the chunk spans that actually ran.
+// --guard-gtt-gib N --guard-ram-gib N exit if free GTT (Linux amdgpu) or MemAvailable drops below N,
+// checked every 100 ms and also synchronously after every loop-slot KV write of a prefill (and of
+// every parity step), so a long allocation burst is checked between slots, not only between timer ticks.
+// The device budget counts live WebGPU buffers only, not driver allocations or destroyed buffers
+// the driver has yet to reclaim; run under an external watchdog as well.
 // --watch-gpu-pid P records P's cumulative DRM engine time around each request; a request
 // during which P used the GPU is marked `overlap` and its pair is excluded from the verdict.
 import assert from 'node:assert/strict';
@@ -120,10 +129,11 @@ async function main() {
   const gttBase = process.platform === 'linux' ? gttPath() : null;
   const guardGtt = (flags['guard-gtt-gib'] ?? 0) * 1024 ** 3;
   const guardRam = (flags['guard-ram-gib'] ?? 0) * 1024 ** 3;
+  let checkHost = () => {};
   if (guardGtt || guardRam) {
     assert(process.platform === 'linux', 'Memory guards read Linux /proc and amdgpu sysfs');
     assert(!guardGtt || gttBase, 'No amdgpu GTT counters found for --guard-gtt-gib');
-    const check = () => {
+    const check = checkHost = () => {
       const { ramAvailable, gttFree } = hostMemory(gttBase);
       if ((guardGtt && gttFree < guardGtt) || (guardRam && ramAvailable < guardRam)) {
         appendFileSync(receiptPath, JSON.stringify({ type: 'guard-exit', at: new Date().toISOString(), gttFree, ramAvailable }) + '\n');
@@ -146,7 +156,7 @@ async function main() {
   const budgetBytes = flags['device-budget-gib'] ? Math.floor(flags['device-budget-gib'] * 1024 ** 3) : null;
   if (budgetBytes) setDeviceMemoryBudget(device, budgetBytes);
   const prefillChunk = flags['prefill-chunk'] ?? null;
-  assert(prefillChunk === null || (Number.isInteger(prefillChunk) && prefillChunk > 0), usage);
+  assert(Number.isInteger(prefillChunk) && prefillChunk > 0, `--prefill-chunk is required. ${usage}`);
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
   const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
   record({ type: 'setup', mode, manifestHash, modelId: manifest.modelId, commit, dirty: dirty.length > 0,
@@ -169,7 +179,7 @@ async function main() {
     gpu: { device },
     runtimeConfig: createDopplerConfig({ runtime: { inference: {
       generation: { disableMultiTokenDecode: true },
-      ...(prefillChunk ? { session: { prefillTokenChunkSize: prefillChunk } } : {}),
+      session: { prefillTokenChunkSize: prefillChunk },
     } } }).runtime,
     storage: createNodeFileArtifactStorageContext(modelDir, manifest, { verifyHashes: true }),
   });
@@ -183,7 +193,20 @@ async function main() {
   const suppressTokenIds = [...new Set([
     ...(pipeline.modelConfig.stopTokenIds ?? []), pipeline.tokenizer.getSpecialTokens?.()?.eos,
   ].filter(Number.isInteger))];
-  const greedy = { useChatTemplate: false, temperature: 0, topK: 1, topP: 1, seed: 0, suppressTokenIds };
+  // Every request carries the slot-write hook: it runs the host memory guard during a prefill
+  // (and, in parity, every step), then any injected failure.
+  const guarded = (inject = null) => (step, span) => {
+    if (span.numTokens > 1 || mode === 'parity') checkHost();
+    return inject?.(step, span);
+  };
+  const greedy = { useChatTemplate: false, temperature: 0, topK: 1, topP: 1, seed: 0, suppressTokenIds,
+    _onAfterLoopSlotKVWrite: guarded() };
+  // prefillKVOnly returns a GPU copy of the KV cache; release it so copies never accumulate.
+  const prefillKV = async (ids, inject = null) => {
+    const snapshot = await pipeline.prefillKVOnly('', { inputIds: ids, useChatTemplate: false,
+      _onAfterLoopSlotKVWrite: guarded(inject) });
+    snapshot.cache.destroy();
+  };
 
   try {
     assert(pipeline.loopSession, 'Loaded checkpoint did not activate its fixed-loop session');
@@ -204,44 +227,62 @@ async function main() {
       pipeline.reset();
       const control = await pipeline.generateTokenIds('', { ...greedy, inputIds: promptIds, maxTokens: PARITY_DECODE_STEPS, repetitionPenalty: 1 });
       assert.equal(control.tokenIds.length, PARITY_DECODE_STEPS);
-      record({ type: 'parity-control', tokenIds: control.tokenIds, sha256: hashJson(control.tokenIds) });
+      record({ type: 'parity-control', tokenIds: control.tokenIds, sha256: hashJson(control.tokenIds), memory: memory() });
 
       const wrapStep = window - PARITY_PROMPT_TARGET - 1;
       const failSteps = [0, wrapStep - 1, wrapStep, wrapStep + 1, PARITY_DECODE_STEPS - 2];
       for (const rollback of MODES) {
         setMode(rollback);
         pipeline.reset();
-        // Prefill fails after its final slot write; the sequence must stay empty and reusable.
+        // Chunked prefill fails after the final slot write of the second chunk, then (resumed at
+        // that chunk) of the last chunk. Each failure must leave the sequence at its chunk's start.
         const lastSlot = pipeline.modelConfig.executionSchedule.stateSlotCount - 1;
-        let prefillFailed = false;
-        try {
-          await pipeline.prefillKVOnly('', { inputIds: promptIds, useChatTemplate: false,
-            _onAfterLoopSlotKVWrite: (step, span) => {
-              if (step.stateSlotId === lastSlot && span.startPos + span.numTokens === promptIds.length) {
-                throw new Error('injected prefill failure');
-              }
-            } });
-        } catch (error) {
-          assert.match(String(error), /injected prefill failure/);
-          prefillFailed = true;
-        }
-        assert(prefillFailed, 'Injected prefill failure did not fire');
-        assert.equal(pipeline.generator._state.currentSeqLen, 0, `${rollback}: failed prefill left tokens`);
-        assert.equal(pipeline.generator._state.loopSequenceCorrupted, false);
-        await pipeline.prefillKVOnly('', { inputIds: promptIds, useChatTemplate: false });
+        const state = pipeline.generator._state;
+        const spans = [];
+        const prefillFailures = [];
+        const failChunk = async (offset, isTarget) => {
+          let failedAt = null;
+          await assert.rejects(prefillKV(promptIds.slice(offset), (step, span) => {
+            if (step.stateSlotId === 0) spans.push([span.startPos, span.numTokens]);
+            if (step.stateSlotId === lastSlot && isTarget(span)) {
+              failedAt = span.startPos;
+              throw new Error('injected prefill failure');
+            }
+          }), /injected prefill failure/);
+          assert(failedAt !== null, `${rollback}: injected prefill failure did not fire`);
+          assert.equal(state.currentSeqLen, failedAt, `${rollback}: failed chunk did not restore its start`);
+          assert.equal(state.kvCache.currentSeqLen, failedAt, `${rollback}: KV cache did not restore the chunk start`);
+          assert(state.loopSession.slotSeqLens.every((n) => n === failedAt), `${rollback}: slot lengths differ from the chunk start`);
+          assert.equal(state.loopSequenceCorrupted, false, `${rollback}: failed chunk poisoned the sequence`);
+          prefillFailures.push({ chunkStart: failedAt, memory: memory() });
+          return failedAt;
+        };
+        const secondStart = await failChunk(0, (span) => span.startPos > 0);
+        assert.equal(secondStart, spans[1][0]);
+        const lastStart = await failChunk(secondStart, (span) => span.startPos + span.numTokens === promptIds.length);
+        assert(lastStart > secondStart, `${rollback}: prompt ran fewer than three chunks; lower --prefill-chunk`);
+        await prefillKV(promptIds.slice(lastStart), (step, span) => {
+          if (step.stateSlotId === 0) spans.push([span.startPos, span.numTokens]);
+        });
+        assert.equal(state.currentSeqLen, promptIds.length);
+        // Committed chunks tile the prompt; each failed chunk was re-run from its own start.
+        const committed = spans.filter(([start], i) => !spans.slice(i + 1).some(([later]) => later === start));
+        assert.deepEqual(committed.map(([start]) => start), committed.map((_, i) => committed.slice(0, i).reduce((sum, [, n]) => sum + n, 0)));
+        assert(committed.every(([, n]) => n <= prefillChunk), `${rollback}: a chunk exceeded --prefill-chunk`);
+        record({ type: 'parity-prefill', rollback, spans, prefillFailures, pass: true });
         // Teacher-forced decode: step k feeds control token k and must predict control token k + 1.
         const ids = [...promptIds, control.tokenIds[0]];
         const failures = [];
         for (let k = 0; k < PARITY_DECODE_STEPS - 1; k += 1) {
           if (failSteps.includes(k)) {
             const position = pipeline.generator._state.currentSeqLen;
-            await assert.rejects(pipeline.decodeStepLogits(ids, { _onAfterLoopSlotKVWrite: (step) => {
+            await assert.rejects(pipeline.decodeStepLogits(ids, { _onAfterLoopSlotKVWrite: guarded((step) => {
               if (step.stateSlotId === 20) throw new Error('injected decode failure');
-            } }), /injected decode failure/);
+            }) }), /injected decode failure/);
             assert.equal(pipeline.generator._state.currentSeqLen, position, `${rollback}: decode failure moved the sequence`);
             failures.push({ step: k, position, ringRow: position % window });
           }
-          const { logits } = await pipeline.decodeStepLogits(ids, {});
+          const { logits } = await pipeline.decodeStepLogits(ids, { _onAfterLoopSlotKVWrite: guarded() });
           const token = argmax(logits);
           assert.equal(token, control.tokenIds[k + 1], `${rollback}: step ${k} predicted ${token}, control ${control.tokenIds[k + 1]}`);
           ids.push(token);
@@ -254,7 +295,7 @@ async function main() {
         const generated = await pipeline.generateTokenIds('', { ...greedy, inputIds: promptIds, maxTokens: PARITY_DECODE_STEPS, repetitionPenalty: 1 });
         assert.deepEqual(generated.tokenIds, control.tokenIds, `${rollback}: generated tokens differ from control`);
         record({ type: 'parity-generate', rollback, sha256: hashJson(generated.tokenIds), pass: true,
-          snapshotBytes: generated.stats.loopSnapshotBytes, snapshotMs: generated.stats.loopSnapshotMs,
+          snapshotBytes: generated.stats.loopSnapshotBytes, snapshotHostMs: generated.stats.loopSnapshotMs,
           snapshotCount: generated.stats.loopSnapshotCount, memory: memory() });
       }
       record({ type: 'parity-verdict', pass: true });
@@ -274,7 +315,7 @@ async function main() {
         const row = { type: phase, index, rollback, totalMs, ttftMs: arrivals[0] - start,
           prefillMs: stats.prefillTimeMs, decodeMs: stats.decodeTimeMs,
           decodeIntervalP50Ms: percentile(intervals, 0.5), decodeIntervalP95Ms: percentile(intervals, 0.95),
-          snapshotBytes: stats.loopSnapshotBytes, snapshotMs: stats.loopSnapshotMs, snapshotCount: stats.loopSnapshotCount,
+          snapshotBytes: stats.loopSnapshotBytes, snapshotHostMs: stats.loopSnapshotMs, snapshotCount: stats.loopSnapshotCount,
           rollbackMode: stats.loopRollbackMode, watchGpuNs: watchNs, overlap: watchNs !== null && watchNs > 0,
           tokensSha256: hashJson(tokenIds), inputTokenIds, memory: memory() };
         record(row);
@@ -303,7 +344,6 @@ async function main() {
           medianTotalMs: { full: med(full, 'totalMs'), delta: med(delta, 'totalMs') },
           medianDecodeP50Ms: { full: med(full, 'decodeIntervalP50Ms'), delta: med(delta, 'decodeIntervalP50Ms') },
           medianTtftMs: { full: med(full, 'ttftMs'), delta: med(delta, 'ttftMs') },
-          medianSnapshotMs: { full: med(full, 'snapshotMs'), delta: med(delta, 'snapshotMs') },
           snapshotBytesPerStep: { full: full[0].snapshotBytes / full[0].snapshotCount, delta: delta[0].snapshotBytes / delta[0].snapshotCount },
           deltaWins: quiet.filter((pair) => pair.delta.totalMs < pair.full.totalMs).length,
         });

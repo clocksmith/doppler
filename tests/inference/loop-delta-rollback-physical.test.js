@@ -8,7 +8,7 @@
 // a prefill longer than the ring window, repeated writes to one slot in one transaction,
 // abort (cancellation), rejected verification after 0, some and all proposed tokens,
 // clean commit, a write outside the declared positions, poisoning when the restore fails,
-// and release of the journal and shadow buffers.
+// release of the journal and shadow buffers, and chunked prefillKVOnly failing in a later chunk.
 import assert from 'node:assert/strict';
 import { createInkling2TinyPipeline } from '../helpers/inkling2-tiny-pipeline.js';
 import { withLoopSequenceTransaction } from '../../src/inference/pipelines/text/loop/loop-transaction.js';
@@ -228,6 +228,48 @@ for (const mode of ['full', 'delta']) {
     states[mode] = await captureState();
   }
   assertSameState(states.delta, states.full, 'delta vs full after a failed and repeated step');
+}
+
+// 12. prefillKVOnly runs the generate path's token chunks: the ring cap (4 rows) with no chunk
+//     size set, then a configured size of 2. A failure in the last chunk restores the state at
+//     that chunk's start, earlier chunks stay committed, and continuing from there matches a
+//     prefill that never failed.
+{
+  const session = state.runtimeConfig.inference.session;
+  for (const mode of ['full', 'delta']) {
+    for (const chunkSize of [null, 2]) {
+      session.prefillTokenChunkSize = chunkSize;
+      const label = `${mode} prefillKVOnly chunk ${chunkSize ?? 'ring cap'}`;
+      const expectedSpans = chunkSize === null ? [[0, 4], [4, 3]] : [[0, 2], [2, 2], [4, 2], [6, 1]];
+      const kvOnly = async (ids, hook = null) => (await generator.prefillKVOnly('', {
+        ...baseOpts, inputIds: ids, useChatTemplate: false, _loopRollbackMode: mode, _onAfterLoopSlotKVWrite: hook,
+      })).cache.destroy();
+      await prefill(7, mode);
+      const control = await decodeTail(7, 10, mode);
+
+      const spans = [];
+      resetSequence();
+      await kvOnly(tokens.slice(0, 7), (step, span) => {
+        if (step.stateSlotId === 0) spans.push([span.startPos, span.numTokens]);
+      });
+      assert.deepEqual(spans, expectedSpans, `${label}: chunk spans`);
+      assert.deepEqual((await decodeTail(7, 10, mode)).tokens, control.tokens, `${label}: tokens after chunked prefill`);
+
+      const [failStart] = expectedSpans.at(-1);
+      await prefill(failStart, mode);
+      const atChunkStart = await captureState();
+      resetSequence();
+      await assert.rejects(kvOnly(tokens.slice(0, 7), (step, span) => {
+        if (step.stateSlotId === 47 && span.startPos === failStart) throw new Error('injected chunk failure');
+      }), /injected chunk failure/);
+      assertSameState(await captureState(), atChunkStart, `${label}: failed last chunk`);
+      assert.equal(state.loopSequenceCorrupted, false, `${label}: not poisoned`);
+      await kvOnly(tokens.slice(failStart, 7));
+      assert.deepEqual((await decodeTail(7, 10, mode)).tokens, control.tokens, `${label}: tokens after resuming at the chunk start`);
+      report.cases.push({ mode, case: `prefill-kv-only-chunk-${chunkSize ?? 'ring-cap'}`, spans });
+    }
+  }
+  session.prefillTokenChunkSize = null;
 }
 
 // 8. A write outside the declared positions is refused before it is recorded, and rolled back.

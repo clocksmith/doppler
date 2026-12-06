@@ -80,6 +80,7 @@ import {
 } from "./decode/decode-runtime.js";
 import {
   _commitPrefillHiddenChunk as _commitPrefillHiddenChunkImpl,
+  _prefillInputIdsToHidden as _prefillInputIdsToHiddenImpl,
   _prefillInputIdsToLogits as _prefillInputIdsToLogitsImpl,
   _prefillPromptToLogits as _prefillPromptToLogitsImpl,
   _prefillToHidden as _prefillToHiddenImpl,
@@ -441,6 +442,11 @@ export class PipelineGenerator {
 
   async _prefillInputIdsToLogits(inputIds, opts) {
     return withHyperConnectionTransaction(this._state, opts, scoped => _prefillInputIdsToLogitsImpl.call(this, inputIds, scoped));
+  }
+
+  // Classic sequences only (prefillKVOnly asserts that), so no hyper-connection transaction.
+  async _prefillInputIdsToHidden(inputIds, opts) {
+    return _prefillInputIdsToHiddenImpl.call(this, inputIds, opts);
   }
 
   async _prefillPromptToLogits(prompt, opts, contextLabel) {

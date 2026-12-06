@@ -980,6 +980,7 @@
         "tools/audit-model-ir-lowerability.js",
         "tools/bench-compute.js",
         "tools/bench-inkling-decode-reuse.js",
+        "tools/bench-inkling-rollback.js",
         "tools/bench-prefill-canvas-policy.js",
         "tools/bench-text-decode-paths.js",
         "tools/bench-translation-quality.js",
