@@ -72,9 +72,21 @@ Each width ran in three fresh processes on the same 1,000 tokens. The actual slo
 
 All three widths returned greedy token 11. Each width reproduced its own final-logit digest on every repeat. Both larger widths failed the preregistered full-logit parity check against 64 in all three pairs. Their elapsed times are descriptive. A speedup claim that requires identical logits fails this test. The results establish headroom and latency for this prompt, checkpoint, device cap and concurrency.
 
+### Common one-token reference
+
+A separate qualification at revision `8fe6839d8` used the full-checkpoint F16-KV output threshold from the [onboarding guide](../../docs/developer-guides/inkling-2-mini-onboarding.md). Before running it we fixed two requirements. All 96 free greedy token IDs must match a width-one reference, and every corresponding same-history vocabulary logit must have absolute error at most 0.1. The [reference](sequential-reference/chunk-oracle-0-1-numbers1000.jsonl) performed exactly 1,000 single-input prefill steps in 168.92 seconds. Each candidate ran in a different clean process under the same allocation cap. There was no observed provider overlap.
+
+| Prefill width | Matching greedy tokens | Largest absolute logit difference | Values outside tolerance out of 19,205,568 | Qualification |
+| ---: | ---: | ---: | ---: | --- |
+| [64](sequential-reference/chunk-parity-0-64-numbers1000.jsonl) | 96 / 96 | 5.5682 | 13,708,715 | Failed |
+| [128](sequential-reference/chunk-parity-0-128-numbers1000.jsonl) | 96 / 96 | 5.8632 | 14,350,391 | Failed |
+| [256](sequential-reference/chunk-parity-0-256-numbers1000.jsonl) | 96 / 96 | 8.5161 | 14,210,260 | Failed |
+
+Even the established width of 64 exceeds the numerical tolerance. For this counting sequence the discrepancy changes logits while preserving the measured continuation. The original timing table stands as a measurement of speed and memory. These results give no output-equivalence basis for changing the default. Each receipt identifies its full 76,822,272-byte float32 trace by SHA-256 and contains the per-row comparisons or the oracle input/output IDs.
+
 ## Memory after generation
 
-Each timing process peaked at 21,222,362,448 allocated device-buffer bytes (19.77 GiB), including model load. After unloading the model, clearing the pool and waiting for deferred destruction, each process still accounted for 76,464 live bytes. These three receipts recorded surviving bytes at settlement. They omitted the live buffer count and labels.
+Each timing process peaked at 21,222,362,448 allocated device-buffer bytes (19.77 GiB), including model load. After unloading the model, clearing the pool and waiting for deferred destruction, each process still accounted for 76,464 live bytes. These three receipts recorded surviving bytes at settlement. They omitted the live buffer count and labels. A [fresh instrumented repeat](supplemental/verify-timing-0-64.jsonl) reproduced both byte counts and identified 2,849 live cached-uniform buffers out of 267,878 lifetime allocations, with zero rejected allocations.
 
 ## Reproduction
 
