@@ -24,11 +24,12 @@ export function lookupDraft(context, maxTokens, maxMatchTokens, minMatchTokens) 
 /** @type {import('./speculative-runtime.js').assertSpeculativeCapability} */
 export function assertSpeculativeCapability(state, options) {
   const config = state.modelConfig, cache = state.kvCache;
+  const fixedLoop = isFixedLoopPipelineState(state);
   if (!config || !cache || !state.linearAttentionRuntime || cache.layout !== 'contiguous' || state.convLayerStates.size
     || cache instanceof SlidingWindowKVCache
-    || (cache instanceof MixedGeometryKVCache && !isFixedLoopPipelineState(state) && cache.layerSpecs.some(layer => layer.layout === 'ring'))
-    || (isFixedLoopPipelineState(state) && state.linearAttentionRuntime.layers.size > 0)
-    || config.useMoE || config.numKvSharedLayers > 0 || state.modelPartition
+    || (cache instanceof MixedGeometryKVCache && !fixedLoop && cache.layerSpecs.some(layer => layer.layout === 'ring'))
+    || (fixedLoop && state.linearAttentionRuntime.layers.size > 0)
+    || (config.useMoE && !fixedLoop) || config.numKvSharedLayers > 0 || state.modelPartition
     || options.temperature !== 0 || typeof options.logitMaskFn === 'function') {
     throw new Error('Draft verification requires greedy whole-model execution with contiguous state and no shared KV or independent convolution.');
   }
