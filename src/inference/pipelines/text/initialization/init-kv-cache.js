@@ -45,14 +45,31 @@ function resolveRuntimeKVConfig(runtimeInput) {
   );
 }
 
+function assertSupportedTurboQuantProdFlag(prodMode, label) {
+  if (prodMode !== true) {
+    return;
+  }
+  throw new Error(
+    `${label}=true is disabled until TurboQuant prodMode first-token divergence is fixed on both headDim=64 and headDim=256. ` +
+    'Use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
+  );
+}
+
 function assertSupportedTurboQuantMode(mode, label) {
-  if (String(mode ?? '').trim().toLowerCase() !== 'turboquant-outlier') {
+  const normalized = String(mode ?? '').trim().toLowerCase();
+  if (normalized === 'turboquant-prod') {
+    throw new Error(
+      `${label}="turboquant-prod" is disabled until first-token divergence is fixed on both headDim=64 and headDim=256. ` +
+      'Use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
+    );
+  }
+  if (normalized !== 'turboquant-outlier') {
     return;
   }
   throw new Error(
     `${label}="turboquant-outlier" is not supported yet. ` +
     'TurboQuant outlier high-precision buffers and decode kernels are not wired end to end; ' +
-    'use "turboquant" or "turboquant-prod".'
+    'use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
   );
 }
 
@@ -163,6 +180,10 @@ function resolveTieredRequestedQuantMode(runtimeKV) {
   if (gatingMode === 'force-off') {
     return 'none';
   }
+  assertSupportedTurboQuantProdFlag(
+    compression.prodMode,
+    'runtime.inference.session.kvcache.tiering.compression.prodMode'
+  );
   return compressionMode;
 }
 
@@ -178,6 +199,10 @@ function resolveContiguousRequestedQuantMode(runtimeKV) {
   assertSupportedTurboQuantMode(
     quantMode,
     'runtime.inference.session.kvcache.quantization.mode'
+  );
+  assertSupportedTurboQuantProdFlag(
+    quantization.prodMode,
+    'runtime.inference.session.kvcache.quantization.prodMode'
   );
   return quantMode;
 }

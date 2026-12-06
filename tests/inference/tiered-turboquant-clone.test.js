@@ -103,6 +103,65 @@ const device = createFakeDevice();
 setDevice(device, { platformConfig: null });
 
 try {
+  assert.throws(
+    () => new TieredKVCache({
+      numLayers: 1,
+      numHeads: 1,
+      headDim: 64,
+      maxSeqLen: 16,
+      useGPU: true,
+      layout: 'tiered',
+      kvDtype: 'f16',
+      pageSize: 4,
+      tiering: {
+        mode: 'turboquant-prod',
+        hotWindow: 4,
+        coldPageSize: 4,
+        coldDtype: 'f16',
+        compression: {
+          mode: 'turboquant-prod',
+          blockSize: 1,
+          bitWidth: 4,
+          prodMode: true,
+        },
+        gating: {
+          mode: 'force-on',
+          minAluBwRatio: 0,
+        },
+      },
+    }),
+    /turboquant-prod.*disabled until first-token divergence is fixed/
+  );
+  assert.throws(
+    () => new TieredKVCache({
+      numLayers: 1,
+      numHeads: 1,
+      headDim: 64,
+      maxSeqLen: 16,
+      useGPU: true,
+      layout: 'tiered',
+      kvDtype: 'f16',
+      pageSize: 4,
+      tiering: {
+        mode: 'turboquant',
+        hotWindow: 4,
+        coldPageSize: 4,
+        coldDtype: 'f16',
+        compression: {
+          mode: 'turboquant',
+          blockSize: 1,
+          bitWidth: 4,
+          prodMode: true,
+        },
+        gating: {
+          mode: 'force-on',
+          minAluBwRatio: 0,
+        },
+      },
+    }),
+    /prodMode=true is disabled until first-token divergence is fixed/
+  );
+
   const cache = new TieredKVCache({
     numLayers: 1,
     numHeads: 1,
@@ -113,15 +172,15 @@ try {
     kvDtype: 'f16',
     pageSize: 4,
     tiering: {
-      mode: 'turboquant-prod',
+      mode: 'turboquant',
       hotWindow: 4,
       coldPageSize: 4,
       coldDtype: 'f16',
       compression: {
-        mode: 'turboquant-prod',
+        mode: 'turboquant',
         blockSize: 1,
         bitWidth: 4,
-        prodMode: true,
+        prodMode: false,
       },
       gating: {
         mode: 'force-on',
@@ -132,27 +191,22 @@ try {
 
   const layer = cache.coldLayers[0];
   const usedTokens = 3;
-  const mseBytes = usedTokens * cache.numHeads * cache.msePackedStride * 4;
-  const residualBytes = usedTokens * cache.numHeads * cache.residualPackedStride * 4;
+  const packedBytes = usedTokens * cache.numHeads * cache.coldPackedStride * 4;
   const scaleBytes = usedTokens * cache.numHeads * 2;
 
   layer.seqLen = usedTokens;
   cache.currentSeqLen = 7;
   cache.totalTokensSeen = 7;
 
-  writePattern(layer.keysPackedGPU, mseBytes, 11);
-  writePattern(layer.valuesPackedGPU, mseBytes, 23);
+  writePattern(layer.keysPackedGPU, packedBytes, 11);
+  writePattern(layer.valuesPackedGPU, packedBytes, 23);
   writePattern(layer.scalesKGPU, scaleBytes, 37);
   writePattern(layer.scalesVGPU, scaleBytes, 41);
-  writePattern(layer.residualKGPU, residualBytes, 53);
-  writePattern(layer.residualVGPU, residualBytes, 67);
-  writePattern(layer.residualNormsKGPU, scaleBytes, 79);
-  writePattern(layer.residualNormsVGPU, scaleBytes, 97);
 
   const sourceBuffers = device.buffers.filter(buffer => !buffer.destroyed);
   const createBuffer = device.createBuffer;
   device.createBuffer = (descriptor) => {
-    if (descriptor.label === 'kv_cache_cold_rnorm_v_0') throw new Error('cold allocation failed');
+    if (descriptor.label === 'kv_cache_cold_scales_v_layer_0') throw new Error('cold allocation failed');
     return createBuffer(descriptor);
   };
   assert.throws(() => cache.clone(), /cold allocation failed/);
@@ -173,12 +227,12 @@ try {
   assert.equal(clonedLayer.seqLen, layer.seqLen);
 
   assert.deepEqual(
-    Array.from(clonedLayer.keysPackedGPU.data.slice(0, mseBytes)),
-    Array.from(layer.keysPackedGPU.data.slice(0, mseBytes))
+    Array.from(clonedLayer.keysPackedGPU.data.slice(0, packedBytes)),
+    Array.from(layer.keysPackedGPU.data.slice(0, packedBytes))
   );
   assert.deepEqual(
-    Array.from(clonedLayer.valuesPackedGPU.data.slice(0, mseBytes)),
-    Array.from(layer.valuesPackedGPU.data.slice(0, mseBytes))
+    Array.from(clonedLayer.valuesPackedGPU.data.slice(0, packedBytes)),
+    Array.from(layer.valuesPackedGPU.data.slice(0, packedBytes))
   );
   assert.deepEqual(
     Array.from(clonedLayer.scalesKGPU.data.slice(0, scaleBytes)),
@@ -188,26 +242,11 @@ try {
     Array.from(clonedLayer.scalesVGPU.data.slice(0, scaleBytes)),
     Array.from(layer.scalesVGPU.data.slice(0, scaleBytes))
   );
-  assert.deepEqual(
-    Array.from(clonedLayer.residualKGPU.data.slice(0, residualBytes)),
-    Array.from(layer.residualKGPU.data.slice(0, residualBytes))
-  );
-  assert.deepEqual(
-    Array.from(clonedLayer.residualVGPU.data.slice(0, residualBytes)),
-    Array.from(layer.residualVGPU.data.slice(0, residualBytes))
-  );
-  assert.deepEqual(
-    Array.from(clonedLayer.residualNormsKGPU.data.slice(0, scaleBytes)),
-    Array.from(layer.residualNormsKGPU.data.slice(0, scaleBytes))
-  );
-  assert.deepEqual(
-    Array.from(clonedLayer.residualNormsVGPU.data.slice(0, scaleBytes)),
-    Array.from(layer.residualNormsVGPU.data.slice(0, scaleBytes))
-  );
 
   assert.equal(cloned.rotationMatrixBuffer, cache.rotationMatrixBuffer);
   assert.equal(cloned.codebookCentroidsBuffer, cache.codebookCentroidsBuffer);
-  assert.equal(cloned.qjlMatrixBuffer, cache.qjlMatrixBuffer);
+  assert.equal(cloned.codebookBoundariesBuffer, cache.codebookBoundariesBuffer);
+  assert.equal(cloned.qjlMatrixBuffer, null);
 
   cloned.destroy();
   assert.ok(sourceBuffers.every(buffer => !buffer.destroyed));

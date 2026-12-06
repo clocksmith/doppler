@@ -13,6 +13,12 @@ function isTurboQuantMode(mode) {
 }
 
 function assertSupportedTurboQuantMode(mode, label) {
+  if (mode === 'turboquant-prod') {
+    throw new Error(
+      `TieredKVCache ${label}="turboquant-prod" is disabled until first-token divergence is fixed on both headDim=64 and headDim=256. ` +
+      'Use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
+    );
+  }
   if (mode !== 'turboquant-outlier') {
     return mode;
   }
@@ -48,55 +54,38 @@ export class TieredKVCache {
     }
 
     this.numLayers = config.numLayers;
-    
     this.numHeads = config.numHeads;
-    
     this.headDim = config.headDim;
-    
     this.maxSeqLen = config.maxSeqLen;
-    
     this.useGPU = config.useGPU;
-    
     this.layout = 'tiered';
-    
     this.kvDtype = requireNonEmptyString(config.kvDtype, 'TieredKVCache config.kvDtype');
-    
     this.bytesPerElem = this.kvDtype === 'f16' ? 2 : 4;
-    
     this.kvSize = this.numHeads * this.headDim;
-    
+
     this.hotWindow = tiering.hotWindow;
-    
     this.coldPageSize = tiering.coldPageSize;
-    
     this.coldDtype = requireNonEmptyString(tiering.coldDtype, 'TieredKVCache tiering.coldDtype');
-    
     this.tieringMode = requireNonEmptyString(tiering.mode, 'TieredKVCache tiering.mode');
-    
+
     this.compression = requirePlainObject(
       tiering.compression,
       'TieredKVCache tiering.compression'
     );
-    
+
     this.gating = requirePlainObject(
       tiering.gating,
       'TieredKVCache tiering.gating'
     );
-    
+
     this.currentSeqLen = 0;
-    
     this.totalTokensSeen = 0;
-    
     this.memoryUsage = 0;
-    
     this.gpuContext = null;
-    
+
     this.coldStore = caches?.coldStore ?? null;
-    
     this.coldStorePartition = caches?.coldStorePartition ?? 'kv-cache';
-    
     this.coldStoreRegistered = false;
-    
     this.coldStoreChunks = [];
 
     if (this.kvDtype !== 'f16' || this.coldDtype !== 'f16') {
@@ -110,6 +99,12 @@ export class TieredKVCache {
     );
     this.coldQuantMode = this._resolveCompressionMode(this.compression, this.gating);
     assertSupportedTurboQuantMode(this.coldQuantMode, 'resolved cold quant mode');
+    if (this.coldQuantMode !== 'none' && this.compression.prodMode === true) {
+      throw new Error(
+        'TieredKVCache tiering.compression.prodMode=true is disabled until first-token divergence is fixed on both headDim=64 and headDim=256. ' +
+        'Use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
+      );
+    }
     if (this.coldQuantMode !== 'none' && this.compression.blockSize !== 1) {
       throw new Error('TieredKVCache compression.blockSize must be 1 (per-token) for quantized cold tiers.');
     }
