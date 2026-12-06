@@ -6,6 +6,10 @@ import { pathToFileURL } from 'node:url';
 import { scoreDecode, checkSpans } from './inkling-verification-benchmark.js';
 
 const manifestHash = 'ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17';
+// The pinned manifest declares inference.output.vocabSize for logits and
+// inference.output.embeddingVocabSize (201024) for the padded storage.
+const logicalVocabSize = 200058;
+const logitRowBytes = logicalVocabSize * Float32Array.BYTES_PER_ELEMENT;
 const modes = ['verify-correctness', 'verify-timing', 'prefill-only', 'decode-profile'];
 const inputs = {
   short: [13, '38bb5edf9183062f4f4484b456447d643c1ef841f3fd6fe15579d1ed7ef7ee3c'],
@@ -106,13 +110,13 @@ function checkDecode(row, mode) {
   for (const pass of row.passes) {
     checkReadout(pass);
     assert.equal(pass.targetRows, pass.inputIds.length, 'target row count mismatch');
-    assert.equal(pass.readoutBytes, pass.targetRows * 201024 * 4, 'incomplete target logits');
+    assert.equal(pass.readoutBytes, pass.targetRows * logitRowBytes, 'incomplete target logits');
     assert(pass.startPos >= previousEnd, 'overlapping target passes');
     count(pass.accepted, 'pass accepts');
     previousEnd = pass.startPos + pass.accepted + 1;
     if (pass.replay) {
       checkReadout(pass.replay);
-      assert.equal(pass.replay.readoutBytes, 201024 * 4, 'incomplete replay logits');
+      assert.equal(pass.replay.readoutBytes, logitRowBytes, 'incomplete replay logits');
       assert.equal(pass.replay.startPos, pass.startPos);
       assert.deepEqual(pass.replay.inputIds, pass.inputIds.slice(0, pass.replay.inputIds.length));
     }
@@ -204,9 +208,10 @@ function parseProcess(path, rows) {
       checkReadout(pass); checkReadout(pass.replay);
       assert.equal(pass.startPos, r.cursor);
       assert.equal(pass.targetRows, 5);
-      assert.equal(pass.readoutBytes, 5 * 201024 * 4);
+      assert.equal(pass.readoutBytes, 5 * logitRowBytes);
       assert.deepEqual(pass.inputIds.slice(1), r.proposed);
       assert.equal(pass.replay.startPos, r.cursor);
+      assert.equal(pass.replay.readoutBytes, logitRowBytes, 'incomplete forced replay logits');
       assert.deepEqual(pass.replay.inputIds, pass.inputIds.slice(0, 3));
       assert.equal(r.snapshot.currentSeqLen, 1025);
       assert.equal(r.snapshot.kvSeqLen, 1025);
@@ -238,20 +243,20 @@ function parseProcess(path, rows) {
       const ordinary = byKey.get([workload, 0, 'measured'].join('/')).tokenIds;
       assert.deepEqual(row.tokens, ordinary.slice(1, row.accepted + 2));
       const proposal = ordinary.slice(1, width + 1);
-      if (reject) proposal[0] = (proposal[0] + 1) % 201024;
+      if (reject) proposal[0] = (proposal[0] + 1) % logicalVocabSize;
       assert.deepEqual(row.proposal, proposal);
       assert.equal(row.passes.length, 1);
       const [pass] = row.passes;
       checkReadout(pass);
       assert.equal(pass.startPos, row.cursor);
       assert.equal(pass.targetRows, width + 1);
-      assert.equal(pass.readoutBytes, (width + 1) * 201024 * 4);
+      assert.equal(pass.readoutBytes, (width + 1) * logitRowBytes);
       assert.deepEqual(pass.inputIds, [ordinary[0], ...proposal]);
       assert.equal(pass.replay?.inputIds.length ?? 0, reject ? 1 : 0);
       if (reject) {
         checkReadout(pass.replay);
         assert.equal(pass.replay.startPos, row.cursor);
-        assert.equal(pass.replay.readoutBytes, 201024 * 4);
+        assert.equal(pass.replay.readoutBytes, logitRowBytes);
         assert.deepEqual(pass.replay.inputIds, [ordinary[0]]);
       }
       const key = [workload, width, outcome].join('/');
