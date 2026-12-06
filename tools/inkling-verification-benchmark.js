@@ -9,7 +9,7 @@ import { runChunkComparison, runBoatLookup, locateLookupSource } from './inkling
 import { profileDecodeRequest } from './inkling-decode-profile.js';
 import { runInklingAcceptance } from './inkling-acceptance-benchmark.js';
 
-export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile', 'kernel-profile', 'holdout', 'boat-lookup', 'chunk-oracle', 'chunk-parity'];
+export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile', 'kernel-profile', 'execution-receipt', 'holdout', 'boat-lookup', 'chunk-oracle', 'chunk-parity'];
 const OUTPUT_TOKENS = 32;
 const counterNames = ['decodeRecordMs', 'decodeRecordOps', 'decodeRecordPasses', 'decodeSubmitWaitMs',
   'decodeReadbackWaitMs', 'decodeReadbackMapWaitMs', 'decodeReadbackCopyMs'];
@@ -374,6 +374,9 @@ export async function runInklingExperiment(ctx) {
   assert.equal(ctx.longIds.length, 1000);
   if (mode === 'holdout') {
     await runHoldout(ctx);
+  } else if (mode === 'execution-receipt') {
+    const { runInklingExecutionReceipt } = await import('./inkling-execution-receipt.js');
+    await runInklingExecutionReceipt(ctx);
   } else if (mode === 'kernel-profile') {
     const { runInklingKernelProfile } = await import('./inkling-kernel-profile.js');
     await runInklingKernelProfile(ctx);

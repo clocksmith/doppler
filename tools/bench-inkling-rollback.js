@@ -63,7 +63,7 @@ const AUDIT_LONG_PROMPT_TOKENS = 900;
 const AUDIT_LONG_PARAGRAPH = 'The river town kept a ledger of every boat that passed the lock: the cargo, the crew, '
   + 'the hour, and the height of the water. Over the years the ledger grew into a record of floods and droughts, '
   + 'of trades that rose and faded, and of families who worked the same barges for generations. ';
-const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-acceptance|verify-timing|prefill-only|decode-profile|kernel-profile|holdout|boat-lookup|chunk-oracle|chunk-parity> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
+const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-acceptance|verify-timing|prefill-only|decode-profile|kernel-profile|execution-receipt|holdout|boat-lookup|chunk-oracle|chunk-parity> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
   + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]'
   + ' [--rollback full|delta --run-index N (audit)] [--corpus boat900|boat1000|numbers1000] [--reference ORACLE.jsonl] [--suite CASES.json --suite-sha256 SHA256]';
 
@@ -230,6 +230,8 @@ async function main() {
       ...(includeLabels ? { deviceLiveByLabel: snapshot?.labels ?? null } : {}), host: gttBase ? hostMemory(gttBase) : null };
   };
 
+  const executionReceipt = mode === 'execution-receipt'
+    ? (await import('./inkling-execution-receipt.js')).prepareExecutionReceipt(device, receiptPath) : null;
   const loadStart = performance.now();
   const pipeline = await createPipeline(manifest, {
     gpu: { device },
@@ -238,7 +240,7 @@ async function main() {
       session: { prefillTokenChunkSize: prefillChunk },
     } } }).runtime,
     storage: createNodeFileArtifactStorageContext(modelDir, manifest, { verifyHashes: true }),
-  });
+  }).catch(error => { executionReceipt?.gpu.close(); throw error; });
   const loadedRuntime = pipeline.runtimeConfig;
   record({ type: 'load', durationMs: performance.now() - loadStart, memory: memory() });
   const setMode = (rollback) => {
@@ -296,7 +298,7 @@ async function main() {
       const boats = needsBoatPrompts ? [900, 1000].map(tokens => boatPromptIds(pipeline.tokenizer, tokens)) : [];
       await runInklingExperiment({ mode, runIndex: flags['run-index'], prefillChunk, pipeline, pool, device,
         setMode, greedy, memory, checkHost, guarded, prefillKV, record, hashJson,
-        cases, suiteSha256: flags['suite-sha256'], boats, corpus: flags.corpus, reference: flags.reference, receiptPath, commit, manifestHash,
+        executionReceipt, manifestRaw: raw, cases, suiteSha256: flags['suite-sha256'], boats, corpus: flags.corpus, reference: flags.reference, receiptPath, commit, manifestHash,
         timestampQueries: device.features.has('timestamp-query'),
         queryCapacity: mode === 'decode-profile' ? decodeQueryCapacity(device) : null,
         watch: () => engineNs(watchPid), shortIds: pipeline.tokenizer.encode(AUDIT_SHORT_PROMPT),
@@ -444,6 +446,7 @@ async function main() {
     record({ type: 'experiment-error', mode, message: error.message });
     throw error;
   } finally {
+    executionReceipt?.gpu.close();
     await pipeline.unload();
     pool.clearPool();
     await pool.settleDeferredDestruction();
