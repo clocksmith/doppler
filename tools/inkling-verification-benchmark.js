@@ -4,6 +4,7 @@ import { LOOP_CONV_BUFFER_KINDS } from '../src/inference/pipelines/text/loop/loo
 import { resolveGenerateOptions } from '../src/inference/pipelines/text/generator/session/generator-runtime.js';
 import { verifySpeculativeTokens } from '../src/inference/pipelines/text/generator/session/speculative-runtime.js';
 
+import { profileDecodeRequest } from './inkling-decode-profile.js';
 import { runInklingAcceptance } from './inkling-acceptance-benchmark.js';
 
 export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile'];
@@ -117,18 +118,25 @@ async function decode(ctx, workload, ids, width, rollback, phase, position) {
   ctx.checkHost();
   const before = ctx.watch();
   const arrivals = [];
-  const profile = ctx.mode === 'decode-profile' && ctx.timestampQueries;
-  const { result, passes } = await traceTargetPasses(pipeline.generator, pool, async () => {
+  const profile = ctx.mode === 'decode-profile';
+  const execute = () => traceTargetPasses(pipeline.generator, pool, async () => {
+    arrivals.length = 0;
     const start = performance.now();
-    const output = await pipeline.generateTokenIds('', { ...ctx.greedy, inputIds: ids, maxTokens: OUTPUT_TOKENS, profile,
+    const output = await pipeline.generateTokenIds('', { ...ctx.greedy, inputIds: ids, maxTokens: OUTPUT_TOKENS, profile: false,
       repetitionPenalty: 1, speculation: width ? { mode: 'lookup', tokens: width, minMatchTokens: 3,
         maxMatchTokens: 4, maxRejectedBlocks: 1 } : null,
       onToken: () => arrivals.push(performance.now()) });
     const end = performance.now();
     return { ...output, totalMs: end - start, ttftMs: arrivals[0] - start, decodeWallMs: end - arrivals[0] };
   });
+  const { result, passes, diagnostic } = profile ? await profileDecodeRequest({
+    generator: pipeline.generator, timestampQueries: ctx.timestampQueries, queryCapacity: ctx.queryCapacity,
+    reset: () => { ctx.checkHost(); pipeline.reset(); },
+    recordRetry: cause => ctx.record({ type: 'profile-timestamp-retry', workload, phase, runIndex, cause }),
+  }, execute) : await execute();
   const watch = watchResult(ctx, before);
   const { tokenIds, inputTokenIds, stats, totalMs, ttftMs, decodeWallMs } = result;
+  if (profile) assert.equal(diagnostic.hostSteps.length, OUTPUT_TOKENS - 1, 'Missing ordinary decode phase measurements');
   assert.equal(arrivals.length, OUTPUT_TOKENS);
   assert.equal(tokenIds.length, OUTPUT_TOKENS);
   assert.deepEqual(inputTokenIds, ids);
@@ -146,7 +154,7 @@ async function decode(ctx, workload, ids, width, rollback, phase, position) {
     promptTokens: ids.length, tokenIds, tokensSha256: hashJson(tokenIds), outputTokens: tokenIds.length,
     attempts, accepted, passes, totalMs, ttftMs, decodeWallMs, ...metrics, ...watch, counters,
     requestWallMsPerOutputToken: totalMs / tokenIds.length, decodeWallMsPerOutputToken: decodeWallMs / (tokenIds.length - 1),
-    ...(ctx.mode === 'decode-profile' ? { profile: decodeProfile(stats, profile),
+    ...(profile ? { profile: { ...decodeProfile(stats, ctx.timestampQueries), ...diagnostic },
       arrivalIntervalsMs: arrivals.slice(1).map((time, index) => time - arrivals[index]) } : {}), memory: ctx.memory() });
   return tokenIds;
 }

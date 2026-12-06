@@ -54,6 +54,10 @@ assert.equal(decodeProfile(timestamped, false).gpuTimeDecodeMs, null);
 assert.equal(decodeProfile({ gpuTimeDecodeMs: 0 }, true).gpuTimeDecodeMs, null);
 assert.throws(() => decodeProfile({ ...timestamped, gpuTimeDecodeMs: NaN }, true));
 
+const stepCounters = { singleTokenRecordMs: 0, singleTokenSubmitWaitMs: 0, singleTokenLogitsMs: 0,
+  singleTokenReadbackWaitMs: 0, singleTokenOrchestrationMs: 0 };
+generator._state.stats = { ...stepCounters };
+generator._decodeStepToLogits = async () => { generator._state.stats.singleTokenSubmitWaitMs += 1; };
 const rows = [], longIds = Array.from({ length: 1000 }, (_, i) => i);
 let rollbacks, released = 0, spanWidth = 64;
 const runtime = {
@@ -62,8 +66,11 @@ const runtime = {
     assert.equal(opts.speculation, null);
     assert.equal(opts.profile, false);
     const ids = Array.from({ length: opts.maxTokens }, (_, i) => i);
-    for (const id of ids) opts.onToken(id);
-    return { tokenIds: ids, inputTokenIds: [...opts.inputIds], stats: {
+    for (const id of ids) {
+      if (id > 0) await generator._decodeStepToLogits([id], opts);
+      opts.onToken(id);
+    }
+    return { tokenIds: ids, inputTokenIds: [...opts.inputIds], stats: { ...generator._state.stats,
       loopRollbackMode: rollbacks, speculationAttempts: 0, speculationAccepted: 0 } };
   },
   async prefillWithLogits(_, opts) {
