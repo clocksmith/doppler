@@ -31,7 +31,6 @@
     }
   ],
   "requiredSkills": [
-    "doppler-debug",
     "doppler-bench",
     "doppler-perf",
     "doppler-convert",
