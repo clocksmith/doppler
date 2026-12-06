@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { checkSpans, scoreDecode, traceTargetPasses, validateExperimentFlags } from '../../tools/inkling-verification-benchmark.js';
+import { checkSpans, decodeProfile, runInklingExperiment, scoreDecode, traceTargetPasses, validateExperimentFlags } from '../../tools/inkling-verification-benchmark.js';
 
 const flags = { 'device-budget-gib': 24, 'guard-gtt-gib': 12, 'guard-ram-gib': 32,
   'watch-gpu-pid': 1234, 'run-index': 0, 'prefill-chunk': 64 };
@@ -45,4 +45,48 @@ for (const invalid of [0, NaN, Infinity, -Infinity]) {
 await assert.rejects(traceTargetPasses(generator, pool, () => generator._prefill([9], { _returnAllLogits: true })), /real proposal/);
 assert(!Object.hasOwn(pool, 'readBufferSlice'));
 assert(!Object.hasOwn(generator, '_prefill'));
+
+// Drive the non-hardware workloads through their real entry points and assert a broken span fails.
+const timestamped = { decodeProfileSteps: [{ step: 1, recorderStats: { profile: {
+  status: 'complete', measuredPasses: 1, unmeasuredPasses: 0 } }, timings: { attention: 3.5 } }], gpuTimeDecodeMs: 3.5 };
+assert.equal(decodeProfile(timestamped, true).steps[0].byLabelMs.attention, 3.5);
+assert.equal(decodeProfile(timestamped, false).gpuTimeDecodeMs, null);
+assert.equal(decodeProfile({ gpuTimeDecodeMs: 0 }, true).gpuTimeDecodeMs, null);
+assert.throws(() => decodeProfile({ ...timestamped, gpuTimeDecodeMs: NaN }, true));
+
+const rows = [], longIds = Array.from({ length: 1000 }, (_, i) => i);
+let rollbacks, released = 0, spanWidth = 64;
+const runtime = {
+  generator, modelConfig: { vocabSize: 32 }, reset() {},
+  async generateTokenIds(_, opts) {
+    assert.equal(opts.speculation, null);
+    assert.equal(opts.profile, false);
+    const ids = Array.from({ length: opts.maxTokens }, (_, i) => i);
+    for (const id of ids) opts.onToken(id);
+    return { tokenIds: ids, inputTokenIds: [...opts.inputIds], stats: {
+      loopRollbackMode: rollbacks, speculationAttempts: 0, speculationAccepted: 0 } };
+  },
+  async prefillWithLogits(_, opts) {
+    for (let i = 0; i < opts.inputIds.length; i += spanWidth) {
+      opts._onAfterLoopSlotKVWrite({ stateSlotId: 0 }, { startPos: i, numTokens: Math.min(spanWidth, opts.inputIds.length - i) });
+    }
+    return { logits: new Float32Array(32), tokens: [...opts.inputIds], seqLen: opts.inputIds.length,
+      phase: { prefillMs: 0.5 }, cache: { destroy() { released++; } } };
+  },
+};
+const ctx = { runIndex: 1, prefillChunk: 64, pool, pipeline: runtime, greedy: {}, timestampQueries: false,
+  checkHost() {}, watch: () => 0n, memory: () => ({}), guarded: fn => fn, record: row => rows.push(row),
+  hashJson: value => String(value.length), setMode: mode => { rollbacks = mode; }, longIds, shortIds: [8, 7, 5] };
+await runInklingExperiment({ ...ctx, mode: 'decode-profile' });
+const requests = rows.filter(row => row.type === 'decode-request');
+assert.deepEqual(requests.map(({ phase, workload }) => [phase, workload]),
+  [['warmup', '1000'], ['measured', '1000'], ['warmup', 'short'], ['measured', 'short']]);
+assert(requests.every(row => row.decodeMsPerAcceptedDraft === null && row.passes.length === 0
+  && row.profile.status === 'unavailable' && row.arrivalIntervalsMs.length === 31));
+await runInklingExperiment({ ...ctx, mode: 'prefill-only' });
+assert.equal(rows.filter(row => row.type === 'prefill-request').length, 2);
+assert.equal(released, 2);
+spanWidth = 32;
+await assert.rejects(runInklingExperiment({ ...ctx, mode: 'prefill-only' }), /Observed prefill chunks/);
+assert.equal(released, 3);
 console.log('inkling-verification-benchmark tests passed');
