@@ -48,6 +48,18 @@ We repeated the same river-lock paragraph to 900 tokens (the archived rollback-a
 
 All 18 measured pairs produced identical token IDs with zero observed provider overlap. In the 1,000-token width-four arm, 42 verification passes began at or beyond position 1,024. The farthest matched source was 70 tokens back. The physical measurements demonstrate how the prompt changes acceptance. The older-than-window retrieval case is covered by the separate regression fixture. [Round 1](repeated-paragraph/boat-lookup-0-64.jsonl) · [Round 2](repeated-paragraph/boat-lookup-1-64.jsonl) · [Round 3](repeated-paragraph/boat-lookup-2-64.jsonl)
 
+## Independently scored holdout
+
+A separate author sealed ten new cases and an answer key before evaluation. Two cases each covered recall, multi-hop lookup, math, runnable code and long-context retrieval. A separate reviewer froze the scorer and [decision rule](independent-holdout/scoring-rules.md) before opening the case file. The three raw receipt hashes were fixed before the reviewer opened the key. The engine was pinned at `c212a1b13`, with native Inkling chat formatting, normal EOS, a 128-token output limit and a 180-second request limit. The two long-context cases contained 1,054 and 1,145 actual model input tokens including formatting.
+
+| Paired round | Ordinary seconds / correct answer | Lookup4 seconds / correct answer | Lookup4 faster |
+| --- | ---: | ---: | --- |
+| [1](independent-holdout/holdout-0-64.jsonl) | 16.5530 | 16.2261 | Yes |
+| [2](independent-holdout/holdout-1-64.jsonl) | 16.3944 | 16.4070 | No |
+| [3](independent-holdout/holdout-2-64.jsonl) | 16.4942 | 16.2669 | Yes |
+
+All 60 requests completed, with zero detected provider overlap. Every pair matched in token IDs, text and correctness. Both arms got the same seven of ten cases right in each round and missed both math cases and one code case. Lookup accepted 19 of 28 proposed drafts per round. Pooling all requests gives 16.4806 seconds per correct answer for ordinary decode and 16.3000 for lookup4. The small pooled difference did not clear the frozen requirement of a lower cost in all three rounds. Cold model loads took 55.97–56.41 seconds and were shared by the two arms within each round. [Independent score](independent-holdout/score.json)
+
 ## Cost of an actual check pass
 
 Controlled proposals guarantee each width runs at each context. Each pair starts from the same checkpoint and either accepts every draft or rejects the first one. The table gives median verification wall time in milliseconds across three processes, including scoring, readout and any rollback and replay. Controlled proposals come from the ordinary continuation or its deliberately corrupted first token. They serve only to measure the pass cost. The natural lookup table measures drafting and acceptance in use.
