@@ -841,6 +841,12 @@
       "bytes": 18053,
       "inventoryHash": "sha256:33e011372737272f4d551ea9c3a804c1c0978c5998a35582868561523be30ec8"
     },
+    "reports/inkling-rollback-audit-20261206": {
+      "retentionClass": "frozen-evidence",
+      "files": 8,
+      "bytes": 67355,
+      "inventoryHash": "sha256:1a234b81450ccb44154ec05aa2ee310b14ef3795b1ec41b952a32705ae3bc6ea"
+    },
     "reports/issue-triage-comparison-20261022": {
       "retentionClass": "frozen-evidence",
       "files": 18,
