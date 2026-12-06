@@ -45,6 +45,21 @@ Controlled proposals guarantee each width runs at each context. Each pair starts
 
 With four drafts, the five target rows contain 4,001,160 bytes of FP32 logits over a vocabulary of 200,058 tokens. Reading, selecting and delivering target output is part of these costs.
 
+## Ordinary decode at long context
+
+Three fresh [decode profiles](supplemental/decode-profile-0-64.jsonl) measured all 31 post-prefill steps on each request, first taking the median within each measured request and then the median across processes. All measured requests had zero observed provider GPU overlap. Step wall time grew by 116.1 ms at long context. Waiting for the recorded GPU work after submission accounted for 115.1 ms of that increase.
+
+| Per-step median, ms | 13-token prompt | 1,000-token counting prompt |
+| --- | ---: | ---: |
+| Step wall | 128.3 | 244.4 |
+| Record commands | 53.9 | 55.4 |
+| Submit and wait | 67.5 | 182.6 |
+| Logits host phase | 0.88 | 0.90 |
+| Readback wait | 4.46 | 4.48 |
+| Orchestration | 0.15 | 0.16 |
+
+Each recorder needed 5,402 queries for complete per-dispatch timing. The device limit was 4,096. These receipts attribute the delay to the host wait phase. They cannot select a specific kernel within that submission. [Second repeat](supplemental/decode-profile-1-64.jsonl) · [Third repeat](supplemental/decode-profile-2-64.jsonl)
+
 ## Prefill chunk size
 
 Each width ran in three fresh processes on the same 1,000 tokens. The actual slot writes tiled the prompt at the requested width. Times below are medians from measured requests after warmup. Peak device bytes include model loading, prefill, snapshots and teardown within each process.

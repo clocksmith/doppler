@@ -4,11 +4,12 @@ import { LOOP_CONV_BUFFER_KINDS } from '../src/inference/pipelines/text/loop/loo
 import { resolveGenerateOptions } from '../src/inference/pipelines/text/generator/session/generator-runtime.js';
 import { verifySpeculativeTokens } from '../src/inference/pipelines/text/generator/session/speculative-runtime.js';
 
+import { runHoldout } from './inkling-holdout.js';
 import { runChunkComparison, runBoatLookup, locateLookupSource } from './inkling-chunk-comparison.js';
 import { profileDecodeRequest } from './inkling-decode-profile.js';
 import { runInklingAcceptance } from './inkling-acceptance-benchmark.js';
 
-export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile', 'boat-lookup', 'chunk-oracle', 'chunk-parity'];
+export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile', 'kernel-profile', 'holdout', 'boat-lookup', 'chunk-oracle', 'chunk-parity'];
 const OUTPUT_TOKENS = 32;
 const counterNames = ['decodeRecordMs', 'decodeRecordOps', 'decodeRecordPasses', 'decodeSubmitWaitMs',
   'decodeReadbackWaitMs', 'decodeReadbackMapWaitMs', 'decodeReadbackCopyMs'];
@@ -371,7 +372,12 @@ async function controlledCosts(ctx, workload, ids, ordinary, widths) {
 export async function runInklingExperiment(ctx) {
   const { mode, runIndex } = ctx;
   assert.equal(ctx.longIds.length, 1000);
-  if (mode === 'boat-lookup') {
+  if (mode === 'holdout') {
+    await runHoldout(ctx);
+  } else if (mode === 'kernel-profile') {
+    const { runInklingKernelProfile } = await import('./inkling-kernel-profile.js');
+    await runInklingKernelProfile(ctx);
+  } else if (mode === 'boat-lookup') {
     await runBoatLookup(ctx, decode);
   } else if (mode === 'chunk-oracle' || mode === 'chunk-parity') {
     await runChunkComparison(ctx, { watchResult, checkSpans, replaceMethod });

@@ -48,6 +48,7 @@ import { installNodeFileFetchShim } from '../src/tooling/node-file-fetch.js';
 import { bootstrapNodeWebGPU, releaseNodeWebGPU } from '../src/tooling/node-webgpu.js';
 
 import { decodeQueryCapacity } from './inkling-decode-profile.js';
+import { readHoldout } from './inkling-holdout.js';
 import { experimentModes, runInklingExperiment, validateExperimentFlags } from './inkling-verification-benchmark.js';
 
 const MODES = ['full', 'delta'];
@@ -62,17 +63,17 @@ const AUDIT_LONG_PROMPT_TOKENS = 900;
 const AUDIT_LONG_PARAGRAPH = 'The river town kept a ledger of every boat that passed the lock: the cargo, the crew, '
   + 'the hour, and the height of the water. Over the years the ledger grew into a record of floods and droughts, '
   + 'of trades that rose and faded, and of families who worked the same barges for generations. ';
-const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-acceptance|verify-timing|prefill-only|decode-profile|boat-lookup|chunk-oracle|chunk-parity> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
+const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-acceptance|verify-timing|prefill-only|decode-profile|kernel-profile|holdout|boat-lookup|chunk-oracle|chunk-parity> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
   + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]'
-  + ' [--rollback full|delta --run-index N (audit)] [--corpus boat900|boat1000|numbers1000] [--reference ORACLE.jsonl]';
+  + ' [--rollback full|delta --run-index N (audit)] [--corpus boat900|boat1000|numbers1000] [--reference ORACLE.jsonl] [--suite CASES.json --suite-sha256 SHA256]';
 
 function parseFlags(argv) {
   const flags = {};
   for (let i = 0; i < argv.length; i += 2) {
     const [key, value] = [argv[i], argv[i + 1]];
     assert(['--device-budget-gib', '--prefill-chunk', '--guard-gtt-gib', '--guard-ram-gib', '--watch-gpu-pid',
-      '--rollback', '--run-index', '--corpus', '--reference'].includes(key) && value !== undefined, usage);
-    if (key === '--corpus' || key === '--reference') {
+      '--rollback', '--run-index', '--corpus', '--reference', '--suite', '--suite-sha256'].includes(key) && value !== undefined, usage);
+    if (['--corpus', '--reference', '--suite', '--suite-sha256'].includes(key)) {
       assert(!Object.hasOwn(flags, key.slice(2)), 'Duplicate experiment flag');
       flags[key.slice(2)] = value;
       continue;
@@ -167,6 +168,8 @@ async function main() {
     `audit needs --rollback full|delta and --run-index N. ${usage}`);
   if (experimentModes.includes(mode)) validateExperimentFlags(mode, flags);
   if (flags.corpus || flags.reference) assert(['chunk-oracle', 'chunk-parity'].includes(mode), 'Corpus/reference flags are for chunk comparison');
+  assert.equal(Boolean(flags.suite || flags['suite-sha256']), mode === 'holdout', 'Only holdout takes sealed case inputs');
+  const cases = mode === 'holdout' ? readHoldout(flags.suite, flags['suite-sha256']) : null;
   const modelDir = resolve(directory);
   const raw = readFileSync(resolve(modelDir, 'manifest.json'), 'utf8');
   const manifestHash = createHash('sha256').update(raw).digest('hex');
@@ -293,7 +296,7 @@ async function main() {
       const boats = needsBoatPrompts ? [900, 1000].map(tokens => boatPromptIds(pipeline.tokenizer, tokens)) : [];
       await runInklingExperiment({ mode, runIndex: flags['run-index'], prefillChunk, pipeline, pool, device,
         setMode, greedy, memory, checkHost, guarded, prefillKV, record, hashJson,
-        boats, corpus: flags.corpus, reference: flags.reference, receiptPath, commit, manifestHash,
+        cases, suiteSha256: flags['suite-sha256'], boats, corpus: flags.corpus, reference: flags.reference, receiptPath, commit, manifestHash,
         timestampQueries: device.features.has('timestamp-query'),
         queryCapacity: mode === 'decode-profile' ? decodeQueryCapacity(device) : null,
         watch: () => engineNs(watchPid), shortIds: pipeline.tokenizer.encode(AUDIT_SHORT_PROMPT),
