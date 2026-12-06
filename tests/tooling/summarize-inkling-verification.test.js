@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { summarize } from '../../tools/summarize-inkling-verification.js';
+
+const { config } = JSON.parse(readFileSync(new URL('../fixtures/inkling2-mini/official-source-metadata.json', import.meta.url)));
+const rowBytes = config.text_config.unpadded_vocab_size * Float32Array.BYTES_PER_ELEMENT;
+const paddedBytes = config.text_config.vocab_size * Float32Array.BYTES_PER_ELEMENT;
+assert.equal(rowBytes, 800232);
+assert.equal(paddedBytes, 804096);
 
 const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const inputs = {
@@ -42,8 +49,8 @@ function processReceipt(mode, runIndex, chunk = 64) {
       const proposal = tokenIds.slice(1, width + 1);
       if (!accepted) proposal[0]++;
       const observed = { startPos: promptTokens, wallMs: 4, reads: [{ bytes: 4, wallMs: 1 }] };
-      const pass = { ...observed, inputIds: [tokenIds[0], ...proposal], targetRows: width + 1, readoutBytes: (width + 1) * 201024 * 4 };
-      if (!accepted) pass.replay = { ...observed, inputIds: [tokenIds[0]], readoutBytes: 201024 * 4 };
+      const pass = { ...observed, inputIds: [tokenIds[0], ...proposal], targetRows: width + 1, readoutBytes: (width + 1) * rowBytes };
+      if (!accepted) pass.replay = { ...observed, inputIds: [tokenIds[0]], readoutBytes: rowBytes };
       rows.push({ ...shared, type: 'controlled-verify-cost', width, outcome, cursor: promptTokens, proposal, accepted,
         tokens: tokenIds.slice(1, accepted + 2), verifyWallMs: 12, passes: [pass] });
     }
@@ -102,9 +109,13 @@ for (const rollback of ['full', 'delta']) {
   proof.rows.splice(-2, 0, { type: 'forced-rejection', rollback, runIndex: 0, cursor: 1022, window: 1024,
     pass: true, ...watched, proposed, ordinary, tokens: ordinary.slice(0, 3), continuation: ordinary.slice(3), accepted: 2,
     snapshot: { currentSeqLen: 1025, kvSeqLen: 1025, slotSeqLens: Array(48).fill(1025), bytes: 100, sha256: hash('committed') },
-    passes: [{ ...read, targetRows: 5, inputIds: [0, ...proposed], readoutBytes: 5 * 201024 * 4,
-      replay: { ...read, inputIds: [0, 1, 2], readoutBytes: 201024 * 4 } }] });
+    passes: [{ ...read, targetRows: 5, inputIds: [0, ...proposed], readoutBytes: 5 * rowBytes,
+      replay: { ...read, inputIds: [0, 1, 2], readoutBytes: rowBytes } }] });
 }
 assert.equal(summarize([proof]).fixedLoopCorrectness.status, 'passed');
 assert(damaged(rows => { rows.find(row => row.type === 'forced-rejection').snapshot.sha256 = hash('broken'); }, proof).invalid.length);
+for (const wrongSize of [rowBytes - 4, paddedBytes]) {
+  assert(damaged(rows => { rows.find(row => row.type === 'forced-rejection').passes[0].readoutBytes = 5 * wrongSize; }, proof).invalid.length);
+  assert(damaged(rows => { rows.find(row => row.type === 'forced-rejection').passes[0].replay.readoutBytes = wrongSize; }, proof).invalid.length);
+}
 console.log('Inkling offline receipt checks passed');
