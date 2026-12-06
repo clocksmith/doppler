@@ -360,11 +360,12 @@ sequence transaction: if the step throws or is aborted, its KV rings, full
 caches, convolution history and counters return to their state before the step.
 `session.decodeLoop.rollback` chooses how that state is saved:
 
-- `"full"` (default) copies every KV ring and the convolution history into new
-  buffers before each step and waits for the copy.
-- `"delta"` copies only the rows the step's positions can overwrite, plus the
-  convolution history, into buffers the session keeps, with no wait. A write
-  outside the declared positions fails before it is recorded.
+- `"delta"` (default) copies only the rows the step's positions can overwrite,
+  plus the convolution history, into buffers the session keeps, with no wait. A
+  write outside the declared positions fails before it is recorded.
+- `"full"` copies every KV ring and the convolution history into new buffers
+  before each step and waits for the copy. It is the reference delta is tested
+  against.
 
 Both restore the same bytes (`tests/inference/loop-delta-rollback-physical.test.js`).
 On the full Inkling 2 Mini checkpoint both match the same greedy tokens through
@@ -372,7 +373,7 @@ injected failures, and delta cut the per-step copy from 171.6 MB to 4.0 MB and
 median request time by 1.9% on one AMD RDNA 3 host
 ([receipts](../reports/inkling-rollback-20261206/README.md)).
 The setting is a runtime hint outside execution identity; when it is absent,
-Node reads `DOPPLER_LOOP_ROLLBACK=delta`. Stats report `loopRollbackMode`,
+Node reads `DOPPLER_LOOP_ROLLBACK=full`. Stats report `loopRollbackMode`,
 `loopSnapshotBytes`, `loopSnapshotMs`, `loopRollbackCount` and
 `loopRollbackRestoreMs`.
 

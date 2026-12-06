@@ -166,28 +166,31 @@ const overwriteKBuf = makeUploadBuf(overwriteK);
 const overwriteVBuf = makeUploadBuf(overwriteV);
 const overwriteConv = new Float32Array(loopSession.strides.kConv).fill(777);
 
-await assert.rejects(
-  withLoopSequenceTransaction(pipelineState, {}, async () => {
-    kvTiny.updateFromGPU(0, overwriteKBuf, overwriteVBuf, 4, 1);
-    device.queue.writeBuffer(loopSession.getBuffer('kConv'), 0, overwriteConv);
-    pipelineState.currentSeqLen = 5;
-    await device.queue.onSubmittedWorkDone();
-    throw new Error('Injected GPU dispatch failure after ring write');
-  }),
-  /Injected GPU dispatch failure after ring write/
-);
+// Case A, in both rollback modes: the one-token step at position 4 declares its token count.
+for (const mode of ['full', 'delta']) {
+  await assert.rejects(
+    withLoopSequenceTransaction(pipelineState, { _loopRollbackMode: mode }, async () => {
+      kvTiny.updateFromGPU(0, overwriteKBuf, overwriteVBuf, 4, 1);
+      device.queue.writeBuffer(loopSession.getBuffer('kConv'), 0, overwriteConv);
+      pipelineState.currentSeqLen = 5;
+      await device.queue.onSubmittedWorkDone();
+      throw new Error('Injected GPU dispatch failure after ring write');
+    }, { tokens: 1 }),
+    /Injected GPU dispatch failure after ring write/
+  );
 
-// Case A: Verify ring KV slot 0 AND packed conv history were restored byte-for-byte!
-const restoredK = await readF32(kvTiny.getKeyCache(0));
-const restoredV = await readF32(kvTiny.getValueCache(0));
-const restoredConv = await readF32(loopSession.getBuffer('kConv'), initialConv.byteLength);
-assert.deepEqual(Array.from(restoredK), Array.from(initialK));
-assert.deepEqual(Array.from(restoredV), Array.from(initialV));
-assert.deepEqual(Array.from(restoredConv), Array.from(initialConv));
-assert.equal(pipelineState.currentSeqLen, 4);
-assert.equal(pipelineState.loopSequenceCorrupted, false);
-assert.equal(pipelineState.isLoaded, true);
-assertLoopSessionUsable(pipelineState);
+  // Verify ring KV slot 0 AND packed conv history were restored byte-for-byte!
+  const restoredK = await readF32(kvTiny.getKeyCache(0));
+  const restoredV = await readF32(kvTiny.getValueCache(0));
+  const restoredConv = await readF32(loopSession.getBuffer('kConv'), initialConv.byteLength);
+  assert.deepEqual(Array.from(restoredK), Array.from(initialK), `${mode}: keys restored`);
+  assert.deepEqual(Array.from(restoredV), Array.from(initialV), `${mode}: values restored`);
+  assert.deepEqual(Array.from(restoredConv), Array.from(initialConv), `${mode}: conv restored`);
+  assert.equal(pipelineState.currentSeqLen, 4);
+  assert.equal(pipelineState.loopSequenceCorrupted, false);
+  assert.equal(pipelineState.isLoaded, true);
+  assertLoopSessionUsable(pipelineState);
+}
 
 // Case A2: Verify copyKVCacheState copies MixedGeometryKVCache ring + full slots atomically.
 const { copyKVCacheState } = await import('../../src/inference/kv-cache/copy-state.js');
@@ -201,7 +204,7 @@ kvClone.destroy();
 
 // Case B: If rollback fails after a ring write, session MUST poison and refuse reuse!
 await assert.rejects(
-  withLoopSequenceTransaction(pipelineState, { _simulateLoopRollbackFailure: true }, async () => {
+  withLoopSequenceTransaction(pipelineState, { _loopRollbackMode: 'full', _simulateLoopRollbackFailure: true }, async () => {
     kvTiny.updateFromGPU(0, overwriteKBuf, overwriteVBuf, 4, 1);
     pipelineState.currentSeqLen = 5;
     throw new Error('Injected GPU dispatch failure with unrecoverable rollback');

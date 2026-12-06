@@ -83,7 +83,7 @@ export function resolveLoopRollbackMode(state, opts) {
   const configured = state?.runtimeConfig?.inference?.session?.decodeLoop?.rollback;
   if (configured === 'full' || configured === 'delta') return configured;
   const env = typeof process !== 'undefined' ? process?.env?.DOPPLER_LOOP_ROLLBACK : null;
-  return env === 'delta' ? 'delta' : 'full';
+  return env === 'full' ? 'full' : 'delta';
 }
 
 /**

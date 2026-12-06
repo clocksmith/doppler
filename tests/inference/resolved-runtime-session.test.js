@@ -6,6 +6,7 @@ import {
   resolveAttentionRuntimeSession,
 } from "../../src/inference/pipelines/text/configuration/resolved-runtime-session.js";
 import { createObservationContext } from '../../src/inference/observation-context.js';
+import { resolveLoopRollbackMode } from '../../src/inference/pipelines/text/loop/loop-transaction.js';
 
 function createInputs() {
   const kernelPath = {
@@ -133,6 +134,23 @@ test('loop rollback mode does not change execution identity', () => {
   for (const rollback of ['full', 'delta']) {
     inputs.runtimeConfig.inference.session.decodeLoop.rollback = rollback;
     assert.deepEqual(createResolvedRuntimeSession(inputs), baseline);
+  }
+});
+
+test('loop rollback defaults to delta; call option, config, then Node env choose full', () => {
+  const saved = process.env.DOPPLER_LOOP_ROLLBACK;
+  delete process.env.DOPPLER_LOOP_ROLLBACK;
+  try {
+    const withConfig = (rollback) => ({ runtimeConfig: { inference: { session: { decodeLoop: rollback ? { rollback } : null } } } });
+    assert.equal(resolveLoopRollbackMode(withConfig(null), {}), 'delta');
+    assert.equal(resolveLoopRollbackMode(withConfig('full'), {}), 'full');
+    assert.equal(resolveLoopRollbackMode(withConfig('full'), { _loopRollbackMode: 'delta' }), 'delta');
+    process.env.DOPPLER_LOOP_ROLLBACK = 'full';
+    assert.equal(resolveLoopRollbackMode(withConfig(null), {}), 'full');
+    assert.equal(resolveLoopRollbackMode(withConfig('delta'), {}), 'delta');
+  } finally {
+    if (saved === undefined) delete process.env.DOPPLER_LOOP_ROLLBACK;
+    else process.env.DOPPLER_LOOP_ROLLBACK = saved;
   }
 });
 
