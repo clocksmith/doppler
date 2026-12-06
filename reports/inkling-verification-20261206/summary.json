@@ -1,0 +1,568 @@
+{
+  "manifestHash": "ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "identity": {
+    "commit": "f7530106b09f81ce9184655f6deb93aeb4e0fdc8",
+    "adapter": {
+      "vendor": "amd",
+      "architecture": "rdna-3",
+      "device": "radeon-8060s-graphics-radv-strix-halo-",
+      "description": "radv: Mesa 26.0.3-1ubuntu1",
+      "provider": "webgpu"
+    },
+    "node": "v22.22.1",
+    "guards": {
+      "gttGiB": 12,
+      "ramGiB": 32
+    },
+    "deviceBudgetBytes": 25769803776
+  },
+  "receipts": [
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-0-128.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 0,
+      "chunk": 128,
+      "memory": {
+        "peakBytes": 21922260112,
+        "settledBytes": 13440
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-0-256.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 0,
+      "chunk": 256,
+      "memory": {
+        "peakBytes": 22207045392,
+        "settledBytes": 12544
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-0-64.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 0,
+      "chunk": 64,
+      "memory": {
+        "peakBytes": 21773871504,
+        "settledBytes": 15232
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-1-128.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 1,
+      "chunk": 128,
+      "memory": {
+        "peakBytes": 21922260112,
+        "settledBytes": 13440
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-1-256.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 1,
+      "chunk": 256,
+      "memory": {
+        "peakBytes": 22207045392,
+        "settledBytes": 12544
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-1-64.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 1,
+      "chunk": 64,
+      "memory": {
+        "peakBytes": 21773871504,
+        "settledBytes": 15232
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-2-128.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 2,
+      "chunk": 128,
+      "memory": {
+        "peakBytes": 21922260112,
+        "settledBytes": 13440
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-2-256.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 2,
+      "chunk": 256,
+      "memory": {
+        "peakBytes": 22207045392,
+        "settledBytes": 12544
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/prefill-only-2-64.jsonl",
+      "mode": "prefill-only",
+      "runIndex": 2,
+      "chunk": 64,
+      "memory": {
+        "peakBytes": 21773871504,
+        "settledBytes": 15232
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/verify-correctness-0-64.jsonl",
+      "mode": "verify-correctness",
+      "runIndex": 0,
+      "chunk": 64,
+      "memory": {
+        "peakBytes": 21814604608,
+        "settledBytes": 69440
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/verify-timing-0-64.jsonl",
+      "mode": "verify-timing",
+      "runIndex": 0,
+      "chunk": 64,
+      "memory": {
+        "peakBytes": 21222362448,
+        "settledBytes": 76464
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/verify-timing-1-64.jsonl",
+      "mode": "verify-timing",
+      "runIndex": 1,
+      "chunk": 64,
+      "memory": {
+        "peakBytes": 21222362448,
+        "settledBytes": 76464
+      }
+    },
+    {
+      "path": "reports/inkling-verification-20261206/verify-timing-2-64.jsonl",
+      "mode": "verify-timing",
+      "runIndex": 2,
+      "chunk": 64,
+      "memory": {
+        "peakBytes": 21222362448,
+        "settledBytes": 76464
+      }
+    }
+  ],
+  "invalid": [],
+  "identityErrors": [],
+  "minimumQuietProcesses": 3,
+  "comparisons": {
+    "verify-timing/short/1": {
+      "verdict": "win",
+      "pairedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "excluded": [],
+      "completedRequestMs": {
+        "baseline": 4641.283819000004,
+        "candidate": 4419.685088999991
+      },
+      "medianPairedSaving": 0.06783262597176587,
+      "completedRequestMsPerEmittedToken": {
+        "ordinary": 145.04011934375012,
+        "lookup": 138.11515903124973
+      },
+      "ordinaryDecodeWallMsPerOutputToken": 135.98960632258076,
+      "lookupDecodeWallMsPerOutputToken": 128.58516706451596,
+      "pooledLookupDecodeWallMsPerAcceptedDraft": 652.1731181111115,
+      "zeroAcceptedProcesses": [],
+      "totalAccepted": 18,
+      "totalProposed": 18,
+      "measuredPasses": 18,
+      "replayedPasses": 0
+    },
+    "verify-timing/short/2": {
+      "verdict": "win",
+      "pairedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "excluded": [],
+      "completedRequestMs": {
+        "baseline": 4641.283819000004,
+        "candidate": 4135.823820999998
+      },
+      "medianPairedSaving": 0.14187851970257315,
+      "completedRequestMsPerEmittedToken": {
+        "ordinary": 145.04011934375012,
+        "lookup": 129.24449440624994
+      },
+      "ordinaryDecodeWallMsPerOutputToken": 135.98960632258076,
+      "lookupDecodeWallMsPerOutputToken": 115.4560036451613,
+      "pooledLookupDecodeWallMsPerAcceptedDraft": 443.7693257083338,
+      "zeroAcceptedProcesses": [],
+      "totalAccepted": 24,
+      "totalProposed": 24,
+      "measuredPasses": 12,
+      "replayedPasses": 0
+    },
+    "verify-timing/short/4": {
+      "verdict": "win",
+      "pairedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "excluded": [],
+      "completedRequestMs": {
+        "baseline": 4641.283819000004,
+        "candidate": 3863.4510290000035
+      },
+      "medianPairedSaving": 0.163061435025591,
+      "completedRequestMsPerEmittedToken": {
+        "ordinary": 145.04011934375012,
+        "lookup": 120.73284465625011
+      },
+      "ordinaryDecodeWallMsPerOutputToken": 135.98960632258076,
+      "lookupDecodeWallMsPerOutputToken": 110.68557112903245,
+      "pooledLookupDecodeWallMsPerAcceptedDraft": 389.3468138148159,
+      "zeroAcceptedProcesses": [],
+      "totalAccepted": 27,
+      "totalProposed": 36,
+      "measuredPasses": 9,
+      "replayedPasses": 3
+    },
+    "verify-timing/1000/1": {
+      "verdict": "inconclusive",
+      "pairedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "excluded": [],
+      "completedRequestMs": {
+        "baseline": 28660.563054,
+        "candidate": 28502.539108000026
+      },
+      "medianPairedSaving": 0.0055136371781054905,
+      "completedRequestMsPerEmittedToken": {
+        "ordinary": 895.6425954375,
+        "lookup": 890.7043471250008
+      },
+      "ordinaryDecodeWallMsPerOutputToken": 255.58226987096808,
+      "lookupDecodeWallMsPerOutputToken": 257.8623535806452,
+      "pooledLookupDecodeWallMsPerAcceptedDraft": null,
+      "zeroAcceptedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "totalAccepted": 0,
+      "totalProposed": 0,
+      "measuredPasses": 0,
+      "replayedPasses": 0
+    },
+    "verify-timing/1000/2": {
+      "verdict": "inconclusive",
+      "pairedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "excluded": [],
+      "completedRequestMs": {
+        "baseline": 28660.563054,
+        "candidate": 28635.768787999987
+      },
+      "medianPairedSaving": -0.0023392078577975095,
+      "completedRequestMsPerEmittedToken": {
+        "ordinary": 895.6425954375,
+        "lookup": 894.8677746249996
+      },
+      "ordinaryDecodeWallMsPerOutputToken": 255.58226987096808,
+      "lookupDecodeWallMsPerOutputToken": 262.2498196774198,
+      "pooledLookupDecodeWallMsPerAcceptedDraft": null,
+      "zeroAcceptedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "totalAccepted": 0,
+      "totalProposed": 0,
+      "measuredPasses": 0,
+      "replayedPasses": 0
+    },
+    "verify-timing/1000/4": {
+      "verdict": "inconclusive",
+      "pairedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "excluded": [],
+      "completedRequestMs": {
+        "baseline": 28660.563054,
+        "candidate": 28856.080705
+      },
+      "medianPairedSaving": -0.006298795519365852,
+      "completedRequestMsPerEmittedToken": {
+        "ordinary": 895.6425954375,
+        "lookup": 901.75252203125
+      },
+      "ordinaryDecodeWallMsPerOutputToken": 255.58226987096808,
+      "lookupDecodeWallMsPerOutputToken": 260.16685587096765,
+      "pooledLookupDecodeWallMsPerAcceptedDraft": null,
+      "zeroAcceptedProcesses": [
+        0,
+        1,
+        2
+      ],
+      "totalAccepted": 0,
+      "totalProposed": 0,
+      "measuredPasses": 0,
+      "replayedPasses": 0
+    },
+    "prefill-only/1000/128": {
+      "verdict": "parity-fail",
+      "pairedProcesses": [],
+      "excluded": [
+        {
+          "runIndex": 0,
+          "reason": "input or output parity failed"
+        },
+        {
+          "runIndex": 1,
+          "reason": "input or output parity failed"
+        },
+        {
+          "runIndex": 2,
+          "reason": "input or output parity failed"
+        }
+      ],
+      "reason": "no complete quiet pairs"
+    },
+    "prefill-only/1000/256": {
+      "verdict": "parity-fail",
+      "pairedProcesses": [],
+      "excluded": [
+        {
+          "runIndex": 0,
+          "reason": "input or output parity failed"
+        },
+        {
+          "runIndex": 1,
+          "reason": "input or output parity failed"
+        },
+        {
+          "runIndex": 2,
+          "reason": "input or output parity failed"
+        }
+      ],
+      "reason": "no complete quiet pairs"
+    },
+    "decode-profile": {
+      "verdict": "unavailable",
+      "pairedProcesses": [],
+      "excluded": [],
+      "reason": "no completed process"
+    }
+  },
+  "fixedLoopCorrectness": {
+    "status": "passed",
+    "paths": [
+      "reports/inkling-verification-20261206/verify-correctness-0-64.jsonl"
+    ]
+  },
+  "controlledCosts": {
+    "1000/1/all-accepted": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 320.5015720000374,
+      "targetWallMs": 317.99209399998654,
+      "replayWallMs": 0,
+      "targetLogitBytes": 1600464,
+      "targetObservedReadBytes": 1600480,
+      "targetObservedReadWallMs": 34.3275099999737,
+      "verifyWallMsPerAcceptedDraft": 320.5015720000374
+    },
+    "1000/1/first-rejected": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 570.8585849999799,
+      "targetWallMs": 326.1101840000483,
+      "replayWallMs": 243.70626599999378,
+      "targetLogitBytes": 1600464,
+      "targetObservedReadBytes": 1600480,
+      "targetObservedReadWallMs": 44.86443900002632,
+      "verifyWallMsPerAcceptedDraft": null
+    },
+    "1000/2/all-accepted": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 339.37896100000944,
+      "targetWallMs": 336.0710599999875,
+      "replayWallMs": 0,
+      "targetLogitBytes": 2400696,
+      "targetObservedReadBytes": 2400712,
+      "targetObservedReadWallMs": 33.546929999953136,
+      "verifyWallMsPerAcceptedDraft": 169.68948050000472
+    },
+    "1000/2/first-rejected": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 585.6942259999923,
+      "targetWallMs": 333.48639499995625,
+      "replayWallMs": 241.12182599998778,
+      "targetLogitBytes": 2400696,
+      "targetObservedReadBytes": 2400712,
+      "targetObservedReadWallMs": 34.58565700001782,
+      "verifyWallMsPerAcceptedDraft": null
+    },
+    "1000/4/all-accepted": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 368.89651399996364,
+      "targetWallMs": 361.89371199999005,
+      "replayWallMs": 0,
+      "targetLogitBytes": 4001160,
+      "targetObservedReadBytes": 4001176,
+      "targetObservedReadWallMs": 35.06746300001396,
+      "verifyWallMsPerAcceptedDraft": 92.22412849999091
+    },
+    "1000/4/first-rejected": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 629.8994989999919,
+      "targetWallMs": 365.11484999995446,
+      "replayWallMs": 229.34594099997776,
+      "targetLogitBytes": 4001160,
+      "targetObservedReadBytes": 4001176,
+      "targetObservedReadWallMs": 40.07075400004396,
+      "verifyWallMsPerAcceptedDraft": null
+    },
+    "short/1/all-accepted": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 216.19077700003982,
+      "targetWallMs": 213.79157699999632,
+      "replayWallMs": 0,
+      "targetLogitBytes": 1600464,
+      "targetObservedReadBytes": 1600480,
+      "targetObservedReadWallMs": 33.57964200002607,
+      "verifyWallMsPerAcceptedDraft": 216.19077700003982
+    },
+    "short/1/first-rejected": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 371.8315270000021,
+      "targetWallMs": 214.24055000000226,
+      "replayWallMs": 154.64873200000147,
+      "targetLogitBytes": 1600464,
+      "targetObservedReadBytes": 1600480,
+      "targetObservedReadWallMs": 33.78588900000614,
+      "verifyWallMsPerAcceptedDraft": null
+    },
+    "short/2/all-accepted": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 236.62951099994825,
+      "targetWallMs": 233.20917800004827,
+      "replayWallMs": 0,
+      "targetLogitBytes": 2400696,
+      "targetObservedReadBytes": 2400712,
+      "targetObservedReadWallMs": 36.79633100000501,
+      "verifyWallMsPerAcceptedDraft": 118.31475549997413
+    },
+    "short/2/first-rejected": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 373.049365999992,
+      "targetWallMs": 224.30728800001089,
+      "replayWallMs": 146.1287360000424,
+      "targetLogitBytes": 2400696,
+      "targetObservedReadBytes": 2400712,
+      "targetObservedReadWallMs": 32.03654499998083,
+      "verifyWallMsPerAcceptedDraft": null
+    },
+    "short/4/all-accepted": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 264.0794509999978,
+      "targetWallMs": 256.0723270000017,
+      "replayWallMs": 0,
+      "targetLogitBytes": 4001160,
+      "targetObservedReadBytes": 4001176,
+      "targetObservedReadWallMs": 32.757331000000704,
+      "verifyWallMsPerAcceptedDraft": 66.01986274999945
+    },
+    "short/4/first-rejected": {
+      "status": "measured",
+      "quietProcesses": [
+        0,
+        1,
+        2
+      ],
+      "overlappedProcesses": [],
+      "verifyWallMs": 414.20430299999134,
+      "targetWallMs": 258.58164099999703,
+      "replayWallMs": 152.41419399999722,
+      "targetLogitBytes": 4001160,
+      "targetObservedReadBytes": 4001176,
+      "targetObservedReadWallMs": 38.27861400000984,
+      "verifyWallMsPerAcceptedDraft": null
+    }
+  }
+}
