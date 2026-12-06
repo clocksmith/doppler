@@ -87,6 +87,7 @@ async function chunkPlan(count, chunkSize, trailing) {
   const calls = [];
   const policy = { runtimeConfig: { inference: { session: { prefillTokenChunkSize: chunkSize } } }, modelConfig: {} };
   const context = {
+    _state: {},
     _resolvePrefillTokenChunkSize: ids => resolvePrefillTokenChunkSize(policy, ids.length),
     _prefillToHidden: async ids => { calls.push(ids.length); return ids.length; },
     _commitPrefillHiddenChunk: async () => {},

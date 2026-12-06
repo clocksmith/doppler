@@ -55,7 +55,8 @@ export async function prefillKVOnly(prompt, options = {}) {
     try {
       let prefillResult;
       try {
-        prefillResult = await this._prefillToHidden(inputIds, opts);
+        // Same token chunks as generate(): every chunk but the last commits before the next.
+        prefillResult = await this._prefillInputIdsToHidden(inputIds, opts);
       } catch (error) {
         if (this._shouldUseFinitenessFallback(error, 'prefillKVOnly')) {
           log.warn('Pipeline', `FinitenessGuard caught NaN/Inf during prefillKVOnly. Retrying with F32 precision.`);
@@ -63,7 +64,7 @@ export async function prefillKVOnly(prompt, options = {}) {
             opts,
             'prefillKVOnly',
             1,
-            () => this._prefillToHidden(inputIds, opts),
+            () => this._prefillInputIdsToHidden(inputIds, opts),
             prefillStartSeqLen
           );
         } else {
@@ -71,28 +72,8 @@ export async function prefillKVOnly(prompt, options = {}) {
         }
       }
 
-      const {
-        numTokens,
-        startPos,
-        currentRecorder,
-        recordProfile,
-        currentHiddenBuffer,
-      } = prefillResult;
-
       // Ensure prefill work completes before returning a usable snapshot.
-      if (currentRecorder) {
-        recordPrefillRecorderStats(this._state, currentRecorder);
-        await currentRecorder.submitAndWait();
-        await recordProfile(currentRecorder);
-      } else {
-        const device = getDevice();
-        if (device) {
-          await device.queue.onSubmittedWorkDone();
-        }
-      }
-
-      this._state.currentSeqLen = startPos + numTokens;
-      releaseBuffer(currentHiddenBuffer);
+      await this._commitPrefillHiddenChunk(prefillResult);
 
       const snapshot = this._state.kvCache?.clone();
       if (!snapshot) {

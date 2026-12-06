@@ -34,10 +34,13 @@ export async function _commitPrefillHiddenChunk(prefillResult) {
     }
   }
 
-export async function _prefillInputIdsToLogits(inputIds, opts) {
-    const initialChunkSize = this._resolvePrefillTokenChunkSize(inputIds);
+// Prefills and commits every token chunk of inputIds except the last, under the session's
+// prefillTokenChunkSize (and, for fixed-loop models, the sliding-window cap), and returns
+// the last chunk for the caller's final call. A prompt that fits one chunk is returned whole.
+async function prefillLeadingTokenChunks(generator, inputIds, opts) {
+    const initialChunkSize = generator._resolvePrefillTokenChunkSize(inputIds);
     if (initialChunkSize === null) {
-      return this._prefill(inputIds, opts);
+      return inputIds;
     }
 
     // Only the final chunk reaches the LM head, so it must hold every requested trailing row.
@@ -49,19 +52,18 @@ export async function _prefillInputIdsToLogits(inputIds, opts) {
     }
     for (let offset = 0, end = 0; offset < inputIds.length; offset = end) {
       const remaining = inputIds.length - offset;
-      const dynamicChunk = this._resolvePrefillTokenChunkSize(inputIds.slice(offset));
+      const dynamicChunk = generator._resolvePrefillTokenChunkSize(inputIds.slice(offset));
       const chunkSize = dynamicChunk === null ? remaining : Math.max(dynamicChunk, trailingRows);
       end = Math.min(offset + chunkSize, inputIds.length);
       if (end < inputIds.length && inputIds.length - end < trailingRows) end = inputIds.length - trailingRows;
       const chunk = inputIds.slice(offset, end);
-      const isFinalChunk = end === inputIds.length;
-      if (isFinalChunk) {
-        return this._prefill(chunk, opts);
+      if (end === inputIds.length) {
+        return chunk;
       }
-      const prefillResult = await this._prefillToHidden(chunk, opts);
-      await this._commitPrefillHiddenChunk(prefillResult);
+      const prefillResult = await generator._prefillToHidden(chunk, opts);
+      await generator._commitPrefillHiddenChunk(prefillResult);
       if (typeof opts?.onPrefillChunkBoundary === 'function') {
-        const policy = this._state.prefillSchedulingPolicy ?? null;
+        const policy = generator._state.prefillSchedulingPolicy ?? null;
         await opts.onPrefillChunkBoundary({
           kind: 'token-chunk',
           tokenOffset: end,
@@ -71,10 +73,18 @@ export async function _prefillInputIdsToLogits(inputIds, opts) {
           yieldBetweenChunks: policy?.yieldBetweenChunks ?? 'none',
         });
       }
-      await yieldPrefillBoundary(this._state.prefillSchedulingPolicy?.yieldBetweenChunks ?? 'none', opts?.signal);
+      await yieldPrefillBoundary(generator._state.prefillSchedulingPolicy?.yieldBetweenChunks ?? 'none', opts?.signal);
     }
+    return inputIds;
+  }
 
-    return this._prefill(inputIds, opts);
+export async function _prefillInputIdsToLogits(inputIds, opts) {
+    return this._prefill(await prefillLeadingTokenChunks(this, inputIds, opts), opts);
+  }
+
+// The chunked prefill of _prefillInputIdsToLogits, ending in hidden states instead of logits.
+export async function _prefillInputIdsToHidden(inputIds, opts) {
+    return this._prefillToHidden(await prefillLeadingTokenChunks(this, inputIds, opts), opts);
   }
 
 export async function _prefillPromptToLogits(prompt, opts, contextLabel) {
