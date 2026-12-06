@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { getBufferPool, destroyBufferPool } from '../../src/memory/buffer-pool.js';
 import { setDevice } from '../../src/gpu/device.js';
 import { MixedGeometryKVCache } from '../../src/inference/kv-cache/mixed-geometry.js';
-import { verifySpeculativeTokens } from '../../src/inference/pipelines/text/generator/session/speculative-runtime.js';
+import { createDopplerConfig } from '../../src/config/schema/index.js';
+import { PipelineState } from '../../src/inference/pipelines/text/state.js';
+import { PipelineGenerator } from '../../src/inference/pipelines/text/generator/generator.js';
+import { compileExecutionPlanState } from '../../src/inference/pipelines/text/execution/execution-plan.js';
+import { lookupDraft, verifySpeculativeTokens } from '../../src/inference/pipelines/text/generator/session/speculative-runtime.js';
 import { LoopSlotSession, LOOP_CONV_BUFFER_KINDS } from '../../src/inference/pipelines/text/loop/loop-session.js';
 import { withLoopSequenceTransaction } from '../../src/inference/pipelines/text/loop/loop-transaction.js';
 
@@ -229,6 +233,68 @@ function checkLogitPoolBuckets() {
   pool.release(next);
 }
 
+async function checkLookupAcrossWindow() {
+  const target = makeTarget();
+  const state = new PipelineState();
+  const { kvCache, loopSession, modelConfig } = target._state;
+  const prompt = [7, 8, 9, 10, 11, 12, ...Array(1040).fill(3), 7, 8];
+  const first = 9;
+  const history = [...prompt, first];
+  assert.deepEqual(lookupDraft(history.slice(-windowSize), 3, 3, 3), []);
+  assert.deepEqual(lookupDraft(history, 3, 3, 3), [10, 11, 12]);
+  Object.assign(state, {
+    kvCache, loopSession, isLoaded: true, modelConfig: { ...modelConfig, hiddenSize: 1,
+      numLayers: 2, stopTokenIds: [2], slidingWindow: windowSize },
+    tokenizer: { getSpecialTokens: () => ({ eos: 2 }), getVocabSize: () => vocab },
+    runtimeConfig: createDopplerConfig({ runtime: { inference: {
+      compute: { activationDtype: 'f32' }, generation: { disableMultiTokenDecode: true },
+      session: { decodeLoop: { batchSize: 1, stopCheckMode: 'batch', readbackInterval: 1,
+        readbackMode: 'sequential', ringTokens: 1, ringStop: 1, ringStaging: 1, disableCommandBatching: true } },
+    } } }).runtime,
+  });
+  state.executionPlanState = compileExecutionPlanState({ runtimeConfig: state.runtimeConfig, resolvedKernelPath: null, kernelPathSource: 'none' });
+  const generator = new PipelineGenerator(state);
+  const proposals = [];
+  try {
+    // The public generator owns input-ID resolution, the transcript, lookup and verification.
+    // Supply deterministic model computations and use each real KV slot for the prompt write.
+    generator._prefillInputIdsToLogits = async ids => {
+      assert.deepEqual(ids, prompt);
+      kvCache.clear();
+      loopSession.reset();
+      const source = device.createBuffer({ size: ids.length * 4 });
+      new Uint32Array(source.bytes.buffer).set(ids);
+      for (let slot = 0; slot < kvCache.numLayers; slot++) kvCache.updateFromGPU(slot, source, source, 0, ids.length);
+      loopSession.slotSeqLens.fill(ids.length);
+      state.currentSeqLen = ids.length;
+      const ringRows = new Uint32Array(kvCache.getKeyCache(0).bytes.buffer);
+      assert.equal(ringRows.length, windowSize);
+      assert(!ringRows.includes(10), 'the only candidate suffix has been evicted from the KV ring');
+      assert.equal(ringRows[0], 3, 'the prompt has overwritten physical row zero');
+      const logits = new Float32Array(vocab); logits[first] = 10;
+      return logits;
+    };
+    generator._prefill = async (ids, options) => {
+      assert.equal(options._returnAllLogits, true);
+      proposals.push([...ids]);
+      const logits = new Float32Array(ids.length * vocab);
+      for (const [i, next] of [10, 11, 12, 2].entries()) logits[i * vocab + next] = 10;
+      state.currentSeqLen += ids.length;
+      return logits;
+    };
+    generator._decodeNextTokenViaLogits = async () => assert.fail('history lookup missed the only proposal');
+    const result = await generator.generateTokenIds('', { inputIds: prompt, useChatTemplate: false,
+      maxTokens: 5, temperature: 0, repetitionPenalty: 1, speculation: {
+        mode: 'lookup', tokens: 3, minMatchTokens: 3, maxMatchTokens: 3, maxRejectedBlocks: 1,
+      } });
+    assert.deepEqual(result.inputTokenIds, prompt);
+    assert.deepEqual(proposals, [[first, 10, 11, 12]]);
+    assert.deepEqual(result.tokenIds, [first, 10, 11, 12, 2]);
+    assert.equal(result.stats.speculationAttempts, 3);
+    assert.equal(result.stats.speculationAccepted, 3);
+  } finally { target.close(); }
+}
+
 async function checkError(failure) {
   const control = makeTarget(), target = makeTarget();
   const abort = new AbortController();
@@ -260,6 +326,7 @@ try {
   for (const row of [0, 1]) for (const field of ['keysGPU', 'valuesGPU']) await checkFourInputs(1, { row, field });
   for (const kind of LOOP_CONV_BUFFER_KINDS) await checkFourInputs(1, { kind });
   checkLogitPoolBuckets();
+  await checkLookupAcrossWindow();
   await checkError('abort');
   await checkError('replay');
 } finally {
@@ -267,4 +334,4 @@ try {
   setDevice(null);
   globalThis.GPUBufferUsage = savedUsage;
 }
-console.log('fixed-loop speculative recovery: 11 rejections, 8 independent restore omissions, buffer reuse and 2 failure paths passed');
+console.log('fixed-loop speculative recovery: 11 rejections, 8 independent restore omissions, buffer reuse, pre-window lookup and 2 failure paths passed');
