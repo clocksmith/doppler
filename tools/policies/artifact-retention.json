@@ -849,9 +849,9 @@
     },
     "reports/inkling-verification-20261206": {
       "retentionClass": "frozen-evidence",
-      "files": 15,
-      "bytes": 164047,
-      "inventoryHash": "sha256:04ba34704163bc2472d818b84f1808cdbe56d85b19591b7a619d40082c46cd88"
+      "files": 18,
+      "bytes": 483828,
+      "inventoryHash": "sha256:30ae0665171ca99882b2c07f7abf19c6aee651017b675d74663ad4f4f6a8d5e9"
     },
     "reports/issue-triage-comparison-20261022": {
       "retentionClass": "frozen-evidence",

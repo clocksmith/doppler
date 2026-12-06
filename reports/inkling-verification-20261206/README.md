@@ -1,6 +1,6 @@
 # Inkling 2 Mini draft verification and prefill capacity
 
-The greedy lookup policy helped the short request. It found no proposals on the 1,000-token request. Keep ordinary decode as the default. Four draft tokens are a candidate for further evaluation on workloads where the lookup can predict repeated text.
+The greedy lookup policy helped the short request. It found no proposals on the 1,000-token counting sequence. Keep ordinary decode as the default. Four draft tokens are a candidate for further evaluation on workloads where the lookup can predict repeated text.
 
 ## Physical correctness
 
@@ -8,9 +8,17 @@ The run used the full `inkling-2-mini-text-bf16-af32` checkpoint at manifest SHA
 
 A five-row target pass began at position 1022, accepted two drafts, rejected the third and crossed the 1,024-row sliding window. Both rollback modes replayed the carried token and two accepted drafts. They produced the same SHA-256 over 205,193,216 bytes of committed KV and convolution state and the same four following ordinary tokens. On both prompts, natural lookup with limits of one, two and four drafts emitted the same 32 token IDs as the ordinary full-rollback control. The CPU fixture also rejected deliberately damaged ring or convolution recovery. The physical qualification covers these inputs.
 
+### Partial acceptance across the ring boundary
+
+The [four-row device fixture](supplemental/verify-acceptance-0-64.jsonl) ran on revision `b10f7a878`. Three proposed tokens plus one carried input at position 1022 wrote physical rows 1022, 1023, 0 and 1. Each rollback mode accepted zero, one and two drafts in separate cases. All six cases matched the ordinary continuation token IDs and preserved the older ring rows checked by the fixture. The full and delta modes produced identical committed state and logits at each acceptance count.
+
+Against an ordinary one-input-at-a-time reference, committed state was byte-identical with zero accepted drafts. With one or two accepted drafts, 100 buffer digests differed after multi-row computation. The largest absolute logit difference over tested rows was 0.001518. The delta path reused the ring journal and four convolution shadow buffers as it returned to single-row decoding. Ordered decode bind-group reuse was off in the production configuration. Peak tracked device usage was 21,811,424,720 bytes. After model unload and pool settlement, 1,857 cached uniform buffers held 47,040 bytes.
+
+The [journal test](../../tests/inference/kv-cache-direct-write.test.js) covers three write APIs on both ring and contiguous slots, including an out-of-range logical position mapping to a valid physical row. The [lookup regression](../../tests/inference/fixed-loop-speculative-recovery.test.js) exercises the public generator when the only matching sequence is older than its 1,024-token ring. Limiting lookup to that ring causes this test to fail.
+
 ## End-to-end natural lookup
 
-Each of three fresh processes ran every arm once for warmup and once for measurement. Arm and prompt order varied by process. The 13-token prompt asked for a note about the weather. The 1,000-token prompt consisted of a deterministic number sequence. Each generated 32 tokens. All measured timing requests had zero observed provider GPU overlap.
+Each of three fresh processes ran every arm once for warmup and once for measurement. Arm and prompt order varied by process. The 13-token prompt asked for a note about the weather. The 1,000-token prompt consisted of a deterministic number sequence. Each generated 32 tokens under greedy decoding with EOS suppressed. The short response first copied all 13 input tokens verbatim after a paragraph break, then began a sample answer. Its 30 generated trigrams were all distinct. The measured acceptance therefore benefits from prompt copying. Three fresh processes repeated the same input and output. All measured timing requests had zero observed provider GPU overlap.
 
 Decode wall time begins at the first emitted token and ends after generation returns. It includes lookup, verification, readout, rollback, replay, fallback decode and delivery. The output-token denominator is 31 because prefill produced the first token. The accepted-draft denominator includes only draft tokens confirmed by the target. Request savings use paired total wall time, including prefill.
 
@@ -60,3 +68,8 @@ From the repository root, this command prints the complete summary. It exits wit
 ```sh
 node tools/summarize-inkling-verification.js reports/inkling-verification-20261206/*.jsonl
 ```
+
+
+## Earlier diagnostic runs
+
+The [eligibility check](diagnostics/early-moe-eligibility.jsonl) stopped because the lookup guard excluded this fixed-loop MoE checkpoint. The [first profiler run](diagnostics/prefill-query-capacity.jsonl) stopped because timestamping every prefill operation exhausted the query set. Both runs produced errors and were excluded from timing.
