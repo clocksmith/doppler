@@ -1,4 +1,4 @@
-export declare const DEFAULT_EXTERNAL_MODELS_ROOT: string;
+export declare function resolveExternalModelsRoot(): string;
 export declare function normalizeText(value: unknown): string;
 export declare function isPlainObject(value: unknown): boolean;
 export declare function ensureCatalogPayload(payload: unknown, label?: string): {
