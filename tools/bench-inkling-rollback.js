@@ -8,6 +8,11 @@
 //           Resuming from the last chunk's start completes the prompt. Decode steps on both
 //           sides of the ring wrap then fail after a slot write and are retried; every step's
 //           greedy token must match the control. Finally both modes generate and must equal it.
+//   audit:  one rollback mode per process (--rollback full|delta, --run-index i). After a fresh
+//           load it runs three workloads: a short interactive prompt, a ~900-token prefill, and a
+//           1,000-token prompt whose decode crosses the 1,024-row window. Each runs once cold and
+//           AUDIT_WARM more times; the first workload (rotated by run index) is the first request
+//           after load. Pair full and delta processes with tools/summarize-inkling-rollback-audit.js.
 //   timing: alternating full/delta pairs of one warm 256-token request on the Dec 2 prompt.
 //           The verdict uses completed-request time, TTFT and decode token intervals.
 //           snapshotHostMs is host time to set up rollback state: full mode includes its GPU
@@ -48,15 +53,27 @@ const TIMING_PAIRS = 6;
 const TIMING_PROMPT = 'The capital of France is';
 const PARITY_DECODE_STEPS = 64;
 const PARITY_PROMPT_TARGET = 1000;
-const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
-  + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]';
+const AUDIT_WARM = 2;
+const AUDIT_SHORT_PROMPT = 'Write a short note to a friend about the weather this weekend.';
+const AUDIT_LONG_PROMPT_TOKENS = 900;
+const AUDIT_LONG_PARAGRAPH = 'The river town kept a ledger of every boat that passed the lock: the cargo, the crew, '
+  + 'the hour, and the height of the water. Over the years the ledger grew into a record of floods and droughts, '
+  + 'of trades that rose and faded, and of families who worked the same barges for generations. ';
+const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
+  + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]'
+  + ' [--rollback full|delta --run-index N (audit)]';
 
 function parseFlags(argv) {
   const flags = {};
   for (let i = 0; i < argv.length; i += 2) {
     const [key, value] = [argv[i], argv[i + 1]];
-    assert(['--device-budget-gib', '--prefill-chunk', '--guard-gtt-gib', '--guard-ram-gib', '--watch-gpu-pid'].includes(key)
-      && value !== undefined, usage);
+    assert(['--device-budget-gib', '--prefill-chunk', '--guard-gtt-gib', '--guard-ram-gib', '--watch-gpu-pid',
+      '--rollback', '--run-index'].includes(key) && value !== undefined, usage);
+    if (key === '--rollback') {
+      assert(MODES.includes(value), usage);
+      flags.rollback = value;
+      continue;
+    }
     flags[key.slice(2)] = Number(value);
     assert(Number.isFinite(flags[key.slice(2)]), usage);
   }
@@ -74,6 +91,17 @@ function argmax(values) {
   let best = 0;
   for (let i = 1; i < values.length; i += 1) if (values[i] > values[best]) best = i;
   return best;
+}
+
+// The first `target` tokens of "1, 2, 3, ...": a deterministic long prompt.
+function numberPromptIds(tokenizer, target) {
+  let text = '';
+  let ids = [];
+  for (let n = 1; ids.length < target; n += 1) {
+    text += `${n}, `;
+    if (n % 50 === 0) ids = tokenizer.encode(text);
+  }
+  return ids.slice(0, target);
 }
 
 function hashJson(value) {
@@ -114,9 +142,11 @@ function engineNs(pid) {
 
 async function main() {
   const [mode, directory, expectedManifestHash, receiptPath, ...rest] = process.argv.slice(2);
-  assert(['parity', 'timing'].includes(mode) && directory && /^[a-f0-9]{64}$/.test(expectedManifestHash ?? '')
+  assert(['parity', 'timing', 'audit'].includes(mode) && directory && /^[a-f0-9]{64}$/.test(expectedManifestHash ?? '')
     && receiptPath, usage);
   const flags = parseFlags(rest);
+  assert(mode !== 'audit' || (flags.rollback && Number.isInteger(flags['run-index']) && flags['run-index'] >= 0),
+    `audit needs --rollback full|delta and --run-index N. ${usage}`);
   const modelDir = resolve(directory);
   const raw = readFileSync(resolve(modelDir, 'manifest.json'), 'utf8');
   const manifestHash = createHash('sha256').update(raw).digest('hex');
@@ -165,7 +195,8 @@ async function main() {
       provider: provider.provider },
     node: process.version, deviceBudgetBytes: budgetBytes, prefillChunk,
     guards: { gttGiB: flags['guard-gtt-gib'] ?? null, ramGiB: flags['guard-ram-gib'] ?? null },
-    watchPid, host: gttBase ? hostMemory(gttBase) : null });
+    watchPid, rollback: flags.rollback ?? null, runIndex: flags['run-index'] ?? null,
+    host: gttBase ? hostMemory(gttBase) : null });
   assert(!dirty, 'Tracked files differ from the recorded commit');
   const pool = getBufferPool(device);
   const memory = () => {
@@ -207,17 +238,35 @@ async function main() {
       _onAfterLoopSlotKVWrite: guarded(inject) });
     snapshot.cache.destroy();
   };
+  // One measured greedy request from an empty sequence; `input` is { prompt } or { inputIds }.
+  const measure = async (rollback, input, maxTokens, repetitionPenalty) => {
+    setMode(rollback);
+    pipeline.reset();
+    const watchBefore = watchPid === null ? null : engineNs(watchPid);
+    const arrivals = [];
+    const start = performance.now();
+    const { tokenIds, inputTokenIds, stats } = await pipeline.generateTokenIds(input.prompt ?? '', {
+      ...greedy, ...(input.inputIds ? { inputIds: input.inputIds } : {}), maxTokens, repetitionPenalty,
+      onToken: () => arrivals.push(performance.now()),
+    });
+    const totalMs = performance.now() - start;
+    const watchNs = watchPid === null ? null : engineNs(watchPid) - watchBefore;
+    const intervals = arrivals.slice(1).map((time, i) => time - arrivals[i]);
+    const row = { rollback, totalMs, ttftMs: arrivals[0] - start,
+      prefillMs: stats.prefillTimeMs, decodeMs: stats.decodeTimeMs,
+      decodeIntervalP50Ms: percentile(intervals, 0.5), decodeIntervalP95Ms: percentile(intervals, 0.95),
+      snapshotBytes: stats.loopSnapshotBytes, snapshotHostMs: stats.loopSnapshotMs, snapshotCount: stats.loopSnapshotCount,
+      rollbackMode: stats.loopRollbackMode, watchGpuNs: watchNs, overlap: watchNs !== null && watchNs > 0,
+      promptTokens: inputTokenIds.length, outputTokens: tokenIds.length, tokensSha256: hashJson(tokenIds), memory: memory() };
+    assert.equal(tokenIds.length, maxTokens, 'Request did not reach the frozen token count');
+    assert.equal(row.rollbackMode, rollback, 'Request ran a different rollback mode than requested');
+    return { row, tokenIds, inputTokenIds };
+  };
 
   try {
     assert(pipeline.loopSession, 'Loaded checkpoint did not activate its fixed-loop session');
     if (mode === 'parity') {
-      let text = '';
-      let promptIds = [];
-      for (let n = 1; promptIds.length < PARITY_PROMPT_TARGET; n += 1) {
-        text += `${n}, `;
-        if (n % 50 === 0) promptIds = pipeline.tokenizer.encode(text);
-      }
-      promptIds = promptIds.slice(0, PARITY_PROMPT_TARGET);
+      const promptIds = numberPromptIds(pipeline.tokenizer, PARITY_PROMPT_TARGET);
       const window = pipeline.modelConfig.slidingWindow;
       assert(PARITY_PROMPT_TARGET < window && PARITY_PROMPT_TARGET + PARITY_DECODE_STEPS > window,
         'Parity decode must cross the sliding window');
@@ -299,28 +348,32 @@ async function main() {
           snapshotCount: generated.stats.loopSnapshotCount, memory: memory() });
       }
       record({ type: 'parity-verdict', pass: true });
+    } else if (mode === 'audit') {
+      const window = pipeline.modelConfig.slidingWindow;
+      let longText = '';
+      while (pipeline.tokenizer.encode(longText).length < AUDIT_LONG_PROMPT_TOKENS) longText += AUDIT_LONG_PARAGRAPH;
+      const workloads = [
+        { id: 'short-interactive', input: { prompt: AUDIT_SHORT_PROMPT }, maxTokens: 64 },
+        { id: 'long-prefill', input: { inputIds: pipeline.tokenizer.encode(longText).slice(0, AUDIT_LONG_PROMPT_TOKENS) }, maxTokens: 16 },
+        { id: 'window-crossing', input: { inputIds: numberPromptIds(pipeline.tokenizer, PARITY_PROMPT_TARGET) }, maxTokens: 96 },
+      ];
+      assert(PARITY_PROMPT_TARGET < window && PARITY_PROMPT_TARGET + 96 > window, 'window-crossing must cross the window');
+      const runIndex = flags['run-index'];
+      const shift = runIndex % workloads.length;
+      const order = [...workloads.slice(shift), ...workloads.slice(0, shift)];
+      for (const [position, workload] of order.entries()) {
+        for (let rep = 0; rep <= AUDIT_WARM; rep += 1) {
+          const phase = rep > 0 ? 'warm' : position === 0 ? 'first-after-load' : 'first-of-workload';
+          const { row, inputTokenIds } = await measure(flags.rollback, workload.input, workload.maxTokens, 1);
+          record({ type: 'audit-request', runIndex, workload: workload.id, position, rep, phase,
+            inputSha256: hashJson(inputTokenIds), ...row });
+        }
+      }
+      record({ type: 'audit-process', runIndex, rollback: flags.rollback, order: order.map((w) => w.id), memory: memory() });
     } else {
       const request = async (rollback, phase, index) => {
-        setMode(rollback);
-        pipeline.reset();
-        const watchBefore = watchPid === null ? null : engineNs(watchPid);
-        const arrivals = [];
-        const start = performance.now();
-        const { tokenIds, inputTokenIds, stats } = await pipeline.generateTokenIds(TIMING_PROMPT, {
-          ...greedy, maxTokens: TIMING_TOKENS, repetitionPenalty: 1.1, onToken: () => arrivals.push(performance.now()),
-        });
-        const totalMs = performance.now() - start;
-        const watchNs = watchPid === null ? null : engineNs(watchPid) - watchBefore;
-        const intervals = arrivals.slice(1).map((time, i) => time - arrivals[i]);
-        const row = { type: phase, index, rollback, totalMs, ttftMs: arrivals[0] - start,
-          prefillMs: stats.prefillTimeMs, decodeMs: stats.decodeTimeMs,
-          decodeIntervalP50Ms: percentile(intervals, 0.5), decodeIntervalP95Ms: percentile(intervals, 0.95),
-          snapshotBytes: stats.loopSnapshotBytes, snapshotHostMs: stats.loopSnapshotMs, snapshotCount: stats.loopSnapshotCount,
-          rollbackMode: stats.loopRollbackMode, watchGpuNs: watchNs, overlap: watchNs !== null && watchNs > 0,
-          tokensSha256: hashJson(tokenIds), inputTokenIds, memory: memory() };
-        record(row);
-        assert.equal(tokenIds.length, TIMING_TOKENS, 'Prompt did not reach the frozen token count');
-        assert.equal(row.rollbackMode, rollback, 'Request ran a different rollback mode than requested');
+        const { row, tokenIds, inputTokenIds } = await measure(rollback, { prompt: TIMING_PROMPT }, TIMING_TOKENS, 1.1);
+        record({ type: phase, index, ...row, inputTokenIds });
         return { ...row, tokenIds };
       };
       await request('full', 'warmup', 0);
