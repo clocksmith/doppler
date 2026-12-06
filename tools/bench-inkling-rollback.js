@@ -62,16 +62,21 @@ const AUDIT_LONG_PROMPT_TOKENS = 900;
 const AUDIT_LONG_PARAGRAPH = 'The river town kept a ledger of every boat that passed the lock: the cargo, the crew, '
   + 'the hour, and the height of the water. Over the years the ledger grew into a record of floods and droughts, '
   + 'of trades that rose and faded, and of families who worked the same barges for generations. ';
-const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-acceptance|verify-timing|prefill-only|decode-profile> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
+const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-acceptance|verify-timing|prefill-only|decode-profile|boat-lookup|chunk-oracle|chunk-parity> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
   + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]'
-  + ' [--rollback full|delta --run-index N (audit)]';
+  + ' [--rollback full|delta --run-index N (audit)] [--corpus boat900|boat1000|numbers1000] [--reference ORACLE.jsonl]';
 
 function parseFlags(argv) {
   const flags = {};
   for (let i = 0; i < argv.length; i += 2) {
     const [key, value] = [argv[i], argv[i + 1]];
     assert(['--device-budget-gib', '--prefill-chunk', '--guard-gtt-gib', '--guard-ram-gib', '--watch-gpu-pid',
-      '--rollback', '--run-index'].includes(key) && value !== undefined, usage);
+      '--rollback', '--run-index', '--corpus', '--reference'].includes(key) && value !== undefined, usage);
+    if (key === '--corpus' || key === '--reference') {
+      assert(!Object.hasOwn(flags, key.slice(2)), 'Duplicate experiment flag');
+      flags[key.slice(2)] = value;
+      continue;
+    }
     if (key === '--rollback') {
       assert(MODES.includes(value), usage);
       flags.rollback = value;
@@ -105,6 +110,12 @@ function numberPromptIds(tokenizer, target) {
     if (n % 50 === 0) ids = tokenizer.encode(text);
   }
   return ids.slice(0, target);
+}
+
+function boatPromptIds(tokenizer, count) {
+  let text = '';
+  while (tokenizer.encode(text).length < count) text += AUDIT_LONG_PARAGRAPH;
+  return tokenizer.encode(text).slice(0, count);
 }
 
 function hashJson(value) {
@@ -155,6 +166,7 @@ async function main() {
   assert(mode !== 'audit' || (flags.rollback && Number.isInteger(flags['run-index']) && flags['run-index'] >= 0),
     `audit needs --rollback full|delta and --run-index N. ${usage}`);
   if (experimentModes.includes(mode)) validateExperimentFlags(mode, flags);
+  if (flags.corpus || flags.reference) assert(['chunk-oracle', 'chunk-parity'].includes(mode), 'Corpus/reference flags are for chunk comparison');
   const modelDir = resolve(directory);
   const raw = readFileSync(resolve(modelDir, 'manifest.json'), 'utf8');
   const manifestHash = createHash('sha256').update(raw).digest('hex');
@@ -277,8 +289,11 @@ async function main() {
     assert(pipeline.loopSession, 'Loaded checkpoint did not activate its fixed-loop session');
     if (experimentModes.includes(mode)) {
       const ids = numberPromptIds(pipeline.tokenizer, 1023);
-      await runInklingExperiment({ mode, runIndex: flags['run-index'], prefillChunk, pipeline, pool,
+      const needsBoatPrompts = ['boat-lookup', 'chunk-oracle', 'chunk-parity'].includes(mode);
+      const boats = needsBoatPrompts ? [900, 1000].map(tokens => boatPromptIds(pipeline.tokenizer, tokens)) : [];
+      await runInklingExperiment({ mode, runIndex: flags['run-index'], prefillChunk, pipeline, pool, device,
         setMode, greedy, memory, checkHost, guarded, prefillKV, record, hashJson,
+        boats, corpus: flags.corpus, reference: flags.reference, receiptPath, commit, manifestHash,
         timestampQueries: device.features.has('timestamp-query'),
         queryCapacity: mode === 'decode-profile' ? decodeQueryCapacity(device) : null,
         watch: () => engineNs(watchPid), shortIds: pipeline.tokenizer.encode(AUDIT_SHORT_PROMPT),
@@ -368,11 +383,9 @@ async function main() {
       record({ type: 'parity-verdict', pass: true });
     } else if (mode === 'audit') {
       const window = pipeline.modelConfig.slidingWindow;
-      let longText = '';
-      while (pipeline.tokenizer.encode(longText).length < AUDIT_LONG_PROMPT_TOKENS) longText += AUDIT_LONG_PARAGRAPH;
       const workloads = [
         { id: 'short-interactive', input: { prompt: AUDIT_SHORT_PROMPT }, maxTokens: 64 },
-        { id: 'long-prefill', input: { inputIds: pipeline.tokenizer.encode(longText).slice(0, AUDIT_LONG_PROMPT_TOKENS) }, maxTokens: 16 },
+        { id: 'long-prefill', input: { inputIds: boatPromptIds(pipeline.tokenizer, AUDIT_LONG_PROMPT_TOKENS) }, maxTokens: 16 },
         { id: 'window-crossing', input: { inputIds: numberPromptIds(pipeline.tokenizer, PARITY_PROMPT_TARGET) }, maxTokens: 96 },
       ];
       assert(PARITY_PROMPT_TARGET < window && PARITY_PROMPT_TARGET + 96 > window, 'window-crossing must cross the window');
