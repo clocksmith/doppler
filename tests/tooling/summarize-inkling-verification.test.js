@@ -55,7 +55,7 @@ function processReceipt(mode, runIndex, chunk = 64) {
         tokens: tokenIds.slice(1, accepted + 2), verifyWallMs: 12, passes: [pass] });
     }
   }
-  rows.push({ type: 'experiment-complete', pass: true, mode, runIndex }, { type: 'teardown' });
+  rows.push({ type: 'experiment-complete', pass: true, mode, runIndex }, { type: 'teardown', memory: { deviceLiveBytes: 32, devicePeakBytes: 1024 } });
   return { path: [mode, chunk, runIndex].join('-'), rows };
 }
 
@@ -69,6 +69,7 @@ const lookup = result.comparisons['verify-timing/short/2'];
 assert.deepEqual(lookup.zeroAcceptedProcesses, [0, 1, 2]);
 assert.equal(lookup.pooledLookupDecodeWallMsPerAcceptedDraft, null);
 assert.equal(lookup.ordinaryDecodeWallMsPerOutputToken, 10);
+assert.deepEqual(lookup.completedRequestMsPerEmittedToken, { ordinary: 10, lookup: 10 });
 assert.equal(result.controlledCosts['short/2/all-accepted'].verifyWallMsPerAcceptedDraft, 6);
 assert.equal(result.controlledCosts['short/2/first-rejected'].verifyWallMsPerAcceptedDraft, null);
 assert.equal(result.comparisons['prefill-only/1000/128'].verdict, 'win');

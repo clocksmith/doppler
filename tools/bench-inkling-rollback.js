@@ -61,7 +61,7 @@ const AUDIT_LONG_PROMPT_TOKENS = 900;
 const AUDIT_LONG_PARAGRAPH = 'The river town kept a ledger of every boat that passed the lock: the cargo, the crew, '
   + 'the hour, and the height of the water. Over the years the ledger grew into a record of floods and droughts, '
   + 'of trades that rose and faded, and of families who worked the same barges for generations. ';
-const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-timing|prefill-only|decode-profile> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
+const usage = 'Usage: node tools/bench-inkling-rollback.js <parity|timing|audit|verify-correctness|verify-acceptance|verify-timing|prefill-only|decode-profile> <model-directory> <manifest-sha256> <new-receipt.jsonl>'
   + ' [--device-budget-gib N] [--prefill-chunk N] [--guard-gtt-gib N] [--guard-ram-gib N] [--watch-gpu-pid P]'
   + ' [--rollback full|delta --run-index N (audit)]';
 
@@ -206,10 +206,12 @@ async function main() {
     host: gttBase ? hostMemory(gttBase) : null });
   assert(!dirty, 'Tracked files differ from the recorded commit');
   const pool = getBufferPool(device);
-  const memory = () => {
+  const memory = (includeLabels = false) => {
     const snapshot = getDeviceMemorySnapshot(device);
     return { deviceLiveBytes: snapshot?.liveBytes ?? null, devicePeakBytes: snapshot?.peakBytes ?? null,
-      host: gttBase ? hostMemory(gttBase) : null };
+      deviceLiveBuffers: snapshot ? snapshot.labels.reduce((sum, label) => sum + label.count, 0) : null,
+      deviceLifetimeAllocations: snapshot?.allocations ?? null, deviceRejectedAllocations: snapshot?.rejected ?? null,
+      ...(includeLabels ? { deviceLiveByLabel: snapshot?.labels ?? null } : {}), host: gttBase ? hostMemory(gttBase) : null };
   };
 
   const loadStart = performance.now();
@@ -234,7 +236,7 @@ async function main() {
   // Every request carries the slot-write hook: it runs the host memory guard during a prefill
   // (and, in parity, every step), then any injected failure.
   const guarded = (inject = null) => (step, span) => {
-    if (span.numTokens > 1 || mode === 'parity' || mode === 'verify-correctness') checkHost();
+    if (span.numTokens > 1 || mode === 'parity' || mode === 'verify-correctness' || mode === 'verify-acceptance') checkHost();
     return inject?.(step, span);
   };
   const greedy = { useChatTemplate: false, temperature: 0, topK: 1, topP: 1, seed: 0, suppressTokenIds,
@@ -427,7 +429,7 @@ async function main() {
     await pipeline.unload();
     pool.clearPool();
     await pool.settleDeferredDestruction();
-    record({ type: 'teardown', memory: memory() });
+    record({ type: 'teardown', memory: memory(true) });
   }
 }
 
