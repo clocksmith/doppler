@@ -1,0 +1,427 @@
+{
+  "identity": {
+    "commit": "4f3dffc60cdb2d3b115787660e70a9da67114454",
+    "manifestHash": "ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "prefillChunk": 64,
+    "deviceBudgetBytes": 25769803776,
+    "node": "v22.22.1",
+    "adapter": {
+      "vendor": "amd",
+      "architecture": "rdna-3",
+      "device": "radeon-8060s-graphics-radv-strix-halo-",
+      "description": "radv: Mesa 26.0.3-1ubuntu1",
+      "provider": "webgpu"
+    }
+  },
+  "receipts": [
+    "reports/inkling-rollback-audit-20261206/audit-0-delta.jsonl",
+    "reports/inkling-rollback-audit-20261206/audit-0-full.jsonl",
+    "reports/inkling-rollback-audit-20261206/audit-1-delta.jsonl",
+    "reports/inkling-rollback-audit-20261206/audit-1-full.jsonl",
+    "reports/inkling-rollback-audit-20261206/audit-2-delta.jsonl",
+    "reports/inkling-rollback-audit-20261206/audit-2-full.jsonl"
+  ],
+  "pairedRuns": [
+    {
+      "runIndex": 0,
+      "order": [
+        "short-interactive",
+        "long-prefill",
+        "window-crossing"
+      ],
+      "firstStarted": "full"
+    },
+    {
+      "runIndex": 1,
+      "order": [
+        "long-prefill",
+        "window-crossing",
+        "short-interactive"
+      ],
+      "firstStarted": "delta"
+    },
+    {
+      "runIndex": 2,
+      "order": [
+        "window-crossing",
+        "short-interactive",
+        "long-prefill"
+      ],
+      "firstStarted": "full"
+    }
+  ],
+  "failedRuns": [],
+  "excludedPairs": 0,
+  "parityFailures": [],
+  "minWorth": 0.01,
+  "minPairs": 3,
+  "load": {
+    "pairs": 3,
+    "saving": {
+      "median": 0.0038785677765822424,
+      "min": 0.001544379793044559,
+      "max": 0.005442877849328731,
+      "n": 3
+    },
+    "medianMs": {
+      "full": 56212.838772,
+      "delta": 55906.879156999996
+    }
+  },
+  "memory": {
+    "full": [
+      {
+        "runIndex": 0,
+        "settledLiveBytes": 19504408720,
+        "peakBytes": 21222362448,
+        "minGttFreeSeen": 22759956480
+      },
+      {
+        "runIndex": 1,
+        "settledLiveBytes": 19777693840,
+        "peakBytes": 21222362448,
+        "minGttFreeSeen": 22770114560
+      },
+      {
+        "runIndex": 2,
+        "settledLiveBytes": 19466013840,
+        "peakBytes": 21222362448,
+        "minGttFreeSeen": 22761070592
+      }
+    ],
+    "delta": [
+      {
+        "runIndex": 0,
+        "settledLiveBytes": 19518728336,
+        "peakBytes": 21222362448,
+        "minGttFreeSeen": 22658555904
+      },
+      {
+        "runIndex": 1,
+        "settledLiveBytes": 19792013456,
+        "peakBytes": 21222362448,
+        "minGttFreeSeen": 22665846784
+      },
+      {
+        "runIndex": 2,
+        "settledLiveBytes": 19480333456,
+        "peakBytes": 21222362448,
+        "minGttFreeSeen": 22658375680
+      }
+    ]
+  },
+  "workloads": {
+    "long-prefill": {
+      "first": {
+        "pairs": 3,
+        "deltaWins": 2,
+        "completedRequestSaving": {
+          "median": 0.0055504775595223155,
+          "min": -0.00004459224672292983,
+          "max": 0.006521251156583419,
+          "n": 3
+        },
+        "ttftSaving": {
+          "median": -0.00028004241969803445,
+          "min": -0.0015813817388101725,
+          "max": 0.00415877332931458,
+          "n": 3
+        },
+        "decodeP50Saving": {
+          "median": 0.013317990747426123,
+          "min": 0.003786860087526045,
+          "max": 0.02395208439740515,
+          "n": 3
+        },
+        "medianTotalMs": {
+          "full": 22289.97409199999,
+          "delta": 22261.701027999996
+        },
+        "snapshotBytesPerRequest": {
+          "full": 5148180480,
+          "delta": 264929280
+        },
+        "promptTokens": 900,
+        "outputTokens": 16,
+        "fullWarmSpread": 0.00984987432637774,
+        "verdict": "inconclusive"
+      },
+      "first-after-load": {
+        "pairs": 1,
+        "deltaWins": 1,
+        "completedRequestSaving": {
+          "median": 0.006521251156583419,
+          "min": 0.006521251156583419,
+          "max": 0.006521251156583419,
+          "n": 1
+        },
+        "ttftSaving": {
+          "median": -0.00028004241969803445,
+          "min": -0.00028004241969803445,
+          "max": -0.00028004241969803445,
+          "n": 1
+        },
+        "decodeP50Saving": {
+          "median": 0.02395208439740515,
+          "min": 0.02395208439740515,
+          "max": 0.02395208439740515,
+          "n": 1
+        },
+        "medianTotalMs": {
+          "full": 22449.180454,
+          "delta": 22302.783710000003
+        },
+        "snapshotBytesPerRequest": {
+          "full": 5148180480,
+          "delta": 264929280
+        },
+        "promptTokens": 900,
+        "outputTokens": 16,
+        "fullWarmSpread": 0.00984987432637774,
+        "verdict": "inconclusive"
+      },
+      "warm": {
+        "pairs": 6,
+        "deltaWins": 2,
+        "completedRequestSaving": {
+          "median": -0.0016106427349870112,
+          "min": -0.009202865467729415,
+          "max": 0.010154154205035959,
+          "n": 6
+        },
+        "ttftSaving": {
+          "median": 0.0005061586843354005,
+          "min": -0.00025950637785276953,
+          "max": 0.002320874675755036,
+          "n": 6
+        },
+        "decodeP50Saving": {
+          "median": 0.004344000903967304,
+          "min": -0.0003411509922333078,
+          "max": 0.011404029951426864,
+          "n": 6
+        },
+        "medianTotalMs": {
+          "full": 22290.184920499996,
+          "delta": 22250.230193000003
+        },
+        "snapshotBytesPerRequest": {
+          "full": 5148180480,
+          "delta": 264929280
+        },
+        "promptTokens": 900,
+        "outputTokens": 16,
+        "fullWarmSpread": 0.00984987432637774,
+        "verdict": "inconclusive"
+      }
+    },
+    "short-interactive": {
+      "first": {
+        "pairs": 3,
+        "deltaWins": 3,
+        "completedRequestSaving": {
+          "median": 0.017524795584832997,
+          "min": 0.014116557922109085,
+          "max": 0.033892228501696486,
+          "n": 3
+        },
+        "ttftSaving": {
+          "median": -0.01106361951596413,
+          "min": -0.0392220208048677,
+          "max": 0.016458510996486653,
+          "n": 3
+        },
+        "decodeP50Saving": {
+          "median": 0.016368214319623764,
+          "min": 0.009198991070517248,
+          "max": 0.016560155016335232,
+          "n": 3
+        },
+        "medianTotalMs": {
+          "full": 9439.97727600002,
+          "delta": 9306.717289999971
+        },
+        "snapshotBytesPerRequest": {
+          "full": 10982785024,
+          "delta": 257818624
+        },
+        "promptTokens": 13,
+        "outputTokens": 64,
+        "fullWarmSpread": 0.014357345623617348,
+        "verdict": "win"
+      },
+      "first-after-load": {
+        "pairs": 1,
+        "deltaWins": 1,
+        "completedRequestSaving": {
+          "median": 0.033892228501696486,
+          "min": 0.033892228501696486,
+          "max": 0.033892228501696486,
+          "n": 1
+        },
+        "ttftSaving": {
+          "median": 0.016458510996486653,
+          "min": 0.016458510996486653,
+          "max": 0.016458510996486653,
+          "n": 1
+        },
+        "decodeP50Saving": {
+          "median": 0.016560155016335232,
+          "min": 0.016560155016335232,
+          "max": 0.016560155016335232,
+          "n": 1
+        },
+        "medianTotalMs": {
+          "full": 9835.439412999993,
+          "delta": 9502.094453000005
+        },
+        "snapshotBytesPerRequest": {
+          "full": 10982785024,
+          "delta": 257818624
+        },
+        "promptTokens": 13,
+        "outputTokens": 64,
+        "fullWarmSpread": 0.014357345623617348,
+        "verdict": "inconclusive"
+      },
+      "warm": {
+        "pairs": 6,
+        "deltaWins": 6,
+        "completedRequestSaving": {
+          "median": 0.020455245580338788,
+          "min": 0.002612990925255132,
+          "max": 0.03284124552602574,
+          "n": 6
+        },
+        "ttftSaving": {
+          "median": -0.006086865919586848,
+          "min": -0.2014206606250002,
+          "max": 0.02404369869725853,
+          "n": 6
+        },
+        "decodeP50Saving": {
+          "median": 0.01674180327548469,
+          "min": 0.012292450313407866,
+          "max": 0.0240815672699346,
+          "n": 6
+        },
+        "medianTotalMs": {
+          "full": 9529.926644,
+          "delta": 9348.685794000012
+        },
+        "snapshotBytesPerRequest": {
+          "full": 10982785024,
+          "delta": 257818624
+        },
+        "promptTokens": 13,
+        "outputTokens": 64,
+        "fullWarmSpread": 0.014357345623617348,
+        "verdict": "win"
+      }
+    },
+    "window-crossing": {
+      "first": {
+        "pairs": 3,
+        "deltaWins": 2,
+        "completedRequestSaving": {
+          "median": 0.002728408123893744,
+          "min": -0.001179391191519663,
+          "max": 0.012633969569684322,
+          "n": 3
+        },
+        "ttftSaving": {
+          "median": 0.0019553903304819764,
+          "min": -0.002202955116628047,
+          "max": 0.01395253007635111,
+          "n": 3
+        },
+        "decodeP50Saving": {
+          "median": 0.007790756470230087,
+          "min": 0.006394233557588724,
+          "max": 0.008805805226200003,
+          "n": 3
+        },
+        "medianTotalMs": {
+          "full": 45762.320126000006,
+          "delta": 45637.46184
+        },
+        "snapshotBytesPerRequest": {
+          "full": 19048267776,
+          "delta": 604962816
+        },
+        "promptTokens": 1000,
+        "outputTokens": 96,
+        "fullWarmSpread": 0.004861904436948051,
+        "verdict": "inconclusive"
+      },
+      "first-after-load": {
+        "pairs": 1,
+        "deltaWins": 1,
+        "completedRequestSaving": {
+          "median": 0.012633969569684322,
+          "min": 0.012633969569684322,
+          "max": 0.012633969569684322,
+          "n": 1
+        },
+        "ttftSaving": {
+          "median": -0.002202955116628047,
+          "min": -0.002202955116628047,
+          "max": -0.002202955116628047,
+          "n": 1
+        },
+        "decodeP50Saving": {
+          "median": 0.008805805226200003,
+          "min": 0.008805805226200003,
+          "max": 0.008805805226200003,
+          "n": 1
+        },
+        "medianTotalMs": {
+          "full": 45218.78645099999,
+          "delta": 44647.49367900001
+        },
+        "snapshotBytesPerRequest": {
+          "full": 19048267776,
+          "delta": 604962816
+        },
+        "promptTokens": 1000,
+        "outputTokens": 96,
+        "fullWarmSpread": 0.004861904436948051,
+        "verdict": "inconclusive"
+      },
+      "warm": {
+        "pairs": 6,
+        "deltaWins": 5,
+        "completedRequestSaving": {
+          "median": 0.004380969483962827,
+          "min": -0.0022570210865531237,
+          "max": 0.007015254474509569,
+          "n": 6
+        },
+        "ttftSaving": {
+          "median": 0.0019224149015033554,
+          "min": -0.0004494130173837707,
+          "max": 0.015927387422745132,
+          "n": 6
+        },
+        "decodeP50Saving": {
+          "median": 0.008485976142945884,
+          "min": 0.007836379362622492,
+          "max": 0.011672755400052748,
+          "n": 6
+        },
+        "medianTotalMs": {
+          "full": 45724.51513249999,
+          "delta": 45544.0860265
+        },
+        "snapshotBytesPerRequest": {
+          "full": 19048267776,
+          "delta": 604962816
+        },
+        "promptTokens": 1000,
+        "outputTokens": 96,
+        "fullWarmSpread": 0.004861904436948051,
+        "verdict": "inconclusive"
+      }
+    }
+  }
+}

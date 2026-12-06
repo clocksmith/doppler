@@ -5,8 +5,8 @@
 //
 // Every pair must produce the same output tokens; a mismatch fails that workload. Pairs during
 // which the watched public process used the GPU are excluded. A workload is a `win` only when
-// delta is faster in every quiet pair, the median saving is at least MIN_WORTH, and the saving
-// exceeds full mode's own spread across repeats; `regression` when the median saving is below
+// there are at least MIN_PAIRS quiet pairs, delta is faster in every one, the median saving is at
+// least MIN_WORTH, and the saving exceeds full mode's own spread across repeats; `regression` when the median saving is below
 // -max(MIN_WORTH, spread); otherwise `inconclusive`.
 //
 //   node tools/summarize-inkling-rollback-audit.js <receipt.jsonl>... [--out summary.json]
@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const MIN_WORTH = 0.01;
+const MIN_PAIRS = 3;
 const IDENTITY_KEYS = ['commit', 'manifestHash', 'prefillChunk', 'deviceBudgetBytes', 'node'];
 
 function median(values) {
@@ -114,7 +115,7 @@ function summarize(paths) {
     const wins = pairs.filter(({ full, delta }) => delta.totalMs < full.totalMs).length;
     let verdict = 'inconclusive';
     if (failed) verdict = 'parity-fail';
-    else if (wins === pairs.length && med >= MIN_WORTH && (spread === null || med > spread)) verdict = 'win';
+    else if (pairs.length >= MIN_PAIRS && wins === pairs.length && med >= MIN_WORTH && (spread === null || med > spread)) verdict = 'win';
     else if (med <= -Math.max(MIN_WORTH, spread ?? 0)) verdict = 'regression';
     (workloads[workload] ??= {})[phase] = {
       pairs: pairs.length,
@@ -148,6 +149,7 @@ function summarize(paths) {
     excludedPairs: excluded,
     parityFailures,
     minWorth: MIN_WORTH,
+    minPairs: MIN_PAIRS,
     load: { pairs: loads.length, saving: describe(savings(loads, 'durationMs')),
       medianMs: loads.length ? { full: median(loads.map((l) => l.full.durationMs)), delta: median(loads.map((l) => l.delta.durationMs)) } : null },
     memory,
