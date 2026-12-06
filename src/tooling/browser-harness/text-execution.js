@@ -99,8 +99,9 @@ async function createRerankPrefixContext(pipeline, query, documents, config, opt
     benchmark: options.benchmark === true,
   });
   const prefillMs = performance.now() - prefillStart;
+  // Scoring resumes from the live sequence at prefix.seqLen; release the KV copy prefillKVOnly returns.
+  prefix.cache.destroy();
   return {
-    prefix,
     seqLen: prefix.seqLen,
     prefixTokens,
     prompts,

@@ -208,10 +208,7 @@ export class DiffusionGemmaPipeline {
     if (inputIds.length === 0) {
       return;
     }
-    await this.corePipeline.prefillKVOnly('', {
-      ...this.resolveCoreOptions(options),
-      inputIds: Array.from(inputIds),
-    });
+    await this.prefillCore(inputIds, options);
   }
 
   async appendCoreEncoderTokens(tokenIds, options) {
@@ -221,10 +218,17 @@ export class DiffusionGemmaPipeline {
     if (tokenIds.length === 0) {
       return;
     }
-    await this.corePipeline.prefillKVOnly('', {
+    await this.prefillCore(tokenIds, options);
+  }
+
+  // Extends the core sequence in place. prefillKVOnly also returns a GPU copy of the KV cache,
+  // which this pipeline never uses, so release it.
+  async prefillCore(tokenIds, options) {
+    const snapshot = await this.corePipeline.prefillKVOnly('', {
       ...this.resolveCoreOptions(options),
       inputIds: Array.from(tokenIds),
     });
+    snapshot.cache.destroy();
   }
 
   async generateTokenIds(prompt, options = {}) {
