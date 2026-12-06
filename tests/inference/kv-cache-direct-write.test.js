@@ -17,6 +17,8 @@ globalThis.GPUShaderStage = {
   COMPUTE: 0x2,
 };
 
+const { MixedGeometryKVCache } = await import('../../src/inference/kv-cache/mixed-geometry.js');
+const { captureRowJournal, endRowJournal } = await import('../../src/inference/kv-cache/mixed-row-journal.js');
 const { CommandRecorder } = await import('../../src/gpu/command-recorder.js');
 const { FEATURES, setDevice } = await import('../../src/gpu/device.js');
 const { KVCache } = await import('../../src/inference/kv-cache/base.js');
@@ -272,6 +274,55 @@ try {
     recorder.abort();
     cache.destroy();
     resetRuntime();
+  }
+
+  // All position-bearing public writes on MixedGeometryKVCache. Both layer layouts must
+  // enforce the logical position window even when distinct positions alias a ring slot.
+  const writes = [
+    { name: 'updateFromGPU', call: (cache, recorder, ...args) => cache.updateFromGPU(...args) },
+    { name: 'recordUpdateFromGPU', call: (cache, recorder, ...args) => cache.recordUpdateFromGPU(recorder, ...args) },
+    { name: 'recordUpdateF32ToF16FromGPU', call: (cache, recorder, ...args) => cache.recordUpdateF32ToF16FromGPU(recorder, ...args) },
+  ];
+  const publicRowWriters = Object.getOwnPropertyNames(MixedGeometryKVCache.prototype)
+    .filter(name => !name.startsWith('_') && /update|append/i.test(name));
+  assert.deepEqual(publicRowWriters.sort(), ['update', ...writes.map(write => write.name)].sort());
+  const device = createFakeDevice();
+  resetRuntime(device);
+  for (const { name, call } of writes) {
+    for (const slot of [0, 1]) {
+      const cache = new MixedGeometryKVCache({
+        numLayers: 2, layerTypes: ['sliding_attention', 'full_attention'], numHeads: 1, headDim: 4,
+        maxSeqLen: 16, useGPU: true, kvDtype: 'f16', pageSize: 4, slidingWindow: 4, slidingLayerLayout: 'ring',
+      });
+      const recorder = new CommandRecorder(device, 'mixed_journal_write_test');
+      const keys = createSourceBuffer(12), values = createSourceBuffer(12);
+      const operations = () => [device.copyOps.length, recorder.getStats().opCount,
+        cache.currentSeqLen, cache.totalTokensSeen, ...cache.layers.map(layer => layer.seqLen)];
+      try {
+        const encoder = device.createCommandEncoder();
+        captureRowJournal(cache, encoder, 3, 2);
+        device.queue.submit([encoder.finish()]);
+        const before = operations();
+        for (const [pos, count] of [[2, 1], [4, 2], [7, 1]]) {
+          await assert.rejects(async () => call(cache, recorder, slot, keys, values, pos, count),
+            /outside the row journal/, `${name} slot ${slot} must reject [${pos}, ${pos + count})`);
+          assert.deepEqual(operations(), before, 'rejected before recording or advancing a cursor');
+        }
+        await call(cache, recorder, slot, keys, values, 3, 2);
+        const chunks = slot === 0 ? 2 : 1;
+        if (name === 'recordUpdateF32ToF16FromGPU') {
+          assert.equal(recorder.getStats().opLabelCounts['kv_cache_write:f32_to_f16'], chunks);
+        } else {
+          assert.equal(device.copyOps.length - before[0], 2 * chunks);
+          const copies = device.copyOps.slice(before[0]);
+          assert.deepEqual(copies.map(op => [op.destinationOffset, op.size]),
+            slot === 0 ? [[24, 8], [24, 8], [0, 8], [0, 8]] : [[24, 16], [24, 16]]);
+        }
+        assert.equal(cache.currentSeqLen, 5);
+        assert.equal(cache.layers[slot].seqLen, slot === 0 ? 4 : 5);
+        assert.throws(() => cache.update(slot, new Float32Array(8), new Float32Array(8), 3), /CPU shadow copies/);
+      } finally { endRowJournal(cache); recorder.abort(); cache.destroy(); }
+    }
   }
 } finally {
   resetRuntime();

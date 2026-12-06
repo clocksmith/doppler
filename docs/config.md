@@ -379,6 +379,13 @@ Node reads `DOPPLER_LOOP_ROLLBACK=full`. Stats report `loopRollbackMode`,
 `loopSnapshotBytes`, `loopSnapshotMs`, `loopRollbackCount` and
 `loopRollbackRestoreMs`.
 
+`loopSnapshotMs` accumulates elapsed host time spent capturing rollback state.
+Full mode waits for the GPU queue to finish the KV and convolution copies.
+Delta mode stops the timer after submitting the row journal and convolution
+shadow copies. To compare user-visible latency, use completed request wall time
+and inter-token intervals. The [timing receipt](../reports/inkling-rollback-20261206/README.md)
+records the same host metric as `snapshotHostMs`.
+
 ## Whole-token replay windows
 
 With `session.decodeLoop.wholeTokenProgram: true`, `batchSize > 1` and
