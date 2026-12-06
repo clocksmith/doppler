@@ -33,6 +33,21 @@ Decode wall time begins at the first emitted token and ends after generation ret
 | 1,000 | 2 | 28,636 | 894.9 | 262.2 | 0 / 0 | undefined | inconclusive |
 | 1,000 | 4 | 28,856 | 901.8 | 260.2 | 0 / 0 | undefined | inconclusive |
 
+### Repeated-paragraph lookup
+
+We repeated the same river-lock paragraph to 900 tokens (the archived rollback-audit prompt) and 1,000 tokens, then scored 96 greedy output tokens. These prompts share their first 900 input tokens. Each of three fresh processes warmed and measured every arm. The table uses medians of matched requests, includes prefill and all decode work, and aggregates proposed and accepted drafts across measured runs.
+
+| Prompt tokens | Draft limit | Ordinary ms / emitted | Lookup ms / emitted | Decode ms / accepted draft | Accepted / proposed | Paired request saving |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 900 | 1 | 439.8 | 356.3 | 331.1 | 141 / 141 | 19.2% |
+| 900 | 2 | 439.8 | 307.4 | 173.8 | 189 / 189 | 30.1% |
+| 900 | 4 | 439.8 | 265.5 | 90.6 | 228 / 228 | 39.6% |
+| 1000 | 1 | 470.6 | 380.9 | 339.8 | 141 / 141 | 19.1% |
+| 1000 | 2 | 470.6 | 331.2 | 177.7 | 189 / 189 | 29.6% |
+| 1000 | 4 | 470.6 | 291.3 | 95.7 | 228 / 228 | 37.9% |
+
+All 18 measured pairs produced identical token IDs with zero observed provider overlap. In the 1,000-token width-four arm, 42 verification passes began at or beyond position 1,024. The farthest matched source was 70 tokens back. The physical measurements demonstrate how the prompt changes acceptance. The older-than-window retrieval case is covered by the separate regression fixture. [Round 1](repeated-paragraph/boat-lookup-0-64.jsonl) · [Round 2](repeated-paragraph/boat-lookup-1-64.jsonl) · [Round 3](repeated-paragraph/boat-lookup-2-64.jsonl)
+
 ## Cost of an actual check pass
 
 Controlled proposals guarantee each width runs at each context. Each pair starts from the same checkpoint and either accepts every draft or rejects the first one. The table gives median verification wall time in milliseconds across three processes, including scoring, readout and any rollback and replay. Controlled proposals come from the ordinary continuation or its deliberately corrupted first token. They serve only to measure the pass cost. The natural lookup table measures drafting and acceptance in use.
