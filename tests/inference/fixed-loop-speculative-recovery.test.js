@@ -47,7 +47,7 @@ function makeTarget() {
   });
   const loopSession = new LoopSlotSession({ stateSlotCount: 2, hiddenSize: 1, kvWidth: 1, convKernelSize: 3 });
   const state = {
-    modelConfig: { vocabSize: vocab, executionSchedule: { kind: 'fixed-loop' } },
+    modelConfig: { vocabSize: vocab, useMoE: true, executionSchedule: { kind: 'fixed-loop' } },
     linearAttentionRuntime: { layers: new Map() }, convLayerStates: new Map(),
     currentSeqLen: start, decodeStepCount: 0, kvCache, loopSession,
   };
