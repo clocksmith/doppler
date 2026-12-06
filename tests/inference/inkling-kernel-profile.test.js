@@ -51,7 +51,8 @@ function makeDevice() {
 const device = makeDevice();
 const pipeline = { label: 'fixture_pipeline' };
 const inspectPipeline = () => ({ variant: 'fixture', constants: { WIDTH: 16 } });
-let geometry = 2, omitSubmit = false;
+let geometry = 2, omitSubmit = false, rawCount = 1, rawTimestampOwner = false, dropRaw = false;
+const priorWrites = { querySet: { values: new BigUint64Array(2) }, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 };
 const generator = {
   _state: { currentSeqLen: 0 },
   async _prefill(ids) {
@@ -60,11 +61,21 @@ const generator = {
     recorder.recordDispatchIndirect(pipeline, {}, {}, 4, 'indirect');
     if (!omitSubmit) recorder.submit();
     const raw = device.createCommandEncoder();
-    const pass = raw.beginComputePass();
+    const pass = raw.beginComputePass(rawTimestampOwner ? { timestampWrites: priorWrites } : {});
     pass.setPipeline(pipeline);
-    pass.dispatchWorkgroups(3);
+    for (let i = 0; i < rawCount; i++) pass.dispatchWorkgroups(3);
     pass.end();
-    device.queue.submit([raw.finish(), unknownCommand]);
+    // A native pass can contain several different direct and indirect dispatches.
+    const multiple = raw.beginComputePass();
+    multiple.setPipeline(pipeline);
+    multiple.dispatchWorkgroups(6);
+    multiple.dispatchWorkgroupsIndirect({}, 12);
+    multiple.end();
+    const preowned = raw.beginComputePass({ timestampWrites: priorWrites });
+    preowned.setPipeline(pipeline);
+    preowned.dispatchWorkgroups(5);
+    preowned.end();
+    if (!dropRaw) device.queue.submit([raw.finish(), unknownCommand]);
     const abandoned = new CommandRecorder(device);
     abandoned.recordDispatch(pipeline, {}, [1, 1, 1], 'abandoned');
     this._state.currentSeqLen += ids.length;
@@ -81,15 +92,38 @@ function request(selected = []) {
 const baseline = await request();
 const [scope] = Object.keys(baseline.scopeRows);
 const summary = dispatchSummary(baseline.scopeRows[scope]);
-assert.equal(summary.submitted, 2702);
+assert.equal(summary.submitted, 2705);
+assert.equal(summary.eligibleRaw, 1);
 assert.equal(summary.recorded, 2701);
-assert.equal(summary.inventory.length, 3);
+assert.equal(summary.inventory.length, 4);
 assert.equal(summary.inventory.some(row => row.label === 'abandoned'), false);
 assert.equal(baseline.unknownSubmissions[scope], 1);
 const selected = selectDispatches(baseline.scopeRows, 4, 0);
 assert.equal(selected.length, 2);
 assert.equal(selected[1].row.kind, 'indirect');
 assert.equal(selected[1].row.indirectOffset, 4);
+const allSelected = selectDispatches(baseline.scopeRows, 16, 0);
+const native = allSelected.filter(s => s.row.recordedId === null);
+assert.equal(allSelected.length, 3);
+assert.equal(native.length, 1);
+assert.deepEqual(native[0].row.rawPass, { id: 0, dispatches: 1, timestampOwner: false });
+assert.deepEqual(baseline.scopeRows[scope].filter(r => r.recordedId === null).map(r => r.rawPass.dispatches), [1, 2, 2, 1]);
+const combined = await request(allSelected);
+assert.deepEqual(combined.timings, [0.0015, 0.0015, 0.0015]);
+assert.deepEqual(dispatchSummary(combined.scopeRows[scope]), summary);
+assert.equal(summary.orderedSha256, createHash('sha256').update(JSON.stringify(baseline.scopeRows[scope].map(({ rawPass, ...row }) => row))).digest('hex'));
+for (const row of baseline.scopeRows[scope].filter(r => r.rawPass?.dispatches === 2 || r.rawPass?.timestampOwner)) {
+  await assert.rejects(() => request([{ scope, row }]), /requires an observed single-dispatch/);
+}
+rawCount = 2;
+await assert.rejects(() => request(native), /did not contain one dispatch/);
+rawCount = 1;
+rawTimestampOwner = true;
+await assert.rejects(() => request(native), /collided with another timestamp/);
+rawTimestampOwner = false;
+dropRaw = true;
+await assert.rejects(() => request(native), /never submitted/);
+dropRaw = false;
 const sampled = await request(selected);
 assert.deepEqual(dispatchSummary(sampled.scopeRows[scope]), summary);
 assert.deepEqual(sampled.calls, baseline.calls);
@@ -130,7 +164,14 @@ assert.equal(reference.length, 2);
 const ordinary = makeDevice();
 const byInputs = new Map(reference.map(r => [Array.from({ length: r.promptTokens }, (_, i) => i), r]));
 let tweakLogits = false, executions = 0;
-function issueDispatch() {
+function issueDispatch(raw = false) {
+  if (raw) {
+    const enc = ordinary.createCommandEncoder();
+    const pass = enc.beginComputePass();
+    pass.setPipeline(pipeline); pass.dispatchWorkgroups(2); pass.end();
+    ordinary.queue.submit([enc.finish()]);
+    return;
+  }
   const r = new CommandRecorder(ordinary);
   r.recordDispatch(pipeline, {}, [1, 1, 1], 'one');
   r.submit();
@@ -139,7 +180,7 @@ const model = {
   generator: {
     _state: { currentSeqLen: 0 },
     async _prefill(ids, opts) {
-      issueDispatch();
+      issueDispatch(ids.length > 13);
       this._state.currentSeqLen += ids.length;
       return opts._returnHidden ? {} : new Float32Array([0, 1]);
     },
@@ -176,6 +217,9 @@ for (const row of sampleReports) {
   assert(row.samples.every(s => s.gpuMs === 0.0015 && s.submittedIndex === 0));
   assert(Object.values(row.coverage).every(c => c.sampled === 1 && c.observedUnsampled === 0));
 }
+const longPrefill = Object.entries(sampleReports[1].coverage).filter(([name]) => name.startsWith('prefill/'));
+assert.deepEqual(longPrefill.map(([name]) => name), ['prefill/0/64', 'prefill/960/40']);
+assert(longPrefill.every(([, c]) => c.eligibleRecorded === 0 && c.observedRaw === 1 && c.eligibleRaw === 1 && c.sampledRaw === 1));
 tweakLogits = true;
 await assert.rejects(() => runInklingKernelProfile(ctx), /logits mismatch/);
 console.log('inkling-kernel-profile.test: ok');

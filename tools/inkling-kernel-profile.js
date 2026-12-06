@@ -69,7 +69,7 @@ export async function runInklingKernelProfile(ctx) {
     ctx.record({ type: 'kernel-profile-control', ...metadata, calls: control.calls, scopes: control.scopes,
       tokensSha256: control.tokensSha256, watchGpuNs: control.watchGpuNs, overlap: control.overlap });
     const selected = selectDispatches(control.scopeRows, queryCapacity, runIndex);
-    assert(selected.length > 0, 'No recorder dispatch was eligible for bounded timestamp sampling');
+    assert(selected.length > 0, 'No submitted dispatch was eligible for bounded timestamp sampling');
     const sampled = await request(selected);
     assert.deepEqual(sampled.calls, control.calls, 'Position or logits mismatch');
     assert.deepEqual(sampled.scopes, control.scopes, 'Submitted dispatch identities, order or geometry changed');
@@ -77,6 +77,8 @@ export async function runInklingKernelProfile(ctx) {
     const coverage = Object.fromEntries(Object.entries(sampled.scopes).map(([name, summary]) => {
       const measured = samples.filter(s => s.scope === name);
       return [name, { status: measured.length ? 'sampled' : 'unavailable', observedSubmitted: summary.submitted, eligibleRecorded: summary.recorded,
+        observedRaw: summary.submitted - summary.recorded, eligibleRaw: summary.eligibleRaw,
+        sampledRaw: measured.filter(s => s.recordedId === null).length, sampledRecorded: measured.filter(s => s.recordedId !== null).length,
         sampled: measured.length, observedUnsampled: summary.submitted - measured.length,
         unobservedCommandBuffersSubmittedInScope: summary.unobservedCommandBuffersSubmittedInScope,
         sumSampledGpuMs: measured.reduce((sum, row) => sum + row.gpuMs, 0) }];

@@ -1,5 +1,5 @@
 // Diagnostic-only observation of submitted compute dispatches. Normal production requests do
-// not install these hooks. Each selected recorded dispatch gets one isolated timestamped pass.
+// not install these hooks. Recorded operations can be isolated. Raw passes are timed intact.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { CommandRecorder } from '../src/gpu/command-recorder.js';
@@ -15,6 +15,10 @@ export function hook(object, name, wrap) {
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
+function eligibleRaw(row) {
+  return row.recordedId === null && row.rawPass?.dispatches === 1 && !row.rawPass.timestampOwner;
+}
+
 export function dispatchSummary(rows) {
   const inventory = new Map();
   for (const row of rows) {
@@ -25,11 +29,15 @@ export function dispatchSummary(rows) {
     inventory.set(key, group);
   }
   return { submitted: rows.length, recorded: rows.filter(r => r.recordedId !== null).length,
-    orderedSha256: hash(rows), inventory: [...inventory.values()].sort((a, b) => b.count - a.count) };
+    eligibleRaw: rows.filter(eligibleRaw).length,
+    // Keep the dispatch identity comparable with receipts from before raw pass observation.
+    orderedSha256: hash(rows.map(({ rawPass, ...dispatch }) => dispatch)),
+    rawPassesSha256: hash(rows.filter(row => row.recordedId === null).map(row => [row.submittedIndex, row.rawPass ?? null])),
+    inventory: [...inventory.values()].sort((a, b) => b.count - a.count) };
 }
 
 // Allocate samples across the observed operation/pipeline groups, rotating the group and
-// occurrence on subsequent runs. Raw dispatches outside CommandRecorder stay in the inventory.
+// occurrence on subsequent runs. A raw pass must have ended with exactly one dispatch.
 export function selectDispatches(scopes, capacity, runIndex) {
   const selected = [];
   const n = Object.keys(scopes).length;
@@ -39,7 +47,7 @@ export function selectDispatches(scopes, capacity, runIndex) {
   for (const [scope, rows] of Object.entries(scopes)) {
     const groups = new Map();
     for (const row of rows) {
-      if (row.recordedId === null) continue;
+      if (row.recordedId === null && !eligibleRaw(row)) continue;
       const key = JSON.stringify([row.label, row.pipelineId, row.pipelineLabel, row.kind]);
       const group = groups.get(key) ?? [];
       if (!groups.has(key)) groups.set(key, group);
@@ -83,7 +91,11 @@ async function resolveTimestamps(device, querySet, count) {
 export async function traceKernelRequest({ device, generator, selected = [], recorderPrototype = CommandRecorder.prototype,
   observeScope, inspectPipeline = getPipelineProvenance }, run) {
   assert(!selected.length || device.features.has('timestamp-query'), 'GPU timestamps are unavailable');
-  const selection = new Map(selected.map(({ scope, row }, i) => [[scope, row.recordedId].join('/'), i]));
+  const selection = new Map(selected.map(({ scope, row }, i) => {
+    if (row.recordedId !== null) return [[scope, 'recorder', row.recordedId].join('/'), i];
+    assert(eligibleRaw(row), 'Raw timestamp selection requires an observed single-dispatch pass without a timestamp owner');
+    return [[scope, 'raw', row.rawPass.id].join('/'), i];
+  }));
   assert.equal(selection.size, selected.length, 'duplicate selected dispatch');
   const scopeRows = {}, unknownSubmissions = {}, calls = [], submittedSamples = new Set(), packetContents = new WeakMap();
   const pipelineIds = new WeakMap(), provenance = {}, restore = [];
@@ -92,7 +104,10 @@ export async function traceKernelRequest({ device, generator, selected = [], rec
   // Encoders and passes below are private to this run. Restore their temporary methods as
   // soon as each native object is finished, without retaining an entire model request.
   function observePass(encoder, descriptor, original, owner, packet) {
-    const index = marker?.sample;
+    // Count native passes opened outside recordDispatch separately. Isolating a recorded
+    // sample can add coalesced passes, but cannot change this native-pass numbering.
+    const rawPass = marker ? null : { id: owner.nextRawPass++, dispatches: null, timestampOwner: Boolean(descriptor?.timestampWrites) };
+    const index = rawPass ? selection.get([owner.name, 'raw', rawPass.id].join('/')) : marker?.sample;
     if (index !== undefined) assert(!descriptor?.timestampWrites, 'the diagnostic collided with another timestamp owner');
     const pass = original.call(encoder, index === undefined ? descriptor : {
       ...descriptor, timestampWrites: { querySet, beginningOfPassWriteIndex: index * 2, endOfPassWriteIndex: index * 2 + 1 },
@@ -113,6 +128,7 @@ export async function traceKernelRequest({ device, generator, selected = [], rec
         const row = { recordedId: marker?.id ?? null, label: marker?.label ?? null, pipelineId: pipelineIds.get(pipeline),
           pipelineLabel: pipeline.label || null, kind: direct ? 'direct' : 'indirect',
           workgroups: direct ? [args[0], args[1] ?? 1, args[2] ?? 1] : null, indirectOffset: direct ? null : args[1] ?? 0 };
+        if (row.recordedId === null && rawPass) row.rawPass = rawPass;
         const result = fn.apply(this, args);
         packet.push({ row, scope: owner.name, sample: index }); dispatches++;
         return result;
@@ -121,6 +137,7 @@ export async function traceKernelRequest({ device, generator, selected = [], rec
     hooks.push(hook(pass, 'end', fn => function () {
       try {
         const result = fn.call(this);
+        if (rawPass) rawPass.dispatches = dispatches;
         if (index !== undefined) assert.equal(dispatches, 1, 'timestamped pass did not contain one dispatch');
         return result;
       } finally { for (const undo of hooks.reverse()) undo(); }
@@ -138,7 +155,7 @@ export async function traceKernelRequest({ device, generator, selected = [], rec
         ctx.name = [ctx.phase, ctx.startPos, ctx.rows].join('/');
         calls.push(ctx);
         const previous = scope;
-        scope = observeScope(ctx) ? { name: ctx.name, nextId: 0 } : null;
+        scope = observeScope(ctx) ? { name: ctx.name, nextId: 0, nextRawPass: 0 } : null;
         if (scope) {
           assert(!Object.hasOwn(scopeRows, ctx.name), 'duplicate profile scope');
           scopeRows[ctx.name] = [];
@@ -190,7 +207,7 @@ export async function traceKernelRequest({ device, generator, selected = [], rec
     for (const [method, labelArg] of [['recordDispatch', 3], ['recordDispatchIndirect', 4]]) {
       restore.push(hook(recorderPrototype, method, fn => function (...args) {
         if (!scope || this.device !== device) return fn.apply(this, args);
-        const id = scope.nextId++, sample = selection.get([scope.name, id].join('/'));
+        const id = scope.nextId++, sample = selection.get([scope.name, 'recorder', id].join('/'));
         const previous = marker;
         // Isolate just this dispatch. The recorder still owns counters, bindings, geometry and submission.
         if (sample !== undefined) this.closeActiveComputePass();
