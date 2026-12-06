@@ -47,6 +47,7 @@ import { createNodeFileArtifactStorageContext } from '../src/storage/artifact-st
 import { installNodeFileFetchShim } from '../src/tooling/node-file-fetch.js';
 import { bootstrapNodeWebGPU, releaseNodeWebGPU } from '../src/tooling/node-webgpu.js';
 
+import { decodeQueryCapacity } from './inkling-decode-profile.js';
 import { experimentModes, runInklingExperiment, validateExperimentFlags } from './inkling-verification-benchmark.js';
 
 const MODES = ['full', 'delta'];
@@ -279,6 +280,7 @@ async function main() {
       await runInklingExperiment({ mode, runIndex: flags['run-index'], prefillChunk, pipeline, pool,
         setMode, greedy, memory, checkHost, guarded, prefillKV, record, hashJson,
         timestampQueries: device.features.has('timestamp-query'),
+        queryCapacity: mode === 'decode-profile' ? decodeQueryCapacity(device) : null,
         watch: () => engineNs(watchPid), shortIds: pipeline.tokenizer.encode(AUDIT_SHORT_PROMPT),
         longIds: ids.slice(0, 1000), wrapIds: ids });
     } else if (mode === 'parity') {
