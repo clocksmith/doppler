@@ -9,7 +9,6 @@ Required aliases:
 - `.codex/skills -> ../skills`
 
 Primary skills:
-- `skills/doppler-debug/SKILL.md`
 - `skills/doppler-bench/SKILL.md`
 - `skills/doppler-perf/SKILL.md`
 - `skills/doppler-convert/SKILL.md`

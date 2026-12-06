@@ -200,8 +200,8 @@ the cause of a slowdown. Measure the changed path early and iterate.
 When a code change (kernel swap, transform, dtype policy, materialization path)
 produces incorrect model output (garbled text, numerical divergence, repeated
 tokens, silent quality loss), trace the changed path to its first broken
-boundary, repair it, and rerun the affected workload. The `doppler-debug` skill
-and its [regression steps](docs/agents/debug-protocol.md#8-regression-after-a-code-change)
+boundary, repair it, and rerun the affected workload. The
+[regression steps](docs/agents/debug-protocol.md#8-regression-after-a-code-change)
 are available when they help the investigation.
 Workarounds are not fixes: label a disabled broken path as a workaround, track
 the underlying bug, and add a comment or test stating what it avoids and why.
@@ -266,7 +266,6 @@ listed in `tools/policies/agent-parity-policy.json`. Text edits need no check.
 
 Index: `skills/README.md`.
 
-- `doppler-debug`: debug inference issues.
 - `doppler-bench`: run performance benchmarks.
 - `doppler-perf`: investigate and improve decode/prefill performance.
 - `doppler-convert`: convert models to RDRR.

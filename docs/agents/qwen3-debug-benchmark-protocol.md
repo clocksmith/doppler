@@ -1,6 +1,6 @@
 # Qwen 3 Debug And Benchmark Protocol
 
-Referenced by: `doppler-debug`, `doppler-bench`, `doppler-perf`
+Referenced by: `doppler-bench`, `doppler-perf`
 
 Use this protocol for Qwen 3, Qwen 3.5, Qwen3 Embedding, and Qwen3 Reranker
 lanes. The goal is to keep artifact identity, semantic correctness, and

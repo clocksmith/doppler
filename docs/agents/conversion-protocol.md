@@ -1,6 +1,6 @@
 # Conversion Protocol
 
-Referenced by: `doppler-convert`, `doppler-debug`
+Referenced by: `doppler-convert`
 
 ## Conversion Triage Protocol (Required)
 

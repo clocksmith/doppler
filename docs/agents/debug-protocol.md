@@ -1,6 +1,6 @@
 # Inference Debug Protocol
 
-Referenced by: `doppler-debug`
+Referenced by: `AGENTS.md` (correctness regression discipline)
 
 When a model loads but produces incoherent output, follow this fail-closed debug ladder.
 This page is the canonical ladder; other guides link here instead of restating it.
