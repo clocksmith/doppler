@@ -4,10 +4,11 @@ import { LOOP_CONV_BUFFER_KINDS } from '../src/inference/pipelines/text/loop/loo
 import { resolveGenerateOptions } from '../src/inference/pipelines/text/generator/session/generator-runtime.js';
 import { verifySpeculativeTokens } from '../src/inference/pipelines/text/generator/session/speculative-runtime.js';
 
+import { runChunkComparison, runBoatLookup, locateLookupSource } from './inkling-chunk-comparison.js';
 import { profileDecodeRequest } from './inkling-decode-profile.js';
 import { runInklingAcceptance } from './inkling-acceptance-benchmark.js';
 
-export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile'];
+export const experimentModes = ['verify-correctness', 'verify-acceptance', 'verify-timing', 'prefill-only', 'decode-profile', 'boat-lookup', 'chunk-oracle', 'chunk-parity'];
 const OUTPUT_TOKENS = 32;
 const counterNames = ['decodeRecordMs', 'decodeRecordOps', 'decodeRecordPasses', 'decodeSubmitWaitMs',
   'decodeReadbackWaitMs', 'decodeReadbackMapWaitMs', 'decodeReadbackCopyMs'];
@@ -18,7 +19,12 @@ export function validateExperimentFlags(mode, flags) {
   }
   assert(Number.isSafeInteger(flags['watch-gpu-pid']) && flags['watch-gpu-pid'] > 0, 'Physical experiment requires --watch-gpu-pid PID');
   assert([0, 1, 2].includes(flags['run-index']), 'Physical experiment requires --run-index 0, 1 or 2');
-  assert((mode === 'prefill-only' ? [64, 128, 256] : [64]).includes(flags['prefill-chunk']), 'Unsupported --prefill-chunk for this mode');
+  const allowedChunks = mode === 'chunk-oracle' ? [1] : ['prefill-only', 'chunk-parity'].includes(mode) ? [64, 128, 256] : [64];
+  assert(allowedChunks.includes(flags['prefill-chunk']), 'Unsupported --prefill-chunk for this mode');
+  if (mode === 'chunk-oracle' || mode === 'chunk-parity') {
+    assert(['boat900', 'boat1000', 'numbers1000'].includes(flags.corpus), 'Expected --corpus boat900|boat1000|numbers1000');
+    assert.equal(Boolean(flags.reference), mode === 'chunk-parity', 'Only chunk-parity requires --reference ORACLE.jsonl');
+  }
   assert(!flags.rollback, 'Experiment selects the matched rollback modes internally');
 }
 
@@ -111,7 +117,7 @@ export function scoreDecode({ passes, width, promptTokens, tokenIds, attempts, a
   };
 }
 
-async function decode(ctx, workload, ids, width, rollback, phase, position) {
+async function decode(ctx, workload, ids, width, rollback, phase, position, maxTokens = OUTPUT_TOKENS) {
   const { pipeline, pool, runIndex, hashJson } = ctx;
   ctx.setMode(rollback);
   pipeline.reset();
@@ -122,7 +128,7 @@ async function decode(ctx, workload, ids, width, rollback, phase, position) {
   const execute = () => traceTargetPasses(pipeline.generator, pool, async () => {
     arrivals.length = 0;
     const start = performance.now();
-    const output = await pipeline.generateTokenIds('', { ...ctx.greedy, inputIds: ids, maxTokens: OUTPUT_TOKENS, profile: false,
+    const output = await pipeline.generateTokenIds('', { ...ctx.greedy, inputIds: ids, maxTokens, profile: false,
       repetitionPenalty: 1, speculation: width ? { mode: 'lookup', tokens: width, minMatchTokens: 3,
         maxMatchTokens: 4, maxRejectedBlocks: 1 } : null,
       onToken: () => arrivals.push(performance.now()) });
@@ -137,12 +143,19 @@ async function decode(ctx, workload, ids, width, rollback, phase, position) {
   const watch = watchResult(ctx, before);
   const { tokenIds, inputTokenIds, stats, totalMs, ttftMs, decodeWallMs } = result;
   if (profile) assert.equal(diagnostic.hostSteps.length, OUTPUT_TOKENS - 1, 'Missing ordinary decode phase measurements');
-  assert.equal(arrivals.length, OUTPUT_TOKENS);
-  assert.equal(tokenIds.length, OUTPUT_TOKENS);
+  assert.equal(arrivals.length, maxTokens);
+  assert.equal(tokenIds.length, maxTokens);
   assert.deepEqual(inputTokenIds, ids);
   assert.equal(stats.loopRollbackMode, rollback);
   const attempts = stats.speculationAttempts ?? 0, accepted = stats.speculationAccepted ?? 0;
   const metrics = scoreDecode({ passes, width, promptTokens: ids.length, tokenIds, attempts, accepted, totalMs, ttftMs, decodeWallMs });
+  if (ctx.mode === 'boat-lookup') {
+    const history = [...ids, ...tokenIds];
+    for (const pass of passes) {
+      const context = history.slice(0, pass.startPos + 1);
+      pass.lookupSource = locateLookupSource(context, pass.inputIds.slice(1));
+    }
+  }
   const keys = ctx.mode === 'decode-profile' ? [...counterNames, 'singleTokenLogitsSteps', 'singleTokenRecordMs',
     'singleTokenSubmitWaitMs', 'singleTokenLogitsMs', 'singleTokenReadbackWaitMs', 'singleTokenOrchestrationMs'] : counterNames;
   const counters = Object.fromEntries(keys.map(name => {
@@ -150,13 +163,14 @@ async function decode(ctx, workload, ids, width, rollback, phase, position) {
     assert(n === null || Number.isFinite(n) && n >= 0, `Invalid ${name}`);
     return [name, n];
   }));
-  ctx.record({ type: 'decode-request', runIndex, workload, width, phase, position, rollback, inputSha256: hashJson(ids),
+  const request = { type: 'decode-request', runIndex, workload, width, phase, position, rollback, inputSha256: hashJson(ids),
     promptTokens: ids.length, tokenIds, tokensSha256: hashJson(tokenIds), outputTokens: tokenIds.length,
     attempts, accepted, passes, totalMs, ttftMs, decodeWallMs, ...metrics, ...watch, counters,
     requestWallMsPerOutputToken: totalMs / tokenIds.length, decodeWallMsPerOutputToken: decodeWallMs / (tokenIds.length - 1),
     ...(profile ? { profile: { ...decodeProfile(stats, ctx.timestampQueries), ...diagnostic },
-      arrivalIntervalsMs: arrivals.slice(1).map((time, index) => time - arrivals[index]) } : {}), memory: ctx.memory() });
-  return tokenIds;
+      arrivalIntervalsMs: arrivals.slice(1).map((time, index) => time - arrivals[index]) } : {}), memory: ctx.memory() };
+  ctx.record(request);
+  return request;
 }
 
 // GPU timestamps only cover the instrumented recorder's compute passes.
@@ -357,7 +371,11 @@ async function controlledCosts(ctx, workload, ids, ordinary, widths) {
 export async function runInklingExperiment(ctx) {
   const { mode, runIndex } = ctx;
   assert.equal(ctx.longIds.length, 1000);
-  if (mode === 'verify-acceptance') {
+  if (mode === 'boat-lookup') {
+    await runBoatLookup(ctx, decode);
+  } else if (mode === 'chunk-oracle' || mode === 'chunk-parity') {
+    await runChunkComparison(ctx, { watchResult, checkSpans, replaceMethod });
+  } else if (mode === 'verify-acceptance') {
     await runInklingAcceptance(ctx, { traceTargetPasses, committedState, replaceMethod, watchResult });
   } else if (mode === 'prefill-only') {
     const warm = await prefillOnly(ctx, 'warmup');
@@ -369,11 +387,11 @@ export async function runInklingExperiment(ctx) {
     if (runIndex === 1) workloads.reverse();
     for (const [workload, ids] of workloads) {
       let reference;
-      if (mode === 'verify-correctness') reference = await decode(ctx, workload, ids, 0, 'full', 'control', 0);
+      if (mode === 'verify-correctness') reference = (await decode(ctx, workload, ids, 0, 'full', 'control', 0)).tokenIds;
       const phases = mode === 'verify-correctness' ? ['correctness'] : ['warmup', 'measured'];
       for (const phase of phases) {
         for (const [position, width] of widths.entries()) {
-          const tokens = await decode(ctx, workload, ids, width, 'delta', phase, position);
+          const { tokenIds: tokens } = await decode(ctx, workload, ids, width, 'delta', phase, position);
           if (reference) assert.deepEqual(tokens, reference, `${workload} width ${width} token mismatch`);
           else reference = tokens;
         }
