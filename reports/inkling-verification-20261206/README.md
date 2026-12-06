@@ -1,6 +1,6 @@
 # Inkling 2 Mini draft verification and prefill capacity
 
-The greedy lookup policy helped the short request. It found no proposals on the 1,000-token counting sequence. Keep ordinary decode as the default. Four draft tokens are a candidate for further evaluation on workloads where the lookup can predict repeated text.
+Lookup saved 37.9% on a 1,000-token prompt that repeated a paragraph, and proposed zero drafts on a counting sequence of the same length. On an independent ten-case holdout it matched ordinary decoding on every output but missed its preregistered speed criterion. Keep ordinary decode as the default.
 
 ## Physical correctness
 
@@ -124,6 +124,18 @@ Each timing process peaked at 21,222,362,448 allocated device-buffer bytes (19.7
 ## Headed browser hardware smoke
 
 Chrome 146.0.7680.177 on X11 loaded the secure test page with stock graphics settings and returned no WebGPU adapter. With explicit Vulkan, ANGLE Vulkan and experimental WebGPU flags, the same sandboxed browser obtained a nonfallback AMD RDNA 3 adapter and read back all four expected integers, `[11, 14, 17, 20]`. Two earlier browser-control probes stopped before reaching the page. The [browser receipt](browser/hardware.json) records all four outcomes and the exact flags. This qualifies adapter access and a small compute dispatch on that launch; full-model browser parity remains open.
+
+## Execution receipt
+
+A [physical request](execution/execution-receipt-0-64.jsonl) at revision `c5c862da2` ran the frozen 13-token input through prefill and one ordinary decode step. It emitted token IDs 68014 and 3711. The verifier checked the resolved configuration, shader code and entry points, 5,410 dispatched operations across 16 submissions, 173 buffer copies and 96 KV slot writes. It bound 197 of 198 executed scripts to verified source bytes. For Node’s internal `primordials` script, V8 supplied live function locations but no whole-script source hash. The full bundled script is retained as reference only. The [first capture](diagnostics/inspector-source-unavailable.jsonl) failed closed on this distinction.
+
+The full content-addressed bundle is retained beside the raw receipt under `~/.local/share/deco/inkling-research/verification-execution-final-20261206/` on the audit workstation. The research copy is under `receipts/verification-execution-final-20261206/` in the same research folder. Independent offline verification on the workstation produced the same counts and root hash. The trace covers application execution through WebGPU submission. It cannot attest driver or firmware execution.
+
+```sh
+node tools/verify-inkling-execution-receipt.js \
+  "$HOME/.local/share/deco/inkling-research/verification-execution-final-20261206/execution-receipt-0-64.jsonl" \
+  4276f9ae500d2c801d70c3ffb3365e34822db94d3e866f16a17fa6b7e787e417
+```
 
 ## Reproduction
 
