@@ -12,17 +12,20 @@ import { KVCache } from './base.js';
 export class SlidingWindowKVCache extends KVCache {
   
   constructor(config) {
-    super(config);
-
     if (!Number.isFinite(config.windowSize) || !Number.isInteger(config.windowSize) || config.windowSize <= 0) {
       throw new Error('SlidingWindowKVCache requires a positive windowSize.');
     }
+    super(config);
     this.windowSize = config.windowSize;
 
     this.totalTokensSeen = 0;
   }
 
   
+  _createEmptyClone(config) {
+    return new SlidingWindowKVCache({ ...config, windowSize: this.windowSize });
+  }
+
   clear() {
     super.clear();
     this.totalTokensSeen = 0;

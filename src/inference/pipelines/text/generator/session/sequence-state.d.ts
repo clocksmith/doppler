@@ -74,3 +74,5 @@ export interface SequenceState {
 
 /** Rejects non-number, fractional, negative, unsafe, and increasing lengths before mutation. */
 export function resetSequenceState(state: SequenceState, seqLen: number): void;
+
+export declare function applyKVSnapshot(state: PipelineState, snapshot: import("../../types.js").KVCacheSnapshot): void;

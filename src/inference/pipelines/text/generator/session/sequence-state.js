@@ -2,7 +2,7 @@ import { getDevice } from "../../../../../gpu/device.js";
 import { acquireBuffer, releaseBuffer } from "../../../../../memory/buffer-pool.js";
 import { retireIdleBuffersUnderDeviceBudget } from "../../../../../memory/sequence-retirement.js";
 import { createKVCache } from "../../init.js";
-import { createLinearAttentionRuntime, resetLinearAttentionRuntime, resetLinearAttentionSequence } from "../../linear-attention/linear-attention.js";
+import { hasLinearAttentionLayers, restoreLinearAttentionRuntime, createLinearAttentionRuntime, resetLinearAttentionRuntime, resetLinearAttentionSequence } from "../../linear-attention/linear-attention.js";
 import { isConvLayerType } from "../../execution/layer-input-execution.js";
 import { resolveLayerPartition } from "../../execution/layer-partition-contract.js";
 import { withHyperConnectionTransaction } from "../../hyper-connection/sequence-transaction.js";
@@ -647,4 +647,45 @@ export function resetSequenceState(state, seqLen) {
     state.loopSequenceCorrupted = false;
   }
   state.currentSeqLen = seqLen;
+}
+
+/** @type {typeof import("./sequence-state.js").applyKVSnapshot} */
+export function applyKVSnapshot(state, snapshot) {
+  if (!Number.isSafeInteger(snapshot?.seqLen) || snapshot.seqLen < 0) {
+    throw new Error('Snapshot requires a non-negative integer sequence length.');
+  }
+  if (
+    hasLinearAttentionLayers(state.modelConfig?.layerTypes)
+    && snapshot.linearAttention == null
+  ) {
+    throw new Error(
+      'Snapshot is missing linear_attention recurrent state. ' +
+      'Regenerate the snapshot with the current runtime.'
+    );
+  }
+  const previousCache = state.kvCache;
+  const nextCache = snapshot.cache.clone();
+  if (!nextCache || nextCache === snapshot.cache || nextCache === previousCache) {
+    throw new Error('Snapshot restore requires an independent KV cache clone.');
+  }
+  try {
+    if (state.useGPU) {
+      const device = getDevice();
+      if (device) {
+        nextCache.setGPUContext({ device });
+      }
+    }
+    state.linearAttentionRuntime = restoreLinearAttentionRuntime(
+      state.linearAttentionRuntime,
+      snapshot.linearAttention ?? null
+    );
+    state.kvCache = nextCache;
+    state.currentSeqLen = snapshot.seqLen;
+  } catch (error) {
+    try { nextCache?.destroy?.(); } catch { /* preserve primary error */ }
+    throw error;
+  }
+  if (previousCache && previousCache !== nextCache && previousCache !== snapshot.cache) {
+    previousCache.destroy?.();
+  }
 }

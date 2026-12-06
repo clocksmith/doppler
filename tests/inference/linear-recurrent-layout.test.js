@@ -37,6 +37,12 @@ try {
     const malformed = state(precision); malformed.recurrentStateComponents = 99;
     assert.throws(() => restoreLinearAttentionRuntime(target, { schemaVersion: 4, layers: new Map([[3, malformed]]) }), /storage/);
     assert.equal(target.layers, before);
+    const invalidWeights = { ...layer, layerIdx: 4, dtBias: undefined };
+    for (const layers of [new Map([[3, layer], [4, invalidWeights]]), [layer, invalidWeights]]) {
+      assert.throws(() => restoreLinearAttentionRuntime(target, { schemaVersion: 4, layers }), TypeError);
+      assert.equal(target.layers, before, 'a weight copy failure preserves the live layer map');
+      assert.deepEqual(target.layers.get(3).recurrentState, layer.recurrentState);
+    }
     resetLinearAttentionRuntime(target); assert.equal(target.layers.size, 0);
   }
   const paired = state('two-f32');

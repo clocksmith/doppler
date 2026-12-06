@@ -514,136 +514,77 @@ export class KVCache {
     return copyKVCacheState(this, source);
   }
 
+  _createEmptyClone(config) {
+    return new KVCache(config);
+  }
+
   clone() {
-    if (this.layout === 'paged') {
-      const cloned = new KVCache({
-        numLayers: this.numLayers,
-        numHeads: this.numHeads,
-        headDim: this.headDim,
-        maxSeqLen: this.maxSeqLen,
-        useGPU: this.useGPU,
-        layout: 'paged',
-        pageSize: this.pageSize,
-        kvDtype: this.kvDtype
-      });
-
-      cloned.currentSeqLen = this.currentSeqLen;
-      cloned.totalTokensSeen = this.totalTokensSeen;
-
-      const device = this.useGPU ? getDevice() : null;
-      if (this.useGPU && !device) {
-        throw new Error('GPU device not initialized');
-      }
-
-      for (let l = 0; l < this.numLayers; l++) {
-        const src = this.layers[l];
-        const dst = cloned.layers[l];
-
-        const inferredPages = Math.ceil(src.seqLen / this.pageSize);
-        const allocatedPages = Number.isFinite(src.allocatedPages)
-          ? Math.max(src.allocatedPages, inferredPages)
-          : inferredPages;
-        dst.allocatedPages = allocatedPages;
-        dst.seqLen = src.seqLen;
-
-        if (this.useGPU && src.keysGPU && src.valuesGPU && dst.keysGPU && dst.valuesGPU) {
-          const usedBytes = src.seqLen * this.kvSize * this.bytesPerElem;
-          if (usedBytes > 0) {
-            const encoder = device.createCommandEncoder({ label: `kv_cache_clone_paged_${l}` });
-            encoder.copyBufferToBuffer(src.keysGPU, 0, dst.keysGPU, 0, usedBytes);
-            encoder.copyBufferToBuffer(src.valuesGPU, 0, dst.valuesGPU, 0, usedBytes);
-            device.queue.submit([encoder.finish()]);
-          }
-        }
-
-        if (src.pageTable && dst.pageTable && dst.pageTableGPU && device) {
-          dst.pageTable.set(src.pageTable);
-          device.queue.writeBuffer(dst.pageTableGPU, 0, src.pageTable);
-        }
-
-        if (!this.useGPU) {
-          for (let p = 0; p < allocatedPages; p++) {
-            const keyPage = src.keyPages?.[p];
-            const valuePage = src.valuePages?.[p];
-            if (!keyPage || !valuePage) {
-              continue;
-            }
-            const nextKeyPage = cloned._allocatePage();
-            nextKeyPage.set(keyPage);
-            const nextValuePage = cloned._allocatePage();
-            nextValuePage.set(valuePage);
-            dst.keyPages[p] = nextKeyPage;
-            dst.valuePages[p] = nextValuePage;
-          }
-        }
-      }
-
-      return cloned;
+    const paged = this.layout === 'paged';
+    const device = this.useGPU ? getDevice() : null;
+    if (this.useGPU && !device) {
+      throw new Error('GPU device not initialized');
     }
-
-    if (this.useGPU) {
-      const device = getDevice();
-      if (!device) {
-        throw new Error('GPU device not initialized');
-      }
-      const cloned = new KVCache({
-        numLayers: this.numLayers,
-        numHeads: this.numHeads,
-        headDim: this.headDim,
-        maxSeqLen: this.maxSeqLen,
-        useGPU: true,
-        layout: 'contiguous',
-        pageSize: this.pageSize,
-        kvDtype: this.kvDtype
-      });
-
-      cloned.currentSeqLen = this.currentSeqLen;
-      cloned.totalTokensSeen = this.totalTokensSeen;
-
-      for (let l = 0; l < this.numLayers; l++) {
-        const src = this.layers[l];
-        const dst = cloned.layers[l];
-        dst.seqLen = src.seqLen;
-
-        if (!src.keysGPU || !src.valuesGPU || !dst.keysGPU || !dst.valuesGPU) {
-          throw new Error(`KVCache GPU clone requires contiguous GPU buffers for layer ${l}.`);
-        }
-
-        const usedBytes = src.seqLen * this.kvSize * this.bytesPerElem;
-        if (usedBytes > 0) {
-          const encoder = device.createCommandEncoder({ label: `kv_cache_clone_contiguous_${l}` });
-          encoder.copyBufferToBuffer(src.keysGPU, 0, dst.keysGPU, 0, usedBytes);
-          encoder.copyBufferToBuffer(src.valuesGPU, 0, dst.valuesGPU, 0, usedBytes);
-          device.queue.submit([encoder.finish()]);
-        }
-      }
-
-      return cloned;
-    }
-
-    const cloned = new KVCache({
+    const cloned = this._createEmptyClone({
       numLayers: this.numLayers,
       numHeads: this.numHeads,
       headDim: this.headDim,
       maxSeqLen: this.maxSeqLen,
-      useGPU: false, // Always clone to CPU
-      layout: 'contiguous', // Simplify for clone
+      useGPU: this.useGPU,
+      layout: paged ? 'paged' : 'contiguous',
       pageSize: this.pageSize,
-      kvDtype: this.kvDtype
+      kvDtype: this.kvDtype,
     });
 
-    cloned.currentSeqLen = this.currentSeqLen;
-    cloned.totalTokensSeen = this.totalTokensSeen;
+    try {
+      cloned.currentSeqLen = this.currentSeqLen;
+      cloned.totalTokensSeen = this.totalTokensSeen;
+      for (let l = 0; l < this.numLayers; l++) {
+        const src = this.layers[l];
+        const dst = cloned.layers[l];
+        dst.seqLen = src.seqLen;
+        if (paged) {
+          const inferredPages = Math.ceil(src.seqLen / this.pageSize);
+          dst.allocatedPages = Number.isFinite(src.allocatedPages)
+            ? Math.max(src.allocatedPages, inferredPages)
+            : inferredPages;
+        }
 
-    for (let l = 0; l < this.numLayers; l++) {
-      const { keys, values } = this.get(l);
-      const clonedLayer =  (cloned.layers[l]);
-      clonedLayer.keys.set(keys);
-      clonedLayer.values.set(values);
-      clonedLayer.seqLen = this.layers[l].seqLen;
+        if (device) {
+          if (!src.keysGPU || !src.valuesGPU || !dst.keysGPU || !dst.valuesGPU) {
+            throw new Error(`KVCache GPU clone requires ${cloned.layout} GPU buffers for layer ${l}.`);
+          }
+          const usedBytes = src.seqLen * this.kvSize * this.bytesPerElem;
+          if (usedBytes > 0) {
+            const encoder = device.createCommandEncoder({ label: `kv_cache_clone_${cloned.layout}_${l}` });
+            encoder.copyBufferToBuffer(src.keysGPU, 0, dst.keysGPU, 0, usedBytes);
+            encoder.copyBufferToBuffer(src.valuesGPU, 0, dst.valuesGPU, 0, usedBytes);
+            device.queue.submit([encoder.finish()]);
+          }
+          if (paged && src.pageTable && dst.pageTable && dst.pageTableGPU) {
+            dst.pageTable.set(src.pageTable);
+            device.queue.writeBuffer(dst.pageTableGPU, 0, src.pageTable);
+          }
+        } else if (paged) {
+          for (let p = 0; p < dst.allocatedPages; p++) {
+            const keyPage = src.keyPages?.[p];
+            const valuePage = src.valuePages?.[p];
+            if (!keyPage || !valuePage) continue;
+            dst.keyPages[p] = cloned._allocatePage();
+            dst.keyPages[p].set(keyPage);
+            dst.valuePages[p] = cloned._allocatePage();
+            dst.valuePages[p].set(valuePage);
+          }
+        } else {
+          const { keys, values } = this.get(l);
+          dst.keys.set(keys);
+          dst.values.set(values);
+        }
+      }
+      return cloned;
+    } catch (error) {
+      cloned.destroy();
+      throw error;
     }
-
-    return cloned;
   }
 
   markAppended(layerIdx, startPos, numTokens) { return markAppendedImpl.call(this, layerIdx, startPos, numTokens); }

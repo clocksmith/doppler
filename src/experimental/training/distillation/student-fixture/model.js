@@ -6,9 +6,9 @@ import { acquireBuffer, uploadData } from '../../../../memory/buffer-pool.js';
 import { getBufferDtype, getWeightDtype, isCpuWeightBuffer, isWeightBuffer } from '../../../../gpu/weight-buffer.js';
 import { OpType } from '../../autograd.js';
 import { LORA_MODULE_ALIASES } from '../../../../inference/pipelines/text/lora.js';
-import { releaseTensor } from '../../tensor-release.js';
+import { disposePrefillSnapshot, releaseTensor } from '../../tensor-release.js';
 
-export { releaseTensor };
+export { disposePrefillSnapshot, releaseTensor };
 
 export const DISTILL_ADAPTER_TOP_K = 64;
 
@@ -49,13 +49,6 @@ export function toFloat32Array(values, label = 'values') {
     return new Float32Array(values);
   }
   throw new Error(`Expected ${label} to be a Float32Array-compatible value.`);
-}
-
-export function disposePrefillSnapshot(result) {
-  const cache = result?.cache;
-  if (cache && typeof cache.clear === 'function') {
-    cache.clear();
-  }
 }
 
 export function toFiniteNumber(value, fallback) {

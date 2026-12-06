@@ -31,6 +31,7 @@ const positiveSnippets = [
   'immune system',
 ];
 
+let released = 0;
 const pipeline = {
   manifest: {
     inference: {
@@ -52,6 +53,7 @@ const pipeline = {
     return {
       tokens: Array.from({ length: Math.max(1, Math.min(8, Math.floor(prompt.length / 20))) }, (_, i) => i + 1),
       logits,
+      cache: { destroy() { released++; } },
     };
   },
 };
@@ -71,6 +73,12 @@ const score = await scoreRerankDocument(
   'What is the capital of China?',
   'The capital of China is Beijing.'
 );
+assert.equal(released, 1);
+const badResult = { ...pipeline, async prefillWithLogits() {
+  return { logits: null, cache: { destroy() { released++; } } };
+} };
+await assert.rejects(scoreRerankDocument(badResult, 'query', 'document'), /logits/i);
+assert.equal(released, 2);
 assert.equal(score.trueTokenId, 2);
 assert.equal(score.falseTokenId, 3);
 assert.equal(score.score, 6);

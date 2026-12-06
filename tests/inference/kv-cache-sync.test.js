@@ -323,6 +323,33 @@ configurePerfGuards({
   cache.destroy();
 }
 
+for (const layout of ['contiguous', 'paged']) {
+  const device = createFailingDevice();
+  setDevice(device, { platformConfig: null });
+  const cache = new KVCache({
+    numLayers: 2, numHeads: 1, headDim: 2, maxSeqLen: 8,
+    useGPU: true, layout, pageSize: 2, kvDtype: 'f32',
+  });
+  cache.currentSeqLen = cache.totalTokensSeen = 1;
+  for (const layer of cache.layers) {
+    layer.seqLen = 1;
+    layer.keysGPU.data[0] = 42;
+  }
+  const sourceBuffers = [...device.createdBuffers];
+  const submit = device.queue.submit;
+  let submissions = 0;
+  device.queue.submit = (commands) => {
+    if (++submissions === 2) throw new Error('second clone submission failed');
+    submit(commands);
+  };
+  assert.throws(() => cache.clone(), /second clone submission failed/);
+  assert.deepEqual(device.createdBuffers.filter(buffer => !buffer.destroyed), sourceBuffers);
+  const retry = cache.clone();
+  for (const layer of retry.layers) assert.equal(layer.keysGPU.data[0], 42);
+  retry.destroy();
+  cache.destroy();
+}
+
 destroyBufferPool();
 setDevice(null);
 console.log('kv-cache-sync.test: ok');

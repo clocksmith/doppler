@@ -217,4 +217,35 @@ const runtimeKV = {
   assert.equal(diffusionGemmaCache.currentSeqLen, 600);
 }
 
+{
+  const device = createMockDevice();
+  setDevice(device, { platformConfig: null });
+  const source = new MixedGeometryKVCache({
+    numLayers: 2, layerTypes: ['sliding_attention', 'full_attention'],
+    headDim: 4, numHeads: 1, maxSeqLen: 8, kvDtype: 'f32', pageSize: 2,
+    useGPU: true, slidingWindow: 4, slidingLayerLayout: 'ring',
+  });
+  const cloneBuffers = [];
+  const createBuffer = device.createBuffer;
+  device.createBuffer = (descriptor) => {
+    const buffer = createBuffer(descriptor);
+    cloneBuffers.push(buffer);
+    return buffer;
+  };
+  const createEncoder = device.createCommandEncoder;
+  device.createCommandEncoder = () => ({
+    copyBufferToBuffer() { throw new Error('mixed clone copy failed'); },
+  });
+  assert.throws(() => source.clone(), /mixed clone copy failed/);
+  assert.equal(cloneBuffers.length, 4);
+  assert.ok(cloneBuffers.every(buffer => buffer.destroyed));
+  for (const layer of source.layers) {
+    assert.equal(layer.keysGPU.destroyed, false);
+    assert.equal(layer.valuesGPU.destroyed, false);
+  }
+  device.createCommandEncoder = createEncoder;
+  source.clone().destroy();
+  source.destroy();
+}
+
 console.log('mixed-geometry-kvcache.test: ok');

@@ -609,37 +609,42 @@ export class MixedGeometryKVCache {
 
   clone() {
     const cloned = new MixedGeometryKVCache(this._config);
-    cloned.currentSeqLen = this.currentSeqLen;
-    cloned.totalTokensSeen = this.totalTokensSeen;
+    try {
+      cloned.currentSeqLen = this.currentSeqLen;
+      cloned.totalTokensSeen = this.totalTokensSeen;
 
-    const device = getDevice();
-    if (!device) {
-      throw new Error('MixedGeometryKVCache clone requires an initialized GPU device.');
-    }
-
-    const encoder = device.createCommandEncoder({ label: 'mixed_kv_clone' });
-    let hasCopies = false;
-    for (let layerIdx = 0; layerIdx < this.numLayers; layerIdx++) {
-      const spec = this.layerSpecs[layerIdx];
-      const srcLayer = this.layers[layerIdx];
-      const dstLayer = cloned.layers[layerIdx];
-      dstLayer.seqLen = srcLayer.seqLen;
-      const copyBytes = spec.layout === 'ring'
-        ? spec.capacityBytes
-        : srcLayer.seqLen * spec.bytesPerToken;
-      if (copyBytes <= 0) {
-        continue;
+      const device = getDevice();
+      if (!device) {
+        throw new Error('MixedGeometryKVCache clone requires an initialized GPU device.');
       }
-      encoder.copyBufferToBuffer(srcLayer.keysGPU, 0, dstLayer.keysGPU, 0, copyBytes);
-      encoder.copyBufferToBuffer(srcLayer.valuesGPU, 0, dstLayer.valuesGPU, 0, copyBytes);
-      hasCopies = true;
-    }
 
-    if (hasCopies) {
-      device.queue.submit([encoder.finish()]);
-    }
+      const encoder = device.createCommandEncoder({ label: 'mixed_kv_clone' });
+      let hasCopies = false;
+      for (let layerIdx = 0; layerIdx < this.numLayers; layerIdx++) {
+        const spec = this.layerSpecs[layerIdx];
+        const srcLayer = this.layers[layerIdx];
+        const dstLayer = cloned.layers[layerIdx];
+        dstLayer.seqLen = srcLayer.seqLen;
+        const copyBytes = spec.layout === 'ring'
+          ? spec.capacityBytes
+          : srcLayer.seqLen * spec.bytesPerToken;
+        if (copyBytes <= 0) {
+          continue;
+        }
+        encoder.copyBufferToBuffer(srcLayer.keysGPU, 0, dstLayer.keysGPU, 0, copyBytes);
+        encoder.copyBufferToBuffer(srcLayer.valuesGPU, 0, dstLayer.valuesGPU, 0, copyBytes);
+        hasCopies = true;
+      }
 
-    return cloned;
+      if (hasCopies) {
+        device.queue.submit([encoder.finish()]);
+      }
+
+      return cloned;
+    } catch (error) {
+      cloned.destroy();
+      throw error;
+    }
   }
 
   truncate(length) {

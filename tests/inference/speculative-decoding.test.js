@@ -574,4 +574,77 @@ function makeMockModel(vocabSize, tokenSequence) {
   assert.ok(cloneCalled >= 1, 'kvCache.clone should be called during draft generation');
 }
 
+// Owned clone/replacement handles must live through their forward and die exactly once.
+function cacheTracker() {
+  const live = new Set();
+  function create(ids = []) {
+    const cache = {
+      ids: [...ids],
+      clone() { return create(this.ids); },
+      destroy() { assert.ok(live.delete(this), 'cache was released twice'); },
+    };
+    live.add(cache);
+    return cache;
+  }
+  const model = (token, failAt = 0) => {
+    let calls = 0;
+    return {
+      forward(ids, previous) {
+        assert.ok(live.has(previous), 'forward received a destroyed cache');
+        return { logits: ++calls === failAt ? [] : makeLogits(4, token), newKVCache: create(ids) };
+      },
+    };
+  };
+  return { live, create, model };
+}
+
+for (const mainToken of [1, 2]) {
+  const tracker = cacheTracker();
+  const main = tracker.create(), draft = tracker.create();
+  const decoder = new SpeculativeDecoder(makeConfig({ numDraftTokens: 2 }));
+  decoder.setDraftModel(tracker.model(1));
+  decoder.setMainModel(tracker.model(mainToken));
+  const result = await decoder.step([3], main, draft);
+  assert.deepEqual(result.newTokens, mainToken === 1 ? [1, 1, 1] : [2]);
+  // The verification cache has consumed the prefix before the next token is sampled.
+  assert.deepEqual(result.mainKVCache.ids, mainToken === 1 ? [3, 1, 1] : [3]);
+  assert.deepEqual(tracker.live, new Set([main, draft, result.mainKVCache]));
+  result.mainKVCache.destroy();
+}
+
+{
+  const tracker = cacheTracker(), input = tracker.create();
+  const decoder = new SpeculativeDecoder(makeConfig({ numDraftTokens: 2 }));
+  decoder.setDraftModel(tracker.model(1));
+  const draft = await decoder.generateDraftTokens([3], input);
+  assert.deepEqual(tracker.live, new Set([input]));
+  decoder.setMainModel(tracker.model(1));
+  await decoder.verifyDraftTokens([3], draft.tokens, draft.logprobs, input);
+  assert.deepEqual(tracker.live, new Set([input]));
+
+  decoder.setDraftModel(tracker.model(1, 2));
+  await assert.rejects(decoder.generateDraftTokens([3], input), /logits must not be empty/);
+  decoder.setMainModel(tracker.model(1, 3));
+  await assert.rejects(decoder.verifyDraftTokens([3], draft.tokens, draft.logprobs, input), /logits must not be empty/);
+  assert.deepEqual(tracker.live, new Set([input]));
+
+  decoder.setDraftModel(tracker.model(1));
+  decoder.setMainModel({
+    async forward(ids) {
+      if (ids.length > 1) throw new Error('forward interrupted');
+      return { logits: makeLogits(4, 1), newKVCache: tracker.create(ids) };
+    },
+  });
+  await assert.rejects(decoder.step([3], input, input), /forward interrupted/);
+  assert.deepEqual(tracker.live, new Set([input]));
+}
+
+{
+  const input = { clone() { return this; }, destroy() { assert.fail('borrowed cache destroyed'); } };
+  const decoder = new SpeculativeDecoder(makeConfig({ numDraftTokens: 1 }));
+  decoder.setDraftModel(makeMockModel(4, [1]));
+  decoder.setMainModel(makeMockModel(4, [1]));
+  assert.equal((await decoder.step([3], input, input)).mainKVCache, input);
+}
+
 console.log('speculative-decoding.test: ok');
