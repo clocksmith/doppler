@@ -126,7 +126,8 @@ export function verifyExecutionReceipt(ref, store, root) {
   const scripts = JSON.parse(store.read(doc.scripts));
   validateScripts(scripts, store, root);
   assert(scripts.some(s => s.path?.startsWith('src/inference/')), 'No executed inference JavaScript');
-  return { executedScripts: scripts.length, ...verifyTrace(JSON.parse(store.read(doc.trace)), store) };
+  const referenceOnlyScripts = scripts.filter(s => s.sourceEvidence?.kind === 'node-bundled-reference').map(s => ({ id: s.id, origin: s.origin }));
+  return { executedScripts: scripts.length, sourceVerifiedScripts: scripts.length - referenceOnlyScripts.length, referenceOnlyScripts, ...verifyTrace(JSON.parse(store.read(doc.trace)), store) };
 }
 
 export function verifyFile(path, expected, root) {

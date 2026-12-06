@@ -5,6 +5,7 @@ import { Session } from 'node:inspector/promises';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspectorSource, validateScriptReference } from './inkling-inspector-source.js';
 
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -34,6 +35,11 @@ export async function executedJavaScript(store, root, run) {
   const session = new Session();
   session.connect();
   try {
+    const parsed = new Map();
+    session.on('Debugger.scriptParsed', ({ params }) => {
+      const { scriptId, url, embedderName, hasSourceURL, hash } = params;
+      parsed.set(scriptId, { scriptId, url, embedderName, hasSourceURL, hash });
+    });
     await session.post('Debugger.enable');
     await session.post('Profiler.enable');
     await session.post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
@@ -44,10 +50,7 @@ export async function executedJavaScript(store, root, run) {
     for (const { scriptId, url, functions } of result) {
       const executed = functions.filter(fn => fn.ranges.some(r => r.count > 0));
       if (!executed.length) continue;
-      const source = await session.post('Debugger.getScriptSource', { scriptId });
-      const isWasm = typeof source.bytecode === 'string';
-      const ref = store.put(isWasm ? Buffer.from(source.bytecode, 'base64') : Buffer.from(source.scriptSource, 'utf8'));
-      const script = { id: scriptId, type: isWasm ? 'wasm' : 'js', source: ref, executed };
+      const script = { id: scriptId, ...await inspectorSource(session, scriptId, url, parsed, store), executed };
       if (url.startsWith('file:')) {
         const absolute = fileURLToPath(url);
         const path = relative(realpathSync(root), absolute);
@@ -70,6 +73,7 @@ export function validateScripts(scripts, store, root) {
   for (const entry of scripts) {
     assert(!ids.has(entry.id), 'Duplicate script identity');
     ids.add(entry.id);
+    validateScriptReference(entry, store);
     const bytes = store.read(entry.source);
     const textLength = entry.type === 'js' ? bytes.toString('utf8').length : bytes.length;
     assert(entry.executed.length);
