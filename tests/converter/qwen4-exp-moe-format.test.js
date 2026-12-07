@@ -16,5 +16,16 @@ assert.equal(moe.expertIntermediateSize, 640);
 assert.equal(moe.sharedExpertIntermediateSize, 640);
 // The 35B family is unchanged; other MoE families keep their formats.
 assert.equal(resolveMoEExpertFormat({ model_type: 'qwen3_5_moe' }, 'transformer', null, null), 'qwen3_5');
+assert.equal(resolveMoEExpertFormat({ model_type: 'qwen4_moe' }, 'transformer', null, null), 'qwen3_5');
+assert.equal(resolveMoEExpertFormat({ model_type: 'qwen4_moe_text' }, 'transformer', null, null), 'qwen3_5');
+const qwen4Moe = resolveManifestMoEConfig(
+  { tensors: [] },
+  { modelId: 'qwen4-35b-a3b' },
+  { model_type: 'qwen4_moe', num_experts: 256, num_experts_per_tok: 8, moe_intermediate_size: 512, shared_expert_intermediate_size: 512 },
+  'transformer'
+);
+assert.equal(qwen4Moe.expertFormat, 'qwen3_5');
+assert.equal(qwen4Moe.numExperts, 256);
+assert.equal(qwen4Moe.numExpertsPerToken, 8);
 assert.equal(resolveMoEExpertFormat({ model_type: 'mixtral' }, 'transformer', null, null), 'mixtral');
 console.log('qwen4-exp-moe-format.test: ok');

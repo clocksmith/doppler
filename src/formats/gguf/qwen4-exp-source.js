@@ -44,6 +44,13 @@ export function normalizeQwen4ExpGGUFConfig(config, metadata, family) {
   if (embedDim !== config.hidden_size) throw new Error('GGUF qwen4exp PLE head widths do not match hidden size.');
   const boundaryToken = integer('ple.eos_token_id');
   if (boundaryToken >= config.vocab_size) throw new Error('GGUF qwen4exp PLE boundary token is outside vocabulary.');
+  const rawHeadVocab = value('ple.head_vocab_sizes');
+  const firstVocab = Array.isArray(rawHeadVocab) && (typeof rawHeadVocab[0] === 'bigint' || Number.isSafeInteger(rawHeadVocab[0]))
+    ? BigInt(rawHeadVocab[0])
+    : null;
+  const pleDefaults = firstVocab !== null && firstVocab < 15000000n
+    ? sourceDefaults.qwen4MoeDefaults
+    : sourceDefaults.defaults;
   Object.assign(config, {
     ple_eos_token_id: boundaryToken,
     output_gate_type: family.outputGateType,
@@ -59,10 +66,10 @@ export function normalizeQwen4ExpGGUFConfig(config, metadata, family) {
     ple_conv_kernel_size: integer('ple.conv_kernel'),
     ngram_size: ngramSize,
     heads_per_ngram: headsPerNgram,
-    ngram_vocab_size_base: sourceDefaults.defaults.ngram_vocab_size_base,
-    make_ngram_vocab_size_divisible_by: sourceDefaults.defaults.make_ngram_vocab_size_divisible_by,
-    seed: sourceDefaults.defaults.seed,
-    norm_topk_prob: sourceDefaults.defaults.norm_topk_prob,
+    ngram_vocab_size_base: pleDefaults.ngram_vocab_size_base,
+    make_ngram_vocab_size_divisible_by: pleDefaults.make_ngram_vocab_size_divisible_by,
+    seed: pleDefaults.seed,
+    norm_topk_prob: pleDefaults.norm_topk_prob,
   });
   // Dtype here is only for deriving hash geometry; the parser binds the actual
   // table dtype from its tensor descriptor, never from general.file_type.
@@ -74,7 +81,7 @@ export function normalizeQwen4ExpGGUFConfig(config, metadata, family) {
     const actual = value(source);
     const expected = contract.layers[0][target];
     if (!Array.isArray(actual) || actual.length !== expected.length
-        || actual.some((n, i) => !Number.isSafeInteger(n) || String(n) !== String(expected[i]))) {
+        || actual.some((n, i) => !(typeof n === 'bigint' || Number.isSafeInteger(n)) || String(n) !== String(expected[i]))) {
       throw new Error(`GGUF qwen4exp ${source} differs from the pinned source hash contract.`);
     }
   }

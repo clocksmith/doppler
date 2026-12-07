@@ -68,4 +68,45 @@ assert.equal(inference.session.kvcache.kvDtype, 'f16');
 assert.equal(inference.session.ngramEmbedding.reads.maxConcurrent, 16);
 inference.session.ngramEmbedding.reads.maxConcurrent = 1;
 assert.equal(createSourceRuntimeManifestInference(parsed.config).session.ngramEmbedding.reads.maxConcurrent, 16);
+
+// Released Qwen4-35B-A3B GGUF header geometry (40L, 2048H, 256E/8, hc_lowrank=256, 10M/pad 512, BigInt PLE arrays).
+const qwen4GGUF = {
+  ...m,
+  'qwen4exp.block_count': 40,
+  'qwen4exp.context_length': 1048576,
+  'qwen4exp.embedding_length': 2048,
+  'qwen4exp.attention.head_count': 16,
+  'qwen4exp.attention.head_count_kv': 2,
+  'qwen4exp.expert_count': 256,
+  'qwen4exp.expert_used_count': 8,
+  'qwen4exp.expert_feed_forward_length': 512,
+  'qwen4exp.expert_shared_feed_forward_length': 512,
+  'qwen4exp.ssm.time_step_rank': 32,
+  'qwen4exp.ssm.inner_size': 4096,
+  'qwen4exp.hyper_connection.low_rank': 256,
+  'qwen4exp.attention.compress_ratios': Array.from({ length: 40 }, (_, i) => ((i + 1) % 4 === 0 ? 4 : 0)),
+  'qwen4exp.embedding_length_per_layer_input': 128,
+  'qwen4exp.ple.layer_multipliers': [23703573157769n, 20109073645365n, 8052911324071n],
+  'qwen4exp.ple.head_offsets': [
+    0n, 10000019n, 20000098n, 30000201n, 40000322n, 50000461n, 60000602n, 70000771n,
+    80000960n, 90001183n, 100001412n, 110001659n, 120001912n, 130002173n, 140002444n, 150002747n,
+  ],
+  'qwen4exp.ple.head_vocab_sizes': [
+    10000019n, 10000079n, 10000103n, 10000121n, 10000139n, 10000141n, 10000169n, 10000189n,
+    10000223n, 10000229n, 10000247n, 10000253n, 10000261n, 10000271n, 10000303n, 10000339n,
+  ],
+};
+const qwen4Native = normalizeQwenGGUFSource('qwen4exp', qwen4GGUF);
+assert.equal(qwen4Native.config.ngram_vocab_size_base, 10000000);
+assert.equal(qwen4Native.config.make_ngram_vocab_size_divisible_by, 512);
+assert.equal(qwen4Native.config.hc_lowrank, 256);
+assert.equal(qwen4Native.config.num_experts, 256);
+assert.equal(qwen4Native.config.num_experts_per_tok, 8);
+const qwen4Table = { name: 'per_layer_token_embd.weight', shape: [128, 160003584], dtype: 'BF16', size: 160003584 * 256, offset: 256 };
+const qwen4Binding = bindQwen4ExpGGUFTable(qwen4Native.config, [qwen4Table]);
+assert.equal(qwen4Binding.name, 'model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight');
+const qwen4Contracts = resolveQwen4ExpSourceContracts(qwen4Native.config);
+assert.equal(qwen4Contracts.ngramEmbedding.layers[0].rows, 160003584);
+assert.equal(qwen4Contracts.hyperConnections.projectionRank, 256);
+
 console.log('gguf-qwen4-exp-source.test: ok');
