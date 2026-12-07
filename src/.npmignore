@@ -710,6 +710,7 @@ inference/execution-backend-contract.d.ts
 inference/execution-backend-contract.js
 inference/kv-cache/copy-state.d.ts
 inference/kv-cache/layer-range.d.ts
+inference/kv-cache/mixed-row-journal.d.ts
 inference/kv-cache/update.d.ts
 inference/pipelines/audio/index.d.ts
 inference/pipelines/audio/mel.d.ts
