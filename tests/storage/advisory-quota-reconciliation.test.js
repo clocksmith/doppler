@@ -19,6 +19,7 @@ import {
   downloadModel,
   resumeDownload,
 } from '../../src/storage/downloader.js';
+import { ensureModelCachedSource } from '../../src/storage/model-cache.js';
 import { saveDownloadState } from '../../src/storage/download/state.js';
 import { buildManifestVersionSet } from '../../src/storage/download/integrity.js';
 import { createExecutionContractSession } from '../helpers/execution-v1-fixtures.js';
@@ -557,6 +558,107 @@ try {
       (err) => isQuotaExceededError(err) && err.name === 'QuotaExceededError'
     );
     assert.equal(transportCalls, 2);
+
+    // 6: ensureModelCachedSource forwards allowAdvisoryQuotaBypass + maxAuthorizedBytes and stays fail-closed by default
+    const makeFakeDir = () => {
+      const files = new Map();
+      const dirs = new Map();
+      return {
+        async getDirectoryHandle(name, opts = {}) {
+          if (!dirs.has(name)) {
+            if (!opts.create) throw new DOMException('Missing directory', 'NotFoundError');
+            dirs.set(name, makeFakeDir());
+          }
+          return dirs.get(name);
+        },
+        async getFileHandle(name, opts = {}) {
+          if (!files.has(name)) {
+            if (!opts.create) throw new DOMException('Missing file', 'NotFoundError');
+            files.set(name, new Uint8Array(0));
+          }
+          return {
+            async getFile() {
+              const data = files.get(name) ?? new Uint8Array(0);
+              return new Blob([data]);
+            },
+            async createWritable() {
+              const chunks = [];
+              return {
+                async write(chunk) {
+                  chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
+                },
+                async close() {
+                  const total = chunks.reduce((sum, part) => sum + part.byteLength, 0);
+                  const merged = new Uint8Array(total);
+                  let offset = 0;
+                  for (const part of chunks) {
+                    merged.set(part, offset);
+                    offset += part.byteLength;
+                  }
+                  files.set(name, merged);
+                },
+                async abort() {},
+              };
+            },
+          };
+        },
+        async removeEntry(name) {
+          files.delete(name);
+          dirs.delete(name);
+        },
+        async *entries() {
+          for (const [k, v] of dirs) yield [k, { kind: 'directory', ...v }];
+          for (const k of files.keys()) yield [k, { kind: 'file' }];
+        },
+      };
+    };
+
+    const rootDir = makeFakeDir();
+    const modelCacheId = 'advisory-model-cache';
+    const cacheManifest = await createManifest(modelCacheId, [shard0, shard1]);
+    const cacheManifestText = JSON.stringify(cacheManifest);
+    const cacheBaseUrl = 'https://models.example.com/cache-quota';
+    globalThis.fetch = async (url) => {
+      const target = String(url);
+      if (target.endsWith('/manifest.json')) {
+        return new Response(cacheManifestText, { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      if (target.endsWith('/shard-0.bin')) return new Response(shard0, { status: 200, headers: { 'content-length': String(shard0.byteLength) } });
+      if (target.endsWith('/shard-1.bin')) return new Response(shard1, { status: 200, headers: { 'content-length': String(shard1.byteLength) } });
+      return new Response('not found', { status: 404 });
+    };
+    let persistCalls = 0;
+    Object.defineProperty(globalThis, 'navigator', {
+      value: {
+        storage: {
+          estimate: async () => ({ usage: 0, quota: 6 }),
+          persisted: async () => false,
+          persist: async () => {
+            persistCalls += 1;
+            return true;
+          },
+          getDirectory: async () => rootDir,
+        },
+      },
+      configurable: true,
+    });
+    setRuntimeConfig({ loading: { storage: { backend: { backend: 'opfs' } } } });
+    await cleanup();
+
+    await assert.rejects(
+      () => ensureModelCachedSource(modelCacheId, cacheBaseUrl, null, { requestPersistence: true }),
+      /Persistent model cache failed.*(?:Insufficient storage|Quota)/i
+    );
+    assert.equal(persistCalls, 1);
+
+    const bypassedSource = await ensureModelCachedSource(modelCacheId, cacheBaseUrl, null, {
+      allowAdvisoryQuotaBypass: true,
+      maxAuthorizedBytes: shard0.byteLength + shard1.byteLength,
+      requestPersistence: true,
+    });
+    assert.equal(bypassedSource.cached, true);
+    assert.ok(persistCalls >= 1);
+    await bypassedSource.storageContext?.close?.();
   }
 } finally {
   globalThis.fetch = originalFetch;
