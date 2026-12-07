@@ -21,7 +21,7 @@ const manifest = JSON.parse(manifestBytes);
 assert.equal(sha(manifestBytes), contract.manifestSha256, 'Model manifest changed');
 assert.equal(reference.modelManifestSha256, contract.manifestSha256);
 const metadata = await read(resolve(packageRoot, 'package.json'));
-assert.equal(metadata.name, 'doppler-gpu');
+assert.equal(metadata.name, 'dopplerx');
 const report = { schema: 'doppler.choice-scoring-physical/v1', passed: false,
   archiveSha256: sha(await readFile(archivePath)), runtimeVersion: metadata.version,
   contractSha256: reference.contractSha256, referenceSha256: sha(await readFile(referencePath)),

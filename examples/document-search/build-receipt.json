@@ -1,13 +1,13 @@
 {
   "schema": "doppler.installed-document-search-build/v1",
   "tooling": {
-    "server.js": "8438aa695fbbf8d8eb362102a322e3a0706a9b6321748166c11eef6573b9d778",
-    "prepare.js": "d6f0800429d848adfe522700850a8c22c6ec1258d885749418a6de758685d200"
+    "server.js": "a2e7755f9a902c689daac48419ee34c0a9779537ec6feca44dc4f85dcbe0ffa3",
+    "prepare.js": "417113ee589a70265269c7f76ea6f646f7324684c2286e7d15b087c40e98b0b7"
   },
-  "packageSha256": "625b8ed8c8e86c28a5b49e1e5ce43969885acd3df309f456eba719d3eeaa5539",
-  "packageIntegrity": "sha512-rMYlPbd2/xVihWw1/+OFsbz5QBK77PtZXnNKY0rUzcSAdd2BgVYHSk/JjYi7HnbXO+G+vyuNdlYOw2dFDcOvPw==",
-  "lockSha256": "6d8609801c0b02d90623b6d396cbd1cee0db5606eca9e748f14125ab35319afe",
-  "applicationManifestSha256": "936739f6e6abb9a2463f5c3a1d24241c9a13c919146f41d548ee5fd3ae7d43b4",
+  "packageSha256": "a7bb0ec8672d46c27a6f398043327c2374c1fad6f5fc9ccafdfad83d48701847",
+  "packageIntegrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ==",
+  "lockSha256": "04948d238359e348ed90eeee47ebebe5f88e773c6afb152e8ccf9f510aff3a87",
+  "applicationManifestSha256": "8905c29235cd306cbd7b8023703f0665eb5504c7d7000d37e97201c6c5cfac21",
   "models": [
     {
       "role": "embedding",
@@ -30,7 +30,7 @@
       }
     }
   ],
-  "runtimeFiles": 1865,
+  "runtimeFiles": 2122,
   "sourceSubstitution": false,
   "unavailableArtifacts": [],
   "physicalAcceptance": false

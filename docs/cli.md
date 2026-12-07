@@ -8,7 +8,7 @@ The `dopplerx` package ships four bins:
 | --- | --- | --- |
 | `doppler` | `src/cli/doppler-cli.js` | Contract-driven tooling CLI (this page). |
 | `dopplerx` | `src/cli/doppler-quickstart.js` | First-run quickstart for local generation; see [getting started](getting-started.md). |
-| `doppler-gpu` | `src/cli/doppler-quickstart.js` | Alias of `dopplerx`, kept from the package's former name. |
+| `doppler-gpu` | `src/cli/doppler-quickstart.js` | Deprecated alias of `dopplerx` from the package's former name; kept for old scripts and removed in a later release. |
 | `doppler-serve` | `src/cli/doppler-serve.js` | OpenAI-compatible localhost server. |
 
 The command list below is complete; it follows `TOOLING_COMMAND_SET` in

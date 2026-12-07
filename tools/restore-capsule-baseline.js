@@ -73,7 +73,7 @@ try {
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   await command(npm, ['install', inside(bundle, recipe.runtimeArchive), '--ignore-scripts', '--omit=optional',
     '--offline', '--no-audit', '--no-fund'], 'install-runtime', consumer);
-  const installed = path.join(consumer, 'node_modules/doppler-gpu');
+  const installed = path.join(consumer, 'node_modules/dopplerx');
   for (const source of recipe.sources) {
     assert(/^[a-f0-9]{40}$/.test(source.revision), 'Immutable upstream revision required.');
     assert(/^[\w.-]+\/[\w.-]+$/.test(source.repository), 'Explicit upstream repository required.');

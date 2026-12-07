@@ -60,7 +60,7 @@ export async function qualifyEmbeddingBrowser(config) {
   if (!installed.passed || hashBytesSha256(await fs.readFile(path.join(bundle, installed.package.filename))) !== `sha256:${installed.package.sha256}`) {
     throw new Error('Installed package must match retained smoke evidence.');
   }
-  const packageRoot = path.join(bundle, 'consumer/node_modules/doppler-gpu');
+  const packageRoot = path.join(bundle, 'consumer/node_modules/dopplerx');
   const reference = assertEmbeddingReference(JSON.parse(await fs.readFile(config.referencePath, 'utf8')));
   if (config.subdivision !== undefined) {
     if (config.mode !== 'capsule') throw new Error('Subdivision qualification requires the signed Capsule operation.');

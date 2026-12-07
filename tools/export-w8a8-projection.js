@@ -64,7 +64,7 @@ export async function exportW8A8Projection(config) {
   const payloads = new Map();
   for (const name of SHADERS) {
     const source = `src/gpu/kernels/${name}`;
-    const bytes = await readFile(path.join(bundle, 'consumer/node_modules/doppler-gpu', source));
+    const bytes = await readFile(path.join(bundle, 'consumer/node_modules/dopplerx', source));
     assert.equal(hash(bytes), physical.files[`/${source}`], `Packaged shader differs from verified shader: ${name}`);
     payloads.set(name, bytes);
   }

@@ -46,7 +46,7 @@ assert.equal(config.generation.temperature, 0); assert.equal(config.generation.t
 const installed = await read(path.join(config.packageBundlePath, 'receipt.json'));
 assert(installed.passed);
 assert.equal(hash(await fs.readFile(path.join(config.packageBundlePath, installed.package.filename))), `sha256:${installed.package.sha256}`);
-const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/doppler-gpu');
+const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/dopplerx');
 const moduleUrl = file => pathToFileURL(path.join(installedRoot, file)).href;
 const scenarioFilename = w8Boundary ? 'w8a8-boundary-observer.js' : w8Benchmark ? 'w8a8-benchmark-scenario.js' : w8a8 ? 'w8a8-qualification-scenario.js' : 'generation-qualification-scenario.js';
 const scenarioPath = new URL('./' + scenarioFilename, import.meta.url);

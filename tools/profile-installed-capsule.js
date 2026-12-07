@@ -24,9 +24,9 @@ const bundle = await read(path.join(config.bundleRoot, 'receipt.json'));
 assert(bundle.passed);
 assert.equal(sha256(await fs.readFile(path.join(config.bundleRoot, bundle.package.filename))), bundle.package.sha256);
 const consumer = path.join(config.bundleRoot, 'consumer');
-const metadata = await read(path.join(consumer, 'node_modules/doppler-gpu/package.json'));
+const metadata = await read(path.join(consumer, 'node_modules/dopplerx/package.json'));
 const entry = metadata.exports['./host'];
-const hostUrl = `/node_modules/doppler-gpu/${(entry.browser ?? entry.import).replace(/^\.\//, '')}`;
+const hostUrl = `/node_modules/dopplerx/${(entry.browser ?? entry.import).replace(/^\.\//, '')}`;
 await fs.writeFile(path.join(consumer, 'capsule-profile.html'), '<!doctype html><title>Installed Capsule profile</title>');
 await fs.mkdir(config.outputDir);
 const report = { schema: 'doppler.installed-capsule-profile-result/v1', passed: false,

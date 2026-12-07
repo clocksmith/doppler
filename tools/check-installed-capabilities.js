@@ -33,11 +33,11 @@ const bundle = await read(path.join(config.bundleRoot, 'receipt.json'));
 assert(bundle.passed);
 assert.equal(createHash('sha256').update(await fs.readFile(path.join(config.bundleRoot, bundle.package.filename))).digest('hex'), bundle.package.sha256);
 const consumer = path.join(config.bundleRoot, 'consumer');
-const metadata = await read(path.join(consumer, 'node_modules/doppler-gpu/package.json'));
-const publicExports = ['doppler-gpu/host', 'doppler-gpu'];
+const metadata = await read(path.join(consumer, 'node_modules/dopplerx/package.json'));
+const publicExports = ['dopplerx/host', 'dopplerx'];
 const imports = Object.fromEntries(publicExports.map(specifier => {
-  const entry = metadata.exports[specifier === 'doppler-gpu' ? '.' : './host'];
-  return [specifier, `/node_modules/doppler-gpu/${(entry.browser ?? entry.import).replace(/^\.\//, '')}`];
+  const entry = metadata.exports[specifier === 'dopplerx' ? '.' : './host'];
+  return [specifier, `/node_modules/dopplerx/${(entry.browser ?? entry.import).replace(/^\.\//, '')}`];
 }));
 if (config.consumer === 'reploid-library') {
   const library = await read(path.join(consumer, 'node_modules/reploid/package.json'));
@@ -130,10 +130,10 @@ try {
       });
       result = await page.evaluate(async ({ descriptor, consumer, shared, lifecycle }) => {
         const { runCapability } = await import('/capabilities-app.js');
-        const { DOPPLER_VERSION } = await import('doppler-gpu');
+        const { DOPPLER_VERSION } = await import('dopplerx');
         let partials = 0;
         if (lifecycle) {
-          const host = await import('doppler-gpu/host');
+          const host = await import('dopplerx/host');
           const { runInstalledCapabilityLifecycle } = await import('/capability-lifecycle.js');
           return { ...await runInstalledCapabilityLifecycle(host, descriptor, {
             onProgress: globalThis.reportCapabilityProgress,
@@ -142,7 +142,7 @@ try {
           }, lifecycle), runtimeVersion: DOPPLER_VERSION };
         }
         if (consumer === 'reploid-library') {
-          const runtime = { ...await import('doppler-gpu'), ...await import('doppler-gpu/host') };
+          const runtime = { ...await import('dopplerx'), ...await import('dopplerx/host') };
           const { createDopplerProvider } = await import('reploid/doppler');
           const { resolveConfig } = await import('reploid/config');
           const session = await runtime.openCapsule(descriptor.capsuleUrl, {
@@ -167,7 +167,7 @@ try {
           } finally { await provider?.close(); await session.close(); }
         }
         if (consumer === 'reploid') {
-          const host = await import('doppler-gpu/host');
+          const host = await import('dopplerx/host');
           const { createReploidDopplerRuntimeService } = await import('/reploid/self/infrastructure/doppler-runtime-service.js');
           const { runPackOperation } = await import('/reploid/self/pool/pack-operation.js');
           const api = { ...host, DOPPLER_VERSION };

@@ -51,7 +51,7 @@ export async function qualifyInstalledSequence(config) {
   }
   const installed = await read(path.join(config.packageBundlePath, 'receipt.json')); assert(installed.passed);
   assert.equal(hash(await fs.readFile(path.join(config.packageBundlePath, installed.package.filename))), `sha256:${installed.package.sha256}`);
-  const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/doppler-gpu');
+  const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/dopplerx');
   const installedModule = file => import(pathToFileURL(path.join(installedRoot, file)).href);
   const api = await installedModule('src/client/doppler-api.js');
   const { getDevice, destroyDevice } = await installedModule('src/gpu/device.js');

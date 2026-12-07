@@ -19,14 +19,14 @@ try {
   const archive = Buffer.from('synthetic archive');
   const spec = 'file:vendor/runtime.tgz';
   const integrity = 'sha512-' + createHash('sha512').update(archive).digest('base64');
-  const lock = JSON.stringify({ packages: { '': { dependencies: { 'doppler-gpu': spec } },
-    'node_modules/doppler-gpu': { integrity } } });
+  const lock = JSON.stringify({ packages: { '': { dependencies: { 'dopplerx': spec } },
+    'node_modules/dopplerx': { integrity } } });
   await write('vendor/runtime.tgz', archive);
-  await write('package.json', JSON.stringify({ dependencies: { 'doppler-gpu': spec } }));
+  await write('package.json', JSON.stringify({ dependencies: { 'dopplerx': spec } }));
   await write('package-lock.json', lock);
   await write('server.js', '// fixture server');
   await write('prepare.js', '// fixture preparation');
-  await write('node_modules/doppler-gpu/src/host.js', 'installed bytes');
+  await write('node_modules/dopplerx/src/host.js', 'installed bytes');
   const { capsule } = await createSignedCapsuleFixture();
   const models = [{ role: 'embedding', identity: getCapsuleIdentity(capsule), capsuleUrl: './capsules/embedding/capsule-v3.json' }];
   await write('capsules/embedding/capsule-v3.json', JSON.stringify(capsule));
@@ -43,14 +43,14 @@ try {
   const alias = path.join(root, 'root-alias');
   await fs.symlink(root, alias);
   assert.equal((await verifyInstalledSearchBuild(alias, build)).assetCount, 2);
-  await write('node_modules/doppler-gpu/src/host.js', 'substitute bytes');
+  await write('node_modules/dopplerx/src/host.js', 'substitute bytes');
   await assert.rejects(verifyInstalledSearchBuild(root, build), /runtime\/src\/host.js/);
-  await fs.unlink(path.join(root, 'node_modules/doppler-gpu/src/host.js'));
+  await fs.unlink(path.join(root, 'node_modules/dopplerx/src/host.js'));
   await write('checkout.js', 'installed bytes');
-  await fs.symlink(path.join(root, 'checkout.js'), path.join(root, 'node_modules/doppler-gpu/src/host.js'));
+  await fs.symlink(path.join(root, 'checkout.js'), path.join(root, 'node_modules/dopplerx/src/host.js'));
   await assert.rejects(verifyInstalledSearchBuild(root, build), /symlinked source/);
-  await fs.unlink(path.join(root, 'node_modules/doppler-gpu/src/host.js'));
-  await write('node_modules/doppler-gpu/src/host.js', 'installed bytes');
+  await fs.unlink(path.join(root, 'node_modules/dopplerx/src/host.js'));
+  await write('node_modules/dopplerx/src/host.js', 'installed bytes');
   await write('server.js', '// substituted server');
   await assert.rejects(verifyInstalledSearchBuild(root, build), /server.js/);
   await write('server.js', '// fixture server');

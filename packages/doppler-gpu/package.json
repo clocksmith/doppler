@@ -1,0 +1,138 @@
+{
+  "name": "doppler-gpu",
+  "version": "0.8.0",
+  "description": "Deprecated: renamed to dopplerx. Forwards every import and the doppler-gpu command to dopplerx.",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./runtime": {
+      "types": "./runtime.d.ts",
+      "default": "./runtime.js"
+    },
+    "./generation-contract": {
+      "types": "./generation-contract.d.ts",
+      "default": "./generation-contract.js"
+    },
+    "./host": {
+      "types": "./host.d.ts",
+      "default": "./host.js"
+    },
+    "./host/electron": {
+      "types": "./host__electron.d.ts",
+      "default": "./host__electron.js"
+    },
+    "./compat": {
+      "types": "./compat.d.ts",
+      "default": "./compat.js"
+    },
+    "./provider": {
+      "types": "./provider.d.ts",
+      "default": "./provider.js"
+    },
+    "./tooling": {
+      "types": "./tooling.d.ts",
+      "default": "./tooling.js"
+    },
+    "./tooling/storage": {
+      "types": "./tooling__storage.d.ts",
+      "default": "./tooling__storage.js"
+    },
+    "./tooling/device": {
+      "types": "./tooling__device.d.ts",
+      "default": "./tooling__device.js"
+    },
+    "./tooling/manifest": {
+      "types": "./tooling__manifest.d.ts",
+      "default": "./tooling__manifest.js"
+    },
+    "./tooling/runtime": {
+      "types": "./tooling__runtime.d.ts",
+      "default": "./tooling__runtime.js"
+    },
+    "./tooling/evidence": {
+      "types": "./tooling__evidence.d.ts",
+      "default": "./tooling__evidence.js"
+    },
+    "./structured": {
+      "types": "./structured.d.ts",
+      "default": "./structured.js"
+    },
+    "./client/model-manager": {
+      "types": "./client__model-manager.d.ts",
+      "default": "./client__model-manager.js"
+    },
+    "./generation": {
+      "types": "./generation.d.ts",
+      "default": "./generation.js"
+    },
+    "./training": {
+      "types": "./training.d.ts",
+      "default": "./training.js"
+    },
+    "./partitions": {
+      "types": "./partitions.d.ts",
+      "default": "./partitions.js"
+    }
+  },
+  "bin": {
+    "doppler-gpu": "./cli.js"
+  },
+  "files": [
+    "cli.js",
+    "client__model-manager.d.ts",
+    "client__model-manager.js",
+    "compat.d.ts",
+    "compat.js",
+    "generation-contract.d.ts",
+    "generation-contract.js",
+    "generation.d.ts",
+    "generation.js",
+    "host.d.ts",
+    "host.js",
+    "host__electron.d.ts",
+    "host__electron.js",
+    "index.d.ts",
+    "index.js",
+    "partitions.d.ts",
+    "partitions.js",
+    "provider.d.ts",
+    "provider.js",
+    "runtime.d.ts",
+    "runtime.js",
+    "structured.d.ts",
+    "structured.js",
+    "tooling.d.ts",
+    "tooling.js",
+    "tooling__device.d.ts",
+    "tooling__device.js",
+    "tooling__evidence.d.ts",
+    "tooling__evidence.js",
+    "tooling__manifest.d.ts",
+    "tooling__manifest.js",
+    "tooling__runtime.d.ts",
+    "tooling__runtime.js",
+    "tooling__storage.d.ts",
+    "tooling__storage.js",
+    "training.d.ts",
+    "training.js",
+    "warn.js",
+    "README.md"
+  ],
+  "dependencies": {
+    "dopplerx": "^0.2.10"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clocksmith/doppler.git"
+  },
+  "keywords": [
+    "deprecated",
+    "dopplerx"
+  ]
+}

@@ -57,7 +57,7 @@
       "exported": false,
       "claimVisibility": "primary",
       "packageExport": null,
-      "command": "doppler-gpu",
+      "command": "dopplerx",
       "docs": [
         "README.md",
         "docs/getting-started.md"

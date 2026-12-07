@@ -1,4 +1,4 @@
-import * as host from 'doppler-gpu/host';
+import * as host from 'dopplerx/host';
 
 // A versioned descriptor carries the reviewed model, trust and application binding.
 // The same public session executes each model's explicitly qualified capability.

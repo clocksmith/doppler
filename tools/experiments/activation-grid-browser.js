@@ -29,7 +29,7 @@ try {
     await fs.writeFile(path.join(out, 'physical-api-receipt.json'), JSON.stringify(value));
   });
   const result = await page.evaluate(async () => {
-    const { dr } = await import('doppler-gpu');
+    const { dr } = await import('dopplerx');
     const { onModelLoaded, runGeneration } = await import('/demo/core.js');
     const { state } = await import('/demo/ui/state.js');
     const grid = await import('/demo/ui/activation-grid/index.js');

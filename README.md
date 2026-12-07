@@ -15,9 +15,11 @@ The demo opens with a recorded answer. Select a token to inspect its alternative
 
 ## Get started
 
-`dopplerx` is the current npm package. If you installed `doppler-gpu`, keep your
-existing version pinned until you can migrate. For new installs use `dopplerx`;
-see the [0.2 migration guide](docs/api/migration-0.2.md) for compatibility changes.
+`dopplerx` is the current npm package. `doppler-gpu`, its former name, is
+deprecated: version 0.8.0 only forwards to `dopplerx` with a warning, and 0.7.8 and
+earlier are the old runtime. Replace `doppler-gpu` with `dopplerx` in your
+dependencies and imports; see the [0.2 migration guide](docs/api/migration-0.2.md)
+for compatibility changes.
 
 ```sh
 npx --package dopplerx@latest dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"

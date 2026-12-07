@@ -23,8 +23,8 @@ try {
   await fs.symlink(outside, path.join(root, 'escape'));
   assert.equal((await fetch(url + '/escape')).status, 404);
   assert.equal((await fetch(url + '/runtime/%2e%2e%2fpackage.json')).status, 400);
-  await fs.mkdir(path.join(root, 'node_modules/doppler-gpu/src'), { recursive: true });
-  await fs.writeFile(path.join(root, 'node_modules/doppler-gpu/src/capsule-runtime.js'), 'installed');
+  await fs.mkdir(path.join(root, 'node_modules/dopplerx/src'), { recursive: true });
+  await fs.writeFile(path.join(root, 'node_modules/dopplerx/src/capsule-runtime.js'), 'installed');
   assert.equal(await (await fetch(url + '/runtime/src/capsule-runtime.js')).text(), 'installed');
 } finally {
   await new Promise(resolve => server.close(resolve));

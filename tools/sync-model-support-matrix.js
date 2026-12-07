@@ -12,6 +12,10 @@ import {
   validateCatalogClassifications,
 } from './lib/model-type-taxonomy.js';
 
+// Receipts recorded before the package rename name the runtime doppler-gpu.
+const SERVE_RUNTIMES = new Set(['dopplerx', 'doppler-gpu']);
+const SERVE_RUNTIME_PATHS = new Set(['dopplerx.chattext', 'doppler-gpu.chattext']);
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -794,8 +798,9 @@ function validateGemma4ServeReceiptPayload(targetId, receipt, payload) {
   if (normalizeText(payload?.surface) !== 'serve' || normalizeText(payload?.status) !== normalizeText(receipt?.status)) {
     errors.push(`${targetId}: serve receipt ${receiptPath} requires matching surface=serve and status`);
   }
-  if (normalizeText(payload?.runtime) !== 'doppler-gpu' || normalizeText(payload?.runtimePath) !== 'doppler-gpu.chattext') {
-    errors.push(`${targetId}: serve receipt ${receiptPath} requires doppler-gpu chatText runtime path evidence`);
+  if (!SERVE_RUNTIMES.has(normalizeText(payload?.runtime))
+    || !SERVE_RUNTIME_PATHS.has(normalizeText(payload?.runtimePath))) {
+    errors.push(`${targetId}: serve receipt ${receiptPath} requires dopplerx chatText runtime path evidence`);
   }
   if (!isObject(payload?.artifact)
     || !hasText(payload.artifact?.sourceCheckpointId)
@@ -875,8 +880,8 @@ async function validateGemma4PreflightReceiptPayload(targetId, receipt, payload)
   if (normalizeText(payload?.surface) !== normalizeText(receipt?.surface) || normalizeText(payload?.status) !== normalizeText(receipt?.status)) {
     errors.push(`${targetId}: preflight receipt ${receiptPath} requires matching surface and status`);
   }
-  if (normalizeText(payload?.runtime) !== 'doppler-gpu') {
-    errors.push(`${targetId}: preflight receipt ${receiptPath} requires doppler-gpu runtime evidence`);
+  if (!SERVE_RUNTIMES.has(normalizeText(payload?.runtime))) {
+    errors.push(`${targetId}: preflight receipt ${receiptPath} requires dopplerx runtime evidence`);
   }
   if (normalizeText(payload?.target) !== 'gpuresidentembeddinglimit') {
     errors.push(`${targetId}: preflight receipt ${receiptPath} requires gpuResidentEmbeddingLimit target`);

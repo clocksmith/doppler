@@ -8,7 +8,7 @@ import { createFaultInjector } from './fault-injection.js';
 import { isNodeRuntime } from '../storage/runtime-env.js';
 
 // Re-export handle adapter so consumers can reach both via
-// `doppler-gpu/provider` without a second subpath.
+// `dopplerx/provider` without a second subpath.
 export { wrapPipelineAsHandle, wrapPipelineAsDreamProvider } from './wrap-pipeline-handle.js';
 
 // Canonical four routing modes (30-hybrid-routing-sdk.md).

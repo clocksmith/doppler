@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -107,6 +107,27 @@ try {
     hit.storageManifest ?? hit.manifest);
   assert.ok(storage, 'a cache hit must remain usable after the source server closes');
   assert.equal(Buffer.from(await storage.loadShard(0)).toString(), shardBytes.toString());
+
+  // A model cached under the former doppler-gpu root is moved, not downloaded again.
+  const legacyRoot = mkdtempSync(path.join(os.tmpdir(), 'doppler-legacy-cache-'));
+  const currentRoot = mkdtempSync(path.join(os.tmpdir(), 'dopplerx-cache-'));
+  renameSync(path.join(tempRoot, manifest.modelId), path.join(legacyRoot, manifest.modelId));
+  process.env.DOPPLER_QUICKSTART_CACHE_DIR = currentRoot;
+  process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR = legacyRoot;
+  try {
+    const adopted = await resolveNodeQuickstartCachedSource(resolved, {
+      text: manifestText,
+      manifest,
+    });
+    assert.equal(adopted.cache.state, 'hit', 'the legacy cache must be reused without a download');
+    assert.equal(adopted.cache.dir, path.join(currentRoot, manifest.modelId));
+    assert.ok(existsSync(path.join(currentRoot, manifest.modelId, 'shard_00000.bin')));
+    assert.ok(!existsSync(path.join(legacyRoot, manifest.modelId)));
+  } finally {
+    delete process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR;
+    rmSync(legacyRoot, { recursive: true, force: true });
+    rmSync(currentRoot, { recursive: true, force: true });
+  }
 } finally {
   if (previousCacheDir == null) {
     delete process.env.DOPPLER_QUICKSTART_CACHE_DIR;

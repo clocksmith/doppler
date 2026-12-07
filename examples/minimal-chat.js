@@ -1,11 +1,11 @@
 /**
- * Minimal chat example for doppler-gpu.
+ * Minimal chat example for dopplerx.
  *
- * Run in browser with an importmap pointing "doppler-gpu" to your
+ * Run in browser with an importmap pointing "dopplerx/compat" to your
  * local or CDN build, or bundle with any ESM-aware toolchain.
  */
 
-import { dr } from 'doppler-gpu';
+import { dr } from 'dopplerx/compat';
 
 const MODEL_ID = 'qwen3-0.8b';
 

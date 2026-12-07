@@ -23,7 +23,7 @@ const installed = await read(path.join(config.packageBundlePath, 'receipt.json')
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 assert(installed.passed, 'Passing installed-package receipt required.');
 assert.equal(sha256(await fs.readFile(path.join(config.packageBundlePath, installed.package.filename))), installed.package.sha256);
-const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/doppler-gpu');
+const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/dopplerx');
 const installedModule = relative => import(pathToFileURL(path.join(installedRoot, relative)).href);
 const { openCapsule } = await installedModule('src/client/capsule-host.js');
 const { bootstrapNodeWebGPUProvider, releaseNodeWebGPU } = await installedModule('src/tooling/node-webgpu.js');

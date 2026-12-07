@@ -32,7 +32,7 @@ try {
   await write(path.join(capsuleRoot, 'custody/private-key.json'), signer.privateKeyJwk);
   await write(path.join(capsuleRoot, 'open-options.json'), { trustedSigners: { [signer.authority]: signer.publicKeyJwk } });
   const packageBundlePath = path.join(root, 'package');
-  await fs.mkdir(path.join(packageBundlePath, 'consumer/node_modules/doppler-gpu/src'), { recursive: true });
+  await fs.mkdir(path.join(packageBundlePath, 'consumer/node_modules/dopplerx/src'), { recursive: true });
   const archive = Buffer.from('synthetic archive');
   await fs.writeFile(path.join(packageBundlePath, 'fixture.tgz'), archive);
   await write(path.join(packageBundlePath, 'receipt.json'), { passed: true,

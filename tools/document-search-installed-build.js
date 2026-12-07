@@ -13,19 +13,19 @@ export async function verifyInstalledSearchBuild(root, build) {
   const lockBytes = await fs.readFile(path.join(root, 'package-lock.json'));
   assert.equal(hash(lockBytes), build.lockSha256, 'Installed lock changed');
   const lock = JSON.parse(lockBytes);
-  const spec = JSON.parse(await fs.readFile(path.join(root, 'package.json'))).dependencies['doppler-gpu'];
+  const spec = JSON.parse(await fs.readFile(path.join(root, 'package.json'))).dependencies['dopplerx'];
   assert.match(spec, /^file:vendor\/[^/]+\.tgz$/);
-  assert.equal(lock.packages[''].dependencies['doppler-gpu'], spec);
+  assert.equal(lock.packages[''].dependencies['dopplerx'], spec);
   const archive = await fs.readFile(path.join(root, spec.slice(5)));
   assert.equal(hash(archive), build.packageSha256);
   assert.equal('sha512-' + createHash('sha512').update(archive).digest('base64'), build.packageIntegrity);
-  assert.equal(build.packageIntegrity, lock.packages['node_modules/doppler-gpu'].integrity);
+  assert.equal(build.packageIntegrity, lock.packages['node_modules/dopplerx'].integrity);
   const manifestBytes = await fs.readFile(path.join(root, 'application-assets.js'));
   assert.equal(hash(manifestBytes), build.applicationManifestSha256);
   const manifest = JSON.parse(manifestBytes.toString().replace(/^self\.DOCUMENT_SEARCH_ASSETS = /, '').replace(/;\s*$/, ''));
   for (const asset of manifest.assets) {
     assert.ok(!path.isAbsolute(asset.path) && !asset.path.split('/').includes('..'));
-    const filename = path.join(root, asset.path.replace(/^runtime\//, 'node_modules/doppler-gpu/'));
+    const filename = path.join(root, asset.path.replace(/^runtime\//, 'node_modules/dopplerx/'));
     assert.equal(await fs.realpath(filename), filename, 'Qualification cannot use symlinked source');
     const bytes = await fs.readFile(filename);
     assert.equal(bytes.length, asset.sizeBytes, asset.path);

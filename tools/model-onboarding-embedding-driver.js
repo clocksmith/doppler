@@ -53,7 +53,7 @@ export async function runEmbeddingOnboardingStage(context) {
     source: { repository: policy.source.repository, revision: policy.source.revision }, physicalExecution: false, data: {} };
   const modelDir = stage === 'conversion' ? path.join(outputDir, 'model') : completed.conversion.data.modelDir;
   if (stage === 'conversion') {
-    await command(context, process.execPath, [path.join(policy.bundle, 'consumer/node_modules/doppler-gpu/tools/convert-safetensors-node.js'),
+    await command(context, process.execPath, [path.join(policy.bundle, 'consumer/node_modules/dopplerx/tools/convert-safetensors-node.js'),
       path.resolve(context.sourceRoot, policy.source.sourceDirectory), '--config', context.conversionPath, '--output-dir', modelDir]);
     receipt.data = { modelDir, manifestPath: path.join(modelDir, 'manifest.json') };
   } else if (stage === 'source-reference') {

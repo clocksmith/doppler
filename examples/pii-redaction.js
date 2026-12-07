@@ -1,12 +1,12 @@
 /**
- * In-browser PII redaction example for doppler-gpu.
+ * In-browser PII redaction example for dopplerx.
  *
  * Loads a small instruction-tuned model and uses structured prompting
  * to detect and redact personally identifiable information from text.
  * All inference runs locally — no data leaves the browser.
  */
 
-import { dr } from 'doppler-gpu';
+import { dr } from 'dopplerx/compat';
 
 const MODEL_ID = 'qwen3-0.8b';
 

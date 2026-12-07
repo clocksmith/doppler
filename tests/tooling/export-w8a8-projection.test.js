@@ -17,7 +17,7 @@ for (const invalid of [null, undefined, [], {}, { packageBundlePath: 'a' },
 const temporary = await mkdtemp(path.join(os.tmpdir(), 'doppler-w8-export-'));
 try {
   const bundle = path.join(temporary, 'bundle');
-  const kernelDir = path.join(bundle, 'consumer/node_modules/doppler-gpu/src/gpu/kernels');
+  const kernelDir = path.join(bundle, 'consumer/node_modules/dopplerx/src/gpu/kernels');
   await mkdir(kernelDir, { recursive: true });
   const archive = Buffer.from('synthetic test archive, not an installable package');
   await writeFile(path.join(bundle, 'synthetic.tgz'), archive);

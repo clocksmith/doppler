@@ -136,7 +136,7 @@ for example, `src/capsule-runtime.js` and `src/training.js` are root facades.
 
 Full breakdown: `docs/agents/tooling-surface.md`.
 
-- **Public CLI**: `src/cli/doppler-cli.js` — ships as `bin.doppler`. The package's other bins are `dopplerx` and `doppler-gpu` (both `src/cli/doppler-quickstart.js`, the quickstart) and `doppler-serve` (`src/cli/doppler-serve.js`, the OpenAI-compatible localhost server).
+- **Public CLI**: `src/cli/doppler-cli.js` — ships as `bin.doppler`. The package's other bins are `dopplerx` and the deprecated `doppler-gpu` alias (both `src/cli/doppler-quickstart.js`, the quickstart) and `doppler-serve` (`src/cli/doppler-serve.js`, the OpenAI-compatible localhost server).
 - **Command infrastructure**: `src/tooling/` — partially exported via `./tooling`
 - **Dev scripts**: `tools/` — internal, never shipped (except `tools/convert-safetensors-node.js`)
 

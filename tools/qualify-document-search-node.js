@@ -66,11 +66,11 @@ try {
   }
   assert(build.runtimeAssets?.length > 0, 'Installed runtime asset manifest required');
   for (const asset of build.runtimeAssets) {
-    const bytes = await fs.readFile(path.join(config.applicationDir, 'node_modules/doppler-gpu', asset.path));
+    const bytes = await fs.readFile(path.join(config.applicationDir, 'node_modules/dopplerx', asset.path));
     assert.equal(bytes.length, asset.sizeBytes, asset.path);
     assert.equal(hash(bytes), asset.sha256, asset.path);
   }
-  const installedPackage = path.join(config.applicationDir, 'node_modules/doppler-gpu/package.json');
+  const installedPackage = path.join(config.applicationDir, 'node_modules/dopplerx/package.json');
   assert.equal((await read(installedPackage)).version, build.installedPackage.version);
   assert.equal(hash(await fs.readFile(path.join(config.applicationDir, 'vendor', build.installedPackage.filename))), build.installedPackage.sha256);
   assert.equal((await read(path.join(config.applicationDir, 'node_modules/webgpu/package.json'))).version, build.provider.version);
@@ -84,7 +84,7 @@ try {
     return fetchOriginal(...args);
   };
   const { createNodeDocumentSearch } = await import(pathToFileURL(path.join(config.applicationDir, 'node.js')));
-  const { getDevice } = await import(pathToFileURL(path.join(config.applicationDir, 'node_modules/doppler-gpu/src/tooling-exports/device.js')));
+  const { getDevice } = await import(pathToFileURL(path.join(config.applicationDir, 'node_modules/dopplerx/src/tooling-exports/device.js')));
   app = await createNodeDocumentSearch({ storageDir: config.storageDir });
   if (config.loadingOverride) {
     assert(Object.keys(config.loadingOverride).every(key => ['artifactHashBackend', 'maxVerifiedBackingBytes', 'maxRetainedArtifactBytes'].includes(key)));

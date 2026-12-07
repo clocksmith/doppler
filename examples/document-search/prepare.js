@@ -54,16 +54,16 @@ export async function prepareRequirements(root, runtime, { localArtifacts = fals
 export async function prepareApplication(root = ROOT) {
   const lockBytes = await fs.readFile(path.join(root, 'package-lock.json'));
   const lock = JSON.parse(lockBytes);
-  const dependency = lock.packages['node_modules/doppler-gpu'];
-  const spec = JSON.parse(await fs.readFile(path.join(root, 'package.json'))).dependencies['doppler-gpu'];
-  if (lock.packages[''].dependencies['doppler-gpu'] !== spec || !spec.startsWith('file:vendor/')) {
+  const dependency = lock.packages['node_modules/dopplerx'];
+  const spec = JSON.parse(await fs.readFile(path.join(root, 'package.json'))).dependencies['dopplerx'];
+  if (lock.packages[''].dependencies['dopplerx'] !== spec || !spec.startsWith('file:vendor/')) {
     throw new Error('Starter package and lock must identify the same bundled runtime archive.');
   }
   const archive = await fs.readFile(path.join(root, spec.slice(5)));
   if ('sha512-' + createHash('sha512').update(archive).digest('base64') !== dependency.integrity) {
     throw new Error('Runtime archive does not match package-lock integrity.');
   }
-  const runtimeRoot = path.join(root, 'node_modules/doppler-gpu');
+  const runtimeRoot = path.join(root, 'node_modules/dopplerx');
   const runtime = await inventory(runtimeRoot, 'runtime/');
   if (!runtime.some(asset => asset.path === 'runtime/src/client/capsule-host.browser.js')) {
     throw new Error('Installed browser host is missing. Run npm ci; source fallback is prohibited.');

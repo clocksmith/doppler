@@ -6,7 +6,10 @@ import { createStreamingHasher } from '../../storage/shard-manager.js';
 import { isNodeRuntime } from '../../storage/runtime-env.js';
 
 const CACHE_DISABLE_VALUES = new Set(['0', 'false', 'off', 'no']);
-const DEFAULT_CACHE_ROOT = path.join(os.homedir(), '.cache', 'doppler-gpu', 'models');
+const DEFAULT_CACHE_ROOT = path.join(os.homedir(), '.cache', 'dopplerx', 'models');
+// Models cached before the rename from doppler-gpu to dopplerx. A complete
+// model found here is moved to the current root so it is not downloaded again.
+const LEGACY_CACHE_ROOT = path.join(os.homedir(), '.cache', 'doppler-gpu', 'models');
 const MANIFEST_FILENAME = 'manifest.json';
 
 function normalizeText(value) {
@@ -34,9 +37,34 @@ function sanitizeModelId(modelId) {
   return normalized.replace(/[^a-zA-Z0-9._-]/g, '_');
 }
 
+function resolveCacheRootOverride() {
+  return normalizeText(process.env.DOPPLER_QUICKSTART_CACHE_DIR) || null;
+}
+
 function resolveCacheRoot() {
-  const override = normalizeText(process.env.DOPPLER_QUICKSTART_CACHE_DIR);
-  return override || DEFAULT_CACHE_ROOT;
+  return resolveCacheRootOverride() || DEFAULT_CACHE_ROOT;
+}
+
+function resolveLegacyCacheRoot() {
+  return normalizeText(process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR) || LEGACY_CACHE_ROOT;
+}
+
+async function adoptLegacyCacheDir(cacheDir, modelDirName, manifest) {
+  if (resolveCacheRootOverride() && !normalizeText(process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR)) {
+    return null;
+  }
+  const legacyDir = path.join(resolveLegacyCacheRoot(), modelDirName);
+  if (legacyDir === cacheDir || !(await cacheIsComplete(legacyDir, manifest))) {
+    return null;
+  }
+  try {
+    await fs.mkdir(path.dirname(cacheDir), { recursive: true });
+    await fs.rename(legacyDir, cacheDir);
+    return cacheDir;
+  } catch {
+    // A different filesystem or an existing partial directory: read in place.
+    return legacyDir;
+  }
 }
 
 function normalizeArtifactPath(value) {
@@ -308,9 +336,17 @@ export async function resolveNodeQuickstartCachedSource(resolved, manifestPayloa
   }
 
   const modelId = normalizeText(resolved?.modelId) || normalizeText(manifest.modelId);
-  const cacheDir = path.join(resolveCacheRoot(), sanitizeModelId(modelId));
+  const modelDirName = sanitizeModelId(modelId);
+  let cacheDir = path.join(resolveCacheRoot(), modelDirName);
+  let complete = await cacheIsComplete(cacheDir, manifest);
+  if (!complete) {
+    const adoptedDir = await adoptLegacyCacheDir(cacheDir, modelDirName, manifest);
+    if (adoptedDir) {
+      cacheDir = adoptedDir;
+      complete = true;
+    }
+  }
   const cachedBaseUrl = pathToFileURL(cacheDir).href;
-  const complete = await cacheIsComplete(cacheDir, manifest);
   if (complete) {
     await writeManifest(cacheDir, manifestText);
     options.onProgress?.({

@@ -18,7 +18,7 @@ for (const key of ['repeatRuns', 'timeoutMs', 'sampleIntervalMs']) assert(Number
 const runSchedule = buildRerankerReferenceSchedule(config.sampling ?? null);
 const bundle = await read(path.join(config.packageBundlePath, 'receipt.json')); assert(bundle.passed);
 assert.equal(hash(await fs.readFile(path.join(config.packageBundlePath, bundle.package.filename))), `sha256:${bundle.package.sha256}`);
-const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/doppler-gpu');
+const installedRoot = path.join(config.packageBundlePath, 'consumer/node_modules/dopplerx');
 const capsule = await read(path.join(config.capsuleRoot, 'distribution/capsule-v3.json'));
 const options = await read(path.join(config.capsuleRoot, 'current-open-options.json'));
 const references = [];

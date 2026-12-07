@@ -422,8 +422,8 @@ async function main() {
   const packageJson = options.archive
     ? JSON.parse(run('tar', ['-xOf', options.archive, 'package/package.json']))
     : JSON.parse(await fs.readFile(path.join(ROOT_DIR, 'package.json'), 'utf8'));
-  if (!['dopplerx', 'doppler-gpu'].includes(packageJson.name)) {
-    throw new Error('Candidate archive must contain a Doppler package.');
+  if (packageJson.name !== 'dopplerx') {
+    throw new Error('Candidate archive must contain the dopplerx package.');
   }
   const tempRoot = options.retain ?? await fs.mkdtemp(path.join(tmpdir(), 'doppler-package-smoke-'));
   if (options.retain) {

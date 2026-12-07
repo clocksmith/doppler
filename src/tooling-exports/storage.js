@@ -1,6 +1,6 @@
 // Narrow storage-tooling export for consumers that only need OPFS/manifest IO.
 // Bundlers tree-shake away config/device/converter/etc. that the mega
-// `doppler-gpu/tooling` barrel would otherwise pull in.
+// `dopplerx/tooling` barrel would otherwise pull in.
 
 export {
   openModelStore,

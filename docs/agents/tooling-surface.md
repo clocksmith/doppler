@@ -18,7 +18,7 @@ legacy manifest-loading facade.
 Binaries:
 - `doppler` → `src/cli/doppler-cli.js` (tooling CLI)
 - `dopplerx` → `src/cli/doppler-quickstart.js`
-- `doppler-gpu` → `src/cli/doppler-quickstart.js` (former package name, same quickstart)
+- `doppler-gpu` → `src/cli/doppler-quickstart.js` (deprecated alias from the former package name, same quickstart)
 - `doppler-serve` → `src/cli/doppler-serve.js`
 
 ## Internal Dev Tools (never shipped)
