@@ -8,6 +8,7 @@ enable f16;
 override WORKGROUP_SIZE: u32 = 64u;
 
 const MAX_DIMS_PER_THREAD: u32 = 8u;
+const BK: u32 = 4u;
 
 struct Uniforms {
     num_tokens: u32,
@@ -35,8 +36,10 @@ struct Uniforms {
 @group(0) @binding(8) var<storage, read> sinks: array<f32>;
 @group(0) @binding(9) var<storage, read_write> output: array<f32>;
 
-var<workgroup> shared_reduce: array<f32, 64>;
-var<workgroup> shared_score: f32;
+var<workgroup> shared_q: array<f32, 512>;
+var<workgroup> shared_rel: array<f32, 64>;
+var<workgroup> shared_dot: array<f32, 64>;
+var<workgroup> shared_scores: array<f32, 4>;
 
 @compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
 fn main(
@@ -67,76 +70,115 @@ fn main(
     }
     let k_end = q_pos + 1u;
 
-    var q_reg: array<f32, 8>;
     var acc_reg: array<f32, 8>;
     for (var i: u32 = 0u; i < MAX_DIMS_PER_THREAD; i = i + 1u) {
         let d = tid + i * WORKGROUP_SIZE;
-        if (d < head_dim) {
-            q_reg[i] = q_buf[q_base + d];
-        } else {
-            q_reg[i] = 0.0;
-        }
+        shared_q[d] = select(0.0, q_buf[q_base + d], d < head_dim);
         acc_reg[i] = 0.0;
     }
+    if (tid < 64u && tid < u.d_rel) {
+        shared_rel[tid] = rel_states[rel_base + tid];
+    }
+    workgroupBarrier();
+
+    let key_lane = tid >> 4u;
+    let dim_lane = tid & 15u;
 
     var m_val: f32 = sinks[job_idx];
     var l_val: f32 = 1.0;
 
-    for (var k_pos: u32 = k_start; k_pos < k_end; k_pos = k_pos + 1u) {
-        let from_new = k_pos >= u.start_pos;
-        let phys_k = select(
-            select(k_pos, k_pos % u.kv_capacity, u.is_ring == 1u),
-            k_pos - u.start_pos,
-            from_new
-        );
-        let kv_base = phys_k * kv_stride + kv_head * head_dim;
-
+    for (var k_block: u32 = k_start; k_block < k_end; k_block = k_block + BK) {
+        let k_pos = k_block + key_lane;
         var dot_part: f32 = 0.0;
-        for (var i: u32 = 0u; i < MAX_DIMS_PER_THREAD; i = i + 1u) {
-            let d = tid + i * WORKGROUP_SIZE;
-            if (d < head_dim) {
-                let k_val = select(f32(k_cache[kv_base + d]), k_new[kv_base + d], from_new);
-                dot_part = dot_part + q_reg[i] * k_val;
-            }
-        }
-        shared_reduce[tid] = dot_part;
-        workgroupBarrier();
-
-        var stride: u32 = WORKGROUP_SIZE >> 1u;
-        while (stride > 0u) {
-            if (tid < stride) {
-                shared_reduce[tid] = shared_reduce[tid] + shared_reduce[tid + stride];
-            }
-            workgroupBarrier();
-            stride = stride >> 1u;
-        }
-
-        if (tid == 0u) {
-            var score = shared_reduce[0] * u.attn_scale;
-            let dist = q_pos - k_pos;
-            if (dist < u.rel_extent) {
-                var rel_bias: f32 = 0.0;
-                for (var r: u32 = 0u; r < u.d_rel; r = r + 1u) {
-                    rel_bias = rel_bias + rel_states[rel_base + r] * rel_proj[r * u.rel_extent + dist];
+        if (k_pos < k_end) {
+            let from_new = k_pos >= u.start_pos;
+            let phys_k = select(
+                select(k_pos, k_pos % u.kv_capacity, u.is_ring == 1u),
+                k_pos - u.start_pos,
+                from_new
+            );
+            let kv_base = phys_k * kv_stride + kv_head * head_dim;
+            if (from_new) {
+                var d: u32 = dim_lane;
+                while (d < head_dim) {
+                    dot_part = dot_part + shared_q[d] * k_new[kv_base + d];
+                    d = d + 16u;
                 }
-                score = score + rel_bias;
+            } else {
+                var d: u32 = dim_lane;
+                while (d < head_dim) {
+                    dot_part = dot_part + shared_q[d] * f32(k_cache[kv_base + d]);
+                    d = d + 16u;
+                }
             }
-            shared_score = score;
+        }
+        shared_dot[tid] = dot_part;
+        workgroupBarrier();
+
+        if (tid < BK) {
+            let k_pos_lane = k_block + tid;
+            if (k_pos_lane < k_end) {
+                let slot = tid << 4u;
+                var dot: f32 = 0.0;
+                for (var lane: u32 = 0u; lane < 16u; lane = lane + 1u) {
+                    dot = dot + shared_dot[slot + lane];
+                }
+                var score = dot * u.attn_scale;
+                let dist = q_pos - k_pos_lane;
+                if (dist < u.rel_extent) {
+                    var rel_bias: f32 = 0.0;
+                    if (u.d_rel <= 64u) {
+                        for (var r: u32 = 0u; r < u.d_rel; r = r + 1u) {
+                            rel_bias = rel_bias + shared_rel[r] * rel_proj[r * u.rel_extent + dist];
+                        }
+                    } else {
+                        for (var r: u32 = 0u; r < u.d_rel; r = r + 1u) {
+                            rel_bias = rel_bias + rel_states[rel_base + r] * rel_proj[r * u.rel_extent + dist];
+                        }
+                    }
+                    score = score + rel_bias;
+                }
+                shared_scores[tid] = score;
+            }
         }
         workgroupBarrier();
 
-        let score = shared_score;
-        let new_m = max(m_val, score);
-        let alpha = exp(m_val - new_m);
-        let p = exp(score - new_m);
-        l_val = l_val * alpha + p;
-        m_val = new_m;
-
+        let tile_valid = min(BK, k_end - k_block);
+        var tile_max: f32 = m_val;
+        for (var kk: u32 = 0u; kk < tile_valid; kk = kk + 1u) {
+            tile_max = max(tile_max, shared_scores[kk]);
+        }
+        let alpha = exp(m_val - tile_max);
+        l_val = l_val * alpha;
+        m_val = tile_max;
         for (var i: u32 = 0u; i < MAX_DIMS_PER_THREAD; i = i + 1u) {
-            let d = tid + i * WORKGROUP_SIZE;
-            if (d < head_dim) {
-                let v_val = select(f32(v_cache[kv_base + d]), v_new[kv_base + d], from_new);
-                acc_reg[i] = acc_reg[i] * alpha + p * v_val;
+            acc_reg[i] = acc_reg[i] * alpha;
+        }
+        for (var kk: u32 = 0u; kk < tile_valid; kk = kk + 1u) {
+            let p = exp(shared_scores[kk] - m_val);
+            l_val = l_val + p;
+            let k_pos_k = k_block + kk;
+            let from_new = k_pos_k >= u.start_pos;
+            let phys_k = select(
+                select(k_pos_k, k_pos_k % u.kv_capacity, u.is_ring == 1u),
+                k_pos_k - u.start_pos,
+                from_new
+            );
+            let kv_base = phys_k * kv_stride + kv_head * head_dim;
+            if (from_new) {
+                for (var i: u32 = 0u; i < MAX_DIMS_PER_THREAD; i = i + 1u) {
+                    let d = tid + i * WORKGROUP_SIZE;
+                    if (d < head_dim) {
+                        acc_reg[i] = acc_reg[i] + p * v_new[kv_base + d];
+                    }
+                }
+            } else {
+                for (var i: u32 = 0u; i < MAX_DIMS_PER_THREAD; i = i + 1u) {
+                    let d = tid + i * WORKGROUP_SIZE;
+                    if (d < head_dim) {
+                        acc_reg[i] = acc_reg[i] + p * f32(v_cache[kv_base + d]);
+                    }
+                }
             }
         }
     }

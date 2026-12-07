@@ -311,5 +311,182 @@ for (const b of [wrapQBuf, wrapKNewBuf, wrapVNewBuf, wrapRelStateBuf, wrapRelPro
 }
 wrapCache.destroy();
 
-console.log('inkling-attention-boundary-physical.test: d=1023/1024 boundary + ring wrap past 1024 + sink parity passed');
+// 5. Split-K decode parity across F32/F16 KV, GQA, sliding-ring wrap, rel_extent boundary, and sinks.
+function float32ToFloat16Bits(value) {
+  const f32 = new Float32Array(1);
+  const u32 = new Uint32Array(f32.buffer);
+  f32[0] = value;
+  const x = u32[0];
+  const sign = (x >>> 16) & 0x8000;
+  let exp = ((x >>> 23) & 0xff) - 127 + 15;
+  let mant = x & 0x7fffff;
+  if (exp <= 0) {
+    if (exp < -10) return sign;
+    mant = (mant | 0x800000) >>> (1 - exp);
+    return sign | ((mant + 0x1000) >>> 13);
+  }
+  if (exp >= 31) return sign | 0x7c00;
+  return sign | (exp << 10) | ((mant + 0x1000) >>> 13);
+}
+
+function float16BitsToFloat32(h) {
+  const s = (h & 0x8000) << 16;
+  const e = (h >>> 10) & 0x1f;
+  const m = h & 0x3ff;
+  const buf = new ArrayBuffer(4);
+  const u32 = new Uint32Array(buf);
+  const f32 = new Float32Array(buf);
+  if (e === 0) {
+    u32[0] = m === 0 ? s : (f32[0] = (s ? -1 : 1) * m * 2 ** -24, u32[0]);
+  } else if (e === 31) {
+    u32[0] = s | 0x7f800000 | (m << 13);
+  } else {
+    u32[0] = s | ((e - 15 + 127) << 23) | (m << 13);
+  }
+  return f32[0];
+}
+
+function uploadF16FromF32(arr) {
+  const f32 = arr instanceof Float32Array ? arr : new Float32Array(arr);
+  const u16 = new Uint16Array(f32.length);
+  const rounded = new Float32Array(f32.length);
+  for (let i = 0; i < f32.length; i += 1) {
+    u16[i] = float32ToFloat16Bits(f32[i]);
+    rounded[i] = float16BitsToFloat32(u16[i]);
+  }
+  const byteLength = Math.max(4, Math.ceil(u16.byteLength / 4) * 4);
+  const padded = new Uint8Array(byteLength);
+  padded.set(new Uint8Array(u16.buffer));
+  const buf = device.createBuffer({
+    size: byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+  });
+  device.queue.writeBuffer(buf, 0, padded);
+  return { buf, rounded };
+}
+
+function refGqaAttention({ q, kCache, vCache, kNew, vNew, relStates, relProj, sinks, qPos, numHeads, numKVHeads, headDim, kvCapacity, windowSize, isSliding, isRing, dRel, relExtent }) {
+  const kStart = isSliding && qPos + 1 > windowSize ? qPos + 1 - windowSize : 0;
+  const kEnd = qPos + 1;
+  const scale = 1 / Math.sqrt(headDim);
+  const gqa = numHeads / numKVHeads;
+  const kvStride = numKVHeads * headDim;
+  const out = new Float32Array(numHeads * headDim);
+  for (let h = 0; h < numHeads; h += 1) {
+    const kvHead = Math.floor(h / gqa);
+    const qBase = h * headDim;
+    const rBase = h * dRel;
+    const scores = [];
+    const vals = [];
+    for (let kp = kStart; kp < kEnd; kp += 1) {
+      const fromNew = kp >= qPos;
+      const physK = fromNew ? kp - qPos : (isRing ? kp % kvCapacity : kp);
+      const kvBase = physK * kvStride + kvHead * headDim;
+      const kSrc = fromNew ? kNew : kCache;
+      const vSrc = fromNew ? vNew : vCache;
+      let dot = 0;
+      for (let d = 0; d < headDim; d += 1) dot += q[qBase + d] * kSrc[kvBase + d];
+      let score = dot * scale;
+      const dist = qPos - kp;
+      if (dist < relExtent) {
+        let rb = 0;
+        for (let r = 0; r < dRel; r += 1) rb += relStates[rBase + r] * relProj[r * relExtent + dist];
+        score += rb;
+      }
+      scores.push(score);
+      vals.push(vSrc.subarray(kvBase, kvBase + headDim));
+    }
+    let maxVal = sinks[h];
+    for (const s of scores) maxVal = Math.max(maxVal, s);
+    let denom = Math.exp(sinks[h] - maxVal);
+    const weights = scores.map((s) => {
+      const e = Math.exp(s - maxVal);
+      denom += e;
+      return e;
+    });
+    for (let i = 0; i < scores.length; i += 1) {
+      const w = weights[i] / denom;
+      for (let d = 0; d < headDim; d += 1) out[qBase + d] += w * vals[i][d];
+    }
+  }
+  return out;
+}
+
+const gqaHeads = 6;
+const gqaKVHeads = 2;
+const gqaHeadDim = 128;
+const gqaDRel = 16;
+const gqaRelExtent = 1024;
+const gqaWindow = 1024;
+const gqaCap = 1050;
+const gqaKVStride = gqaKVHeads * gqaHeadDim;
+
+const fill = (len, scale, offset = 0) => {
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i += 1) out[i] = Math.sin((i + offset) * 0.031 + 0.17) * scale;
+  return out;
+};
+
+const gqaQ = fill(gqaHeads * gqaHeadDim, 0.7, 3);
+const gqaKCache = fill(gqaCap * gqaKVStride, 0.5, 19);
+const gqaVCache = fill(gqaCap * gqaKVStride, 0.6, 53);
+const gqaKNew = fill(gqaKVStride, 0.7, 97);
+const gqaVNew = fill(gqaKVStride, 0.6, 131);
+const gqaRelState = fill(gqaHeads * gqaDRel, 0.4, 211);
+const gqaRelProj = fill(gqaDRel * gqaRelExtent, 0.2, 307);
+const gqaSinks = new Float32Array([-30.0, -2.0, 0.0, 1.2, 30.0, -0.75]);
+
+for (const kvDtype of ['f32', 'f16']) {
+  const gQ = uploadF32(gqaQ);
+  const kUp = kvDtype === 'f16' ? uploadF16FromF32(gqaKCache) : { buf: uploadF32(gqaKCache), rounded: gqaKCache };
+  const vUp = kvDtype === 'f16' ? uploadF16FromF32(gqaVCache) : { buf: uploadF32(gqaVCache), rounded: gqaVCache };
+  const gKC = kUp.buf;
+  const gVC = vUp.buf;
+  const gKN = uploadF32(gqaKNew);
+  const gVN = uploadF32(gqaVNew);
+  const gRS = uploadF32(gqaRelState);
+  const gRP = uploadF32(gqaRelProj);
+  const gS = uploadF32(gqaSinks);
+  const tol = 5e-5;
+  for (const cfg of [
+    { startPos: 63, isSliding: false, isRing: false },
+    { startPos: 127, isSliding: true, isRing: true },
+    { startPos: 256, isSliding: false, isRing: false },
+    { startPos: 1024, isSliding: false, isRing: false },
+    { startPos: 1024, isSliding: true, isRing: true },
+  ]) {
+    const outTensor = await runInklingAttention(null, {
+      qBuf: gQ, kCache: gKC, vCache: gVC, kNew: gKN, vNew: gVN, relStates: gRS, relProj: gRP, sinks: gS,
+    }, {
+      numTokens: 1,
+      startPos: cfg.startPos,
+      numHeads: gqaHeads,
+      numKVHeads: gqaKVHeads,
+      headDim: gqaHeadDim,
+      kvCapacity: cfg.isRing ? gqaWindow : gqaCap,
+      windowSize: gqaWindow,
+      isSliding: cfg.isSliding,
+      isRing: cfg.isRing,
+      dRel: gqaDRel,
+      relExtent: gqaRelExtent,
+      kvDtype,
+    });
+    const actual = await readF32(outTensor.buffer, gqaHeads * gqaHeadDim);
+    const expected = refGqaAttention({
+      q: gqaQ, kCache: kUp.rounded, vCache: vUp.rounded, kNew: gqaKNew, vNew: gqaVNew,
+      relStates: gqaRelState, relProj: gqaRelProj, sinks: gqaSinks,
+      qPos: cfg.startPos, numHeads: gqaHeads, numKVHeads: gqaKVHeads, headDim: gqaHeadDim,
+      kvCapacity: cfg.isRing ? gqaWindow : gqaCap, windowSize: gqaWindow,
+      isSliding: cfg.isSliding, isRing: cfg.isRing, dRel: gqaDRel, relExtent: gqaRelExtent,
+    });
+    for (let i = 0; i < actual.length; i += 1) {
+      assert.ok(Math.abs(actual[i] - expected[i]) < tol,
+        `split-k ${kvDtype} startPos=${cfg.startPos} sliding=${cfg.isSliding} idx=${i}: got ${actual[i]}, ref ${expected[i]}`);
+    }
+    outTensor.buffer.destroy();
+  }
+  for (const b of [gQ, gKC, gVC, gKN, gVN, gRS, gRP, gS]) b.destroy();
+}
+
+console.log('inkling-attention-boundary-physical.test: d=1023/1024 boundary + ring wrap past 1024 + sink + split-k parity passed');
 process.exit(0);

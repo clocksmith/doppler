@@ -296,9 +296,9 @@
       "outerResidual": false
      },
      "reachability": {
-      "status": "code-dispatched",
+      "status": "selectable",
       "inlineConfigs": [],
-      "ruleChains": [],
+      "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"],
       "wgslOnDisk": true
      }
     }
@@ -665,9 +665,9 @@
       "reproduces": ["rmsnorm/default","matmul/gemv_f32_subgroup"]
      },
      "reachability": {
-      "status": "code-dispatched",
+      "status": "model-selectable",
       "inlineConfigs": [],
-      "ruleChains": [],
+      "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"],
       "wgslOnDisk": true
      }
     },
@@ -4360,17 +4360,21 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "gemma4/gemma-4-moe-q4k-ehf16-af32",
        "gpt-oss-20b-f16-xmxfp4",
+       "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -5336,6 +5340,7 @@
        "gemma4/gemma-4-moe-q4k-ehf16-af32",
        "glmocr/glm-ocr-f16-af32",
        "gpt-oss-20b-f16-xmxfp4",
+       "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
@@ -5740,12 +5745,14 @@
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -5849,7 +5856,7 @@
      "description": "Multi-column GEMV for large vocab (LM head F16) - f16 activations/output",
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-5-0-8b-q4k-ehaf16"],
+      "inlineConfigs": ["qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16","qwen3/qwen-3-5-0-8b-q4k-ehaf16"],
       "ruleChains": ["matmul.rules.json#gemvPathVariant","matmul.rules.json#gemvVariant"],
       "wgslOnDisk": true
      },
@@ -6987,12 +6994,15 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
@@ -7043,12 +7053,15 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
@@ -7106,12 +7119,15 @@
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
@@ -8097,12 +8113,15 @@
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
@@ -8727,6 +8746,7 @@
        "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
@@ -10101,6 +10121,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -10200,7 +10221,11 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough"
+      ],
       "ruleChains": ["matmul.rules.json#q40Variant"],
       "wgslOnDisk": true
      }
@@ -10396,6 +10421,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -10497,6 +10523,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -10596,7 +10623,11 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough"
+      ],
       "ruleChains": ["matmul.rules.json#q40Variant"],
       "wgslOnDisk": true
      }
@@ -10790,7 +10821,11 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough"
+      ],
       "ruleChains": ["matmul.rules.json#q40Variant"],
       "wgslOnDisk": true
      }
@@ -10986,6 +11021,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -11085,7 +11121,11 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough"
+      ],
       "ruleChains": ["matmul.rules.json#q40Variant"],
       "wgslOnDisk": true
      }
@@ -11572,6 +11612,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -11671,7 +11712,11 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough"
+      ],
       "ruleChains": ["matmul.rules.json#q40Variant"],
       "wgslOnDisk": true
      }
@@ -16521,7 +16566,9 @@
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -16529,6 +16576,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
@@ -16858,7 +16907,9 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -16866,6 +16917,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -17013,7 +17066,9 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -17021,6 +17076,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -17274,7 +17331,9 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -17282,6 +17341,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -20754,6 +20815,7 @@
        "gemma4/gemma-4-moe-q4k-ehf16-af32",
        "glmocr/glm-ocr-f16-af32",
        "gpt-oss-20b-f16-xmxfp4",
+       "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
@@ -20761,7 +20823,9 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -20769,6 +20833,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -22232,7 +22298,9 @@
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -22240,6 +22308,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -22826,7 +22896,9 @@
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -22834,6 +22906,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -23905,6 +23979,7 @@
        "gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af16",
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
+       "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32"
       ],
@@ -24027,13 +24102,16 @@
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -24411,6 +24489,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -24486,6 +24565,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -24561,6 +24641,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -24636,6 +24717,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -24711,6 +24793,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -25138,6 +25221,7 @@
        "gemma4/gemma-4-moe-q4k-ehf16-af32",
        "glmocr/glm-ocr-f16-af32",
        "gpt-oss-20b-f16-xmxfp4",
+       "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
@@ -25146,7 +25230,9 @@
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -25154,6 +25240,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -27936,6 +28024,7 @@
        "gemma4/gemma-4-moe-q4k-ehf16-af32",
        "glmocr/glm-ocr-f16-af32",
        "gpt-oss-20b-f16-xmxfp4",
+       "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
@@ -27943,7 +28032,9 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
+       "qwen3/qwen-3-5-2b-q4k-ef16-af32",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
@@ -27951,6 +28042,8 @@
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -30970,6 +31063,8 @@
        "forge/lineage/qwen3.8-27b",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
@@ -31330,6 +31425,7 @@
       "inlineConfigs": [
        "forge/lineage/qwen3.8-27b",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -32885,7 +32981,11 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough"
+      ],
       "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
@@ -33166,6 +33266,8 @@
        "forge/lineage/qwen3.8-27b",
        "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+       "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -38474,604 +38576,1900 @@
   "inkling_depth_mixer": {
    "description": "Depth-axis attention residual mixer for Inkling 2 Loop models",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "stacked", "type": "read-only-storage" },
-    { "index": 2, "name": "queries", "type": "read-only-storage" },
-    { "index": 3, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "stacked",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "queries",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 32,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "num_states", "type": "u32", "offset": 4 },
-     { "name": "num_queries", "type": "u32", "offset": 8 },
-     { "name": "hidden_size", "type": "u32", "offset": 12 },
-     { "name": "query_offset", "type": "u32", "offset": 16 },
-     { "name": "eps", "type": "f32", "offset": 20 },
-     { "name": "inv_sqrt_d", "type": "f32", "offset": 24 },
-     { "name": "_pad0", "type": "u32", "offset": 28, "padding": true }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_states",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "num_queries",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "query_offset",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "eps",
+      "type": "f32",
+      "offset": 20
+     },
+     {
+      "name": "inv_sqrt_d",
+      "type": "f32",
+      "offset": 24
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_depth_mixer.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["inkling2/inkling-2-mini-text-nvfp4-mxfp8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_pack_depth_state": {
    "description": "Pack a per-token state into a stacked depth-residual buffer",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "src", "type": "read-only-storage" },
-    { "index": 2, "name": "dst", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "src",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "dst",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "num_states", "type": "u32", "offset": 4 },
-     { "name": "state_idx", "type": "u32", "offset": 8 },
-     { "name": "hidden_size", "type": "u32", "offset": 12 }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_states",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "state_idx",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 12
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_pack_depth_state.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_extract_query": {
    "description": "Extract one query slice from multi-query depth-mixer output",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "src", "type": "read-only-storage" },
-    { "index": 2, "name": "dst", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "src",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "dst",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "num_queries", "type": "u32", "offset": 4 },
-     { "name": "query_idx", "type": "u32", "offset": 8 },
-     { "name": "hidden_size", "type": "u32", "offset": 12 }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_queries",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "query_idx",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 12
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_extract_query.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_message_gate_norm_concat": {
    "description": "Unweighted RMSNorm and concat of hidden and message states for Inkling 2 Loop message gate",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "hidden", "type": "read-only-storage" },
-    { "index": 2, "name": "message", "type": "read-only-storage" },
-    { "index": 3, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "hidden",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "message",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "hidden_size", "type": "u32", "offset": 4 },
-     { "name": "eps", "type": "f32", "offset": 8 },
-     { "name": "_pad0", "type": "u32", "offset": 12, "padding": true }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "eps",
+      "type": "f32",
+      "offset": 8
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 12,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_message_gate.wgsl",
      "entryPoint": "norm_concat",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_message_gate_mix": {
    "description": "Tanh forget/message gate mix for Inkling 2 Loop layers",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "hidden", "type": "read-only-storage" },
-    { "index": 2, "name": "message", "type": "read-only-storage" },
-    { "index": 3, "name": "forget_logits", "type": "read-only-storage" },
-    { "index": 4, "name": "message_logits", "type": "read-only-storage" },
-    { "index": 5, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "hidden",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "message",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "forget_logits",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "message_logits",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "count", "type": "u32", "offset": 0 },
-     { "name": "_pad0", "type": "u32", "offset": 4, "padding": true },
-     { "name": "_pad1", "type": "u32", "offset": 8, "padding": true },
-     { "name": "_pad2", "type": "u32", "offset": 12, "padding": true }
+     {
+      "name": "count",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 4,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 8,
+      "padding": true
+     },
+     {
+      "name": "_pad2",
+      "type": "u32",
+      "offset": 12,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_message_gate_mix.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_short_conv": {
    "description": "Causal static short convolution with scaled residual for Inkling 2 Loop",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "input", "type": "read-only-storage" },
-    { "index": 2, "name": "history", "type": "read-only-storage" },
-    { "index": 3, "name": "weight", "type": "read-only-storage" },
-    { "index": 4, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "history",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 32,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "width", "type": "u32", "offset": 4 },
-     { "name": "kernel_size", "type": "u32", "offset": 8 },
-     { "name": "slot_offset", "type": "u32", "offset": 12 },
-     { "name": "inv_scale", "type": "f32", "offset": 16 },
-     { "name": "_pad0", "type": "u32", "offset": 20, "padding": true },
-     { "name": "_pad1", "type": "u32", "offset": 24, "padding": true },
-     { "name": "_pad2", "type": "u32", "offset": 28, "padding": true }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "width",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "kernel_size",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "slot_offset",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "inv_scale",
+      "type": "f32",
+      "offset": 16
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 20,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 24,
+      "padding": true
+     },
+     {
+      "name": "_pad2",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_short_conv.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_dynamic_short_conv": {
    "description": "Causal dynamic-tap short convolution with scaled residual for Inkling 2 Loop full-attention K/V",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "input", "type": "read-only-storage" },
-    { "index": 2, "name": "history", "type": "read-only-storage" },
-    { "index": 3, "name": "static_weight", "type": "read-only-storage" },
-    { "index": 4, "name": "dynamic_weights", "type": "read-only-storage" },
-    { "index": 5, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "history",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "static_weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "dynamic_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 32,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "width", "type": "u32", "offset": 4 },
-     { "name": "kernel_size", "type": "u32", "offset": 8 },
-     { "name": "slot_offset", "type": "u32", "offset": 12 },
-     { "name": "num_heads", "type": "u32", "offset": 16 },
-     { "name": "head_dim", "type": "u32", "offset": 20 },
-     { "name": "inv_scale", "type": "f32", "offset": 24 },
-     { "name": "_pad0", "type": "u32", "offset": 28, "padding": true }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "width",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "kernel_size",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "slot_offset",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "num_heads",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "head_dim",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "inv_scale",
+      "type": "f32",
+      "offset": 24
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_dynamic_short_conv.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_conv_history_update": {
    "description": "In-place slot-indexed shift and append for Inkling 2 Loop packed conv histories",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "input", "type": "read-only-storage" },
-    { "index": 2, "name": "history", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "history",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "width", "type": "u32", "offset": 4 },
-     { "name": "history_len", "type": "u32", "offset": 8 },
-     { "name": "slot_offset", "type": "u32", "offset": 12 }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "width",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "history_len",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "slot_offset",
+      "type": "u32",
+      "offset": 12
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_conv_history_update.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_head_norm": {
    "description": "Per-head L2 clip or unweighted RMSNorm for Inkling 2 Loop K/V states",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "input", "type": "read-only-storage" },
-    { "index": 2, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 32,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "num_heads", "type": "u32", "offset": 4 },
-     { "name": "head_dim", "type": "u32", "offset": 8 },
-     { "name": "mode", "type": "u32", "offset": 12 },
-     { "name": "param", "type": "f32", "offset": 16 },
-     { "name": "_pad0", "type": "u32", "offset": 20, "padding": true },
-     { "name": "_pad1", "type": "u32", "offset": 24, "padding": true },
-     { "name": "_pad2", "type": "u32", "offset": 28, "padding": true }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_heads",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "head_dim",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "mode",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "param",
+      "type": "f32",
+      "offset": 16
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 20,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 24,
+      "padding": true
+     },
+     {
+      "name": "_pad2",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_head_norm.wgsl",
      "entryPoint": "main",
-     "workgroup": [64, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_scaled_l2_clip": {
    "description": "Per-head learned scale, L2 clip, and optional position log scaling for Inkling 2 Loop Q and relative bias states",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "input", "type": "read-only-storage" },
-    { "index": 2, "name": "learned_scale", "type": "read-only-storage" },
-    { "index": 3, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "learned_scale",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 32,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "num_heads", "type": "u32", "offset": 4 },
-     { "name": "head_dim", "type": "u32", "offset": 8 },
-     { "name": "start_pos", "type": "u32", "offset": 12 },
-     { "name": "use_log_scale", "type": "u32", "offset": 16 },
-     { "name": "threshold", "type": "f32", "offset": 20 },
-     { "name": "log_alpha", "type": "f32", "offset": 24 },
-     { "name": "log_n_floor", "type": "f32", "offset": 28 }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_heads",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "head_dim",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "start_pos",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "use_log_scale",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "threshold",
+      "type": "f32",
+      "offset": 20
+     },
+     {
+      "name": "log_alpha",
+      "type": "f32",
+      "offset": 24
+     },
+     {
+      "name": "log_n_floor",
+      "type": "f32",
+      "offset": 28
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_scaled_l2_clip.wgsl",
      "entryPoint": "main",
-     "workgroup": [64, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_sigmoid_gate": {
    "description": "Sigmoid gating before attention output projection for Inkling 2 Loop",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "attn_out", "type": "read-only-storage" },
-    { "index": 2, "name": "gate_logits", "type": "read-only-storage" },
-    { "index": 3, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "attn_out",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "gate_logits",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "count", "type": "u32", "offset": 0 },
-     { "name": "_pad0", "type": "u32", "offset": 4, "padding": true },
-     { "name": "_pad1", "type": "u32", "offset": 8, "padding": true },
-     { "name": "_pad2", "type": "u32", "offset": 12, "padding": true }
+     {
+      "name": "count",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 4,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 8,
+      "padding": true
+     },
+     {
+      "name": "_pad2",
+      "type": "u32",
+      "offset": 12,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_sigmoid_gate.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_attention": {
    "description": "In-tile streaming causal GQA attention with query-conditioned relative bias and attention sink for Inkling 2 Loop",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "q_buf", "type": "read-only-storage" },
-    { "index": 2, "name": "k_cache", "type": "read-only-storage" },
-    { "index": 3, "name": "v_cache", "type": "read-only-storage" },
-    { "index": 4, "name": "k_new", "type": "read-only-storage" },
-    { "index": 5, "name": "v_new", "type": "read-only-storage" },
-    { "index": 6, "name": "rel_states", "type": "read-only-storage" },
-    { "index": 7, "name": "rel_proj", "type": "read-only-storage" },
-    { "index": 8, "name": "sinks", "type": "read-only-storage" },
-    { "index": 9, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "q_buf",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "k_cache",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "v_cache",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "k_new",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "v_new",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 6,
+     "name": "rel_states",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 7,
+     "name": "rel_proj",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 8,
+     "name": "sinks",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 9,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 48,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "start_pos", "type": "u32", "offset": 4 },
-     { "name": "num_heads", "type": "u32", "offset": 8 },
-     { "name": "num_kv_heads", "type": "u32", "offset": 12 },
-     { "name": "head_dim", "type": "u32", "offset": 16 },
-     { "name": "kv_capacity", "type": "u32", "offset": 20 },
-     { "name": "window_size", "type": "u32", "offset": 24 },
-     { "name": "is_sliding", "type": "u32", "offset": 28 },
-     { "name": "is_ring", "type": "u32", "offset": 32 },
-     { "name": "d_rel", "type": "u32", "offset": 36 },
-     { "name": "rel_extent", "type": "u32", "offset": 40 },
-     { "name": "attn_scale", "type": "f32", "offset": 44 }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "start_pos",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "num_heads",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "num_kv_heads",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "head_dim",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "kv_capacity",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "window_size",
+      "type": "u32",
+      "offset": 24
+     },
+     {
+      "name": "is_sliding",
+      "type": "u32",
+      "offset": 28
+     },
+     {
+      "name": "is_ring",
+      "type": "u32",
+      "offset": 32
+     },
+     {
+      "name": "d_rel",
+      "type": "u32",
+      "offset": 36
+     },
+     {
+      "name": "rel_extent",
+      "type": "u32",
+      "offset": 40
+     },
+     {
+      "name": "attn_scale",
+      "type": "f32",
+      "offset": 44
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_attention.wgsl",
      "entryPoint": "main",
-     "workgroup": [64, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     },
     "f16kv": {
      "wgsl": "inkling_attention_f16kv.wgsl",
      "entryPoint": "main",
-     "workgroup": [64, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
      "requires": ["shader-f16"],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["inkling2/inkling-2-mini-text-nvfp4-mxfp8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "inkling_attention_split_k": {
+   "description": "Pass 1 Split-K streaming causal GQA attention for Inkling 2 Loop decode (no sink emission)",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "q_buf",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "k_cache",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "v_cache",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "k_new",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "v_new",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 6,
+     "name": "rel_states",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 7,
+     "name": "rel_proj",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 8,
+     "name": "partial_m",
+     "type": "storage"
+    },
+    {
+     "index": 9,
+     "name": "partial_l",
+     "type": "storage"
+    },
+    {
+     "index": 10,
+     "name": "partial_acc",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 64,
+    "fields": [
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "start_pos",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "num_heads",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "num_kv_heads",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "head_dim",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "kv_capacity",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "window_size",
+      "type": "u32",
+      "offset": 24
+     },
+     {
+      "name": "is_sliding",
+      "type": "u32",
+      "offset": 28
+     },
+     {
+      "name": "is_ring",
+      "type": "u32",
+      "offset": 32
+     },
+     {
+      "name": "d_rel",
+      "type": "u32",
+      "offset": 36
+     },
+     {
+      "name": "rel_extent",
+      "type": "u32",
+      "offset": 40
+     },
+     {
+      "name": "attn_scale",
+      "type": "f32",
+      "offset": 44
+     },
+     {
+      "name": "num_splits",
+      "type": "u32",
+      "offset": 48
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 52,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 56,
+      "padding": true
+     },
+     {
+      "name": "_pad2",
+      "type": "u32",
+      "offset": 60,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "f32": {
+     "wgsl": "inkling_attention_split_k.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
+     "requires": [],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "f16kv": {
+     "wgsl": "inkling_attention_split_k_f16kv.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
+     "requires": ["shader-f16"],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "inkling_attention_split_k_reduce": {
+   "description": "Pass 2 Split-K merge with single query-dependent attention sink initialization for Inkling 2 Loop decode",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "partial_m",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "partial_l",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "partial_acc",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "sinks",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 16,
+    "fields": [
+     {
+      "name": "num_heads",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "head_dim",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "num_splits",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 12,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "f32": {
+     "wgsl": "inkling_attention_split_k_reduce.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
+     "requires": [],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_moe_router": {
    "description": "FP32 sigmoid top-k router with selection-only correction bias and route scaling for Inkling 2 Loop",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "router_logits", "type": "read-only-storage" },
-    { "index": 2, "name": "correction_bias", "type": "read-only-storage" },
-    { "index": 3, "name": "top_k_indices", "type": "storage" },
-    { "index": 4, "name": "top_k_weights", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "router_logits",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "correction_bias",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "top_k_indices",
+     "type": "storage"
+    },
+    {
+     "index": 4,
+     "name": "top_k_weights",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "num_experts", "type": "u32", "offset": 4 },
-     { "name": "top_k", "type": "u32", "offset": 8 },
-     { "name": "route_scale", "type": "f32", "offset": 12 }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "top_k",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "route_scale",
+      "type": "f32",
+      "offset": 12
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_moe_router.wgsl",
      "entryPoint": "main",
-     "workgroup": [1, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 1 },
+     "workgroup": [1,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 1
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["inkling2/inkling-2-mini-text-nvfp4-mxfp8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_softcapped_swiglu": {
    "description": "Row-split softcapped SwiGLU activation in FP32 for Inkling 2 Loop experts",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "gate_up", "type": "read-only-storage" },
-    { "index": 2, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "gate_up",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "num_rows", "type": "u32", "offset": 0 },
-     { "name": "intermediate_size", "type": "u32", "offset": 4 },
-     { "name": "gate_softcap", "type": "f32", "offset": 8 },
-     { "name": "up_softcap", "type": "f32", "offset": 12 }
+     {
+      "name": "num_rows",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "intermediate_size",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "gate_softcap",
+      "type": "f32",
+      "offset": 8
+     },
+     {
+      "name": "up_softcap",
+      "type": "f32",
+      "offset": 12
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_softcapped_swiglu.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_expert_matmul": {
    "description": "Indexed 3D expert matrix multiply for Inkling 2 Loop MoE",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "input", "type": "read-only-storage" },
-    { "index": 2, "name": "weights", "type": "read-only-storage" },
-    { "index": 3, "name": "top_k_indices", "type": "read-only-storage" },
-    { "index": 4, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "top_k_indices",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 32,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "top_k", "type": "u32", "offset": 4 },
-     { "name": "in_dim", "type": "u32", "offset": 8 },
-     { "name": "out_dim", "type": "u32", "offset": 12 },
-     { "name": "input_per_route", "type": "u32", "offset": 16 },
-     { "name": "_pad0", "type": "u32", "offset": 20, "padding": true },
-     { "name": "_pad1", "type": "u32", "offset": 24, "padding": true },
-     { "name": "_pad2", "type": "u32", "offset": 28, "padding": true }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "top_k",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "in_dim",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "out_dim",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "input_per_route",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 20,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 24,
+      "padding": true
+     },
+     {
+      "name": "_pad2",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_expert_matmul.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"], "wgslOnDisk": true }
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"],
+      "wgslOnDisk": true
+     }
     },
     "nvfp4": {
      "wgsl": "inkling_expert_matmul_nvfp4.wgsl",
      "entryPoint": "main",
-     "workgroup": [64, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
      "requires": [],
      "bindingsOverride": [
-      { "index": 0, "name": "uniforms", "type": "uniform" },
-      { "index": 1, "name": "input", "type": "read-only-storage" },
-      { "index": 2, "name": "expert_weights", "type": "read-only-storage" },
-      { "index": 3, "name": "expert_scales", "type": "read-only-storage" },
-      { "index": 4, "name": "expert_amax", "type": "read-only-storage" },
-      { "index": 5, "name": "outer_scale_denom", "type": "read-only-storage" },
-      { "index": 6, "name": "top_k_indices", "type": "read-only-storage" },
-      { "index": 7, "name": "output", "type": "storage" }
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "expert_weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "expert_scales",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "expert_amax",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "outer_scale_denom",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 6,
+       "name": "top_k_indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 7,
+       "name": "output",
+       "type": "storage"
+      }
      ],
      "uniformsOverride": {
       "size": 32,
       "fields": [
-       { "name": "num_tokens", "type": "u32", "offset": 0 },
-       { "name": "top_k", "type": "u32", "offset": 4 },
-       { "name": "in_dim", "type": "u32", "offset": 8 },
-       { "name": "out_dim", "type": "u32", "offset": 12 },
-       { "name": "input_per_route", "type": "u32", "offset": 16 },
-       { "name": "row_interleaved", "type": "u32", "offset": 20 },
-       { "name": "_pad0", "type": "u32", "offset": 24, "padding": true },
-       { "name": "_pad1", "type": "u32", "offset": 28, "padding": true }
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "in_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "out_dim",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "input_per_route",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "row_interleaved",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
       ]
      },
-     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"], "wgslOnDisk": true }
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["inkling2/inkling-2-mini-text-nvfp4-mxfp8"],
+      "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"],
+      "wgslOnDisk": true
+     }
     },
     "mxfp8": {
      "wgsl": "inkling_expert_matmul_mxfp8.wgsl",
      "entryPoint": "main",
-     "workgroup": [64, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 64 },
+     "workgroup": [64,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
      "requires": [],
      "bindingsOverride": [
-      { "index": 0, "name": "uniforms", "type": "uniform" },
-      { "index": 1, "name": "input", "type": "read-only-storage" },
-      { "index": 2, "name": "expert_weights", "type": "read-only-storage" },
-      { "index": 3, "name": "expert_scales", "type": "read-only-storage" },
-      { "index": 4, "name": "top_k_indices", "type": "read-only-storage" },
-      { "index": 5, "name": "output", "type": "storage" }
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "expert_weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "expert_scales",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "top_k_indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "output",
+       "type": "storage"
+      }
      ],
      "uniformsOverride": {
       "size": 32,
       "fields": [
-       { "name": "num_tokens", "type": "u32", "offset": 0 },
-       { "name": "top_k", "type": "u32", "offset": 4 },
-       { "name": "in_dim", "type": "u32", "offset": 8 },
-       { "name": "out_dim", "type": "u32", "offset": 12 },
-       { "name": "input_per_route", "type": "u32", "offset": 16 },
-       { "name": "row_interleaved", "type": "u32", "offset": 20 },
-       { "name": "_pad0", "type": "u32", "offset": 24, "padding": true },
-       { "name": "_pad1", "type": "u32", "offset": 28, "padding": true }
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "in_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "out_dim",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "input_per_route",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "row_interleaved",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
       ]
      },
-     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"], "wgslOnDisk": true }
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["inkling2/inkling-2-mini-text-nvfp4-mxfp8"],
+      "ruleChains": ["moe.rules.json#inklingExpertMatmulVariant"],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_expert_dequant": {
    "description": "Single-expert packed NVFP4 and MXFP8 slice dequantization for Inkling 2 Mini validation",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "expert_weights", "type": "read-only-storage" },
-    { "index": 2, "name": "expert_scales", "type": "read-only-storage" },
-    { "index": 3, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "expert_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "expert_scales",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 32,
     "fields": [
-     { "name": "expert_idx", "type": "u32", "offset": 0 },
-     { "name": "out_dim", "type": "u32", "offset": 4 },
-     { "name": "in_dim", "type": "u32", "offset": 8 },
-     { "name": "row_interleaved", "type": "u32", "offset": 12 },
-     { "name": "_pad0", "type": "u32", "offset": 16, "padding": true },
-     { "name": "_pad1", "type": "u32", "offset": 20, "padding": true },
-     { "name": "_pad2", "type": "u32", "offset": 24, "padding": true },
-     { "name": "_pad3", "type": "u32", "offset": 28, "padding": true }
+     {
+      "name": "expert_idx",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "out_dim",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "in_dim",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "row_interleaved",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 16,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 20,
+      "padding": true
+     },
+     {
+      "name": "_pad2",
+      "type": "u32",
+      "offset": 24,
+      "padding": true
+     },
+     {
+      "name": "_pad3",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "nvfp4_f32": {
      "wgsl": "dequant_nvfp4_expert.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
      "bindingsOverride": [
-      { "index": 0, "name": "uniforms", "type": "uniform" },
-      { "index": 1, "name": "expert_weights", "type": "read-only-storage" },
-      { "index": 2, "name": "expert_scales", "type": "read-only-storage" },
-      { "index": 3, "name": "expert_amax", "type": "read-only-storage" },
-      { "index": 4, "name": "outer_scale_denom", "type": "read-only-storage" },
-      { "index": 5, "name": "output", "type": "storage" }
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "expert_weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "expert_scales",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "expert_amax",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "outer_scale_denom",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "output",
+       "type": "storage"
+      }
      ],
-     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertDequantVariant"], "wgslOnDisk": true }
+     "reachability": {
+      "status": "selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["moe.rules.json#inklingExpertDequantVariant"],
+      "wgslOnDisk": true
+     }
     },
     "mxfp8_f32": {
      "wgsl": "dequant_mxfp8_expert.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "model-selectable", "inlineConfigs": [], "ruleChains": ["moe.rules.json#inklingExpertDequantVariant"], "wgslOnDisk": true }
+     "reachability": {
+      "status": "selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["moe.rules.json#inklingExpertDequantVariant"],
+      "wgslOnDisk": true
+     }
     }
    }
   },
   "inkling_expert_reduce": {
    "description": "Deterministic FP32 weighted reduction of top-k expert outputs for Inkling 2 Loop MoE",
    "baseBindings": [
-    { "index": 0, "name": "uniforms", "type": "uniform" },
-    { "index": 1, "name": "expert_outputs", "type": "read-only-storage" },
-    { "index": 2, "name": "top_k_weights", "type": "read-only-storage" },
-    { "index": 3, "name": "output", "type": "storage" }
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "expert_outputs",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "top_k_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "type": "storage"
+    }
    ],
    "baseUniforms": {
     "size": 16,
     "fields": [
-     { "name": "num_tokens", "type": "u32", "offset": 0 },
-     { "name": "top_k", "type": "u32", "offset": 4 },
-     { "name": "hidden_size", "type": "u32", "offset": 8 },
-     { "name": "_pad0", "type": "u32", "offset": 12, "padding": true }
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "top_k",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 12,
+      "padding": true
+     }
     ]
    },
    "variants": {
     "f32": {
      "wgsl": "inkling_expert_reduce.wgsl",
      "entryPoint": "main",
-     "workgroup": [256, 1, 1],
-     "wgslOverrides": { "WORKGROUP_SIZE": 256 },
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
      "requires": [],
-     "reachability": { "status": "code-dispatched", "inlineConfigs": [], "ruleChains": [], "wgslOnDisk": true }
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   }

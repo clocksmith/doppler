@@ -386,58 +386,41 @@ export async function runInklingSigmoidGate(target, attnOutBuf, gateLogitsBuf, {
 /** @type {typeof import('./inkling-ops.js').runInklingAttention} */
 export async function runInklingAttention(target, buffers, options) {
   const { qBuf, kCache, vCache, kNew, vNew, relStates, relProj, sinks } = buffers;
-  const {
-    numTokens,
-    startPos,
-    numHeads,
-    numKVHeads,
-    headDim,
-    kvCapacity,
-    windowSize,
-    isSliding,
-    isRing,
-    dRel,
-    relExtent,
-    kvDtype = 'f32',
-    outputBuffer = null,
-  } = options;
+  const { numTokens, startPos, numHeads, numKVHeads, headDim, kvCapacity, windowSize, isSliding, isRing, dRel, relExtent, kvDtype = 'f32', outputBuffer = null } = options;
+  const recorder = asRecorder(target);
   const variant = kvDtype === 'f16' ? 'f16kv' : 'f32';
   const outBuf = outputBuffer ?? acquireBuffer(numTokens * numHeads * headDim * 4, undefined, 'inkling_attn_out');
   const ownsOut = outputBuffer == null;
+  const lastPos = startPos + numTokens - 1;
+  const kLen = lastPos + 1 - (isSliding && lastPos + 1 > windowSize ? lastPos + 1 - windowSize : 0);
+  const uniforms = {
+    num_tokens: numTokens, start_pos: startPos, num_heads: numHeads, num_kv_heads: numKVHeads,
+    head_dim: headDim, kv_capacity: kvCapacity, window_size: windowSize, is_sliding: isSliding ? 1 : 0,
+    is_ring: isRing ? 1 : 0, d_rel: dRel, rel_extent: relExtent, attn_scale: 1 / Math.sqrt(headDim),
+  };
+  const sharedInputs = [asBuffer(qBuf), asBuffer(kCache), asBuffer(vCache), asBuffer(kNew ?? kCache), asBuffer(vNew ?? vCache), asBuffer(relStates), asBuffer(relProj)];
+  let partialMBuf = null;
+  let partialLBuf = null;
+  let partialAccBuf = null;
   try {
-    await unifiedKernelWrapper(
-      'inkling_attention',
-      target,
-      variant,
-      [
-        asBuffer(qBuf),
-        asBuffer(kCache),
-        asBuffer(vCache),
-        asBuffer(kNew ?? kCache),
-        asBuffer(vNew ?? vCache),
-        asBuffer(relStates),
-        asBuffer(relProj),
-        asBuffer(sinks),
-        outBuf,
-      ],
-      {
-        num_tokens: numTokens,
-        start_pos: startPos,
-        num_heads: numHeads,
-        num_kv_heads: numKVHeads,
-        head_dim: headDim,
-        kv_capacity: kvCapacity,
-        window_size: windowSize,
-        is_sliding: isSliding ? 1 : 0,
-        is_ring: isRing ? 1 : 0,
-        d_rel: dRel,
-        rel_extent: relExtent,
-        attn_scale: 1 / Math.sqrt(headDim),
-      },
-      numTokens * numHeads
-    );
+    if (numTokens === 1 && kLen >= 64) {
+      const numSplits = kLen >= 256 ? 32 : 8;
+      partialMBuf = acquireBuffer(numHeads * numSplits * 4, undefined, 'inkling_attn_partial_m');
+      partialLBuf = acquireBuffer(numHeads * numSplits * 4, undefined, 'inkling_attn_partial_l');
+      partialAccBuf = acquireBuffer(numHeads * numSplits * headDim * 4, undefined, 'inkling_attn_partial_acc');
+      await unifiedKernelWrapper('inkling_attention_split_k', target, variant, [...sharedInputs, partialMBuf, partialLBuf, partialAccBuf], { ...uniforms, num_splits: numSplits }, numHeads * numSplits);
+      await unifiedKernelWrapper('inkling_attention_split_k_reduce', target, 'f32', [partialMBuf, partialLBuf, partialAccBuf, asBuffer(sinks), outBuf], { num_heads: numHeads, head_dim: headDim, num_splits: numSplits }, numHeads);
+      releaseTemp(recorder, partialMBuf);
+      releaseTemp(recorder, partialLBuf);
+      releaseTemp(recorder, partialAccBuf);
+    } else {
+      await unifiedKernelWrapper('inkling_attention', target, variant, [...sharedInputs, asBuffer(sinks), outBuf], uniforms, numTokens * numHeads);
+    }
     return createTensor(outBuf, 'f32', [numTokens, numHeads * headDim], 'inkling_attn_out');
   } catch (error) {
+    releaseTemp(recorder, partialMBuf);
+    releaseTemp(recorder, partialLBuf);
+    releaseTemp(recorder, partialAccBuf);
     if (ownsOut) releaseBuffer(outBuf);
     throw error;
   }
@@ -475,80 +458,32 @@ async function dispatchInklingExpertMatmul(target, inputBuf, proj, indicesBuf, o
   const totalRoutes = numTokens * topK;
 
   if (variant === 'nvfp4') {
-    if (inDim % 16 !== 0) {
-      throw new Error(`Inkling NVFP4 expert matmul requires inDim divisible by 16; got ${inDim}.`);
-    }
+    if (inDim % 16 !== 0) throw new Error(`Inkling NVFP4 expert matmul requires inDim divisible by 16; got ${inDim}.`);
     const nvfp4 = /** @type {InklingNVFP4ExpertWeight} */ (proj);
     await unifiedKernelWrapper(
-      'inkling_expert_matmul',
-      target,
-      variant,
-      [
-        asBuffer(inputBuf),
-        asBuffer(nvfp4.weights),
-        asBuffer(nvfp4.scales),
-        asBuffer(nvfp4.amax),
-        asBuffer(nvfp4.outerScaleDenom),
-        indicesBuf,
-        outputBuf,
-      ],
-      {
-        num_tokens: numTokens,
-        top_k: topK,
-        in_dim: inDim,
-        out_dim: outDim,
-        input_per_route: inputPerRoute,
-        row_interleaved: nvfp4.rowInterleaved ? 1 : 0,
-      },
+      'inkling_expert_matmul', target, variant,
+      [asBuffer(inputBuf), asBuffer(nvfp4.weights), asBuffer(nvfp4.scales), asBuffer(nvfp4.amax), asBuffer(nvfp4.outerScaleDenom), indicesBuf, outputBuf],
+      { num_tokens: numTokens, top_k: topK, in_dim: inDim, out_dim: outDim, input_per_route: inputPerRoute, row_interleaved: nvfp4.rowInterleaved ? 1 : 0 },
       [outDim, totalRoutes, 1]
     );
     return;
   }
-
   if (variant === 'mxfp8') {
-    if (inDim % 32 !== 0) {
-      throw new Error(`Inkling MXFP8 expert matmul requires inDim divisible by 32; got ${inDim}.`);
-    }
+    if (inDim % 32 !== 0) throw new Error(`Inkling MXFP8 expert matmul requires inDim divisible by 32; got ${inDim}.`);
     const mxfp8 = /** @type {InklingMXFP8ExpertWeight} */ (proj);
     await unifiedKernelWrapper(
-      'inkling_expert_matmul',
-      target,
-      variant,
-      [
-        asBuffer(inputBuf),
-        asBuffer(mxfp8.weights),
-        asBuffer(mxfp8.scales),
-        indicesBuf,
-        outputBuf,
-      ],
-      {
-        num_tokens: numTokens,
-        top_k: topK,
-        in_dim: inDim,
-        out_dim: outDim,
-        input_per_route: inputPerRoute,
-        row_interleaved: mxfp8.rowInterleaved ? 1 : 0,
-      },
+      'inkling_expert_matmul', target, variant,
+      [asBuffer(inputBuf), asBuffer(mxfp8.weights), asBuffer(mxfp8.scales), indicesBuf, outputBuf],
+      { num_tokens: numTokens, top_k: topK, in_dim: inDim, out_dim: outDim, input_per_route: inputPerRoute, row_interleaved: mxfp8.rowInterleaved ? 1 : 0 },
       [outDim, totalRoutes, 1]
     );
     return;
   }
-
-  const rawBuf = proj && typeof proj === 'object' && 'format' in proj
-    ? asBuffer(proj.weights)
-    : asBuffer(proj);
+  const rawBuf = proj && typeof proj === 'object' && 'format' in proj ? asBuffer(proj.weights) : asBuffer(proj);
   await unifiedKernelWrapper(
-    'inkling_expert_matmul',
-    target,
-    variant,
+    'inkling_expert_matmul', target, variant,
     [asBuffer(inputBuf), rawBuf, indicesBuf, outputBuf],
-    {
-      num_tokens: numTokens,
-      top_k: topK,
-      in_dim: inDim,
-      out_dim: outDim,
-      input_per_route: inputPerRoute,
-    },
+    { num_tokens: numTokens, top_k: topK, in_dim: inDim, out_dim: outDim, input_per_route: inputPerRoute },
     Math.ceil((totalRoutes * outDim) / WORKGROUP_SIZES.DEFAULT)
   );
 }
