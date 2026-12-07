@@ -7,6 +7,18 @@ Historical package notes are preserved outside the runtime archive in
 The package was published as `doppler-gpu` through 0.7.8 and renamed to `dopplerx` with a version reset
 to 0.1.x; the DopplerX entries below continue after the last `doppler-gpu` entry.
 
+## DopplerX 0.2.11 (in development)
+
+- Accept per-request thinking controls, advertise supported thinking capabilities,
+  and report the applied setting as `thinkingApplied`.
+- Reject TurboQuant production mode until the observed first-token divergence
+  is fixed. The default ordinary KV path is unchanged.
+
+## DopplerX 0.2.10
+
+- Unify thinking prompt behavior and enforce the Inkling text prefill setting
+  when thinking is off.
+
 ## DopplerX 0.2.0
 
 Breaking: Doppler-owned enum values are kebab-case. Nothing else in the public API, Capsule formats or
