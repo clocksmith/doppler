@@ -57,8 +57,9 @@ export declare function persistDownloadedShardIfNeeded(
     writeShardFn?: (
       shardIndex: number,
       buffer: ArrayBuffer,
-      options?: { verify?: boolean }
+      options?: import('./shard-manager.js').ShardWriteOptions
     ) => Promise<unknown>;
+    writeShardOptions?: import('./shard-manager.js').ShardWriteOptions;
   }
 ): Promise<boolean>;
 

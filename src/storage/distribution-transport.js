@@ -1,6 +1,7 @@
 import { log } from '../debug/index.js';
 import { getExpectedShardHash } from '../formats/rdrr/index.js';
 import { computeHash, loadShard as loadShardFromStore, shardExists } from './shard-manager.js';
+import { isQuotaExceededError } from './quota.js';
 import { ERROR_CODES, createDopplerError, isCancellation } from '../errors/doppler-error.js';
 import { DEFAULT_DISTRIBUTION_CONFIG } from "../config/schema/runtime/distribution.schema.js";
 import { downloadShardFromHttp, createHttpShardTransport } from './download/http-transport.js';
@@ -397,7 +398,7 @@ async function executeDeliveryPlan(
       });
       return result;
     } catch (error) {
-      if (isCancellation(error, options.signal)) {
+      if (isCancellation(error, options.signal) || isQuotaExceededError(error)) {
         throw error;
       }
       lastError = error;

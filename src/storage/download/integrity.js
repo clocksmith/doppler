@@ -158,7 +158,10 @@ export async function persistDownloadedShardIfNeeded(
   if (!(result.buffer instanceof ArrayBuffer)) {
     throw new Error(`Shard ${shardIndex}: source "${result.source}" returned non-persisted data without buffer`);
   }
-  await writeShardFn(shardIndex, result.buffer, { verify: false });
+  const writeOptions = options.writeShardOptions && typeof options.writeShardOptions === 'object'
+    ? { ...options.writeShardOptions, verify: options.writeShardOptions.verify ?? false }
+    : { verify: false };
+  await writeShardFn(shardIndex, result.buffer, writeOptions);
   return true;
 }
 

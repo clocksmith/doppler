@@ -5,6 +5,8 @@ export { getManifest } from '../formats/rdrr/parsing.js';
 
 export interface ShardWriteOptions {
   verify?: boolean;
+  allowAdvisoryQuotaBypass?: boolean;
+  maxAuthorizedBytes?: number;
 }
 
 export interface ShardWriteResult {

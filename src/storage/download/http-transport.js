@@ -2,6 +2,7 @@ import { log } from '../../debug/index.js';
 import { isCancellation, waitUnlessAborted } from '../../errors/doppler-error.js';
 
 import * as defaultStore from '../shard-manager.js';
+import { isQuotaExceededError } from '../quota.js';
 import { DISTRIBUTION_SOURCE_HTTP, createShardSizeMismatchError, normalizeRequiredInteger } from './http-contract.js';
 
 export function normalizeContentEncodings(value) {
@@ -695,6 +696,7 @@ export function createHttpShardTransport(store) {
           }
           return result;
         } catch (error) {
+          if (isQuotaExceededError(error)) throw error;
           if (hasCompleteExpectedHttpTransfer(transferState, options.expectedSize)) {
             assertHttpPayloadBoundary(
               shardIndex,
@@ -736,7 +738,11 @@ export function createHttpShardTransport(store) {
         }
       } catch (error) {
         lastError = error;
-
+        if (isQuotaExceededError(error)) {
+          await abortHttpTransferState(transferState);
+          if (writeToStore) { try { await deleteShard(shardIndex); } catch {} }
+          throw error;
+        }
         if (isCancellation(error, signal)) {
           await (writeToStore ? persistHttpTransferState : abortHttpTransferState)(transferState);
           throw error;
@@ -786,20 +792,10 @@ export function createHttpShardTransport(store) {
         }
 
         if (attempt < maxRetries) continue;
-
-        if (writeToStore) {
-          await persistHttpTransferState(transferState);
-        } else {
-          await abortHttpTransferState(transferState);
-        }
+        await (writeToStore ? persistHttpTransferState : abortHttpTransferState)(transferState);
       }
     }
-
-    if (writeToStore) {
-      await persistHttpTransferState(transferState);
-    } else {
-      await abortHttpTransferState(transferState);
-    }
+    await (writeToStore ? persistHttpTransferState : abortHttpTransferState)(transferState);
     throw lastError;
   }
 

@@ -63,12 +63,24 @@ node tests/inference/inkling2-tiny-pipeline-physical.test.js
 
 # Physical WebGPU: 24L/48-slot mixed native packed NVFP4 (L0-19) + MXFP8 (L20-23) pipeline (zero bank dequant)
 node tests/inference/inkling2-mixed-packed-pipeline-physical.test.js
+
+# CPU / Contract capability gates: tool-call round trip, fail-closed vision.encode + Gemma 4 ref, lookup/delta-rollback token preservation
+node tools/run-node-tests.js \
+  tests/inference/fixed-loop-speculative-recovery.test.js \
+  tests/inference/speculative-decoding.test.js \
+  tests/inference/speculative-lookup.test.js \
+  tests/inference/vision-pipeline-capability.test.js \
+  tests/inference/inkling-acceptance-benchmark.test.js \
+  tests/inference/inkling-tool-call-gate.test.js \
+  tests/inference/inkling-vision-capability-gate.test.js \
+  tests/inference/inkling-speculative-preservation-gate.test.js
 ```
 
 ## Support matrix (current)
 
 | Target | Text (`text.generate`) | Images (`vision.encode`) | Chat & Tool Round Trip | Speculative Drafter (`drafter.speculate`) | Max Verified Context |
 | --- | --- | --- | --- | --- | --- |
-| Tiny 24L/48-slot F32 + Mixed NVFP4/MXFP8 (Apple Metal-3 CLI) | **PASS** (`<= 1.68e-6` vs Transformers) | Unlowered | Unqualified | Unqualified | 1,028-token ring wrap kernel; 64-token full 24L |
-| Official Inkling 2 Mini 19.5 GB (Apple M3 CLI / Chromium) | **PASS** (16/16 exact greedy token parity: CLI `142.2s` load, `73.5s` TTFT, `0.08 tok/s`; Chromium `170.2s` load, `58.3s` TTFT, `0.83 tok/s`; peak GPU `19.35 GB`) | Unlowered | Unqualified | Unqualified | 8K KV configured (`416 MiB` F16 mixed-geometry) |
-| Official Inkling 2 Mini 19.5 GB (Jupiter CLI / Chromium) | Checkpoint provisioned. Reploid recorded [three matched answers per arm on Chromium 146/Vulkan using DopplerX 0.2.10](https://github.com/clocksmith/reploid/blob/44753fa83b4dd8b25f2574c65a5178292496c69e/docs/evidence/inkling-serving/README.md#full-chromium-run-on-jupiter). This is serving evidence, not a clean release qualification. | Unlowered | Unqualified | Unqualified | 8K configured in the recorded Chromium run |
+| CPU / Contract Capability Gates (Node, synthetic/mock GPU) | **PASS** (`inkling2` chat template + output decoder, `ModelIR v2` source truth) | **Fail-closed verified** (`vision.encode` stays `unlowered` / `visionCapable=false` for Inkling; Gemma 4 preprocessing reference verified) | **Contract gate PASS** (JSON grammar mask + `tool-boundary` stop + Inkling 2 round trip + strict malformed arg rejection; not hardware-qualified) | **Preservation gate PASS** (lookup + delta-rollback exact token preservation + acceptance/latency metrics; `drafter.speculate` stays `unlowered` and not hardware-qualified) | Synthetic fixed-loop ring/conv window (`1,024`-slot boundary unit tests) |
+| Tiny 24L/48-slot F32 + Mixed NVFP4/MXFP8 (Apple Metal-3 CLI) | **PASS** (`<= 1.68e-6` vs Transformers) | Unlowered | Unqualified on hardware | Unqualified on hardware (`drafter.speculate` unlowered) | 1,028-token ring wrap kernel; 64-token full 24L |
+| Official Inkling 2 Mini 19.5 GB (Apple M3 CLI / Chromium) | **PASS** (16/16 exact greedy token parity: CLI `142.2s` load, `73.5s` TTFT, `0.08 tok/s`; Chromium `170.2s` load, `58.3s` TTFT, `0.83 tok/s`; peak GPU `19.35 GB`) | Unlowered | Unqualified on hardware | Unqualified on hardware (`drafter.speculate` unlowered) | 8K KV configured (`416 MiB` F16 mixed-geometry) |
+| Official Inkling 2 Mini 19.5 GB (Jupiter CLI / Chromium) | Checkpoint provisioned. Reploid recorded [three matched answers per arm on Chromium 146/Vulkan using DopplerX 0.2.10](https://github.com/clocksmith/reploid/blob/44753fa83b4dd8b25f2574c65a5178292496c69e/docs/evidence/inkling-serving/README.md#full-chromium-run-on-jupiter). This is serving evidence, not a clean release qualification. | Unlowered | Unqualified on hardware | Unqualified on hardware (`drafter.speculate` unlowered) | 8K configured in the recorded Chromium run |

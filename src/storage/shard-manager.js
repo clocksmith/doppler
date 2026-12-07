@@ -8,8 +8,8 @@ import {
 import {
   isOPFSAvailable,
   isIndexedDBAvailable,
-  QuotaExceededError,
-  checkSpaceAvailable,
+  assertSpaceAvailable,
+  isQuotaExceededError,
 } from './quota.js';
 import { getRuntimeConfig as getDefaultRuntimeConfig, snapshotRuntimeConfig } from '../config/runtime.js';
 import { normalizeModelId } from './normalize-model-id.js';
@@ -139,26 +139,21 @@ function createShardManager(resources = {}) {
     return readFileRangeInBackend(backend, filename, offset, length, requireRange);
   }
 
-  async function writeShard(shardIndex, data, options = { verify: true }) {
+  async function writeShard(shardIndex, data, options = {}) {
     await ensureBackend();
     requireModel();
-
+    const verify = options?.verify !== false;
     const shardInfo = getShardInfo(shardIndex);
-    if (!shardInfo) {
-      throw new Error(`Invalid shard index: ${shardIndex}`);
-    }
+    if (!shardInfo) throw new Error(`Invalid shard index: ${shardIndex}`);
 
     const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
-    const spaceCheck = await checkSpaceAvailable(bytes.byteLength);
-    if (!spaceCheck.hasSpace) {
-      throw new QuotaExceededError(bytes.byteLength, spaceCheck.info.available);
-    }
+    await assertSpaceAvailable(bytes.byteLength, options);
 
     try {
       resetTensorIntegrityCache();
       await backend.writeFile(shardInfo.filename, bytes);
 
-      if (options.verify) {
+      if (verify) {
         const manifest = getManifest();
         const algorithm = requireManifestHashAlgorithm(manifest, 'shard write');
         const hash = await computeHash(bytes, algorithm);
@@ -176,7 +171,10 @@ function createShardManager(resources = {}) {
 
       return { success: true, hash: null };
     } catch (error) {
-      if (error instanceof QuotaExceededError) throw error;
+      if (isQuotaExceededError(error)) {
+        try { await backend.deleteFile(shardInfo.filename); } catch {}
+        throw error;
+      }
       throw new Error(`Failed to write shard ${shardIndex}: ${error.message}`);
     }
   }
