@@ -43,7 +43,7 @@ export async function buildDocumentSearchNode(config) {
   await fs.copyFile(path.join(config.packageBundlePath, built.installedPackage.filename), path.join(root, 'vendor', built.installedPackage.filename));
   await fs.writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'doppler-node-document-search', version,
     private: true, type: 'module', engines: { node: '>=22' },
-    dependencies: { 'doppler-gpu': `file:vendor/${built.installedPackage.filename}`, webgpu: '0.4.0' } }, null, 2) + '\n');
+    dependencies: { 'dopplerx': `file:vendor/${built.installedPackage.filename}`, webgpu: '0.4.0' } }, null, 2) + '\n');
   execFileSync('npm', ['install', '--package-lock-only', '--ignore-scripts', '--omit=optional', '--no-audit', '--no-fund'], { cwd: root, stdio: 'pipe' });
   const assets = [];
   async function inventory(directory) {

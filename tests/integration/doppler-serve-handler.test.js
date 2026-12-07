@@ -469,8 +469,8 @@ function createLoadFailure() {
   assert.equal(body.doppler_receipt.surface, 'serve');
   assert.equal(body.doppler_receipt.endpoint, '/v1/chat/completions');
   assert.equal(body.doppler_receipt.status, 'pass');
-  assert.equal(body.doppler_receipt.runtime, 'doppler-gpu');
-  assert.equal(body.doppler_receipt.runtimePath, 'doppler-gpu.chatText');
+  assert.equal(body.doppler_receipt.runtime, 'dopplerx');
+  assert.equal(body.doppler_receipt.runtimePath, 'dopplerx.chatText');
   assert.deepEqual(body.doppler_receipt.runtimeModelSource, {
     kind: 'quickstart-registry',
     modelId: mockTextModel.modelId,
@@ -531,7 +531,7 @@ function createLoadFailure() {
     body.doppler_receipt.resolutionUnavailableReason,
     'execution-failed-before-resolution'
   );
-  assert.equal(body.doppler_receipt.runtimePath, 'doppler-gpu.chatText');
+  assert.equal(body.doppler_receipt.runtimePath, 'dopplerx.chatText');
   assert.equal(body.doppler_receipt.modelId, mockTextModel.modelId);
   assert.equal(body.doppler_receipt.request.messages.count, 1);
   assert.equal(body.doppler_receipt.request.messages.digest.algorithm, 'sha256');

@@ -141,9 +141,9 @@ export interface ServeReceiptBase {
   schemaVersion: 2;
   surface: 'serve';
   endpoint: '/v1/chat/completions';
-  runtime: 'doppler-gpu';
+  runtime: 'dopplerx';
   runtimeVersion: string;
-  runtimePath: 'doppler-gpu.chatText';
+  runtimePath: 'dopplerx.chatText';
   runtimeModelSource:
     | {
       kind: 'quickstart-registry';

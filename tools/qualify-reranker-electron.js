@@ -130,7 +130,7 @@ export async function qualifyRerankerElectron(config) {
     const receipt = JSON.parse(await fs.readFile(path.join(bundle, 'receipt.json'), 'utf8'));
     const tarball = await fs.readFile(path.join(bundle, receipt.package.filename));
     if (!receipt.passed || hashBytesSha256(tarball) !== `sha256:${receipt.package.sha256}`
-      || path.resolve(config.packageRoot) !== path.join(bundle, 'consumer/node_modules/doppler-gpu')) {
+      || path.resolve(config.packageRoot) !== path.join(bundle, 'consumer/node_modules/dopplerx')) {
       throw new Error('Installed runtime must match a passing retained package bundle.');
     }
     installedPackage = { ...receipt.package,

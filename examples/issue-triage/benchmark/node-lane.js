@@ -28,7 +28,7 @@ async function installWebGpu() {
 
 async function openDoppler(modelDirectory, weights) {
   await installWebGpu();
-  const api = await import(pathToFileURL(path.join(config.benchmarkRoot, 'node_modules/doppler-gpu/src/index.js')).href);
+  const api = await import(pathToFileURL(path.join(config.benchmarkRoot, 'node_modules/dopplerx/src/index.js')).href);
   const model = await api.load({ url: pathToFileURL(path.resolve(modelDirectory) + '/').href }, { cache: false, isolatedLoader: true });
   return {
     decide: rerankerDecider((request, options) => model.scoreChoices(request, options)),

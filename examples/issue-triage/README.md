@@ -28,15 +28,12 @@ not probabilities.
 
 ## Run
 
-**This example cannot be installed as written.** `package.json` depends on
-`file:vendor/doppler-gpu-0.6.32.tgz`, a local candidate archive that is gitignored
-(`vendor/*.tgz`) and not in the repository. npm has no such version: published
-`doppler-gpu` (the package's former name) goes from 0.6.1 to 0.7.0. `engines.js` also
-imports `doppler-gpu/choice-scoring-contract`, a subpath no published `doppler-gpu`
-or `dopplerx` package exports; its functions are exported from the `host` and root
-entry points instead. Running it needs a code fix to the dependency and imports.
+`package.json` depends on the published `dopplerx@0.2.10`; install it with
+`npm ci`. `engines.js` imports `dopplerx`, `dopplerx/host` and
+`dopplerx/tooling/storage`; the choice-scoring result check comes from
+`dopplerx/host`.
 
-The page expects `node_modules/doppler-gpu` and a `descriptor.json` naming the Capsule
+The page expects `node_modules/dopplerx` and a `descriptor.json` naming the Capsule
 URL, storage identifier and the signers and target plans you trust. Serve the
 directory over HTTP from `localhost` or HTTPS; WebGPU and OPFS need a secure context.
 A release descriptor is not yet published: the measured Capsule is test-signed.
@@ -49,6 +46,8 @@ Radeon 8060S: 648 ms median per decision (Transformers.js 236 ms), 14 MB install
 identical outputs, which the Transformers.js configuration could not do with this model. Zero-shot
 accuracy on 150 held-out issues is 0.57 raw and 0.61 with label-free route centering; a trained
 classifier reaches about 0.83 F1 on this dataset. Treat suggestions as triage help, not labels.
+These measurements were recorded with a `doppler-gpu` 0.6.32 candidate archive (the
+package's former name) and have not been rerun with `dopplerx`.
 
 ## Data
 

@@ -17,7 +17,7 @@ assert(reploidRoot && consumerRoot && archive && fixture, 'Reploid root, install
 assert(fixture.startsWith(resolve(reploidRoot, 'tests/fixtures') + sep), 'Use an existing Reploid acceptance fixture');
 assert(!process.env.DOPPLER_DISPATCH_SOURCE_ROOT && !process.env.DOPPLER_DISPATCH_RMSNORM_SOURCE,
   'An archive acceptance run cannot substitute individual source files');
-const packageRoot = resolve(consumerRoot, 'node_modules/doppler-gpu');
+const packageRoot = resolve(consumerRoot, 'node_modules/dopplerx');
 const packageInfo = JSON.parse(await readFile(resolve(packageRoot, 'package.json')));
 const archiveBytes = await readFile(archive), digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const installedReceipt = JSON.parse(await readFile(resolve(consumerRoot, '../receipt.json')));

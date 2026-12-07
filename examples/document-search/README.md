@@ -11,8 +11,8 @@
 > a deliverable exists.
 
 This reference application composes qualified embedding and reranking Capsules
-through the installed `doppler-gpu/host` API (`doppler-gpu` is the package's former
-name; this starter vendors doppler-gpu 0.6.2). `search.js` owns text/Markdown
+through the installed `dopplerx/host` API (this starter vendors the published
+`dopplerx` 0.2.10 archive). `search.js` owns text/Markdown
 indexing, cosine candidate retrieval, and candidate-to-document mapping. Document
 parsing and index policy stay outside the inference runtime.
 
@@ -44,12 +44,19 @@ application.
 
 ## Which build this is
 
-This directory is the **0.1.0** build: `package.json` version 0.1.0 and
-`vendor/doppler-gpu-0.6.2.tgz` with SHA-256
-`625b8ed8c8e86c28a5b49e1e5ce43969885acd3df309f456eba719d3eeaa5539`, the archive
-pinned by `package-lock.json`, recorded in `build-receipt.json`, and qualified in the
+This directory is the **0.2.0** build: `package.json` version 0.2.0 and
+`vendor/dopplerx-0.2.10.tgz` with SHA-256
+`a7bb0ec8672d46c27a6f398043327c2374c1fad6f5fc9ccafdfad83d48701847`, the registry archive of `dopplerx@0.2.10`, pinned by `package-lock.json`
+and recorded in `build-receipt.json` when `prepare.js` runs. The 0.2.0 build has
+not been through physical browser qualification.
+
+The **0.1.0** build vendored `doppler-gpu-0.6.2.tgz` (`doppler-gpu` is the
+package's former name) with SHA-256
+`625b8ed8c8e86c28a5b49e1e5ce43969885acd3df309f456eba719d3eeaa5539` and was
+qualified in the
 [0.1.0 delivery receipt](../../artifacts/document-search-delivery-2026-09-23/README.md)
-(tmpfs browser profile).
+(tmpfs browser profile). That receipt and the measurements below were recorded
+against the former package, not this directory's runtime.
 
 The **0.1.1** maintenance deliverable is a separate archive on Hugging Face:
 [doppler-document-search-0.1.1.tgz](https://huggingface.co/clocksmith/rdrr/resolve/eafe756a6b11d19eafc9e030b720a2c92e63b2c7/document-search/releases/0.1.1/4ac65ca5152f43ef0ba39ea2c50a012950de2ba1bdec7cfc236442b04dd85a8c/doppler-document-search-0.1.1.tgz),
@@ -107,7 +114,7 @@ dependency/lock mismatches rather than rewriting the lock.
 Installation and prestart run `prepare.js`: it checks archive integrity, inventories
 the installed runtime and application assets, and generates `application-assets.js`
 and `build-receipt.json`. The server only resolves runtime files from this starter's
-`node_modules/doppler-gpu`, never `../../src` or a manually copied runtime tree.
+`node_modules/dopplerx`, never `../../src` or a manually copied runtime tree.
 The server starts at `http://127.0.0.1:8080/index.html`.
 
 For the tested Linux GPU path, launch Chrome with a separate profile:

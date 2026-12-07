@@ -283,7 +283,7 @@ export function buildGemma4PreflightReceipt({
     receiptVersion: 'doppler_gemma4_preflight_receipt_v1',
     schemaVersion: 1,
     surface,
-    runtime: 'doppler-gpu',
+    runtime: 'dopplerx',
     target: 'gpuResidentEmbeddingLimit',
     status: limitError ? 'diagnostic' : 'pass',
     modelId,

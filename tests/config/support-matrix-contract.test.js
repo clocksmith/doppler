@@ -605,8 +605,8 @@ import { assertManifestArtifactIntegrity } from '../helpers/local-model-fixture.
       schemaVersion: 2,
       surface: 'serve',
       status: 'pass',
-      runtime: 'doppler-gpu',
-      runtimePath: 'doppler-gpu.chatText',
+      runtime: 'dopplerx',
+      runtimePath: 'dopplerx.chatText',
       runtimeModelSource: {
         kind: 'quickstart-registry',
         modelId: 'gemma-4-e2b-it-q4k-ehf16-af32',
@@ -682,8 +682,8 @@ import { assertManifestArtifactIntegrity } from '../helpers/local-model-fixture.
       schemaVersion: 2,
       surface: 'serve',
       status: 'diagnostic',
-      runtime: 'doppler-gpu',
-      runtimePath: 'doppler-gpu.chatText',
+      runtime: 'dopplerx',
+      runtimePath: 'dopplerx.chatText',
       modelId: 'gemma-4-e2b-it-q4k-ehf16-af32',
       resolvedModel: 'gemma-4-e2b-it-q4k-ehf16-af32',
       artifact: {

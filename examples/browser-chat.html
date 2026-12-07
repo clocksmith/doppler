@@ -18,7 +18,7 @@
     button:disabled { opacity: 0.5; cursor: not-allowed; }
   </style>
   <script type="importmap">
-    { "imports": { "doppler-gpu": "https://d4da.com/src/index-browser.js" } }
+    { "imports": { "dopplerx/compat": "https://cdn.jsdelivr.net/npm/dopplerx@0.2.10/src/client/compat.browser.js" } }
   </script>
 </head>
 <body>
@@ -31,7 +31,7 @@
   </form>
 
   <script type="module">
-    import { dr } from 'doppler-gpu';
+    import { dr } from 'dopplerx/compat';
 
     const MODEL_ID = 'qwen3-0.8b';
 

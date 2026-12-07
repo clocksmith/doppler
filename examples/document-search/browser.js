@@ -1,7 +1,6 @@
-import { openCapsule } from 'doppler-gpu/host';
-import { createFetchCapsuleArtifactStore } from 'doppler-gpu';
-import { getCapsuleIdentity } from 'doppler-gpu/capsule';
-import { createOpfsStore } from 'doppler-gpu/tooling/storage';
+import { getCapsuleIdentity, openCapsule } from 'dopplerx/host';
+import { createFetchCapsuleArtifactStore } from 'dopplerx';
+import { createOpfsStore } from 'dopplerx/tooling/storage';
 import { createDocumentSearchController } from './controller.js';
 import { importDocuments } from './document-import.js';
 

@@ -49,7 +49,7 @@ export function createServer({ root = DIR, fetch: acquire = globalThis.fetch } =
       }
       // Runtime URLs resolve ONLY inside this starter's installed package.
       const runtime = target.startsWith('runtime/');
-      const base = runtime ? path.join(root, 'node_modules/doppler-gpu') : root;
+      const base = runtime ? path.join(root, 'node_modules/dopplerx') : root;
       const filename = path.resolve(base, runtime ? target.slice('runtime/'.length) : target);
       if (!inside(base, filename) || target.startsWith('node_modules/') || target.startsWith('vendor/')) {
         res.writeHead(404).end(); return;

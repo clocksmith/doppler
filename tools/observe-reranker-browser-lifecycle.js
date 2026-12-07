@@ -34,7 +34,7 @@ if (native) {
   const bundle = await read(path.join(base.packageBundlePath, 'receipt.json'));
   assert.equal(await digest(path.join(base.packageBundlePath, bundle.package.filename)), `sha256:${bundle.package.sha256}`);
   assert.deepEqual(bundle.package, prerequisite.installedPackage);
-  installedRoot = path.join(base.packageBundlePath, 'consumer/node_modules/doppler-gpu');
+  installedRoot = path.join(base.packageBundlePath, 'consumer/node_modules/dopplerx');
   options = await read(path.join(base.capsuleRoot, 'current-open-options.json'));
   capsule = await read(path.join(base.capsuleRoot, 'distribution/capsule-v3.json'));
 } else {

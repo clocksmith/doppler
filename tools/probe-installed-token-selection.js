@@ -21,7 +21,7 @@ const adapterManifest = config.adapterManifestPath ? await read(config.adapterMa
 const bundle = await read(path.join(config.bundleRoot, 'receipt.json'));
 assert(bundle.passed && baseline.passed);
 assert.equal(createHash('sha256').update(await fs.readFile(path.join(config.bundleRoot, bundle.package.filename))).digest('hex'), bundle.package.sha256);
-const installedRoot = path.join(config.bundleRoot, 'consumer/node_modules/doppler-gpu');
+const installedRoot = path.join(config.bundleRoot, 'consumer/node_modules/dopplerx');
 await fs.mkdir(config.outputDir);
 const report = { schema: 'doppler.gpu-token-selection-probe/v1', passed: false, signedCapsule: false,
   package: bundle.package, config, rows: [], logs: [],

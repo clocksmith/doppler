@@ -55,8 +55,8 @@ export const LANES = {
   'doppler-f16': {
     comparison: 'a-runtime-parity',
     async open() {
-      globalThis.__DOPPLER_KERNEL_BASE_PATH__ = '/app/benchmark/node_modules/doppler-gpu/src/gpu/kernels/';
-      const { load } = await import('doppler-gpu/compat');
+      globalThis.__DOPPLER_KERNEL_BASE_PATH__ = '/app/benchmark/node_modules/dopplerx/src/gpu/kernels/';
+      const { load } = await import('dopplerx/compat');
       const model = await load({ url: new URL('/models/doppler-f16/', location.href).href }, {});
       const stats = model.advanced?.getStats?.() ?? {};
       return {

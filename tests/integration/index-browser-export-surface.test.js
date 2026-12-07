@@ -17,7 +17,7 @@ for (const name of [
   'isDreamStructuredModelType',
   'createDreamStructuredPipeline',
 ]) {
-  assert.equal(typeof structured[name], 'function', `${name} should be exported by doppler-gpu/structured`);
+  assert.equal(typeof structured[name], 'function', `${name} should be exported by dopplerx/structured`);
 }
 
 const energy = await import('../../src/inference/pipelines/energy-head/row-head-pipeline.js');

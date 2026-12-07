@@ -37,10 +37,21 @@ expecting offline operation.
 ## Package name
 
 The package was published as `doppler-gpu` up to 0.7.x (last 0.7.8) and is now
-`dopplerx`, whose version numbering restarts at 0.1. `doppler-gpu` remains a
-separate npm package; new installs and imports use `dopplerx`. The `dopplerx`
-package still ships a `doppler-gpu` bin alias for the quickstart. Older text
-that names `doppler-gpu` versions or subpaths describes the former package.
+`dopplerx`, whose version numbering restarts at 0.1. Install and import
+`dopplerx`.
+
+Every `doppler-gpu` version is deprecated on npm. `doppler-gpu` 0.8.0 contains no
+runtime: it depends on `dopplerx`, re-exports each of its subpaths, and prints a
+deprecation warning on import and from its `doppler-gpu` command. It exists so
+that `npm install doppler-gpu` no longer installs the old runtime. Versions
+0.7.8 and earlier are the former runtime itself. Its source is generated into
+`packages/doppler-gpu` by `npm run forward:doppler-gpu:sync`.
+
+`dopplerx` still ships a `doppler-gpu` command for the quickstart; it is kept for
+old scripts and will be removed in a later release. Models downloaded under the
+former cache directory, `~/.cache/doppler-gpu/models`, are moved to
+`~/.cache/dopplerx/models` the first time they are used. Older text that names
+`doppler-gpu` versions or subpaths describes the former package.
 
 ## Embed the published compatibility path
 

@@ -40,7 +40,7 @@ export async function buildDocumentSearchApplication(config) {
   for (const name of ['index.html', 'browser.js', 'controller.js', 'document-store.js', 'document-import.js', 'search.js', 'installation.js', 'service-worker.js']) {
     await fs.copyFile(path.join(applicationDir, name), path.join(config.outputDir, name));
   }
-  await fs.cp(path.join(config.packageBundlePath, 'consumer/node_modules/doppler-gpu/src'), path.join(config.outputDir, 'runtime/src'), { recursive: true });
+  await fs.cp(path.join(config.packageBundlePath, 'consumer/node_modules/dopplerx/src'), path.join(config.outputDir, 'runtime/src'), { recursive: true });
   const applicationDigest = hashBytesSha256(await fs.readFile(path.join(applicationDir, 'search.js')));
   const models = [];
   if (retainModels) {

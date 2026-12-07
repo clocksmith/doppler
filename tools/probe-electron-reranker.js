@@ -56,7 +56,7 @@ async function main(argv) {
   const tarball = path.join(bundleDir, packageReceipt.package.filename);
   const packageIdentity = await hashFile(tarball);
   if (packageIdentity.sha256 !== packageReceipt.package.sha256) throw new Error('Retained package bytes changed.');
-  const packageRoot = path.join(bundleDir, 'consumer/node_modules/doppler-gpu');
+  const packageRoot = path.join(bundleDir, 'consumer/node_modules/dopplerx');
   const manifest = JSON.parse(await fs.readFile(path.join(modelDir, 'manifest.json'), 'utf8'));
   if (manifest.modelId !== policy.modelId || manifest.artifactIdentity?.sourceCheckpointId !== policy.sourceCheckpoint) {
     throw new Error('Model identity does not match the frozen probe policy.');
