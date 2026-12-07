@@ -7,7 +7,7 @@ Historical package notes are preserved outside the runtime archive in
 The package was published as `doppler-gpu` through 0.7.8 and renamed to `dopplerx` with a version reset
 to 0.1.x; the DopplerX entries below continue after the last `doppler-gpu` entry.
 
-## DopplerX 0.2.11 (in development)
+## DopplerX 0.2.11 (2026-12-07)
 
 - Accept per-request thinking controls, advertise supported thinking capabilities,
   and report the applied setting as `thinkingApplied`.
