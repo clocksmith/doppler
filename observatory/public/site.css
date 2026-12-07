@@ -212,8 +212,9 @@
    that was run. Dashed: not run. Hatched: every token that is not listed. */
 :is(#app.site-page, #site-runs) .site-ribbon { display: flex; flex-wrap: wrap; gap: 4px; }
 :is(#app.site-page, #site-runs) .site-band {
-  flex: 1 1 9ch;
-  min-width: 9ch;
+  flex: 1 1 auto;
+  min-width: min(100%, max-content);
+  max-width: 100%;
   min-height: 36px;
   padding: 6px 8px;
   overflow: hidden;

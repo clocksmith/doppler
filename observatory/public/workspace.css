@@ -166,3 +166,17 @@
 @media (max-width: 640px) {
   .ws-menu-body { left: 0; right: auto; }
 }
+
+/* What Doppler is, and how to try it outside this page. */
+.ws-page .app-brand { min-width: 0; max-width: 100%; }
+.ws-intro { margin: 6px 0 0; max-width: 60ch; font: 400 14px/1.5 var(--font-sans); color: var(--doppler-muted); }
+.ws-install { margin: 4px 0 0; max-width: 100%; font: 400 13px/1.5 var(--font-sans); color: var(--doppler-muted); }
+.ws-install code { display: inline-block; max-width: 100%; overflow-x: auto; white-space: nowrap; vertical-align: bottom; user-select: all; }
+#ws-needs { margin-top: 10px; }
+.ws-input textarea:disabled { opacity: .6; cursor: not-allowed; }
+.ws-glossary { margin-bottom: 12px; font: 400 13px/1.5 var(--font-sans); }
+.ws-glossary summary { cursor: pointer; }
+.ws-glossary dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.ws-glossary dt { font-weight: 600; }
+.ws-glossary dd { margin: 0; }
+@media (max-width: 560px) { .ws-glossary dl { grid-template-columns: 1fr; } .ws-glossary dd { margin-bottom: 6px; } }

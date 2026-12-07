@@ -168,7 +168,12 @@ function download(evidence) {
 async function boot() {
   const button = $('run-button');
   const note = $('run-note');
+  // A note marked pending is an interim step; any other note is where the page settled.
+  const settle = new MutationObserver(() => { if (!/…$/.test(note.textContent)) delete note.dataset.pending; });
+  settle.observe(note, { childList: true, characterData: true, subtree: true });
   let protocol; let flags;
+  // The page links show at once; they are redrawn once the preview switches are known.
+  mountNav('run', {});
   try {
     const response = await fetch(new URL('./config/protocols/device-benchmark.json', import.meta.url), { cache: 'no-store' });
     if (!response.ok) throw new Error(`Protocol file unavailable (HTTP ${response.status}).`);
@@ -182,7 +187,9 @@ async function boot() {
   // Results opened from files, and this device's own, side by side. Works without a GPU.
   const comparison = mountComparison({ protocol, flags });
   let runtime;
+  note.textContent = 'Loading Doppler…';
   try { runtime = await loadRuntimeChoice(flags); } catch (error) { note.textContent = `This page could not start: ${error.message}`; return; }
+  note.textContent = 'Checking this browser for WebGPU…';
   $('runtime-name').textContent = describeRuntime(runtime);
   const chooser = runtimeSwitch(runtime);
   if (chooser) $('runtime-choice').replaceChildren('Use ', chooser);

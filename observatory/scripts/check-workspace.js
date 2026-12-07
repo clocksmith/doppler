@@ -188,6 +188,8 @@ try {
   // Phone width: no sideways scroll.
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 390, height: 844 });
+  // A first visit: forget the place this tab remembered from the steps above.
+  await page.evaluate(() => sessionStorage.clear());
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No sideways scroll at phone width');
@@ -199,7 +201,9 @@ try {
   assert.equal(await page.locator('#ws-word option').count(), (await page.locator('#ws-tokens .token-chip').count()) + 1);
   await page.locator('#ws-more-views').check();
   await page.selectOption('#ws-view-picker', 'gearbox');
-  assert.match(await page.textContent('#ws-view-gearbox'), /did not retain detailed activity/);
+  // Not loaded is not "not recorded": the offer stands in place of the gap.
+  assert.match(await page.textContent('#ws-view-gearbox'), /Not loaded yet/);
+  assert.doesNotMatch(await page.textContent('#ws-view-gearbox'), /Not recorded|did not retain/);
   await page.click('.ws-load-activity button');
   await page.waitForFunction(() => !document.querySelector('.ws-load-activity') && globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.layerOutputs), null, { timeout: 120_000 });
   await page.selectOption('#ws-word', '');
@@ -209,6 +213,16 @@ try {
   await page.selectOption('#ws-word', wordValue);
   assert.match(await page.textContent('#ws-selection'), /^Token 4:/);
   assert.equal(await page.locator('#ws-tokens .token-chip').nth(3).getAttribute('aria-pressed'), 'true');
+  // Leaving for Benchmark and coming back keeps the token, view and loaded activity.
+  await page.selectOption('#ws-view-picker', 'journey');
+  await page.click('nav.app-links a[data-site-page="run"]');
+  await page.waitForURL(/benchmark/);
+  await page.click('nav.app-links a[data-site-page="explore"]');
+  await page.waitForFunction((value) => document.getElementById('ws-word')?.value === value, wordValue, { timeout: 60_000 });
+  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.layerOutputs) && !globalThis.__DOPPLER_WORKSPACE__.busy, null, { timeout: 120_000 });
+  assert.equal(await page.locator('#ws-view-picker').inputValue(), 'journey', 'The view is restored');
+  assert.doesNotMatch(await page.textContent('#token-title'), /null/, 'No null child is rendered in the token heading');
+  console.log(`  return visit: ${await page.textContent('#ws-selection')}`);
   for (const id of ['activity', 'journey', 'attention', 'memory', 'gearbox', 'forest', 'atlas', 'time']) {
     await page.selectOption('#ws-view-picker', id);
     const text = (await page.locator(`#ws-view-${id}`).innerText()).trim();
