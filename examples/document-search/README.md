@@ -174,3 +174,20 @@ release.
 Maintainers can reproduce installation and qualification using
 [ENGINEERING.md](ENGINEERING.md). Independent integration and a second revision
 remain evidence to collect; this internally operated reference is not adoption.
+
+## Signing key audit and two-version policy QA baseline
+
+- **Signing key status (`models.json`):** `models.json` embeds only public
+  Ed25519 keys (`local-document-search-embedding-20260907` and
+  `local-browser-capsule-baseline-20260906`, `kty: "OKP"`, public `x` only). No
+  publisher private key is present in this repository, so renewing the expired
+  `2026-09-08T13:29:51Z` release events for fresh capsule downloads requires a
+  newly signed publisher manifest.
+- **Two-version policy comparison (`policy-qa.js`):** Provides pure-JavaScript
+  sentence segmentation with exact UTF-16 character offsets (`splitPolicyPassages`),
+  explicit abstention when neither version states a supported answer,
+  numeric/duration/fee/polarity disagreement detection across versions
+  (`createPolicyComparisonEngine`), an offline deterministic lexical baseline
+  (`createLexicalPolicyScorer`, pluggable with a loaded `createDocumentSearch`
+  scorer), and a pre-send text disclosure helper (`buildPeerDisclosurePayload`).
+
