@@ -14,7 +14,7 @@ import { createOpfsArtifactStorageContext } from './artifact-storage-context.js'
 import { downloadModel, estimateTimeRemaining, formatSpeed } from './downloader.js';
 import { createAbortError, isCancellation } from './download/retry.js';
 import { normalizeExpectedManifestHash, resolveManifestReference, assertManifestHash } from './download/integrity.js';
-import { isOPFSAvailable, formatBytes } from './quota.js';
+import { isOPFSAvailable, formatBytes, requestPersistence as requestStoragePersistence, resolveAdvisoryQuotaOptions } from './quota.js';
 import { parseManifest, getExpectedShardHash } from '../formats/rdrr/index.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
@@ -361,6 +361,11 @@ function buildDownloadStatusLine(progress, speed, remainingBytes) {
 async function ensureModelCachedUnlocked(modelId, modelBaseUrl, onProgress = null, options = {}) {
   const signal = options?.signal || null;
   const expectedManifestHash = normalizeExpectedManifestHash(options.expectedManifestHash);
+  const quotaOptions = resolveAdvisoryQuotaOptions({
+    allowAdvisoryQuotaBypass: options.allowAdvisoryQuotaBypass,
+    maxAuthorizedBytes: options.maxAuthorizedBytes,
+  });
+  const shouldRequestPersistence = options.requestPersistence === true;
   throwIfAborted(signal);
   if (!modelId || !modelBaseUrl) {
     return {
@@ -519,6 +524,11 @@ async function ensureModelCachedUnlocked(modelId, modelBaseUrl, onProgress = nul
 
   onProgress?.({ stage: 'download-start', modelId, message: `Downloading ${modelId}...`, percent: 0 });
 
+  if (shouldRequestPersistence) {
+    await requestStoragePersistence().catch(() => false);
+    throwIfAborted(signal);
+  }
+
   try {
     const success = await downloadModel(modelBaseUrl, (progress) => {
       if (signal?.aborted) return;
@@ -533,7 +543,14 @@ async function ensureModelCachedUnlocked(modelId, modelBaseUrl, onProgress = nul
         ? (progress.downloadedBytes / (1024 * 1024)).toFixed(1)
         : '?';
       log.verbose(MODULE, `Shard ${shard}/${total} (${mb} MB)`);
-    }, { signal, expectedManifestHash, manifestUrl: options.manifestUrl, modelId });
+    }, {
+      signal,
+      expectedManifestHash,
+      manifestUrl: options.manifestUrl,
+      modelId,
+      allowAdvisoryQuotaBypass: quotaOptions.allowAdvisoryQuotaBypass,
+      maxAuthorizedBytes: quotaOptions.maxAuthorizedBytes,
+    });
 
     if (success) {
       throwIfAborted(signal);
@@ -587,7 +604,14 @@ export function ensureModelCachedSource(modelId, modelBaseUrl, onProgress = null
       modelId,
       modelBaseUrl,
       onProgress,
-      { signal, expectedManifestHash, manifestUrl: options.manifestUrl },
+      {
+        signal,
+        expectedManifestHash,
+        manifestUrl: options.manifestUrl,
+        allowAdvisoryQuotaBypass: options.allowAdvisoryQuotaBypass,
+        maxAuthorizedBytes: options.maxAuthorizedBytes,
+        requestPersistence: options.requestPersistence,
+      },
     );
     throwIfAborted(signal);
     if (!cache.cached) {

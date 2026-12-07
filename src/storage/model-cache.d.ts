@@ -36,6 +36,12 @@ export interface EnsureModelCachedSourceOptions {
   manifestUrl?: string;
   expectedManifestHash?: string | { hex?: string; hash?: string; digest?: string };
   signal?: AbortSignal;
+  /** Non-persistent opt-in to bypass advisory navigator.storage.estimate() caps. */
+  allowAdvisoryQuotaBypass?: boolean;
+  /** Explicit ceiling in bytes enforced whenever allowAdvisoryQuotaBypass is true. */
+  maxAuthorizedBytes?: number;
+  /** Best-effort navigator.storage.persist() call before starting network shard downloads. */
+  requestPersistence?: boolean;
 }
 
 export declare function ensureModelCached(
