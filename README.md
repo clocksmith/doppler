@@ -15,8 +15,12 @@ The demo opens with a recorded answer. Select a token to inspect its alternative
 
 ## Get started
 
+`dopplerx` is the current npm package. If you installed `doppler-gpu`, keep your
+existing version pinned until you can migrate. For new installs use `dopplerx`;
+see the [0.2 migration guide](docs/api/migration-0.2.md) for compatibility changes.
+
 ```sh
-npx --package dopplerx@0.2.0 dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"
+npx --package dopplerx@latest dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"
 ```
 
 Use Node 22 (what CI and qualified runs use) and a WebGPU provider; the first run downloads the model. [Getting started](docs/getting-started.md) covers host requirements and embedding; the [Signed Run API](docs/api/root.md) covers Capsule sessions.
@@ -57,7 +61,7 @@ throughput and loading separately against declared controls. Runtime correctness
 task quality, memory, and lifecycle acceptance remain separate checks.
 W8A8 remains experimental.
 
-Raw choice scores are uncalibrated next-token logits unless an explicit calibration record (`dopplerx/structured`) is fitted and applied. Unsupported paths fail closed. The [0.1.5 physical qualification bundle](reports/dopplerx-0.1.5-qualification/README.md), bound to an unshipped archive (`ecb2a13e…`) and not qualifying the published 0.1.7 or the 0.2.0 candidate, retains cross-vendor F16 kernel and fail-closed precision receipts, standalone `doppler-serve` hybrid KV and recurrent prefix reuse, and Node/Browser capability lifecycle receipts. The retained
+Raw choice scores are uncalibrated next-token logits unless an explicit calibration record (`dopplerx/structured`) is fitted and applied. Unsupported paths fail closed. The [0.1.5 physical qualification bundle](reports/dopplerx-0.1.5-qualification/README.md), bound to an unshipped archive (`ecb2a13e…`) and not qualifying the published 0.1.7 or the 0.2.x releases, retains cross-vendor F16 kernel and fail-closed precision receipts, standalone `doppler-serve` hybrid KV and recurrent prefix reuse, and Node/Browser capability lifecycle receipts. The retained
 [search starter](examples/document-search/README.md) needs renewed signed
 eligibility before fresh-install use; see [installation limits](docs/getting-started.md#retained-search-starter).
 
