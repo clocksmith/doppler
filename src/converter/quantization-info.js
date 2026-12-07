@@ -374,7 +374,9 @@ function resolveExpertQuantization(modelConfig) {
 // Source families whose MoE blocks use Doppler's qwen3_5 expert format: fused
 // [experts, 2 * intermediate, hidden] gate/up (gate half first), SiLU experts,
 // top-k renormalized softmax routing and a sigmoid-gated shared expert.
-export const QWEN3_5_EXPERT_SOURCE_TYPES = Object.freeze(new Set(['qwen3_5_moe', 'qwen3_5_moe_text', 'qwen4_exp', 'qwen4_exp_text']));
+export const QWEN3_5_EXPERT_SOURCE_TYPES = Object.freeze(new Set([
+  'qwen3_5_moe', 'qwen3_5_moe_text', 'qwen4_exp', 'qwen4_exp_text', 'qwen4_moe', 'qwen4_moe_text',
+]));
 
 function resolveExpertFormat(modelConfig, expertQuant) {
   if (!modelConfig) return null;
