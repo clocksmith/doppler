@@ -279,6 +279,34 @@ export function write_inkling_attention_f32(view, values, kernel) {
 }
 
 /** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_inkling_attention_split_k_f32(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["start_pos"], kernel, "start_pos");
+  writeU32(view, 8, values["num_heads"], kernel, "num_heads");
+  writeU32(view, 12, values["num_kv_heads"], kernel, "num_kv_heads");
+  writeU32(view, 16, values["head_dim"], kernel, "head_dim");
+  writeU32(view, 20, values["kv_capacity"], kernel, "kv_capacity");
+  writeU32(view, 24, values["window_size"], kernel, "window_size");
+  writeU32(view, 28, values["is_sliding"], kernel, "is_sliding");
+  writeU32(view, 32, values["is_ring"], kernel, "is_ring");
+  writeU32(view, 36, values["d_rel"], kernel, "d_rel");
+  writeU32(view, 40, values["rel_extent"], kernel, "rel_extent");
+  writeF32(view, 44, values["attn_scale"], kernel, "attn_scale");
+  writeU32(view, 48, values["num_splits"], kernel, "num_splits");
+  view.setUint32(52, 0, true);
+  view.setUint32(56, 0, true);
+  view.setUint32(60, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
+export function write_inkling_attention_split_k_reduce_f32(view, values, kernel) {
+  writeU32(view, 0, values["num_heads"], kernel, "num_heads");
+  writeU32(view, 4, values["head_dim"], kernel, "head_dim");
+  writeU32(view, 8, values["num_splits"], kernel, "num_splits");
+  view.setUint32(12, 0, true);
+}
+
+/** @param {DataView} view @param {Record<string, number>} values @param {string} kernel */
 export function write_inkling_moe_router_f32(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["num_experts"], kernel, "num_experts");

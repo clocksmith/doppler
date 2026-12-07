@@ -12,8 +12,13 @@
     "headerSha256": "4b1fa8297cb1a0f6484c707bef69e7f0f81d08325ccf2c5b25b86d528f64acf2",
     "preservePackedSourceWeights": true,
     "topology": {
-      "loweredEntryPoints": ["text.generate"],
-      "unloweredEntryPoints": ["vision.encode", "drafter.speculate"]
+      "loweredEntryPoints": [
+        "text.generate"
+      ],
+      "unloweredEntryPoints": [
+        "vision.encode",
+        "drafter.speculate"
+      ]
     }
   },
   "quantization": {
@@ -43,7 +48,7 @@
       "attentionOutputGate": true
     },
     "normalization": {
-      "rmsNormEps": 1e-06,
+      "rmsNormEps": 0.000001,
       "rmsNormWeightOffset": false,
       "postAttentionNorm": true,
       "preFeedforwardNorm": false,
@@ -80,7 +85,7 @@
       "longropeOriginalMaxPos": null
     },
     "output": {
-      "finalLogitSoftcapping": 30.0,
+      "finalLogitSoftcapping": 30,
       "tieWordEmbeddings": false,
       "scaleEmbeddings": false,
       "embeddingTranspose": false,
@@ -94,10 +99,12 @@
       "kernelProfileId": "inkling2-packed-moe-v1",
       "numExperts": 128,
       "topK": 8,
-      "routeScale": 8.0,
-      "gateSoftcap": 4.0,
-      "upSoftcap": 25.0,
-      "supportedActivationDtypes": ["f32"],
+      "routeScale": 8,
+      "gateSoftcap": 4,
+      "upSoftcap": 25,
+      "supportedActivationDtypes": [
+        "f32"
+      ],
       "preferredActivationDtype": "f32",
       "w13RowLayout": "interleaved",
       "shapeConstraints": {
@@ -113,10 +120,30 @@
       "period": null,
       "offset": null,
       "layerTypes": [
-        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
-        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
-        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
-        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention"
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "sliding_attention",
+        "full_attention"
       ],
       "residualBranchScale": 1
     },
@@ -139,12 +166,12 @@
       "dRel": 16,
       "relExtent": 1024,
       "qkL2ClipThreshold": 22.627416997969522,
-      "relL2ClipThreshold": 8.0,
+      "relL2ClipThreshold": 8,
       "logScalingAlpha": 0.1,
       "logScalingNFloor": 8192,
-      "mlpGateSoftcap": 4.0,
-      "mlpUpSoftcap": 25.0,
-      "routeScale": 8.0,
+      "mlpGateSoftcap": 4,
+      "mlpUpSoftcap": 25,
+      "routeScale": 8,
       "useValueNormNoGamma": true
     },
     "chatTemplate": {
@@ -251,7 +278,7 @@
       "inkling_attn": {
         "kernel": "inkling_attention_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:fb056711f8c620c004c1ba18665eb7fbe55b42d2ed1a73bb2e96456905573b7e"
+        "digest": "sha256:16c96313a22e94bf0d6a70ec95fde24f4c66a9367d939559242d2da8bbd137e6"
       },
       "inkling_depth": {
         "kernel": "inkling_depth_mixer.wgsl",
@@ -285,37 +312,123 @@
       }
     },
     "preLayer": [
-      ["embed", "embed", "embed_tokens"]
+      [
+        "embed",
+        "embed",
+        "embed_tokens"
+      ]
     ],
     "decode": [
-      ["input_norm", "rmsnorm"],
-      ["q_proj", "gemv", "layer.{L}.self_attn.q_proj"],
-      ["k_proj", "gemv", "layer.{L}.self_attn.k_proj"],
-      ["v_proj", "gemv", "layer.{L}.self_attn.v_proj"],
-      ["attention", "inkling_attn"],
-      ["o_proj", "gemv", "layer.{L}.self_attn.o_proj"],
-      ["attn_residual", "residual"],
-      ["post_attn_norm", "rmsnorm"],
-      ["ffn", "inkling_expert_nvfp4"],
-      ["ffn_residual", "residual"]
+      [
+        "input_norm",
+        "rmsnorm"
+      ],
+      [
+        "q_proj",
+        "gemv",
+        "layer.{L}.self_attn.q_proj"
+      ],
+      [
+        "k_proj",
+        "gemv",
+        "layer.{L}.self_attn.k_proj"
+      ],
+      [
+        "v_proj",
+        "gemv",
+        "layer.{L}.self_attn.v_proj"
+      ],
+      [
+        "attention",
+        "inkling_attn"
+      ],
+      [
+        "o_proj",
+        "gemv",
+        "layer.{L}.self_attn.o_proj"
+      ],
+      [
+        "attn_residual",
+        "residual"
+      ],
+      [
+        "post_attn_norm",
+        "rmsnorm"
+      ],
+      [
+        "ffn",
+        "inkling_expert_nvfp4"
+      ],
+      [
+        "ffn_residual",
+        "residual"
+      ]
     ],
     "prefill": [
-      ["input_norm", "rmsnorm"],
-      ["q_proj", "tiled", "layer.{L}.self_attn.q_proj"],
-      ["k_proj", "tiled", "layer.{L}.self_attn.k_proj"],
-      ["v_proj", "tiled", "layer.{L}.self_attn.v_proj"],
-      ["attention", "inkling_attn"],
-      ["o_proj", "tiled", "layer.{L}.self_attn.o_proj"],
-      ["attn_residual", "residual"],
-      ["post_attn_norm", "rmsnorm"],
-      ["ffn", "inkling_expert_nvfp4"],
-      ["ffn_residual", "residual"]
+      [
+        "input_norm",
+        "rmsnorm"
+      ],
+      [
+        "q_proj",
+        "tiled",
+        "layer.{L}.self_attn.q_proj"
+      ],
+      [
+        "k_proj",
+        "tiled",
+        "layer.{L}.self_attn.k_proj"
+      ],
+      [
+        "v_proj",
+        "tiled",
+        "layer.{L}.self_attn.v_proj"
+      ],
+      [
+        "attention",
+        "inkling_attn"
+      ],
+      [
+        "o_proj",
+        "tiled",
+        "layer.{L}.self_attn.o_proj"
+      ],
+      [
+        "attn_residual",
+        "residual"
+      ],
+      [
+        "post_attn_norm",
+        "rmsnorm"
+      ],
+      [
+        "ffn",
+        "inkling_expert_nvfp4"
+      ],
+      [
+        "ffn_residual",
+        "residual"
+      ]
     ],
     "postLayer": [
-      ["final_norm", "rmsnorm"],
-      ["lm_head", "gemv", "lm_head"],
-      ["lm_head_prefill", "tiled", "lm_head"],
-      ["sample", "sample"]
+      [
+        "final_norm",
+        "rmsnorm"
+      ],
+      [
+        "lm_head",
+        "gemv",
+        "lm_head"
+      ],
+      [
+        "lm_head_prefill",
+        "tiled",
+        "lm_head"
+      ],
+      [
+        "sample",
+        "sample"
+      ]
     ],
     "policies": {
       "unsupportedPrecision": "error",
