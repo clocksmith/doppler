@@ -39,12 +39,22 @@ export interface PersistenceResult {
 }
 
 /**
+ * Explicit non-persistent acquisition options for advisory storage quota checks
+ */
+export interface SpaceCheckOptions {
+  allowAdvisoryQuotaBypass?: boolean;
+  maxAuthorizedBytes?: number;
+}
+
+/**
  * Space check result
  */
 export interface SpaceCheckResult {
   hasSpace: boolean;
   info: QuotaInfo;
   shortfall: number;
+  advisoryBypassed?: boolean;
+  authorizedLimitBytes?: number;
 }
 
 /**
@@ -108,7 +118,31 @@ export declare function requestPersistence(): Promise<PersistenceResult>;
 /**
  * Checks if there's enough space for a download
  */
-export declare function checkSpaceAvailable(requiredBytes: number): Promise<SpaceCheckResult>;
+export declare function checkSpaceAvailable(
+  requiredBytes: number,
+  options?: SpaceCheckOptions
+): Promise<SpaceCheckResult>;
+
+/**
+ * Checks available space and throws QuotaExceededError if insufficient
+ */
+export declare function assertSpaceAvailable(
+  requiredBytes: number,
+  options?: SpaceCheckOptions
+): Promise<SpaceCheckResult>;
+
+/**
+ * Returns true if an error represents storage quota exhaustion
+ */
+export declare function isQuotaExceededError(error: unknown): boolean;
+
+/**
+ * Normalizes and validates advisory quota bypass options
+ */
+export declare function resolveAdvisoryQuotaOptions(options?: SpaceCheckOptions): {
+  allowAdvisoryQuotaBypass: boolean;
+  maxAuthorizedBytes: number | null;
+};
 
 /**
  * Formats bytes into human-readable string

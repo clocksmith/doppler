@@ -143,8 +143,54 @@ export async function requestPersistence() {
 }
 
 
-export async function checkSpaceAvailable(requiredBytes) {
+export function isQuotaExceededError(error) {
+  return error instanceof QuotaExceededError
+    || (typeof error === 'object' && error !== null && error.name === 'QuotaExceededError');
+}
+
+export function resolveAdvisoryQuotaOptions(options = {}) {
+  const allowRaw = options?.allowAdvisoryQuotaBypass;
+  if (allowRaw !== undefined && typeof allowRaw !== 'boolean') {
+    throw new Error('allowAdvisoryQuotaBypass must be a boolean when provided.');
+  }
+  const allowAdvisoryQuotaBypass = allowRaw === true;
+  if (!allowAdvisoryQuotaBypass) {
+    return {
+      allowAdvisoryQuotaBypass: false,
+      maxAuthorizedBytes: null,
+    };
+  }
+  const maxAuthorizedBytes = options?.maxAuthorizedBytes;
+  if (
+    typeof maxAuthorizedBytes !== 'number'
+    || !Number.isFinite(maxAuthorizedBytes)
+    || maxAuthorizedBytes < 0
+  ) {
+    throw new Error('allowAdvisoryQuotaBypass requires a finite non-negative maxAuthorizedBytes ceiling.');
+  }
+  return {
+    allowAdvisoryQuotaBypass: true,
+    maxAuthorizedBytes,
+  };
+}
+
+
+export async function checkSpaceAvailable(requiredBytes, options = {}) {
+  const advisoryQuota = resolveAdvisoryQuotaOptions(options);
   const info = await getQuotaInfo();
+
+  if (advisoryQuota.allowAdvisoryQuotaBypass) {
+    const maxAuthorizedBytes = advisoryQuota.maxAuthorizedBytes;
+    const hasSpace = requiredBytes <= maxAuthorizedBytes;
+    const shortfall = hasSpace ? 0 : requiredBytes - maxAuthorizedBytes;
+    return {
+      hasSpace,
+      info,
+      shortfall,
+      advisoryBypassed: hasSpace && info.available < requiredBytes,
+      authorizedLimitBytes: maxAuthorizedBytes,
+    };
+  }
 
   const hasSpace = info.available >= requiredBytes;
   const shortfall = hasSpace ? 0 : requiredBytes - info.available;
@@ -154,6 +200,17 @@ export async function checkSpaceAvailable(requiredBytes) {
     info,
     shortfall
   };
+}
+
+export async function assertSpaceAvailable(requiredBytes, options = {}) {
+  const spaceCheck = await checkSpaceAvailable(requiredBytes, options);
+  if (!spaceCheck.hasSpace) {
+    throw new QuotaExceededError(
+      requiredBytes,
+      spaceCheck.authorizedLimitBytes ?? spaceCheck.info.available
+    );
+  }
+  return spaceCheck;
 }
 
 

@@ -108,6 +108,10 @@ export interface DownloadOptions {
   requestPersist?: boolean;
   modelId?: string;
   signal?: AbortSignal;
+  /** Non-persistent opt-in to bypass advisory navigator.storage.estimate() caps. */
+  allowAdvisoryQuotaBypass?: boolean;
+  /** Explicit ceiling in bytes enforced whenever allowAdvisoryQuotaBypass is true. */
+  maxAuthorizedBytes?: number;
 }
 
 /**

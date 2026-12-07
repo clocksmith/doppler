@@ -76,7 +76,10 @@ const WORKER_SHELL_END = '// END GENERATED DEMO SHELL';
 // Load-time legacy enum canonicalization (config/legacy-enum-values.js, 5a31eec83) adds one; remove it with that table.
 // Drop the Node-only quickstart cache; add bind-group caching, prefill scheduling
 // and ordered buffer reuse. The audited closure is now 891; keep the byte cap.
-const MAX_MODULES = 891;
+// Fixed-loop delta rollback (7518217c8 / a7dd76393) adds one reachable owner:
+// src/inference/kv-cache/mixed-row-journal.js (5,295 bytes), imported by
+// src/inference/pipelines/text/loop/loop-transaction.js. Keep the byte cap.
+const MAX_MODULES = 892;
 const MAX_TOTAL_BYTES = 10_000_000;
 // The worker answers only requests under these folders (isDemoAsset in demo/sw.js).
 // A file anywhere else would be downloaded at install and never served from the
