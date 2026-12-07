@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: clocksmith/reploid
-          ref: af5a915dde66838b48adc8736e05db56be481782
+          ref: e018ff2b573062dee617c2181cf430d116eefad9
           path: .consumer-reploid
       - name: Require Reploid acceptance of the same installed archive
         env:
