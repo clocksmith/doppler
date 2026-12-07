@@ -24,6 +24,8 @@
           <span class="app-brand-mark" aria-hidden="true">D</span>
           <h1 class="app-brand-name">Doppler</h1>
         </div>
+        <p class="ws-intro">Doppler runs open language models on your own GPU, in the browser or Node, with WebGPU. Ask it something here and look inside the answer.</p>
+        <p class="ws-install">Try it from a terminal: <code>npx --package dopplerx@latest dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"</code></p>
       </div>
       <div class="app-header-end">
         <details id="ws-menu" class="ws-menu">
@@ -54,6 +56,7 @@
           <textarea id="ws-prompt" rows="2" aria-label="Message Doppler" placeholder="Ask something…"></textarea>
           <button id="ws-send" class="btn btn-primary" type="submit" disabled>Send</button>
         </form>
+        <p id="ws-needs" class="status-row warn" role="status" hidden></p>
         <div id="ws-examples" class="ws-chips" aria-label="Examples"></div>
         <p id="ws-status" class="demo-note" role="status"></p>
       </section>
@@ -134,6 +137,7 @@
         </div>
         <p class="demo-note">Runs stay in this tab until saved. A full file includes the prompt, answer and recorded model activity.</p>
         <button id="ws-summary" type="button" class="btn btn-small" hidden>Export redacted timing and token counts</button>
+        <p id="ws-lost" class="status-row warn" role="status" hidden></p>
         <p id="ws-budget" class="demo-note"></p>
         <ul id="ws-runs" class="ws-runs-list"></ul>
       </section>
@@ -168,6 +172,19 @@
     </main>
 
     <footer class="site-foot">
+      <details class="ws-glossary">
+        <summary>Terms used on this page</summary>
+        <dl>
+          <dt>Token</dt><dd>A piece of text the model reads or writes, often part of a word.</dd>
+          <dt>Perplexity</dt><dd>How surprised the model was by its own answer, on average. Lower means more certain.</dd>
+          <dt>Nats</dt><dd>The unit of surprise and entropy here (natural-log bits).</dd>
+          <dt>Layer</dt><dd>One of the model's stacked processing steps; each refines the text's internal representation.</dd>
+          <dt>KV cache</dt><dd>The model's memory of earlier tokens (their keys and values), reused for each new token.</dd>
+          <dt>FFN, Gearbox</dt><dd>The feed-forward network inside each layer. Gearbox shows its weights multiplied by what came in.</dd>
+          <dt>Branch</dt><dd>The same answer continued from a different token choice.</dd>
+          <dt>WebGPU</dt><dd>The browser interface Doppler uses to run models on the graphics card.</dd>
+        </dl>
+      </details>
       <p class="demo-note">Model runs and recordings stay on this device.</p>
     </footer>
   </div>

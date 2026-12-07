@@ -21,7 +21,7 @@ export function ribbon(candidates, { label, onPick = null, unavailable = '' } = 
     if (band.other) node.title = 'Probability on tokens outside the list. They exist; they are not shown and cannot be continued from.';
     else {
       node.type = 'button';
-      node.title = { taken: 'Taken by this run', run: 'Run: show this branch', 'not-run': unavailable || 'Not run: continue from here' }[band.state];
+      node.title = `${said} ${percent(band.share)}: ${{ taken: 'Taken by this run', run: 'Run: show this branch', 'not-run': unavailable || 'Not run: continue from here' }[band.state]}`;
       node.disabled = band.state === 'taken' || (band.state === 'not-run' && Boolean(unavailable));
       if (onPick) node.addEventListener('click', () => onPick(band));
     }

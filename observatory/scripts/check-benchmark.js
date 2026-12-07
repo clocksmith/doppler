@@ -31,7 +31,7 @@ let evidence = null;
 let stopped = null;
 try {
   await page.goto(new URL('benchmark.html', url).href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('run-note')?.textContent, null, { timeout: 30_000 });
+  await page.waitForFunction(() => { const note = document.getElementById('run-note'); return note?.textContent && !note.hasAttribute('data-pending'); }, null, { timeout: 30_000 });
   if (await page.isDisabled('#run-button')) {
     stopped = `The page did not offer a run: ${await page.textContent('#run-note')}`;
   } else {

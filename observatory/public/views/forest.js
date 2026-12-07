@@ -22,7 +22,7 @@ export function renderTokenPanel({ run, runs, selection, why, canRun, actions, n
   if (index !== null) {
     const token = run.tokens[index];
     $('token-title').replaceChildren(`At answer token ${index + 1}: "${visible(token.text)}" `, view ? provenanceMark('measured', 'Next-token probabilities the model gave at this point.') : provenanceMark('missing'),
-      note ? h('span', { className: 'demo-note ws-token-origin' }, note) : null);
+      note ? h('span', { className: 'demo-note ws-token-origin' }, note) : '');
     const body = $('candidates').tBodies[0];
     if (!view) {
       body.replaceChildren();

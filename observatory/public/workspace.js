@@ -57,7 +57,28 @@ const state = {
   importing: null,
   projections: new Map(),
   exampleRun: null,
+  unavailable: '', // why this browser cannot answer, once known
+  restoreView: null, // a view remembered from an earlier visit, shown once its recording is open
 };
+
+const WEBGPU_BROWSERS = 'Use a recent Chrome or Edge on desktop or Android, or Safari 26 on macOS or iOS. The recorded answer below still opens.';
+const needsWebGpu = (webgpu) => `This browser can’t run models here: ${webgpu === 'unavailable' ? 'it has no WebGPU' : 'it has WebGPU but gave no graphics adapter'}. ${WEBGPU_BROWSERS}`;
+
+// Remembered within this tab, so leaving for Benchmark and coming back keeps your place.
+const PLACE_KEY = 'doppler.explore.place';
+function savePlace() {
+  const run = shown();
+  try {
+    sessionStorage.setItem(PLACE_KEY, JSON.stringify({
+      example: run?.kind === 'recorded-example', activity: Boolean(run?.kind === 'recorded-example' && run.layerOutputs),
+      position: selection.get().position, layer: selection.get().layer, view: state.restoreView ?? state.view, allViews: state.allViews,
+      lost: state.runs.filter((item) => item.kind !== 'recorded-example').length,
+    }));
+  } catch { /* storage unavailable: the page still works */ }
+}
+function readPlace() {
+  try { return JSON.parse(sessionStorage.getItem(PLACE_KEY) ?? 'null'); } catch { return null; }
+}
 
 const shown = () => state.runs.find((run) => run.id === selection.get().runId) ?? null;
 
@@ -87,7 +108,9 @@ function pickedIndex(run, display) {
 }
 // A stopped answer stays on screen only until another run is chosen.
 const showRun = (runId) => { if (!leavePartial()) return; selection.select({ runId }); render(); };
-const status = (text) => { $('ws-status').textContent = text; };
+// A note about a run (such as where it came from) stays while that run is shown.
+let runNote = null;
+const status = (text) => { $('ws-status').textContent = [text, runNote && shown()?.id === runNote.runId && !state.live ? runNote.text : ''].filter(Boolean).join(' '); };
 
 // ------------------------------------------------------------------ runtime
 
@@ -228,6 +251,10 @@ function updateSend() {
   button.textContent = state.abort?.signal.aborted ? 'Stopping…' : state.abort ? 'Stop' : state.busy ? 'Working…' : idle;
   button.disabled = state.importing ? true : state.busy ? !state.abort || state.abort.signal.aborted : !selected;
   button.classList.toggle('ws-stop', Boolean(state.abort));
+  // A prompt that can never be sent is not offered for typing.
+  $('ws-prompt').disabled = Boolean(state.unavailable);
+  $('ws-needs').hidden = !state.unavailable;
+  $('ws-needs').textContent = state.unavailable;
 }
 
 function setBusy(busy) {
@@ -283,7 +310,7 @@ async function branch(run, index, tokenId) {
     signal.throwIfAborted();
     if (child.model.manifestHash !== run.model.manifestHash) throw new Error('the model files loaded now are not the ones this run used');
     addRun(child, { select: false });
-    state.view = 'forest';
+    state.view = 'forest'; state.restoreView = null;
     status(`Branch ${child.id.slice(4, 10)}: ${child.tokens.length} tokens. It is under Branches.`);
   } catch (error) {
     status(signal.aborted ? 'Branch stopped.' : `Could not continue: ${error.message}`);
@@ -359,15 +386,29 @@ async function openExampleActivity() {
   try {
     const { SAMPLE_INSPECTION_RECEIPT: receipt } = await import(`${DEMO}/data/sample-inspection.js`);
     const metadata = await (await fetch(`${DEMO}/assets/activity-example.json`, { signal })).json();
-    const response = await fetch(`${DEMO}/assets/activity-example.json.gz`, { signal });
-    if (!response.ok) throw new Error(`Activity file returned HTTP ${response.status}.`);
-    const blob = await readRecordingBlob(response, metadata.compressedBytes);
+    const fetched = await fetch(`${DEMO}/assets/activity-example.json.gz`, { signal });
+    if (!fetched.ok) throw new Error(`Activity file returned HTTP ${fetched.status}.`);
+    const total = metadata.compressedBytes;
+    const mb = (bytes) => (bytes / 1e6).toFixed(1);
+    let received = 0, shownAt = 0;
+    const counted = fetched.body?.pipeThrough(new TransformStream({ transform(chunk, controller) {
+      received += chunk.byteLength;
+      const now = performance.now();
+      if (now - shownAt > 100) { shownAt = now; status(`Downloading the recorded activity · ${mb(received)} of ${mb(total)} MB…`); }
+      controller.enqueue(chunk);
+    } }));
+    const response = counted ? new Response(counted) : fetched;
+    const blob = await readRecordingBlob(response, total);
+    status('Checking the download’s integrity…');
     const bytes = await blob.arrayBuffer();
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((n) => n.toString(16).padStart(2, '0')).join('');
     if (hash !== metadata.sha256) throw new Error('the recording failed its integrity check');
+    status('Expanding the recording…');
     const { value, byteLength } = await readRecordingJson(blob, { signal });
     if (byteLength !== metadata.decodedBytes) throw new Error('Incorrect expanded activity size.');
     const { decodeRecording } = await import(`${DEMO}/ui/activation-grid/recording-codec.js`);
+    status('Decoding layer outputs and attention…');
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const recording = decodeRecording(value);
     const same = recording.generatedTokenIds?.length === receipt.generatedTokenIds.length && recording.generatedTokenIds.every((id, i) => id === receipt.generatedTokenIds[i]);
     if (!same) throw new Error('the recorded activity belongs to a different answer');
@@ -409,21 +450,23 @@ function renderAnswer(run, tokens, display) {
     const near = (offset) => known(tokens[i + offset]) ?? p ?? 0.5;
     const text = token.text ?? `[${token.tokenId}]`;
     const space = !text.trim();
+    const empty = text === '';
     return h('button', {
       type: 'button',
       className: ['token-chip', space ? 'token-chip--space' : '', p === null ? 'token-chip--unavailable' : '', i === picked ? 'is-selected' : '',
         token.inherited && !token.forked ? 'ws-inherited' : '', token.forked ? 'ws-forked' : ''].filter(Boolean).join(' '),
       ariaPressed: String(i === picked),
       disabled: !run,
-      title: `${token.forked ? 'The token this branch put here' : token.inherited ? 'Inherited from the run this branched from' : `Token ${i + 1}`}${p === null ? '' : ` · ${percent(p)} likely`}`,
+      title: `${token.forked ? 'The token this branch put here' : token.inherited ? 'Inherited from the run this branched from' : `Token ${i + 1}`}${text === '' ? ' · empty text' : ''}${p === null ? '' : ` · ${percent(p)} likely`}`,
       style: `--token-surprisal: ${p === null ? 0.5 : 1 - p}; --token-gradient-start: ${1 - (near(-1) + (p ?? 0.5)) / 2}; --token-gradient-end: ${1 - (near(1) + (p ?? 0.5)) / 2}`,
+      attrs: { 'aria-label': `Token ${i + 1}: ${empty ? 'empty text' : visible(text)}` },
       data: { index: i },
       on: { click: () => run && selection.select({ position: display.base === null ? sequencePosition(run, i) : display.base + i }), mouseenter: () => highlight(i), mouseleave: () => highlight(null) },
-    }, space && text.includes('\n') ? `↵${text}` : text);
+    }, empty ? '∅' : space && text.includes('\n') ? `↵${text}` : text);
   }));
   const recorded = run?.kind === 'recorded-example';
   if (state.live?.stopped) { $('ws-answer-note').textContent = 'Stopped. You can save the partial answer as a transcript.'; return; }
-  $('ws-answer-note').textContent = !tokens.length ? ''
+  $('ws-answer-note').textContent = !tokens.length ? (state.busy ? '' : 'No answer shown. Ask something above, or choose “Recorded: why the sky is blue”.')
     : display?.parent ? `Branch of run ${display.parent.id.slice(4, 10)}: ${display.inherited === 2 ? 'token 1 is' : `tokens 1–${display.inherited - 1} are`} inherited from it (lighter), token ${display.inherited} is the one this branch put there (outlined), and the rest it generated. Underline: blue where the model was sure, red where it was surprised.`
     : recorded ? `Recorded answer from ${run.model.modelId ?? 'a model'}. Underline: blue where the model was sure, red where it was surprised.`
       : 'Underline: blue where the model was sure, red where it was surprised. Select a token to look inside.';
@@ -490,12 +533,13 @@ function renderTabs(run, display) {
   if (roles.has('ffn-down-input') && activity.weights?.some(weight => weight?.status === 'captured' && ['down', 'ffnDown'].includes(weight.role))) recorded.add('gearbox');
   if (run.timing.gpu?.steps?.length) recorded.add('time');
   const views = state.allViews ? VIEWS : VIEWS.filter(view => recorded.has(view.id));
+  if (state.restoreView && views.some(view => view.id === state.restoreView)) { state.view = state.restoreView; state.restoreView = null; }
   if (!views.some(view => view.id === state.view)) state.view = views[0]?.id ?? null;
   $('ws-more-views').checked = state.allViews;
   $('ws-tabs').replaceChildren(...views.map((view) => h('button', {
     type: 'button', role: 'tab', className: 'ws-tab', id: `ws-tab-${view.id}`,
     tabIndex: view.id === state.view ? 0 : -1, ariaSelected: String(view.id === state.view), attrs: { 'aria-controls': `ws-view-${view.id}` },
-    on: { click: () => { state.view = view.id; render(); } },
+    on: { click: () => { state.view = view.id; state.restoreView = null; render(); } },
   }, view.label)));
   for (const view of VIEWS) {
     const panel = $(`ws-view-${view.id}`);
@@ -544,12 +588,15 @@ function renderInside(run, display) {
   }
   renderForestTree(context);
   const view = VIEWS.find((item) => item.id === state.view);
-  view?.render?.(context);
-  // A recorded example without its activity offers to open it here.
+  // A recorded example without its activity offers to open it here, in place of the
+  // view's "not recorded" note: the activity exists, it is just not loaded yet.
   // Only the visible view carries the offer; a hidden one would keep a stale copy.
   for (const stale of document.querySelectorAll('.ws-load-activity')) stale.remove();
-  if (run.kind === 'recorded-example' && !run.layerOutputs && ['activity', 'journey', 'attention', 'memory', 'gearbox'].includes(state.view)) {
-    holder.prepend(h('div', { className: 'ws-load-activity status-row' }, h('span', {}, 'This recorded answer\'s inside-the-model activity is a separate 23 MB file.'),
+  const offer = run.kind === 'recorded-example' && !run.layerOutputs && ['activity', 'journey', 'attention', 'memory', 'gearbox'].includes(state.view);
+  if (offer) $(state.view).replaceChildren();
+  else view?.render?.(context);
+  if (offer) {
+    holder.prepend(h('div', { className: 'ws-load-activity status-row' }, h('span', {}, 'Not loaded yet: this recorded answer\'s inside-the-model activity is a separate 23 MB file.'),
       h('button', { type: 'button', className: 'btn btn-small', disabled: state.busy, on: { click: openExampleActivity } }, 'Open it')));
   }
 }
@@ -657,6 +704,7 @@ function render() {
   renderInside(run, display);
   renderRuns();
   renderCompare(run);
+  savePlace();
 }
 
 selection.subscribe(render);
@@ -664,6 +712,7 @@ selection.subscribe(render);
 // ---------------------------------------------------------------------- boot
 
 async function boot() {
+  mountNav('explore', {});
   const flags = await loadFlags().catch(() => ({}));
   mountNav('explore', flags);
   $('ws-form').addEventListener('submit', (event) => { event.preventDefault(); if (state.abort) stop(); else ask($('ws-prompt').value.trim()); });
@@ -671,6 +720,11 @@ async function boot() {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (!state.busy) ask($('ws-prompt').value.trim()); }
   });
   $('ws-model').addEventListener('change', syncMenuLabel);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !$('ws-menu').open) return;
+    $('ws-menu').open = false;
+    $('ws-menu').querySelector('summary').focus();
+  });
   $('ws-more-views').addEventListener('change', event => { state.allViews = event.target.checked; render(); });
   $('ws-tabs').addEventListener('keydown', event => {
     const tabs = [...$('ws-tabs').querySelectorAll('[role=tab]')];
@@ -679,7 +733,7 @@ async function boot() {
     const next = { ArrowLeft: (i - 1 + tabs.length) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    state.view = tabs[next].id.slice('ws-tab-'.length); render(); $(`ws-tab-${state.view}`).focus();
+    state.view = tabs[next].id.slice('ws-tab-'.length); state.restoreView = null; render(); $(`ws-tab-${state.view}`).focus();
   });
   $('ws-clear').addEventListener('click', () => removeRuns(state.runs));
   $('ws-cancel-import').addEventListener('click', () => state.importing?.abort());
@@ -694,7 +748,7 @@ async function boot() {
   $('ws-mark-partial').addEventListener('click', () => {
     state.partialSaved = true; renderRuns(); status('Partial answer marked saved.');
   });
-  $('ws-view-picker').addEventListener('change', (event) => { state.view = event.target.value; render(); });
+  $('ws-view-picker').addEventListener('change', (event) => { state.view = event.target.value; state.restoreView = null; render(); });
   $('ws-word').addEventListener('change', (event) => selection.select({ position: event.target.value === '' ? null : Number(event.target.value) }));
   $('ws-layer').addEventListener('change', (event) => selection.select({ layer: event.target.value === '' ? null : Number(event.target.value) }));
   $('ws-open-button').addEventListener('click', () => $('ws-open').click());
@@ -702,12 +756,28 @@ async function boot() {
   $('ws-compare-with').addEventListener('change', (event) => selection.select({ compareRunId: event.target.value || null }));
   $('tolerance').addEventListener('input', render);
   globalThis.__DOPPLER_WORKSPACE__ = state;
+  const place = readPlace();
+  if (place && VIEWS.some((view) => view.id === place.view)) state.view = state.restoreView = place.view;
+  if (place?.allViews) state.allViews = true;
   render();
   await openExample().catch((error) => status(`The recorded example did not open: ${error.message}`));
+  if (place?.example && state.exampleRun) {
+    try { selection.select({ runId: state.exampleRun, position: place.position ?? selection.get().position, layer: place.layer ?? null }); } catch { /* a stale place is ignored */ }
+    if (place.activity) openExampleActivity();
+  }
+  if (place?.lost > 0) {
+    $('ws-lost').hidden = false;
+    $('ws-lost').textContent = `${place.lost} run${place.lost === 1 ? '' : 's'} from your last visit to this page ${place.lost === 1 ? 'was' : 'were'} not kept: runs stay only while the page is open. Save a run to keep it.`;
+  }
   // An answer handed over from the Benchmark page opens as a run, like a saved one.
   const handed = take('run');
   if (handed) {
-    try { addRun(validateRun(handed)); status('Opened the answer from the benchmark. It has no layer outputs: the benchmark records only tokens and time.'); }
+    try {
+      const run = validateRun(handed);
+      addRun(run);
+      runNote = { runId: run.id, text: 'Opened the answer from the benchmark. It has no layer outputs: the benchmark records only tokens and time.' };
+      status('');
+    }
     catch (error) { status(error.message); }
   }
   registerOfflineWorker();
@@ -717,6 +787,7 @@ async function boot() {
     $('ws-model').replaceChildren(h('option', {}, 'Needs WebGPU'));
     $('ws-runtime').textContent = 'This browser can’t run models here: WebGPU isn’t available. Recorded answers and saved runs still open.';
     $('ws-prompt').placeholder = 'This browser can’t run models. Explore the recorded answer below.';
+    state.unavailable = needsWebGpu(state.device.webgpu);
     render();
     return;
   }
@@ -728,7 +799,9 @@ async function boot() {
     setBusy(false);
     status('');
   } catch (error) {
-    status(`Doppler did not load, so this page cannot answer: ${error.message}`);
+    status('');
+    state.unavailable = `Doppler did not load, so this page cannot answer: ${error.message}`;
+    $('ws-prompt').placeholder = 'This page cannot answer here. Explore the recorded answer below.';
   }
   render();
 }
