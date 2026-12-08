@@ -487,16 +487,19 @@ export async function loadFloat(shardData, location, name, config) {
       });
 
     if (location.dtype === 'F16' && dtype === 'f32') {
+      let f32Buffer;
       if (isGpuBufferInstance(shardData)) {
-        throw new Error(
-          `Tensor "${name}" requires CPU F16->F32 materialization on this runtime, ` +
-          'but the source was already uploaded to a GPU buffer.'
-        );
+        const numElements = getShapeElementCount(location.shape);
+        const inputTensor = createTensor(buffer, 'f16', [numElements], `${name}_f16`);
+        const f32Tensor = await castF16ToF32(inputTensor);
+        f32Buffer = f32Tensor.buffer;
+        resultBuffer = f32Buffer;
+      } else {
+        const f32Values = convertF16ToF32CPU(toUint16View(shardData, `F16 tensor load for ${name}`));
+        f32Buffer = acquireAlignedBuffer(f32Values.byteLength, `${name}_f32`);
+        resultBuffer = f32Buffer;
+        writeBufferAligned(device, f32Buffer, new Uint8Array(f32Values.buffer, f32Values.byteOffset, f32Values.byteLength));
       }
-      const f32Values = convertF16ToF32CPU(toUint16View(shardData, `F16 tensor load for ${name}`));
-      const f32Buffer = acquireAlignedBuffer(f32Values.byteLength, `${name}_f32`);
-      resultBuffer = f32Buffer;
-      writeBufferAligned(device, f32Buffer, new Uint8Array(f32Values.buffer, f32Values.byteOffset, f32Values.byteLength));
       releaseOwnedGpuBuffer(buffer, ownsBuffer);
       ownsBuffer = false;
       resultBuffer = null;

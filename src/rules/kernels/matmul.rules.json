@@ -385,7 +385,12 @@
     },
     {
       "match": {
-        "actualWeightDtype": "f16",
+        "actualWeightDtype": {
+          "in": [
+            "f16",
+            "f32"
+          ]
+        },
         "requiredWeightDtype": "q4k"
       },
       "value": "fallthrough"

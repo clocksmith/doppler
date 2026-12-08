@@ -523,7 +523,7 @@ async function executeScatterAddDynamic(recorder, expertOutputs, indices, weight
       entries,
     }, `scatter_add_dynamic:${variant}`);
 
-    const workgroups = Math.ceil((numTokens * topK * hiddenSize) / WORKGROUP_SIZES.DEFAULT);
+    const workgroups = Math.ceil((numTokens * hiddenSize) / WORKGROUP_SIZES.DEFAULT);
 
     if (execution.recorder) {
       execution.recorder.getEncoder().clearBuffer(outputBuf);

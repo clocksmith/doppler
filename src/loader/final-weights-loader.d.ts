@@ -75,6 +75,8 @@ export interface FinalWeightsContext {
   tieWordEmbeddings: boolean;
   /** GPU buffers to track for cleanup */
   gpuBuffers: Set<GPUBuffer>;
+  /** GPU adapter capabilities for materialized dtype selection */
+  gpuCapabilities?: import('../gpu/device.js').KernelCapabilities | null;
   /** Keep F32 weights (skip downcast) */
   keepF32Weights: boolean;
   /** Whether debug log for norm offset has been done */

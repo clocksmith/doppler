@@ -131,6 +131,21 @@ export class RoutedExpertCache {
     }
     const buffer = device.createBuffer({ size: bytes,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST, label });
+    // Explicitly initialize newly allocated buffers before queue.writeBuffer so
+    // Dawn/Vulkan backends retire lazy zero-init prior to copyBufferToBuffer reads.
+    if (typeof device.createCommandEncoder === 'function') {
+      const initEncoder = device.createCommandEncoder({ label: `${label}_init` });
+      if (typeof initEncoder?.clearBuffer === 'function') {
+        try {
+          initEncoder.clearBuffer(buffer);
+          this.#submittedSerial++;
+          device.queue.submit([initEncoder.finish()]);
+        } catch (error) {
+          buffer.destroy();
+          throw error;
+        }
+      }
+    }
     this.#owned.add(buffer);
     this.#stats.residentBytes += bytes;
     this.#sampleProfileMemory();

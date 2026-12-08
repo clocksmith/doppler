@@ -4378,6 +4378,7 @@
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -5757,6 +5758,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
        "runtime/profiles/qwen-3-5-0-8b-f16-m3"
@@ -7005,6 +7007,7 @@
        "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -7063,6 +7066,7 @@
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -7131,6 +7135,7 @@
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -8125,6 +8130,7 @@
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -8748,6 +8754,7 @@
        "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
       ],
@@ -16579,6 +16586,7 @@
        "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
@@ -16925,6 +16933,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -17084,6 +17093,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -17349,6 +17359,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
@@ -20841,6 +20852,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
@@ -22316,6 +22328,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
@@ -22914,6 +22927,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
@@ -24118,6 +24132,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -25248,6 +25263,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
@@ -26507,7 +26523,7 @@
      "wgsl": "cast_f16_to_f32.wgsl",
      "entryPoint": "main",
      "workgroup": [256,1,1],
-     "requires": ["shader-f16"],
+     "requires": [],
      "reachability": {
       "status": "code-dispatched",
       "inlineConfigs": [],
@@ -28048,6 +28064,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
@@ -28184,7 +28201,10 @@
      "requires": [],
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": ["dequant.rules.json#pleRowDecode"],
       "wgslOnDisk": true
      }
@@ -31066,6 +31086,7 @@
        "qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
        "qwen3/qwen-3-8-27b-text-q4k-ef16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
@@ -31460,7 +31481,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
@@ -33302,7 +33326,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
@@ -37287,7 +37314,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37352,7 +37382,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37368,7 +37401,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37384,7 +37420,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37400,7 +37439,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37470,7 +37512,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37696,7 +37741,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37779,7 +37827,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37857,7 +37908,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -37948,7 +38002,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -38039,7 +38096,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -38160,7 +38220,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": ["attention.rules.json#indexedStorage"],
       "wgslOnDisk": true
      }
@@ -38238,7 +38301,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -38323,7 +38389,10 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }

@@ -24,5 +24,5 @@ export function compileWeightRepresentationPlan(
   locations: ReadonlyMap<string, TensorLocation>,
   manifest: { architecture: unknown; quantizationInfo?: { preserveSourceTensors?: boolean }; inference?: { output?: { tieWordEmbeddings?: boolean } } },
   paths: readonly KernelPathSchema[],
-  defaults: { useFusedQ4K: boolean; keepF32Weights: boolean; q4kMaterializationMode: string; q4kLayout: string | null }
+  defaults: { useFusedQ4K: boolean; keepF32Weights: boolean; q4kMaterializationMode: string; q4kLayout: string | null; gpuCapabilities?: { hasF16?: boolean } | null }
 ): WeightRepresentationPlan;

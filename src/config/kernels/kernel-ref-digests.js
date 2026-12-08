@@ -87,7 +87,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "bf16_to_f32.wgsl#main": "af76a5df2921f3b9549629c84b928efd1256b5241724f384ab6836c31d1064d0",
   "bias_add_f16.wgsl#main": "fe150ee5e844b40891e0b38a99288bc140c446ddc7b5f1dbd76bf93d5b5021f9",
   "bias_add.wgsl#main": "e7d3b4a5f9efc8b0569c56bcdeb63e921fa6d1d006901deabc734cab40346715",
-  "cast_f16_to_f32.wgsl#main": "c85600a9af08bc7dbf4271c68a2e7d40b6cdc2d89f5a3f630fc5156125bd0875",
+  "cast_f16_to_f32.wgsl#main": "ffee2e9ec189434ad1723e89f167df4b5fa0c65f4bed247f3a17a2829990e954",
   "cast_f32_to_f16.wgsl#main": "5ce9708402e1a01aa892f1519b5be967076bc3b3d91366cacbc9f0d37dcc5add",
   "cast_f32_to_two_f32.wgsl#main": "4f79cf40e2b469745c53f11f12f5791b8429a6ada4d055c5bd6e418033860945",
   "cast_two_f32_to_f16.wgsl#main": "c849fddd43cc81e8d1b3e60cffc54275484df53ab29dde0371d17b2048844d01",

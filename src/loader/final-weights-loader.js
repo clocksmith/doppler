@@ -1,10 +1,11 @@
 import { isNativeGpuBuffer as isGpuBufferInstance } from '../gpu/buffer-identity.js';
 import { createRangeBackedWeightBuffer } from './tensors/range-backed-weights.js';
-import { getDevice } from '../gpu/device.js';
+import { getDevice, getKernelCapabilities } from '../gpu/device.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { registerBufferDevice } from '../memory/device-residency.js';
 import { QK_K, Q4K_BLOCK_BYTES } from '../config/schema/manifest/quantization.schema.js';
 import { loadTensorRange } from './tensors/tensor-reader.js';
+import { convertF16ToF32CPU } from './tensors/load-executor.js';
 import { getLargeWeightMaxBytes } from './manifest-config.js';
 
 
@@ -379,6 +380,108 @@ async function loadSplitPackedLmHead(ctx, name, loc) {
   }
 }
 
+async function loadSplitDenseLmHead(ctx, name, loc) {
+  const device = getDevice();
+  if (!device || !ctx.loadShardRange) return null;
+  const sourceDtype = normalizeLocationDtype(loc);
+  if (sourceDtype !== 'F16' && sourceDtype !== 'F32') return null;
+  if (loc.sourceTransform || loc.storage || loc.shape?.length !== 2) return null;
+  if (ctx.resolveWeightLayout(loc) !== 'row') return null;
+
+  const plan = ctx.weightRepresentationPlan?.[name];
+  const caps = ctx.gpuCapabilities ?? getKernelCapabilities();
+  const targetDtype = plan?.complete
+    ? (plan.primaryDtype ?? plan.dtypes?.[0] ?? null)
+    : selectRuleValue('loader', 'weights', 'matmulWeightDtype', {
+      locationDtype: loc.dtype,
+      hasF16: caps?.hasF16 === true,
+      isMatmulWeight: true,
+      keepF32Weights: Boolean(ctx.keepF32Weights),
+    });
+  if (targetDtype !== 'f32') return null;
+
+  const [rows, columns] = loc.shape;
+  if (!Number.isSafeInteger(rows) || rows <= 0 || !Number.isSafeInteger(columns) || columns <= 0) {
+    return null;
+  }
+  const sourceBytesPerElem = sourceDtype === 'F16' ? 2 : 4;
+  const sourceRowBytes = columns * sourceBytesPerElem;
+  if (rows * sourceRowBytes !== loc.size) return null;
+
+  const targetRowBytes = columns * 4;
+  const materializedBytes = rows * targetRowBytes;
+  const maxBytes = getLargeWeightMaxBytes();
+  if (!maxBytes || materializedBytes <= maxBytes) return null;
+
+  const maxRowsPerSection = Math.floor(maxBytes / targetRowBytes);
+  if (maxRowsPerSection < 1) return null;
+
+  const sectionCount = Math.ceil(rows / maxRowsPerSection);
+  const rowsPerSection = Math.ceil(rows / sectionCount);
+  const configuredReadBytes = getRuntimeConfig().loading.storage.backend.streaming.readChunkBytes;
+  if (!Number.isSafeInteger(configuredReadBytes) || configuredReadBytes < sourceRowBytes) return null;
+  const readRowsPerChunk = Math.max(1, Math.floor(configuredReadBytes / sourceRowBytes));
+
+  const sections = [];
+  try {
+    for (let rowStart = 0; rowStart < rows; rowStart += rowsPerSection) {
+      const rowCount = Math.min(rowsPerSection, rows - rowStart);
+      const buffer = device.createBuffer({
+        label: `${name}:split_f32:${sections.length}`,
+        size: rowCount * targetRowBytes,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      });
+      sections.push({ buffer, rowStart, rowCount });
+      registerBufferDevice(buffer, device);
+
+      for (let localRow = 0; localRow < rowCount; localRow += readRowsPerChunk) {
+        const chunkRows = Math.min(readRowsPerChunk, rowCount - localRow);
+        const rawBytes = await loadTensorRange(
+          loc,
+          name,
+          (rowStart + localRow) * sourceRowBytes,
+          chunkRows * sourceRowBytes,
+          ctx.loadShardRange
+        );
+        if (sourceDtype === 'F16') {
+          const aligned = rawBytes.byteOffset % 2 === 0 ? rawBytes : rawBytes.slice();
+          const f32Values = convertF16ToF32CPU(
+            new Uint16Array(aligned.buffer, aligned.byteOffset, aligned.byteLength / 2)
+          );
+          device.queue.writeBuffer(
+            buffer,
+            localRow * targetRowBytes,
+            f32Values.buffer,
+            f32Values.byteOffset,
+            f32Values.byteLength
+          );
+        } else {
+          device.queue.writeBuffer(
+            buffer,
+            localRow * targetRowBytes,
+            rawBytes.buffer,
+            rawBytes.byteOffset,
+            rawBytes.byteLength
+          );
+        }
+      }
+    }
+    const result = createSplitWeightBuffer(sections, 'f32', 'row', loc.shape, name);
+    for (const { buffer } of sections) ctx.gpuBuffers.add(buffer);
+    log.info(
+      'Loader',
+      `LM head "${name}" stored as split GPU f32 sections ` +
+      `(${sections.length} sections, ${rowsPerSection} rows/section, layout=row).`
+    );
+    return result;
+  } catch (error) {
+    for (const { buffer } of sections) {
+      try { buffer.destroy(); } catch {}
+    }
+    throw error;
+  }
+}
+
 async function loadLmHead(ctx) {
   
   let lmHead = null;
@@ -414,7 +517,8 @@ async function loadLmHead(ctx) {
       break;
     }
 
-    const splitHead = await loadSplitPackedLmHead(ctx, name, loc);
+    const splitHead = (await loadSplitPackedLmHead(ctx, name, loc))
+      ?? (await loadSplitDenseLmHead(ctx, name, loc));
     if (splitHead) {
       lmHeadName = name;
       lmHeadLoc = loc;
