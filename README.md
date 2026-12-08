@@ -1,6 +1,6 @@
 # Doppler
 
-Install Doppler from npm as [`dopplerx`](https://www.npmjs.com/package/dopplerx). Run open models locally with WebGPU from JavaScript. Doppler generates text, computes embeddings, reranks results, and scores choices on supported models and devices.
+Doppler is a JavaScript library that runs open LLMs such as Gemma and Qwen locally on your GPU with WebGPU, in the browser or in Node, like WebLLM and Transformers.js. Install it from npm as [`dopplerx`](https://www.npmjs.com/package/dopplerx). Doppler generates text, computes embeddings, reranks results, and scores choices on supported models and devices.
 
 **[Try the token demo](https://d4da.com/doppler/demo/index.html)** · [Open Observatory](https://d4da.com/observatory/) · [Run locally](#get-started)
 
