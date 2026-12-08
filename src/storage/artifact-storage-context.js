@@ -188,6 +188,8 @@ function createPathBackedStorageContext(options) {
   const tensorsJsonPath = options?.tensorsJsonPath ?? null;
   const verifyHashes = options?.verifyHashes === true;
   const hashesTrusted = options?.hashesTrusted === true;
+  const isSourceVerified = typeof options?.isSourceVerified === 'function' ? options.isSourceVerified : null;
+  const markSourceVerified = typeof options?.markSourceVerified === 'function' ? options.markSourceVerified : null;
   const verificationBufferBytes = resolveShardVerificationBufferBytes(options?.verificationBufferBytes);
 
   const descriptorByPath = new Map(shardSources.map((entry) => [entry.path, entry]));
@@ -222,6 +224,7 @@ function createPathBackedStorageContext(options) {
         + `Expected ${expectedHash}, got ${computedHash}.`
       );
     }
+    await markSourceVerified?.(descriptor.path, expectedHash, descriptor.size);
     return bytes;
   }
 
@@ -236,6 +239,10 @@ function createPathBackedStorageContext(options) {
         if (!descriptor) {
           throw new Error(`Missing artifact shard descriptor for ${sourcePath}.`);
         }
+        const expectedHash = requireSourceHash(descriptor);
+        if (isSourceVerified && await isSourceVerified(sourcePath, expectedHash, descriptor.size)) {
+          return;
+        }
         if (verificationBufferBytes > 0 && descriptor.size <= verificationBufferBytes) {
           // Serialize the optional workspace, independently of caller concurrency.
           // The promise resolves without retaining the verified source buffer.
@@ -246,7 +253,6 @@ function createPathBackedStorageContext(options) {
           await verification;
           return;
         }
-        const expectedHash = requireSourceHash(descriptor);
         const hasher = await createStreamingHasher(descriptor.hashAlgorithm);
         const totalBytes = normalizePositiveInteger(
           descriptor.size,
@@ -282,6 +288,7 @@ function createPathBackedStorageContext(options) {
             `Expected ${expectedHash}, got ${computedHash}.`
           );
         }
+        await markSourceVerified?.(sourcePath, expectedHash, descriptor.size);
       })();
       verifiedSourceTasks.set(sourcePath, task);
       task.catch(() => {
@@ -572,6 +579,8 @@ function resolveContextVerifyHashes(options) {
   return options?.verifyHashes !== false;
 }
 
+const nodeStatVerifiedCache = new Map();
+
 export function createNodeFileArtifactStorageContext(baseUrl, manifest, options = {}) {
   const root = normalizeBaseUrl(baseUrl);
   if (
@@ -625,6 +634,28 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
       const fs = await importNodeModule('node:fs/promises');
       return fs.readFile(fileRef);
     };
+    const isSourceVerified = async (relativePath, expectedHash, expectedSize) => {
+      try {
+        const fileRef = await resolveArtifactFileReference(root, relativePath);
+        const fs = await importNodeModule('node:fs/promises');
+        const st = await fs.stat(fileRef);
+        const key = `${fileRef}|${st.size}|${st.mtimeMs}|${expectedHash}`;
+        if (st.size !== expectedSize) return false;
+        return nodeStatVerifiedCache.get(fileRef) === key;
+      } catch {
+        return false;
+      }
+    };
+    const markSourceVerified = async (relativePath, expectedHash, expectedSize) => {
+      try {
+        const fileRef = await resolveArtifactFileReference(root, relativePath);
+        const fs = await importNodeModule('node:fs/promises');
+        const st = await fs.stat(fileRef);
+        if (st.size === expectedSize) {
+          nodeStatVerifiedCache.set(fileRef, `${fileRef}|${st.size}|${st.mtimeMs}|${expectedHash}`);
+        }
+      } catch {}
+    };
 
     return createArtifactStorageContext({
       manifest,
@@ -634,6 +665,8 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
       readBinary,
       close: fileAccess.close,
       verifyHashes: resolveContextVerifyHashes(options),
+      isSourceVerified,
+      markSourceVerified,
       verificationBufferBytes: options.verificationBufferBytes,
     });
   } catch (error) {
