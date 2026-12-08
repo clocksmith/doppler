@@ -37,10 +37,16 @@ import { releaseOrTrack } from "./execution/ops.js";
 
 export { buildActiveExpertScheduleFromIndices } from './moe/plan.js';
 
-function resolveConfiguredMoEActiveExpertSelection() {
-  return resolveMoEActiveExpertSelection(
+function resolveConfiguredMoEActiveExpertSelection(modelType, moeProfile) {
+  const configured = resolveMoEActiveExpertSelection(
     getRuntimeConfig()?.inference?.moe?.routing?.activeExpertSelection
   );
+  // Qwen4-35B-A3B has 256 experts x 40 layers; running 'all' fires 30,720 expert
+  // dispatches per token. Default qwen4_moe to topk-route unless explicitly overridden.
+  if (configured === 'all' && modelType === 'qwen4_moe' && moeProfile?.topkRouteExecutor === 'qwen35-route') {
+    return 'topk-route';
+  }
+  return configured;
 }
 
 async function resolveActiveExpertSchedule(indicesBuffer, numTokens, numExperts, topK, maxTokensPerExpert, selection) {
@@ -135,7 +141,7 @@ export async function moeFeedForwardGPU(
   const modelType = config.modelType;
   const moeProfile = resolveMoeExecutionProfile(config, { modelType });
   const activeExpertSelection = config.activeExpertSelection === undefined
-    ? resolveConfiguredMoEActiveExpertSelection() : resolveMoEActiveExpertSelection(config.activeExpertSelection);
+    ? resolveConfiguredMoEActiveExpertSelection(modelType, moeProfile) : resolveMoEActiveExpertSelection(config.activeExpertSelection);
   const segmentedRoute = requestedRecorder && expertLoader.getRoutedExpertPolicy?.()?.enabled;
   if (segmentedRoute) {
     if (config.phase !== 'decode' || numTokens !== 1 || config.activationDtype !== 'f32'
