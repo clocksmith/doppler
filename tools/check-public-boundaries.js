@@ -98,7 +98,10 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // TabGPT full training adds 11 files (npm 10.9.3); preserve the prior margin.
   // DopplerX 0.2.1 (Inkling 2 Mini loader, NVFP4/MXFP8 kernels, conversion config, declarations, typed generation phases): measured 2117 entries.
   // DopplerX 0.2.9 (+5 entries since 0.2.1: compat.browser.{js,d.ts}, bind-group-cache.js, ordered-reuse.js, prefill-scheduling-policy.js): measured 2122 entries.
-  maxEntryCount: 2122,
+  // Since 0.2.9 (+4 entries, all runtime): Inkling split-K decode attention shaders
+  // (inkling_attention_split_k{,_f16kv,_reduce}.wgsl, registered in kernels/registry.json) and
+  // kv-cache/mixed-row-journal.js (imported by mixed-geometry.js and loop-transaction.js): measured 2126 entries.
+  maxEntryCount: 2126,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.
@@ -228,7 +231,10 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // Pruning dead package.json scripts shrinks unpacked bytes while shifting gzip to 3,899,729 (+260 allowance).
   // TabGPT full training adds 13,672 packed bytes (npm 10.9.3); preserve the prior margin.
   // DopplerX 0.2.1 (2117 entries, Inkling 2 Mini + generation phase events) measures 3,963,226 packed bytes plus the 2,158-byte cross-npm allowance.
-  maxPackedSize: 3_965_384,
+  // Since 0.2.9 (d4007289e, 3,962,107 packed), 20 runtime commits add Inkling split-K decode attention
+  // (three shaders plus registry entries) and KV-cache delta rollback: measured 3,976,127 packed bytes
+  // (npm 10.9.3) plus the 2,158-byte cross-npm allowance.
+  maxPackedSize: 3_978_285,
   // Capsule naming changes identifiers and declarations, not the shipped file count.
   // Measured 0.6.0 payload: 2,097,039 packed / 10,835,420 unpacked bytes.
   // The remaining GPU diagnostic label adds three uncompressed bytes.
@@ -328,7 +334,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // Manifest-object legacy reads measure 16,463,808.
   // TabGPT full training adds 47,439 unpacked bytes (npm 10.9.3); preserve the prior margin.
   // DopplerX 0.2.3 (Inkling 2 response framing) measures 16,801,998 unpacked bytes plus the existing 2,496-byte allowance.
-  maxUnpackedSize: 16_804_494,
+  // Since 0.2.9 (16,780,020 unpacked), the same Inkling split-K and KV-cache delta-rollback commits
+  // measure 16,869,886 unpacked bytes (npm 10.9.3) plus the existing 2,496-byte allowance.
+  maxUnpackedSize: 16_872_382,
 });
 const REQUIRED_PACKAGE_FILES = Object.freeze([
   'README.md',
