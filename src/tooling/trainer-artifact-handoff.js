@@ -20,6 +20,22 @@ export const TRAINER_ARTIFACT_HANDOFF_VERIFICATION_SCHEMA_ID =
 export const TRAINER_ARTIFACT_IMPORT_RECEIPT_SCHEMA_ID =
   'doppler.trainer-artifact-import-receipt/v1';
 
+function normalizeExecutionEnvironment(env) {
+  if (env == null) return null;
+  if (typeof env !== 'object' || Array.isArray(env)) {
+    throw new Error('trainer artifact handoff: executionEnvironment must be an object when provided.');
+  }
+  const runtimeVersion = String(env.runtimeVersion || '').trim();
+  const gpuIdentity = String(env.gpuIdentity || '').trim();
+  const decoding = env.decoding && typeof env.decoding === 'object' && !Array.isArray(env.decoding)
+    ? stableSortObject(env.decoding)
+    : null;
+  if (!runtimeVersion || !gpuIdentity || !decoding) {
+    throw new Error('trainer artifact handoff: executionEnvironment requires runtimeVersion, gpuIdentity, and decoding.');
+  }
+  return { runtimeVersion, gpuIdentity, decoding };
+}
+
 function stableJson(value) {
   return JSON.stringify(stableSortObject(value));
 }
@@ -346,6 +362,7 @@ export async function verifyTrainerArtifactHandoff(options = {}) {
     ...(recordedImportCheck ? [recordedImportCheck] : []),
   ];
   const identity = artifactIdentity(descriptor);
+  const executionEnvironment = normalizeExecutionEnvironment(options.executionEnvironment ?? null);
   const core = {
     schema: TRAINER_ARTIFACT_HANDOFF_VERIFICATION_SCHEMA_ID,
     bridgeId: descriptor.bridgeId,
@@ -356,6 +373,7 @@ export async function verifyTrainerArtifactHandoff(options = {}) {
     verifiedAt: options.verifiedAt ?? new Date().toISOString(),
     artifactIdentitySha256: hashStableJson(identity),
     selection: descriptor.selection,
+    ...(executionEnvironment ? { executionEnvironment } : {}),
     admission: {
       baselineImportAllowed: true,
       parityExecutionAllowed: true,
@@ -451,6 +469,7 @@ export async function importTrainerArtifactHandoff(options = {}) {
     artifactKind: descriptor.artifact.kind,
     identityReceiptHash: verification.receipt.receiptHash,
     importPlanHash: plan.planHash,
+    ...(verification.receipt.executionEnvironment ? { executionEnvironment: verification.receipt.executionEnvironment } : {}),
     importedIdentity: descriptor.artifact.kind === TRAINER_ARTIFACT_KIND_FULL_CHECKPOINT
       ? { modelId: imported.modelId, sourceKind: imported.sourceKind }
       : { adapterId: imported.adapterId, baseModel: imported.baseModel },
