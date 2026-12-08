@@ -21,7 +21,6 @@ jobs:
     timeout-minutes: 10
     env:
       DOPPLER_POLICY_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
-      DOPPLER_ARCHITECTURE_DEBT_AUTHORIZATION: ${{ secrets.DOPPLER_ARCHITECTURE_DEBT_AUTHORIZATION }}
     steps:
       - uses: actions/checkout@v7
         with:
