@@ -566,6 +566,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
       applyPresencePenalty(logits, currentIds, opts.presencePenalty, opts.repetitionPenaltyWindow);
     }
     applyLogitMask(logits, currentIds, opts, state);
+    const observedLogits = typeof opts.onLogits === 'function' ? logits.slice() : logits;
     const nextToken = sample(logits, {
       temperature: opts.temperature,
       topP: opts.topP,
@@ -573,6 +574,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
       padTokenId,
       seed: opts.seed,
     });
+    emitObservedLogits(opts.onLogits, observedLogits, nextToken, currentIds);
 
     state.currentSeqLen++;
     const cpuStepWallMs = performance.now() - stepWallStart;

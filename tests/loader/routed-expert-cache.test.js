@@ -898,3 +898,73 @@ for (const policy of ['lru', 'lfu']) {
   await f.cache.destroy();
   assert.equal(f.cache.getStats().hostCacheBytes, 0);
 }
+
+// Newly allocated cache/working buffers are explicitly cleared once before writeBuffer,
+// while evicted replacement buffers reuse without extra clears.
+{
+  const f = fixture(), plan0 = f.plan(0), plan1 = f.plan(1);
+  const ops = [];
+  const baseEncoder = f.gpu.createCommandEncoder.bind(f.gpu);
+  const baseWrite = f.gpu.queue.writeBuffer.bind(f.gpu.queue);
+  const trackedGpu = {
+    limits: f.gpu.limits,
+    createBuffer(desc) {
+      const buf = f.gpu.createBuffer(desc);
+      buf.label = desc.label;
+      return buf;
+    },
+    createCommandEncoder() {
+      const enc = baseEncoder();
+      const commands = [];
+      return {
+        clearBuffer(buf) {
+          commands.push(() => ops.push({ op: 'clear', buf, label: buf.label }));
+        },
+        copyBufferToBuffer(from, start, to, end, bytes) {
+          const inner = enc;
+          inner.copyBufferToBuffer(from, start, to, end, bytes);
+        },
+        finish() {
+          const innerCmds = enc.finish();
+          return [...commands, ...innerCmds];
+        },
+      };
+    },
+    queue: {
+      onSubmittedWorkDone: f.gpu.queue.onSubmittedWorkDone,
+      writeBuffer(buffer, offset, bytes) {
+        ops.push({ op: 'write', buf: buffer, label: buffer.label });
+        return baseWrite(buffer, offset, bytes);
+      },
+      submit(batch) {
+        return f.gpu.queue.submit(batch);
+      },
+    },
+  };
+  const policy = { ...f.policy, cacheBytes: plan0.expertBytes, readConcurrency: 1 };
+  const cache = new RoutedExpertCache({
+    device: trackedGpu, policy, compactLayerCount: 3, numLayers: 3, numExperts: 4, otherGpuBytes: () => 0,
+    readRange: async (shard, offset, bytes) => f.shards.get(shard).slice(offset, offset + bytes).buffer,
+  });
+  await cache.prepare(plan0, [0]);
+  const initialEntryBufs = [...new Set(ops.filter(e => e.op === 'write').map(e => e.buf))];
+  assert.equal(initialEntryBufs.length, 1);
+  const entryBuf = initialEntryBufs[0];
+  const entryClearIdx = ops.findIndex(e => e.op === 'clear' && e.buf === entryBuf);
+  const entryFirstWriteIdx = ops.findIndex(e => e.op === 'write' && e.buf === entryBuf);
+  assert(entryClearIdx >= 0 && entryFirstWriteIdx > entryClearIdx,
+    'newly allocated entry buffer must be cleared before first writeBuffer');
+  for (const role of ['gateUp', 'down']) {
+    const workClears = ops.filter(e => e.op === 'clear' && e.label === `routed_working_${role}`);
+    assert.equal(workClears.length, 1, `working bank ${role} should be cleared once on allocation`);
+  }
+  const opCountBeforeReuse = ops.length;
+  await cache.prepare(plan1, [0]);
+  assert.equal(cache.getStats().bufferReuses, 1);
+  const reuseOps = ops.slice(opCountBeforeReuse);
+  assert.equal(reuseOps.filter(e => e.op === 'clear').length, 0,
+    'evicted replacement buffer reuse should not trigger an extra clear');
+  assert(reuseOps.some(e => e.op === 'write' && e.buf === entryBuf),
+    'reused replacement entry buffer should receive writeBuffer for Layer 1');
+  await cache.destroy();
+}

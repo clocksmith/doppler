@@ -3,11 +3,9 @@
 /**
  * Cast F16 to F32 Kernel
  *
- * Converts a buffer of f16 values to f32.
+ * Converts a buffer of packed f16 values to f32 without requiring shader-f16.
  * Supports 2D dispatch for tensors larger than one workgroup dimension.
  */
-
-enable f16;
 
 override WORKGROUP_SIZE: u32 = 256u;
 
@@ -19,7 +17,7 @@ struct Uniforms {
 }
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
-@group(0) @binding(1) var<storage, read> input: array<f16>;
+@group(0) @binding(1) var<storage, read> input: array<u32>;
 @group(0) @binding(2) var<storage, read_write> output: array<f32>;
 
 @compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
@@ -31,5 +29,7 @@ fn main(
     if (idx >= u.count) {
         return;
     }
-    output[idx] = f32(input[idx]);
+    let packed = input[idx >> 1u];
+    let pair = unpack2x16float(packed);
+    output[idx] = select(pair.x, pair.y, (idx & 1u) == 1u);
 }

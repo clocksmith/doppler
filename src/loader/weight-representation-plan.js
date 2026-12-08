@@ -46,7 +46,8 @@ export function compileWeightRepresentationPlan(locations, manifest, paths, defa
           && selectRuleValue('kernels', 'matmul', 'weightDtypeMismatchPolicy', {
             actualWeightDtype: storedDtype, requiredWeightDtype: declaredWeightDtype,
           }) === 'fallthrough';
-        const dtype = floatFallback ? storedDtype : declaredWeightDtype;
+        const fallbackDtype = storedDtype === 'f16' && defaults?.gpuCapabilities?.hasF16 === false ? 'f32' : storedDtype;
+        const dtype = floatFallback ? fallbackDtype : declaredWeightDtype;
         group.consumers.push(Object.freeze({ tensor: name, role, layer, phase,
           path: path.id, variant, declaredWeightDtype, weightDtype: dtype }));
         if (dtype) group.dtypes.add(dtype); else group.unresolved = true;

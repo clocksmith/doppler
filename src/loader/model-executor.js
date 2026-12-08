@@ -464,6 +464,7 @@ export async function _loadFinalWeights(_onProgress) {
       modelType: this.manifest?.modelType ?? null,
       tieWordEmbeddings,
       gpuBuffers: this.gpuBuffers,
+      gpuCapabilities: this.gpuCapabilities,
       keepF32Weights: this.keepF32Weights,
       normOffsetDebugLogged: this._normOffsetDebugLogged,
     };
