@@ -1,2 +1,2 @@
-export const DOPPLER_VERSION = '0.2.12';
+export const DOPPLER_VERSION = '0.2.13';
 export const DOPPLER_PROVIDER_VERSION = DOPPLER_VERSION;
