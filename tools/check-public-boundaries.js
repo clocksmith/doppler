@@ -101,7 +101,8 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // Since 0.2.9 (+4 entries, all runtime): Inkling split-K decode attention shaders
   // (inkling_attention_split_k{,_f16kv,_reduce}.wgsl, registered in kernels/registry.json) and
   // kv-cache/mixed-row-journal.js (imported by mixed-geometry.js and loop-transaction.js): measured 2126 entries.
-  maxEntryCount: 2126,
+  // DopplerX 0.2.13 (+1 entry: src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json): measured 2127 entries.
+  maxEntryCount: 2127,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.
@@ -234,7 +235,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // Since 0.2.9 (d4007289e, 3,962,107 packed), 20 runtime commits add Inkling split-K decode attention
   // (three shaders plus registry entries) and KV-cache delta rollback: measured 3,976,127 packed bytes
   // (npm 10.9.3) plus the 2,158-byte cross-npm allowance.
-  maxPackedSize: 3_978_285,
+  // DopplerX 0.2.13 adds Qwen4-35B-A3B !hasF16 / split F32 lm_head / RoutedExpertCache clearBuffer support:
+  // measured 3,982,015 packed bytes plus the 2,158-byte cross-npm allowance.
+  maxPackedSize: 3_984_173,
   // Capsule naming changes identifiers and declarations, not the shipped file count.
   // Measured 0.6.0 payload: 2,097,039 packed / 10,835,420 unpacked bytes.
   // The remaining GPU diagnostic label adds three uncompressed bytes.
@@ -336,7 +339,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // DopplerX 0.2.3 (Inkling 2 response framing) measures 16,801,998 unpacked bytes plus the existing 2,496-byte allowance.
   // Since 0.2.9 (16,780,020 unpacked), the same Inkling split-K and KV-cache delta-rollback commits
   // measure 16,869,886 unpacked bytes (npm 10.9.3) plus the existing 2,496-byte allowance.
-  maxUnpackedSize: 16_872_382,
+  // DopplerX 0.2.13 adds Qwen4-35B-A3B !hasF16 / split F32 lm_head / RoutedExpertCache clearBuffer support:
+  // measured 16,905,732 unpacked bytes plus the existing 2,496-byte allowance.
+  maxUnpackedSize: 16_908_228,
 });
 const REQUIRED_PACKAGE_FILES = Object.freeze([
   'README.md',

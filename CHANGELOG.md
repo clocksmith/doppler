@@ -7,6 +7,18 @@ Historical package notes are preserved outside the runtime archive in
 The package was published as `doppler-gpu` through 0.7.8 and renamed to `dopplerx` with a version reset
 to 0.1.x; the DopplerX entries below continue after the last `doppler-gpu` entry.
 
+## DopplerX 0.2.13 (2026-12-08)
+
+- Support Qwen4-35B-A3B (`qwen-4-35b-a3b-text-q4k-ehf16-af32`) on `!hasF16`
+  GPUs (including Orin) with F32-widened activations, conversion contract, and
+  explicit `onLogits` observation support.
+- Support split F32 GPU `lm_head` loading/execution and remove `enable f16;`
+  requirement from `cast_f16_to_f32.wgsl` via `unpack2x16float`.
+- Fix `scatter_add_dynamic` workgroup count calculation (`numTokens * hiddenSize`)
+  and add `RoutedExpertCache.#allocate` `clearBuffer` initialization before
+  `queue.writeBuffer` so Dawn/Vulkan retires lazy zero-init prior to
+  `copyBufferToBuffer` reads.
+
 ## DopplerX 0.2.12 (2026-12-07)
 
 - Forward `allowAdvisoryQuotaBypass`, `maxAuthorizedBytes`, and
