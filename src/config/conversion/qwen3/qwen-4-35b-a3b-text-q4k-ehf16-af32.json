@@ -485,12 +485,13 @@
       },
       "lm_head_gemv": {
         "kernel": "matmul_gemv_subgroup.wgsl",
-        "entry": "main_multicol",
-        "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-        "constants": {
-          "MULTICOL_COLS_PER_WG": 64,
-          "MULTICOL_THREADS_PER_COL": 4
-        }
+        "entry": "main_vec4",
+        "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
+      },
+      "f16_decode_vec4": {
+        "kernel": "matmul_gemv_subgroup.wgsl",
+        "entry": "main_vec4",
+        "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
       },
       "lm_head_q4": {
         "kernel": "fused_matmul_q4.wgsl",
@@ -525,6 +526,11 @@
         "kernel": "matmul_f32.wgsl",
         "entry": "main",
         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8"
+      },
+      "source_control_f32_decode": {
+        "kernel": "matmul_gemv_f32_subgroup.wgsl",
+        "entry": "main",
+        "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f"
       },
       "hc_norm": {
         "kernel": "hyper_connection_norm.wgsl",
@@ -682,52 +688,67 @@
       ],
       [
         "moe_router",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp.gate"
       ],
       [
         "moe_shared_router",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp.shared_expert_gate"
       ],
       [
+        "linear_qkv_proj",
+        "f16_decode_vec4",
+        "layer.{L}.linear_attn.in_proj_qkv"
+      ],
+      [
+        "linear_z_proj",
+        "f16_decode_vec4",
+        "layer.{L}.linear_attn.in_proj_z"
+      ],
+      [
+        "linear_out_proj",
+        "f16_decode_vec4",
+        "layer.{L}.linear_attn.out_proj"
+      ],
+      [
         "linear_a_proj",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.linear_attn.in_proj_a"
       ],
       [
         "linear_b_proj",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.linear_attn.in_proj_b"
       ],
       [
         "attn_hc_down",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.attn_hyper_connection.input_mix_weight_down"
       ],
       [
         "attn_hc_up",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.attn_hyper_connection.input_mix_weight_up"
       ],
       [
         "attn_hc_inject",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.attn_hyper_connection.block_inject_weight"
       ],
       [
         "mlp_hc_down",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp_hyper_connection.input_mix_weight_down"
       ],
       [
         "mlp_hc_up",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp_hyper_connection.input_mix_weight_up"
       ],
       [
         "mlp_hc_inject",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp_hyper_connection.block_inject_weight"
       ],
       {
@@ -746,7 +767,7 @@
         "steps": [
           [
             "qsa_index_qk",
-            "source_control_f32",
+            "source_control_f32_decode",
             "layer.{L}.self_attn.indexer.index_qk_proj"
           ]
         ]
@@ -758,12 +779,12 @@
         "steps": [
           [
             "ple_key_proj",
-            "source_control_f32",
+            "source_control_f32_decode",
             "layer.{L}.ple.key_proj"
           ],
           [
             "ple_value_proj",
-            "source_control_f32",
+            "source_control_f32_decode",
             "layer.{L}.ple.value_proj"
           ]
         ]
@@ -839,52 +860,67 @@
       ],
       [
         "moe_router",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp.gate"
       ],
       [
         "moe_shared_router",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp.shared_expert_gate"
       ],
       [
+        "linear_qkv_proj",
+        "f16_decode_vec4",
+        "layer.{L}.linear_attn.in_proj_qkv"
+      ],
+      [
+        "linear_z_proj",
+        "f16_decode_vec4",
+        "layer.{L}.linear_attn.in_proj_z"
+      ],
+      [
+        "linear_out_proj",
+        "f16_decode_vec4",
+        "layer.{L}.linear_attn.out_proj"
+      ],
+      [
         "linear_a_proj",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.linear_attn.in_proj_a"
       ],
       [
         "linear_b_proj",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.linear_attn.in_proj_b"
       ],
       [
         "attn_hc_down",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.attn_hyper_connection.input_mix_weight_down"
       ],
       [
         "attn_hc_up",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.attn_hyper_connection.input_mix_weight_up"
       ],
       [
         "attn_hc_inject",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.attn_hyper_connection.block_inject_weight"
       ],
       [
         "mlp_hc_down",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp_hyper_connection.input_mix_weight_down"
       ],
       [
         "mlp_hc_up",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp_hyper_connection.input_mix_weight_up"
       ],
       [
         "mlp_hc_inject",
-        "source_control_f32",
+        "source_control_f32_decode",
         "layer.{L}.mlp_hyper_connection.block_inject_weight"
       ],
       {
@@ -903,7 +939,7 @@
         "steps": [
           [
             "qsa_index_qk",
-            "source_control_f32",
+            "source_control_f32_decode",
             "layer.{L}.self_attn.indexer.index_qk_proj"
           ]
         ]
@@ -915,12 +951,12 @@
         "steps": [
           [
             "ple_key_proj",
-            "source_control_f32",
+            "source_control_f32_decode",
             "layer.{L}.ple.key_proj"
           ],
           [
             "ple_value_proj",
-            "source_control_f32",
+            "source_control_f32_decode",
             "layer.{L}.ple.value_proj"
           ]
         ]
@@ -939,7 +975,7 @@
       ],
       [
         "lm_head",
-        "tiled",
+        "lm_head_gemv",
         "lm_head"
       ],
       [
