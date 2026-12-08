@@ -701,7 +701,12 @@ needs authorization. Every other policy relaxation (global limit increases,
 new legacy ceilings, cross-owner dependency additions, exceptions, facades,
 experimental bridges, standalone reachability exemptions, weaker
 constitutional graphs) needs a fresh top-level `debtAuthorization` matching
-the same externally administered CI variable.
+the same externally supplied authorization.
+
+The public Smoke workflow does not receive the authorization, including on
+same-repository pull requests and manual runs. It fails closed on proposed
+exceptions. Review any exception separately against the exact revision in a
+trusted maintainer environment; do not pass this credential to PR builds.
 
 The dependency matrix and constitutional graphs are cumulative: the matrix
 permits owner-to-owner edges, while constitutional graphs further restrict
