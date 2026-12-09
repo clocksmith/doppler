@@ -1,5 +1,6 @@
 import { createArtifactRangeLoaders } from './artifact-range-loaders.js';
 import { createNodeFileAccess } from './node-file-access.js';
+import { createNodeStatVerification } from './node-stat-verification.js';
 import {
   DIRECT_SOURCE_RUNTIME_MODE,
 } from '../formats/source-runtime.js';
@@ -579,8 +580,6 @@ function resolveContextVerifyHashes(options) {
   return options?.verifyHashes !== false;
 }
 
-const nodeStatVerifiedCache = new Map();
-
 export function createNodeFileArtifactStorageContext(baseUrl, manifest, options = {}) {
   const root = normalizeBaseUrl(baseUrl);
   if (
@@ -634,28 +633,9 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
       const fs = await importNodeModule('node:fs/promises');
       return fs.readFile(fileRef);
     };
-    const isSourceVerified = async (relativePath, expectedHash, expectedSize) => {
-      try {
-        const fileRef = await resolveArtifactFileReference(root, relativePath);
-        const fs = await importNodeModule('node:fs/promises');
-        const st = await fs.stat(fileRef);
-        const key = `${fileRef}|${st.size}|${st.mtimeMs}|${expectedHash}`;
-        if (st.size !== expectedSize) return false;
-        return nodeStatVerifiedCache.get(fileRef) === key;
-      } catch {
-        return false;
-      }
-    };
-    const markSourceVerified = async (relativePath, expectedHash, expectedSize) => {
-      try {
-        const fileRef = await resolveArtifactFileReference(root, relativePath);
-        const fs = await importNodeModule('node:fs/promises');
-        const st = await fs.stat(fileRef);
-        if (st.size === expectedSize) {
-          nodeStatVerifiedCache.set(fileRef, `${fileRef}|${st.size}|${st.mtimeMs}|${expectedHash}`);
-        }
-      } catch {}
-    };
+    const { isSourceVerified, markSourceVerified } = createNodeStatVerification(
+      (relativePath) => resolveArtifactFileReference(root, relativePath),
+    );
 
     return createArtifactStorageContext({
       manifest,
