@@ -103,8 +103,17 @@ export class PreparedDecodeWorkspace {
   /** @param {string} operation @param {GPUBuffer[]} outputs @param {GPUBindGroupDescriptor} descriptor */
   getBindGroupForOutputs(operation, outputs, descriptor) {
     if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
-    const slots = outputs.map(buffer => this.#slots.get(buffer)).filter(slot => slot !== undefined);
-    return slots.length > 0 ? this.getBindGroup(JSON.stringify([operation, slots]), descriptor)
+    const len = outputs.length;
+    if (len === 1) {
+      const slot = this.#slots.get(outputs[0]);
+      return slot !== undefined ? this.getBindGroup(`${operation}\0${slot}`, descriptor) : this.getCachedBindGroup(descriptor);
+    }
+    let slotKey = '';
+    for (let i = 0; i < len; i++) {
+      const slot = this.#slots.get(outputs[i]);
+      if (slot !== undefined) slotKey += `\0${slot}`;
+    }
+    return slotKey.length > 0 ? this.getBindGroup(`${operation}${slotKey}`, descriptor)
       : this.getCachedBindGroup(descriptor);
   }
 
@@ -114,18 +123,25 @@ export class PreparedDecodeWorkspace {
   /** @param {string} slot @param {GPUBindGroupDescriptor} descriptor */
   getBindGroup(slot, descriptor) {
     if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
-    const entries = Array.from(descriptor.entries);
+    const entries = Array.isArray(descriptor.entries) ? descriptor.entries : Array.from(descriptor.entries);
     const old = this.#bindings.get(slot);
-    if (old && old.layout === descriptor.layout && old.entries.length === entries.length
-        && entries.every((entry, i) => {
-          const previous = old.entries[i];
-          const resource = entry.resource;
-          return resource && 'buffer' in resource && previous.binding === entry.binding
-            && previous.buffer === resource.buffer && previous.offset === resource.offset
-            && previous.size === resource.size;
-        })) {
-      this.#hits++;
-      return old.bindGroup;
+    if (old && old.layout === descriptor.layout && old.entries.length === entries.length) {
+      let match = true;
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        const previous = old.entries[i];
+        const resource = entry.resource;
+        if (!resource || !('buffer' in resource) || previous.binding !== entry.binding
+          || previous.buffer !== resource.buffer || previous.offset !== resource.offset
+          || previous.size !== resource.size) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        this.#hits++;
+        return old.bindGroup;
+      }
     }
     const bindGroup = this.#device.createBindGroup(descriptor);
     this.#misses++;

@@ -49,7 +49,16 @@ function operators(target) {
 
 /** @type {typeof import('./decoder-layer.js').replicateEmbeddings} */
 export function replicateEmbeddings(target, embeds, { hyper, numTokens }) {
-  return operators(target).replicate(embeds, { numTokens, streamCount: hyper.streamCount, streamWidth: hyper.streamWidth });
+  const workspace = numTokens === 1 && isRecorder(target) ? target.decodeWorkspace : null;
+  const outputBuffer = workspace
+    ? workspace.getBuffer('hc:replicate:streams', hyper.streamCount * hyper.streamWidth * 4)
+    : null;
+  return operators(target).replicate(embeds, {
+    numTokens,
+    streamCount: hyper.streamCount,
+    streamWidth: hyper.streamWidth,
+    ...(outputBuffer ? { outputBuffer } : {}),
+  });
 }
 
 /** @type {typeof import('./decoder-layer.js').runGatedResidual} */
@@ -61,17 +70,30 @@ export async function runGatedResidual(target, { streams, weights, hyper, numTok
   const { streamCount, streamWidth, projectionRank, normEps } = hyper;
   const width = streamCount * streamWidth;
   const geometry = { numTokens, streamCount, streamWidth };
+  if ((mixBranch || upMixBranch) && numTokens === 1 && isRecorder(target) && target.decodeWorkspace
+      && (!Number.isSafeInteger(layerIdx) || /** @type {number} */ (layerIdx) < 0)) {
+    throw new Error('[HyperConnection] Prepared mix-branch output requires an explicit layer index.');
+  }
+  const workspace = numTokens === 1 && isRecorder(target) && Number.isSafeInteger(layerIdx) && /** @type {number} */ (layerIdx) >= 0
+    ? target.decodeWorkspace : null;
   /** @type {import('../../../../gpu/tensor.js').Tensor[]} */
   const temporaries = [];
   const keep = (/** @type {import('../../../../gpu/tensor.js').Tensor} */ tensor) => { temporaries.push(tensor); return tensor; };
   try {
-    const normed = keep(await ops.norm(streams, weights.norm, { ...geometry, eps: normEps, normWeightOffset: hyper.normWeightOffset }));
+    const normed = keep(await ops.norm(streams, weights.norm, {
+      ...geometry,
+      eps: normEps,
+      normWeightOffset: hyper.normWeightOffset,
+      ...(workspace ? { outputBuffer: workspace.getBuffer(`hc:${layerIdx}:${role}:normed`, width * 4) } : {}),
+    }));
     const down = keep(await project(`${role}_down`, normed, weights.down, projectionRank, width));
-    const lowRank = keep(await ops.activate(down, { mode: 'low_rank_silu', rows: numTokens, columns: projectionRank, streamCount }));
-    const workspace = (mixBranch || upMixBranch) && numTokens === 1 && isRecorder(target) ? target.decodeWorkspace : null;
-    if (workspace && (!Number.isSafeInteger(layerIdx) || /** @type {number} */ (layerIdx) < 0)) {
-      throw new Error('[HyperConnection] Prepared mix-branch output requires an explicit layer index.');
-    }
+    const lowRank = keep(await ops.activate(down, {
+      mode: 'low_rank_silu',
+      rows: numTokens,
+      columns: projectionRank,
+      streamCount,
+      ...(workspace ? { outputBuffer: workspace.getBuffer(`hc:${layerIdx}:${role}:low_rank`, projectionRank * 4) } : {}),
+    }));
     const branchOptions = workspace
       ? { ...geometry, outputBuffer: workspace.getBuffer(`hc:${layerIdx}:${role}:branch`, streamWidth * 4) }
       : geometry;
@@ -84,14 +106,26 @@ export async function runGatedResidual(target, { streams, weights, hyper, numTok
       const up = keep(await project(`${role}_up`, lowRank, weights.up, width, projectionRank));
       if (mixBranch) branchInput = await ops.mixBranch(up, normed, branchOptions);
       else {
-        const mix = keep(await ops.activate(up, { mode: 'mix_sigmoid', rows: numTokens, columns: width, streamCount }));
+        const mix = keep(await ops.activate(up, {
+          mode: 'mix_sigmoid',
+          rows: numTokens,
+          columns: width,
+          streamCount,
+          ...(workspace ? { outputBuffer: workspace.getBuffer(`hc:${layerIdx}:${role}:mix`, width * 4) } : {}),
+        }));
         branchInput = await ops.branch(mix, normed, branchOptions);
       }
     }
     if (!weights.inject) return { branchInput, gate: null };
     try {
       const logits = keep(await project(`${role}_inject`, normed, weights.inject, streamCount, width));
-      const gate = await ops.activate(logits, { mode: 'inject_gate', rows: numTokens, columns: streamCount, streamCount });
+      const gate = await ops.activate(logits, {
+        mode: 'inject_gate',
+        rows: numTokens,
+        columns: streamCount,
+        streamCount,
+        ...(workspace ? { outputBuffer: workspace.getBuffer(`hc:${layerIdx}:${role}:gate`, streamCount * 4) } : {}),
+      });
       return { branchInput, gate };
     } catch (error) {
       release(target, branchInput);
@@ -115,8 +149,14 @@ async function runBranchStep(target, { streams, ownsStreams, weights, hyper, num
   try {
     if (!gate) throw new Error(`[HyperConnection] ${role} requires injection weights.`);
     output = await branch(branchInput);
-    const injected = await operators(target).inject(streams, output, gate,
-      { numTokens, streamCount: hyper.streamCount, streamWidth: hyper.streamWidth });
+    const workspace = numTokens === 1 && isRecorder(target) && Number.isSafeInteger(layerIdx) && /** @type {number} */ (layerIdx) >= 0
+      ? target.decodeWorkspace : null;
+    const injected = await operators(target).inject(streams, output, gate, {
+      numTokens,
+      streamCount: hyper.streamCount,
+      streamWidth: hyper.streamWidth,
+      ...(workspace ? { outputBuffer: workspace.getBuffer(`hc:${layerIdx}:${role}:injected`, hyper.streamCount * hyper.streamWidth * 4) } : {}),
+    });
     if (ownsStreams) release(target, streams);
     return injected;
   } finally {

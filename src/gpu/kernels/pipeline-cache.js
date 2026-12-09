@@ -162,15 +162,15 @@ function buildPipelineCacheKey(operation, variant, constants, bindGroupLayout, d
   const config = getKernelConfig(operation, variant);
   const source = sourceIdentity ?? getShaderSourceIdentity(config.shaderFile);
   if (source === null) return null;
-  let constantsKey = constants && Object.isFrozen(constants) ? constantKeys.get(constants) : null;
-  if (constantsKey == null) {
-    constantsKey = JSON.stringify(Object.entries(constants ?? {}).sort(([a], [b]) => a.localeCompare(b)));
-    if (constants && Object.isFrozen(constants)) constantKeys.set(constants, constantsKey);
+  let constantsKey = '[]';
+  if (constants != null) {
+    constantsKey = Object.isFrozen(constants) ? constantKeys.get(constants) : null;
+    if (constantsKey == null) {
+      constantsKey = JSON.stringify(Object.entries(constants).sort(([a], [b]) => a.localeCompare(b)));
+      if (Object.isFrozen(constants)) constantKeys.set(constants, constantsKey);
+    }
   }
-  return JSON.stringify([
-    getDeviceId(device), getKernelRegistry().identity, source, config.entryPoint, constantsKey,
-    bindGroupLayout ? getLayoutId(bindGroupLayout) : 'auto',
-  ]);
+  return `${getDeviceId(device)}\0${getKernelRegistry().identity}\0${source}\0${config.entryPoint}\0${constantsKey}\0${bindGroupLayout ? getLayoutId(bindGroupLayout) : 'auto'}`;
 }
 
 function resolveConstants(operation, variant, constants) {

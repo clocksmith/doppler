@@ -347,7 +347,8 @@
       "ringTokens": 1,
       "ringStop": 1,
       "ringStaging": 1,
-      "disableCommandBatching": false
+      "disableCommandBatching": false,
+      "layerSubmitInterval": 1
     },
     "perLayerInputs": {
       "materialization": "auto",
@@ -385,7 +386,8 @@
     "retainQ4KMaterialization": false,
     "useLinearAttentionABProjectionFusion": false,
     "useLinearAttentionQKVZProjectionFusion": false,
-    "useLinearAttentionFusedDecodeCore": false,
+    "useLinearAttentionFusedDecodeCore": true,
+    "usePreparedDecodeWorkspace": true,
     "ngramEmbedding": {
       "rowCache": {
         "maxRows": 65536,
@@ -723,32 +725,32 @@
       ],
       [
         "attn_hc_down",
-        "source_control_f32_decode",
+        "f16_decode_vec4",
         "layer.{L}.attn_hyper_connection.input_mix_weight_down"
       ],
       [
         "attn_hc_up",
-        "source_control_f32_decode",
+        "f16_decode_vec4",
         "layer.{L}.attn_hyper_connection.input_mix_weight_up"
       ],
       [
         "attn_hc_inject",
-        "source_control_f32_decode",
+        "f16_decode_vec4",
         "layer.{L}.attn_hyper_connection.block_inject_weight"
       ],
       [
         "mlp_hc_down",
-        "source_control_f32_decode",
+        "f16_decode_vec4",
         "layer.{L}.mlp_hyper_connection.input_mix_weight_down"
       ],
       [
         "mlp_hc_up",
-        "source_control_f32_decode",
+        "f16_decode_vec4",
         "layer.{L}.mlp_hyper_connection.input_mix_weight_up"
       ],
       [
         "mlp_hc_inject",
-        "source_control_f32_decode",
+        "f16_decode_vec4",
         "layer.{L}.mlp_hyper_connection.block_inject_weight"
       ],
       {
