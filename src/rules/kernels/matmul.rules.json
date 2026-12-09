@@ -654,6 +654,13 @@
     },
     {
       "match": {
+        "weightDtype": "q4k",
+        "hasSubgroups": true
+      },
+      "value": "q4k_subgroup_f32"
+    },
+    {
+      "match": {
         "weightDtype": "q4k"
       },
       "value": "q4k_f32"
