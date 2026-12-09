@@ -14,7 +14,7 @@
         "path": "create",
         "args": [
           [
-            "enable-dawn-features=allow_unsafe_apis"
+            "enable-dawn-features=allow_unsafe_apis,vulkan_enable_f16_on_nvidia"
           ]
         ]
       },

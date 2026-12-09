@@ -30,6 +30,13 @@ function readDefaultProviderOptions() {
   return providerOptions;
 }
 
+// Dawn withholds shader-f16 on NVIDIA Vulkan drivers older than 615.71 unless
+// vulkan_enable_f16_on_nvidia is set. Jetson Orin ships 540.4 (shaderFloat16 and
+// storageBuffer16BitAccess true): without the toggle every f16 path widens to
+// f32. Qualified on Orin with Qwen 4 35B: exact 32-token greedy parity.
+// probeShaderF16 (src/gpu/device.js) still disables f16 if a compile fails.
+export const DEFAULT_CREATE_ARGS = Object.freeze(['enable-dawn-features=allow_unsafe_apis,vulkan_enable_f16_on_nvidia']);
+
 function environmentProviderOptions(defaultOptions) {
   const moduleSpecifier = typeof process.env.DOPPLER_NODE_WEBGPU_MODULE === 'string'
     ? process.env.DOPPLER_NODE_WEBGPU_MODULE.trim()
@@ -41,7 +48,7 @@ function environmentProviderOptions(defaultOptions) {
     : '';
   const createArgs = rawArgs
     ? rawArgs.split(',').map((value) => value.trim()).filter(Boolean)
-    : ['enable-dawn-features=allow_unsafe_apis'];
+    : [...DEFAULT_CREATE_ARGS];
   return {
     providers: [{
       id: moduleSpecifier,
@@ -87,7 +94,7 @@ function providerFromSpecifier(providerSpecifier, options = {}) {
       { stage: 'configuration' },
     );
   }
-  const createArgs = options.createArgs ?? ['enable-dawn-features=allow_unsafe_apis'];
+  const createArgs = options.createArgs ?? [...DEFAULT_CREATE_ARGS];
   if (!Array.isArray(createArgs)) {
     throw new DopplerNodeWebGPUError(
       'DOPPLER_PROVIDER_CONFIG_INVALID',

@@ -7,6 +7,8 @@ import type {
   NodeWebGPUProviderSession,
 } from './provider-v1-contract.js';
 
+export declare const DEFAULT_CREATE_ARGS: readonly string[];
+
 export class DopplerNodeWebGPUError extends Error {
   readonly code: string;
   readonly stage: string;
