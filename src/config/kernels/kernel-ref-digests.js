@@ -385,6 +385,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "moe_route_q4_0_split_block_f32.wgsl#main": "3b003b37dd66eb24786464a4c553fb57275f5f18de03361ae225d3e3339a5d59",
   "moe_route_q4_1_block_f32.wgsl#main": "57291511788508e5333e244809e821c6edf71ee1dc6bfcd6bb19c3f4ace78d23",
   "moe_route_q4_f32.wgsl#main_multicol": "22a02228b1425e2b7354b4e87c275f7b0de166925fd7cf30945d675c37aa86c8",
+  "moe_route_q4_subgroup_f32.wgsl#main": "f8deecb17283d0eed3402010b9249cf229d8c8744b41510ae0ac524e94101344",
   "moe_route_remap.wgsl#remap_routes": "092c11f4603ca96496a000d56f3bbb0211b6f536fd328bd3a9ee668b262353d3",
   "moe_router_bias_add_f16_f16.wgsl#main": "01e92ab0f98e56f08e79ce3393a1d434063464fd48ffccd5968b87de47bd773d",
   "moe_router_bias_add_f16_f32.wgsl#main": "e3cf5d6ec6d20f1bb4df9716de95c848846ef14cf461a08e5f9f0cc2e0ac67b1",

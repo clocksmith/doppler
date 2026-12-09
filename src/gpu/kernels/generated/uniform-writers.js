@@ -531,6 +531,7 @@ export const UNIFORM_WRITERS = Object.freeze({
   "paired_pointwise/scale_inplace": { size: 16, write: writers2.write_paired_pointwise_add },
   "paired_pointwise/silu_unary": { size: 16, write: writers2.write_paired_pointwise_add },
   "moe_route_matmul/q4k_f32": { size: 32, write: writers2.write_moe_route_matmul_q4k_f32 },
+  "moe_route_matmul/q4k_subgroup_f32": { size: 32, write: writers2.write_moe_route_matmul_q4k_f32 },
   "moe_route_matmul/q4_0_f32": { size: 32, write: writers3.write_moe_route_matmul_q4_0_f32 },
   "moe_route_matmul/q4_1_f32": { size: 32, write: writers3.write_moe_route_matmul_q4_0_f32 },
   "moe_route_matmul/q8_0_f32": { size: 32, write: writers3.write_moe_route_matmul_q4_0_f32 },
