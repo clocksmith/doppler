@@ -1080,6 +1080,7 @@ storage/download/transport.d.ts
 storage/downloader.d.ts
 storage/hf-resolve-url.d.ts
 storage/node-file-access.d.ts
+storage/node-stat-verification.d.ts
 storage/normalize-model-id.d.ts
 storage/runtime-env.d.ts
 storage/shards/index.d.ts
