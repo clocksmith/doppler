@@ -74,7 +74,7 @@ async function matmul(target, input, indices, weights, options) {
   outputAlias(outputBuffer, [input.buffer, indices, bank, ...(upBank ? [upBank] : [])]);
   if (outputBuffer) extent(outputBuffer, numRoutes * N * 4, 'output');
   const caps = getKernelCapabilities();
-  const hasSubgroups = caps?.hasSubgroups === true && (!caps?.subgroupMinSize || caps.subgroupMinSize >= 16);
+  const hasSubgroups = caps?.hasSubgroups === true && (!caps?.adapterInfo?.subgroupMinSize || caps.adapterInfo.subgroupMinSize >= 16);
   const variant = selectRuleValue('kernels', 'matmul', 'routeQ4Variant', { weightDtype: dtype, split, hasSubgroups });
   const config = getKernelConfig('moe_route_matmul', variant);
   if (config.weightDtype !== dtype) throw new Error('[MoE route] Kernel storage disagrees with expert bank.');

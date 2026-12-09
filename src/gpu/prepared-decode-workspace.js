@@ -53,6 +53,8 @@ export class PreparedDecodeWorkspace {
     const entries = Array.isArray(descriptor.entries) ? descriptor.entries : Array.from(descriptor.entries);
     const len = entries.length;
     if (len === 0) return this.#device.createBindGroup(descriptor);
+    // A trie: one WeakMap level per bound buffer, then a list of { offsets, sizes } variants.
+    /** @type {any} */
     let node = this.#structuralCache.get(descriptor.layout);
     if (!node) {
       node = new WeakMap();
