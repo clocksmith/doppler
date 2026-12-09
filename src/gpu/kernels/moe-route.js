@@ -1,6 +1,6 @@
 import { ggufBlockFormat,ggufBlockBytes } from '../../formats/gguf/block-storage.js';
 import { q40Dispatch } from './q4_0.js';
-import { getDevice } from '../device.js';
+import { getDevice, getKernelCapabilities } from '../device.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { QK_K, Q4K_BLOCK_BYTES } from '../../config/schema/index.js';
 import { createTensor } from '../tensor.js';
@@ -73,7 +73,9 @@ async function matmul(target, input, indices, weights, options) {
   extent(indices, numRoutes * 4, 'routing indices');
   outputAlias(outputBuffer, [input.buffer, indices, bank, ...(upBank ? [upBank] : [])]);
   if (outputBuffer) extent(outputBuffer, numRoutes * N * 4, 'output');
-  const variant = selectRuleValue('kernels', 'matmul', 'routeQ4Variant', { weightDtype: dtype, split });
+  const caps = getKernelCapabilities();
+  const hasSubgroups = caps?.hasSubgroups === true && (!caps?.subgroupMinSize || caps.subgroupMinSize >= 16);
+  const variant = selectRuleValue('kernels', 'matmul', 'routeQ4Variant', { weightDtype: dtype, split, hasSubgroups });
   const config = getKernelConfig('moe_route_matmul', variant);
   if (config.weightDtype !== dtype) throw new Error('[MoE route] Kernel storage disagrees with expert bank.');
   const constants = config.wgslOverrides;

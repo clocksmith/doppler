@@ -52,6 +52,16 @@ export { createMatmulBindGroupLayout };
 
 let _runMatmulDebugCount = 0;
 let _recordMatmulDebugCount = 0;
+const _matmulKernelByDevice = new WeakMap();
+
+function getMatmulKernelForDevice(device) {
+  let kernel = _matmulKernelByDevice.get(device);
+  if (!kernel) {
+    kernel = new MatmulKernel(device);
+    _matmulKernelByDevice.set(device, kernel);
+  }
+  return kernel;
+}
 
 function normalizeMatmulDebugConfig(config) {
   if (!config || typeof config !== 'object') {
@@ -510,7 +520,7 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
   let ownsOutput = false;
   let dispatchPlan;
   try {
-    kernel = new MatmulKernel(device);
+    kernel = getMatmulKernelForDevice(device);
     pipeline = getCachedPipeline('matmul', variant, constants, device)
       ?? await getMatmulPipeline(variant, constants);
 

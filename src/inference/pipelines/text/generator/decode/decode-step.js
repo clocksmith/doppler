@@ -119,7 +119,8 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
     });
     let hiddenStates = embedTensor.buffer;
     const ownHidden = buffer => resources.register(buffer, 'decode hidden',
-      isOwnedDecodeBuffer(buffer, decodeHiddenBuffer, decodeAltBuffer) ? 'borrowed' : 'scopeOwned');
+      isOwnedDecodeBuffer(buffer, decodeHiddenBuffer, decodeAltBuffer) || recorder?.decodeWorkspace?.ownsBuffer(buffer)
+        ? 'borrowed' : 'scopeOwned');
     ownHidden(hiddenStates);
     let perLayerInputs = null;
     const benchmarkSubmits = state.decodeStepCount <= 3 && opts.debug;
@@ -165,7 +166,8 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
           );
           ownHidden(hiddenStates);
           if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
-            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
+            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer)
+              || Boolean(recorder?.decodeWorkspace?.ownsBuffer(prevStates));
             if (!isPreAllocated) {
               if (recorder) {
                 recorder.trackTemporaryBuffer(prevStates);
@@ -202,7 +204,8 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
           }
 
           if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
-            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
+            const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer)
+              || Boolean(recorder?.decodeWorkspace?.ownsBuffer(prevStates));
             if (!isPreAllocated) {
               if (recorder) {
                 recorder.trackTemporaryBuffer(prevStates);

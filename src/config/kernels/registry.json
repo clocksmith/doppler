@@ -5351,6 +5351,7 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32"
       ],
       "ruleChains": ["matmul.rules.json#gemvVariant"],
@@ -5758,7 +5759,6 @@
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
-       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
        "runtime/profiles/qwen-3-5-0-8b-f16-m3"
@@ -8337,6 +8337,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32",
        "runtime/profiles/flash-next-gguf-control-gemv",
        "runtime/profiles/flash-next-gguf-hc-inject-gemv",
        "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"
@@ -35875,6 +35876,30 @@
       "wgslOnDisk": true
      },
      "sharedMemory": 1024,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     }
+    },
+    "q4k_subgroup_f32": {
+     "wgsl": "moe_route_q4_subgroup_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 16,
+      "THREADS_PER_COL_GEMV": 16,
+      "USE_FULL_BLOCK_FAST_PATH": false
+     },
+     "requires": ["subgroups"],
+     "weightDtype": "q4k",
+     "outputDtype": "f32",
+     "reachability": {
+      "status": "selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#routeQ4Variant"],
+      "wgslOnDisk": true
+     },
+     "sharedMemory": 0,
      "variantMetadata": {
       "workgroupConstants": ["WORKGROUP_SIZE",null,null]
      }

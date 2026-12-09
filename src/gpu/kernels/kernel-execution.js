@@ -56,6 +56,8 @@ export async function unifiedKernelWrapper(
 
   validate?.({ operation: opName, variant, bindings, uniforms, workgroups, constants, extraBindings });
 
+  const workspace = recorder?.decodeWorkspace;
+  const outputs = workspace ? [] : null;
   for (let i = 0; i < bindings.length; i++) {
     const binding = bindings[i];
     const bindingConfig = dataBindings[i];
@@ -81,6 +83,9 @@ export async function unifiedKernelWrapper(
       );
     }
 
+    if (outputs && bindingConfig.type === 'storage') {
+      outputs.push(buffer);
+    }
     bindGroupEntries.push({
       binding: index,
       resource: { buffer }
@@ -117,10 +122,6 @@ export async function unifiedKernelWrapper(
       layout: getPipelineBindGroupLayout(pipeline, 0),
       entries: bindGroupEntries,
     };
-    const workspace = recorder?.decodeWorkspace;
-    const outputs = workspace ? config.bindings.filter(binding => binding.type === 'storage')
-      .map(binding => bindGroupEntries.find(entry => entry.binding === binding.index)?.resource?.buffer)
-      .filter(Boolean) : [];
     const bindGroup = workspace
       ? workspace.getBindGroupForOutputs(`${opName}:${variant}`, outputs, descriptor)
       : device.createBindGroup(descriptor);

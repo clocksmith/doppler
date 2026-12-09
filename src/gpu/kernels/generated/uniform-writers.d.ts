@@ -531,6 +531,7 @@ export interface KernelUniformValues {
   "paired_pointwise/scale_inplace": Parameters<typeof writers2.write_paired_pointwise_add>[1];
   "paired_pointwise/silu_unary": Parameters<typeof writers2.write_paired_pointwise_add>[1];
   "moe_route_matmul/q4k_f32": Parameters<typeof writers2.write_moe_route_matmul_q4k_f32>[1];
+  "moe_route_matmul/q4k_subgroup_f32": Parameters<typeof writers2.write_moe_route_matmul_q4k_f32>[1];
   "moe_route_matmul/q4_0_f32": Parameters<typeof writers3.write_moe_route_matmul_q4_0_f32>[1];
   "moe_route_matmul/q4_1_f32": Parameters<typeof writers3.write_moe_route_matmul_q4_0_f32>[1];
   "moe_route_matmul/q8_0_f32": Parameters<typeof writers3.write_moe_route_matmul_q4_0_f32>[1];
