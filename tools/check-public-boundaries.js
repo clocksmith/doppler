@@ -102,7 +102,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // (inkling_attention_split_k{,_f16kv,_reduce}.wgsl, registered in kernels/registry.json) and
   // kv-cache/mixed-row-journal.js (imported by mixed-geometry.js and loop-transaction.js): measured 2126 entries.
   // DopplerX 0.2.13 (+1 entry: src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json): measured 2127 entries.
-  maxEntryCount: 2127,
+  // DopplerX 0.2.14 (+2 entries: src/gpu/kernels/moe_route_q4_subgroup_f32.wgsl, the Qwen4 subgroup MoE route,
+  // and storage/node-stat-verification.js, split out of artifact-storage-context.js): measured 2129 entries.
+  maxEntryCount: 2129,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.
@@ -237,7 +239,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // (npm 10.9.3) plus the 2,158-byte cross-npm allowance.
   // DopplerX 0.2.13 adds Qwen4-35B-A3B !hasF16 / split F32 lm_head / RoutedExpertCache clearBuffer support:
   // measured 3,982,015 packed bytes plus the 2,158-byte cross-npm allowance.
-  maxPackedSize: 3_984_173,
+  // DopplerX 0.2.14 adds the Qwen4 subgroup MoE route, bind-group trie cache and the NVIDIA f16 toggle:
+  // measured 3,985,523 packed bytes plus the 2,158-byte cross-npm allowance.
+  maxPackedSize: 3_987_681,
   // Capsule naming changes identifiers and declarations, not the shipped file count.
   // Measured 0.6.0 payload: 2,097,039 packed / 10,835,420 unpacked bytes.
   // The remaining GPU diagnostic label adds three uncompressed bytes.
@@ -341,7 +345,8 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // measure 16,869,886 unpacked bytes (npm 10.9.3) plus the existing 2,496-byte allowance.
   // DopplerX 0.2.13 adds Qwen4-35B-A3B !hasF16 / split F32 lm_head / RoutedExpertCache clearBuffer support:
   // measured 16,905,732 unpacked bytes plus the existing 2,496-byte allowance.
-  maxUnpackedSize: 16_908_228,
+  // DopplerX 0.2.14 (same additions): measured 16,922,199 unpacked bytes plus the existing 2,496-byte allowance.
+  maxUnpackedSize: 16_924_695,
 });
 const REQUIRED_PACKAGE_FILES = Object.freeze([
   'README.md',
