@@ -603,8 +603,8 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
       layout: getPipelineBindGroupLayout(pipeline, 0),
       entries,
     };
-    const bindGroup = recorder?.decodeWorkspace && Number.isInteger(options.layerIdx) && options.role
-      ? recorder.decodeWorkspace.getBindGroup(`matmul:${options.layerIdx}:${options.role}`, bindingDescriptor)
+    const bindGroup = recorder?.decodeWorkspace
+      ? recorder.decodeWorkspace.getCachedBindGroup(bindingDescriptor)
       : device.createBindGroup(bindingDescriptor);
 
     if (isRecord) {
