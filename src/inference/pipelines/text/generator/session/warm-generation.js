@@ -9,10 +9,12 @@ import { log } from "../../../../../debug/index.js";
 const FIELD = 'runtime.shared.kernelWarmup.warmGeneration';
 
 /** @type {typeof import('./warm-generation.js').runWarmGeneration} */
-export async function runWarmGeneration(pipeline, warmGeneration) {
+export async function runWarmGeneration(pipeline, warmGeneration, options = {}) {
   const { prompt, maxTokens } = warmGeneration;
   if (typeof prompt !== 'string' || prompt.length === 0) throw new Error(`${FIELD}.prompt must be a non-empty string.`);
   if (!Number.isSafeInteger(maxTokens) || maxTokens < 2) throw new Error(`${FIELD}.maxTokens must be an integer of at least 2.`);
+  const signal = options?.signal;
+  signal?.throwIfAborted();
   let generatedTokens = 0;
   /** @type {string | null} */
   let stopReason = null;
@@ -20,8 +22,12 @@ export async function runWarmGeneration(pipeline, warmGeneration) {
     const tokens = pipeline.generator.generateTokens(prompt, {
       maxTokens, useChatTemplate: false,
       temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1, presencePenalty: 0, suppressTokenIds: [],
+      ...(signal ? { signal } : {}),
     });
-    for await (const _token of tokens) generatedTokens++;
+    for await (const _token of tokens) {
+      signal?.throwIfAborted();
+      generatedTokens++;
+    }
     stopReason = pipeline.stats.stopReason ?? null;
   } finally {
     pipeline.reset();
