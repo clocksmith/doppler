@@ -413,7 +413,7 @@ export async function loadModel(manifest, options = {}) {
           pipelineLoadTiming,
           'warmGeneration',
           { modelId: manifest.modelId ?? null },
-          () => runWarmGeneration(this, warmGeneration)
+          () => runWarmGeneration(this, warmGeneration, { signal })
         );
       } catch (error) {
         this.isLoaded = false;

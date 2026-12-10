@@ -46,4 +46,28 @@ for (const [policy, message] of [
   await assert.rejects(runWarmGeneration(untouched, policy), message);
   assert.equal(untouched.options, null, 'an invalid policy never generates');
 }
+
+const preAborted = new AbortController();
+preAborted.abort(new Error('shutdown'));
+const skipped = fakePipeline({ count: 4 });
+await assert.rejects(runWarmGeneration(skipped, { prompt: 'x', maxTokens: 4 }, { signal: preAborted.signal }), /shutdown/);
+assert.equal(skipped.options, null, 'a pre-aborted signal never generates');
+assert.equal(skipped.resets, 0, 'a pre-aborted signal skips generation cleanly');
+
+const midAbort = new AbortController();
+const aborting = {
+  resets: 0, options: null, stats: { stopReason: null }, wholeTokenProgram: null,
+  reset() { this.resets++; },
+  generator: {
+    async *generateTokens(_prompt, options) {
+      aborting.options = options;
+      yield 100;
+      midAbort.abort(new Error('SIGTERM'));
+      yield 101;
+    },
+  },
+};
+await assert.rejects(runWarmGeneration(aborting, { prompt: 'x', maxTokens: 4 }, { signal: midAbort.signal }), /SIGTERM/);
+assert.equal(aborting.options.signal, midAbort.signal, 'AbortSignal is forwarded to generateTokens');
+assert.equal(aborting.resets, 1, 'an aborted warm generation still resets sequence state');
 console.log('warm-generation.test: ok');

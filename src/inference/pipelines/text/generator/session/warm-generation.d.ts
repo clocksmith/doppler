@@ -23,5 +23,6 @@ export interface WarmGenerationPipeline {
  */
 export declare function runWarmGeneration(
   pipeline: WarmGenerationPipeline,
-  warmGeneration: KernelWarmupGenerationSchema
+  warmGeneration: KernelWarmupGenerationSchema,
+  options?: { signal?: AbortSignal }
 ): Promise<WarmGenerationResult>;
