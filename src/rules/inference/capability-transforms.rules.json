@@ -224,6 +224,27 @@
       ]
     },
     {
+      "kind": "lane-mismatch-guard",
+      "dtypeEffect": "fail-closed",
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+            "inkling-2-mini-text-bf16-af32"
+          ]
+        },
+        "activationDtype": "f16"
+      },
+      "transforms": [
+        "failClosedLaneMismatch"
+      ],
+      "reason": "No f16 activation lane exists for these models: Qwen 4 hyper-connection projections and the Qwen shared expert assert f32 activations, its MoE route, QSA and PLE kernels are f32-only, and the Inkling fixed-loop executor and packed-expert kernels read f32 buffers. The generic f16 narrowing would compile a mixed plan (f16 lm_head, f32 Q4 projections) that the runtime cannot execute or would read with the wrong dtype. Keep the af32 profile.",
+      "evidence": [
+        "tests/integration/qwen4-inkling-f16-lane-guard.test.js",
+        "docs/status/af16-qualification-qwen4-inkling-2026-12-11.json"
+      ]
+    },
+    {
       "kind": "capability-optimization",
       "dtypeEffect": "none",
       "match": {
