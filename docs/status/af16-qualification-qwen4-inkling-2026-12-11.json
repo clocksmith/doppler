@@ -1,0 +1,73 @@
+{
+  "schema": "doppler.af16-qualification-status/v1",
+  "date": "2026-12-11",
+  "ownerDirection": "Qualify FP16 activations where the WebGPU device exposes them and the exact model path has qualified; exact greedy token parity on a frozen suite per target device plus a measured TTFT, decode or peak-memory improvement; keep AF32 for devices without shader-f16 and for paths that miss the parity gate (owner, 2026-12-11).",
+  "dopplerRevision": "5c897c1e8fc3718aa05c3414c82108c8ed612ff8",
+  "result": "not-qualified",
+  "resultReason": "Neither model has an executable f16 activation path in the Doppler runtime at this revision. No AF16 manifest was written, no AF32-vs-AF16 parity or performance run was possible, and AF32 remains the only lane for both models.",
+  "devices": [
+    {
+      "id": "orin",
+      "adapter": "nvidia-tegra-orin-nvgpu (ampere), Vulkan driver 540.4.0",
+      "runtime": "webgpu npm package from scratch clone at the dopplerRevision, Node 22.23.5",
+      "probe": "adapter-only (no model load): requestAdapter with and without the vulkan_enable_f16_on_nvidia Dawn toggle, then a one-line enable-f16 compute shader compile",
+      "shaderF16WithoutToggle": false,
+      "shaderF16WithToggle": true,
+      "f16ShaderCompilesWithToggle": true,
+      "subgroups": true,
+      "toggleSource": "src/tooling/node-webgpu-provider.v1.json (374db14d4)"
+    },
+    {
+      "id": "jupiter",
+      "adapter": "radeon-8060s-graphics-radv-strix-halo (rdna-3), radv Mesa 26.0.3-1ubuntu1, kernel 7.0.0-43-generic",
+      "runtime": "webgpu npm package from scratch clone at the dopplerRevision",
+      "probe": "adapter-only, same script as orin",
+      "shaderF16WithoutToggle": true,
+      "shaderF16WithToggle": true,
+      "f16ShaderCompilesWithToggle": true,
+      "subgroups": true
+    }
+  ],
+  "models": [
+    {
+      "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+      "targetDevice": "orin",
+      "conversionConfig": "src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json",
+      "planCompile": {
+        "lockedPolicyF16Request": "fails: capability transforms required but kernelPathPolicy is locked",
+        "capabilityAwareRemapF16Request": "compiled before this change via the generic narrowToF16Activations rule into a mixed plan: Q4 projections stay on f32-activation fused_matmul_q4/widetile kernels, MoE routers, linear a/b and prefill hyper-connection projections stay on f32 GEMV, lm_head moves to f16 (not a stable f32 kernel), and the hyper-connection, QSA, PLE and gated-delta mechanism kernels are outside the remap. Now fails closed through a lane-mismatch-guard rule."
+      },
+      "runtimeBlockers": [
+        "src/inference/pipelines/text/hyper-connection/projection.js:17 throws unless hyper-connection projection inputs are f32",
+        "src/inference/pipelines/text/ffn/qwen-shared-expert.js:145 throws unless shared-expert input and routed output are f32",
+        "MoE route kernels moe_route_q4_*_f32.wgsl have no f16-activation variant",
+        "hyper_connection_*.wgsl, qsa_*.wgsl, ple_conv.wgsl, ple_gate.wgsl and attention_indexed*.wgsl have no f16-activation variant"
+      ]
+    },
+    {
+      "modelId": "inkling-2-mini-text-bf16-af32",
+      "targetDevice": "jupiter",
+      "servedArtifact": "/home/x/.local/share/reploid/qualification/inkling-2-mini-20261130/weights/inkling-2-mini-text-bf16-af32",
+      "servedManifestVariantId": "inkling-2-mini-text-bf16-af32-mv-9ba1bda989eb",
+      "servedConversionConfigDigest": "sha256:29d315f67d1a92d7caa9b7f6680d27554e584895b2dfb88f8a520191e0bcaaa5",
+      "producingConfig": "src/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json at ddb915a34 (hashSortedJson digest matches the served manifest; the file at 0f7c2c08c and later digests to sha256:8899805422d8e7eacd6127562216a191f700021f2a53d58de1207e3598f344e6)",
+      "planCompile": {
+        "lockedPolicyF16Request": "fails: capability transforms required but kernelPathPolicy is locked",
+        "capabilityAwareRemapF16Request": "compiled before this change into gather_f16/rmsnorm_f16/f16a GEMV steps while the attention and packed-expert steps kept f32-activation kernels and final_norm/lm_head moved to f16. Now fails closed through a lane-mismatch-guard rule."
+      },
+      "runtimeBlockers": [
+        "src/inference/pipelines/text/loop/loop-layer-executor.js wraps every hidden buffer as an f32 tensor (lines 78, 103 and onward) and does not read the execution plan's activationDtype, so an f16 embedding buffer would be read with the wrong dtype instead of failing",
+        "inkling_expert_matmul_nvfp4.wgsl and inkling_expert_matmul_mxfp8.wgsl bind array<f32> inputs; the conversion config declares moe.supportedActivationDtypes [\"f32\"]",
+        "inkling_attention*.wgsl, inkling_depth_mixer.wgsl and the other inkling_*.wgsl loop kernels have no f16-activation variant"
+      ]
+    }
+  ],
+  "notRun": {
+    "parityAndPerformance": "No AF32-vs-AF16 run on either device: there is no AF16 path to execute. The live services (reploid-qwen35b-orin, reploid-bee-orin-split-2b, reploid-inkling-jupiter) were not touched; only adapter probes ran on the devices.",
+    "frozenSuite": "Not frozen: freezing cases, scorer and criteria is tied to a comparison that cannot run yet. tools/generation-qualification-scenario.js compareGenerationTokens is the intended exact-token scorer once an AF16 lane exists."
+  },
+  "guard": {
+    "rule": "src/rules/inference/capability-transforms.rules.json lane-mismatch-guard for qwen-4-35b-a3b-text-q4k-ehf16-af32 and inkling-2-mini-text-bf16-af32 with activationDtype f16",
+    "test": "tests/integration/qwen4-inkling-f16-lane-guard.test.js"
+  }
+}
