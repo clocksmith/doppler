@@ -61,7 +61,7 @@ function render() {
       h('td', { className: 'site-wrap', title: row.userAgent ?? '' }, h('strong', {}, row.adapter), h('div', {}, row.browser), h('span', { className: 'demo-note' }, `${row.startedAt.replace('T', ' ').slice(0, 16)} UTC${row.runId ? ` · run ${row.runId.slice(4, 10)}` : ''}`)),
       h('td', {}, row.runtime, row.previewRuntime ? [' ', h('span', { className: 'tag', title: 'An unqualified preview build' }, 'preview')] : null, h('span', { className: 'demo-note' }, row.protocol)),
       h('td', {}, h('span', { className: `status-badge ${VERDICT_STYLE[row.state] ?? ''}`, data: { state: row.state } }, VERDICTS[row.state])),
-      h('td', { className: 'site-num' }, s ? rate(s.warmDecodeTokensPerSecond) : ''),
+      h('td', { className: 'site-num' }, s ? perSecond(s.warmDecodeTokensPerSecond) : ''),
       h('td', { className: 'site-num' }, relative === null ? '' : [index === view.basisIndex ? 'the basis ' : `${relative.toFixed(2)}× `, bar(relative / longest)]),
       h('td', { className: 'site-num' }, s ? millis(s.warmTimeToFirstTokenMs) : ''),
       h('td', { className: 'site-num' }, s ? seconds(s.warmWallMs) : ''),
