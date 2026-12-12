@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderForest } from '../public/views/forest.js';
-import { renderConcertina } from '../public/views/concertina.js';
 import { renderFaultline } from '../public/views/faultline.js';
 import { createSelection } from '../public/selection.js';
 
@@ -57,22 +56,12 @@ test('forest renders cyclic parent links once and missing alternatives without t
   assert.match($('token-note').textContent, /did not record alternatives/);
 });
 
-test('concertina handles absent and empty timing, zero durations and operation selection', (t) => {
-  const $ = setup(t); const a = run(); const selection = createSelection({ position: 2 });
-  const context = { run: a, selection, canRun: false, actions: {} };
-  renderConcertina(context); assert.equal($('timing').hidden, true);
-  a.timing.gpu = { steps: [] }; renderConcertina(context); assert.equal($('timing').hidden, true);
-  a.timing.gpu = { steps: [{ step: 1, totalMs: 0, kernels: { matmul: 0 } }], prefillMs: null };
-  renderConcertina(context); assert.equal($('timing').hidden, false);
-  assert.doesNotMatch(text($('step-detail')), /NaN|Infinity/);
-  descendants($('step-detail'), 'button')[0].events.click(); assert.equal(selection.get().op, 'matmul');
-  descendants($('time-strip'), 'button')[0].events.click(); assert.equal(selection.get().position, null);
-});
-
 test('faultline handles absent comparison, missing layers, and keyboard selection of recorded cells', (t) => {
   const $ = setup(t); const a = run(); const b = run('run-b'); const selection = createSelection();
   renderFaultline({ run: a, other: null, selection }); assert.equal($('compare-view').hidden, true);
   renderFaultline({ run: a, other: b, selection }); assert.match($('compare-layers-note').textContent, /did not record layer outputs/);
+  assert.equal($('compare-layers').hidden, true, 'no layer outputs, no numerical disclosure');
+  assert.match(text($('compare-tokens')), /same 2 tokens/);
   a.layerOutputs = { positions: [0], layers: 1, width: 1, missing: [], decoded: new Float32Array([1]) };
   b.layerOutputs = { ...a.layerOutputs, decoded: new Float32Array([2]) };
   renderFaultline({ run: a, other: b, selection });
@@ -80,5 +69,8 @@ test('faultline handles absent comparison, missing layers, and keyboard selectio
   const cell = descendants($('heat').tBodies[0], 'td')[0];
   cell.events.keydown({ key: 'Enter', preventDefault() { prevented = true; } });
   assert.equal(prevented, true); assert.equal(selection.get().position, 0); assert.equal(selection.get().layer, 0);
-  assert.match(text($('compare-layers-note')), /Coverage: 1\/1/);
+  assert.equal($('compare-layers').hidden, false);
+  assert.equal($('compare-layers-note').textContent, '', 'the layer note lives inside the disclosure once there are layers');
+  assert.match($('compare-coverage').textContent, /Coverage: 1\/1/);
+  assert.match(text($('compare-first')), /First observed difference: layer 1 at input token 1/);
 });

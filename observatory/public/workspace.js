@@ -7,7 +7,7 @@ import { describeDevice } from './run.js';
 import { mountNav } from './site.js';
 import { take } from './handoff.js';
 import { describeRuntime, loadRuntimeChoice } from './runtimes.js';
-import { answerIndex, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
+import { answerIndex, availableViews, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
 import { createSelection } from './selection.js';
 import { $, h, percent, visible } from './viz/dom.js';
 import { answerSignals, DIVERSITY_WINDOW, perplexity } from './viz/signals.js';
@@ -18,14 +18,14 @@ import { renderAttention } from './views/attention.js';
 import { renderMemory } from './views/memory.js';
 import { renderGearbox } from './views/gearbox.js';
 import { renderAtlas } from './views/atlas.js';
-import { renderConcertina } from './views/concertina.js';
 import { renderFaultline } from './views/faultline.js';
 import { readRecordingBlob, readRecordingJson } from '/doppler/demo/ui/recording-import.js';
-import { retain, redactedSummary, downloadFile, retainedBytes, retainedLimit } from './run-files.js';
+import { retain, downloadFile, retainedBytes, retainedLimit } from './run-files.js';
 import { assertRunModel, validateProjection } from './projection-contract.js';
 
 const DEMO = '/doppler/demo';
 const EXAMPLE_PROMPTS = ['Explain why the sky is blue in one sentence.', 'Write a haiku about rain.', 'What is 17 × 23?', 'Name three uses of a paperclip.'];
+// In the order of VIEW_IDS (shared-run.js), which decides which ones a run can draw.
 const VIEWS = [
   { id: 'activity', label: 'Activity', render: renderActivity },
   { id: 'journey', label: 'Layer journey', render: renderJourney },
@@ -34,15 +34,22 @@ const VIEWS = [
   { id: 'gearbox', label: 'Gearbox (FFN)', render: renderGearbox },
   { id: 'forest', label: 'Branches', render: null },
   { id: 'atlas', label: 'Candidates', render: renderAtlas },
-  { id: 'time', label: 'Time', render: renderConcertina },
 ];
+// Why a view is not offered for the shown run, as the one line under the views says it.
+const MISSING = {
+  'example-activity': 'until you open the recorded activity in Activity',
+  'larger-recording': 'unless the model menu records attention, memory and weights',
+  'not-captured': 'because this recording lacks them',
+  'no-layer-outputs': 'because this run has no layer outputs',
+  'no-branches': 'until you branch from a word',
+  'no-candidates': 'because no alternatives were recorded',
+};
 
 const selection = createSelection();
 const state = {
   runs: [],
   live: null, // { prompt, tokens } while an answer streams in
   view: 'activity',
-  allViews: false,
   device: null,
   choice: null,
   runtime: null, // { dr, version, commit, channel, selection }
@@ -71,7 +78,7 @@ function savePlace() {
   try {
     sessionStorage.setItem(PLACE_KEY, JSON.stringify({
       example: run?.kind === 'recorded-example', activity: Boolean(run?.kind === 'recorded-example' && run.layerOutputs),
-      position: selection.get().position, layer: selection.get().layer, view: state.restoreView ?? state.view, allViews: state.allViews,
+      position: selection.get().position, layer: selection.get().layer, view: state.restoreView ?? state.view,
       lost: state.runs.filter((item) => item.kind !== 'recorded-example').length,
     }));
   } catch { /* storage unavailable: the page still works */ }
@@ -158,19 +165,15 @@ async function ensureModel(modelId, signal) {
   return handle;
 }
 
-// Which observation tier records what the menu asks for.
-function observationFor({ layers, timing, witnesses }) {
-  if (witnesses) {
-    if (!state.runtime.policies.some((policy) => policy.id === 'demo/model-activity-timing' && policy.activationTrace?.activitySelection !== undefined)) throw new Error('this runtime cannot record attention, memory and weights');
-    return { policyId: 'demo/model-activity-timing' };
+// Every answer records layer outputs; attention, memory and weights only when asked.
+// Neither tier times the GPU: speed belongs to Benchmark.
+function observationFor({ witnesses }) {
+  const policyId = witnesses ? 'demo/model-activity' : 'demo/activation-grid';
+  const policy = state.runtime.policies.find((item) => item.id === policyId);
+  if (!policy || (witnesses && policy.activationTrace?.activitySelection === undefined)) {
+    throw new Error(witnesses ? 'This runtime cannot record attention, memory and weights. Turn that off in the model menu.' : 'This runtime cannot record layer outputs.');
   }
-  if (layers && timing) {
-    if (!state.runtime.policies.some((policy) => policy.id === 'demo/model-activity-timing' && policy.activationTrace?.activitySelection !== undefined)) throw new Error('this runtime cannot record layer outputs and GPU time in one run; choose one in the menu');
-    return { policyId: 'demo/model-activity-timing', capture: { roles: [] } };
-  }
-  if (layers) return { policyId: 'demo/activation-grid' };
-  if (timing) return { policyId: 'demo/deep-xray' };
-  return { policyId: 'demo/guided-quality' };
+  return { policyId };
 }
 
 const environment = () => ({ runtimeVersion: state.runtime.version, runtimeCommit: state.runtime.commit, runtimeChannel: state.runtime.channel, userAgent: navigator.userAgent });
@@ -182,10 +185,7 @@ async function ask(prompt, captures = menuCaptures()) {
   const maxTokens = Number($('ws-length').value);
   if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > 256) { status('Answer length must be between 2 and 256 tokens.'); return; }
   let observation;
-  try {
-    observation = observationFor(captures);
-    if (!state.runtime?.policies.some(policy => policy.id === observation.policyId)) throw new Error('The selected capture is unavailable in this runtime.');
-  } catch (error) { status(error.message); return; }
+  try { observation = observationFor(captures); } catch (error) { status(error.message); return; }
   if (!leavePartial()) return;
   state.partialSaved = false;
   state.partialDownload = false;
@@ -238,7 +238,7 @@ function stop() {
   updateSend();
 }
 
-const menuCaptures = () => ({ layers: $('ws-layers').checked, timing: $('ws-timing').checked, witnesses: $('ws-witnesses').checked });
+const menuCaptures = () => ({ witnesses: $('ws-witnesses').checked });
 
 // Every control that can start work reads state.busy while rendering, so a change re-renders.
 function updateSend() {
@@ -320,13 +320,13 @@ async function branch(run, index, tokenId) {
   render();
 }
 
-// The same prompt again, adding what the run lacked (layer outputs or GPU time).
-function recordAgain(run, { timing = false, layers = false }) {
+// The same prompt again, with layer outputs (every answer asked here has them).
+function recordAgain(run) {
   if (!state.runtime) { status('Recording needs WebGPU, which this browser does not provide.'); return; }
   if (!run.prompt) { status('This run did not keep its prompt, so it cannot be recorded again.'); return; }
   const option = [...$('ws-model').options].find((item) => item.value === run.model.modelId);
   if (option) $('ws-model').value = option.value;
-  return ask(run.prompt, { layers: layers || Boolean(run.layerOutputs), timing: timing || Boolean(run.timing.gpu), witnesses: false });
+  return ask(run.prompt, { witnesses: Boolean(run.activityTrace) });
 }
 
 function projectUnavailable(run) {
@@ -466,10 +466,11 @@ function renderAnswer(run, tokens, display) {
   }));
   const recorded = run?.kind === 'recorded-example';
   if (state.live?.stopped) { $('ws-answer-note').textContent = 'Stopped. You can save the partial answer as a transcript.'; return; }
-  $('ws-answer-note').textContent = !tokens.length ? (state.busy ? '' : 'No answer shown. Ask something above, or choose “Recorded: why the sky is blue”.')
-    : display?.parent ? `Branch of run ${display.parent.id.slice(4, 10)}: ${display.inherited === 2 ? 'token 1 is' : `tokens 1–${display.inherited - 1} are`} inherited from it (lighter), token ${display.inherited} is the one this branch put there (outlined), and the rest it generated. Underline: blue where the model was sure, red where it was surprised.`
-    : recorded ? `Recorded answer from ${run.model.modelId ?? 'a model'}. Underline: blue where the model was sure, red where it was surprised.`
-      : 'Underline: blue where the model was sure, red where it was surprised. Select a token to look inside.';
+  const underline = 'Underline: blue where the model was sure, red where it was surprised.';
+  $('ws-answer-note').textContent = !tokens.length ? (state.busy ? '' : 'Ask something, or open the recorded answer.')
+    : display?.parent ? `Branch of run ${display.parent.id.slice(4, 10)}: lighter words are inherited, the outlined one is where it branched. ${underline}`
+    : recorded ? `Recorded answer from ${run.model.modelId ?? 'a model'}. ${underline}`
+      : `${underline} Pick a word to look inside.`;
 }
 
 function highlight(index) {
@@ -488,7 +489,7 @@ function renderSignals(run, tokens, display) {
       ? ` perplexity over all ${tokens.length} answer tokens`
       : ` perplexity over the ${ppl.tokens} of ${tokens.length} answer tokens that recorded a probability`]
     : [tokens.length ? 'Perplexity: no probabilities recorded' : '']));
-  if (!tokens.length) { $('ws-strip').replaceChildren(h('p', { className: 'demo-note' }, 'Ask something, or open the recorded example.')); return; }
+  if (!tokens.length) { $('ws-strip').replaceChildren(); return; }
   const maxSurprise = Math.max(1, ...rows.map((row) => row.surprise ?? 0));
   const maxConfusion = Math.max(1, ...rows.map((row) => row.confusion ?? 0));
   const row = (label, note, value, describe, variant = '') => h('div', { className: 'ws-row' },
@@ -519,23 +520,16 @@ function renderSignals(run, tokens, display) {
   );
 }
 
+// Only the views the shown run can draw are offered; one line names the others and why.
 function renderTabs(run, display) {
-  const recorded = new Set();
-  if (run.tokens.some(token => token.candidates?.length)) recorded.add('atlas');
-  if (run.parent || state.runs.some(child => child.parent?.runId === run.id)) recorded.add('forest');
-  if (run.layerOutputs) { recorded.add('activity'); recorded.add('journey'); }
-  // A bundled example can load its additional activity only on request.
-  if (run.kind === 'recorded-example') recorded.add('activity');
-  const activity = (run.activityRecording?.trace ?? run.activityTrace)?.activity;
-  const roles = new Set(activity?.frames?.filter(frame => frame?.status === 'captured').map(frame => frame.role));
-  if (roles.has('attention-query') && roles.has('kv-key')) recorded.add('attention');
-  if (['kv-key', 'kv-value', 'recurrent-memory', 'convolution-history'].some(role => roles.has(role))) recorded.add('memory');
-  if (roles.has('ffn-down-input') && activity.weights?.some(weight => weight?.status === 'captured' && ['down', 'ffnDown'].includes(weight.role))) recorded.add('gearbox');
-  if (run.timing.gpu?.steps?.length) recorded.add('time');
-  const views = state.allViews ? VIEWS : VIEWS.filter(view => recorded.has(view.id));
+  const { drawable, missing } = availableViews(run, state.runs);
+  const views = VIEWS.filter(view => drawable.includes(view.id));
   if (state.restoreView && views.some(view => view.id === state.restoreView)) { state.view = state.restoreView; state.restoreView = null; }
   if (!views.some(view => view.id === state.view)) state.view = views[0]?.id ?? null;
-  $('ws-more-views').checked = state.allViews;
+  const label = (id) => VIEWS.find(view => view.id === id).label;
+  const reasons = [...new Set(missing.map(item => item.reason))];
+  $('ws-views-missing').replaceChildren(...(reasons.length ? ['Not shown: ', reasons.map(reason => `${missing.filter(item => item.reason === reason).map(item => label(item.id)).join(', ')} ${MISSING[reason]}`).join('; '), '.'] : []),
+    ...(reasons.includes('no-layer-outputs') && run.prompt ? [' ', h('button', { type: 'button', className: 'btn btn-small', disabled: !state.runtime || state.busy, title: state.runtime ? '' : 'Needs WebGPU', on: { click: () => recordAgain(run) } }, 'Ask again and record')] : []));
   $('ws-tabs').replaceChildren(...views.map((view) => h('button', {
     type: 'button', role: 'tab', className: 'ws-tab', id: `ws-tab-${view.id}`,
     tabIndex: view.id === state.view ? 0 : -1, ariaSelected: String(view.id === state.view), attrs: { 'aria-controls': `ws-view-${view.id}` },
@@ -575,7 +569,7 @@ function renderInside(run, display) {
   const holder = state.view ? $(`ws-view-${state.view}`) : null;
   const canRun = Boolean(state.runtime) && !state.busy;
   const why = state.runtime ? '' : 'Running the model needs WebGPU, which this browser does not provide.';
-  const context = { run, runs: state.runs, selection, canRun, why, projections: state.projections, actions: { showRun, branch, recordAgain, project, projectUnavailable } };
+  const context = { run, runs: state.runs, selection, canRun, why, projections: state.projections, actions: { showRun, branch, project, projectUnavailable } };
   // The selected word's panel. An inherited word is shown as its own run recorded it,
   // so its candidates, branches and actions are the same as on that run.
   const k = pickedIndex(run, display), word = k === null ? null : display.tokens[k];
@@ -592,11 +586,11 @@ function renderInside(run, display) {
   // view's "not recorded" note: the activity exists, it is just not loaded yet.
   // Only the visible view carries the offer; a hidden one would keep a stale copy.
   for (const stale of document.querySelectorAll('.ws-load-activity')) stale.remove();
-  const offer = run.kind === 'recorded-example' && !run.layerOutputs && ['activity', 'journey', 'attention', 'memory', 'gearbox'].includes(state.view);
+  const offer = run.kind === 'recorded-example' && !run.layerOutputs && state.view === 'activity';
   if (offer) $(state.view).replaceChildren();
   else view?.render?.(context);
   if (offer) {
-    holder.prepend(h('div', { className: 'ws-load-activity status-row' }, h('span', {}, 'Not loaded yet: this recorded answer\'s inside-the-model activity is a separate 23 MB file.'),
+    holder.prepend(h('div', { className: 'ws-load-activity status-row' }, h('span', {}, 'Not loaded yet: what happened inside the model for this answer is a separate 23 MB file.'),
       h('button', { type: 'button', className: 'btn btn-small', disabled: state.busy, on: { click: openExampleActivity } }, 'Open it')));
   }
 }
@@ -627,7 +621,6 @@ function renderRuns() {
     h('button', { type: 'button', className: 'btn btn-small btn-ghost', on: { click: () => save(run) } }, 'Save'),
     state.downloads.has(run.id) && unsaved(run) ? h('button', { type: 'button', className: 'btn btn-small btn-ghost', on: { click: () => { state.saved.add(run.id); renderRuns(); } } }, 'Mark saved') : null,
     h('button', { type: 'button', className: 'btn btn-small btn-ghost', disabled: state.busy || Boolean(state.importing), on: { click: () => removeRuns([run]) } }, 'Remove'))));
-  $('ws-summary').hidden = !shown();
   updateUnloadWarning();
 }
 
@@ -725,7 +718,6 @@ async function boot() {
     $('ws-menu').open = false;
     $('ws-menu').querySelector('summary').focus();
   });
-  $('ws-more-views').addEventListener('change', event => { state.allViews = event.target.checked; render(); });
   $('ws-tabs').addEventListener('keydown', event => {
     const tabs = [...$('ws-tabs').querySelectorAll('[role=tab]')];
     const i = tabs.indexOf(event.target);
@@ -737,9 +729,6 @@ async function boot() {
   });
   $('ws-clear').addEventListener('click', () => removeRuns(state.runs));
   $('ws-cancel-import').addEventListener('click', () => state.importing?.abort());
-  $('ws-summary').addEventListener('click', () => {
-    if (shown()) downloadFile('doppler-redacted-summary.json', JSON.stringify(redactedSummary(shown()), null, 2));
-  });
   $('ws-save-partial').addEventListener('click', () => {
     if (!state.live?.stopped) return;
     downloadFile('doppler-partial-answer.txt', state.live.tokens.map(token => token.text ?? '').join(''), 'text/plain');
@@ -758,7 +747,6 @@ async function boot() {
   globalThis.__DOPPLER_WORKSPACE__ = state;
   const place = readPlace();
   if (place && VIEWS.some((view) => view.id === place.view)) state.view = state.restoreView = place.view;
-  if (place?.allViews) state.allViews = true;
   render();
   await openExample().catch((error) => status(`The recorded example did not open: ${error.message}`));
   if (place?.example && state.exampleRun) {

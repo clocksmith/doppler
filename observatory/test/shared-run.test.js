@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alternatives, compareRuns, createRun, describeCaptures, describeComparison, findParent, forest, forkRequest, layerVector, serializeRun, stepTimings, validateRun } from '../public/shared-run.js';
+import { alternatives, compareRuns, createRun, describeCaptures, describeComparison, findParent, forest, forkRequest, layerVector, serializeRun, validateRun, availableViews } from '../public/shared-run.js';
 
 const LAYERS = 2;
 const WIDTH = 3;
@@ -133,14 +133,12 @@ test('runs without layer outputs are still compared by their tokens', async () =
   assert.match(result.layersUnavailable, /did not record layer outputs/);
 });
 
-test('step timing sums kernels across layers and keeps unmeasured time unmeasured', async () => {
+test('saved runs keep GPU step timing (Explore no longer draws it, older files still carry it)', async () => {
   const steps = [{ step: 1, timings: { 'matmul:qkv_proj:L0': 1, 'matmul:qkv_proj:L1': 2, attention: 4 } }, { step: 2, timings: { 'matmul:qkv_proj:L0': 1.5, attention: 3 } }];
-  const timing = stepTimings(await make({ steps }));
-  assert.equal(timing.available, true);
-  assert.deepEqual(timing.steps.map((s) => [s.step, s.totalMs, s.tokenText]), [[1, 7, ' t8'], [2, 4.5, ' t9']]);
-  assert.deepEqual(timing.kernels, [{ name: 'attention', ms: 7 }, { name: 'matmul:qkv_proj', ms: 4.5 }]);
-  assert.equal(timing.prefillGpuMs, null, 'reading the prompt was not timed, which is not the same as zero');
-  assert.match(stepTimings(await make()).reason, /without GPU timing/);
+  const run = validateRun(JSON.parse(serializeRun(await make({ steps }))));
+  assert.deepEqual(run.timing.gpu.steps.map((s) => [s.step, s.totalMs]), [[1, 7], [2, 4.5]]);
+  assert.equal(run.timing.gpu.prefillMs, null, 'reading the prompt was not timed, which is not the same as zero');
+  assert.equal((await make()).timing.gpu, null);
 });
 
 test('a branch finds its parent by exact tokens, and nothing else passes for one', async () => {
@@ -192,8 +190,9 @@ test('a comparison of randomly sampled runs says that differences are expected',
   const view = describeComparison(a, b);
   assert.match(view.sampling, /sampled at random \(temperature 1, no fixed seed\)/);
   assert.equal(view.verdict, 'The runs differ.');
-  assert.match(view.tokens, /first differ at token 2: " t8" \(60%\) in the first run, " t88" \(60%\) in the second/);
+  assert.match(view.tokens, /first differ at token 2: " t8" \(60%\) in the shown run, " t88" \(60%\) in the other/);
   assert.deepEqual([view.grid.columns.map((c) => c.label), view.grid.rows.length], [['i1', 'i2', 'a1'], 2]);
+  assert.equal(view.firstTokenPosition, 3, 'the first different answer token, as a sequence position');
   const blocked = describeComparison(a, await make({ inputTokenIds: [1, 3] }));
   assert.deepEqual([blocked.comparable, blocked.grid, blocked.verdict], [false, null, 'These two runs are not the same question, so they cannot be compared.']);
 });
@@ -221,4 +220,31 @@ test('imported candidates reject invalid probability and duplicate token identit
   const duplicate = JSON.parse(serializeRun(run));
   duplicate.tokens[0].candidates.push(duplicate.tokens[0].candidates[0]);
   assert.throws(() => validateRun(duplicate), /malformed/);
+});
+
+test('Explore offers only the views a run can draw, and says why the others are missing', async () => {
+  const views = (run, runs = [run]) => availableViews(run, runs);
+  const layered = await make();
+  assert.deepEqual(views(layered).drawable, ['activity', 'journey', 'atlas']);
+  assert.deepEqual(views(layered).missing, [
+    { id: 'attention', reason: 'larger-recording' }, { id: 'memory', reason: 'larger-recording' },
+    { id: 'gearbox', reason: 'larger-recording' }, { id: 'forest', reason: 'no-branches' },
+  ]);
+  // The recorded example opens without its activity file: Activity hosts the offer to open it.
+  const example = { ...(await make({ withLayers: false })), kind: 'recorded-example' };
+  assert.deepEqual(views(example).drawable, ['activity', 'atlas']);
+  assert.deepEqual(views(example).missing.filter((item) => item.reason === 'example-activity').map((item) => item.id), ['journey', 'attention', 'memory', 'gearbox']);
+  // A run with no layer outputs and no candidates (a benchmark answer) draws nothing inside the model.
+  const bare = await make({ withLayers: false, withProbabilities: false });
+  bare.tokens = bare.tokens.map((token) => ({ ...token, candidates: null }));
+  assert.deepEqual(views(bare).drawable, []);
+  assert.equal(views(bare).missing.find((item) => item.id === 'activity').reason, 'no-layer-outputs');
+  // A branch puts Branches on both runs.
+  const child = { ...layered, id: 'run-child', parent: { runId: layered.id, index: 0 } };
+  assert.ok(views(layered, [layered, child]).drawable.includes('forest'));
+  assert.ok(views(child, [layered, child]).drawable.includes('forest'));
+  // The larger recording draws attention, memory and weights; a part it did not capture says so.
+  const active = { ...layered, activityTrace: { activity: { frames: [{ role: 'attention-query', status: 'captured' }, { role: 'kv-key', status: 'captured' }], weights: [] } } };
+  assert.deepEqual(views(active).drawable, ['activity', 'journey', 'attention', 'memory', 'atlas']);
+  assert.deepEqual(views(active).missing[0], { id: 'gearbox', reason: 'not-captured' });
 });

@@ -23,15 +23,6 @@ export function forestRows(selected, runs) {
   return { root, rows, cyclic: Boolean(root.parent && ancestry.has(root.parent.runId)) };
 }
 
-export function operationBreakdown(step) {
-  const operations = Object.entries(step.kernels)
-    .filter(([, time]) => Number.isFinite(time) && time >= 0)
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, time]) => ({ name, time, share: step.totalMs > 0 ? time / step.totalMs : null }));
-  const sum = operations.reduce((total, operation) => total + operation.time, 0);
-  return { operations, sum, remainder: Math.max(0, step.totalMs - sum), exceedsTotal: sum > step.totalMs + Math.max(1e-6, step.totalMs * 1e-6) };
-}
-
 export function comparableCoverage(layers) {
   if (!layers) return null;
   const measured = layers.relative.flat().filter(Number.isFinite).length;

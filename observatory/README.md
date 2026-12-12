@@ -21,18 +21,24 @@ Not part of the npm package.
 
 ## Pages
 
-- **Explore** (`/`, `public/index.html`, `public/workspace.js`): one prompt box
-  with the answer streaming below (Send becomes Stop while it streams); a
-  signal strip with surprise, confusion (full-distribution entropy when the
-  runtime records it, otherwise the labelled spread of the recorded top
-  candidates), repetition and perplexity with its coverage; the selected
-  token's candidates and forks; the inside-the-model views (layer journey,
-  attention, memory, gearbox, branches, candidates, time) behind one switcher
-  and one layer picker, offering the nearest recorded token where a capture is
-  sparse; saved-run open and save; and two-run comparison (first different
-  token, first numerical difference by layer). Everything follows one shared
-  selection (`public/selection.js`). Without WebGPU it opens the demo's
-  recorded answer, and its 23 MB activity recording on request. Newly recorded answers live in the tab until exported. Full exports include the prompt and answer. Redacted summaries contain timing and token count. JSON and gzip imports run in a cancellable worker, limited to 128 MiB on disk and after expansion. A workspace holds up to 64 recordings with a 256 MiB estimated retention budget. Remove or clear recordings to make room.
+- **Explore** (`/`, `public/index.html`, `public/workspace.js`): a prompt box
+  with the answer streaming below (Send becomes Stop); a signal strip
+  (surprise, confusion or the labelled top-candidate spread, repetition,
+  perplexity with its coverage); the selected word's candidates and branches;
+  the inside-the-model views (activity, layer journey, attention, memory,
+  gearbox, branches, candidates) behind one switcher and one layer picker; runs
+  to open and save; and two-run comparison (first different token, with the
+  layer-by-layer numbers in a closed disclosure). Everything follows one shared
+  selection (`public/selection.js`). The header menu holds the model, answer
+  length and one switch for the larger attention, memory and weights recording;
+  a new question records layer outputs and no GPU time. Only views the
+  shown run can draw are offered (`availableViews` in `public/shared-run.js`);
+  one line names the others and why. Without WebGPU it opens the demo's
+  recorded answer, and its 23 MB activity recording on request. Answers live in
+  the tab until saved; a saved file includes the prompt and answer. JSON and
+  gzip imports run in a cancellable worker, limited to 128 MiB on disk and after
+  expansion; a workspace holds up to 64 recordings within a 256 MiB estimated
+  budget.
 - **Benchmark** (`/benchmark.html`): runs one fixed workload (protocol in
   `config/protocols/device-benchmark.json`) without inspection, and compares
   benchmark results from several devices or runtimes (`public/compare-results.js`).
@@ -40,7 +46,9 @@ Not part of the npm package.
 
 Retired addresses redirect and keep the visitor's query: `explore.html` and
 `workspace.html` to `/`, `index-preview.html` to `/` on the preview runtime,
-`compare.html` to `benchmark.html#compare`.
+`compare.html` to `benchmark.html#compare`. Explore's retired Time view had no
+address; a view remembered from an earlier visit that no longer exists falls
+back to the first view the run can draw.
 
 ## Pieces
 

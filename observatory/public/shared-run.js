@@ -478,7 +478,8 @@ export function compareRuns(a, b, { tolerance = 1e-3 } = {}) {
   return { comparable: true, blockers, circumstances, tokens, layers, layersUnavailable };
 }
 
-// A comparison ready to show: sentences and a grid, the same on every page.
+// A comparison ready to show: sentences, where to jump, and a grid. `layers` is
+// compareRuns' layer result, for views that draw more than the grid.
 export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
   const result = compareRuns(a, b, { tolerance });
   const text = (value) => (value === null || value === undefined ? 'not recorded' : typeof value === 'object' ? Object.values(value).filter(Boolean).join(' ') : String(value));
@@ -489,25 +490,33 @@ export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
     blockers: result.blockers,
     circumstances: result.circumstances.map((row) => ({ field: row.field, a: text(row.a), b: text(row.b) })),
     verdict: 'These two runs are not the same question, so they cannot be compared.',
+    same: false,
     // Random sampling without a fixed seed makes different answers expected, not a finding.
     sampling: Number(a.sampling?.temperature) > 0 && (a.sampling?.seed === null || a.sampling?.seed === undefined)
       ? `Both runs sampled at random (temperature ${a.sampling.temperature}, no fixed seed), so their answers can differ by chance. Where they do, the layer outputs before that token still show whether the model was in the same state.`
       : '',
     tokens: '',
+    firstTokenPosition: null,
     first: '',
+    firstLayer: null,
     note: '',
+    layers: null,
     grid: null,
   };
   if (!result.comparable) return view;
   const { tokens, layers } = result;
-  view.verdict = tokens.firstDifference === null && !layers?.firstAboveTolerance ? 'No difference observed.' : 'The runs differ.';
+  view.same = tokens.firstDifference === null && !layers?.firstAboveTolerance;
+  view.verdict = view.same ? 'No difference observed.' : 'The runs differ.';
   view.tokens = tokens.firstDifference === null
     ? `Both runs produced the same ${tokens.lengths[0]} tokens.`
-    : `The answers first differ at token ${tokens.firstDifference + 1}: "${quote(tokens.a)}" (${share(tokens.a?.probability)}) in the first run, "${quote(tokens.b)}" (${share(tokens.b?.probability)}) in the second.`;
+    : `The answers first differ at token ${tokens.firstDifference + 1}: "${quote(tokens.a)}" (${share(tokens.a?.probability)}) in the shown run, "${quote(tokens.b)}" (${share(tokens.b?.probability)}) in the other.`;
+  if (tokens.firstDifference !== null && tokens.a) view.firstTokenPosition = a.inputTokenIds.length + tokens.firstDifference;
   if (!layers) { view.note = result.layersUnavailable; return view; }
+  view.layers = layers;
   const promptLength = a.inputTokenIds.length;
   const place = (position) => (position < promptLength ? `input token ${position + 1}` : `answer token ${position - promptLength + 1}`);
   const first = layers.firstAboveTolerance;
+  if (first) view.firstLayer = { position: first.position, layer: first.layer };
   view.first = first
     ? `First observed difference: layer ${first.layer + 1} at ${place(first.position)}, ${first.relative.toExponential(1)} relative.`
     : layers.firstNonzero
@@ -523,9 +532,10 @@ export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
       layer,
       cells: layers.positions.map((position, p) => {
         const value = layers.relative[p][layer];
-        if (value === null) return { recorded: false, title: `${place(position)}, layer ${layer + 1}: not recorded` };
+        if (value === null) return { recorded: false, position, title: `${place(position)}, layer ${layer + 1}: not recorded` };
         return {
           recorded: true,
+          position,
           value,
           first: Boolean(first && first.position === position && first.layer === layer),
           // Log scale from 1e-7 (faint) to 1 (solid): differences span many orders of magnitude.
@@ -538,22 +548,32 @@ export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
   return view;
 }
 
-// Per-step GPU time for a run, or why there is none. Decode step s produces
-// answer token s; the first answer token comes out of reading the prompt.
-export function stepTimings(run) {
-  const gpu = run.timing?.gpu;
-  if (!gpu) return { available: false, reason: 'This run was recorded without GPU timing.' };
-  if (!gpu.steps.length) return { available: false, reason: 'The runtime reported no timed steps for this run.' };
-  const kernels = {};
-  for (const step of gpu.steps) for (const [name, ms] of Object.entries(step.kernels)) kernels[name] = (kernels[name] ?? 0) + ms;
+// The inside-the-model views, in the order Explore offers them, and which of
+// them a run can draw. Each other view comes with a reason code saying why not:
+// 'example-activity' (the recorded example's activity is a separate file, not
+// opened yet), 'larger-recording' (attention, memory and weights were not
+// recorded), 'not-captured' (recorded, but not this part), 'no-layer-outputs',
+// 'no-branches' or 'no-candidates'.
+export const VIEW_IDS = ['activity', 'journey', 'attention', 'memory', 'gearbox', 'forest', 'atlas'];
+
+export function availableViews(run, runs = []) {
+  const example = run.kind === 'recorded-example' && !run.layerOutputs;
+  const activity = (run.activityRecording?.trace ?? run.activityTrace)?.activity;
+  const roles = new Set(activity?.frames?.filter((frame) => frame?.status === 'captured').map((frame) => frame.role));
+  const weights = activity?.weights?.some((weight) => weight?.status === 'captured' && ['down', 'ffnDown'].includes(weight.role));
+  const inside = (drawn) => (drawn ? null : example ? 'example-activity' : activity ? 'not-captured' : 'larger-recording');
+  const why = {
+    // The example's Activity view is where its separate activity file is offered.
+    activity: run.layerOutputs || example ? null : 'no-layer-outputs',
+    journey: run.layerOutputs ? null : example ? 'example-activity' : 'no-layer-outputs',
+    attention: inside(roles.has('attention-query') && roles.has('kv-key')),
+    memory: inside(['kv-key', 'kv-value', 'recurrent-memory', 'convolution-history'].some((role) => roles.has(role))),
+    gearbox: inside(roles.has('ffn-down-input') && weights),
+    forest: run.parent || runs.some((child) => child.parent?.runId === run.id) ? null : 'no-branches',
+    atlas: run.tokens.some((token) => token.candidates?.length) ? null : 'no-candidates',
+  };
   return {
-    available: true,
-    steps: gpu.steps.map((step) => ({ ...step, tokenIndex: step.step, tokenText: run.tokens[step.step]?.text ?? null })),
-    kernels: Object.entries(kernels).sort((x, y) => y[1] - x[1]).map(([name, ms]) => ({ name, ms })),
-    decodeGpuMs: gpu.decodeMs,
-    // Reading the prompt is not timed on the GPU by the runtime today.
-    prefillGpuMs: gpu.prefillMs,
-    decodeWallMs: run.timing.decodeMs,
+    drawable: VIEW_IDS.filter((id) => why[id] === null),
+    missing: VIEW_IDS.filter((id) => why[id] !== null).map((id) => ({ id, reason: why[id] })),
   };
 }
-
