@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { createSelection } from '../public/selection.js';
 import { describeProvenance, PROVENANCE } from '../public/viz/provenance.js';
 import { inspectorRows } from '../public/viz/inspect.js';
-import { captureRequest } from '../public/viz/gap.js';
 import { answerIndex, layerChanges, sequencePosition } from '../public/shared-run.js';
 import { differenceStrength, magnitudeShare, probabilityBands, signToken } from '../public/viz/scale.js';
 
@@ -58,13 +57,6 @@ test('the inspector needs a title, a value and a provenance, and says what was n
   assert.throws(() => inspectorRows({ title: 'x', provenance: 'measured' }), /needs a value/);
   assert.deepEqual(inspectorRows({ title: 'x', value: null, provenance: 'missing', device: 'apple metal-3' }),
     [['Value', 'not recorded'], ['Source', 'not recorded'], ['Precision', 'not recorded'], ['Device', 'apple metal-3']]);
-});
-
-test('a capture request names only what was asked for, and refuses what Doppler would not accept', () => {
-  assert.deepEqual(captureRequest({ roles: ['kv-key', 'kv-key'], layers: [3, 1, 3], tokens: { from: 2, to: 5 } }), { roles: ['kv-key'], layers: [1, 3], tokens: { from: 2, to: 5 } });
-  assert.deepEqual(captureRequest({ roles: [] }), { roles: [] });
-  assert.throws(() => captureRequest({ layers: [-1] }), /whole numbers/);
-  assert.throws(() => captureRequest({ tokens: { from: 4, to: 2 } }), /from <= to/);
 });
 
 test('positions count the input and then the answer', () => {

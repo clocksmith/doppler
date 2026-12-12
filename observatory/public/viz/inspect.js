@@ -3,6 +3,7 @@
 // click on a mark behaves the same.
 
 import { describeProvenance, provenanceMark } from './provenance.js';
+import { facts, h } from './dom.js';
 
 // What the inspector shows for an entry. What a run did not record is said so.
 export function inspectorRows({ title, value, provenance, source = null, precision = null, device = null, rows = [] }) {
@@ -34,29 +35,9 @@ export function openInspector(entry, anchor = null) {
     panel.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeInspector(); });
     (document.getElementById('app') ?? document.body).append(panel);
   }
-  const title = document.createElement('strong');
-  title.textContent = entry.title;
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'btn btn-small';
-  close.textContent = 'Close';
-  close.addEventListener('click', closeInspector);
-  const head = document.createElement('div');
-  head.className = 'panel-header';
-  head.append(title, provenanceMark(entry.provenance), close);
-  const list = document.createElement('dl');
-  list.className = 'site-facts';
-  for (const [term, text] of rows) {
-    const dt = document.createElement('dt'); dt.textContent = term;
-    const dd = document.createElement('dd'); dd.textContent = text;
-    list.append(dt, dd);
-  }
-  const note = document.createElement('p');
-  note.className = 'demo-note';
-  note.textContent = describeProvenance(entry.provenance).what;
-  const body = document.createElement('div');
-  body.className = 'panel-body';
-  body.append(list, note);
+  const close = h('button', { type: 'button', className: 'btn btn-small', on: { click: closeInspector } }, 'Close');
+  const head = h('div', { className: 'panel-header' }, h('strong', {}, entry.title), provenanceMark(entry.provenance), close);
+  const body = h('div', { className: 'panel-body' }, facts(h('dl', { className: 'site-facts' }), rows), h('p', { className: 'demo-note' }, describeProvenance(entry.provenance).what));
   panel.replaceChildren(head, body);
   panel.hidden = false;
   opener = anchor;

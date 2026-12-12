@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderForest } from '../public/views/forest.js';
+import { renderForestTree, renderTokenPanel } from '../public/views/forest.js';
+
+// The workspace draws the selected word's panel and the branch tree together.
+const renderForest = (context) => { renderTokenPanel(context); renderForestTree(context); };
 import { renderFaultline } from '../public/views/faultline.js';
 import { createSelection } from '../public/selection.js';
 

@@ -434,8 +434,8 @@ async function openExampleActivity() {
 function renderExamples() {
   const live = Boolean(state.runtime);
   $('ws-examples').replaceChildren(
-    h('button', { type: 'button', className: 'ws-chip', disabled: state.busy, on: { click: () => (state.exampleRun ? showRun(state.exampleRun) : openExample()) } }, 'Recorded: why the sky is blue'),
-    ...EXAMPLE_PROMPTS.slice(1).map((prompt) => h('button', { type: 'button', className: 'ws-chip', disabled: !live || state.busy, title: live ? '' : 'Needs WebGPU to answer',
+    h('button', { type: 'button', className: 'btn btn-small btn-ghost ws-chip', disabled: state.busy, on: { click: () => (state.exampleRun ? showRun(state.exampleRun) : openExample()) } }, 'Recorded: why the sky is blue'),
+    ...EXAMPLE_PROMPTS.slice(1).map((prompt) => h('button', { type: 'button', className: 'btn btn-small btn-ghost ws-chip', disabled: !live || state.busy, title: live ? '' : 'Needs WebGPU to answer',
       on: { click: () => { $('ws-prompt').value = prompt; $('ws-prompt').focus(); } } }, prompt)),
   );
 }

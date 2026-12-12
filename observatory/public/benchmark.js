@@ -9,8 +9,7 @@ import { give } from './handoff.js';
 import { mountComparison } from './compare-results.js';
 import { mountNav, pageHref } from './site.js';
 import { describeRuntime, loadRuntimeChoice, runtimeSwitch } from './runtimes.js';
-
-const $ = (id) => document.getElementById(id);
+import { $, facts, h, millis, perSecond, seconds } from './viz/dom.js';
 
 const STAGES = [
   ['device', 'Check this device'],
@@ -31,17 +30,6 @@ const FLAG_LABELS = {
   voting: 'Voting',
 };
 
-function facts(list, rows) {
-  list.replaceChildren(...rows.flatMap(([term, value]) => {
-    const dt = document.createElement('dt'); dt.textContent = term;
-    const dd = document.createElement('dd'); dd.textContent = value;
-    return [dt, dd];
-  }));
-}
-
-const seconds = (ms) => (Number.isFinite(ms) ? `${(ms / 1000).toFixed(2)} s` : 'not measured');
-const millis = (ms) => (Number.isFinite(ms) ? `${ms.toFixed(0)} ms` : 'not measured');
-const perSecond = (value) => (Number.isFinite(value) ? `${value.toFixed(1)} tokens/s` : 'not measured');
 const gib = (bytes) => (Number.isFinite(bytes) ? `${(bytes / 2 ** 30).toFixed(1)} GiB` : 'not reported');
 
 function showProtocol(protocol) {
@@ -79,14 +67,8 @@ function showFlags(flags) {
 }
 
 function resetStages(includePlain) {
-  $('stages').replaceChildren(...STAGES.filter(([id]) => includePlain || !['plain', 'streaming'].includes(id)).map(([id, label]) => {
-    const li = document.createElement('li');
-    li.dataset.stage = id; li.dataset.state = 'pending'; li.dataset.label = label;
-    const mark = document.createElement('span'); mark.textContent = '·';
-    const text = document.createElement('span'); text.textContent = label;
-    li.append(mark, text);
-    return li;
-  }));
+  $('stages').replaceChildren(...STAGES.filter(([id]) => includePlain || !['plain', 'streaming'].includes(id)).map(([id, label]) =>
+    h('li', { data: { stage: id, state: 'pending', label } }, h('span', {}, '·'), h('span', {}, label))));
 }
 
 function showStage({ stage, state, detail }) {
@@ -96,16 +78,11 @@ function showStage({ stage, state, detail }) {
   li.firstChild.textContent = { running: '…', done: '✓', failed: '✕' }[state] ?? '·';
   const text = li.lastChild;
   text.textContent = li.dataset.label;
-  if (detail) {
-    const span = document.createElement('span');
-    span.className = 'site-detail';
-    span.textContent = ` — ${detail}`;
-    text.append(span);
-  }
+  if (detail) text.append(h('span', { className: 'site-detail' }, ` — ${detail}`));
 }
 
 function list(element, items) {
-  element.replaceChildren(...items.map((item) => { const li = document.createElement('li'); li.textContent = item; return li; }));
+  element.replaceChildren(...items.map((item) => h('li', {}, item)));
   element.hidden = items.length === 0;
 }
 
@@ -135,11 +112,7 @@ function showResult(evidence) {
   ];
   if (evidence.plainPath) rows.push([`Without inspection (median of ${evidence.plainPath.length})`, seconds(summary.plainWallMs), '', perSecond(summary.plainDecodeTokensPerSecond)]);
   if (evidence.streaming) rows.push(['Streamed, one run', seconds(summary.streamingWallMs), millis(evidence.streaming.firstChunkMs), '']);
-  table.tBodies[0].replaceChildren(...rows.map((cells) => {
-    const tr = document.createElement('tr');
-    tr.append(...cells.map((cell, column) => { const td = document.createElement('td'); td.textContent = cell; if (column > 0) td.className = 'site-num'; return td; }));
-    return tr;
-  }));
+  table.tBodies[0].replaceChildren(...rows.map((cells) => h('tr', {}, ...cells.map((cell, column) => h('td', { className: column > 0 ? 'site-num' : null }, cell)))));
   const lines = [];
   if (Number.isFinite(summary.warmFastestMs)) lines.push(`Repeat runs ranged from ${seconds(summary.warmFastestMs)} to ${seconds(summary.warmSlowestMs)}.`);
   if (Number.isFinite(summary.plainPathDeviation)) {

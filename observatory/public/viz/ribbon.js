@@ -1,9 +1,8 @@
 // A probability ribbon: one band per listed candidate, as wide as its
 // probability, and always a last band for every token that is not listed.
 
+import { percent } from './dom.js';
 import { probabilityBands } from './scale.js';
-
-const percent = (share) => `${(share * 100).toFixed(share >= 0.1 ? 0 : share >= 0.001 ? 1 : 2)}%`;
 
 // candidates: { key, text, probability, state: 'taken' | 'run' | 'not-run' }.
 export function ribbon(candidates, { label, onPick = null, unavailable = '' } = {}) {
