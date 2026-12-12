@@ -6,7 +6,7 @@ Parent: [Doppler Repository](../CATSCAN.md)
 
 ## Target
 
-Let people see how an answer forms: ask, watch it stream, inspect any token inside the model, branch, compare runs, and benchmark a device, in one coherent browser site.
+For curious people, not developers: ask, pick a word of the answer, and see how it formed inside the model. Model management, precision and timing are only links (owner decision 2026-12-12, quoted in [README](README.md#who-it-is-for)).
 
 ## Authority
 
@@ -47,4 +47,5 @@ Any implementation is permitted if it preserves these boundaries and passes the 
 
 ## Non-goals
 
+- Model management, precision or speed figures on Explore; it links to them.
 - A second runtime, rankings, or uploads without a backend, consent and abuse handling.

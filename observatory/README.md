@@ -1,9 +1,23 @@
 # Doppler Observatory
 
-The browser site for exploring how Doppler forms an answer, published at
-`https://d4da.com/observatory/` (and `https://d4da.com/doppler/`, which
-redirects there). It is not part of the npm package: `package.json` publishes
-from an allowlist that does not include this folder.
+A page for curious people: ask a question, then pick any word of the answer
+and see how it formed inside the model. Published at
+`https://d4da.com/observatory/` (`https://d4da.com/doppler/` redirects there).
+Not part of the npm package.
+
+## Who it is for
+
+- **For:** curious people, not developers. Owner decision (2026-12-12): asked
+  "Who is d4da.com/doppler for?", the owner chose "Curious people": "Keep the
+  inside-the-model views as the point; cut model management, benchmark and
+  precision to a link." Also in the owner's words: "simplify the UI/UX of
+  d4da.com/doppler big time, and consolidate and reuse more code, and define
+  the intents better big time."
+- **First thing they do:** ask a question (or open the recorded answer), then
+  pick a word and look at how it formed.
+- **Out of scope, linked instead:** loading and managing models and comparing
+  precision ([demo](https://d4da.com/doppler/demo/index.html)); timing a device
+  ([Benchmark](public/benchmark.html)).
 
 ## Pages
 
