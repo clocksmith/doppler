@@ -33,7 +33,10 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   // Explore loads the model when a question is sent; the status line and the busy flag say how it went.
   await page.waitForFunction(() => !document.getElementById('ws-model').disabled, null, { timeout: 600_000 });
+  // The model choice lives in the header menu; open it as a visitor would.
+  await page.click('#ws-menu > summary');
   await page.selectOption('#ws-model', MODEL);
+  await page.keyboard.press('Escape');
   await page.fill('#ws-prompt', 'Explain in one short paragraph why the sky is blue.');
   const state = () => page.evaluate(() => { const ws = globalThis.__DOPPLER_WORKSPACE__; return { busy: ws.busy, loaded: ws.model?.modelId ?? null, status: document.getElementById('ws-status').textContent, answers: ws.runs.filter((run) => run.kind === 'answer').length }; });
   assert.equal((await state()).loaded, null, 'No model is loaded before the first attempt');
