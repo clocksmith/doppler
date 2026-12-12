@@ -9,11 +9,6 @@ import { provenanceMark } from '../viz/provenance.js';
 import { forestRows } from './comparison-model.js';
 import { ribbon } from '../viz/ribbon.js';
 
-export function renderForest(context) {
-  renderTokenPanel(context);
-  renderForestTree(context);
-}
-
 // The selected token: what the model could have said there, and the branches run from it.
 export function renderTokenPanel({ run, runs, selection, why, canRun, actions, note = null }) {
   const index = answerIndex(run, selection.get().position);

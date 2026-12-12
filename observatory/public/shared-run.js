@@ -5,6 +5,7 @@ import { estimateRecordingBytes } from './run-files.js';
 // import, so a saved run can be opened, branched from and compared anywhere.
 
 import { differenceStrength } from './viz/scale.js';
+import { percent, visible } from './viz/dom.js';
 
 export const RUN_SCHEMA = 'doppler.observatory.run/v1';
 
@@ -483,8 +484,7 @@ export function compareRuns(a, b, { tolerance = 1e-3 } = {}) {
 export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
   const result = compareRuns(a, b, { tolerance });
   const text = (value) => (value === null || value === undefined ? 'not recorded' : typeof value === 'object' ? Object.values(value).filter(Boolean).join(' ') : String(value));
-  const quote = (token) => (token?.text === null || token?.text === undefined ? '(text not recorded)' : token.text.replace(/\n/g, '⏎'));
-  const share = (value) => (Number.isFinite(value) ? `${(value * 100).toFixed(value >= 0.1 ? 0 : 1)}%` : 'probability not recorded');
+  const quote = (token) => visible(token?.text ?? null);
   const view = {
     comparable: result.comparable,
     blockers: result.blockers,
@@ -509,7 +509,7 @@ export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
   view.verdict = view.same ? 'No difference observed.' : 'The runs differ.';
   view.tokens = tokens.firstDifference === null
     ? `Both runs produced the same ${tokens.lengths[0]} tokens.`
-    : `The answers first differ at token ${tokens.firstDifference + 1}: "${quote(tokens.a)}" (${share(tokens.a?.probability)}) in the shown run, "${quote(tokens.b)}" (${share(tokens.b?.probability)}) in the other.`;
+    : `The answers first differ at token ${tokens.firstDifference + 1}: "${quote(tokens.a)}" (${percent(tokens.a?.probability)}) in the shown run, "${quote(tokens.b)}" (${percent(tokens.b?.probability)}) in the other.`;
   if (tokens.firstDifference !== null && tokens.a) view.firstTokenPosition = a.inputTokenIds.length + tokens.firstDifference;
   if (!layers) { view.note = result.layersUnavailable; return view; }
   view.layers = layers;

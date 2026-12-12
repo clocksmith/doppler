@@ -6,14 +6,10 @@ import { readRecordingJson } from '/doppler/demo/ui/recording-import.js';
 import { retain } from './run-files.js';
 import { give } from './handoff.js';
 import { bar, cardTable, pageHref } from './site.js';
-import { h } from './viz/dom.js';
+import { $, h, millis, perSecond, seconds } from './viz/dom.js';
 
-const $ = (id) => document.getElementById(id);
 const state = { protocol: null, flags: null, results: [], sizes: new Map(), importing: null };
 
-const rate = (value) => (Number.isFinite(value) ? `${value.toFixed(1)} tokens/s` : 'not measured');
-const seconds = (value) => (Number.isFinite(value) ? `${(value / 1000).toFixed(2)} s` : 'not measured');
-const millis = (value) => (Number.isFinite(value) ? `${value.toFixed(0)} ms` : 'not measured');
 const VERDICTS = { passed: 'Passed', 'not-eligible': 'Not comparable', failed: 'Did not complete', 'other-protocol': 'Other protocol version' };
 // RD's status badge: the border style says passed, a warning, or failed.
 const VERDICT_STYLE = { passed: 'ready', 'not-eligible': 'warn', failed: 'error', 'other-protocol': 'warn' };
