@@ -1,5 +1,5 @@
 // Activity: the pixel grids, drawn for every run that recorded layer outputs
-// (each live answer does unless the menu turns them off). An overview heatmap
+// (every answer asked on Explore does). An overview heatmap
 // shows, for every token position and layer, how far that layer's output moved
 // from the previous position; below it, one tile per layer shows the selected
 // position's values, one pixel per value. Selecting a cell or tile selects that
@@ -51,7 +51,7 @@ export function renderActivity({ run, selection }) {
   if (!root) return;
   const saved = run.layerOutputs;
   if (!saved) {
-    root.replaceChildren(gap({ what: 'This run was recorded without layer outputs, so there are no grids. Turn on "Layer outputs" in the Model menu and ask again.' }));
+    root.replaceChildren(gap({ what: 'This run has no layer outputs, so there are no grids.' }));
     return;
   }
   const mode = modes.get(run.id) ?? 'change';

@@ -1,9 +1,9 @@
 // The one selection every view of a run shares: which run, branch, token
-// position, layer and operation is being looked at, and which run it is
+// position and layer is being looked at, and which run it is
 // compared with. A view calls select() with what the visitor picked and
 // subscribes to be told; views never talk to each other.
 
-export const SELECTION_FIELDS = ['runId', 'branchId', 'position', 'layer', 'op', 'compareRunId'];
+export const SELECTION_FIELDS = ['runId', 'branchId', 'position', 'layer', 'compareRunId'];
 const WHOLE_NUMBER = new Set(['position', 'layer']);
 
 export function createSelection(initial = {}) {
@@ -23,11 +23,11 @@ export function createSelection(initial = {}) {
   function select(patch) {
     check(patch);
     const next = { ...state, ...patch };
-    // A token position, branch and operation belong to one run. Choosing another
+    // A token position and branch belong to one run. Choosing another
     // run drops them unless the same call names them; the layer is kept, since
     // layers line up across runs of one model.
     if ('runId' in patch && patch.runId !== state.runId) {
-      for (const field of ['branchId', 'position', 'op']) if (!(field in patch)) next[field] = null;
+      for (const field of ['branchId', 'position']) if (!(field in patch)) next[field] = null;
     }
     if (next.compareRunId !== null && next.compareRunId === next.runId) next.compareRunId = null;
     const changed = SELECTION_FIELDS.filter((field) => next[field] !== state[field]);

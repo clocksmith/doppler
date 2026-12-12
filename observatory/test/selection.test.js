@@ -20,9 +20,9 @@ test('one selection: a change reaches every subscriber, and no change reaches no
 });
 
 test('choosing another run drops what belonged to the old one, and keeps the layer', () => {
-  const selection = createSelection({ runId: 'run-a', position: 4, layer: 7, op: 'gate', compareRunId: 'run-b' });
+  const selection = createSelection({ runId: 'run-a', position: 4, layer: 7, compareRunId: 'run-b' });
   const next = selection.select({ runId: 'run-b' });
-  assert.deepEqual([next.position, next.op, next.layer], [null, null, 7]);
+  assert.deepEqual([next.position, next.layer], [null, 7]);
   assert.equal(next.compareRunId, null, 'A run is not compared with itself');
   assert.equal(selection.select({ runId: 'run-c', position: 2 }).position, 2);
 });

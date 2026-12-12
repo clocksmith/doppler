@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forestRows, operationBreakdown, comparableCoverage } from '../public/views/comparison-model.js';
+import { forestRows, comparableCoverage } from '../public/views/comparison-model.js';
 
 const run = (id, parent = null) => ({ id, parent, createdAt: '2026-11-12' });
 test('forest retains repeated forks and nested descendants in parent order', () => {
@@ -20,14 +20,6 @@ test('forest does not recurse forever on imported cyclic lineage', () => {
 test('a branch with a missing parent remains a visible root', () => {
   const a = run('a', { runId: 'missing', index: 0 });
   assert.equal(forestRows(a, [a]).root, a);
-});
-test('operation shares preserve zero, missing totals and overlapping scopes', () => {
-  assert.deepEqual(operationBreakdown({ totalMs: 0, kernels: { zero: 0 } }).operations[0], { name: 'zero', time: 0, share: null });
-  const result = operationBreakdown({ totalMs: 5, kernels: { matmul: 4, attention: 3, invalid: -1 } });
-  assert.equal(result.exceedsTotal, true);
-  assert.equal(result.remainder, 0);
-  assert.equal(result.operations.length, 2);
-  assert.equal(operationBreakdown({ totalMs: 5, kernels: { matmul: 3 } }).remainder, 2);
 });
 test('missing comparison cells and empty intersections cannot imply full coverage', () => {
   assert.deepEqual(comparableCoverage({ positions: [0, 1], layerCount: 2, relative: [[0, null], [0.1, 0]] }), { measured: 3, expected: 4, complete: false });

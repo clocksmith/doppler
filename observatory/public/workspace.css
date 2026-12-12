@@ -26,7 +26,7 @@
 .ws-page h2 { margin: 0; font: 600 17px/1.4 var(--font-sans); letter-spacing: normal; text-transform: none; }
 .ws-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 12px; }
 
-/* Header menu: model and recording settings, out of the way. */
+/* Header menu: the model, answer length and one recording switch, out of the way. */
 .ws-menu { position: relative; }
 .ws-menu > summary {
   list-style: none; cursor: pointer; padding: 6px 12px; border: 1px solid var(--doppler-line); border-radius: 999px;
@@ -40,7 +40,6 @@
   background: var(--bg); box-shadow: 0 8px 28px rgb(0 0 0 / 12%);
 }
 .ws-field { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; font: 500 13px/1.5 var(--font-sans); }
-.ws-field legend { padding: 0; margin-bottom: 4px; }
 .ws-field input[type="number"] { width: 8ch; }
 .app-header-end { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 
@@ -167,11 +166,9 @@
   .ws-menu-body { left: 0; right: auto; }
 }
 
-/* What Doppler is, and how to try it outside this page. */
+/* What this page is for, in one sentence. */
 .ws-page .app-brand { min-width: 0; max-width: 100%; }
 .ws-intro { margin: 6px 0 0; max-width: 60ch; font: 400 14px/1.5 var(--font-sans); color: var(--doppler-muted); }
-.ws-install { margin: 4px 0 0; max-width: 100%; font: 400 13px/1.5 var(--font-sans); color: var(--doppler-muted); }
-.ws-install code { display: inline-block; max-width: 100%; overflow-x: auto; white-space: nowrap; vertical-align: bottom; user-select: all; }
 #ws-needs { margin-top: 10px; }
 .ws-input textarea:disabled { opacity: .6; cursor: not-allowed; }
 .ws-glossary { margin-bottom: 12px; font: 400 13px/1.5 var(--font-sans); }

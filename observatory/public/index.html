@@ -24,8 +24,7 @@
           <span class="app-brand-mark" aria-hidden="true">D</span>
           <h1 class="app-brand-name">Doppler</h1>
         </div>
-        <p class="ws-intro">Doppler runs open language models on your own GPU, in the browser or Node, with WebGPU. Ask it something here and look inside the answer.</p>
-        <p class="ws-install">Try it from a terminal: <code>npx --package dopplerx@latest dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"</code></p>
+        <p class="ws-intro">Ask a small language model a question, then pick any word of its answer to see how the model arrived at it.</p>
       </div>
       <div class="app-header-end">
         <details id="ws-menu" class="ws-menu">
@@ -33,16 +32,12 @@
           <div class="ws-menu-body">
             <label class="ws-field">Model <select id="ws-model" disabled><option>Checking this browser…</option></select></label>
             <label class="ws-field">Answer length <input id="ws-length" type="number" min="2" max="256" value="48"> tokens</label>
-            <fieldset class="ws-field">
-              <legend>Record inside the model</legend>
-              <label class="checkbox-label"><input id="ws-layers" type="checkbox" checked> Layer outputs</label>
-              <label class="checkbox-label"><input id="ws-witnesses" type="checkbox"> Attention, memory and weights (larger)</label>
-              <label class="checkbox-label"><input id="ws-timing" type="checkbox"> GPU time per step</label>
-            </fieldset>
+            <label class="checkbox-label"><input id="ws-witnesses" type="checkbox"> Also record attention, memory and weights (larger)</label>
             <p id="ws-runtime" class="demo-note"></p>
           </div>
         </details>
         <nav class="app-links" aria-label="Sections and project links">
+          <a href="/doppler/demo/index.html" class="ws-elsewhere">Load and manage models, precision</a>
           <a href="https://github.com/clocksmith/doppler">GitHub</a>
           <a href="https://www.npmjs.com/package/dopplerx">npm</a>
         </nav>
@@ -87,7 +82,7 @@
           <div class="site-scroll"><table id="candidates"><thead><tr><th>Candidate</th><th class="site-num">Probability</th><th><span class="sr-only">Action</span></th></tr></thead><tbody></tbody></table></div>
           <p id="token-note" class="demo-note"></p>
         </div>
-        <p id="ws-token-empty" class="demo-note">Select a token in the answer or a column in the signals.</p>
+        <p id="ws-token-empty" class="demo-note">Pick a word in the answer.</p>
       </section>
 
       <!-- 4. Inside the model: one view at a time, all following the same token -->
@@ -102,7 +97,6 @@
         </div>
         <p id="ws-inside-model" class="demo-note"></p>
         <label class="ws-mobile-view">View <select id="ws-view-picker" aria-label="Inside the model view"></select></label>
-        <label class="checkbox-label"><input id="ws-more-views" type="checkbox"> Include views with no recording</label>
         <div id="ws-tabs" class="ws-tabs" role="tablist" aria-label="Views"></div>
         <div id="ws-view-activity" class="ws-view" role="tabpanel"><div id="activity"></div></div>
         <div id="ws-view-journey" class="ws-view" role="tabpanel" hidden><div id="journey"></div></div>
@@ -114,14 +108,7 @@
           <ul id="forest" class="site-forest"></ul>
         </div>
         <div id="ws-view-atlas" class="ws-view" role="tabpanel" hidden><div id="atlas"></div></div>
-        <div id="ws-view-time" class="ws-view" role="tabpanel" hidden>
-          <div id="timing-gap"></div>
-          <p id="timing-note" class="demo-note"></p>
-          <div id="time-strip"></div>
-          <div id="step-detail" class="demo-stack"></div>
-          <div class="site-scroll"><table id="timing" hidden><thead><tr><th>Step</th><th>Produced</th><th class="site-num">GPU time</th><th class="site-num">Against the slowest step</th></tr></thead><tbody></tbody></table></div>
-          <div class="site-scroll"><table id="kernels" hidden><thead><tr><th>Kernel, summed over steps and layers</th><th class="site-num">GPU time</th><th class="site-num">Share</th></tr></thead><tbody></tbody></table></div>
-        </div>
+        <p id="ws-views-missing" class="demo-note"></p>
       </section>
 
       <!-- 5. Runs -->
@@ -135,8 +122,7 @@
             <input id="ws-open" type="file" accept="application/json,.json,application/gzip,.gz" multiple hidden>
           </div>
         </div>
-        <p class="demo-note">Runs stay in this tab until saved. A full file includes the prompt, answer and recorded model activity.</p>
-        <button id="ws-summary" type="button" class="btn btn-small" hidden>Export redacted timing and token counts</button>
+        <p class="demo-note">Runs stay in this tab until you save them. A saved file holds the prompt, the answer and what was recorded.</p>
         <p id="ws-lost" class="status-row warn" role="status" hidden></p>
         <p id="ws-budget" class="demo-note"></p>
         <ul id="ws-runs" class="ws-runs-list"></ul>
@@ -148,7 +134,7 @@
           <h2 id="ws-compare-heading">Compare two runs</h2>
           <label class="ws-layer">With <select id="ws-compare-with" aria-label="Run to compare with"></select></label>
         </div>
-        <p id="ws-compare-empty" class="demo-note">Ask the same question twice, branch, or open a saved run, then pick it here.</p>
+        <p id="ws-compare-empty" class="demo-note">Ask the same question twice or branch, then pick the other run here.</p>
         <div id="compare-view" hidden>
           <h3 id="compare-title" class="sr-only">Comparison</h3>
           <div id="compare-verdict-row" class="status-row">
@@ -157,15 +143,17 @@
           <ul id="compare-blockers" class="site-list"></ul>
           <div class="site-scroll"><table id="circumstances" hidden><thead><tr><th>What differs between the runs</th><th>Shown run</th><th>Other run</th></tr></thead><tbody></tbody></table></div>
           <p id="compare-tokens"></p>
-          <div id="compare-layers" class="demo-stack" hidden>
-            <div class="demo-controls">
+          <details id="compare-layers" class="demo-disclosure" hidden>
+            <summary>Where the numbers first differ, layer by layer</summary>
+            <div class="demo-disclosure-body demo-stack">
               <label class="demo-inline-field">Call it a difference above <input id="tolerance" type="number" min="0" step="any" value="0.001"> relative</label>
+              <p id="compare-first"></p>
+              <div id="fault-track"></div>
+              <p class="demo-note">Each cell: how far apart the runs are at one layer and token. Outlined: the first difference. Where, not why.</p>
+              <div class="site-scroll" tabindex="0" role="region" aria-label="Difference by layer and token position"><table id="heat" class="site-grid"><tbody></tbody></table></div>
+              <p id="compare-coverage" class="demo-note"></p>
             </div>
-            <p id="compare-first"></p>
-            <div id="fault-track"></div>
-            <p class="demo-note">Each cell: how far apart the two runs are at one layer and token. Outlined: the first numerical difference. Where, not why.</p>
-            <div class="site-scroll" tabindex="0" role="region" aria-label="Difference by layer and token position"><table id="heat" class="site-grid"><tbody></tbody></table></div>
-          </div>
+          </details>
           <p id="compare-layers-note" class="demo-note"></p>
         </div>
       </section>

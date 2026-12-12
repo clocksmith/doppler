@@ -1,10 +1,11 @@
-// What the pages of this site share: the links between them, and the two
-// labels that say how a run was made.
+// What the pages of this site share: the links between them, and the helpers
+// that lay out benchmark results.
 
 const PAGES = [
-  // The front page: ask, watch the answer form, look inside it, branch, compare runs.
-  { id: 'explore', label: 'Explore', href: './', what: 'Ask a model and explore how the answer formed' },
-  { id: 'run', label: 'Benchmark', href: './benchmark.html', what: 'Benchmark this device and compare results' },
+  // The front page: ask, then see how the answer formed inside the model.
+  { id: 'explore', label: 'Explore', href: './', what: 'Ask a model and see how the answer formed' },
+  // For developers; Explore only links here.
+  { id: 'run', label: 'Benchmark this device', href: './benchmark.html', what: 'Time this device on a fixed workload and compare results' },
 ];
 
 // A link to another page that keeps a visitor's preview choices, and adds the
@@ -39,28 +40,6 @@ export function mountNav(current, flags, search) {
     if (page.id === current) link.setAttribute('aria-current', 'page');
     return link;
   }));
-}
-
-// The two ways a run is made here, and the one label each carries on every page.
-// A benchmark measurement ran on the tier that records token IDs and wall time
-// only. An instrumented recording ran with inspection, which adds work.
-export const MODES = {
-  benchmark: { label: 'Benchmark measurement', what: 'Run without inspection: token IDs and wall time only. Its timings are speed measurements.', filled: true },
-  instrumented: { label: 'Instrumented recording', what: 'Recorded with inspection, which adds measurement work. Its timings are diagnostic, not speed measurements.', filled: false },
-};
-
-export function modeOf(run) {
-  return run?.timing?.representative ? 'benchmark' : 'instrumented';
-}
-
-export function modeBadge(mode) {
-  const { label, what, filled } = MODES[mode];
-  const badge = document.createElement('span');
-  badge.className = filled ? 'badge badge-filled' : 'badge';
-  badge.dataset.mode = mode;
-  badge.title = what;
-  badge.textContent = label;
-  return badge;
 }
 
 // Makes a table of records readable on a phone. There, site.css stacks each row
@@ -103,32 +82,3 @@ export function bar(share) {
   return track;
 }
 
-
-
-// Compresses text in pieces. The whole text is never handed to the browser as
-// one stream: that failed intermittently for files of tens of megabytes.
-async function gzip(text) {
-  const stream = new CompressionStream('gzip');
-  const writer = stream.writable.getWriter();
-  const reader = stream.readable.getReader();
-  const parts = [];
-  const collected = (async () => { for (;;) { const { done, value } = await reader.read(); if (done) return; parts.push(value); } })();
-  const encoder = new TextEncoder();
-  const PIECE = 1 << 20;
-  for (let start = 0; start < text.length; start += PIECE) await writer.write(encoder.encode(text.slice(start, start + PIECE)));
-  await writer.close();
-  await collected;
-  return new Blob(parts, { type: 'application/gzip' });
-}
-
-// Offers text to the visitor as a file, compressed when asked and the browser can.
-export async function offerDownload(text, name, { compress = false } = {}) {
-  const squeeze = compress && typeof CompressionStream === 'function';
-  const blob = squeeze ? await gzip(text) : new Blob([text], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = squeeze ? `${name}.gz` : name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  return { bytes: blob.size, name: link.download };
-}

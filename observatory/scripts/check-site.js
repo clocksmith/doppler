@@ -29,8 +29,8 @@ try {
   // Benchmark
   await page.goto(new URL('benchmark.html', url).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('nav.app-links a[data-site-page]') && !document.getElementById('run-button').disabled, null, { timeout: 60_000 });
-  assert.deepEqual(await page.locator('nav.app-links a[data-site-page]').allTextContents(), ['Explore', 'Benchmark']);
-  assert.equal(await page.locator('nav.app-links a[aria-current="page"]').textContent(), 'Benchmark');
+  assert.deepEqual(await page.locator('nav.app-links a[data-site-page]').allTextContents(), ['Explore', 'Benchmark this device']);
+  assert.equal(await page.locator('nav.app-links a[aria-current="page"]').textContent(), 'Benchmark this device');
   await page.click('#run-button');
   await page.waitForFunction(() => globalThis.__DOPPLER_BENCHMARK_EVIDENCE__, null, { timeout: 900_000 });
   const result = await page.evaluate(() => { const e = globalThis.__DOPPLER_BENCHMARK_EVIDENCE__; return { state: e.verdict.state, reasons: e.verdict.reasons, runId: e.run?.id ?? null, tokens: e.run?.tokens.length ?? null, representative: e.run?.timing.representative ?? null }; });
@@ -43,7 +43,7 @@ try {
   // The comparison on the same page, carrying this result
   await page.click('#to-compare');
   await page.waitForFunction(() => globalThis.__DOPPLER_COMPARE__?.results.length === 1);
-  assert.equal(await page.locator('nav.app-links a[aria-current="page"]').textContent(), 'Benchmark');
+  assert.equal(await page.locator('nav.app-links a[aria-current="page"]').textContent(), 'Benchmark this device');
   assert.match(await page.locator('#cmp-results tbody tr').first().innerText(), new RegExp(`run ${result.runId.slice(4, 10)}`), 'Compare names the same run');
   const saved = (await fs.readdir(path.join(root, '.build', 'results')).catch(() => [])).filter((name) => name.endsWith('.json')).map((name) => path.join(root, '.build', 'results', name));
   const older = await fs.stat(path.join(root, '.build', 'evidence-hosted-0.6.36.json')).then(() => [path.join(root, '.build', 'evidence-hosted-0.6.36.json')], () => []);

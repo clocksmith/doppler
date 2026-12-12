@@ -31,8 +31,10 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__?.runs.length >= 1 && document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
 
-  // One navigation, two destinations.
-  assert.deepEqual(await page.locator('nav.app-links a[data-site-page]').allTextContents(), ['Explore', 'Benchmark']);
+  // One navigation: this page, Benchmark, and the demo for model management, as quiet links.
+  assert.deepEqual(await page.locator('nav.app-links a[data-site-page]').allTextContents(), ['Explore', 'Benchmark this device']);
+  assert.equal(await page.locator('nav.app-links a[href="/doppler/demo/index.html"]').textContent(), 'Load and manage models, precision');
+  assert.equal(await page.locator('#ws-timing, #ws-layers, #ws-more-views, #ws-summary, #ws-view-time, .ws-install').count(), 0, 'Removed controls stay removed');
   assert.equal(await page.locator('nav.app-links a[aria-current="page"]').textContent(), 'Explore');
 
   // The recorded answer, its signals and one shared selection.
@@ -44,19 +46,19 @@ try {
   assert.match(await page.textContent('#token-title'), /answer token 4/);
   assert.equal(await page.locator('#ws-tokens .token-chip').nth(3).getAttribute('aria-pressed'), 'true');
 
-  // The recorded activity and every inside-the-model view.
-  assert.equal(await page.locator('#ws-tab-time').count(), 0, 'Unrecorded expert views are collapsed');
+  // The recorded activity and every inside-the-model view. Before the activity file
+  // opens, only the views it can draw are offered, and one line names the rest.
+  assert.equal(await page.locator('#ws-tab-journey').count(), 0, 'Views the run cannot draw are not offered');
+  assert.match(await page.textContent('#ws-views-missing'), /Not shown: Layer journey, Attention, Memory \(KV cache\), Gearbox \(FFN\) until you open the recorded activity in Activity/);
   await page.click('#ws-tab-activity');
   await page.locator('#ws-tab-activity').press('ArrowRight');
   assert.equal(await page.locator('[role=tab][aria-selected=true]').getAttribute('id'), 'ws-tab-atlas');
   await page.locator('#ws-tab-atlas').press('Home');
-  await page.setChecked('#ws-more-views', true);
-  await page.click('#ws-tab-journey');
   await page.click('.ws-load-activity button');
   await page.waitForFunction(() => !document.querySelector('.ws-load-activity') && globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.layerOutputs), null, { timeout: 120_000 });
   assert.match(await page.textContent('#ws-selection'), /^Token 4:/, 'Opening the activity keeps the selected word');
   await page.selectOption('#ws-layer', '7');
-  for (const id of ['activity', 'journey', 'attention', 'memory', 'gearbox', 'forest', 'atlas', 'time']) {
+  for (const id of ['activity', 'journey', 'attention', 'memory', 'gearbox', 'atlas']) {
     await page.click(`#ws-tab-${id}`);
     const text = (await page.locator(`#ws-view-${id}`).innerText()).trim();
     console.log(`  view ${id}: ${text.slice(0, 90).replace(/\s+/g, ' ')}`);
@@ -96,7 +98,6 @@ try {
     // Model and recording settings live in the header menu.
     await page.evaluate(() => { document.getElementById('ws-menu').open = true; });
     await page.selectOption('#ws-model', model);
-    await page.setChecked('#ws-layers', true);
     // A real answer, streamed.
     await page.fill('#ws-prompt', 'Explain in one short paragraph why the sky is blue.');
     await page.click('#ws-send');
@@ -199,13 +200,13 @@ try {
   assert.ok((await page.textContent('#ws-inside-model')).includes(recordedModel));
   // Word selection is available inside the inspector, without scrolling to the answer.
   assert.equal(await page.locator('#ws-word option').count(), (await page.locator('#ws-tokens .token-chip').count()) + 1);
-  await page.locator('#ws-more-views').check();
-  await page.selectOption('#ws-view-picker', 'gearbox');
+  await page.selectOption('#ws-view-picker', 'activity');
   // Not loaded is not "not recorded": the offer stands in place of the gap.
-  assert.match(await page.textContent('#ws-view-gearbox'), /Not loaded yet/);
-  assert.doesNotMatch(await page.textContent('#ws-view-gearbox'), /Not recorded|did not retain/);
+  assert.match(await page.textContent('#ws-view-activity'), /Not loaded yet/);
+  assert.doesNotMatch(await page.textContent('#ws-view-activity'), /Not recorded|did not retain/);
   await page.click('.ws-load-activity button');
   await page.waitForFunction(() => !document.querySelector('.ws-load-activity') && globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.layerOutputs), null, { timeout: 120_000 });
+  await page.selectOption('#ws-view-picker', 'gearbox');
   await page.selectOption('#ws-word', '');
   assert.match(await page.textContent('#ws-view-gearbox'), /Choose a token above/);
   await page.locator('.ws-inside').screenshot({ path: path.join(out, 'mobile-choose-word.png') });
@@ -223,7 +224,7 @@ try {
   assert.equal(await page.locator('#ws-view-picker').inputValue(), 'journey', 'The view is restored');
   assert.doesNotMatch(await page.textContent('#token-title'), /null/, 'No null child is rendered in the token heading');
   console.log(`  return visit: ${await page.textContent('#ws-selection')}`);
-  for (const id of ['activity', 'journey', 'attention', 'memory', 'gearbox', 'forest', 'atlas', 'time']) {
+  for (const id of ['activity', 'journey', 'attention', 'memory', 'gearbox', 'atlas']) {
     await page.selectOption('#ws-view-picker', id);
     const text = (await page.locator(`#ws-view-${id}`).innerText()).trim();
     assert.ok(text.length > 0, `${id} has a mobile result or an explicit recording gap`);
@@ -261,14 +262,13 @@ try {
     });
     assert.equal(await page.textContent('#ws-send'), 'Download 420 MB & answer');
     await page.fill('#ws-prompt', 'Keep my draft.');
-    await page.setChecked('#ws-layers', true);
-    await page.setChecked('#ws-timing', true);
+    await page.setChecked('#ws-witnesses', true);
     await page.click('#ws-menu summary');
     await page.click('#ws-send');
-    assert.match(await page.textContent('#ws-status'), /choose one in the menu/);
+    assert.match(await page.textContent('#ws-status'), /cannot record attention, memory and weights/);
     assert.equal(await page.evaluate(() => globalThis.__loaderStarted), false, 'Incompatible capture never starts a download');
     await page.click('#ws-menu summary');
-    await page.setChecked('#ws-timing', false);
+    await page.setChecked('#ws-witnesses', false);
     await page.click('#ws-menu summary');
     await page.click('#ws-send');
     await page.waitForFunction(() => globalThis.__loaderStarted);
