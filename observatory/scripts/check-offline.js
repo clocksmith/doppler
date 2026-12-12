@@ -23,7 +23,10 @@ const context = await chromium.launchPersistentContext(profile, { headless: true
 const problems = [];
 const answerOnce = async (page) => {
   await page.waitForFunction(() => !document.getElementById('ws-model').disabled, null, { timeout: 600_000 });
+  // The model choice lives in the header menu; open it as a visitor would.
+  await page.click('#ws-menu > summary');
   await page.selectOption('#ws-model', MODEL);
+  await page.keyboard.press('Escape');
   await page.fill('#ws-prompt', PROMPT);
   await page.click('#ws-send');
   await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.kind === 'answer'), null, { timeout: 900_000 });
