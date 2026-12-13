@@ -24,7 +24,7 @@
           <span class="app-brand-mark" aria-hidden="true">D</span>
           <h1 class="app-brand-name">Doppler</h1>
         </div>
-        <p class="ws-intro">Ask a small language model that runs in this browser, on this device. Then look at how its answer formed.</p>
+        <p class="ws-intro">Language models on your GPU, in the browser.</p>
       </div>
       <nav class="app-links" aria-label="Project links">
         <a href="https://github.com/clocksmith/doppler">GitHub</a>
@@ -36,12 +36,12 @@
       <!-- 1. Ask, with a recorded answer already below it. Everything else opens from here. -->
       <section class="ws-ask" aria-label="Ask">
         <form id="ws-form" class="ws-input">
-          <textarea id="ws-prompt" rows="2" aria-label="Message Doppler" placeholder="Ask something, for example: Why is the sky blue?"></textarea>
+          <textarea id="ws-prompt" rows="2" aria-label="Message Doppler" placeholder="Why is the sky blue?"></textarea>
           <button id="ws-send" class="btn btn-primary" type="submit" disabled>Send</button>
         </form>
         <div class="ws-ask-row">
           <button id="ws-model-chip" class="ws-chip-button" type="button" aria-expanded="false" aria-controls="ws-model-panel"><span class="sr-only">Model: </span>checking this browser…</button>
-          <button id="ws-example" class="btn btn-small btn-ghost" type="button">Show the recorded answer</button>
+          <button id="ws-example" class="btn btn-small btn-ghost" type="button">Recorded answer</button>
         </div>
         <div id="ws-model-panel" class="ws-panel" role="region" aria-label="Model" hidden>
           <label class="ws-field">Model <select id="ws-model" disabled><option>Checking this browser…</option></select></label>
@@ -66,10 +66,12 @@
         <div id="ws-tokens" class="token-stream-container ws-tokens"></div>
         <button id="ws-save-partial" type="button" class="btn btn-small" hidden>Save partial answer as text</button>
         <button id="ws-mark-partial" type="button" class="btn btn-small btn-ghost" hidden>Mark saved</button>
-        <p class="ws-answer-foot"><span id="ws-answer-note" class="demo-note"></span> <button id="ws-continue" type="button" class="btn btn-small" hidden>Continue</button></p>
         <div class="ws-look-row">
+          <span id="ws-answer-note" class="demo-note"></span>
+          <button id="ws-continue" type="button" class="btn btn-small" hidden>Continue</button>
+          <span id="ws-answer-key" hidden></span>
           <button id="ws-look" type="button" class="btn btn-small" aria-expanded="false" aria-controls="ws-more" hidden>Look inside</button>
-          <label id="ws-technical-row" class="checkbox-label" hidden><input id="ws-technical" type="checkbox"> Technical details</label>
+          <label id="ws-technical-row" class="checkbox-label" hidden><input id="ws-technical" type="checkbox"> Details</label>
         </div>
       </section>
 
@@ -81,9 +83,9 @@
         <div class="ws-head">
           <h2 id="ws-signals-title"></h2>
           <p id="ws-perplexity" class="ws-figure"></p>
+          <p id="ws-tie" class="ws-figure" hidden></p>
         </div>
         <div id="ws-strip" class="ws-strip"></div>
-        <p id="ws-tie" class="ws-tie" hidden></p>
       </section>
 
       <!-- 3. The selected token -->
@@ -94,7 +96,7 @@
           <div class="site-scroll"><table id="candidates"><thead><tr><th>Candidate</th><th class="site-num">Probability</th><th><span class="sr-only">Action</span></th></tr></thead><tbody></tbody></table></div>
           <p id="token-note" class="demo-note"></p>
         </div>
-        <p id="ws-token-empty" class="demo-note">Pick a word in the answer.</p>
+        <p id="ws-token-empty" class="demo-note">Pick a token.</p>
       </section>
 
       <!-- 4. Inside the model: one view at a time, all following the same token -->
@@ -173,21 +175,21 @@
 
       <!-- For developers: what this page is built on, and how to get it. -->
       <section class="ws-install" aria-labelledby="ws-install-title">
-        <h2 id="ws-install-title">Build with it</h2>
-        <p>This page is built on Doppler, a JavaScript library that runs open language models on the GPU with WebGPU, in the browser or in Node.</p>
+        <h2 id="ws-install-title" class="sr-only">Build with it</h2>
         <pre><code>npm install dopplerx</code></pre>
-        <p class="demo-note"><a href="https://github.com/clocksmith/doppler/blob/main/docs/getting-started.md">Getting started</a> · <a href="https://github.com/clocksmith/doppler/blob/main/docs/INDEX.md">Documentation</a></p>
+        <p class="demo-note"><a href="https://github.com/clocksmith/doppler/blob/main/docs/getting-started.md">Docs</a></p>
       </section>
     </main>
 
     <footer class="site-foot">
       <details id="ws-glossary" class="ws-glossary" hidden>
-        <summary>Terms used on this page</summary>
+        <summary>Terms</summary>
         <dl>
           <dt>Token</dt><dd>A piece of text the model reads or writes, often part of a word.</dd>
-          <dt>Effective choices</dt><dd>How many equally likely words would be as spread out as the model's choice at one word, counting every word it could have written. A near tie between two words can still score low. Technical details shows the same measure as Confusion, in nats.</dd>
-          <dt>Closest call</dt><dd>The word where the model's two likeliest choices were nearest to each other.</dd>
-          <dt>Perplexity</dt><dd>The confidence number: how sure the model was of the words it wrote. 1 is certain; lower means more confident, not more correct. It scores only the words written, so it is not the average of Effective choices.</dd>
+          <dt>Surprise</dt><dd>−ln p of the token the model wrote.</dd>
+          <dt>Entropy</dt><dd>How spread out the model's choice was, over its whole vocabulary. A near tie between two tokens can still score low.</dd>
+          <dt>Closest call</dt><dd>The token whose two likeliest choices were nearest to each other.</dd>
+          <dt>Perplexity</dt><dd>e to the average surprise. 1 is certain. Confidence, not accuracy.</dd>
           <dt>Nats</dt><dd>The unit of surprise and entropy here (natural logarithm; 1 nat is about 1.44 bits).</dd>
           <dt>Layer</dt><dd>One of the model's stacked processing steps; each refines the text's internal representation.</dd>
           <dt>KV cache</dt><dd>The model's memory of earlier tokens (their keys and values), reused for each new token.</dd>
@@ -196,7 +198,6 @@
           <dt>WebGPU</dt><dd>The browser interface Doppler uses to run models on the graphics card.</dd>
         </dl>
       </details>
-      <p class="demo-note">Model runs and recordings stay on this device.</p>
     </footer>
   </div>
   <script type="module" src="./workspace.js"></script>

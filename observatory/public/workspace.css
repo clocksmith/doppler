@@ -75,7 +75,6 @@
 .ws-tokens .ws-heading { font-weight: 650; }
 .ws-tokens .token-chip strong { font-weight: 650; }
 .ws-tokens .token-chip code { font: 400 .9em/1 var(--font-mono, monospace); }
-.ws-answer-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 6px 0 0; }
 
 /* 2. Signals: a row of bars per signal, one column per token. */
 .ws-figure { margin: 0; font: 400 14px/1.4 var(--font-sans); color: var(--doppler-muted); }
@@ -93,10 +92,23 @@
 .ws-bar.is-missing { height: 100%; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--doppler-line) 3px 4px); }
 .ws-bar.is-selected { outline: 2px solid var(--fg); outline-offset: 1px; }
 .ws-bar.is-hovered { filter: brightness(1.25); }
-.ws-tie { margin: 12px 0 0; font: 400 14px/1.6 var(--font-sans); }
-.ws-tie[hidden] { display: none; }
+.ws-figure[hidden] { display: none; }
+.ws-page:not(.is-technical) .ws-signals .ws-head { justify-content: flex-start; gap: 6px 28px; }
+.ws-page:not(.is-technical) .ws-row { grid-template-columns: 84px minmax(0, 1fr); }
+.ws-page:not(.is-technical) .ws-row-label .demo-note { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* A colour key in place of a caption. */
+.ws-key { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1.4 var(--font-sans); color: var(--doppler-muted); }
+.ws-key i { width: 72px; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #d13b4d); }
+.ws-key--heat i { background: linear-gradient(90deg, rgb(20 30 110), rgb(79 130 100), rgb(255 230 90)); }
+.ws-key--signed i { background: linear-gradient(90deg, #2563eb, #fff, #d13b4d); }
+.ws-keys { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; }
+.ws-act-ends { display: flex; margin: 4px 0 16px 28px; font: 400 12px/1.4 var(--font-sans); color: var(--doppler-muted); }
+.ws-act-ends span { flex-basis: 0; min-width: 0; }
+.ws-act-ends span + span { border-left: 1px solid var(--fg); padding-left: 6px; }
 @media (max-width: 600px) {
-  .ws-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ws-page.is-technical .ws-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ws-page:not(.is-technical) .ws-row { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
 }
 
 /* 3. Selected token */
@@ -112,7 +124,7 @@
 .ws-tab:hover { color: var(--fg); }
 .ws-tab[aria-selected="true"] { border-color: var(--fg); color: var(--fg); }
 .ws-view { min-width: 0; }
-.ws-load-activity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.ws-load-activity { margin-top: 12px; }
 
 /* 5. Runs */
 .ws-runs-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -168,15 +180,16 @@
 .ws-mobile-view { display: none; }
 #ws-inside-model { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
-  .ws-tabs { display: none; }
-  .ws-mobile-view { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+  /* Seven views need a picker on a phone; three fit as tabs. */
+  .is-technical .ws-tabs { display: none; }
+  .is-technical .ws-mobile-view { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
   .ws-mobile-view select { min-width: 0; flex: 1; }
 }
 
 .ws-runs-list li { flex-wrap: wrap; }
 .ws-run { min-width: min(14rem, 100%); }
 .ws-head .demo-controls { flex-wrap: wrap; }
-.ws-inside[hidden], .ws-compare[hidden], .ws-runs[hidden], .ws-layer[hidden] { display: none; }
+.ws-inside[hidden], .ws-compare[hidden], .ws-runs[hidden], .ws-layer[hidden], .ws-word[hidden] { display: none; }
 @media (max-width: 540px) {
   .ws-input { grid-template-columns: 1fr; }
   .ws-input .btn { justify-self: end; min-height: 42px; }
@@ -185,7 +198,7 @@
 .ws-signals[hidden] { display: none; }
 
 /* For developers, after the answer: what the page is built on and how to get it. */
-.ws-install { display: grid; gap: 8px; justify-items: start; padding-top: 20px; border-top: 1px solid var(--doppler-line); }
+.ws-install { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding-top: 20px; border-top: 1px solid var(--doppler-line); }
 .ws-install p { margin: 0; max-width: 60ch; font: 400 14px/1.5 var(--font-sans); }
 .ws-install pre { margin: 0; max-width: 100%; padding: 8px 12px; border: 1px solid var(--doppler-line); border-radius: 8px; background: var(--doppler-surface); overflow-x: auto; }
 .ws-install code { font: 400 14px/1.5 var(--font-mono, monospace); user-select: all; }
@@ -202,3 +215,8 @@
 .ws-glossary dt { font-weight: 600; }
 .ws-glossary dd { margin: 0; }
 @media (max-width: 560px) { .ws-glossary dl { grid-template-columns: 1fr; } .ws-glossary dd { margin-bottom: 6px; } }
+
+/* Branches without Details: one line each; Show opens the whole answer. */
+.ws-page:not(.is-technical) #forest li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ws-page:not(.is-technical) #forest li > * { flex: none; }
+.ws-page:not(.is-technical) #forest li > span:last-child { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -24,3 +24,6 @@ export function facts(list, rows) {
   return list;
 }
 export const where = (run) => [[run.environment.adapter?.vendor, run.environment.adapter?.architecture].filter(Boolean).join(' '), run.environment.runtimeVersion ? `Doppler ${run.environment.runtimeVersion}${run.environment.runtimeChannel === 'preview' ? ' preview' : ''}` : null].filter(Boolean).join(' · ') || 'not recorded';
+
+// A colour key: two ends and the colours between them, in place of a caption.
+export const colourKey = (from, to, kind, title = '') => h('span', { className: `ws-key ws-key--${kind}`, title }, from, h('i', { attrs: { 'aria-hidden': 'true' } }), to);

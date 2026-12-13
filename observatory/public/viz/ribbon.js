@@ -16,9 +16,9 @@ export function ribbon(candidates, { label, onPick = null, unavailable = '', pla
     node.className = 'site-band';
     node.style.flexGrow = String(Math.max(band.share, 0.0001));
     node.dataset.state = band.other ? 'other' : band.state;
-    const said = band.other ? (plain ? 'everything else' : 'tokens not listed') : band.text;
+    const said = band.other ? (plain ? 'other' : 'tokens not listed') : band.text;
     node.textContent = `${said} ${percent(band.share)}`;
-    if (band.other) node.title = plain ? 'The chance shared by every other word. They are not listed.' : 'Probability on tokens outside the list. They exist; they are not shown and cannot be continued from.';
+    if (band.other) node.title = plain ? 'Every other token.' : 'Probability on tokens outside the list. They exist; they are not shown and cannot be continued from.';
     else {
       node.type = 'button';
       node.title = `${said} ${percent(band.share)}: ${(plain

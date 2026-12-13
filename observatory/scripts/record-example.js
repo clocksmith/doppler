@@ -19,6 +19,7 @@ import { chromium } from 'playwright';
 import { decodeRecording } from '../../demo/ui/activation-grid/recording-codec.js';
 import { attentionShares } from '../public/views/witness-data.js';
 import { startServer } from './dev.js';
+import { writePreview } from './example-preview.js';
 
 const PROMPT = 'Explain why the sky is blue in one sentence.';
 const MODEL = 'qwen-3-5-0-8b-q4k-ehaf16';
@@ -85,5 +86,6 @@ if (process.argv.includes('--write')) {
     schema: 'doppler.activity-example/v1', sha256: createHash('sha256').update(compressed).digest('hex'),
     compressedBytes: compressed.length, decodedBytes: decoded.length, model: trace.identity, prompt: PROMPT, outputText: receipt.outputText,
   }, null, 2)}\n`);
-  console.log('written: demo/data/sample-inspection.js, demo/assets/activity-example.json and .json.gz');
+  await writePreview();
+  console.log('written: demo/data/sample-inspection.js, demo/assets/activity-example.json and .json.gz, public/example-preview.js');
 }

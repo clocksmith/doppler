@@ -31,8 +31,8 @@ Doppler's one public page. Owner, 2026-12-13: "yes I'd rather have a single page
 - Views show only what was recorded; gaps are marked.
 - Answer and benchmark-result comparisons stay separate.
 - Instrumented runs are never speed measurements.
-- First view: prompt, Send/Stop, Model chip, recorded answer, install line.
-- Look inside is plain until Technical details is on.
+- First view: prompt, Send/Stop, Model chip, recorded answer, its pictures, install line.
+- Show, don't tell: sentences wait for Details.
 - Only Send downloads a model unasked, naming its size.
 - Old saved runs keep opening; retired addresses redirect.
 - Nothing uploads.
