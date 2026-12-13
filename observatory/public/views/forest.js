@@ -10,6 +10,7 @@ import { $, h, percent, visible } from '../viz/dom.js';
 import { provenanceMark } from '../viz/provenance.js';
 import { forestRows } from './comparison-model.js';
 import { ribbon } from '../viz/ribbon.js';
+import { effectiveChoices } from '../viz/signals.js';
 
 // The selected token: what the model could have said there, and the branches run from it.
 export function renderTokenPanel({ run, runs, selection, why, canRun, actions, note = null, plain = false }) {
@@ -20,8 +21,9 @@ export function renderTokenPanel({ run, runs, selection, why, canRun, actions, n
     const token = run.tokens[index];
     $('candidates').hidden = plain;
     if (plain) {
+      const choices = effectiveChoices(token);
       $('token-title').replaceChildren(`Here the model wrote "${visible(token.text)}"`,
-        h('span', { className: 'demo-note ws-token-origin' }, [Number.isFinite(token.probability) ? `It gave that a ${percent(token.probability)} chance.` : '', view ? 'What else it almost said:' : '', note ?? ''].filter(Boolean).join(' ')));
+        h('span', { className: 'demo-note ws-token-origin' }, [Number.isFinite(token.probability) ? `It gave that a ${percent(token.probability)} chance${choices === null ? '' : `, with ${choices.toFixed(1)} effective choices`}.` : '', view ? 'What else it almost said:' : '', note ?? ''].filter(Boolean).join(' ')));
     } else {
       $('token-title').replaceChildren(`At answer token ${index + 1}: "${visible(token.text)}" `, view ? provenanceMark('measured', 'Next-token probabilities the model gave at this point.') : provenanceMark('missing'),
         note ? h('span', { className: 'demo-note ws-token-origin' }, note) : '');
