@@ -45,18 +45,18 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#ws-model-panel'), false, 'Escape closes the Model panel');
   if (await page.isVisible('#ws-example')) await page.click('#ws-example');
-  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.length >= 1 && document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
+  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.length >= 1 && document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
   await page.click('#ws-look');
   assert.equal(await page.isVisible('#ws-more'), true, 'Look inside opens the views');
 
   // The recorded answer, its signals and one shared selection.
-  const columns = await page.locator('#ws-tokens .token-chip').count();
+  const columns = await page.locator('#ws-tokens .token-chip:not(.ws-cont)').count();
   assert.equal(await page.locator('.ws-bar').count(), columns * 3, 'Three signal rows, one column per token');
   assert.match(await page.textContent('#ws-perplexity'), /perplexity over (all \d+|the \d+ of \d+) answer tokens/);
   await page.locator('.ws-bar').nth(3).click();
   assert.match(await page.textContent('#ws-selection'), /^Token 4:/, 'A signal column selects its word everywhere');
   assert.match(await page.textContent('#token-title'), /answer token 4/);
-  assert.equal(await page.locator('#ws-tokens .token-chip').nth(3).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(3).getAttribute('aria-pressed'), 'true');
 
   // The recorded activity and every inside-the-model view. Before the activity file
   // opens, only the views it can draw are offered, and one line names the rest.
@@ -133,11 +133,13 @@ try {
     // Stop part-way: Send becomes Stop, and what streamed stays without becoming a run.
     const before = (await ws(page)).runs.length;
     await page.click('#ws-model-chip');
+    // Asking again later must use the first answer's length, or it is a different question.
+    const usualLength = await page.inputValue('#ws-length');
     await page.fill('#ws-length', '200');
     await page.keyboard.press('Escape');
     await page.fill('#ws-prompt', 'Write a long story about a lighthouse keeper.');
     await page.click('#ws-send');
-    await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip').length >= 3, null, { timeout: 300_000 });
+    await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length >= 3, null, { timeout: 300_000 });
     assert.equal(await page.textContent('#ws-send'), 'Stop');
     await page.click('#ws-send');
     await page.waitForFunction(() => !globalThis.__DOPPLER_WORKSPACE__.busy, null, { timeout: 120_000 });
@@ -147,7 +149,7 @@ try {
     assert.equal(stopped.runs.length, before, 'A stopped answer is not kept as a run');
     assert.equal(await page.textContent('#ws-send'), 'Send');
     await page.click('#ws-model-chip');
-    await page.fill('#ws-length', '48');
+    await page.fill('#ws-length', usualLength);
     await page.keyboard.press('Escape');
 
     // Fork from a recorded alternative of the live answer.
@@ -155,7 +157,7 @@ try {
     await page.locator('#ws-runs li button.ws-run').filter({ hasText: 'why the sky is blue' }).first().click();
     const answerRun = (await ws(page)).runs.find((run) => run.kind === 'answer');
     await page.locator('#ws-runs li', { hasText: answerRun.id.slice(4, 10) }).locator('button.ws-run').click();
-    await page.locator('#ws-tokens .token-chip').nth(1).click();
+    await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(1).click();
     await page.locator('#candidates button', { hasText: 'Branch here' }).first().click();
     await page.waitForFunction((id) => globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.parent?.runId === id), answerRun.id, { timeout: 300_000 });
     const fork = (await page.evaluate((id) => globalThis.__DOPPLER_WORKSPACE__.runs.find((run) => run.parent?.runId === id)?.id ?? null, answerRun.id));
@@ -163,7 +165,7 @@ try {
     assert.ok(fork, 'The fork became a run');
     // A branch reads as one answer: inherited words with their underlines, the swapped-in word outlined, then its own.
     await page.locator('#ws-runs li', { hasText: fork.slice(4, 10) }).locator('button.ws-run').click();
-    const shape = await page.evaluate(() => ({ chips: document.querySelectorAll('#ws-tokens .token-chip').length, inherited: document.querySelectorAll('#ws-tokens .ws-inherited').length, forked: document.querySelectorAll('#ws-tokens .ws-forked').length, note: document.getElementById('ws-answer-note').textContent }));
+    const shape = await page.evaluate(() => ({ chips: document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length, inherited: document.querySelectorAll('#ws-tokens .ws-inherited').length, forked: document.querySelectorAll('#ws-tokens .ws-forked').length, note: document.getElementById('ws-answer-note').textContent }));
     console.log(`  branch display: ${JSON.stringify(shape)}`);
     assert.equal(shape.forked, 1, 'The swapped-in word is marked');
     assert.equal(shape.inherited, 1, 'The fork was at word 2, so one word is inherited');
@@ -214,14 +216,14 @@ try {
   assert.match(await page.textContent('#ws-model-chip'), /^Model: /);
   await page.screenshot({ path: path.join(out, 'mobile-first-visit.png'), fullPage: true });
   if (await page.isVisible('#ws-example')) await page.click('#ws-example');
-  await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
-  await page.locator('#ws-tokens .token-chip').nth(3).click();
+  await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
+  await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(3).click();
   assert.equal(await page.isVisible('#ws-more'), true, 'Picking a word opens Look inside');
   assert.equal(await page.locator('#ws-tabs').isVisible(), false, 'Mobile uses one compact view selector');
   const recordedModel = await page.evaluate(() => globalThis.__DOPPLER_WORKSPACE__.runs.find(r => r.kind === 'recorded-example').model.modelId);
   assert.ok((await page.textContent('#ws-inside-model')).includes(recordedModel));
   // Word selection is available inside the inspector, without scrolling to the answer.
-  assert.equal(await page.locator('#ws-word option').count(), (await page.locator('#ws-tokens .token-chip').count()) + 1);
+  assert.equal(await page.locator('#ws-word option').count(), (await page.locator('#ws-tokens .token-chip:not(.ws-cont)').count()) + 1);
   await page.selectOption('#ws-view-picker', 'activity');
   // Not loaded is not "not recorded": the offer stands in place of the gap.
   assert.match(await page.textContent('#ws-view-activity'), /Not loaded yet/);
@@ -235,7 +237,7 @@ try {
   const wordValue = await page.locator('#ws-word option').nth(4).getAttribute('value');
   await page.selectOption('#ws-word', wordValue);
   assert.match(await page.textContent('#ws-selection'), /^Token 4:/);
-  assert.equal(await page.locator('#ws-tokens .token-chip').nth(3).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(3).getAttribute('aria-pressed'), 'true');
   // Leaving for Benchmark and coming back keeps the token, view and loaded activity.
   await page.selectOption('#ws-view-picker', 'journey');
   await page.click('#ws-model-chip');
@@ -275,6 +277,8 @@ try {
         globalThis.__loaderStarted = true;
         signal.addEventListener('abort', () => { globalThis.__releaseLoader = () => reject(signal.reason); }, { once: true });
       });
+      // Without a GPU the page marks itself unavailable; the fixture stands in for one.
+      globalThis.__DOPPLER_WORKSPACE__.unavailable = null;
       globalThis.__DOPPLER_WORKSPACE__.runtime = {
         dr: { load }, details: [entry], stored: new Set(), policies: [{ id: 'demo/activation-grid' }],
       };

@@ -29,10 +29,16 @@ package.
   line saying what this is, the prompt box, Send (it becomes Stop while an
   answer streams), the Model chip, and an offer to open a recorded answer.
   Nothing else until the visitor acts.
+- **Answer** (`public/viz/answer-text.js`): the model's markdown (bold, italic,
+  code, lists, headings, line breaks) is drawn as formatted text, and every token
+  stays one underlined, clickable word. Answers stop at 256 tokens by default
+  (up to 1024); one that reaches the limit says "Stopped at the length limit"
+  with Continue, which asks again with twice the length.
 - **Model chip** (the panel under the prompt): which model answers next, with its
   download size or "saved on this device"; the models saved in this browser,
   each with Remove; answer length; one switch for the larger attention, memory
-  and weights recording; **Compare 32-bit and 16-bit math**, which answers the
+  and weights recording; **Compare 32-bit and 16-bit math** (shown only when the loaded model's files
+  leave precision open), which answers the
   prompt as usual and again on a second copy of the model loaded with
   `profiles/demo-f16-comparison`, then opens the two-run comparison; and the
   link to Benchmark. `#model` opens the page with this panel open.
@@ -65,10 +71,11 @@ Retired addresses redirect and keep the visitor's query: `explore.html` and
 remembered from an earlier visit that no longer exists falls back to the first
 view the run can draw.
 
-The demo's own page code (`demo/demo.js` and the modules only it imports) is
-no longer reachable from a page. It stays until d4da's publisher
-(`scripts/sync-world-doppler.mjs`, which rewrites the demo page) and the demo
-shell manifest are moved to this page; then it can be deleted.
+The demo's own page code was deleted (2026-12-13) once nothing reached it.
+`demo/` keeps only what this page loads (styles, the recorded example, the
+recording reader), the offline file list generated from this page's runtime
+imports, and a `demo/sw.js` that retires the old demo's offline worker in
+browsers that installed it.
 
 ## Pieces
 
