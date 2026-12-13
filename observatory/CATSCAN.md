@@ -6,12 +6,12 @@ Parent: [Doppler Repository](../CATSCAN.md)
 
 ## Target
 
-Doppler's one public page. Owner, 2026-12-13: "yes I'd rather have a single page, defaulting to the simplest demo that we will tune" (supersedes 2026-12-12; [README](README.md#who-it-is-for)). First view: chosen model, prompt, Send/Stop, streamed answer; models and precision behind the Model chip; views behind Look inside.
+Doppler's one public page. Owner, 2026-12-13: "yes I'd rather have a single page, defaulting to the simplest demo that we will tune" ([README](README.md#who-it-is-for)). Visitors should believe, in order: a model ran here; I saw its answer form.
 
 ## Authority
 
-- Owns the one page, the Benchmark page, the saved-run format, views,
-  signal math and benchmark-result comparison.
+- Owns the one page, Benchmark, the saved-run format, views, signal math and
+  benchmark-result comparison.
 - Does not own runtime algorithms, inspection capture or model facts.
 
 ## Scope
@@ -20,19 +20,21 @@ Doppler's one public page. Owner, 2026-12-13: "yes I'd rather have a single page
 
 ## Contracts
 
-- Input: the public runtime API (`dr` model listing, loading and removal,
-  `inspect`, `loadRuntimeProfile`) from `/doppler/src/`; the demo's styles and
-  recorded example from `/doppler/demo/`.
-- Output: user-visible runs, `doppler.observatory.run/v1` files and
-  device-benchmark result files.
+- Input: the public runtime API (`dr` models, `inspect`,
+  `loadRuntimeProfile`) from `/doppler/src/`; styles and the recorded example
+  from `/doppler/demo/`.
+- Output: runs on screen, `doppler.observatory.run/v1` files and benchmark
+  result files.
 
 ## Invariants
 
-- Views show only what a run recorded; gaps are marked.
+- Views show only what was recorded; gaps are marked.
 - Answer and benchmark-result comparisons stay separate.
 - Instrumented runs are never speed measurements.
-- The first view shows only the prompt, Send/Stop, the Model chip and the answer.
-- Saved runs from earlier versions keep opening; retired addresses redirect.
+- First view: prompt, Send/Stop, Model chip, recorded answer, install line.
+- Look inside is plain until Technical details is on.
+- Only Send downloads a model unasked, naming its size.
+- Old saved runs keep opening; retired addresses redirect.
 - Nothing uploads.
 
 ## Acceptance

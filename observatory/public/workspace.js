@@ -1,8 +1,11 @@
-// The one page: a prompt with a model already chosen, its answer streaming
-// below. Everything else opens from there: the Model chip holds model choice,
-// saved models and the precision comparison; Look inside (or picking a word)
-// holds every view of the run, following one shared selection. Recording needs
-// WebGPU; recorded runs and saved files open without it.
+// The one page: a prompt with a model already chosen, and a recorded answer
+// already below it, so there is something to pick apart before any download.
+// Everything else opens from there: the Model chip holds model choice, saved
+// models and the precision comparison; Look inside (or picking a word) holds
+// every view of the run, following one shared selection. It speaks plainly
+// until Technical details is on, which adds the exact maths, run IDs, saved
+// runs and comparison. Recording needs WebGPU; recorded runs and saved files
+// open without it.
 
 import { loadFlags } from './flags.js';
 import { describeDevice } from './run.js';
@@ -37,8 +40,8 @@ const VIEWS = [
   { id: 'activity', label: 'Activity', render: renderActivity },
   { id: 'journey', label: 'Layer journey', render: renderJourney },
   { id: 'attention', label: 'Attention', render: renderAttention },
-  { id: 'memory', label: 'Memory (KV cache)', render: renderMemory },
-  { id: 'gearbox', label: 'Gearbox (FFN)', render: renderGearbox },
+  { id: 'memory', label: 'Memory (KV cache)', plain: 'Memory', render: renderMemory },
+  { id: 'gearbox', label: 'Gearbox (FFN)', plain: 'Weights', render: renderGearbox },
   { id: 'forest', label: 'Branches', render: null },
   { id: 'atlas', label: 'Candidates', render: renderAtlas },
 ];
@@ -51,6 +54,8 @@ const MISSING = {
   'no-branches': 'until you branch from a word',
   'no-candidates': 'because no alternatives were recorded',
 };
+
+const viewLabel = (view) => (state.technical ? view.label : view.plain ?? view.label);
 
 const selection = createSelection();
 const state = {
@@ -74,9 +79,19 @@ const state = {
   unavailable: '', // why this browser cannot answer, once known
   restoreView: null, // a view remembered from an earlier visit, shown once its recording is open
   inside: false, // Look inside is open
+  technical: false, // exact maths, run IDs, saved runs and comparison are shown
+  here: new Set(), // ids of the runs this device answered during this visit
 };
 
-const WEBGPU_BROWSERS = 'Use a recent Chrome or Edge on desktop or Android, or Safari 26 on macOS or iOS. The recorded answer below still opens.';
+// Plain words by default. The choice is remembered in this browser.
+const TECHNICAL_KEY = 'doppler.page.technical';
+function setTechnical(on) {
+  state.technical = Boolean(on);
+  try { localStorage.setItem(TECHNICAL_KEY, state.technical ? '1' : '0'); } catch { /* the choice lasts for this visit */ }
+  render();
+}
+
+const WEBGPU_BROWSERS = 'Use a recent Chrome or Edge on desktop or Android, or Safari 26 on macOS or iOS. You can still look inside the recorded answer below.';
 const needsWebGpu = (webgpu) => `This browser can’t run models here: ${webgpu === 'unavailable' ? 'it has no WebGPU' : 'it has WebGPU but gave no graphics adapter'}. ${WEBGPU_BROWSERS}`;
 
 // Remembered within this tab, so leaving for Benchmark and coming back keeps your place.
@@ -131,7 +146,7 @@ const status = (text) => { $('ws-status').textContent = [text, runNote && shown(
 
 function leavePartial() {
   if (!state.live?.stopped) return true;
-  if (state.live.tokens.length && !state.partialSaved && !confirm('Discard the unsaved partial answer?')) return false;
+  if (state.technical && state.live.tokens.length && !state.partialSaved && !confirm('Discard the unsaved partial answer?')) return false;
   state.live = null;
   return true;
 }
@@ -227,6 +242,13 @@ async function removeModel(id) {
   syncModel();
 }
 
+// Send names its download on the button. Every other way of running the model asks first.
+function okToFetch(modelId) {
+  if (state.model?.modelId === modelId || state.runtime?.stored.has(modelId)) return true;
+  const size = modelEntry(modelId)?.sizeBytes;
+  return confirm(`This runs the model on this device, which first downloads ${modelName(modelId)}${size ? ` (${megabytes(size)})` : ''}. It stays saved in this browser. Download it now?`);
+}
+
 async function ensureModel(modelId, signal) {
   signal?.throwIfAborted();
   if (state.model?.modelId === modelId) return state.model.handle;
@@ -298,6 +320,7 @@ async function ask(prompt, captures = menuCaptures()) {
     state.abort.signal.throwIfAborted();
     run = await createRun({ receipt, prompt, environment: environment() });
     state.abort.signal.throwIfAborted();
+    state.here.add(run.id);
     addRun(run);
     state.live = null;
     status('');
@@ -355,8 +378,11 @@ async function comparePrecision() {
     signal.throwIfAborted();
     const sixteen = await createRun({ receipt, prompt, environment: environment() });
     state.live = null;
+    state.here.add(sixteen.id);
     addRun(sixteen, { select: false });
+    // The comparison is a technical detail, so asking for one turns those on.
     state.inside = true;
+    state.technical = true;
     selection.select({ runId: sixteen.id, compareRunId: usual.id, position: null });
     const same = sixteen.tokens.length === usual.tokens.length && sixteen.tokens.every((token, i) => token.tokenId === usual.tokens[i].tokenId);
     status(same ? `With 16-bit math the model wrote the same ${usual.tokens.length} tokens; Compare two runs shows where the numbers inside first differ.`
@@ -431,6 +457,7 @@ async function branch(run, index, tokenId) {
   if (state.busy || state.importing) return;
   let request;
   try { request = forkRequest(run, index, tokenId); } catch (error) { $('token-note').textContent = error.message; return; }
+  if (!okToFetch(run.model.modelId)) return;
   state.abort = new AbortController();
   const signal = state.abort.signal;
   setBusy(true);
@@ -450,9 +477,13 @@ async function branch(run, index, tokenId) {
     const child = await createRun({ receipt, prompt: run.prompt, parent: request.parent, environment: environment() });
     signal.throwIfAborted();
     if (child.model.manifestHash !== run.model.manifestHash) throw new Error('the model files loaded now are not the ones this run used');
+    state.here.add(child.id);
     addRun(child, { select: false });
     state.view = 'forest'; state.restoreView = null;
-    status(`Branch ${child.id.slice(4, 10)}: ${child.tokens.length} tokens. It is under Branches.`);
+    if (state.technical) status(`Branch ${child.id.slice(4, 10)}: ${child.tokens.length} tokens. It is under Branches.`);
+    // In plain words the point of trying another word is to read what follows it.
+    // The tried word stays picked: it sits just before the branch's own first token.
+    else { selection.select({ runId: child.id, position: sequencePosition(child, 0) - 1 }); status(`This is where the answer goes from "${visible(request.parent.tokenText)}". The first answer is under Branches.`); }
   } catch (error) {
     status(signal.aborted ? 'Branch stopped.' : `Could not continue: ${error.message}`);
   }
@@ -467,6 +498,7 @@ function recordAgain(run) {
   if (!run.prompt) { status('This run did not keep its prompt, so it cannot be recorded again.'); return; }
   const option = [...$('ws-model').options].find((item) => item.value === run.model.modelId);
   if (option) $('ws-model').value = option.value;
+  if (!okToFetch($('ws-model').value)) return;
   return ask(run.prompt, { witnesses: Boolean(run.activityTrace) });
 }
 
@@ -481,7 +513,7 @@ async function project(run, index) {
   if (state.busy || state.importing) return;
   const key = `${run.id}:${index}`;
   const chosen = choiceVectors(run, index);
-  if (!chosen) return;
+  if (!chosen || !okToFetch(run.model.modelId)) return;
   state.projections.set(key, { state: 'running' });
   state.abort = new AbortController();
   const signal = state.abort.signal;
@@ -572,7 +604,7 @@ async function openExampleActivity() {
 
 // ---------------------------------------------------------------- rendering
 
-// The recorded answer is offered beside the model chip until it is the one shown.
+// The recorded answer opens with the page; the way back to it is offered once another answer is shown.
 function renderExample() {
   const button = $('ws-example');
   button.hidden = Boolean(shown()?.kind === 'recorded-example' && !state.live);
@@ -581,7 +613,8 @@ function renderExample() {
 
 // The answer's tokens, coloured by surprise. Selecting one selects it everywhere.
 function renderAnswer(run, tokens, display) {
-  const picked = run ? pickedIndex(run, display) : null;
+  // The picked word is marked once Look inside shows what was picked.
+  const picked = run && state.inside ? pickedIndex(run, display) : null;
   const known = (token) => (token && Number.isFinite(token.probability) ? token.probability : null);
   $('ws-prompt-echo').textContent = run?.prompt ?? state.live?.prompt ?? '';
   // The model's Markdown is shown as formatting; each token stays one selectable piece.
@@ -611,18 +644,21 @@ function renderAnswer(run, tokens, display) {
         : h('span', { className: item.blank ? 'ws-break ws-paragraph' : 'ws-break' }))));
   const recorded = run?.kind === 'recorded-example';
   $('ws-continue').hidden = true;
-  if (state.live?.stopped) { $('ws-answer-note').textContent = 'Stopped. You can save the partial answer as a transcript.'; return; }
+  if (state.live?.stopped) { $('ws-answer-note').textContent = state.technical ? 'Stopped. You can save the partial answer as a transcript.' : 'Stopped.'; return; }
   const underline = 'Underline: blue where the model was sure, red where it was surprised.';
   // An answer that used its whole length limit was cut, not finished: say so and offer more.
   const limit = run?.sampling?.maxTokens;
   const cut = Boolean(run && !display?.parent && !recorded && Number.isInteger(limit) && run.tokens.length >= limit);
   $('ws-continue').hidden = !cut;
   $('ws-continue').disabled = state.busy || !state.runtime || limit >= MAX_LENGTH;
+  // First that it ran here (or that it is a recording), then the step into how it formed.
+  const source = !run ? ''
+    : display?.parent ? `${state.technical ? `Branch of run ${display.parent.id.slice(4, 10)}` : 'A branch'}: lighter words are inherited, the outlined one is where it branched.`
+    : recorded ? (state.technical ? `Recorded answer from ${run.model.modelId ?? 'a model'}.` : `A recorded answer${state.unavailable ? '' : ', here before anything downloads'}.`)
+      : state.here.has(run.id) ? `Answered on this device by ${state.technical ? run.model.modelId : shortName(run.model.modelId)}. Your question stayed here.` : '';
   $('ws-answer-note').textContent = !tokens.length ? ''
     : cut ? `Stopped at the length limit (${limit} tokens).`
-    : display?.parent ? `Branch of run ${display.parent.id.slice(4, 10)}: lighter words are inherited, the outlined one is where it branched. ${underline}`
-    : recorded ? `Recorded answer from ${run.model.modelId ?? 'a model'}. ${underline}`
-      : `${underline} Pick a word to see how it formed.`;
+      : [source, underline, run ? 'Pick a word to see how it formed.' : ''].filter(Boolean).join(' ');
 }
 
 // The same question with twice the room: the deterministic settings repeat the
@@ -644,6 +680,8 @@ function renderSignals(run, tokens, display) {
   const rows = answerSignals(tokens);
   const picked = run ? pickedIndex(run, display) : null;
   const ppl = perplexity(tokens);
+  $('ws-signals-title').textContent = state.technical ? 'Signals' : 'How sure it was, word by word';
+  $('ws-perplexity').hidden = !state.technical;
   $('ws-perplexity').replaceChildren(...(ppl
     ? [h('strong', {}, ppl.value.toFixed(2)), ppl.tokens === tokens.length
       ? ` perplexity over all ${tokens.length} answer tokens`
@@ -660,12 +698,17 @@ function renderSignals(run, tokens, display) {
         type: 'button',
         className: ['ws-bar', v === null ? 'is-missing' : '', i === picked ? 'is-selected' : ''].filter(Boolean).join(' '),
         style: v === null ? '' : `--ws-value: ${Math.max(0.02, Math.min(1, v)).toFixed(3)}`,
-        title: `Token ${i + 1} "${visible(tokens[i].text)}": ${describe(signal)}`,
+        title: `${state.technical ? `Token ${i + 1} ` : ''}"${visible(tokens[i].text)}": ${describe(signal, i)}`,
         disabled: !run,
         data: { index: i },
         on: { click: () => run && selection.select({ position: display.base === null ? sequencePosition(run, i) : display.base + i }), mouseenter: () => highlight(i), mouseleave: () => highlight(null) },
       });
     })));
+  if (!state.technical) {
+    $('ws-strip').replaceChildren(row('Less sure', 'taller and redder: the model was less sure of that word', (s) => (s.surprise === null ? null : s.surprise / maxSurprise),
+      (s, i) => (s.surprise === null ? 'not recorded' : `${percent(tokens[i].probability)} likely`)));
+    return;
+  }
   $('ws-strip').replaceChildren(
     row('Surprise', '−ln p of the chosen token', (s) => (s.surprise === null ? null : s.surprise / maxSurprise),
       (s) => (s.surprise === null ? 'not recorded' : `${s.surprise.toFixed(2)} nats`)),
@@ -686,7 +729,7 @@ function renderTabs(run, display) {
   const views = VIEWS.filter(view => drawable.includes(view.id));
   if (state.restoreView && views.some(view => view.id === state.restoreView)) { state.view = state.restoreView; state.restoreView = null; }
   if (!views.some(view => view.id === state.view)) state.view = views[0]?.id ?? null;
-  const label = (id) => VIEWS.find(view => view.id === id).label;
+  const label = (id) => viewLabel(VIEWS.find(view => view.id === id));
   const reasons = [...new Set(missing.map(item => item.reason))];
   $('ws-views-missing').replaceChildren(...(reasons.length ? ['Not shown: ', reasons.map(reason => `${missing.filter(item => item.reason === reason).map(item => label(item.id)).join(', ')} ${MISSING[reason]}`).join('; '), '.'] : []),
     ...(reasons.includes('no-layer-outputs') && run.prompt ? [' ', h('button', { type: 'button', className: 'btn btn-small', disabled: !state.runtime || state.busy, title: state.runtime ? '' : 'Needs WebGPU', on: { click: () => recordAgain(run) } }, 'Ask again and record')] : []));
@@ -694,21 +737,23 @@ function renderTabs(run, display) {
     type: 'button', role: 'tab', className: 'ws-tab', id: `ws-tab-${view.id}`,
     tabIndex: view.id === state.view ? 0 : -1, ariaSelected: String(view.id === state.view), attrs: { 'aria-controls': `ws-view-${view.id}` },
     on: { click: () => { state.view = view.id; state.restoreView = null; render(); } },
-  }, view.label)));
+  }, viewLabel(view))));
   for (const view of VIEWS) {
     const panel = $(`ws-view-${view.id}`);
     panel.hidden = view.id !== state.view;
-    panel.setAttribute('aria-label', view.label);
+    panel.setAttribute('aria-label', viewLabel(view));
   }
-  $('ws-view-picker').replaceChildren(...views.map(view => h('option', { value: view.id }, view.label)));
+  $('ws-view-picker').replaceChildren(...views.map(view => h('option', { value: view.id }, viewLabel(view))));
   $('ws-view-picker').value = state.view;
   const chosen = selection.get();
+  $('ws-inside-model').hidden = $('ws-selection').hidden = !state.technical;
+  $('ws-word-label').textContent = state.technical ? 'Token' : 'Word';
   $('ws-inside-model').textContent = run ? `${run.kind === 'recorded-example' ? 'Recorded example' : 'Inspecting answer'} · ${run.model.modelId ?? 'unknown model'}` : '';
   const index = run ? pickedIndex(run, display) : null;
   // Selection is available beside the views, including on a narrow screen.
   const words = run && display.base !== null ? display.tokens : [];
   const promptSelected = chosen.position !== null && index === null;
-  $('ws-word').replaceChildren(h('option', { value: '' }, promptSelected ? `Prompt position ${chosen.position}` : 'Choose a token'),
+  $('ws-word').replaceChildren(h('option', { value: '' }, promptSelected ? `Prompt position ${chosen.position}` : state.technical ? 'Choose a token' : 'Choose a word'),
     ...words.map((token, i) => h('option', { value: String(display.base + i) }, `${i + 1}: ${visible(token.text)}`)));
   $('ws-word').value = index === null ? '' : String(chosen.position);
   $('ws-word').disabled = words.length === 0;
@@ -729,14 +774,16 @@ function renderInside(run, display) {
   const holder = state.view ? $(`ws-view-${state.view}`) : null;
   const canRun = Boolean(state.runtime) && !state.busy;
   const why = state.runtime ? '' : 'Running the model needs WebGPU, which this browser does not provide.';
-  const context = { run, runs: state.runs, selection, canRun, why, projections: state.projections, actions: { showRun, branch, project, projectUnavailable } };
+  const plain = !state.technical;
+  const context = { run, runs: state.runs, selection, canRun, why, plain, projections: state.projections, actions: { showRun, branch, project, projectUnavailable } };
   // The selected word's panel. An inherited word is shown as its own run recorded it,
   // so its candidates, branches and actions are the same as on that run.
   const k = pickedIndex(run, display), word = k === null ? null : display.tokens[k];
   if (word && word.owner !== run) {
     const owner = word.owner, position = sequencePosition(owner, word.ownIndex);
     renderTokenPanel({ ...context, run: owner, selection: { ...selection, get: () => ({ ...selection.get(), runId: owner.id, position }) },
-      note: word.forked ? ` This branch put "${visible(word.text)}" here instead; these are the choices run ${owner.id.slice(4, 10)} had.` : ` Inherited from run ${owner.id.slice(4, 10)}.` });
+      note: word.forked ? ` This branch put "${visible(word.text)}" here instead; these are the choices ${plain ? 'the first answer' : `run ${owner.id.slice(4, 10)}`} had.`
+        : plain ? ' This word comes from the answer this one branched from.' : ` Inherited from run ${owner.id.slice(4, 10)}.` });
   } else {
     renderTokenPanel(context);
   }
@@ -758,7 +805,8 @@ function renderInside(run, display) {
 function unsaved(run) { return !state.saved.has(run.id); }
 function warnBeforeUnload(event) { event.preventDefault(); event.returnValue = ''; }
 function updateUnloadWarning() {
-  const pending = state.runs.some(unsaved) || (state.live?.tokens.length && !state.partialSaved);
+  // Saving runs is a technical detail: a visitor who never saw Save is not warned about it.
+  const pending = state.technical && (state.runs.some(unsaved) || (state.live?.tokens.length && !state.partialSaved));
   if (pending) window.addEventListener('beforeunload', warnBeforeUnload);
   else window.removeEventListener('beforeunload', warnBeforeUnload);
 }
@@ -768,8 +816,8 @@ function renderRuns() {
   $('ws-clear').hidden = !state.runs.length;
   $('ws-clear').disabled = state.busy || Boolean(state.importing);
   $('ws-budget').textContent = state.runs.length ? `Estimated memory: ${Math.ceil(retainedBytes(state.retained) / 1048576)} of ${retainedLimit / 1048576} MiB` : '';
-  $('ws-save-partial').hidden = !state.live?.stopped || !state.live.tokens.length;
-  $('ws-mark-partial').hidden = !state.live?.stopped || !state.partialDownload || state.partialSaved;
+  $('ws-save-partial').hidden = !state.technical || !state.live?.stopped || !state.live.tokens.length;
+  $('ws-mark-partial').hidden = !state.technical || !state.live?.stopped || !state.partialDownload || state.partialSaved;
   $('ws-cancel-import').hidden = !state.importing;
   updateSend();
   $('ws-open-button').disabled = state.busy || Boolean(state.importing);
@@ -839,7 +887,7 @@ function renderCompare(run) {
   $('ws-compare-with').value = others.some((item) => item.id === chosen) ? chosen : '';
   $('ws-compare-with').disabled = !others.length;
   const other = others.find((item) => item.id === chosen) ?? null;
-  document.querySelector('.ws-compare').hidden = !others.length;
+  document.querySelector('.ws-compare').hidden = !state.technical || !others.length;
   $('ws-compare-empty').hidden = Boolean(other);
   renderFaultline({ run: other ? run : null, other, selection });
 }
@@ -857,6 +905,9 @@ function render() {
   $('ws-look').hidden = !run && !state.runs.length;
   $('ws-look').textContent = more ? 'Hide the inside view' : 'Look inside';
   $('ws-look').setAttribute('aria-expanded', String(more));
+  $('ws-technical-row').hidden = !more;
+  $('ws-technical').checked = state.technical;
+  document.querySelector('.ws-runs').hidden = !state.technical;
   renderAnswer(run, tokens, display);
   renderSignals(run, tokens, display);
   $('ws-token-empty').hidden = !run || pickedIndex(run, display) !== null;
@@ -883,6 +934,8 @@ async function boot() {
   $('ws-precision').addEventListener('click', comparePrecision);
   $('ws-continue').addEventListener('click', () => { const run = shown(); if (run && !state.busy) continueRun(run); });
   $('ws-example').addEventListener('click', () => (state.exampleRun ? showRun(state.exampleRun) : openExample().catch((error) => status(`The recorded answer did not open: ${error.message}`))));
+  $('ws-technical').addEventListener('change', (event) => setTechnical(event.target.checked));
+  try { state.technical = localStorage.getItem(TECHNICAL_KEY) === '1'; } catch { /* plain words */ }
   $('ws-look').addEventListener('click', () => {
     state.inside = !state.inside;
     render();
@@ -926,8 +979,8 @@ async function boot() {
   // The demo's old address lands here with the model panel open.
   if (location.hash === '#model') toggleModelPanel(true);
   render();
-  // A first visit starts empty; the recorded answer opens on request, or when it was open before.
-  if (place?.example) await openExample().catch((error) => status(`The recorded answer did not open: ${error.message}`));
+  // The recorded answer is on screen from the start: something to pick apart before any download.
+  await openExample().catch((error) => status(`The recorded answer did not open: ${error.message}`));
   if (place?.example && state.exampleRun) {
     try { selection.select({ runId: state.exampleRun, position: place.position ?? selection.get().position, layer: place.layer ?? null }); } catch { /* a stale place is ignored */ }
     if (place.activity) openExampleActivity();
@@ -952,11 +1005,9 @@ async function boot() {
   state.device = await describeDevice();
   if (state.device.webgpu !== 'available') {
     $('ws-model').replaceChildren(h('option', {}, 'Needs WebGPU'));
-    $('ws-runtime').textContent = 'This browser can’t run models here: WebGPU isn’t available. Recorded answers and saved runs still open.';
+    $('ws-runtime').textContent = 'This browser can’t run models here: WebGPU isn’t available. The recorded answer and saved runs still open.';
     $('ws-prompt').placeholder = 'This browser can’t run models. Explore the recorded answer below.';
     state.unavailable = needsWebGpu(state.device.webgpu);
-    // Without WebGPU the recorded answer is the page.
-    if (!state.exampleRun) await openExample().catch((error) => status(`The recorded answer did not open: ${error.message}`));
     render();
     return;
   }

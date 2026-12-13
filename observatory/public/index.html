@@ -24,7 +24,7 @@
           <span class="app-brand-mark" aria-hidden="true">D</span>
           <h1 class="app-brand-name">Doppler</h1>
         </div>
-        <p class="ws-intro">Ask a small language model that runs in this browser, on this device.</p>
+        <p class="ws-intro">Ask a small language model that runs in this browser, on this device. Then look at how its answer formed.</p>
       </div>
       <nav class="app-links" aria-label="Project links">
         <a href="https://github.com/clocksmith/doppler">GitHub</a>
@@ -33,7 +33,7 @@
     </header>
 
     <main class="ws-main">
-      <!-- 1. Ask: the whole first view. Everything else opens from here. -->
+      <!-- 1. Ask, with a recorded answer already below it. Everything else opens from here. -->
       <section class="ws-ask" aria-label="Ask">
         <form id="ws-form" class="ws-input">
           <textarea id="ws-prompt" rows="2" aria-label="Message Doppler" placeholder="Ask something, for example: Why is the sky blue?"></textarea>
@@ -41,7 +41,7 @@
         </form>
         <div class="ws-ask-row">
           <button id="ws-model-chip" class="ws-chip-button" type="button" aria-expanded="false" aria-controls="ws-model-panel"><span class="sr-only">Model: </span>checking this browser…</button>
-          <button id="ws-example" class="btn btn-small btn-ghost" type="button">Or open a recorded answer</button>
+          <button id="ws-example" class="btn btn-small btn-ghost" type="button">Show the recorded answer</button>
         </div>
         <div id="ws-model-panel" class="ws-panel" role="region" aria-label="Model" hidden>
           <label class="ws-field">Model <select id="ws-model" disabled><option>Checking this browser…</option></select></label>
@@ -67,15 +67,19 @@
         <button id="ws-save-partial" type="button" class="btn btn-small" hidden>Save partial answer as text</button>
         <button id="ws-mark-partial" type="button" class="btn btn-small btn-ghost" hidden>Mark saved</button>
         <p class="ws-answer-foot"><span id="ws-answer-note" class="demo-note"></span> <button id="ws-continue" type="button" class="btn btn-small" hidden>Continue</button></p>
-        <button id="ws-look" type="button" class="btn btn-small" aria-expanded="false" aria-controls="ws-more" hidden>Look inside</button>
+        <div class="ws-look-row">
+          <button id="ws-look" type="button" class="btn btn-small" aria-expanded="false" aria-controls="ws-more" hidden>Look inside</button>
+          <label id="ws-technical-row" class="checkbox-label" hidden><input id="ws-technical" type="checkbox"> Technical details</label>
+        </div>
       </section>
 
-      <!-- Look inside: opened from the answer, or by picking one of its words. -->
+      <!-- Look inside: opened from the answer, or by picking one of its words. Plain words first;
+           Technical details adds the exact maths, run IDs, saved runs and comparison. -->
       <div id="ws-more" class="ws-more" hidden>
       <!-- 2. Signals over the answer, one column per token -->
       <section class="ws-signals" aria-labelledby="ws-signals-title">
         <div class="ws-head">
-          <h2 id="ws-signals-title">Signals</h2>
+          <h2 id="ws-signals-title"></h2>
           <p id="ws-perplexity" class="ws-figure"></p>
         </div>
         <div id="ws-strip" class="ws-strip"></div>
@@ -97,7 +101,7 @@
         <div class="ws-head">
           <h2 id="ws-inside-title">Inside the model</h2>
           <div class="ws-head-end">
-            <label class="ws-word">Token <select id="ws-word" aria-label="Token to inspect"></select></label>
+            <label class="ws-word"><span id="ws-word-label">Token</span> <select id="ws-word" aria-label="Token to inspect"></select></label>
             <label class="ws-layer">Layer <select id="ws-layer" aria-label="Layer"></select></label>
             <p id="ws-selection" class="demo-note" role="status"></p>
           </div>
@@ -165,6 +169,14 @@
         </div>
       </section>
       </div>
+
+      <!-- For developers: what this page is built on, and how to get it. -->
+      <section class="ws-install" aria-labelledby="ws-install-title">
+        <h2 id="ws-install-title">Build with it</h2>
+        <p>This page is built on Doppler, a JavaScript library that runs open language models on the GPU with WebGPU, in the browser or in Node.</p>
+        <pre><code>npm install dopplerx</code></pre>
+        <p class="demo-note"><a href="https://github.com/clocksmith/doppler/blob/main/docs/getting-started.md">Getting started</a> · <a href="https://github.com/clocksmith/doppler/blob/main/docs/INDEX.md">Documentation</a></p>
+      </section>
     </main>
 
     <footer class="site-foot">

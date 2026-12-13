@@ -49,6 +49,32 @@ test('Branch here passes the recorded token ID; nodes update shared run and bran
   assert.equal(selection.get().runId, b.id); assert.equal(selection.get().branchId, b.id);
 });
 
+test('plain words: the ribbon alone carries the alternatives, with no run IDs, marks or table', (t) => {
+  const $ = setup(t); const a = run(); const b = run('run-b'); b.parent = { runId: a.id, index: 0, tokenId: 9, tokenText: '9', probability: 0.3 };
+  let request;
+  renderForest({ run: a, runs: [a, b], selection: createSelection({ runId: a.id, position: 2 }), canRun: true, plain: true, actions: { branch: (...args) => { request = args; }, showRun() {} } });
+  assert.equal($('candidates').hidden, true, 'the table waits for Technical details');
+  assert.match(text($('token-title')), /Here the model wrote "8".*60% chance.*What else it almost said:/);
+  assert.doesNotMatch(text($('token-title')), /token 2|Measured/);
+  const bands = descendants($('fork-ribbon'), 'button');
+  assert.deepEqual(bands.map((band) => band.textContent), ['8 60%', '9 30%']);
+  assert.equal(descendants($('fork-ribbon'), 'span').at(-1).textContent, 'everything else 10%');
+  bands[1].events.click();
+  assert.deepEqual(request, [a, 1, 9], 'picking another word branches from it');
+  assert.equal($('token-note').textContent, 'Pick another word to see where the answer would have gone.');
+  assert.doesNotMatch(text($('forest')), /run-|Root|Fork at token/);
+  assert.equal($('forest-note').textContent, '');
+});
+
+test('a word that cannot be continued from says why when its band is picked', (t) => {
+  const $ = setup(t); const a = run(); a.sampling.maxTokens = 2;
+  let called = false;
+  renderForest({ run: a, runs: [a], selection: createSelection({ runId: a.id, position: 2 }), canRun: true, plain: true, actions: { branch: () => { called = true; }, showRun() {} } });
+  descendants($('fork-ribbon'), 'button')[1].events.click();
+  assert.equal(called, false);
+  assert.match($('token-note').textContent, /leaves no room to continue/);
+});
+
 test('forest renders cyclic parent links once and missing alternatives without throwing', (t) => {
   const $ = setup(t); const a = run(); const b = run('run-b');
   a.parent = { runId: b.id, index: 0, tokenText: '7' }; b.parent = { runId: a.id, index: 0, tokenText: '8' };
