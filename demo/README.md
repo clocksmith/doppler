@@ -11,7 +11,8 @@ folder:
 - `styles/`, `ui/styles/`, `ui/token-inspector/styles.css`, `favicon.svg` and
   `assets/pwa/` icons: the page's shared styles and icons.
 - `data/sample-inspection.js`, `assets/activity-example.json(.gz)`: the recorded
-  answer and its 23 MB activity recording, opened without WebGPU.
+  answer and its 15 MB activity recording, opened without WebGPU. Both come from
+  one run of `observatory/scripts/record-example.js`.
 - `ui/recording-import.js` and its worker, `ui/activation-grid/recording-codec.js`
   and `config.json`: reading saved and recorded runs within size limits.
 - `generated-shell-manifest.js` and `generated-shell-budget.json`: what the page

@@ -67,8 +67,8 @@ package.
   picking another word shows the answer that follows from it; and the
   inside-the-model views that can say what they show in everyday words:
   Activity, What it looked back at (the answer's own words, with the question
-  as one entry) and Branches. The recorded answer holds look-back data for its
-  first three words only; other words offer the best-recorded one.
+  as one entry) and Branches. The recorded answer has look-back data for every
+  word, from 6 of the model's 24 layers.
 - **Technical details** (one switch beside Look inside, remembered in the
   browser): the signal strip in full (surprise, confusion or the labelled
   top-candidate spread, repetition, perplexity with its coverage); the
@@ -81,7 +81,7 @@ package.
   comparison. Everything follows one shared selection (`public/selection.js`). A new question records layer outputs and
   no GPU time. Only views the shown run can draw are offered (`availableViews`
   in `public/shared-run.js`); one line names the others and why. The
-  recorded answer's 23 MB activity recording opens on request; without WebGPU
+  recorded answer's 15 MB activity recording opens on request; without WebGPU
   the recorded answer is all the page can show. Answers live in the tab until saved; a saved file
   includes the prompt and answer. JSON and gzip imports run in a cancellable
   worker, limited to 128 MiB on disk and after expansion; a workspace holds up
@@ -150,6 +150,7 @@ From this folder, with the repository's dependencies installed:
 npm run dev               # http://127.0.0.1:8791/, runtime from this repository
 npm test                  # unit tests
 npm run check:workspace   # the page in a real browser: first view, plain words, Technical details; with a GPU adapter also a live answer, Stop, a fork, a comparison (--no-gpu skips)
+npm run record:example -- --write  # GPU: records again the answer the page opens with
 npm run check:site        # GPU: Benchmark and its comparison, then Explore, with one run identity
 npm run check:benchmark   # GPU: the benchmark itself
 npm run check:offline     # GPU: Explore answers with the network cut after one visit
