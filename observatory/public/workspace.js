@@ -36,13 +36,15 @@ const F16_PROFILE = 'profiles/demo-f16-comparison';
 // Answer length: long enough that simple answers finish; Continue doubles it up to the most.
 const MAX_LENGTH = 1024;
 // In the order of VIEW_IDS (shared-run.js), which decides which ones a run can draw.
+// A view with a `plain` name can say what it shows in everyday words; the others
+// wait for Technical details.
 const VIEWS = [
-  { id: 'activity', label: 'Activity', render: renderActivity },
+  { id: 'activity', label: 'Activity', plain: 'Activity', render: renderActivity },
   { id: 'journey', label: 'Layer journey', render: renderJourney },
-  { id: 'attention', label: 'Attention', render: renderAttention },
-  { id: 'memory', label: 'Memory (KV cache)', plain: 'Memory', render: renderMemory },
-  { id: 'gearbox', label: 'Gearbox (FFN)', plain: 'Weights', render: renderGearbox },
-  { id: 'forest', label: 'Branches', render: null },
+  { id: 'attention', label: 'Attention', plain: 'What it looked back at', render: renderAttention },
+  { id: 'memory', label: 'Memory (KV cache)', render: renderMemory },
+  { id: 'gearbox', label: 'Gearbox (FFN)', render: renderGearbox },
+  { id: 'forest', label: 'Branches', plain: 'Branches', render: null },
   { id: 'atlas', label: 'Candidates', render: renderAtlas },
 ];
 // Why a view is not offered for the shown run, as the one line under the views says it.
@@ -55,7 +57,8 @@ const MISSING = {
   'no-candidates': 'because no alternatives were recorded',
 };
 
-const viewLabel = (view) => (state.technical ? view.label : view.plain ?? view.label);
+const viewLabel = (view) => (state.technical ? view.label : view.plain);
+const offered = (id) => state.technical || Boolean(VIEWS.find((view) => view.id === id).plain);
 
 const selection = createSelection();
 const state = {
@@ -725,13 +728,14 @@ function renderSignals(run, tokens, display) {
 
 // Only the views the shown run can draw are offered; one line names the others and why.
 function renderTabs(run, display) {
-  const { drawable, missing } = availableViews(run, state.runs);
-  const views = VIEWS.filter(view => drawable.includes(view.id));
+  const available = availableViews(run, state.runs);
+  const missing = available.missing.filter(item => offered(item.id));
+  const views = VIEWS.filter(view => available.drawable.includes(view.id) && offered(view.id));
   if (state.restoreView && views.some(view => view.id === state.restoreView)) { state.view = state.restoreView; state.restoreView = null; }
   if (!views.some(view => view.id === state.view)) state.view = views[0]?.id ?? null;
   const label = (id) => viewLabel(VIEWS.find(view => view.id === id));
   const reasons = [...new Set(missing.map(item => item.reason))];
-  $('ws-views-missing').replaceChildren(...(reasons.length ? ['Not shown: ', reasons.map(reason => `${missing.filter(item => item.reason === reason).map(item => label(item.id)).join(', ')} ${MISSING[reason]}`).join('; '), '.'] : []),
+  $('ws-views-missing').replaceChildren(...(reasons.length ? ['Not shown: ', reasons.map(reason => `${missing.filter(item => item.reason === reason).map(item => label(item.id)).join(', ')} ${reason === 'no-branches' && !state.technical ? 'until you try another word' : MISSING[reason]}`).join('; '), '.'] : []),
     ...(reasons.includes('no-layer-outputs') && run.prompt ? [' ', h('button', { type: 'button', className: 'btn btn-small', disabled: !state.runtime || state.busy, title: state.runtime ? '' : 'Needs WebGPU', on: { click: () => recordAgain(run) } }, 'Ask again and record')] : []));
   $('ws-tabs').replaceChildren(...views.map((view) => h('button', {
     type: 'button', role: 'tab', className: 'ws-tab', id: `ws-tab-${view.id}`,
@@ -748,6 +752,7 @@ function renderTabs(run, display) {
   const chosen = selection.get();
   $('ws-inside-model').hidden = $('ws-selection').hidden = !state.technical;
   $('ws-word-label').textContent = state.technical ? 'Token' : 'Word';
+  document.querySelector('.ws-inside .ws-layer').hidden = !state.technical;
   $('ws-inside-model').textContent = run ? `${run.kind === 'recorded-example' ? 'Recorded example' : 'Inspecting answer'} · ${run.model.modelId ?? 'unknown model'}` : '';
   const index = run ? pickedIndex(run, display) : null;
   // Selection is available beside the views, including on a narrow screen.

@@ -65,12 +65,16 @@ package.
   words: "How sure it was, word by word" (one row of bars); "Here the model
   wrote …" with its chance and what else it almost said as a ribbon, where
   picking another word shows the answer that follows from it; and the
-  inside-the-model views (Activity, Layer journey, Attention, Memory, Weights,
-  Branches, Candidates) behind one switcher and one layer picker.
+  inside-the-model views that can say what they show in everyday words:
+  Activity, What it looked back at (the answer's own words, with the question
+  as one entry) and Branches. The recorded answer holds look-back data for its
+  first three words only; other words offer the best-recorded one.
 - **Technical details** (one switch beside Look inside, remembered in the
   browser): the signal strip in full (surprise, confusion or the labelled
   top-candidate spread, repetition, perplexity with its coverage); the
-  candidate table with provenance marks; token numbers, run IDs and model IDs;
+  candidate table with provenance marks; every view (also Layer journey,
+  Memory, Gearbox and Candidates) with its layer and head pickers and exact
+  method notes; token numbers, run IDs and model IDs;
   runs to open and save, with the unsaved-work warnings; and two-run comparison
   (first different token, with the layer-by-layer numbers in a closed
   disclosure). The 16-bit comparison turns the switch on, since its result is a

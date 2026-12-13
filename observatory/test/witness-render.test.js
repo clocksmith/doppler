@@ -31,3 +31,32 @@ test('gearbox keeps the tensor picker when a selected tensor lacks matching inpu
   assert.equal(descendants(document.roots.gearbox, 'rect').length, 4);
   delete globalThis.document;
 });
+
+test('plain attention averages heads, names answer words and folds the question into one entry', () => {
+  globalThis.document = doc();
+  const c = context();
+  c.plain = true;
+  c.run.inputTokenIds = [1];
+  c.run.tokens = [{ tokenId: 2, text: ' sky' }];
+  renderAttention(c);
+  const rows = descendants(document.roots.attention, 'li').map((row) => row.children.map((cell) => cell.children.join('')));
+  // Query [0,1] against keys [1,0] and [0,1]: softmax of 0 and 1.
+  assert.deepEqual(rows.map((row) => row[2]), ['27%', '73%']);
+  assert.equal(rows[1][0], 'sky');
+  assert.equal(descendants(document.roots.attention, 'select').length, 0, 'no layer or head to choose');
+  delete globalThis.document;
+});
+
+test('plain attention offers the nearest recorded word when the picked one has none', () => {
+  globalThis.document = doc();
+  const c = context();
+  c.plain = true;
+  c.run.inputTokenIds = [];
+  c.run.tokens = [{ text: 'The' }, { text: ' sky' }, { text: ' is' }];
+  let chosen;
+  c.selection = { get: () => ({ position: 2, layer: 0 }), select: (value) => { chosen = value; } };
+  renderAttention(c);
+  descendants(document.roots.attention, 'button')[0].events.click();
+  assert.deepEqual(chosen, { position: 1 });
+  delete globalThis.document;
+});
