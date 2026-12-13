@@ -34,7 +34,7 @@
 .ws-ask-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .ws-chip-button {
   cursor: pointer; padding: 6px 12px; border: 1px solid var(--doppler-line); border-radius: 999px; background: transparent; color: var(--fg);
-  font: 500 14px/1.4 var(--font-sans); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 500 14px/1.4 var(--font-sans); max-width: 100%; text-align: left; overflow-wrap: anywhere;
 }
 .ws-chip-button::after { content: " \25BE"; color: var(--doppler-muted); }
 .ws-chip-button[aria-expanded="true"]::after { content: " \25B4"; }
@@ -48,7 +48,7 @@
 .ws-precision { display: grid; gap: 4px; justify-items: start; }
 #ws-look { margin-top: 8px; }
 .ws-field { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; font: 500 13px/1.5 var(--font-sans); }
-.ws-field input[type="number"] { width: 8ch; }
+.ws-field input[type="number"] { width: calc(5ch + 2.6em); }
 
 /* 1. Ask */
 .ws-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
@@ -64,6 +64,16 @@
 .ws-prompt-echo:empty { display: none; }
 .ws-tokens { font-size: 19px; line-height: 1.75; }
 .ws-tokens .token-chip.is-hovered { background: var(--doppler-surface); }
+/* The answer as formatted text: line and paragraph breaks, list markers, headings.
+   A token that held only Markdown has no visible text and no box. */
+.ws-tokens .ws-break { display: block; height: 0; }
+.ws-tokens .ws-paragraph { height: .55em; }
+.ws-tokens .ws-bullet { display: inline-block; min-width: 1.6em; padding-left: .4em; color: var(--doppler-muted); }
+.ws-tokens .ws-markup { display: none; }
+.ws-tokens .ws-heading { font-weight: 650; }
+.ws-tokens .token-chip strong { font-weight: 650; }
+.ws-tokens .token-chip code { font: 400 .9em/1 var(--font-mono, monospace); }
+.ws-answer-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 6px 0 0; }
 
 /* 2. Signals: a row of bars per signal, one column per token. */
 .ws-figure { margin: 0; font: 400 14px/1.4 var(--font-sans); color: var(--doppler-muted); }

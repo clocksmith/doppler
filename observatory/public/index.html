@@ -40,18 +40,18 @@
           <button id="ws-send" class="btn btn-primary" type="submit" disabled>Send</button>
         </form>
         <div class="ws-ask-row">
-          <button id="ws-model-chip" class="ws-chip-button" type="button" aria-expanded="false" aria-controls="ws-model-panel">Model: checking this browser…</button>
+          <button id="ws-model-chip" class="ws-chip-button" type="button" aria-expanded="false" aria-controls="ws-model-panel"><span class="sr-only">Model: </span>checking this browser…</button>
           <button id="ws-example" class="btn btn-small btn-ghost" type="button">Or open a recorded answer</button>
         </div>
         <div id="ws-model-panel" class="ws-panel" role="region" aria-label="Model" hidden>
           <label class="ws-field">Model <select id="ws-model" disabled><option>Checking this browser…</option></select></label>
           <p id="ws-model-facts" class="demo-note"></p>
           <div id="ws-saved" class="ws-saved"></div>
-          <label class="ws-field">Answer length <span><input id="ws-length" type="number" min="2" max="256" value="48"> tokens</span></label>
+          <label class="ws-field">Answer length <span><input id="ws-length" type="number" min="2" max="1024" value="256"> tokens</span></label>
           <label class="checkbox-label"><input id="ws-witnesses" type="checkbox"> Also record attention, memory and weights (larger)</label>
           <div class="ws-precision">
-            <button id="ws-precision" class="btn btn-small" type="button" disabled>Compare 32-bit and 16-bit math</button>
-            <p class="demo-note">Answers the prompt twice, once asking for 16-bit math, and shows where the two answers first differ. Not every model or device supports 16-bit math.</p>
+            <button id="ws-precision" class="btn btn-small" type="button" hidden>Compare 32-bit and 16-bit math</button>
+            <p id="ws-precision-note" class="demo-note"></p>
           </div>
           <p class="demo-note"><a id="ws-benchmark" href="./benchmark.html">Time this device on a fixed workload</a></p>
           <p id="ws-runtime" class="demo-note"></p>
@@ -66,7 +66,7 @@
         <div id="ws-tokens" class="token-stream-container ws-tokens"></div>
         <button id="ws-save-partial" type="button" class="btn btn-small" hidden>Save partial answer as text</button>
         <button id="ws-mark-partial" type="button" class="btn btn-small btn-ghost" hidden>Mark saved</button>
-        <p id="ws-answer-note" class="demo-note"></p>
+        <p class="ws-answer-foot"><span id="ws-answer-note" class="demo-note"></span> <button id="ws-continue" type="button" class="btn btn-small" hidden>Continue</button></p>
         <button id="ws-look" type="button" class="btn btn-small" aria-expanded="false" aria-controls="ws-more" hidden>Look inside</button>
       </section>
 
