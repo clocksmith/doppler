@@ -807,10 +807,11 @@ function render() {
   const tokens = display.tokens;
   renderExample();
   if (state.runtime || state.unavailable) syncModel();
-  const more = Boolean(run) && state.inside;
+  // Runs stay reachable after a stopped answer, when no run is shown.
+  const more = state.inside && (Boolean(run) || state.runs.length > 0);
   $('ws-more').hidden = !more;
   $('ws-glossary').hidden = !more;
-  $('ws-look').hidden = !run;
+  $('ws-look').hidden = !run && !state.runs.length;
   $('ws-look').textContent = more ? 'Hide the inside view' : 'Look inside';
   $('ws-look').setAttribute('aria-expanded', String(more));
   renderAnswer(run, tokens, display);
