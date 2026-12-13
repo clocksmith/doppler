@@ -1,54 +1,74 @@
-# Doppler Observatory
+# Doppler: the one page
 
-A page for curious people: ask a question, then pick any word of the answer
-and see how it formed inside the model. Published at
-`https://d4da.com/observatory/` (`https://d4da.com/doppler/` redirects there).
-Not part of the npm package.
+Doppler's single public web page: ask a small model that runs in the browser,
+then, if you want, look inside. Published at `https://d4da.com/observatory/`;
+`https://d4da.com/doppler/` and the demo's old address
+`https://d4da.com/doppler/demo/index.html` lead here. Not part of the npm
+package.
 
 ## Who it is for
 
-- **For:** curious people, not developers. Owner decision (2026-12-12): asked
-  "Who is d4da.com/doppler for?", the owner chose "Curious people": "Keep the
-  inside-the-model views as the point; cut model management, benchmark and
-  precision to a link." Also in the owner's words: "simplify the UI/UX of
-  d4da.com/doppler big time, and consolidate and reuse more code, and define
-  the intents better big time."
-- **First thing they do:** ask a question (or open the recorded answer), then
-  pick a word and look at how it formed.
-- **Out of scope, linked instead:** loading and managing models and comparing
-  precision ([demo](https://d4da.com/doppler/demo/index.html)); timing a device
-  ([Benchmark](public/benchmark.html)).
+- **Owner decision (2026-12-13), current:** "yes I'd rather have a single page,
+  defaulting to the simplest demo that we will tune". One page replaces the
+  Observatory and the demo; its first view is the simplest demo, and the owner
+  tunes it from there.
+- **Superseded (2026-12-12):** asked "Who is d4da.com/doppler for?", the owner
+  chose "Curious people": "Keep the inside-the-model views as the point; cut
+  model management, benchmark and precision to a link." Model management and
+  precision are back on this page, behind the Model chip, by the 2026-12-13
+  decision. Still in force from that day: "simplify the UI/UX of
+  d4da.com/doppler big time, and consolidate and reuse more code, and define the
+  intents better big time."
+- **First thing a visitor does:** type a question and press Send. The model is
+  already chosen (Gemma 3 270M, or a model already saved in this browser), and
+  the Send button names the download size before anything is fetched.
 
-## Pages
+## The page
 
-- **Explore** (`/`, `public/index.html`, `public/workspace.js`): a prompt box
-  with the answer streaming below (Send becomes Stop); a signal strip
-  (surprise, confusion or the labelled top-candidate spread, repetition,
+- **First view** (`/`, `public/index.html`, `public/workspace.js`): one
+  line saying what this is, the prompt box, Send (it becomes Stop while an
+  answer streams), the Model chip, and an offer to open a recorded answer.
+  Nothing else until the visitor acts.
+- **Model chip** (the panel under the prompt): which model answers next, with its
+  download size or "saved on this device"; the models saved in this browser,
+  each with Remove; answer length; one switch for the larger attention, memory
+  and weights recording; **Compare 32-bit and 16-bit math**, which answers the
+  prompt as usual and again on a second copy of the model loaded with
+  `profiles/demo-f16-comparison`, then opens the two-run comparison; and the
+  link to Benchmark. `#model` opens the page with this panel open.
+- **Look inside** (under an answer, or by picking any word of it): a signal
+  strip (surprise, confusion or the labelled top-candidate spread, repetition,
   perplexity with its coverage); the selected word's candidates and branches;
   the inside-the-model views (activity, layer journey, attention, memory,
   gearbox, branches, candidates) behind one switcher and one layer picker; runs
   to open and save; and two-run comparison (first different token, with the
   layer-by-layer numbers in a closed disclosure). Everything follows one shared
-  selection (`public/selection.js`). The header menu holds the model, answer
-  length and one switch for the larger attention, memory and weights recording;
-  a new question records layer outputs and no GPU time. Only views the
-  shown run can draw are offered (`availableViews` in `public/shared-run.js`);
-  one line names the others and why. Without WebGPU it opens the demo's
-  recorded answer, and its 23 MB activity recording on request. Answers live in
-  the tab until saved; a saved file includes the prompt and answer. JSON and
-  gzip imports run in a cancellable worker, limited to 128 MiB on disk and after
-  expansion; a workspace holds up to 64 recordings within a 256 MiB estimated
-  budget.
-- **Benchmark** (`/benchmark.html`): runs one fixed workload (protocol in
-  `config/protocols/device-benchmark.json`) without inspection, and compares
-  benchmark results from several devices or runtimes (`public/compare-results.js`).
-  Benchmark-result comparison and answer comparison are different operations.
+  selection (`public/selection.js`). A new question records layer outputs and
+  no GPU time. Only views the shown run can draw are offered (`availableViews`
+  in `public/shared-run.js`); one line names the others and why. Without
+  WebGPU the page opens the demo's recorded answer, and its 23 MB activity
+  recording on request. Answers live in the tab until saved; a saved file
+  includes the prompt and answer. JSON and gzip imports run in a cancellable
+  worker, limited to 128 MiB on disk and after expansion; a workspace holds up
+  to 64 recordings within a 256 MiB estimated budget.
+- **Benchmark** (`/benchmark.html`, linked from the Model panel): runs one
+  fixed workload (protocol in `config/protocols/device-benchmark.json`)
+  without inspection, and compares benchmark results from several devices or
+  runtimes (`public/compare-results.js`). Benchmark-result comparison and
+  answer comparison are different operations.
 
 Retired addresses redirect and keep the visitor's query: `explore.html` and
 `workspace.html` to `/`, `index-preview.html` to `/` on the preview runtime,
-`compare.html` to `benchmark.html#compare`. Explore's retired Time view had no
-address; a view remembered from an earlier visit that no longer exists falls
-back to the first view the run can draw.
+`compare.html` to `benchmark.html#compare`, and the demo's
+`/doppler/demo/index.html` to `/observatory/#model` (the local server sends
+`/observatory/` to `/`). Explore's retired Time view had no address; a view
+remembered from an earlier visit that no longer exists falls back to the first
+view the run can draw.
+
+The demo's own page code (`demo/demo.js` and the modules only it imports) is
+no longer reachable from a page. It stays until d4da's publisher
+(`scripts/sync-world-doppler.mjs`, which rewrites the demo page) and the demo
+shell manifest are moved to this page; then it can be deleted.
 
 ## Pieces
 

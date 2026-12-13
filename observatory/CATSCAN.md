@@ -6,14 +6,13 @@ Parent: [Doppler Repository](../CATSCAN.md)
 
 ## Target
 
-For curious people, not developers: ask, pick a word of the answer, and see how it formed inside the model. Model management, precision and timing are only links (owner decision 2026-12-12, quoted in [README](README.md#who-it-is-for)).
+Doppler's one public page. Owner, 2026-12-13: "yes I'd rather have a single page, defaulting to the simplest demo that we will tune" (supersedes 2026-12-12; [README](README.md#who-it-is-for)). First view: chosen model, prompt, Send/Stop, streamed answer; models and precision behind the Model chip; views behind Look inside.
 
 ## Authority
 
-- Owns the Explore and Benchmark pages, the saved-run format, its views and
-  signal math, and benchmark-result comparison.
-- Does not own runtime algorithms, inspection capture, model facts or the
-  benchmark's acceptance thresholds beyond its versioned protocol file.
+- Owns the one page, the Benchmark page, the saved-run format, views,
+  signal math and benchmark-result comparison.
+- Does not own runtime algorithms, inspection capture or model facts.
 
 ## Scope
 
@@ -21,20 +20,20 @@ For curious people, not developers: ask, pick a word of the answer, and see how 
 
 ## Contracts
 
-- Input: the public runtime API (`dr.load`, `inspect.generate`,
-  `inspect.projectLayerOutputs`) served from `/doppler/src/`, and the demo's
-  styles and recorded example under `/doppler/demo/`.
+- Input: the public runtime API (`dr` model listing, loading and removal,
+  `inspect`, `loadRuntimeProfile`) from `/doppler/src/`; the demo's styles and
+  recorded example from `/doppler/demo/`.
 - Output: user-visible runs, `doppler.observatory.run/v1` files and
   device-benchmark result files.
 
 ## Invariants
 
-- Every signal and view shows only what a run recorded; unrecorded values are
-  marked, never estimated beyond their label.
-- Answer comparison and benchmark-result comparison stay separate operations.
-- Instrumented runs are never presented as speed measurements.
+- Views show only what a run recorded; gaps are marked.
+- Answer and benchmark-result comparisons stay separate.
+- Instrumented runs are never speed measurements.
+- The first view shows only the prompt, Send/Stop, the Model chip and the answer.
 - Saved runs from earlier versions keep opening; retired addresses redirect.
-- Nothing is uploaded.
+- Nothing uploads.
 
 ## Acceptance
 
@@ -47,5 +46,5 @@ Any implementation is permitted if it preserves these boundaries and passes the 
 
 ## Non-goals
 
-- Model management, precision or speed figures on Explore; it links to them.
+- Speed figures on the one page; Benchmark owns them.
 - A second runtime, rankings, or uploads without a backend, consent and abuse handling.
