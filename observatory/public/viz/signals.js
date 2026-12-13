@@ -31,6 +31,13 @@ export function perplexity(tokens) {
   return { value: Math.exp(known.reduce((sum, v) => sum + v, 0) / known.length), tokens: known.length, first, last };
 }
 
+// Perplexity after each token: exp(mean surprise so far). The last one is the whole
+// answer's. Null where the token recorded no probability.
+export function runningPerplexity(tokens) {
+  let sum = 0, count = 0;
+  return tokens.map(surprise).map((value) => (value === null ? null : Math.exp((sum += value) / ++count)));
+}
+
 // Share of distinct tokens among the last DIVERSITY_WINDOW answer tokens ending here,
 // and whether this token already appeared in that window. A property of the text,
 // not of the model's uncertainty.

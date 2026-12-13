@@ -15,7 +15,8 @@ import { answerIndex, availableViews, choiceVectors, createRun, forkRequest, seq
 import { createSelection } from './selection.js';
 import { $, colourKey, h, percent, visible } from './viz/dom.js';
 import { EXAMPLE_PREVIEW, decodePreview } from './example-preview.js';
-import { answerSignals, closestCall, DIVERSITY_WINDOW, perplexity } from './viz/signals.js';
+import { answerSignals, closestCall, DIVERSITY_WINDOW, perplexity, runningPerplexity } from './viz/signals.js';
+import { signalPlot } from './viz/signal-plot.js';
 import { layoutAnswer } from './viz/answer-text.js';
 import { renderForestTree, renderTokenPanel } from './views/forest.js';
 import { renderJourney } from './views/journey.js';
@@ -661,7 +662,9 @@ function renderAnswer(run, tokens, display) {
   $('ws-continue').hidden = !cut;
   $('ws-continue').disabled = state.busy || !state.runtime || limit >= MAX_LENGTH;
   // Where the answer came from, as a tag: this device, a recording, or a branch.
-  const model = run ? (state.technical ? run.model.modelId ?? 'unknown model' : shortName(run.model.modelId ?? '')) : '';
+  // Before the runtime knows the model's name there is only its file ID, which waits for Details.
+  const named = run && modelEntry(run.model.modelId);
+  const model = !run ? '' : state.technical ? run.model.modelId ?? 'unknown model' : named ? shortName(run.model.modelId) : '';
   const source = !run ? ''
     : display?.parent ? (state.technical ? `Branch of ${display.parent.id.slice(4, 10)}` : 'Branch')
     : recorded ? 'Recorded' : state.here.has(run.id) ? 'On this device' : '';
@@ -682,7 +685,7 @@ function highlight(index) {
   for (const node of document.querySelectorAll(`[data-index="${index}"]`)) node.classList.add('is-hovered');
 }
 
-// One column per answer token, in three aligned rows.
+// One column per answer token: the plot, and with Details a row per signal.
 function renderSignals(run, tokens, display) {
   const rows = answerSignals(tokens);
   const picked = run ? pickedIndex(run, display) : null;
@@ -690,8 +693,9 @@ function renderSignals(run, tokens, display) {
   const pick = (i) => run && selection.select({ position: display.base === null ? sequencePosition(run, i) : display.base + i });
   $('ws-signals-title').textContent = 'Signals';
   $('ws-signals-title').classList.toggle('sr-only', !state.technical);
-  if (!state.technical) $('ws-perplexity').replaceChildren(...(ppl ? ['Perplexity ', h('strong', { title: 'e to the average surprise. 1 is certain. Confidence, not accuracy.' }, ppl.value.toFixed(2))] : []));
-  else $('ws-perplexity').replaceChildren(...(ppl
+  // Without Details the plot carries the number.
+  $('ws-perplexity').hidden = !state.technical;
+  $('ws-perplexity').replaceChildren(...(ppl
     ? [h('strong', {}, ppl.value.toFixed(2)), ppl.tokens === tokens.length
       ? ` perplexity over all ${tokens.length} answer tokens`
       : ` perplexity over the ${ppl.tokens} of ${tokens.length} answer tokens that recorded a probability`]
@@ -702,13 +706,17 @@ function renderSignals(run, tokens, display) {
     const said = (candidate) => `"${visible(candidate.text).trim() || visible(candidate.text)}" ${percent(candidate.probability)}`;
     $('ws-tie').replaceChildren('Closest call ', h('button', { type: 'button', className: 'btn btn-small', disabled: !run, on: { click: () => pick(tie.index) } }, `${said(tie.first)} · ${said(tie.second)}`));
   }
-  if (!tokens.length) { $('ws-strip').replaceChildren(); return; }
+  if (!tokens.length) { $('ws-strip').replaceChildren(); $('ws-plot').replaceChildren(); return; }
+  $('ws-plot').replaceChildren(signalPlot(tokens, { picked, onPick: run ? pick : null, onHover: highlight }));
   const maxSurprise = Math.max(1, ...rows.map((row) => row.surprise ?? 0));
   const maxConfusion = Math.max(1, ...rows.map((row) => row.confusion ?? 0));
+  // 1 is certain, so a bar's height is how far above 1 it is.
+  const running = runningPerplexity(tokens);
+  const maxPerplexity = Math.max(1.01, ...running.map((value) => value ?? 0));
   const row = (label, note, value, describe, variant = '') => h('div', { className: 'ws-row' },
-    h('div', { className: 'ws-row-label' }, h('span', {}, label), note ? h('span', { className: 'demo-note' }, note) : null),
+    h('div', { className: 'ws-row-label' }, h('span', {}, label), h('span', { className: 'demo-note' }, note)),
     h('div', { className: `ws-bars ${variant}`, style: `--ws-columns: ${tokens.length}` }, ...rows.map((signal, i) => {
-      const v = value(signal);
+      const v = value(signal, i);
       return h('button', {
         type: 'button',
         className: ['ws-bar', v === null ? 'is-missing' : '', i === picked ? 'is-selected' : ''].filter(Boolean).join(' '),
@@ -719,15 +727,8 @@ function renderSignals(run, tokens, display) {
         on: { click: () => pick(i), mouseenter: () => highlight(i), mouseleave: () => highlight(null) },
       });
     })));
-  if (!state.technical) {
-    // The picked token's own number stands beside each row's name.
-    const of = (value) => (picked === null || value(rows[picked]) === null ? null : value(rows[picked]).toFixed(2));
-    $('ws-strip').replaceChildren(row('Surprise', of((s) => s.surprise), (s) => (s.surprise === null ? null : s.surprise / maxSurprise),
-      (s, i) => (s.surprise === null ? 'not recorded' : `${s.surprise.toFixed(2)} nats, ${percent(tokens[i].probability)}`)),
-    ...(rows.some((signal) => signal.confusion !== null) ? [row('Entropy', of((s) => s.confusion), (s) => (s.confusion === null ? null : s.confusion / maxConfusion),
-      (s) => (s.confusion === null ? 'not recorded' : `${s.confusion.toFixed(2)} nats`))] : []));
-    return;
-  }
+  // One row per signal, each on its own scale, waits for Details; the plot above has them all.
+  if (!state.technical) { $('ws-strip').replaceChildren(); return; }
   $('ws-strip').replaceChildren(
     row('Surprise', '−ln p of the chosen token', (s) => (s.surprise === null ? null : s.surprise / maxSurprise),
       (s) => (s.surprise === null ? 'not recorded' : `${s.surprise.toFixed(2)} nats`)),
@@ -737,6 +738,8 @@ function renderSignals(run, tokens, display) {
         (s) => (s.confusion === null ? 'not recorded' : `${s.confusion.toFixed(2)} nats`))
       : row('Spread', 'among the recorded top candidates, renormalized; not full entropy', (s) => (s.spread ? s.spread.entropy / s.spread.max : null),
         (s) => (s.spread ? `${s.spread.entropy.toFixed(2)} nats over ${s.spread.count} candidates holding ${percent(s.spread.coverage)}` : 'candidates not recorded')),
+    ...(ppl ? [row('Perplexity', 'e to the mean surprise so far', (_, i) => (running[i] === null ? null : (running[i] - 1) / (maxPerplexity - 1)),
+      (_, i) => (running[i] === null ? 'not recorded' : `${running[i].toFixed(2)} up to here`))] : []),
     row('Repetition', `share of repeated tokens in the last ${DIVERSITY_WINDOW}; a property of the text`, (s) => 1 - s.diversity.distinct,
       (s) => `${Math.round(s.diversity.distinct * s.diversity.window)} of ${s.diversity.window} distinct${s.diversity.repeated ? ', repeats an earlier token' : ''}`, 'ws-bars--neutral'),
   );

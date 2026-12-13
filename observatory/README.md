@@ -17,7 +17,7 @@ package.
   probabilities are fine, use REAL term like perplexity". So: no captions,
   hints or explaining sentences around the example. A picture, its number, the
   real term and a colour key carry it; what a term means is in Terms or a hover.
-  `check:workspace` fails above 80 words around the example on a first visit.
+  `check:workspace` fails above 60 words around the example on a first visit, numbers aside.
 - **Owner decisions (2026-12-13), each chosen from offered options:**
   - What a first-time visitor sees: "Recorded answer first". The recorded
     answer is on screen and clickable when the page opens, under the prompt;
@@ -71,19 +71,24 @@ package.
   prompt as usual and again on a second copy of the model loaded with
   `profiles/demo-f16-comparison`, then opens the two-run comparison; and the
   link to Benchmark. `#model` opens the page with this panel open.
-- **Look inside** (open under an answer; Hide closes it): perplexity; the
-  closest call, when the two likeliest tokens were within 10 points; a row of
-  bars each for surprise and entropy, with the picked token's number; the picked
+- **Look inside** (open under an answer; Hide closes it): the
+  closest call, when the two likeliest tokens were within 10 points; one plot
+  of surprise (bars), entropy (marks) and perplexity (a line)
+  (`public/viz/signal-plot.js`). All three share one scale in nats, because
+  perplexity is e to the average surprise: the line is the running average, and
+  the right edge names the same heights as perplexity, ending at the whole
+  answer's; the picked
   token's alternatives as a ribbon, where picking another shows the answer that
   follows from it; and three views: Activity, Attention (the prompt as one
-  entry, then the answer's tokens) and Branches. The answer, the bars and the
+  entry, then the answer's tokens) and Branches. The answer, the plot and the
   map all pick tokens. The recorded answer's map and attention are drawn at once
   from `public/example-preview.js`, 6 KB taken from its recording by
   `scripts/example-preview.js`; one button opens the recording itself, for every
   layer's values. Attention covers 6 of the model's 24 layers.
 - **Details** (one switch beside Look inside, remembered in the
-  browser): the signal strip in full (surprise, entropy or the labelled
-  top-candidate spread, repetition, perplexity with its coverage); the
+  browser): a row of bars per signal, each on its own scale (surprise,
+  entropy or the labelled top-candidate spread, perplexity so far, repetition),
+  and perplexity with its coverage; the
   candidate table with provenance marks; every view (also Layer journey,
   Memory, Gearbox and Candidates) with its layer and head pickers and exact
   method notes; token numbers, run IDs and model IDs;
