@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-16",
+  "updated": "2026-12-13",
   "instructionCanonicalPath": "AGENTS.md",
   "instructionAliases": [
     {
@@ -39,9 +39,6 @@
   "requiredAgentsMarkers": [
     "### Style guides",
     "### Command Surfaces (1:1 Contract)",
-    "### Config System",
-    "### Guardrails",
-    "### Core Principles (Policy Contract)",
-    "### Doppler Non-negotiables"
+    "### Config System"
   ]
 }

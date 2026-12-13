@@ -813,9 +813,9 @@ ceiling rather than bypassing closure validation.
 
 ## File Organization
 
-The maintained `src/` tree is in [AGENTS.md § Directory Structure](../../AGENTS.md#directory-structure);
-module ownership is canonical in `tools/policies/source-architecture-policy.json`
-(see [Semantic Ownership](#semantic-ownership)). Do not maintain a second tree here.
+`tools/policies/source-architecture-policy.json` is canonical for the `src/` tree and
+module ownership (see [Semantic Ownership](#semantic-ownership)). Do not maintain a
+second tree here.
 
 ---
 

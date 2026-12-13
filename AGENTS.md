@@ -17,8 +17,6 @@ roadmap. Retained campaigns are evidence, not mandatory next work.
 
 **File Extensions:** Always use `.js`; never create `.mjs`. `package.json` sets `"type": "module"`, so every `.js` file is already an ES module. Code is JavaScript only (WGSL shaders are fine): no Python or Go files, and no scripts that run them. `npm run js-only:check`, part of `check:fast`, enforces this; run vendor or reference stacks that need Python outside the repository and import their JSON.
 
-**See also:** [REPLOID](https://github.com/clocksmith/reploid) for browser-native AI agent orchestration.
-
 ### Style guides
 
 **Git delivery** follows the [workspace rule](https://github.com/clocksmith/ouroboros/blob/main/deco/AGENTS.md#git-delivery). Publishing to npm and
@@ -58,14 +56,7 @@ about 70 more still sit in the `unit` suite, so `npm test`, `check:behavior` and
 `check:green` open a device. `node tools/run-node-tests.js --suite unit --list` prints
 the selection without running it.
 
-The [guide lookup](docs/style/README.md#guide-lookup),
-[rule coverage](tools/policies/style-guide-rules.json) and
-[engineering checklist](docs/style/general-style-guide.md#invariants-quick-reference)
-are references: open the sections that bear on the change. Deep kernel,
-buffer-lifecycle, config-resolution or shader work benefits from the applicable
-full guides below.
-
-Owner documents are lookups for the change at hand; there is no reading list.
+There is no reading list: open the owner document for the change at hand.
 
 | Change | Single canonical owner |
 | --- | --- |
@@ -79,10 +70,8 @@ Owner documents are lookups for the change at hand; there is no reading list.
 | Adding or changing runtime profiles, conversion configs, kernel-path registries, manifest/runtime fields, chat template formatters, sampling knobs, activations, kernels, commands, attention variants, quantization formats or KV-cache layouts; onboarding a model or pipeline family | [Developer guides index](docs/developer-guides/README.md) and the matching playbook; for model adoption, the [depth and reusable support checklist](docs/developer-guides/model-onboarding-playbook.md#depth-and-reusable-support) |
 | Text inference flow | `docs/architecture.md`, `docs/rdrr-format.md`, `src/tooling/command-api.js` (command parity contract); `src/inference/pipelines/text.js` registers factories by `modelType`. Under `text/`, `pipeline.js` composes the API, `init.js` forwards initialization, `lifecycle.js` coordinates loading, `generator/generator.js` owns generation sessions, and `execution/layer.js` executes layers. |
 
-Developer guides are operational checklists, not normative contracts; contracts
-stay in `docs/style/*.md`, `docs/config.md`, `docs/conversion-runtime-contract.md`
-and the other core contract docs. Protocol documents under `docs/agents/` load on
-demand through skills (index: `docs/agents/README.md`), not for every task.
+Contracts live in `docs/style/`, `docs/config.md` and
+`docs/conversion-runtime-contract.md`; developer guides are checklists.
 
 A change that could silently rewrite manifest/runtime behavior must fail fast
 with an actionable error or add a regression test proving it cannot. Keep component support, artifact preparation
@@ -92,183 +81,62 @@ geometry or precisions.
 
 ### Directory Structure
 
-```
-doppler/
-├── src/
-│   ├── cli/              # Public CLI entry point and policy
-│   ├── client/           # Client API surface
-│   ├── config/           # Schemas and checked-in config registries
-│   ├── converter/        # SafeTensors/GGUF → RDRR conversion
-│   ├── debug/            # Logging and tracing
-│   ├── errors/           # Error types and handling
-│   ├── experimental/     # Quarantined internal-only lanes: adapters, audio, bdpa, bridge, browser, diffusion, distribution, embeddings, energy, hotswap, loader, logits, orchestration, training, turboquant
-│   ├── formats/          # Format parsing utilities
-│   ├── gpu/              # WebGPU device, buffer pools, kernels
-│   ├── inference/        # Pipeline, attention, FFN, embeddings
-│   ├── generation/       # Text pipeline surface
-│   ├── loader/           # GGUF parsing, RDRR manifest
-│   ├── memory/           # Heap management, capability detection
-│   ├── rules/            # Validation rules (kernel path, etc.)
-│   ├── storage/          # OPFS shard manager, model loading
-│   ├── tooling/          # Shared command contract + runners
-│   ├── tooling-exports/  # Narrow public tooling facades
-│   └── types/            # Shared type definitions
-├── benchmarks/           # Vendor benchmark registry + harnesses
-├── models/               # Catalog metadata and external model pointers
-├── skills/               # Agent skill definitions
-├── tools/                # Internal dev scripts (NOT shipped in package)
-├── tests/                # Browser harnesses + kernel tests
-├── demo/                 # Browser UI
-└── docs/                 # Documentation
-    ├── style/            # Style guides + invariant quick-refs
-    └── agents/           # Task-specific protocol docs (loaded by skills)
-```
+`tools/policies/source-architecture-policy.json` lists every `src/` owner and root
+facade. `src/experimental/` is quarantined; `models/` holds metadata and pointers, not
+weights. `files` in `package.json` says what ships; what is public and what is
+internal: [tooling surface](docs/agents/tooling-surface.md).
 
-The diagram is an overview. The complete owner and root-facade inventory is
-`tools/policies/source-architecture-policy.json` (`topLevelOwners`, `rootFileOwners`);
-for example, `src/capsule-runtime.js` and `src/training.js` are root facades.
-
-### Component Intent
-
-`CATSCAN.md` charters follow the workspace rule in `../AGENTS.md`. When you change a charter, component boundary, or the CATSCAN policy inventory, run `npm run catscan:check`.
-
-### Public vs Internal Tooling
-
-Full breakdown: `docs/agents/tooling-surface.md`.
-
-- **Public CLI**: `src/cli/doppler-cli.js` — ships as `bin.doppler`. The package's other bins are `dopplerx` and the deprecated `doppler-gpu` alias (both `src/cli/doppler-quickstart.js`, the quickstart) and `doppler-serve` (`src/cli/doppler-serve.js`, the OpenAI-compatible localhost server).
-- **Command infrastructure**: `src/tooling/` — partially exported via `./tooling`
-- **Dev scripts**: `tools/` — internal, never shipped (except `tools/convert-safetensors-node.js`)
+When you change a `CATSCAN.md` charter or a component boundary, run `npm run catscan:check`.
 
 ### Command Surfaces (1:1 Contract)
 
-- Browser entry: `runBrowserCommand()` via `src/tooling/browser-command-runner.js`
-- Node entry: `runNodeCommand()` via `src/tooling/node-command-runner.js`
-- CLI entrypoint: `src/cli/doppler-cli.js`
-
-New commands must be added to `src/tooling/command-api.js`. Command semantics
-must match on browser and CLI; unsupported environment capabilities fail fast
-(never silent fallback).
-
-### CLI Quick Reference
-
-Workload/intent rules live in `src/rules/tooling/command-runtime.rules.json`; do
-not guess the workload. The command table, `--config` forms, model resolution,
-`--surface` and `--runtime-profile` are documented in [docs/cli.md](docs/cli.md).
+- `runBrowserCommand()` (`src/tooling/browser-command-runner.js`) and
+  `runNodeCommand()` (`src/tooling/node-command-runner.js`) keep the same semantics
+  and failures. An unsupported capability fails; it never falls back silently.
+- New commands go in `src/tooling/command-api.js`. Workload and intent rules:
+  `src/rules/tooling/command-runtime.rules.json`; do not guess the workload.
+  CLI usage: [docs/cli.md](docs/cli.md).
 
 ### Config System
 
-Use runtime profiles/config payloads, not ad-hoc per-field flags.
+- Change behavior through runtime profiles (`src/config/runtime/profiles/`) and
+  conversion configs (`src/config/conversion/`), not per-field flags or defaults in
+  code. Read tunables with `getRuntimeConfig()`.
+- `request.intent` alone decides a run's intent. Profiles declare top-level
+  `compatibleIntents`; never author the removed `runtime.shared.tooling.intent`.
+- A model-scoped dtype lane is a runtime profile plus an execution-v1 capability
+  transform. Leave catalog and release metadata alone until a matching
+  browser/WebGPU transcript or parity receipt exists.
+- Capability-transform rules (`src/rules/inference/capability-transforms.rules.json`)
+  carry `kind`, `dtypeEffect`, `reason` and `evidence`
+  ([categories](docs/style/config-style-guide.md#capability-transform-categories));
+  execution receipts show the rule that matched. Run
+  `npm run capability-policy:check`. If you cannot classify a rule, fail fast.
 
-- Runtime profiles: `src/config/runtime/profiles/`
-- Conversion configs: `src/config/conversion/` (v1 format with inline execution graph)
-- Read tunables via `getRuntimeConfig()`; avoid hardcoded defaults in runtime paths.
-- `request.intent`, normalized from command metadata, is the sole active-run
-  intent authority. Runtime profiles declare top-level `compatibleIntents`; never
-  author the removed `runtime.shared.tooling.intent`.
-- Experimental model-scoped dtype lanes must be expressed as a runtime profile
-  plus an execution-v1 capability transform. Do not change catalog/release
-  metadata for the lane until the matching browser/WebGPU transcript or parity
-  receipt exists.
+### Behavior and evidence
 
-### Capability Transform / Dtype Policy
-
-Before changing dtype fallback, execution-v1 capability transforms, kernel-path
-remap behavior, or model-scoped runtime lanes, classify the rule in
-`src/rules/inference/capability-transforms.rules.json` using the
-[capability transform categories](docs/style/config-style-guide.md#capability-transform-categories).
-Every rule must include `kind`, `dtypeEffect`, `reason`, and `evidence`;
-execution receipts must expose the matched policy. When you edit these rules,
-run `npm run capability-policy:check`. If behavior cannot be classified, fail
-fast instead of adding a silent fallback.
-
-### Performance Investigation Discipline
-
-Follow the [benchmark protocol](docs/agents/benchmark-protocol.md): prefill and
-decode are separate phases, parity and throughput lanes stay separate, and the
-wall is classified (GPU compute versus submit/readback/orchestration) to target
-the cause of a slowdown. Measure the changed path early and iterate.
-
-### Intent-First Operations
-
-- When asked what works, produce a scoreboard from current registry entries, manifests, sidecars, reports, and claim indexes before summarizing; preserve exact model/platform scope (browser-only does not imply Node; named embedding/reranker models come before adjacent generation models).
-- When a Doppler-vs-TJS or vendor benchmark is questioned, fix harness fairness gates before editing claims. Fairness output must expose comparable surface, blocked lanes, overridden settings, failed runs, throughput-only rows, model/backend identities, and artifact paths.
-- Do not publish win/loss language until the claim-grade gate has mechanically passed. Answer deployment/package status from `package.json`, package artifacts, source version files, and actual publish/deploy output.
-
-### Correctness Regression Discipline
-
-When a code change (kernel swap, transform, dtype policy, materialization path)
-produces incorrect model output (garbled text, numerical divergence, repeated
-tokens, silent quality loss), trace the changed path to its first broken
-boundary, repair it, and rerun the affected workload. The
-[regression steps](docs/agents/debug-protocol.md#8-regression-after-a-code-change)
-are available when they help the investigation.
-Workarounds are not fixes: label a disabled broken path as a workaround, track
-the underlying bug, and add a comment or test stating what it avoids and why.
-
-### Logging
-
-Use the debug module (`src/debug/index.js`), not raw `console.*`, in runtime code. Direct console output is allowed in `src/cli/` for the requested command result or diagnostic output, in `src/debug/` (the log sink), `demo/`, `tools/`, `tests/` and `benchmarks/`, and for one-time startup in `src/gpu/device.js`; `source:style:check` enforces the `src/`/`demo/` part.
-
-No throwaway log statements: use existing trace categories, config-driven probes, or permanent trace extensions.
-
-### Guardrails
-
-- Handle GPU device loss gracefully.
-- Validate tensor shapes at kernel boundaries.
-- Keep command/runtime behavior deterministic under fixed config.
-
-### Core Principles (Policy Contract)
-
-1. Config as code
-- Runtime behavior, benchmark methodology, and parity checks must be policy-driven (`*.json`) when practical.
-
-2. Explicit over implicit
-- Unsupported capability or invalid contract must fail fast with actionable errors.
-- Do not silently switch model behavior, kernel path, or benchmark semantics.
-
-3. Contracts first
-- Runtime-visible behavior changes must update schema/config/docs in the same change.
-
-4. Reproducibility and traceability
-- Bench/debug outputs must preserve deterministic knobs (seed, sampling, cache/load mode, kernel path source).
-
-### Doppler Non-negotiables
-
-1. No silent fallback for command semantics
-- Browser and Node surfaces must preserve the same command contract and failure semantics; no surface-specific drift.
-
-2. No hidden benchmark methodology drift
-- Benchmark knobs that change comparability must be visible in config/command contracts, not hidden in scripts.
-
-3. Policy files are source-of-truth
-- Agent parity policy: `tools/policies/agent-parity-policy.json`
-- Vendor benchmark policy: `benchmarks/vendors/benchmark-policy.json`
-
-4. Contract update discipline
-- Any runtime-visible metric/field rename must update harness mapping, compare contracts, and docs in the same change.
-
-5. Run isolation discipline
-- Runtime config/kernel-path changes must be isolated per run and restored on exit.
+- Wrong output after a change (garbled text, drift, repeats): trace it to the first
+  broken boundary, fix that, rerun the workload
+  ([steps](docs/agents/debug-protocol.md#8-regression-after-a-code-change)). Label a
+  disabled path as a workaround, and say what it avoids.
+- A change to a runtime-visible field or metric updates its schema, harness
+  mapping, compare contract and docs together.
+- Isolate config and kernel-path changes per run and restore them on exit. Bench and
+  debug output keeps seed, sampling, cache mode and kernel-path source.
+- Asked what works: build a scoreboard from current registry entries, manifests and
+  reports, with exact model and platform scope. Browser-only does not imply Node.
+  Release status comes from `package.json`, the package and actual publish output.
+- Benchmarks follow the [protocol](docs/agents/benchmark-protocol.md): prefill and
+  decode apart, parity and throughput apart, GPU time apart from orchestration. Fix
+  fairness gaps before editing claims; no win or loss wording until the claim gate passes.
+- Runtime code logs through `src/debug/index.js`, with existing trace categories.
+  Direct `console` output belongs to `src/cli/`, `src/debug/`, startup in
+  `src/gpu/device.js`, and code outside `src/`.
+- Handle GPU device loss; validate tensor shapes at kernel boundaries.
 
 ### Agent Instruction + Skills Parity (Required)
 
-- `AGENTS.md` is the canonical instruction file; `CLAUDE.md` and `GEMINI.md`
-  must be symlinks to it. Edit `AGENTS.md`, never the symlinks.
-- `skills/` is the canonical skill registry; `.agents/skills`, `.claude/skills`,
-  `.gemini/skills`, and `.codex/skills` must be symlinks to `../skills`.
-
-Run `npm run agents:verify` only when adding, moving, or recreating these
-symlinks or a `skills/` entry, or when renaming or removing an AGENTS.md heading
-listed in `tools/policies/agent-parity-policy.json`. Text edits need no check.
-
-### Skills
-
-Index: `skills/README.md`.
-
-- `doppler-bench`: run performance benchmarks.
-- `doppler-perf`: investigate and improve decode/prefill performance.
-- `doppler-convert`: convert models to RDRR.
-- `doppler-kernel-reviewer`: review WGSL/JS kernel implementations against style rules.
-
-See `docs/config.md` for kernel overrides and runtime modes.
+Edit `AGENTS.md`; `CLAUDE.md` and `GEMINI.md` are symlinks to it. Edit `skills/`
+([index](skills/README.md)); the agent folders link to it. Run `npm run agents:verify`
+after moving either, or after renaming a heading listed in
+`tools/policies/agent-parity-policy.json`.
