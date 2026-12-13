@@ -5,13 +5,12 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-// `demoShell` is the demo manifest's APP_SHELL. A source checkout addresses the
-// demo from the site root; hosted, it lives under /doppler/.
+// `demoShell` is the shell manifest's APP_SHELL: what this page loads from the
+// runtime and the demo folder. A source checkout addresses those files from the
+// repository root; hosted, they live under /doppler/.
 export function offlineShell({ demoShell, demoDigest, siteFiles, siteDigest }) {
   if (!Array.isArray(demoShell) || demoShell.length === 0) throw new Error('The demo names no shell files, so the front page cannot be made to work offline.');
-  const hosted = demoShell.map((file) => (file.startsWith('/doppler/') ? file : `/doppler${file}`))
-    // The demo's own page, worker and app manifest belong to the demo's address, not this one.
-    .filter((file) => !/^\/doppler\/demo\/(index\.html|sw\.js|pwa-manifest\.json)$/.test(file));
+  const hosted = demoShell.map((file) => (file.startsWith('/doppler/') ? file : `/doppler${file}`));
   // The runtime's release file names the build in every run this page makes.
   hosted.push('/doppler/release.json');
   const own = ['./', ...siteFiles.map((file) => `./${file}`)];

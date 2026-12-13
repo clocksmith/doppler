@@ -151,7 +151,7 @@ DOPPLER has two category-filtered debug systems, both driven by runtime config:
 
 The `DOPPLER` console global exists only after an application entry point calls
 `installDebugGlobal()`, exported from `dopplerx/tooling` and
-`dopplerx/tooling/runtime`. The demo calls it in `demo/demo.js`. It returns a
+`dopplerx/tooling/runtime`. Doppler's web page does not install it. It returns a
 function that uninstalls the global. The full surface is `DOPPLER_API` in
 `src/debug/index.js`.
 

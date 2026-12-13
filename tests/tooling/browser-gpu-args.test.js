@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { resolveBrowserArgs } from '../../tools/demo-hardware-smoke.js';
+import { resolveBrowserArgs } from '../../tools/lib/browser-gpu-args.js';
 
 assert.deepEqual(
   resolveBrowserArgs('darwin'),
@@ -18,7 +18,7 @@ assert.deepEqual(
 assert.deepEqual(resolveBrowserArgs('win32'), ['--enable-unsafe-webgpu']);
 assert.throws(
   () => resolveBrowserArgs('freebsd'),
-  /Unsupported demo hardware smoke host platform "freebsd"/
+  /Unsupported WebGPU browser host platform "freebsd"/
 );
 
-console.log('demo-hardware-smoke.test: ok');
+console.log('browser-gpu-args.test: ok');

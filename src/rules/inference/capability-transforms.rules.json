@@ -32,7 +32,6 @@
       ],
       "reason": "af16-int4ple lane requires retainQ4KMaterialization=true to dispatch the fused-q4k+f16 widetile pool, which produces intermittent NaN at L1.attn_core_out on Apple Metal - load the af32 manifest variant instead. Bug is intermittent and depends on buffer-pool aliasing patterns; confirmed re-emerged 2026-05-07 after e5c9a6a tightened bucket defaults.",
       "evidence": [
-        "tests/demo/demo-models.test.js",
         "tests/inference/gemma4-e2b-q4k-apple-retain-regression.test.js"
       ]
     },

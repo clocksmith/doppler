@@ -5,7 +5,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ROOTS = ['demo/demo.js', 'demo/sw.js'];
+// What the one page (observatory/public/) loads from demo/, plus the retired
+// demo worker that browsers which installed the old page still update from.
+const ROOTS = [
+  'demo/data/sample-inspection.js',
+  'demo/ui/recording-import.js',
+  'demo/ui/recording-import-worker.js',
+  'demo/ui/activation-grid/recording-codec.js',
+  'demo/sw.js',
+];
 const ALLOWED_BARE = new Set([
   'dopplerx',
   'dopplerx/compat',

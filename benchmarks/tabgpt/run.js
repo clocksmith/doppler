@@ -6,7 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStaticFileServer } from '../../src/tooling/node-browser-command-runner.js';
-import { resolveBrowserArgs } from '../../tools/demo-hardware-smoke.js';
+import { resolveBrowserArgs } from '../../tools/lib/browser-gpu-args.js';
 
 const [assets, output, mode = 'all', workload = fileURLToPath(new URL('workload.json', import.meta.url))] = process.argv.slice(2);
 if (!assets || !output || !['oracle', 'parity', 'stock', 'stock-mixed', 'doppler', 'all'].includes(mode)) {

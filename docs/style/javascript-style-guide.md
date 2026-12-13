@@ -932,7 +932,6 @@ Use consistent module names matching the file/class:
 | `gpu/kernels/attention.js` | `'Attention'` |
 | `inference/pipelines/text/execution/layer.js` | `'Layer'` or `'Pipeline'` |
 | `loader/doppler-loader.js` | `'Loader'` |
-| `demo/demo.js` | `'DopplerDemo'` |
 
 ### Browser Console API
 

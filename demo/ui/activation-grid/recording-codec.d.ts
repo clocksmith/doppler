@@ -1,4 +1,16 @@
-import type { ActivationRecording } from './data.js';
+import type { ActivationTraceReceipt } from '../../../src/debug/activation-trace.js';
+/** A saved activity recording (doppler.activation-recording/v1), before packing. */
+export interface ActivationRecording {
+  schema: 'doppler.activation-recording/v1';
+  demoBuild: string;
+  display: { layout: string; palette: string; scale: number; scales?: Record<string, number> };
+  trace: ActivationTraceReceipt;
+  fingerprint?: unknown;
+  inputTokenIds?: number[] | null;
+  generatedTokenIds?: number[] | null;
+  outputText?: string | null;
+  prompt?: string | null;
+}
 export function encodeRecording(recording: ActivationRecording): unknown;
 export function decodeRecording(input: unknown): unknown;
 
