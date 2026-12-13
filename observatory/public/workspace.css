@@ -147,6 +147,13 @@
 .ws-act-missing { background: repeating-linear-gradient(135deg, transparent 0 4px, var(--doppler-line) 4px 5px); }
 .ws-act-label { font: 500 11px/1.2 var(--font-sans); color: var(--doppler-muted); }
 
+/* What it looked back at, in plain words: one bar per word. */
+.ws-looks { display: grid; gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
+.ws-looks li { display: grid; grid-template-columns: minmax(0, 12em) minmax(0, 1fr) 4em; gap: 10px; align-items: center; font: 400 14px/1.4 var(--font-sans); }
+.ws-looks li > :first-child { justify-self: start; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.ws-looks .ws-look-bar { height: 10px; border-radius: 3px; background: var(--fg); min-width: 2px; }
+.ws-looks .site-num { text-align: right; }
+
 /* Keep the shared selection reachable without scrolling back to the answer. */
 .ws-word { min-width: 0; max-width: 100%; }
 .ws-word select { min-width: 0; max-width: min(26ch, 60vw); }
@@ -167,7 +174,7 @@
 .ws-runs-list li { flex-wrap: wrap; }
 .ws-run { min-width: min(14rem, 100%); }
 .ws-head .demo-controls { flex-wrap: wrap; }
-.ws-inside[hidden], .ws-compare[hidden], .ws-runs[hidden] { display: none; }
+.ws-inside[hidden], .ws-compare[hidden], .ws-runs[hidden], .ws-layer[hidden] { display: none; }
 @media (max-width: 540px) {
   .ws-input { grid-template-columns: 1fr; }
   .ws-input .btn { justify-self: end; min-height: 42px; }

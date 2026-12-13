@@ -1,10 +1,45 @@
-import { $,h,percent } from '../viz/dom.js';
+import { $,h,percent,visible } from '../viz/dom.js';
 import { gap } from '../viz/gap.js';
 import { provenanceMark } from '../viz/provenance.js';
-import { attentionWitness,nearestRecorded } from './witness-data.js';
+import { activityOf,attentionShares,attentionWitness,nearestRecorded } from './witness-data.js';
 import { svg,withActivity,layerPicker,nearestOffer,sequenceLength } from './witness-ui.js';
 const heads=new Map();
+const MOST=6;
+// In plain words: the answer's own words the model looked back at, and the
+// question as one entry (its tokens are recorded as numbers, not as text).
+function renderPlain(root,{run,selection}) {
+  const say=(text)=>h('p',{className:'demo-note'},text);
+  let activity,position=selection.get().position;
+  try {
+    activity=activityOf(run);
+    if(!activity){root.replaceChildren(gap({what:'This answer did not record what the model looked back at.'}));return;}
+    if(position===null){root.replaceChildren(say('Pick a word to see what the model looked back at.'));return;}
+    const prompt=run.inputTokenIds?.length??0,found=attentionShares(activity,position);
+    const word=(p)=>{const text=run.tokens[p-prompt]?.text??'';return text.trim()||visible(text);};
+    if(!found){
+      const queried=[...new Set(activity.frames.filter(f=>f.role==='attention-query').map(f=>f.layer))];
+      // The answer word recorded in the most layers; the nearest one when several tie.
+      const depth=new Map(run.tokens.map((_,i)=>[prompt+i,queried.filter(l=>{try{return attentionWitness(activity,prompt+i,l,0)!==null;}catch{return false;}}).length]));
+      const most=Math.max(0,...depth.values());
+      const near=most?nearestRecorded(position,sequenceLength(run),(p)=>depth.get(p)===most):null;
+      root.replaceChildren(say('This was not recorded for the picked word.'),
+        ...(near===null?[]:[h('button',{type:'button',className:'btn btn-small',data:{nearest:near},on:{click:()=>selection.select({position:near})}},`See it for "${word(near)}"`)]));
+      return;
+    }
+    const question=found.shares.slice(0,prompt).reduce((sum,v)=>sum+v,0);
+    const own=found.shares.slice(prompt).map((share,i)=>({share,position:prompt+i})).sort((a,b)=>b.share-a.share);
+    const rest=own.slice(MOST).reduce((sum,item)=>sum+item.share,0);
+    const rows=[...(prompt?[{share:question,label:'Your question'}]:[]),...own.slice(0,MOST).map(item=>({...item,label:word(item.position)})),...(rest>0?[{share:rest,label:'Other words'}]:[])];
+    root.replaceChildren(
+      h('p',{},position<prompt?'What the model looked back at while reading this part of the question:':`Right after writing "${word(position)}", the model looked back at:`),
+      h('ul',{className:'ws-looks'},...rows.map(row=>h('li',{},
+        row.position===undefined?h('span',{},row.label):h('button',{type:'button',className:'btn btn-small',on:{click:()=>selection.select({position:row.position})}},row.label),
+        h('span',{className:'ws-look-bar',style:`width: ${(row.share*100).toFixed(2)}%`,attrs:{'aria-hidden':'true'}}),h('span',{className:'site-num'},percent(row.share))))),
+      say(`Worked out from ${run.layerOutputs?.layers?`${found.layers} of the model's ${run.layerOutputs.layers} layers`:`${found.layers} recorded layer${found.layers===1?'':'s'}`}. It shows where the model looked, not why it chose a word.`));
+  } catch(error){root.replaceChildren(gap({what:`This recording cannot be shown: ${error.message}`}));}
+}
 export function renderAttention(context) {
+  if(context.plain){const at=$('attention');if(at)renderPlain(at,context);return;}
   const {run,selection}=context,root=$('attention');
   withActivity(root,run,selection,(activity,position,layer)=>{
     const chosen=layer??activity.frames.find(f=>f.role==='attention-query')?.layer;

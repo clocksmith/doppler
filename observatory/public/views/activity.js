@@ -46,15 +46,15 @@ function canvas(width, height, className, label) {
   return { node, context: node.getContext?.('2d') ?? null };
 }
 
-export function renderActivity({ run, selection }) {
+export function renderActivity({ run, selection, plain = false }) {
   const root = $('activity');
   if (!root) return;
   const saved = run.layerOutputs;
   if (!saved) {
-    root.replaceChildren(gap({ what: 'This run has no layer outputs, so there are no grids.' }));
+    root.replaceChildren(gap({ what: plain ? 'This answer did not record what happened inside the model.' : 'This run has no layer outputs, so there are no grids.' }));
     return;
   }
-  const mode = modes.get(run.id) ?? 'change';
+  const mode = plain ? 'change' : modes.get(run.id) ?? 'change';
   const { positions, layers, width } = saved;
   const chosen = selection.get();
   const p = chosen.position === null ? -1 : positions.indexOf(chosen.position);
@@ -87,7 +87,7 @@ export function renderActivity({ run, selection }) {
   const marker = p >= 0 ? h('div', { className: 'ws-act-marker', style: `left: ${((p + 0.5) / positions.length) * 100}%` }) : null;
 
   // Tiles: every layer at the selected position.
-  let tiles = h('p', { className: 'demo-note' }, 'Select a token, or a column in the map above, to see its layers as tiles.');
+  let tiles = h('p', { className: 'demo-note' }, plain ? 'Pick a word, or a column in the map above, to see its layers.' : 'Select a token, or a column in the map above, to see its layers as tiles.');
   let scaleNote = '';
   if (p >= 0) {
     const vectors = Array.from({ length: layers }, (_, layer) => vectorFor(run, positions, p, layer, mode));
@@ -105,11 +105,24 @@ export function renderActivity({ run, selection }) {
         }
         tile.context.putImageData(image, 0, 0);
       }
-      return h('button', { type: 'button', className: 'ws-act-cell', title: vector ? `Layer ${layer + 1} · scale ±${scales[layer].toPrecision(3)}` : `Layer ${layer + 1}: not recorded`, on: { click: () => selection.select({ layer }) } },
+      return h('button', { type: 'button', className: 'ws-act-cell', title: plain ? `Layer ${layer + 1}${vector ? '' : ': not recorded'}` : vector ? `Layer ${layer + 1} · scale ±${scales[layer].toPrecision(3)}` : `Layer ${layer + 1}: not recorded`, on: { click: () => selection.select({ layer }) } },
         vector ? tile.node : h('span', { className: 'ws-act-missing' }), h('span', { className: 'ws-act-label' }, String(layer + 1)));
     }));
   }
 
+  const map = h('div', { className: 'ws-act-overview-wrap' }, h('div', { className: 'ws-act-axis demo-note' }, `${layers} layers ↓`), h('div', { className: 'ws-act-map' }, overview.node, marker));
+  if (plain) {
+    const word = p < 0 ? null : positions[p] >= prompt ? run.tokens[positions[p] - prompt]?.text ?? null : null;
+    root.replaceChildren(
+      h('p', {}, `The model works through ${layers} layers for every word. Yellow: that layer changed a lot from the word before. Dark: it barely changed.`),
+      map,
+      h('p', { className: 'demo-note' }, 'Left to right: your question, then the answer. Pick a column to see that word.'),
+      h('h3', { className: 'ws-act-title' }, p < 0 ? 'Layers' : word === null ? 'Part of the question, layer by layer' : `"${word.trim() || word}", layer by layer`),
+      tiles,
+      ...(p >= 0 ? [h('p', { className: 'demo-note' }, `Each square is one layer: ${width.toLocaleString('en-US')} numbers, one dot each. Blue went down, red went up since the word before.`)] : []),
+    );
+    return;
+  }
   const switcher = h('div', { className: 'ws-act-modes', attrs: { role: 'group', 'aria-label': 'What the grids show' } },
     ...[['change', 'Change from previous token'], ['value', 'Layer output']].map(([id, text]) => h('button', {
       type: 'button', className: 'ws-tab', ariaPressed: String(mode === id), attrs: { 'aria-selected': String(mode === id) },
@@ -120,7 +133,7 @@ export function renderActivity({ run, selection }) {
       ? ' How far each layer\'s output moved from the previous token, recomputed from the recorded outputs.'
       : ' Each layer\'s recorded output (the hidden state after that layer).'),
     switcher,
-    h('div', { className: 'ws-act-overview-wrap' }, h('div', { className: 'ws-act-axis demo-note' }, `${layers} layers ↓`), h('div', { className: 'ws-act-map' }, overview.node, marker)),
+    map,
     h('p', { className: 'demo-note' }, `Positions ${positions[0]}–${positions.at(-1)} → (prompt and answer). Each layer's row on its own scale: darker is less, yellow is more for that layer; grey was not recorded. Select a cell for that position and layer.`),
     h('h3', { className: 'ws-act-title' }, p >= 0 ? `${label(positions[p])}: ${layers} layers, ${width} values each` : 'Layers'),
     tiles,

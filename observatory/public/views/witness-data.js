@@ -58,6 +58,24 @@ export function attentionWitness(a,p,layer,head=0) {
   const exp=scores.map(s=>Math.exp(s-max)), sum=exp.reduce((a,b)=>a+b,0);
   return {probabilities:exp.map(v=>v/sum),heads,query,kvHead:kh};
 }
+// Where the model looked from position p: each earlier position's share of
+// attention, averaged over every recorded layer and head with a complete capture.
+// Null when no layer has one.
+export function attentionShares(a,p) {
+  const layers=[...new Set(a.frames.filter(f=>f.role==='attention-query').map(f=>f.layer))];
+  const sums=[];let count=0,complete=0;
+  for(const layer of layers) {
+    const first=attentionWitness(a,p,layer,0);
+    if(!first)continue;
+    complete++;
+    for(let head=0;head<first.heads;head++) {
+      const witness=head===0?first:attentionWitness(a,p,layer,head);
+      if(!witness)continue;
+      witness.probabilities.forEach((value,k)=>{sums[k]=(sums[k]??0)+value;});count++;
+    }
+  }
+  return count?{shares:sums.map(v=>v/count),layers:complete}:null;
+}
 export function gearboxProducts(a,w,p) {
   if(a.identity?.adapters?.length || !['down','ffnDown'].includes(w.role) || w.layout !== 'row' || w.status !== 'captured' || !numbers(w.columnEnergy).length || w.shape?.length!==2 || !Number.isInteger(w.layer))return null;
   const input=tokenRow(latestFrame(a.frames,'ffn-down-input',w.layer,p),p), [rows,cols]=w.shape;

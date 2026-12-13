@@ -68,6 +68,26 @@ try {
   assert.doesNotMatch(await page.locator('#ws-more').innerText(), /perplexity|nats|KV cache|FFN|Measured|Not run|[0-9a-f]{6} · /, 'No jargon in plain words');
   await page.screenshot({ path: path.join(out, 'plain-inside.png'), fullPage: true });
 
+  // Plain words hold once the recording is open too: only the views that can say what they show.
+  await page.click('.ws-load-activity button');
+  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.layerOutputs) && !globalThis.__DOPPLER_WORKSPACE__.busy, null, { timeout: 120_000 });
+  assert.deepEqual(await page.locator('[role=tab]').evaluateAll((tabs) => tabs.map((tab) => tab.id)), ['ws-tab-activity', 'ws-tab-attention']);
+  assert.ok(await page.locator('#activity canvas.ws-act-tile').count() > 0, 'Activity is drawn');
+  await page.click('#ws-tab-attention');
+  if (await page.locator('#attention [data-nearest]').count()) await page.click('#attention [data-nearest]');
+  assert.ok(await page.locator('#attention .ws-looks li').count() >= 2, 'What it looked back at is a short list');
+  for (const id of ['attention', 'activity']) {
+    await page.click(`#ws-tab-${id}`);
+    assert.doesNotMatch(await page.locator('.ws-inside').innerText(), /softmax|quer(y|ies)|\bKV\b|\bkeys?\b|tensor|percentile|RMS|token|Derived|Reconstructed|Measured/i, `No jargon in ${id}`);
+    await page.locator('.ws-inside').screenshot({ path: path.join(out, `plain-${id}.png`) });
+  }
+  // The steps below start from the recorded answer before its activity is open.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await ready();
+  await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
+  await page.evaluate(() => { if (document.getElementById('ws-more').hidden) document.getElementById('ws-look').click(); });
+
   // Technical details: the recorded answer, its signals and one shared selection.
   await page.check('#ws-technical');
   assert.equal(await page.isVisible('.ws-runs'), true, 'Technical details show the runs');
