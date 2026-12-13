@@ -1,5 +1,7 @@
 # Doppler Demo Contract
 
+**Superseded as a page (owner, 2026-12-13: "yes I'd rather have a single page, defaulting to the simplest demo that we will tune").** `demo/index.html` now redirects to the one page ([observatory/README.md](../observatory/README.md)). The contract below describes the retired page and the modules that remain until they are deleted.
+
 `demo/index.html` and `demo/demo.js` are the hosted product surface. There is
 no second demo implementation. `npm run demo:reachability:check` fails when an
 unreferenced JavaScript implementation appears under `demo/` or live demo code

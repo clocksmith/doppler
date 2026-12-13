@@ -6,38 +6,36 @@ Parent: [Doppler Repository](../CATSCAN.md)
 
 ## Target
 
-Give users one dependable browser surface for verified local model execution and inspectable evidence.
+No page of its own. Owner, 2026-12-13: "yes I'd rather have a single page, defaulting to the simplest demo that we will tune". `index.html` redirects to that page ([Observatory](../observatory/README.md), `/observatory/#model`), which owns model choice, saved models and precision comparison.
 
 ## Authority
 
-- Owns the hosted demo experience, public API consumption, model lifetime UI, and evidence presentation.
-- Does not own private runtime algorithms, model facts, or independent command semantics.
+- Owns the shared styles, recorded example, recording import and decoding, assets and shell manifest the one page and d4da load from here.
+- Does not own a page, runtime algorithms, model facts or command semantics.
 
 ## Scope
 
-- The live demo entrypoints, UI modules, assets, PWA shell, and demo receipts.
+- This folder. `demo.js` and modules only it imports are unreachable; delete them once d4da's publisher and the shell manifest move to the one page.
 
 ## Contracts
 
-- Input: [Demo contract](README.md) and public package APIs.
-- Output: User-visible generation, inspection views, and reproducible demo receipts.
+- Input: public package APIs.
+- Output: files served under `/doppler/demo/`.
 
 ## Invariants
 
 - Live code uses public package boundaries.
-- Every live answer records token alternatives and underlines every token by likelihood. Clicking any word opens its alternatives; continuing from one requires no opt-in toggle. X-Ray presents captured GPU work, not a second certainty view.
-- Branches replay exact token IDs through the public inspection API; displayed text is never re-tokenized.
-- Observation tiers disclose when measurement changes execution. Recorded samples keep their text and measurements together; illustrative answers carry no measurements.
-- The demo never implies support beyond the support registry.
+- Recorded samples keep their text and measurements together.
+- The old address keeps landing on the one page.
 
 ## Acceptance
 
-- `npm run demo:reachability:check` and `npm run test:demo:contract` pass.
-- Evidence: [demo contract tests](../tests/demo).
+- `npm run demo:reachability:check` and `npm run demo:shell:check` pass. `test:demo:contract` and `test:demo:hardware` drive the retired page and fail against the redirect.
+- Evidence: [demo tests](../tests/demo).
 
 ## Non-goals
 
-- A second runtime implementation or a privileged bypass around package contracts.
+- A second page or runtime implementation.
 
 ## Freedom
 
