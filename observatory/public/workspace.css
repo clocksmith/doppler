@@ -26,22 +26,29 @@
 .ws-page h2 { margin: 0; font: 600 17px/1.4 var(--font-sans); letter-spacing: normal; text-transform: none; }
 .ws-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 12px; }
 
-/* Header menu: the model, answer length and one recording switch, out of the way. */
-.ws-menu { position: relative; }
-.ws-menu > summary {
-  list-style: none; cursor: pointer; padding: 6px 12px; border: 1px solid var(--doppler-line); border-radius: 999px;
-  font: 500 14px/1.4 var(--font-sans); white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis;
+/* Look inside: its sections keep their places in the page grid. */
+.ws-more:not([hidden]) { display: contents; }
+
+/* The model chip under the prompt, and the panel it opens: model choice, the
+   models saved on this device, answer length, recording and precision. */
+.ws-ask-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.ws-chip-button {
+  cursor: pointer; padding: 6px 12px; border: 1px solid var(--doppler-line); border-radius: 999px; background: transparent; color: var(--fg);
+  font: 500 14px/1.4 var(--font-sans); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.ws-menu > summary::-webkit-details-marker { display: none; }
-.ws-menu > summary::after { content: ' ▾'; color: var(--doppler-muted); }
-.ws-menu-body {
-  position: absolute; z-index: 20; right: 0; top: calc(100% + 8px); width: min(340px, calc(100vw - 32px));
-  display: grid; gap: 12px; padding: 16px; border: 1px solid var(--doppler-line); border-radius: 12px;
-  background: var(--bg); box-shadow: 0 8px 28px rgb(0 0 0 / 12%);
+.ws-chip-button::after { content: " \25BE"; color: var(--doppler-muted); }
+.ws-chip-button[aria-expanded="true"]::after { content: " \25B4"; }
+.ws-panel {
+  display: grid; gap: 12px; max-width: 560px; margin-top: 10px; padding: 16px; border: 1px solid var(--doppler-line); border-radius: 12px; background: var(--doppler-surface);
 }
+.ws-panel[hidden] { display: none; }
+.ws-panel p { margin: 0; }
+.ws-saved ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.ws-saved li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font: 400 13px/1.5 var(--font-sans); }
+.ws-precision { display: grid; gap: 4px; justify-items: start; }
+#ws-look { margin-top: 8px; }
 .ws-field { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; font: 500 13px/1.5 var(--font-sans); }
 .ws-field input[type="number"] { width: 8ch; }
-.app-header-end { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 
 /* 1. Ask */
 .ws-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
@@ -50,7 +57,6 @@
   border-radius: 14px; background: var(--doppler-surface); font: 400 17px/1.5 var(--font-sans); color: var(--fg);
 }
 .ws-input .btn { min-height: 56px; padding-inline: 22px; }
-.ws-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #ws-status:empty { display: none; }
 
 /* Answer */
@@ -155,10 +161,6 @@
 }
 
 .ws-signals[hidden] { display: none; }
-
-@media (max-width: 640px) {
-  .ws-menu-body { left: 0; right: auto; }
-}
 
 /* What this page is for, in one sentence. */
 .ws-page .app-brand { min-width: 0; max-width: 100%; }

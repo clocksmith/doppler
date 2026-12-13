@@ -88,6 +88,13 @@ export function startServer({ listenPort = port } = {}) {
       response.writeHead(body ? 200 : 404, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }).end(body ?? '{}');
       return;
     }
+    // Hosted, the page lives at /observatory/ and the demo's old address sends visitors
+    // there; here the page is at the root, so that address redirects to it.
+    if (pathname === '/observatory' || pathname.startsWith('/observatory/')) {
+      const rest = pathname.slice('/observatory'.length).replace(/^\//, '');
+      response.writeHead(302, { location: `/${rest}${new URL(request.url, 'http://localhost').search}` }).end();
+      return;
+    }
     let file = resolveFile(pathname);
     let info = file ? await stat(file).catch(() => null) : null;
     if (info?.isDirectory()) { file = path.join(file, 'index.html'); info = await stat(file).catch(() => null); }

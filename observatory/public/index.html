@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#efefef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
-  <title>Doppler · Explore</title>
+  <title>Doppler</title>
   <link rel="icon" type="image/svg+xml" href="/doppler/demo/favicon.svg">
   <meta name="robots" content="noindex">
   <link rel="manifest" href="./app-manifest.json">
@@ -24,35 +24,39 @@
           <span class="app-brand-mark" aria-hidden="true">D</span>
           <h1 class="app-brand-name">Doppler</h1>
         </div>
-        <p class="ws-intro">Ask a small language model a question, then pick any word of its answer to see how the model arrived at it.</p>
+        <p class="ws-intro">Ask a small language model that runs in this browser, on this device.</p>
       </div>
-      <div class="app-header-end">
-        <details id="ws-menu" class="ws-menu">
-          <summary id="ws-menu-label">Next answer model</summary>
-          <div class="ws-menu-body">
-            <label class="ws-field">Model <select id="ws-model" disabled><option>Checking this browser…</option></select></label>
-            <label class="ws-field">Answer length <input id="ws-length" type="number" min="2" max="256" value="48"> tokens</label>
-            <label class="checkbox-label"><input id="ws-witnesses" type="checkbox"> Also record attention, memory and weights (larger)</label>
-            <p id="ws-runtime" class="demo-note"></p>
-          </div>
-        </details>
-        <nav class="app-links" aria-label="Sections and project links">
-          <a href="/doppler/demo/index.html" class="ws-elsewhere">Load and manage models, precision</a>
-          <a href="https://github.com/clocksmith/doppler">GitHub</a>
-          <a href="https://www.npmjs.com/package/dopplerx">npm</a>
-        </nav>
-      </div>
+      <nav class="app-links" aria-label="Project links">
+        <a href="https://github.com/clocksmith/doppler">GitHub</a>
+        <a href="https://www.npmjs.com/package/dopplerx">npm</a>
+      </nav>
     </header>
 
     <main class="ws-main">
-      <!-- 1. Prompt and answer -->
+      <!-- 1. Ask: the whole first view. Everything else opens from here. -->
       <section class="ws-ask" aria-label="Ask">
         <form id="ws-form" class="ws-input">
-          <textarea id="ws-prompt" rows="2" aria-label="Message Doppler" placeholder="Ask something…"></textarea>
+          <textarea id="ws-prompt" rows="2" aria-label="Message Doppler" placeholder="Ask something, for example: Why is the sky blue?"></textarea>
           <button id="ws-send" class="btn btn-primary" type="submit" disabled>Send</button>
         </form>
+        <div class="ws-ask-row">
+          <button id="ws-model-chip" class="ws-chip-button" type="button" aria-expanded="false" aria-controls="ws-model-panel">Model: checking this browser…</button>
+          <button id="ws-example" class="btn btn-small btn-ghost" type="button">Or open a recorded answer</button>
+        </div>
+        <div id="ws-model-panel" class="ws-panel" role="region" aria-label="Model" hidden>
+          <label class="ws-field">Model <select id="ws-model" disabled><option>Checking this browser…</option></select></label>
+          <p id="ws-model-facts" class="demo-note"></p>
+          <div id="ws-saved" class="ws-saved"></div>
+          <label class="ws-field">Answer length <span><input id="ws-length" type="number" min="2" max="256" value="48"> tokens</span></label>
+          <label class="checkbox-label"><input id="ws-witnesses" type="checkbox"> Also record attention, memory and weights (larger)</label>
+          <div class="ws-precision">
+            <button id="ws-precision" class="btn btn-small" type="button" disabled>Compare 32-bit and 16-bit math</button>
+            <p class="demo-note">Answers the prompt twice, once asking for 16-bit math, and shows where the two answers first differ. Not every model or device supports 16-bit math.</p>
+          </div>
+          <p class="demo-note"><a id="ws-benchmark" href="./benchmark.html">Time this device on a fixed workload</a></p>
+          <p id="ws-runtime" class="demo-note"></p>
+        </div>
         <p id="ws-needs" class="status-row warn" role="status" hidden></p>
-        <div id="ws-examples" class="ws-chips" aria-label="Examples"></div>
         <p id="ws-status" class="demo-note" role="status"></p>
       </section>
 
@@ -63,8 +67,11 @@
         <button id="ws-save-partial" type="button" class="btn btn-small" hidden>Save partial answer as text</button>
         <button id="ws-mark-partial" type="button" class="btn btn-small btn-ghost" hidden>Mark saved</button>
         <p id="ws-answer-note" class="demo-note"></p>
+        <button id="ws-look" type="button" class="btn btn-small" aria-expanded="false" aria-controls="ws-more" hidden>Look inside</button>
       </section>
 
+      <!-- Look inside: opened from the answer, or by picking one of its words. -->
+      <div id="ws-more" class="ws-more" hidden>
       <!-- 2. Signals over the answer, one column per token -->
       <section class="ws-signals" aria-labelledby="ws-signals-title">
         <div class="ws-head">
@@ -157,10 +164,11 @@
           <p id="compare-layers-note" class="demo-note"></p>
         </div>
       </section>
+      </div>
     </main>
 
     <footer class="site-foot">
-      <details class="ws-glossary">
+      <details id="ws-glossary" class="ws-glossary" hidden>
         <summary>Terms used on this page</summary>
         <dl>
           <dt>Token</dt><dd>A piece of text the model reads or writes, often part of a word.</dd>

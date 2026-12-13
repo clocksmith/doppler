@@ -23,8 +23,8 @@ const context = await chromium.launchPersistentContext(profile, { headless: true
 const problems = [];
 const answerOnce = async (page) => {
   await page.waitForFunction(() => !document.getElementById('ws-model').disabled, null, { timeout: 600_000 });
-  // The model choice lives in the header menu; open it as a visitor would.
-  await page.click('#ws-menu > summary');
+  // The model choice lives behind the Model chip; open it as a visitor would.
+  await page.click('#ws-model-chip');
   await page.selectOption('#ws-model', MODEL);
   await page.keyboard.press('Escape');
   await page.fill('#ws-prompt', PROMPT);
