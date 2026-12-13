@@ -7,12 +7,7 @@
   },
   "include": [],
   "files": [
-    "demo/ui/activation-grid/data.js",
-    "demo/ui/activation-grid/index.js",
     "demo/ui/activation-grid/recording-codec.js",
-    "demo/ui/activation-grid/validation.js",
-    "demo/ui/activation-grid/views.js",
-    "demo/ui/precision-replay/live.js",
     "src/cli/commands/bundle.js",
     "src/cli/doppler-cli.js",
     "src/cli/output/manifest.js",

@@ -4,7 +4,7 @@ import { resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { createStaticFileServer } from '../../src/tooling/node-browser-command-runner.js';
-import { resolveBrowserArgs } from '../../tools/demo-hardware-smoke.js';
+import { resolveBrowserArgs } from '../../tools/lib/browser-gpu-args.js';
 
 export async function runPhysicalBrowserRegression({ modulePath, exportName, sourcePaths, defaultOutput, scope }) {
   assert(process.argv.includes('--physical'), 'Pass --physical to run this GPU regression.');

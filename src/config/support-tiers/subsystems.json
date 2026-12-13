@@ -105,8 +105,8 @@
         "docs/getting-started.md"
       ],
       "entrypoints": [
-        "demo/index.html",
-        "demo/boot.js"
+        "observatory/public/index.html",
+        "observatory/public/workspace.js"
       ],
       "notes": "Canonical hosted proof surface for browser-native local text inference."
     },

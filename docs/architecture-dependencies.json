@@ -1067,8 +1067,6 @@
         "tools/compile-layer-partition-plan.js",
         "tools/convert-safetensors-node.js",
         "tools/create-release-to-javascript-receipt.js",
-        "tools/demo-contract-smoke.js",
-        "tools/demo-hardware-smoke.js",
         "tools/discover-model-revision.js",
         "tools/distill-studio-diagnostics.js",
         "tools/distill-studio-mvp.js",
@@ -1082,7 +1080,6 @@
         "tools/evaluate-document-search-corpus.js",
         "tools/evaluate-routing-aware-acceptance.js",
         "tools/evaluate-search-components.js",
-        "tools/experiments/activation-grid-browser.js",
         "tools/experiments/build-pooled-q8-common-rdrr.js",
         "tools/experiments/compute-pass-observer.js",
         "tools/experiments/dense-decode-candidate.js",
@@ -1124,6 +1121,7 @@
         "tools/lean-execution-contract-config-sweep.js",
         "tools/lean-execution-contract-sweep.js",
         "tools/lean-execution-contract.js",
+        "tools/lib/browser-gpu-args.js",
         "tools/lib/bun-product-qualification-evidence.js",
         "tools/lib/canonical-json.js",
         "tools/lib/embedding-qualification-lifecycle.js",
@@ -2357,7 +2355,6 @@
         "src/tooling/command-validation.js",
         "src/tooling/conversion-config-materializer.js",
         "src/tooling/conversion-run-timing.js",
-        "src/tooling/demo-receipts.js",
         "src/tooling/diagnose-runner.js",
         "src/tooling/distribution-shard-transport.js",
         "src/tooling/execution-cost-ledger.js",
@@ -4877,36 +4874,12 @@
         "benchmarks/vendors/generate-readme-evidence-svg.js",
         "benchmarks/vendors/svg-theme.js",
         "benchmarks/vendors/workload-prompt.js",
-        "demo/boot.js",
-        "demo/branches.js",
-        "demo/conversation.js",
-        "demo/core.js",
         "demo/data/sample-inspection.js",
-        "demo/demo.js",
         "demo/generated-shell-manifest.js",
-        "demo/input.js",
-        "demo/models.js",
-        "demo/output.js",
-        "demo/pwa.js",
-        "demo/report.js",
-        "demo/settings.js",
         "demo/sw.js",
-        "demo/ui/activation-grid/data.js",
-        "demo/ui/activation-grid/index.js",
-        "demo/ui/activation-grid/paths.js",
         "demo/ui/activation-grid/recording-codec.js",
-        "demo/ui/activation-grid/validation.js",
-        "demo/ui/activation-grid/views.js",
-        "demo/ui/chat-markdown.js",
-        "demo/ui/dom.js",
-        "demo/ui/precision-replay/index.js",
-        "demo/ui/precision-replay/live.js",
         "demo/ui/recording-import-worker.js",
-        "demo/ui/recording-import.js",
-        "demo/ui/state.js",
-        "demo/ui/token-inspector/index.js",
-        "demo/ui/xray/gpu-timings.js",
-        "demo/ui/xray/index.js"
+        "demo/ui/recording-import.js"
       ],
       "eager": [
         "src/config/backward-registry-loader.js",
@@ -5143,7 +5116,6 @@
         "src/tooling/command-api.js",
         "src/tooling/command-envelope.js",
         "src/tooling/command-request-normalization.js",
-        "src/tooling/demo-receipts.js",
         "src/tooling/node-browser-command-runner.js",
         "src/tooling/node-browser/execution.js",
         "src/tooling/node-browser/static-server.js",
@@ -6010,23 +5982,7 @@
         "tests/converter/tokenizer-utils.test.js",
         "tests/converter/transformer-parser-embedding-postprocessor.test.js",
         "tests/converter/w8a8-quantizer.test.js",
-        "tests/demo/activation-grid.test.js",
-        "tests/demo/activity-grids.test.js",
-        "tests/demo/boot-recovery.test.js",
-        "tests/demo/branches.test.js",
-        "tests/demo/browser-activation.js",
-        "tests/demo/browser-controls.js",
-        "tests/demo/browser-run-coherence.js",
-        "tests/demo/browser-streaming.js",
-        "tests/demo/conversation.test.js",
-        "tests/demo/default-model.test.js",
-        "tests/demo/demo-models.test.js",
         "tests/demo/demo-ui-controls.test.js",
-        "tests/demo/input.test.js",
-        "tests/demo/inspection-presentation.test.js",
-        "tests/demo/layer-history.test.js",
-        "tests/demo/report.test.js",
-        "tests/demo/xray-runtime-notice.test.js",
         "tests/fixtures/attention-cache-observer.js",
         "tests/fixtures/consumer-evidence.js",
         "tests/fixtures/installed-capability-lifecycle.js",
@@ -6611,7 +6567,6 @@
         "tests/integration/debug-signals-contract.test.js",
         "tests/integration/debug-tensor-contract.test.js",
         "tests/integration/decode-diagnostics-overlap.test.js",
-        "tests/integration/demo-surface-contract.test.js",
         "tests/integration/descriptor-transport-contract.test.js",
         "tests/integration/diagnostics-controller-contract.test.js",
         "tests/integration/diffusion-command-smoke.test.js",
@@ -6727,6 +6682,7 @@
         "tests/integration/qwen-linear-attention-regression.test.js",
         "tests/integration/qwen35-moe-recorder-browser.test.js",
         "tests/integration/qwen35-route-browser.test.js",
+        "tests/integration/qwen4-inkling-f16-lane-guard.test.js",
         "tests/integration/readback-mode-contract.test.js",
         "tests/integration/recurrent-readout-reference.js",
         "tests/integration/recurrent-state-controls.js",
@@ -7042,6 +6998,7 @@
         "tests/tooling/artifact-retention.test.js",
         "tests/tooling/audit-model-ir-lowerability.test.js",
         "tests/tooling/boundary-evidence.test.js",
+        "tests/tooling/browser-gpu-args.test.js",
         "tests/tooling/browser-import-graph.test.js",
         "tests/tooling/browser-protein-opfs-qualification.test.js",
         "tests/tooling/browser-renderer-memory.test.js",
@@ -7062,7 +7019,6 @@
         "tests/tooling/conversion-run-timing.test.js",
         "tests/tooling/create-release-to-javascript-receipt.test.js",
         "tests/tooling/custom-runtime-facts.test.js",
-        "tests/tooling/demo-hardware-smoke.test.js",
         "tests/tooling/document-search-build.test.js",
         "tests/tooling/document-search-evaluation.test.js",
         "tests/tooling/document-search-installed-build.test.js",
@@ -8384,7 +8340,6 @@
         "src/tooling/command-validation.js",
         "src/tooling/conversion-config-materializer.js",
         "src/tooling/conversion-run-timing.js",
-        "src/tooling/demo-receipts.js",
         "src/tooling/diagnose-runner.js",
         "src/tooling/distribution-shard-transport.js",
         "src/tooling/execution-cost-ledger.js",
@@ -8750,90 +8705,6 @@
       "kind": "dynamic",
       "line": 43,
       "expression": "import(historicalUrl)"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 131,
-      "expression": "import(new URL('ui/activation-grid/index.js', document.querySelector('script[src$=\"/demo.js\"]').src))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 132,
-      "expression": "import(new URL('report.js', document.querySelector('script[src$=\"/demo.js\"]').src))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 139,
-      "expression": "import(new URL('output.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 165,
-      "expression": "import(new URL('output.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 166,
-      "expression": "import(new URL('ui/state.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 174,
-      "expression": "import(new URL('data/sample-inspection.js', document.querySelector('script[src$=\"/demo.js\"]').src))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 318,
-      "expression": "import(new URL('core.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 319,
-      "expression": "import(new URL('data/sample-inspection.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 332,
-      "expression": "import(new URL('ui/activation-grid/index.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-activation.js",
-      "kind": "dynamic",
-      "line": 414,
-      "expression": "import(new URL('ui/activation-grid/index.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-run-coherence.js",
-      "kind": "dynamic",
-      "line": 14,
-      "expression": "import(new URL('data/sample-inspection.js', document.querySelector('script[src$=\"/demo.js\"]').src))"
-    },
-    {
-      "file": "tests/demo/browser-run-coherence.js",
-      "kind": "dynamic",
-      "line": 112,
-      "expression": "import(new URL('boot.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-streaming.js",
-      "kind": "dynamic",
-      "line": 90,
-      "expression": "import(new URL('output.js', entry))"
-    },
-    {
-      "file": "tests/demo/browser-streaming.js",
-      "kind": "dynamic",
-      "line": 134,
-      "expression": "import(new URL('ui/chat-markdown.js', entry))"
     },
     {
       "file": "tests/fixtures/installed-reploid-acceptance.js",
@@ -9442,6 +9313,12 @@
       "expression": "new URL(relativePath, import.meta.url)"
     },
     {
+      "file": "tests/integration/qwen4-inkling-f16-lane-guard.test.js",
+      "kind": "asset",
+      "line": 12,
+      "expression": "new URL(relativePath, import.meta.url)"
+    },
+    {
       "file": "tests/integration/rmsnorm-dispatch-physical.test.js",
       "kind": "asset",
       "line": 25,
@@ -9620,18 +9497,6 @@
       "kind": "asset",
       "line": 8,
       "expression": "new URL(`../../src/inference/pipelines/text/${relative}`, import.meta.url)"
-    },
-    {
-      "file": "tools/demo-contract-smoke.js",
-      "kind": "dynamic",
-      "line": 214,
-      "expression": "import(new URL('ui/recording-import.js', document.querySelector('script[src$=\"/demo.js\"]').src))"
-    },
-    {
-      "file": "tools/demo-contract-smoke.js",
-      "kind": "dynamic",
-      "line": 327,
-      "expression": "import(url)"
     },
     {
       "file": "tools/document-search-gpu-observation.js",

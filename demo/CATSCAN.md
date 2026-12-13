@@ -15,7 +15,7 @@ No page of its own. Owner, 2026-12-13: "yes I'd rather have a single page, defau
 
 ## Scope
 
-- This folder. `demo.js` and modules only it imports are unreachable; delete them once d4da's publisher and the shell manifest move to the one page.
+- This folder. `sw.js` only retires the old demo's offline worker. The shell manifest lists what the one page loads for offline use.
 
 ## Contracts
 
@@ -30,7 +30,7 @@ No page of its own. Owner, 2026-12-13: "yes I'd rather have a single page, defau
 
 ## Acceptance
 
-- `npm run demo:reachability:check` and `npm run demo:shell:check` pass. `test:demo:contract` and `test:demo:hardware` drive the retired page and fail against the redirect.
+- `npm run demo:reachability:check` and `npm run demo:shell:check` pass. `test:demo:contract` and `test:demo:hardware` run the one page's `check:workspace --no-gpu` and `check:offline`.
 - Evidence: [demo tests](../tests/demo).
 
 ## Non-goals

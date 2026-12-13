@@ -21,7 +21,7 @@ Updated at: 2026-08-22
 
 | Claim | Visibility | Tier | Anchors | Notes |
 | --- | --- | --- | --- | --- |
-| Hosted browser demo workspace | `primary` | `tier1` | [README.md](../README.md), [docs/getting-started.md](getting-started.md), [demo/index.html](../demo/index.html) | Canonical hosted proof surface for browser-native local text inference. |
+| Hosted browser demo workspace | `primary` | `tier1` | [README.md](../README.md), [docs/getting-started.md](getting-started.md), [observatory/public/index.html](../observatory/public/index.html) | Canonical hosted proof surface for browser-native local text inference. |
 | OpenAI-compatible localhost server | `primary` | `tier1` | [README.md](../README.md), [docs/cli.md](cli.md), [src/cli/doppler-serve.js](../src/cli/doppler-serve.js) | Compatibility bridge for existing OpenAI-style apps and eval workflows. |
 | Quickstart CLI | `primary` | `tier1` | [README.md](../README.md), [docs/getting-started.md](getting-started.md), [src/cli/doppler-quickstart.js](../src/cli/doppler-quickstart.js) | Canonical zero-install proof path for local text inference from the terminal. |
 | Root app-facing facade | `primary` | `tier1` | [README.md](../README.md), [docs/api/root.md](api/root.md), [src/capsule-runtime.js](../src/capsule-runtime.js) | Preferred Capsule-native application surface with explicit trust and injected execution ports. |
@@ -38,7 +38,7 @@ Updated at: 2026-08-22
 
 | Subsystem | Scope | User-facing | Demo default | Exported | Anchors | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Hosted browser demo workspace | `demo` | yes | yes | no | [README.md](../README.md), [docs/getting-started.md](getting-started.md), [demo/index.html](../demo/index.html) | Canonical hosted proof surface for browser-native local text inference. |
+| Hosted browser demo workspace | `demo` | yes | yes | no | [README.md](../README.md), [docs/getting-started.md](getting-started.md), [observatory/public/index.html](../observatory/public/index.html) | Canonical hosted proof surface for browser-native local text inference. |
 | OpenAI-compatible localhost server | `cli` | yes | no | no | [README.md](../README.md), [docs/cli.md](cli.md), [src/cli/doppler-serve.js](../src/cli/doppler-serve.js) | Compatibility bridge for existing OpenAI-style apps and eval workflows. |
 | Quickstart CLI | `cli` | yes | no | no | [README.md](../README.md), [docs/getting-started.md](getting-started.md), [src/cli/doppler-quickstart.js](../src/cli/doppler-quickstart.js) | Canonical zero-install proof path for local text inference from the terminal. |
 | Root app-facing facade | `api` | yes | no | yes | [README.md](../README.md), [docs/api/root.md](api/root.md), [src/capsule-runtime.js](../src/capsule-runtime.js) | Preferred Capsule-native application surface with explicit trust and injected execution ports. |

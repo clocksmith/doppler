@@ -38,8 +38,8 @@ record to each live event; it is the same record retained by the completed recei
 
 Buffer IDs and decode them together with `model.advanced.decodeTokenIds(ids)`;
 individual tokens can contain incomplete Unicode bytes or context-sensitive
-spacing. The [demo renderer](../../demo/output.js) batches decoding and updates
-the existing text node at most once per animation frame.
+spacing. Doppler's [web page](../../observatory/public/workspace.js) shows each
+event's `token.text` record and redraws at most once per animation frame.
 
 The promise returns the completed inspection receipt, also delivered as
 `{ type: 'inspection-complete', receipt }`. Its `outputText` is authoritative.
