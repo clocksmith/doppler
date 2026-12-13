@@ -3,9 +3,12 @@ import { importNodeModule } from './runtime-env.js';
 // A shard file whose hash this process already verified is not hashed again
 // while its size and mtime are unchanged. The record lives only in this
 // process, keyed by the resolved file, so a new process verifies again.
+/** @type {Map<string, string>} */
 const verifiedByFile = new Map();
 
+/** @type {typeof import('./node-stat-verification.js').createNodeStatVerification} */
 export function createNodeStatVerification(resolveFile) {
+  /** @param {string} relativePath @param {string} expectedHash @param {number} expectedSize */
   const statKey = async (relativePath, expectedHash, expectedSize) => {
     const fileRef = await resolveFile(relativePath);
     const fs = await importNodeModule('node:fs/promises');
