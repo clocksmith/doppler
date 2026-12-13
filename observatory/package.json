@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "test": "node --test \"test/*.test.js\"",
+    "record:example": "node scripts/record-example.js",
     "check:benchmark": "node scripts/check-benchmark.js",
     "check:site": "node scripts/check-site.js",
     "check:workspace": "node scripts/check-workspace.js",

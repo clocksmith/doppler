@@ -74,7 +74,7 @@ try {
   assert.deepEqual(await page.locator('[role=tab]').evaluateAll((tabs) => tabs.map((tab) => tab.id)), ['ws-tab-activity', 'ws-tab-attention']);
   assert.ok(await page.locator('#activity canvas.ws-act-tile').count() > 0, 'Activity is drawn');
   await page.click('#ws-tab-attention');
-  if (await page.locator('#attention [data-nearest]').count()) await page.click('#attention [data-nearest]');
+  assert.equal(await page.locator('#attention [data-nearest]').count(), 0, 'The word first picked has look-back data');
   assert.ok(await page.locator('#attention .ws-looks li').count() >= 2, 'What it looked back at is a short list');
   for (const id of ['attention', 'activity']) {
     await page.click(`#ws-tab-${id}`);
@@ -307,7 +307,10 @@ try {
     await page.locator('.ws-inside').screenshot({ path: path.join(out, `mobile-${id}-selected.png`) });
   }
   await page.selectOption('#ws-view-picker', 'memory');
-  await page.locator('#memory button', { hasText: 'Show layer' }).click();
+  // A recording too large to draw whole offers one layer at a time.
+  const oneLayer = page.locator('#memory button', { hasText: 'Show layer' });
+  if (await oneLayer.count()) await oneLayer.click();
+  assert.ok(await page.locator('#memory svg, #memory canvas, #memory table, #memory button').count() > 0, 'Memory is drawn');
   assert.doesNotMatch(await page.textContent('#memory'), /exceeds the view budget|too large/);
   await page.selectOption('#ws-view-picker', 'activity');
   assert.equal(await page.locator('#ws-word').inputValue(), wordValue, 'Tabs keep the shared word selection');

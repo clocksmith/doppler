@@ -29,6 +29,8 @@ import { retain, downloadFile, retainedBytes, retainedLimit } from './run-files.
 import { assertRunModel, validateProjection } from './projection-contract.js';
 
 const DEMO = '/doppler/demo';
+// The download offered for the recorded answer's activity (assets/activity-example.json.gz).
+const EXAMPLE_SIZE = '15 MB';
 // The model a first visit answers with: small, and quick to download.
 const DEFAULT_MODEL = 'qwen-3-5-0-8b-q4k-ehaf16';
 // The runtime profile that asks for 16-bit activations on unchanged weights.
@@ -558,7 +560,7 @@ async function openExampleActivity() {
   state.abort = new AbortController();
   const signal = state.abort.signal;
   updateSend();
-  status('Opening the recorded activity · 23 MB…');
+  status(`Opening the recorded activity · ${EXAMPLE_SIZE}…`);
   try {
     const { SAMPLE_INSPECTION_RECEIPT: receipt } = await import(`${DEMO}/data/sample-inspection.js`);
     const metadata = await (await fetch(`${DEMO}/assets/activity-example.json`, { signal })).json();
@@ -802,7 +804,7 @@ function renderInside(run, display) {
   if (offer) $(state.view).replaceChildren();
   else view?.render?.(context);
   if (offer) {
-    holder.prepend(h('div', { className: 'ws-load-activity status-row' }, h('span', {}, 'Not loaded yet: what happened inside the model for this answer is a separate 23 MB file.'),
+    holder.prepend(h('div', { className: 'ws-load-activity status-row' }, h('span', {}, `Not loaded yet: what happened inside the model for this answer is a separate ${EXAMPLE_SIZE} file.`),
       h('button', { type: 'button', className: 'btn btn-small', disabled: state.busy, on: { click: openExampleActivity } }, 'Open it')));
   }
 }
