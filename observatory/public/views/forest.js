@@ -10,7 +10,6 @@ import { $, h, percent, visible } from '../viz/dom.js';
 import { provenanceMark } from '../viz/provenance.js';
 import { forestRows } from './comparison-model.js';
 import { ribbon } from '../viz/ribbon.js';
-import { effectiveChoices } from '../viz/signals.js';
 
 // The selected token: what the model could have said there, and the branches run from it.
 export function renderTokenPanel({ run, runs, selection, why, canRun, actions, note = null, plain = false }) {
@@ -20,10 +19,10 @@ export function renderTokenPanel({ run, runs, selection, why, canRun, actions, n
   if (index !== null) {
     const token = run.tokens[index];
     $('candidates').hidden = plain;
+    // The ribbon already shows the token and its probability; the heading is for what it cannot.
+    $('token-title').className = plain && view && !note ? 'ws-token-title sr-only' : 'ws-token-title';
     if (plain) {
-      const choices = effectiveChoices(token);
-      $('token-title').replaceChildren(`Here the model wrote "${visible(token.text)}"`,
-        h('span', { className: 'demo-note ws-token-origin' }, [Number.isFinite(token.probability) ? `It gave that a ${percent(token.probability)} chance${choices === null ? '' : `, with ${choices.toFixed(1)} effective choices`}.` : '', view ? 'What else it almost said:' : '', note ?? ''].filter(Boolean).join(' ')));
+      $('token-title').replaceChildren(`"${visible(token.text)}"`, Number.isFinite(token.probability) ? ` ${percent(token.probability)}` : '', note ? h('span', { className: 'demo-note ws-token-origin' }, note) : '');
     } else {
       $('token-title').replaceChildren(`At answer token ${index + 1}: "${visible(token.text)}" `, view ? provenanceMark('measured', 'Next-token probabilities the model gave at this point.') : provenanceMark('missing'),
         note ? h('span', { className: 'demo-note ws-token-origin' }, note) : '');
@@ -32,7 +31,7 @@ export function renderTokenPanel({ run, runs, selection, why, canRun, actions, n
     if (!view) {
       body.replaceChildren();
       $('fork-ribbon').replaceChildren();
-      $('token-note').textContent = plain ? 'This answer did not record what else the model could have said.' : 'This run did not record alternatives for its tokens.';
+      $('token-note').textContent = 'This run did not record alternatives for its tokens.';
     } else {
       const unavailable = (candidate) => {
         if (!canRun) return why || 'A run is in progress.';
@@ -59,9 +58,7 @@ export function renderTokenPanel({ run, runs, selection, why, canRun, actions, n
         h('td', { className: 'demo-note' }, 'not listed, so not available to continue from'),
       ));
       const notRun = view.candidates.filter((candidate) => candidate.state === 'not-run').length;
-      $('token-note').textContent = plain
-        ? [notRun && canRun ? 'Pick another word to see where the answer would have gone.' : '', why].filter(Boolean).join(' ')
-        : [notRun ? `${notRun} listed alternative${notRun === 1 ? ' has' : 's have'} not been run: what would follow is unknown until it is.` : '', why].filter(Boolean).join(' ');
+      $('token-note').textContent = plain ? '' : [notRun ? `${notRun} listed alternative${notRun === 1 ? ' has' : 's have'} not been run: what would follow is unknown until it is.` : '', why].filter(Boolean).join(' ');
     }
   }
 
@@ -79,8 +76,8 @@ export function renderForestTree({ run, runs, selection, plain = false }) {
       on: { click: () => selection.select({ runId: node.id, branchId: node.parent ? node.id : null }) } },
     `${node.id === run.id ? 'Shown' : 'Show'}${plain ? '' : ` ${node.id.slice(4, 10)}`}`),
     node.parent ? h('span', { className: 'demo-note' }, plain
-      ? ` With "${visible(node.parent.tokenText)}" as word ${node.parent.index + 1}${Number.isFinite(node.parent.probability) ? ` (a ${percent(node.parent.probability)} chance)` : ''}: `
-      : ` Fork at token ${node.parent.index + 1}: replacement "${visible(node.parent.tokenText)}"${Number.isFinite(node.parent.probability) ? ` (${percent(node.parent.probability)} at the fork)` : ' (probability not recorded)'}. `) : plain ? ' The first answer: ' : ' Root. ',
+      ? ` "${visible(node.parent.tokenText)}"${Number.isFinite(node.parent.probability) ? ` ${percent(node.parent.probability)}` : ''}: `
+      : ` Fork at token ${node.parent.index + 1}: replacement "${visible(node.parent.tokenText)}"${Number.isFinite(node.parent.probability) ? ` (${percent(node.parent.probability)} at the fork)` : ' (probability not recorded)'}. `) : plain ? ' ' : ' Root. ',
     h('span', {}, node.outputText || '(no continuation text)'),
   )));
   $('forest-note').textContent = cyclic

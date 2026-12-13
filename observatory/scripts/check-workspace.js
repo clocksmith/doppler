@@ -1,6 +1,6 @@
 // Browser check of the one page. A first visit shows the prompt, the Model chip,
-// a recorded answer and the install line; Look inside speaks plainly until
-// Technical details is on. Without a GPU it opens the recorded answer's
+// a recorded answer with its pictures already drawn, and the install line;
+// sentences wait for Details. Without a GPU it opens the recorded answer's
 // activity, walks every view, keeps one selection across them, saves a run and
 // opens it again, and compares two runs. With a GPU (on by default when the
 // browser gets an adapter) it also answers a question, stops an answer
@@ -45,9 +45,12 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
   assert.equal(await page.evaluate(() => globalThis.__DOPPLER_WORKSPACE__.runs[0].kind), 'recorded-example', 'A first visit shows the recorded answer');
   assert.equal(await page.isVisible('#ws-example'), false, 'The recorded answer is not offered while it is the one shown');
-  assert.equal(await page.locator('#ws-tokens .token-chip[aria-pressed="true"]').count(), 0, 'No word is marked before Look inside opens');
+  // Show, don't tell (owner, 2026-12-13): the pictures are there before any download or click.
+  assert.equal(await page.isVisible('#activity canvas.ws-act-overview'), true, 'The activity map is drawn on arrival');
+  assert.equal(await page.locator('#ws-tokens .token-chip[aria-pressed="true"]').count(), 1, 'One token is already picked');
+  const prose = await page.evaluate(() => { const read = (q) => [...document.querySelectorAll(q)].filter((el) => el.checkVisibility()).map((el) => el.innerText).join(' ').split(/\s+/).filter(Boolean).length; return read('body') - read('#ws-tokens, #ws-prompt-echo, #fork-ribbon'); });
+  assert.ok(prose <= 80, `At most 80 words around the example, not ${prose}`);
   assert.match(await page.locator('.ws-install').innerText(), /npm install dopplerx/, 'Developers get the install line');
-  assert.equal(await page.isVisible('#ws-more'), false, 'Look inside starts closed');
   assert.equal(await page.isVisible('#ws-model-panel'), false, 'The Model panel starts closed');
   await page.screenshot({ path: path.join(out, 'first-visit.png'), fullPage: true });
   // The model choice, saved models, precision and Benchmark are behind the chip.
@@ -57,31 +60,37 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#ws-model-panel'), false, 'Escape closes the Model panel');
   await page.click('#ws-look');
-  assert.equal(await page.isVisible('#ws-more'), true, 'Look inside opens the views');
+  assert.equal(await page.isVisible('#ws-more'), false, 'Hide leaves the answer alone');
+  await page.click('#ws-look');
+  assert.equal(await page.isVisible('#ws-more'), true, 'Look inside opens the views again');
 
-  // Plain words first: two rows of bars, the closest call, the word's alternatives as a ribbon, no maths, IDs or runs.
+  // Pictures, numbers and real terms: two rows of bars, perplexity, the closest call and the ribbon; no methods, IDs or runs.
   const columns = await page.locator('#ws-tokens .token-chip:not(.ws-cont)').count();
-  assert.equal(await page.isChecked('#ws-technical'), false, 'Technical details start off');
+  assert.equal(await page.isChecked('#ws-technical'), false, 'Details start off');
   assert.equal(await page.locator('.ws-bar').count(), columns * 2, 'Two plain rows, one column per word');
-  assert.match(await page.textContent('#ws-perplexity'), /not accuracy/i, 'Perplexity in plain words is never read as accuracy');
+  assert.match(await page.textContent('#ws-perplexity'), /^Perplexity \d+\.\d\d$/, 'Perplexity is named and shown as a number alone');
   await page.click('#ws-tie button');
   assert.equal(await page.locator('#ws-tokens .token-chip[aria-pressed="true"]').count(), 1, 'The closest call picks its word');
   for (const hidden of ['.ws-runs', '.ws-compare', '#candidates', '#ws-selection', '#ws-inside-model']) assert.equal(await page.isVisible(hidden), false, `${hidden} waits for Technical details`);
   assert.ok(await page.locator('#fork-ribbon .site-band').count() >= 2, 'What else it almost said is a ribbon');
-  assert.doesNotMatch(await page.locator('#ws-more').innerText(), /perplexity|nats|KV cache|FFN|Measured|Not run|[0-9a-f]{6} · /, 'No jargon in plain words');
+  assert.doesNotMatch(await page.locator('#ws-more').innerText(), /Measured|Not run|[0-9a-f]{6} · /, 'No provenance marks or run IDs without Details');
+  await page.click('#ws-tab-attention');
+  assert.ok(await page.locator('#attention .ws-looks li').count() >= 2, 'Attention is drawn before the recording is open');
+  const early = await page.locator('#attention .ws-looks').innerText();
+  await page.click('#ws-tab-activity');
   await page.screenshot({ path: path.join(out, 'plain-inside.png'), fullPage: true });
 
-  // Plain words hold once the recording is open too: only the views that can say what they show.
+  // The same once the recording is open: the full values replace the preview and agree with it.
   await page.click('.ws-load-activity button');
   await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.layerOutputs) && !globalThis.__DOPPLER_WORKSPACE__.busy, null, { timeout: 120_000 });
   assert.deepEqual(await page.locator('[role=tab]').evaluateAll((tabs) => tabs.map((tab) => tab.id)), ['ws-tab-activity', 'ws-tab-attention']);
   assert.ok(await page.locator('#activity canvas.ws-act-tile').count() > 0, 'Activity is drawn');
   await page.click('#ws-tab-attention');
   assert.equal(await page.locator('#attention [data-nearest]').count(), 0, 'The word first picked has look-back data');
-  assert.ok(await page.locator('#attention .ws-looks li').count() >= 2, 'What it looked back at is a short list');
+  assert.equal(await page.locator('#attention .ws-looks').innerText(), early, 'The recording gives the attention the preview showed');
   for (const id of ['attention', 'activity']) {
     await page.click(`#ws-tab-${id}`);
-    assert.doesNotMatch(await page.locator('.ws-inside').innerText(), /softmax|quer(y|ies)|\bKV\b|\bkeys?\b|tensor|percentile|RMS|token|Derived|Reconstructed|Measured/i, `No jargon in ${id}`);
+    assert.doesNotMatch(await page.locator('.ws-inside').innerText(), /softmax|percentile|Derived|Reconstructed|Measured/, `No method notes in ${id}`);
     await page.locator('.ws-inside').screenshot({ path: path.join(out, `plain-${id}.png`) });
   }
   // The steps below start from the recorded answer before its activity is open.
@@ -169,7 +178,7 @@ try {
     const entropy = await page.evaluate(() => globalThis.__DOPPLER_WORKSPACE__.runs.find((run) => run.kind === 'answer').tokens.slice(0, 3).map((token) => token.entropy));
     console.log(`  signals: ${labels.join(', ')} · first entropies ${JSON.stringify(entropy)}`);
     // Runtimes from Doppler eacf6d79 record each token's full-distribution entropy.
-    if (entropy.some((value) => value !== null && value !== undefined)) assert.ok(labels.includes('Confusion'), 'Recorded entropy is shown as confusion');
+    if (entropy.some((value) => value !== null && value !== undefined)) assert.ok(labels.includes('Entropy'), 'Recorded entropy is shown');
     assert.equal(await page.isDisabled('#ws-example'), false, 'The recorded answer is offered again after the answer');
 
     // Stop part-way: Send becomes Stop, and what streamed stays without becoming a run.
@@ -269,7 +278,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
   await page.screenshot({ path: path.join(out, 'mobile-first-visit.png'), fullPage: true });
   await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(3).click();
-  assert.equal(await page.isVisible('#ws-more'), true, 'Picking a word opens Look inside');
+  assert.equal(await page.isVisible('#ws-more'), true, 'Picking a token keeps the inside view open');
   assert.equal(await page.isChecked('#ws-technical'), true, 'Technical details are remembered in this browser');
   assert.equal(await page.locator('#ws-tabs').isVisible(), false, 'Mobile uses one compact view selector');
   const recordedModel = await page.evaluate(() => globalThis.__DOPPLER_WORKSPACE__.runs.find(r => r.kind === 'recorded-example').model.modelId);
@@ -280,6 +289,7 @@ try {
   // Not loaded is not "not recorded": the offer stands in place of the gap.
   assert.equal(await page.locator('#ws-view-activity .ws-load-activity').count(), 1);
   assert.equal(await page.locator('#ws-view-activity [data-provenance="missing"]').count(), 0);
+  assert.equal(await page.locator('#activity canvas.ws-act-overview').count(), 1, 'The map is drawn beside the offer');
   await page.click('.ws-load-activity button');
   await page.waitForFunction(() => !document.querySelector('.ws-load-activity') && globalThis.__DOPPLER_WORKSPACE__.runs.some((run) => run.layerOutputs), null, { timeout: 120_000 });
   await page.selectOption('#ws-view-picker', 'gearbox');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { averageChoices, candidateSpread, closestCall, diversity, effectiveChoices, perplexity, surprise } from '../public/viz/signals.js';
+import { candidateSpread, closestCall, diversity, perplexity, surprise } from '../public/viz/signals.js';
 
 const token = (tokenId, probability, candidates = null) => ({ tokenId, probability, candidates });
 
@@ -39,14 +39,6 @@ test('the closest call is the smallest gap between the two likeliest words, and 
   assert.equal(call.index, 1);
   assert.deepEqual([call.first.text, call.second.text], ['1', '0'], 'likeliest first, whatever the order recorded');
   assert.equal(closestCall([at(0.9, 0.05), token(1, 0.9)]), null);
-});
-
-test('effective choices are e^entropy, and their average is not perplexity', () => {
-  const tokens = [{ ...token(1, 0.5), entropy: Math.log(4) }, { ...token(2, 0.5), entropy: 0 }, token(3, 0.5)];
-  assert.ok(Math.abs(effectiveChoices(tokens[0]) - 4) < 1e-9);
-  assert.equal(effectiveChoices(tokens[2]), null, 'absent when entropy was not recorded');
-  assert.ok(Math.abs(averageChoices(tokens) - 2) < 1e-9);
-  assert.equal(averageChoices([token(1, 0.5)]), null);
 });
 
 test('confusion is the recorded full-distribution entropy, absent otherwise', async () => {

@@ -12,24 +12,28 @@ package.
   defaulting to the simplest demo that we will tune". One page replaces the
   Observatory and the demo; its first view is the simplest demo, and the owner
   tunes it from there.
+- **Owner rule (2026-12-13), over the wording choices below:** "too txt heavy
+  again, show, dont tell", and: "the EXAMPLE words are fine, the tokens and
+  probabilities are fine, use REAL term like perplexity". So: no captions,
+  hints or explaining sentences around the example. A picture, its number, the
+  real term and a colour key carry it; what a term means is in Terms or a hover.
+  `check:workspace` fails above 80 words around the example on a first visit.
 - **Owner decisions (2026-12-13), each chosen from offered options:**
   - What a first-time visitor sees: "Recorded answer first". The recorded
     answer is on screen and clickable when the page opens, under the prompt;
     running the model themselves is the second step.
   - What a visitor should come away believing: "Both, in that order": a model
     ran on my device, then I saw how an answer forms.
-  - How technical Look inside is: "Plain first". Everyday words by default;
-    exact maths, run IDs, saving and comparing sit behind one Technical details
-    switch.
+  - How technical Look inside is: "Plain first". Methods, run IDs, saving and
+    comparing sit behind one Details switch.
   - What the page asks next: "Install the library". One line for developers:
     what Doppler is, the npm install command and links to the docs.
 - **Owner decision (2026-12-13, later):** "yes, move Confusion (with the top-2
   near-tie example) into plain view; only bring perplexity out if it's labeled
-  as effective branching/confidence rather than accuracy." Then: keep the
-  close call apart from full-vocabulary entropy, and call that Effective
-  choices. Perplexity is labelled confidence and not a count of choices: for the
-  recorded answer it is 1.6 while effective choices average 3.2, because it
-  scores only the words written.
+  as effective branching/confidence rather than accuracy." Since
+  then the plain view says Entropy, its real name; the close call stays apart
+  from it; and perplexity is a number whose hover and Terms entry say
+  confidence, not accuracy.
 - **Superseded (2026-12-12):** asked "Who is d4da.com/doppler for?", the owner
   chose "Curious people": "Keep the inside-the-model views as the point; cut
   model management, benchmark and precision to a link." Model management and
@@ -46,19 +50,18 @@ package.
 
 ## The page
 
-- **First view** (`/`, `public/index.html`, `public/workspace.js`): one
-  line saying what this is, the prompt box, Send (it becomes Stop while an
-  answer streams), the Model chip, the recorded answer with Look inside under
-  it, and **Build with it** (what Doppler is, `npm install dopplerx`, links to
-  Getting started and the documentation). Nothing else until the visitor acts.
-  Under an answer one line says where it came from, first: "A recorded answer,
-  here before anything downloads", or "Answered on this device by Qwen 3.5
-  0.8B. Your question stayed here." for a run this visit produced. After the
-  visitor's own answer, Show the recorded answer leads back.
+- **First view** (`/`, `public/index.html`, `public/workspace.js`): what this
+  is in one line, the prompt box, Send (it becomes Stop while an answer
+  streams), the Model chip, the recorded answer with its pictures already drawn
+  (Look inside is open, its least likely token picked), and `npm install
+  dopplerx` with Docs. Under an answer a tag says where it came from:
+  "Recorded", "On this device" or "Branch", with the model's name, beside the
+  underline's colour key. After the visitor's own answer, Recorded answer leads
+  back.
 - **Answer** (`public/viz/answer-text.js`): the model's markdown (bold, italic,
   code, lists, headings, line breaks) is drawn as formatted text, and every token
   stays one underlined, clickable word. Answers stop at 256 tokens by default
-  (up to 1024); one that reaches the limit says "Stopped at the length limit"
+  (up to 1024); one that reaches the limit says "Stopped at 256 tokens"
   with Continue, which asks again with twice the length.
 - **Model chip** (the panel under the prompt): which model answers next, with its
   download size or "saved on this device"; the models saved in this browser,
@@ -68,19 +71,18 @@ package.
   prompt as usual and again on a second copy of the model loaded with
   `profiles/demo-f16-comparison`, then opens the two-run comparison; and the
   link to Benchmark. `#model` opens the page with this panel open.
-- **Look inside** (under an answer, or by picking any word of it), in plain
-  words: "How sure it was, word by word" (how sure it was of each word, and
-  Effective choices: e^entropy over the whole vocabulary); the answer's closest
-  call, when its two likeliest words were within 10 points; perplexity, said as
-  confidence in the words written; "Here the model
-  wrote …" with its chance and what else it almost said as a ribbon, where
-  picking another word shows the answer that follows from it; and the
-  inside-the-model views that can say what they show in everyday words:
-  Activity, What it looked back at (the answer's own words, with the question
-  as one entry) and Branches. The recorded answer has look-back data for every
-  word, from 6 of the model's 24 layers.
-- **Technical details** (one switch beside Look inside, remembered in the
-  browser): the signal strip in full (surprise, confusion or the labelled
+- **Look inside** (open under an answer; Hide closes it): perplexity; the
+  closest call, when the two likeliest tokens were within 10 points; a row of
+  bars each for surprise and entropy, with the picked token's number; the picked
+  token's alternatives as a ribbon, where picking another shows the answer that
+  follows from it; and three views: Activity, Attention (the prompt as one
+  entry, then the answer's tokens) and Branches. The answer, the bars and the
+  map all pick tokens. The recorded answer's map and attention are drawn at once
+  from `public/example-preview.js`, 6 KB taken from its recording by
+  `scripts/example-preview.js`; one button opens the recording itself, for every
+  layer's values. Attention covers 6 of the model's 24 layers.
+- **Details** (one switch beside Look inside, remembered in the
+  browser): the signal strip in full (surprise, entropy or the labelled
   top-candidate spread, repetition, perplexity with its coverage); the
   candidate table with provenance marks; every view (also Layer journey,
   Memory, Gearbox and Candidates) with its layer and head pickers and exact
@@ -159,7 +161,7 @@ From this folder, with the repository's dependencies installed:
 ```sh
 npm run dev               # http://127.0.0.1:8791/, runtime from this repository
 npm test                  # unit tests
-npm run check:workspace   # the page in a real browser: first view, plain words, Technical details; with a GPU adapter also a live answer, Stop, a fork, a comparison (--no-gpu skips)
+npm run check:workspace   # the page in a real browser: first view, pictures before words, Details; with a GPU adapter also a live answer, Stop, a fork, a comparison (--no-gpu skips)
 npm run record:example -- --write  # GPU: records again the answer the page opens with
 npm run check:site        # GPU: Benchmark and its comparison, then Explore, with one run identity
 npm run check:benchmark   # GPU: the benchmark itself
