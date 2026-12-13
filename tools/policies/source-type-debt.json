@@ -942,8 +942,6 @@
     "src/version.js"
   ],
   "declarationAnyCounts": {
-    "demo/input.d.ts": 12,
-    "demo/ui/xray/index.d.ts": 1,
     "src/cli/browser-report-output.d.ts": 3,
     "src/cli/cli-model-resolution.d.ts": 7,
     "src/cli/cli-output.d.ts": 13,
