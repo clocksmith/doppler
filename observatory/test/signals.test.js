@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { candidateSpread, closestCall, diversity, perplexity, surprise } from '../public/viz/signals.js';
+import { candidateSpread, closestCall, diversity, perplexity, runningPerplexity, surprise } from '../public/viz/signals.js';
 
 const token = (tokenId, probability, candidates = null) => ({ tokenId, probability, candidates });
 
@@ -25,6 +25,15 @@ test('perplexity uses only recorded tokens and states their range', () => {
   assert.ok(Math.abs(result.value - 2) < 1e-12);
   assert.deepEqual([result.tokens, result.first, result.last], [2, 1, 2]);
   assert.equal(perplexity([token(1, null)]), null);
+});
+
+test('running perplexity ends at the whole answer\'s, and skips tokens without a probability', () => {
+  const tokens = [token(1, 1), token(2, 0.25), token(3, null), token(4, 0.5)];
+  const running = runningPerplexity(tokens);
+  assert.equal(running[0], 1);
+  assert.ok(Math.abs(running[1] - 2) < 1e-12);
+  assert.equal(running[2], null);
+  assert.ok(Math.abs(running[3] - perplexity(tokens).value) < 1e-12);
 });
 
 test('diversity looks back over a bounded window', () => {

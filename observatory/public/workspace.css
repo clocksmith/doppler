@@ -80,6 +80,7 @@
 .ws-figure { margin: 0; font: 400 14px/1.4 var(--font-sans); color: var(--doppler-muted); }
 .ws-figure strong { color: var(--fg); font-size: 20px; margin-right: 4px; }
 .ws-strip { display: grid; gap: 10px; }
+.ws-strip:not(:empty) { margin-top: 20px; }
 .ws-row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); gap: 12px; align-items: end; }
 .ws-row-label { display: grid; font: 600 13px/1.35 var(--font-sans); }
 .ws-row-label .demo-note { font-weight: 400; font-size: 11.5px; }
@@ -94,8 +95,37 @@
 .ws-bar.is-hovered { filter: brightness(1.25); }
 .ws-figure[hidden] { display: none; }
 .ws-page:not(.is-technical) .ws-signals .ws-head { justify-content: flex-start; gap: 6px 28px; }
-.ws-page:not(.is-technical) .ws-row { grid-template-columns: 84px minmax(0, 1fr); }
-.ws-page:not(.is-technical) .ws-row-label .demo-note { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Surprise, entropy and perplexity on one scale. */
+.ws-page { --ws-surprise: #2563eb; --ws-mean: #d13b4d; --ws-plot-left: 24px; --ws-plot-right: 40px; }
+@media (prefers-color-scheme: dark) { .ws-page { --ws-surprise: #5b8def; --ws-mean: #e5606f; } }
+.ws-plot { padding-bottom: 8px; font: 400 12px/1.4 var(--font-sans); color: var(--doppler-muted); font-variant-numeric: tabular-nums; }
+.ws-plot-keys { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; }
+.ws-plot-key { display: inline-flex; align-items: center; gap: 6px; }
+.ws-plot-key b { color: var(--fg); font-weight: 600; }
+.ws-plot-key i { width: 14px; height: 12px; border-radius: 3px 3px 0 0; background: var(--ws-surprise); }
+.ws-plot-key--entropy i { height: 3px; border-radius: 0; background: var(--fg); }
+.ws-plot-key--perplexity i { height: 2px; border-radius: 1px; background: var(--ws-mean); }
+.ws-plot-units { display: flex; justify-content: space-between; margin: 8px 0 8px; font-size: 11px; }
+.ws-plot-area { position: relative; height: 160px; margin: 0 var(--ws-plot-right) 0 var(--ws-plot-left); }
+.ws-plot-grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--doppler-line); }
+.ws-plot-grid span { position: absolute; right: 100%; bottom: 0; margin-right: 8px; transform: translateY(50%); }
+.ws-plot-right { position: absolute; left: 100%; margin-left: 8px; transform: translateY(50%); }
+.ws-plot-whole { color: var(--fg); font-weight: 700; }
+.ws-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--ws-columns), minmax(2px, 1fr)); gap: 2px; }
+.ws-col { position: relative; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; }
+.ws-col:disabled { cursor: default; }
+.ws-col.is-hovered, .ws-col.is-selected { background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.ws-col.is-selected { outline: 1.5px solid var(--fg); outline-offset: 1px; }
+.ws-col-bar { position: absolute; bottom: 0; left: 50%; width: min(100%, 18px); min-height: 1px; transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--ws-surprise); }
+.ws-col-bar.is-missing { height: 100%; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--doppler-line) 3px 4px); }
+.ws-col-mark { position: absolute; left: 0; right: 0; height: 3px; transform: translateY(50%); background: var(--fg); box-shadow: 0 0 0 1px var(--bg); }
+.ws-plot-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ws-plot-line polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke: var(--ws-mean); stroke-width: 2px; }
+.ws-plot-line .ws-plot-ring { stroke: var(--bg); stroke-width: 5px; }
+@media (max-width: 600px) {
+  .ws-plot-area { height: 130px; }
+}
 
 /* A colour key in place of a caption. */
 .ws-key { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1.4 var(--font-sans); color: var(--doppler-muted); }
@@ -107,8 +137,7 @@
 .ws-act-ends span { flex-basis: 0; min-width: 0; }
 .ws-act-ends span + span { border-left: 1px solid var(--fg); padding-left: 6px; }
 @media (max-width: 600px) {
-  .ws-page.is-technical .ws-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .ws-page:not(.is-technical) .ws-row { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
+  .ws-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
 
 /* 3. Selected token */

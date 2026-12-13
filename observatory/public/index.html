@@ -85,6 +85,7 @@
           <p id="ws-perplexity" class="ws-figure"></p>
           <p id="ws-tie" class="ws-figure" hidden></p>
         </div>
+        <div id="ws-plot"></div>
         <div id="ws-strip" class="ws-strip"></div>
       </section>
 
@@ -189,7 +190,7 @@
           <dt>Surprise</dt><dd>−ln p of the token the model wrote.</dd>
           <dt>Entropy</dt><dd>How spread out the model's choice was, over its whole vocabulary. A near tie between two tokens can still score low.</dd>
           <dt>Closest call</dt><dd>The token whose two likeliest choices were nearest to each other.</dd>
-          <dt>Perplexity</dt><dd>e to the average surprise. 1 is certain. Confidence, not accuracy.</dd>
+          <dt>Perplexity</dt><dd>e to the average surprise, after each token; the last bar is the whole answer. 1 is certain. Confidence, not accuracy.</dd>
           <dt>Nats</dt><dd>The unit of surprise and entropy here (natural logarithm; 1 nat is about 1.44 bits).</dd>
           <dt>Layer</dt><dd>One of the model's stacked processing steps; each refines the text's internal representation.</dd>
           <dt>KV cache</dt><dd>The model's memory of earlier tokens (their keys and values), reused for each new token.</dd>

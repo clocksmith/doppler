@@ -48,8 +48,10 @@ try {
   // Show, don't tell (owner, 2026-12-13): the pictures are there before any download or click.
   assert.equal(await page.isVisible('#activity canvas.ws-act-overview'), true, 'The activity map is drawn on arrival');
   assert.equal(await page.locator('#ws-tokens .token-chip[aria-pressed="true"]').count(), 1, 'One token is already picked');
-  const prose = await page.evaluate(() => { const read = (q) => [...document.querySelectorAll(q)].filter((el) => el.checkVisibility()).map((el) => el.innerText).join(' ').split(/\s+/).filter(Boolean).length; return read('body') - read('#ws-tokens, #ws-prompt-echo, #fork-ribbon'); });
-  assert.ok(prose <= 80, `At most 80 words around the example, not ${prose}`);
+  // Words on screen: not the numbers on an axis, screen-reader labels, or the notice a browser without a GPU gets.
+  const prose = await page.evaluate(() => { const read = (q) => [...document.querySelectorAll(q)].filter((el) => el.checkVisibility()).map((el) => el.innerText).join(' ').split(/\s+/).filter((word) => /\p{L}/u.test(word)).length; return read('body') - read('#ws-tokens, #ws-prompt-echo, #fork-ribbon, #ws-needs, .ws-page .sr-only'); });
+  console.log(`  words around the example: ${prose}`);
+  assert.ok(prose <= 60, `At most 60 words around the example, not ${prose}`);
   assert.match(await page.locator('.ws-install').innerText(), /npm install dopplerx/, 'Developers get the install line');
   assert.equal(await page.isVisible('#ws-model-panel'), false, 'The Model panel starts closed');
   await page.screenshot({ path: path.join(out, 'first-visit.png'), fullPage: true });
@@ -64,11 +66,17 @@ try {
   await page.click('#ws-look');
   assert.equal(await page.isVisible('#ws-more'), true, 'Look inside opens the views again');
 
-  // Pictures, numbers and real terms: two rows of bars, perplexity, the closest call and the ribbon; no methods, IDs or runs.
+  // Pictures, numbers and real terms: one plot of surprise, entropy and perplexity, the closest call and the ribbon; no methods, IDs or runs.
   const columns = await page.locator('#ws-tokens .token-chip:not(.ws-cont)').count();
   assert.equal(await page.isChecked('#ws-technical'), false, 'Details start off');
-  assert.equal(await page.locator('.ws-bar').count(), columns * 2, 'Two plain rows, one column per word');
-  assert.match(await page.textContent('#ws-perplexity'), /^Perplexity \d+\.\d\d$/, 'Perplexity is named and shown as a number alone');
+  assert.equal(await page.locator('.ws-bar').count(), 0, 'The separate rows wait for Details');
+  assert.equal(await page.locator('.ws-col .ws-col-bar').count(), columns, 'Every token has its surprise bar');
+  assert.equal(await page.locator('.ws-col .ws-col-mark').count(), columns, 'Every token has its entropy mark');
+  const whole = await page.locator('.ws-plot-whole').textContent();
+  assert.match(whole, /^\d+\.\d\d$/, 'The whole answer has one perplexity');
+  assert.ok((await page.locator('.ws-col').last().getAttribute('aria-label')).endsWith(`perplexity ${whole} up to here`), 'The line ends at the whole answer');
+  await page.locator('.ws-col').nth(3).click();
+  assert.equal(await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(3).getAttribute('aria-pressed'), 'true', 'A column of the plot picks its token');
   await page.click('#ws-tie button');
   assert.equal(await page.locator('#ws-tokens .token-chip[aria-pressed="true"]').count(), 1, 'The closest call picks its word');
   for (const hidden of ['.ws-runs', '.ws-compare', '#candidates', '#ws-selection', '#ws-inside-model']) assert.equal(await page.isVisible(hidden), false, `${hidden} waits for Technical details`);
@@ -103,7 +111,7 @@ try {
   // Technical details: the recorded answer, its signals and one shared selection.
   await page.check('#ws-technical');
   assert.equal(await page.isVisible('.ws-runs'), true, 'Technical details show the runs');
-  assert.equal(await page.locator('.ws-bar').count(), columns * 3, 'Three signal rows, one column per token');
+  assert.equal(await page.locator('.ws-bar').count(), columns * 4, 'Four signal rows, one column per token');
   assert.match(await page.textContent('#ws-perplexity'), /\d/, 'Perplexity states its value and coverage');
   await page.locator('.ws-bar').nth(3).click();
   assert.match(await page.textContent('#ws-selection'), /^Token 4:/, 'A signal column selects its word everywhere');
