@@ -1,7 +1,7 @@
 # Doppler: the one page
 
 Doppler's single public web page: ask a small model that runs in the browser,
-then, if you want, look inside. Published at `https://d4da.com/observatory/`;
+then look at how its answer formed. Published at `https://d4da.com/observatory/`;
 `https://d4da.com/doppler/` and the demo's old address
 `https://d4da.com/doppler/demo/index.html` lead here. Not part of the npm
 package.
@@ -12,6 +12,17 @@ package.
   defaulting to the simplest demo that we will tune". One page replaces the
   Observatory and the demo; its first view is the simplest demo, and the owner
   tunes it from there.
+- **Owner decisions (2026-12-13), each chosen from offered options:**
+  - What a first-time visitor sees: "Recorded answer first". The recorded
+    answer is on screen and clickable when the page opens, under the prompt;
+    running the model themselves is the second step.
+  - What a visitor should come away believing: "Both, in that order": a model
+    ran on my device, then I saw how an answer forms.
+  - How technical Look inside is: "Plain first". Everyday words by default;
+    exact maths, run IDs, saving and comparing sit behind one Technical details
+    switch.
+  - What the page asks next: "Install the library". One line for developers:
+    what Doppler is, the npm install command and links to the docs.
 - **Superseded (2026-12-12):** asked "Who is d4da.com/doppler for?", the owner
   chose "Curious people": "Keep the inside-the-model views as the point; cut
   model management, benchmark and precision to a link." Model management and
@@ -19,16 +30,24 @@ package.
   decision. Still in force from that day: "simplify the UI/UX of
   d4da.com/doppler big time, and consolidate and reuse more code, and define the
   intents better big time."
-- **First thing a visitor does:** type a question and press Send. The model is
-  already chosen (Qwen 3.5 0.8B, or a model already saved in this browser), and
-  the Send button names the download size before anything is fetched.
+- **First thing a visitor does:** pick a word of the recorded answer, or type a
+  question and press Send. The model is already chosen (Qwen 3.5 0.8B, or a
+  model already saved in this browser), and the Send button names the download
+  size before anything is fetched. Every other action that would download a
+  model (trying another word of the recorded answer, projecting layers,
+  recording again) asks first, naming the size.
 
 ## The page
 
 - **First view** (`/`, `public/index.html`, `public/workspace.js`): one
   line saying what this is, the prompt box, Send (it becomes Stop while an
-  answer streams), the Model chip, and an offer to open a recorded answer.
-  Nothing else until the visitor acts.
+  answer streams), the Model chip, the recorded answer with Look inside under
+  it, and **Build with it** (what Doppler is, `npm install dopplerx`, links to
+  Getting started and the documentation). Nothing else until the visitor acts.
+  Under an answer one line says where it came from, first: "A recorded answer,
+  here before anything downloads", or "Answered on this device by Qwen 3.5
+  0.8B. Your question stayed here." for a run this visit produced. After the
+  visitor's own answer, Show the recorded answer leads back.
 - **Answer** (`public/viz/answer-text.js`): the model's markdown (bold, italic,
   code, lists, headings, line breaks) is drawn as formatted text, and every token
   stays one underlined, clickable word. Answers stop at 256 tokens by default
@@ -42,18 +61,24 @@ package.
   prompt as usual and again on a second copy of the model loaded with
   `profiles/demo-f16-comparison`, then opens the two-run comparison; and the
   link to Benchmark. `#model` opens the page with this panel open.
-- **Look inside** (under an answer, or by picking any word of it): a signal
-  strip (surprise, confusion or the labelled top-candidate spread, repetition,
-  perplexity with its coverage); the selected word's candidates and branches;
-  the inside-the-model views (activity, layer journey, attention, memory,
-  gearbox, branches, candidates) behind one switcher and one layer picker; runs
-  to open and save; and two-run comparison (first different token, with the
-  layer-by-layer numbers in a closed disclosure). Everything follows one shared
-  selection (`public/selection.js`). A new question records layer outputs and
+- **Look inside** (under an answer, or by picking any word of it), in plain
+  words: "How sure it was, word by word" (one row of bars); "Here the model
+  wrote …" with its chance and what else it almost said as a ribbon, where
+  picking another word shows the answer that follows from it; and the
+  inside-the-model views (Activity, Layer journey, Attention, Memory, Weights,
+  Branches, Candidates) behind one switcher and one layer picker.
+- **Technical details** (one switch beside Look inside, remembered in the
+  browser): the signal strip in full (surprise, confusion or the labelled
+  top-candidate spread, repetition, perplexity with its coverage); the
+  candidate table with provenance marks; token numbers, run IDs and model IDs;
+  runs to open and save, with the unsaved-work warnings; and two-run comparison
+  (first different token, with the layer-by-layer numbers in a closed
+  disclosure). The 16-bit comparison turns the switch on, since its result is a
+  comparison. Everything follows one shared selection (`public/selection.js`). A new question records layer outputs and
   no GPU time. Only views the shown run can draw are offered (`availableViews`
-  in `public/shared-run.js`); one line names the others and why. Without
-  WebGPU the page opens the demo's recorded answer, and its 23 MB activity
-  recording on request. Answers live in the tab until saved; a saved file
+  in `public/shared-run.js`); one line names the others and why. The
+  recorded answer's 23 MB activity recording opens on request; without WebGPU
+  the recorded answer is all the page can show. Answers live in the tab until saved; a saved file
   includes the prompt and answer. JSON and gzip imports run in a cancellable
   worker, limited to 128 MiB on disk and after expansion; a workspace holds up
   to 64 recordings within a 256 MiB estimated budget.
@@ -120,7 +145,7 @@ From this folder, with the repository's dependencies installed:
 ```sh
 npm run dev               # http://127.0.0.1:8791/, runtime from this repository
 npm test                  # unit tests
-npm run check:workspace   # Explore in a real browser; with a GPU adapter also a live answer, Stop, a fork, a comparison (--no-gpu skips)
+npm run check:workspace   # the page in a real browser: first view, plain words, Technical details; with a GPU adapter also a live answer, Stop, a fork, a comparison (--no-gpu skips)
 npm run check:site        # GPU: Benchmark and its comparison, then Explore, with one run identity
 npm run check:benchmark   # GPU: the benchmark itself
 npm run check:offline     # GPU: Explore answers with the network cut after one visit

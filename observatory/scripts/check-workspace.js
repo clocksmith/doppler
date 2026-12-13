@@ -1,9 +1,11 @@
-// Browser check of the one page. A first visit shows only the prompt, the Model
-// chip and the recorded-answer offer. Without a GPU it opens the recorded
-// answer and its activity, walks every view, keeps one selection across them,
-// saves a run and opens it again, and compares two runs. With a GPU (on by
-// default when the browser gets an adapter) it also answers a question, stops an
-// answer part-way, forks from a recorded alternative and compares the fork.
+// Browser check of the one page. A first visit shows the prompt, the Model chip,
+// a recorded answer and the install line; Look inside speaks plainly until
+// Technical details is on. Without a GPU it opens the recorded answer's
+// activity, walks every view, keeps one selection across them, saves a run and
+// opens it again, and compares two runs. With a GPU (on by default when the
+// browser gets an adapter) it also answers a question, stops an answer
+// part-way, forks from a recorded alternative, compares the fork, and tries
+// another word in plain words.
 //
 //   node scripts/check-workspace.js [page url] [--no-gpu] [--model <id>]
 import assert from 'node:assert/strict';
@@ -29,12 +31,22 @@ try {
   const page = context.pages()[0] ?? await context.newPage();
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message.slice(0, 300)}`));
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`error: ${message.text().slice(0, 300)}`); });
+  const ready = () => page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__ && /^Model: /.test(document.getElementById('ws-model-chip').textContent) && !/checking/.test(document.getElementById('ws-model-chip').textContent), null, { timeout: 60_000 });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__ && /^Model: /.test(document.getElementById('ws-model-chip').textContent) && !/checking/.test(document.getElementById('ws-model-chip').textContent), null, { timeout: 60_000 });
+  await ready();
+  // A first visit: forget what earlier runs of this check left in the browser profile.
+  await page.evaluate(() => { localStorage.removeItem('doppler.page.technical'); sessionStorage.clear(); });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await ready();
 
-  // One page: the first view is the prompt, Send, the Model chip and nothing inside the model.
+  // One page: the first view is the prompt, Send, the Model chip, a recorded answer and the install line.
   assert.equal(await page.locator('nav.app-links a[data-site-page], a[href*="/doppler/demo/"]').count(), 0, 'No second site to go to');
-  assert.equal(await page.locator('#ws-timing, #ws-layers, #ws-more-views, #ws-summary, #ws-view-time, .ws-install, #ws-menu').count(), 0, 'Removed controls stay removed');
+  assert.equal(await page.locator('#ws-timing, #ws-layers, #ws-more-views, #ws-summary, #ws-view-time, #ws-menu').count(), 0, 'Removed controls stay removed');
+  await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
+  assert.match(await page.textContent('#ws-answer-note'), /recorded answer/i, 'The answer on a first visit says it is a recording');
+  assert.equal(await page.isVisible('#ws-example'), false, 'The recorded answer is not offered while it is the one shown');
+  assert.equal(await page.locator('#ws-tokens .token-chip[aria-pressed="true"]').count(), 0, 'No word is marked before Look inside opens');
+  assert.match(await page.locator('.ws-install').innerText(), /npm install dopplerx/, 'Developers get the install line');
   assert.equal(await page.isVisible('#ws-more'), false, 'Look inside starts closed');
   assert.equal(await page.isVisible('#ws-model-panel'), false, 'The Model panel starts closed');
   await page.screenshot({ path: path.join(out, 'first-visit.png'), fullPage: true });
@@ -44,13 +56,23 @@ try {
   assert.equal(await page.getAttribute('#ws-benchmark', 'href'), './benchmark.html');
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#ws-model-panel'), false, 'Escape closes the Model panel');
-  if (await page.isVisible('#ws-example')) await page.click('#ws-example');
-  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.length >= 1 && document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
   await page.click('#ws-look');
   assert.equal(await page.isVisible('#ws-more'), true, 'Look inside opens the views');
 
-  // The recorded answer, its signals and one shared selection.
+  // Plain words first: one row of bars, the word's alternatives as a ribbon, no maths, IDs or runs.
   const columns = await page.locator('#ws-tokens .token-chip:not(.ws-cont)').count();
+  assert.equal(await page.isChecked('#ws-technical'), false, 'Technical details start off');
+  assert.equal(await page.textContent('#ws-signals-title'), 'How sure it was, word by word');
+  assert.equal(await page.locator('.ws-bar').count(), columns, 'One plain row, one column per word');
+  for (const hidden of ['#ws-perplexity', '.ws-runs', '.ws-compare', '#candidates', '#ws-selection', '#ws-inside-model']) assert.equal(await page.isVisible(hidden), false, `${hidden} waits for Technical details`);
+  assert.match(await page.textContent('#token-title'), /^Here the model wrote /);
+  assert.ok(await page.locator('#fork-ribbon .site-band').count() >= 2, 'What else it almost said is a ribbon');
+  assert.doesNotMatch(await page.locator('#ws-more').innerText(), /perplexity|nats|KV cache|FFN|Measured|Not run|[0-9a-f]{6} · /, 'No jargon in plain words');
+  await page.screenshot({ path: path.join(out, 'plain-inside.png'), fullPage: true });
+
+  // Technical details: the recorded answer, its signals and one shared selection.
+  await page.check('#ws-technical');
+  assert.equal(await page.isVisible('.ws-runs'), true, 'Technical details show the runs');
   assert.equal(await page.locator('.ws-bar').count(), columns * 3, 'Three signal rows, one column per token');
   assert.match(await page.textContent('#ws-perplexity'), /perplexity over (all \d+|the \d+ of \d+) answer tokens/);
   await page.locator('.ws-bar').nth(3).click();
@@ -201,6 +223,20 @@ try {
       assert.equal(await page.locator('#compare-blockers li').count(), 0, 'Two answers to one question are comparable');
     }
     await page.screenshot({ path: path.join(out, 'live.png'), fullPage: true });
+
+    // In plain words, trying another word shows where the answer goes from it.
+    await page.locator('#ws-runs li', { hasText: answerRun.id.slice(4, 10) }).locator('button.ws-run').click();
+    await page.uncheck('#ws-technical');
+    await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(2).click();
+    const known = (await ws(page)).runs.length;
+    await page.locator('#fork-ribbon button[data-state="not-run"]').first().click();
+    await page.waitForFunction((count) => globalThis.__DOPPLER_WORKSPACE__.runs.length > count && !globalThis.__DOPPLER_WORKSPACE__.busy, known, { timeout: 300_000 });
+    assert.match((await ws(page)).status, /^This is where the answer goes from /);
+    assert.equal(await page.locator('#ws-tokens .ws-forked').count(), 1, 'The tried word is shown in its answer');
+    assert.match(await page.textContent('#ws-answer-note'), /^A branch: /);
+    assert.match(await page.textContent('#token-title'), /This branch put/, 'The tried word stays picked');
+    await page.screenshot({ path: path.join(out, 'plain-branch.png'), fullPage: true });
+    await page.check('#ws-technical');
   } else {
     console.log('  live: skipped (no GPU adapter or --no-gpu)');
   }
@@ -214,11 +250,11 @@ try {
   await page.waitForFunction(() => !/checking/.test(document.getElementById('ws-model-chip').textContent), null, { timeout: 60_000 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No sideways scroll at phone width');
   assert.match(await page.textContent('#ws-model-chip'), /^Model: /);
-  await page.screenshot({ path: path.join(out, 'mobile-first-visit.png'), fullPage: true });
-  if (await page.isVisible('#ws-example')) await page.click('#ws-example');
   await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip:not(.ws-cont)').length > 0, null, { timeout: 60_000 });
+  await page.screenshot({ path: path.join(out, 'mobile-first-visit.png'), fullPage: true });
   await page.locator('#ws-tokens .token-chip:not(.ws-cont)').nth(3).click();
   assert.equal(await page.isVisible('#ws-more'), true, 'Picking a word opens Look inside');
+  assert.equal(await page.isChecked('#ws-technical'), true, 'Technical details are remembered in this browser');
   assert.equal(await page.locator('#ws-tabs').isVisible(), false, 'Mobile uses one compact view selector');
   const recordedModel = await page.evaluate(() => globalThis.__DOPPLER_WORKSPACE__.runs.find(r => r.kind === 'recorded-example').model.modelId);
   assert.ok((await page.textContent('#ws-inside-model')).includes(recordedModel));

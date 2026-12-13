@@ -46,7 +46,9 @@
 .ws-saved ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
 .ws-saved li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font: 400 13px/1.5 var(--font-sans); }
 .ws-precision { display: grid; gap: 4px; justify-items: start; }
-#ws-look { margin-top: 8px; }
+.ws-look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 8px; }
+.ws-look-row .checkbox-label { margin: 0; font: 500 13px/1.4 var(--font-sans); }
+.ws-look-row [hidden], .ws-token-panel [hidden] { display: none; }
 .ws-field { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; font: 500 13px/1.5 var(--font-sans); }
 .ws-field input[type="number"] { width: calc(5ch + 2.6em); }
 
@@ -119,6 +121,7 @@
 .ws-head-end { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 .ws-word, .ws-layer { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.4 var(--font-sans); }
 .ws-word select, .ws-layer select { width: auto; min-height: 32px; padding: 2px 30px 2px 10px; }
+.ws-layer select { min-width: 5.5em; }
 
 .ws-input .btn.ws-stop { background: transparent; color: var(--fg); border-color: var(--fg); }
 .ws-compare #compare-view { display: grid; gap: 12px; }
@@ -164,13 +167,20 @@
 .ws-runs-list li { flex-wrap: wrap; }
 .ws-run { min-width: min(14rem, 100%); }
 .ws-head .demo-controls { flex-wrap: wrap; }
-.ws-inside[hidden], .ws-compare[hidden] { display: none; }
+.ws-inside[hidden], .ws-compare[hidden], .ws-runs[hidden] { display: none; }
 @media (max-width: 540px) {
   .ws-input { grid-template-columns: 1fr; }
   .ws-input .btn { justify-self: end; min-height: 42px; }
 }
 
 .ws-signals[hidden] { display: none; }
+
+/* For developers, after the answer: what the page is built on and how to get it. */
+.ws-install { display: grid; gap: 8px; justify-items: start; padding-top: 20px; border-top: 1px solid var(--doppler-line); }
+.ws-install p { margin: 0; max-width: 60ch; font: 400 14px/1.5 var(--font-sans); }
+.ws-install pre { margin: 0; max-width: 100%; padding: 8px 12px; border: 1px solid var(--doppler-line); border-radius: 8px; background: var(--doppler-surface); overflow-x: auto; }
+.ws-install code { font: 400 14px/1.5 var(--font-mono, monospace); user-select: all; }
+@media (min-width: 1100px) { .ws-install { grid-column: 1 / -1; } }
 
 /* What this page is for, in one sentence. */
 .ws-page .app-brand { min-width: 0; max-width: 100%; }

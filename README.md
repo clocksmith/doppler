@@ -2,11 +2,11 @@
 
 Doppler is a JavaScript library that runs open LLMs such as Gemma and Qwen locally on your GPU with WebGPU, in the browser or in Node, like WebLLM and Transformers.js. Install it from npm as [`dopplerx`](https://www.npmjs.com/package/dopplerx). Doppler generates text, computes embeddings, reranks results, and scores choices on supported models and devices.
 
-**[See how an answer forms inside the model](https://d4da.com/observatory/)** · [Run locally](#get-started) · To load and manage models or compare precision, use the [demo](https://d4da.com/doppler/demo/index.html).
+**[Ask a model in your browser and see how its answer forms](https://d4da.com/doppler)** · [Run locally](#get-started)
 
 <a href="assets/readme/doppler-demo-hero.mp4"><img src="assets/readme/doppler-demo-hero.gif" width="100%" alt="A recorded Qwen answer appears token by token. Selecting a token reveals its alternatives and their probabilities." /></a>
 
-The demo opens with a recorded answer. Select a token to inspect its alternatives, or load a compatible model to generate on your device. [Watch the full-quality recording](assets/readme/doppler-demo-hero.mp4)
+The page opens with a recorded answer. Pick a word to see what else the model almost said, or ask your own question to run a model on your device. [Watch the full-quality recording](assets/readme/doppler-demo-hero.mp4)
 
 <picture>
   <source media="(max-width: 640px)" srcset="assets/readme/application-mobile.svg" />
