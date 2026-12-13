@@ -33,8 +33,8 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   // Explore loads the model when a question is sent; the status line and the busy flag say how it went.
   await page.waitForFunction(() => !document.getElementById('ws-model').disabled, null, { timeout: 600_000 });
-  // The model choice lives in the header menu; open it as a visitor would.
-  await page.click('#ws-menu > summary');
+  // The model choice lives behind the Model chip; open it as a visitor would.
+  await page.click('#ws-model-chip');
   await page.selectOption('#ws-model', MODEL);
   await page.keyboard.press('Escape');
   await page.fill('#ws-prompt', 'Explain in one short paragraph why the sky is blue.');

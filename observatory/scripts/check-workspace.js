@@ -1,4 +1,5 @@
-// Browser check of Explore, the front page. Without a GPU it opens the recorded
+// Browser check of the one page. A first visit shows only the prompt, the Model
+// chip and the recorded-answer offer. Without a GPU it opens the recorded
 // answer and its activity, walks every view, keeps one selection across them,
 // saves a run and opens it again, and compares two runs. With a GPU (on by
 // default when the browser gets an adapter) it also answers a question, stops an
@@ -29,13 +30,24 @@ try {
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message.slice(0, 300)}`));
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`error: ${message.text().slice(0, 300)}`); });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__?.runs.length >= 1 && document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
+  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__ && /^Model: /.test(document.getElementById('ws-model-chip').textContent) && !/checking/.test(document.getElementById('ws-model-chip').textContent), null, { timeout: 60_000 });
 
-  // One navigation: this page, Benchmark, and the demo for model management, as quiet links.
-  assert.deepEqual(await page.locator('nav.app-links a[data-site-page]').allTextContents(), ['Explore', 'Benchmark this device']);
-  assert.equal(await page.locator('nav.app-links a[href="/doppler/demo/index.html"]').textContent(), 'Load and manage models, precision');
-  assert.equal(await page.locator('#ws-timing, #ws-layers, #ws-more-views, #ws-summary, #ws-view-time, .ws-install').count(), 0, 'Removed controls stay removed');
-  assert.equal(await page.locator('nav.app-links a[aria-current="page"]').textContent(), 'Explore');
+  // One page: the first view is the prompt, Send, the Model chip and nothing inside the model.
+  assert.equal(await page.locator('nav.app-links a[data-site-page], a[href*="/doppler/demo/"]').count(), 0, 'No second site to go to');
+  assert.equal(await page.locator('#ws-timing, #ws-layers, #ws-more-views, #ws-summary, #ws-view-time, .ws-install, #ws-menu').count(), 0, 'Removed controls stay removed');
+  assert.equal(await page.isVisible('#ws-more'), false, 'Look inside starts closed');
+  assert.equal(await page.isVisible('#ws-model-panel'), false, 'The Model panel starts closed');
+  await page.screenshot({ path: path.join(out, 'first-visit.png'), fullPage: true });
+  // The model choice, saved models, precision and Benchmark are behind the chip.
+  await page.click('#ws-model-chip');
+  assert.equal(await page.isVisible('#ws-model-panel'), true);
+  assert.equal(await page.getAttribute('#ws-benchmark', 'href'), './benchmark.html');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#ws-model-panel'), false, 'Escape closes the Model panel');
+  if (await page.isVisible('#ws-example')) await page.click('#ws-example');
+  await page.waitForFunction(() => globalThis.__DOPPLER_WORKSPACE__.runs.length >= 1 && document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
+  await page.click('#ws-look');
+  assert.equal(await page.isVisible('#ws-more'), true, 'Look inside opens the views');
 
   // The recorded answer, its signals and one shared selection.
   const columns = await page.locator('#ws-tokens .token-chip').count();
@@ -95,9 +107,10 @@ try {
 
   if (useGpu && await page.evaluate(async () => Boolean(await navigator.gpu?.requestAdapter()))) {
     await page.waitForFunction(() => !document.getElementById('ws-model').disabled, null, { timeout: 120_000 });
-    // Model and recording settings live in the header menu.
-    await page.evaluate(() => { document.getElementById('ws-menu').open = true; });
+    // Model and recording settings live behind the Model chip.
+    await page.click('#ws-model-chip');
     await page.selectOption('#ws-model', model);
+    await page.keyboard.press('Escape');
     // A real answer, streamed.
     await page.fill('#ws-prompt', 'Explain in one short paragraph why the sky is blue.');
     await page.click('#ws-send');
@@ -115,11 +128,13 @@ try {
     console.log(`  signals: ${labels.join(', ')} · first entropies ${JSON.stringify(entropy)}`);
     // Runtimes from Doppler eacf6d79 record each token's full-distribution entropy.
     if (entropy.some((value) => value !== null && value !== undefined)) assert.ok(labels.includes('Confusion'), 'Recorded entropy is shown as confusion');
-    assert.equal(await page.isDisabled('.ws-chip >> nth=1'), false, 'Example chips are usable again after the answer');
+    assert.equal(await page.isDisabled('#ws-example'), false, 'The recorded answer is offered again after the answer');
 
     // Stop part-way: Send becomes Stop, and what streamed stays without becoming a run.
     const before = (await ws(page)).runs.length;
+    await page.click('#ws-model-chip');
     await page.fill('#ws-length', '200');
+    await page.keyboard.press('Escape');
     await page.fill('#ws-prompt', 'Write a long story about a lighthouse keeper.');
     await page.click('#ws-send');
     await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip').length >= 3, null, { timeout: 300_000 });
@@ -131,7 +146,9 @@ try {
     assert.match(stopped.status, /^Stopped after \d+ tokens/);
     assert.equal(stopped.runs.length, before, 'A stopped answer is not kept as a run');
     assert.equal(await page.textContent('#ws-send'), 'Send');
+    await page.click('#ws-model-chip');
     await page.fill('#ws-length', '48');
+    await page.keyboard.press('Escape');
 
     // Fork from a recorded alternative of the live answer.
     page.once('dialog', dialog => dialog.accept());
@@ -192,10 +209,15 @@ try {
   // A first visit: forget the place this tab remembered from the steps above.
   await page.evaluate(() => sessionStorage.clear());
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
+  await page.waitForFunction(() => !/checking/.test(document.getElementById('ws-model-chip').textContent), null, { timeout: 60_000 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No sideways scroll at phone width');
+  assert.match(await page.textContent('#ws-model-chip'), /^Model: /);
+  await page.screenshot({ path: path.join(out, 'mobile-first-visit.png'), fullPage: true });
+  if (await page.isVisible('#ws-example')) await page.click('#ws-example');
+  await page.waitForFunction(() => document.querySelectorAll('#ws-tokens .token-chip').length > 0, null, { timeout: 60_000 });
+  await page.locator('#ws-tokens .token-chip').nth(3).click();
+  assert.equal(await page.isVisible('#ws-more'), true, 'Picking a word opens Look inside');
   assert.equal(await page.locator('#ws-tabs').isVisible(), false, 'Mobile uses one compact view selector');
-  assert.match(await page.textContent('#ws-menu-label'), /^Next answer/);
   const recordedModel = await page.evaluate(() => globalThis.__DOPPLER_WORKSPACE__.runs.find(r => r.kind === 'recorded-example').model.modelId);
   assert.ok((await page.textContent('#ws-inside-model')).includes(recordedModel));
   // Word selection is available inside the inspector, without scrolling to the answer.
@@ -216,7 +238,8 @@ try {
   assert.equal(await page.locator('#ws-tokens .token-chip').nth(3).getAttribute('aria-pressed'), 'true');
   // Leaving for Benchmark and coming back keeps the token, view and loaded activity.
   await page.selectOption('#ws-view-picker', 'journey');
-  await page.click('nav.app-links a[data-site-page="run"]');
+  await page.click('#ws-model-chip');
+  await page.click('#ws-benchmark');
   await page.waitForURL(/benchmark/);
   await page.click('nav.app-links a[data-site-page="explore"]');
   await page.waitForFunction((value) => document.getElementById('ws-word')?.value === value, wordValue, { timeout: 60_000 });
@@ -258,18 +281,15 @@ try {
       const model = document.getElementById('ws-model');
       model.replaceChildren(new Option('Fixture', entry.modelId));
       model.dispatchEvent(new Event('change'));
-      document.getElementById('ws-menu').open = true;
     });
+    await page.click('#ws-model-chip');
     assert.equal(await page.textContent('#ws-send'), 'Download 420 MB & answer');
     await page.fill('#ws-prompt', 'Keep my draft.');
     await page.setChecked('#ws-witnesses', true);
-    await page.click('#ws-menu summary');
     await page.click('#ws-send');
     assert.match(await page.textContent('#ws-status'), /cannot record attention, memory and weights/);
     assert.equal(await page.evaluate(() => globalThis.__loaderStarted), false, 'Incompatible capture never starts a download');
-    await page.click('#ws-menu summary');
     await page.setChecked('#ws-witnesses', false);
-    await page.click('#ws-menu summary');
     await page.click('#ws-send');
     await page.waitForFunction(() => globalThis.__loaderStarted);
     await page.click('#ws-send');
