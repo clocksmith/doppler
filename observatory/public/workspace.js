@@ -14,7 +14,7 @@ import { describeRuntime, loadRuntimeChoice } from './runtimes.js';
 import { answerIndex, availableViews, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
 import { createSelection } from './selection.js';
 import { $, h, percent, visible } from './viz/dom.js';
-import { answerSignals, DIVERSITY_WINDOW, perplexity } from './viz/signals.js';
+import { answerSignals, averageChoices, closestCall, DIVERSITY_WINDOW, effectiveChoices, perplexity } from './viz/signals.js';
 import { layoutAnswer } from './viz/answer-text.js';
 import { renderForestTree, renderTokenPanel } from './views/forest.js';
 import { renderJourney } from './views/journey.js';
@@ -685,13 +685,21 @@ function renderSignals(run, tokens, display) {
   const rows = answerSignals(tokens);
   const picked = run ? pickedIndex(run, display) : null;
   const ppl = perplexity(tokens);
+  const pick = (i) => run && selection.select({ position: display.base === null ? sequencePosition(run, i) : display.base + i });
   $('ws-signals-title').textContent = state.technical ? 'Signals' : 'How sure it was, word by word';
-  $('ws-perplexity').hidden = !state.technical;
-  $('ws-perplexity').replaceChildren(...(ppl
+  // In plain words perplexity is confidence in the words written, never accuracy and never a count of choices.
+  if (!state.technical) $('ws-perplexity').replaceChildren(...(ppl ? ['Confidence in the words it wrote: ', h('strong', {}, ppl.value.toFixed(1)), ' (1 is certain, higher is less sure). This is not accuracy.'] : []));
+  else $('ws-perplexity').replaceChildren(...(ppl
     ? [h('strong', {}, ppl.value.toFixed(2)), ppl.tokens === tokens.length
       ? ` perplexity over all ${tokens.length} answer tokens`
       : ` perplexity over the ${ppl.tokens} of ${tokens.length} answer tokens that recorded a probability`]
     : [tokens.length ? 'Perplexity: no probabilities recorded' : '']));
+  const tie = state.technical ? null : closestCall(tokens);
+  $('ws-tie').hidden = !tie;
+  if (tie) {
+    const said = (candidate) => `"${visible(candidate.text).trim() || visible(candidate.text)}" ${percent(candidate.probability)}`;
+    $('ws-tie').replaceChildren('Closest call: ', h('button', { type: 'button', className: 'btn btn-small', disabled: !run, on: { click: () => pick(tie.index) } }, `${said(tie.first)} or ${said(tie.second)}`));
+  }
   if (!tokens.length) { $('ws-strip').replaceChildren(); return; }
   const maxSurprise = Math.max(1, ...rows.map((row) => row.surprise ?? 0));
   const maxConfusion = Math.max(1, ...rows.map((row) => row.confusion ?? 0));
@@ -706,12 +714,14 @@ function renderSignals(run, tokens, display) {
         title: `${state.technical ? `Token ${i + 1} ` : ''}"${visible(tokens[i].text)}": ${describe(signal, i)}`,
         disabled: !run,
         data: { index: i },
-        on: { click: () => run && selection.select({ position: display.base === null ? sequencePosition(run, i) : display.base + i }), mouseenter: () => highlight(i), mouseleave: () => highlight(null) },
+        on: { click: () => pick(i), mouseenter: () => highlight(i), mouseleave: () => highlight(null) },
       });
     })));
   if (!state.technical) {
     $('ws-strip').replaceChildren(row('Less sure', 'taller and redder: the model was less sure of that word', (s) => (s.surprise === null ? null : s.surprise / maxSurprise),
-      (s, i) => (s.surprise === null ? 'not recorded' : `${percent(tokens[i].probability)} likely`)));
+      (s, i) => (s.surprise === null ? 'not recorded' : `${percent(tokens[i].probability)} likely`)),
+    ...(rows.some((signal) => signal.confusion !== null) ? [row('Effective choices', `taller and redder: more words were in the running, ${averageChoices(tokens).toFixed(1)} on average`, (s) => (s.confusion === null ? null : s.confusion / maxConfusion),
+      (s, i) => (s.confusion === null ? 'not recorded' : `like choosing between ${effectiveChoices(tokens[i]).toFixed(1)} equally likely words`))] : []));
     return;
   }
   $('ws-strip').replaceChildren(
@@ -720,7 +730,7 @@ function renderSignals(run, tokens, display) {
     // Full-distribution entropy when the runtime recorded it; otherwise the labelled top-candidate spread.
     rows.some((signal) => signal.confusion !== null)
       ? row('Confusion', 'entropy of the full next-token distribution', (s) => (s.confusion === null ? null : s.confusion / maxConfusion),
-        (s) => (s.confusion === null ? 'not recorded' : `${s.confusion.toFixed(2)} nats`))
+        (s, i) => (s.confusion === null ? 'not recorded' : `${s.confusion.toFixed(2)} nats, ${effectiveChoices(tokens[i]).toFixed(1)} effective choices`))
       : row('Spread', 'among the recorded top candidates, renormalized; not full entropy', (s) => (s.spread ? s.spread.entropy / s.spread.max : null),
         (s) => (s.spread ? `${s.spread.entropy.toFixed(2)} nats over ${s.spread.count} candidates holding ${percent(s.spread.coverage)}` : 'candidates not recorded')),
     row('Repetition', `share of repeated tokens in the last ${DIVERSITY_WINDOW}; a property of the text`, (s) => 1 - s.diversity.distinct,

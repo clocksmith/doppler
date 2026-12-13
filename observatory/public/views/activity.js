@@ -119,7 +119,7 @@ export function renderActivity({ run, selection, plain = false }) {
       h('p', { className: 'demo-note' }, 'Left to right: your question, then the answer. Pick a column to see that word.'),
       h('h3', { className: 'ws-act-title' }, p < 0 ? 'Layers' : word === null ? 'Part of the question, layer by layer' : `"${word.trim() || word}", layer by layer`),
       tiles,
-      ...(p >= 0 ? [h('p', { className: 'demo-note' }, `Each square is one layer: ${width.toLocaleString('en-US')} numbers, one dot each. Blue went down, red went up since the word before.`)] : []),
+      ...(p >= 0 ? [h('p', { className: 'demo-note' }, `Each square is one layer: ${width.toLocaleString('en-US')} numbers, one dot each. Blue went down, red went up since the word before. Every layer has its own colour scale, here and in the map, so compare words, not layers. This is what each layer passed on, not everything inside the model.`)] : []),
     );
     return;
   }

@@ -23,6 +23,13 @@ package.
     switch.
   - What the page asks next: "Install the library". One line for developers:
     what Doppler is, the npm install command and links to the docs.
+- **Owner decision (2026-12-13, later):** "yes, move Confusion (with the top-2
+  near-tie example) into plain view; only bring perplexity out if it's labeled
+  as effective branching/confidence rather than accuracy." Then: keep the
+  close call apart from full-vocabulary entropy, and call that Effective
+  choices. Perplexity is labelled confidence and not a count of choices: for the
+  recorded answer it is 1.6 while effective choices average 3.2, because it
+  scores only the words written.
 - **Superseded (2026-12-12):** asked "Who is d4da.com/doppler for?", the owner
   chose "Curious people": "Keep the inside-the-model views as the point; cut
   model management, benchmark and precision to a link." Model management and
@@ -62,7 +69,10 @@ package.
   `profiles/demo-f16-comparison`, then opens the two-run comparison; and the
   link to Benchmark. `#model` opens the page with this panel open.
 - **Look inside** (under an answer, or by picking any word of it), in plain
-  words: "How sure it was, word by word" (one row of bars); "Here the model
+  words: "How sure it was, word by word" (how sure it was of each word, and
+  Effective choices: e^entropy over the whole vocabulary); the answer's closest
+  call, when its two likeliest words were within 10 points; perplexity, said as
+  confidence in the words written; "Here the model
   wrote …" with its chance and what else it almost said as a ribbon, where
   picking another word shows the answer that follows from it; and the
   inside-the-model views that can say what they show in everyday words:

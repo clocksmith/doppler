@@ -83,6 +83,7 @@
           <p id="ws-perplexity" class="ws-figure"></p>
         </div>
         <div id="ws-strip" class="ws-strip"></div>
+        <p id="ws-tie" class="ws-tie" hidden></p>
       </section>
 
       <!-- 3. The selected token -->
@@ -184,8 +185,10 @@
         <summary>Terms used on this page</summary>
         <dl>
           <dt>Token</dt><dd>A piece of text the model reads or writes, often part of a word.</dd>
-          <dt>Perplexity</dt><dd>How surprised the model was by its own answer, on average. Lower means more certain.</dd>
-          <dt>Nats</dt><dd>The unit of surprise and entropy here (natural-log bits).</dd>
+          <dt>Effective choices</dt><dd>How many equally likely words would be as spread out as the model's choice at one word, counting every word it could have written. A near tie between two words can still score low. Technical details shows the same measure as Confusion, in nats.</dd>
+          <dt>Closest call</dt><dd>The word where the model's two likeliest choices were nearest to each other.</dd>
+          <dt>Perplexity</dt><dd>The confidence number: how sure the model was of the words it wrote. 1 is certain; lower means more confident, not more correct. It scores only the words written, so it is not the average of Effective choices.</dd>
+          <dt>Nats</dt><dd>The unit of surprise and entropy here (natural logarithm; 1 nat is about 1.44 bits).</dd>
           <dt>Layer</dt><dd>One of the model's stacked processing steps; each refines the text's internal representation.</dd>
           <dt>KV cache</dt><dd>The model's memory of earlier tokens (their keys and values), reused for each new token.</dd>
           <dt>FFN, Gearbox</dt><dd>The feed-forward network inside each layer. Gearbox shows its weights multiplied by what came in.</dd>

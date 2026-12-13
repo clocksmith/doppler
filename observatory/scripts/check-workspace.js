@@ -59,11 +59,14 @@ try {
   await page.click('#ws-look');
   assert.equal(await page.isVisible('#ws-more'), true, 'Look inside opens the views');
 
-  // Plain words first: one row of bars, the word's alternatives as a ribbon, no maths, IDs or runs.
+  // Plain words first: two rows of bars, the closest call, the word's alternatives as a ribbon, no maths, IDs or runs.
   const columns = await page.locator('#ws-tokens .token-chip:not(.ws-cont)').count();
   assert.equal(await page.isChecked('#ws-technical'), false, 'Technical details start off');
-  assert.equal(await page.locator('.ws-bar').count(), columns, 'One plain row, one column per word');
-  for (const hidden of ['#ws-perplexity', '.ws-runs', '.ws-compare', '#candidates', '#ws-selection', '#ws-inside-model']) assert.equal(await page.isVisible(hidden), false, `${hidden} waits for Technical details`);
+  assert.equal(await page.locator('.ws-bar').count(), columns * 2, 'Two plain rows, one column per word');
+  assert.match(await page.textContent('#ws-perplexity'), /not accuracy/i, 'Perplexity in plain words is never read as accuracy');
+  await page.click('#ws-tie button');
+  assert.equal(await page.locator('#ws-tokens .token-chip[aria-pressed="true"]').count(), 1, 'The closest call picks its word');
+  for (const hidden of ['.ws-runs', '.ws-compare', '#candidates', '#ws-selection', '#ws-inside-model']) assert.equal(await page.isVisible(hidden), false, `${hidden} waits for Technical details`);
   assert.ok(await page.locator('#fork-ribbon .site-band').count() >= 2, 'What else it almost said is a ribbon');
   assert.doesNotMatch(await page.locator('#ws-more').innerText(), /perplexity|nats|KV cache|FFN|Measured|Not run|[0-9a-f]{6} · /, 'No jargon in plain words');
   await page.screenshot({ path: path.join(out, 'plain-inside.png'), fullPage: true });

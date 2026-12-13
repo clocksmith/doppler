@@ -45,6 +45,34 @@ export function confusion(token) {
   return Number.isFinite(token?.entropy) && token.entropy >= 0 ? token.entropy : null;
 }
 
+// e^entropy: how many equally likely tokens would be as spread out as this choice was.
+export function effectiveChoices(token) {
+  const entropy = confusion(token);
+  return entropy === null ? null : Math.exp(entropy);
+}
+
+// The geometric mean of effectiveChoices. Not perplexity: that scores only the tokens
+// the model wrote, so it is lower whenever the model mostly writes its favourite.
+export function averageChoices(tokens) {
+  const known = tokens.map(confusion).filter((value) => value !== null);
+  return known.length ? Math.exp(known.reduce((sum, value) => sum + value, 0) / known.length) : null;
+}
+
+// A near tie: the two likeliest next tokens were less than this far apart.
+export const NEAR_TIE = 0.1;
+
+// The answer's closest near tie, or null when no token had one.
+export function closestCall(tokens) {
+  let closest = null;
+  tokens.forEach((token, index) => {
+    const [first, second] = (token?.candidates ?? []).filter((c) => Number.isFinite(c.probability)).sort((a, b) => b.probability - a.probability);
+    if (!second) return;
+    const gap = first.probability - second.probability;
+    if (gap < NEAR_TIE && (!closest || gap < closest.gap)) closest = { index, first, second, gap };
+  });
+  return closest;
+}
+
 export function answerSignals(tokens) {
   return tokens.map((token, index) => ({
     surprise: surprise(token),

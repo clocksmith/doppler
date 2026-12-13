@@ -93,6 +93,8 @@
 .ws-bar.is-missing { height: 100%; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--doppler-line) 3px 4px); }
 .ws-bar.is-selected { outline: 2px solid var(--fg); outline-offset: 1px; }
 .ws-bar.is-hovered { filter: brightness(1.25); }
+.ws-tie { margin: 12px 0 0; font: 400 14px/1.6 var(--font-sans); }
+.ws-tie[hidden] { display: none; }
 @media (max-width: 600px) {
   .ws-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
