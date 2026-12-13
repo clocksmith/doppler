@@ -20,7 +20,7 @@ package.
   d4da.com/doppler big time, and consolidate and reuse more code, and define the
   intents better big time."
 - **First thing a visitor does:** type a question and press Send. The model is
-  already chosen (Gemma 3 270M, or a model already saved in this browser), and
+  already chosen (Qwen 3.5 0.8B, or a model already saved in this browser), and
   the Send button names the download size before anything is fetched.
 
 ## The page
@@ -76,6 +76,28 @@ The demo's own page code was deleted (2026-12-13) once nothing reached it.
 recording reader), the offline file list generated from this page's runtime
 imports, and a `demo/sw.js` that retires the old demo's offline worker in
 browsers that installed it.
+
+## Default model
+
+Chosen 2026-12-13 for the owner's brief (clearly correct, readable answers at
+the smallest download). Five fixed questions, greedy decoding, headless
+Chromium WebGPU on an Apple M-series Mac, through this page:
+
+| Model | Download | Right (of 5) | First word, saved model | Notes |
+| --- | --- | --- | --- | --- |
+| Gemma 3 270M (Q4K) | 419 MB | 2 | 0.07–1.0 s | 7 × 8 = 54; "three fruits are all that are necessary to make a dessert" |
+| Qwen 3.5 0.8B (Q4K) | 1156 MB | 5 | 0.10–0.15 s | Canberra right, then invented history past the first sentence; math in `$$…$$` |
+| Qwen 3.5 0.8B (Q4K, F32 activations) | 1156 MB | 5 | 0.10–0.12 s | same tokens as the Q4K build |
+| Gemma 3 1B (Q4K) | 1045 MB | 0 | — | refused: its hosted manifest lacks required inference fields |
+
+Default: `qwen-3-5-0-8b-q4k-ehaf16`, the smallest model that answered all five
+correctly and the catalog's demo-visible Qwen build. The first answer costs
+the download (about 7.5–10 minutes on the connection used here); Send says
+"Download 1156 MB & answer" before fetching. A model already saved in the
+browser stays the default for that visitor. Both Qwen builds and Gemma 3 270M
+fix their math at 32-bit in their files, so the 16-bit comparison is hidden
+for them, with one line saying why; it appears only for a loaded model whose
+files leave precision open.
 
 ## Pieces
 

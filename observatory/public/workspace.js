@@ -27,7 +27,7 @@ import { assertRunModel, validateProjection } from './projection-contract.js';
 
 const DEMO = '/doppler/demo';
 // The model a first visit answers with: small, and quick to download.
-const DEFAULT_MODEL = 'gemma-3-270m-it-q4k-ehf16-af32';
+const DEFAULT_MODEL = 'qwen-3-5-0-8b-q4k-ehaf16';
 // The runtime profile that asks for 16-bit activations on unchanged weights.
 const F16_PROFILE = 'profiles/demo-f16-comparison';
 // Answer length: long enough that simple answers finish; Continue doubles it up to the most.
