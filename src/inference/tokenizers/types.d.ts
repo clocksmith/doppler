@@ -117,6 +117,7 @@ export interface HuggingFaceTokenizerJson {
     type?: string;
     vocab?: Record<string, number | string> | Array<[string, number]>;
     merges?: string[];
+    ignore_merges?: boolean;
     pad_id?: number;
     unk_id?: number;
     add_prefix_space?: boolean;

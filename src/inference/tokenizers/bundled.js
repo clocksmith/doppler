@@ -158,6 +158,7 @@ export class BundledTokenizer extends BaseTokenizer {
   #reverseVocab = new Map();
   #merges = [];
   #mergeRanks = new Map();
+  #ignoreMerges = false;
   #scores = [];
   #tokenTypes = [];
   #type = null;
@@ -168,17 +169,11 @@ export class BundledTokenizer extends BaseTokenizer {
   #addSpacePrefix = true;
   #spacePrefixChar = '▁';
   #byteDecoder = null;
-
   #byteEncoder = null;
-
   #useByteLevelEncoding = false;
-
   #splitPretokenizer = null;
-
   #splitEveryCharacter = false;
-
   #wordPiecePrefix = '##';
-
   #wordPieceMaxChars = 100;
 
   constructor(config = {}) {
@@ -193,6 +188,7 @@ export class BundledTokenizer extends BaseTokenizer {
     this.#reverseVocab.clear();
     this.#merges = [];
     this.#mergeRanks.clear();
+    this.#ignoreMerges = false;
     this.#scores = [];
     this.#tokenTypes = [];
     this.#type = null;
@@ -276,6 +272,7 @@ export class BundledTokenizer extends BaseTokenizer {
 
     // Load merges from model.merges
     // Handle both string format ("token1 token2") and array format (["token1", "token2"])
+    this.#ignoreMerges = model.ignore_merges === true;
     if (model.merges && model.merges.length > 0) {
       this.#merges = buildMergeRanks(model.merges, this.#mergeRanks);
     }
@@ -741,11 +738,17 @@ export class BundledTokenizer extends BaseTokenizer {
       const encoded = this.#useByteLevelEncoding
         ? encodeByteLevelText(pretoken, this.#byteEncoder)
         : pretoken.replace(/ /g, this.#spacePrefixChar);
-      if (this.#mergeRanks.size === 0) {
+      // ignore_merges prefers the whole encoded pretoken, then falls back to ranked merges.
+      const direct = this.#ignoreMerges ? this.#vocab.get(encoded) : undefined;
+      if (direct !== undefined) {
+        ids.push(direct);
+        continue;
+      }
+      if (!this.#ignoreMerges && this.#mergeRanks.size === 0) {
         ids.push(...this.#encodeBPEGreedy(encoded));
         continue;
       }
-      for (const token of this.#bpeTokenize(encoded)) {
+      for (const token of mergeBpeTokens(encoded, this.#mergeRanks)) {
         const id = this.#vocab.get(token);
         if (id !== undefined) {
           ids.push(id);
@@ -845,10 +848,6 @@ export class BundledTokenizer extends BaseTokenizer {
     }
 
     return ids;
-  }
-
-  #bpeTokenize(text) {
-    return mergeBpeTokens(text, this.#mergeRanks);
   }
 
   createRawIncrementalDecoder() {
