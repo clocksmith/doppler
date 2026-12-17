@@ -179,3 +179,49 @@ test('session-controller coalesces concurrent close() and shader-scoped-pipeline
   await scoped.unload();
   assert.equal(unloaded, true, 'unload must not deadlock after sync stream setup failure');
 });
+
+test('session-controller stops when a stop sequence ends inside a multi-character token', async () => {
+  const tokens = ['hello ', 'fooENDbar', 'should-not-generate'];
+  const program = {
+    reset() {},
+    releaseStepResult() {},
+    getTokenContract: () => ({ eosTokenId: 99, stopTokenIds: [] }),
+    tokenize: () => [0],
+    decodeTokens: (ids) => ids.map((id) => tokens[id] ?? '').join(''),
+    createIncrementalDecoder: () => ({
+      push: (id) => tokens[id] ?? '',
+      pendingText: () => '',
+      finish: () => '',
+    }),
+    async close() {},
+  };
+  let decodeCalls = 0;
+  const controller = createSessionController(
+    {
+      async executePhase(name) {
+        if (name === 'prefill') return { results: [{ tokenId: 0, vocabSize: 10 }] };
+        decodeCalls += 1;
+        return { results: [{ tokenId: decodeCalls, vocabSize: 10 }] };
+      },
+    },
+    { bindSlots() {}, writeSlot() {}, assertDeviceAvailable() {}, releaseTransient() {}, releaseAll() {} },
+    program,
+  );
+  const plan = { memoryLayout: {}, phases: { prefill: [], decode: [] }, tokenSelection: 'gpu' };
+  const iter = controller.generateTokens(plan, {
+    prompt: 'hi', maxTokens: 5, maxSeqLen: 16, temperature: 0, topK: 1, topP: 1,
+    repetitionPenalty: 1, repetitionPenaltyWindow: 0, presencePenalty: 0, useChatTemplate: false,
+    stopSequences: ['END'],
+  }, { incremental: true });
+  const yielded = [];
+  let completion;
+  while (true) {
+    const next = await iter.next();
+    if (next.done) { completion = next.value.completion; break; }
+    yielded.push(next.value);
+  }
+  assert.deepEqual(yielded, [0, 1]);
+  assert.equal(completion.stopReason, 'stop-sequence');
+  assert.equal(decodeCalls, 1);
+  await controller.close();
+});

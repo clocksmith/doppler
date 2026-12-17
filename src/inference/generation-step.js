@@ -20,7 +20,7 @@ export function stoppingReason(tokenId, generatedCount, options, tokenContract, 
   if (tokenContract.stopTokenIds?.includes(tokenId)) return 'stop-token';
   if (options.stopSequences.length > 0) {
     const text = getText();
-    if (options.stopSequences.some(sequence => text.endsWith(sequence))) return 'stop-sequence';
+    if (options.stopSequences.some(sequence => sequence.length > 0 && text.includes(sequence))) return 'stop-sequence';
   }
   return generatedCount >= options.maxTokens ? 'max-tokens' : null;
 }

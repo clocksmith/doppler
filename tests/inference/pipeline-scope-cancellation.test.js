@@ -196,3 +196,20 @@ test('host evidence operations forward cancellation to lease acquisition', async
     assert.equal(b.state.calls, 0);
   } finally { await stream.return(); }
 });
+
+test('calling the same pipeline inside its active streaming loop fails fast instead of hanging', async () => {
+  const a = fixture('A');
+  const stream = a.pipeline.generate('x');
+  await stream.next();
+  try {
+    await bounded(assert.rejects(a.pipeline.generateTokenIds('nested'), /Pipeline stream is in progress/));
+    await bounded(assert.rejects(a.pipeline.generate('nested-stream').next(), /Pipeline stream is in progress/));
+    await bounded(assert.rejects(
+      runPipelineOperation(a.pipeline, owner => owner.generateTokenIds('nested-op')),
+      /Pipeline stream is in progress/
+    ));
+  } finally {
+    await stream.return();
+  }
+  assert.equal(await a.pipeline.generateTokenIds('after'), 'A');
+});

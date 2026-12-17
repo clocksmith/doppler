@@ -72,6 +72,38 @@ try {
     assert.equal(state.stats.stopTokenId, 3);
     if (batchSize > 1) assert.deepEqual(batches, [[2, 3]]);
   }
+  // A stop sequence that ends inside a multi-character token (with trailing text
+  // in the same token) also ends generation on both single-token and batched paths,
+  // and matches stoppingReason() parity.
+  const { stoppingReason } = await import('../../src/inference/generation-step.js');
+  assert.equal(
+    stoppingReason(5, 1, { maxTokens: 10, stopSequences: ['[3]'] }, { eosTokenId: 99, stopTokenIds: [] }, () => 'ok[3]tail'),
+    'stop-sequence',
+  );
+  for (const batchSize of [1, 4]) {
+    const ids = [1];
+    const state = { useGPU: true, modelConfig: { hiddenSize: 4, numLayers: 1, layerTypes: ['full_attention'] },
+      runtimeConfig: createDopplerConfig().runtime, weights: new Map(), kvCache: { layout: 'contiguous' }, currentSeqLen: 1,
+      batchingStats: {}, stats: {}, tokenizer: { getSpecialTokens: () => ({ eos: 99, pad: 0 }),
+        decode: tokens => tokens.map(token => (token === 3 ? '[3]tail' : `[${token}]`)).join('') } };
+    let next = 2;
+    const pipeline = { _state: state, _hasFinitenessFallbackWindow: () => false,
+      _consumeFinitenessFallbackToken() {}, _shouldUseFinitenessFallback: () => false,
+      _recordStopReason(reason, tokenId) { state.stats.stopReason = reason; state.stats.stopTokenId = tokenId; },
+      async _generateNTokensGPU(_last, count) {
+        return { tokens: Array.from({ length: count }, () => next++), actualCount: count };
+      },
+      async _decodeNextTokenViaLogits() { return next++; } };
+    const opts = { maxTokens: 12, stopSequences: ['[3]'], suppressTokenIds: [], speculation: null,
+      executionPlan: { batchSize, readbackInterval: 1, disableMultiTokenDecode: false,
+        disableCommandBatching: false, maxBatchDecodeTokens: null, activationDtype: 'f32' } };
+    const emitted = [];
+    for await (const token of _runDecodeLoop.call(pipeline, ids, opts, {}, { stopTokenIds: [], eosToken: 99,
+      stopSequenceStart: 1, decodeToken: String, emitMode: 'token' })) emitted.push(token);
+    assert.deepEqual(emitted, [2, 3], `mid-token stop sequence, batchSize=${batchSize}`);
+    assert.equal(state.stats.stopReason, 'stop-sequence');
+    assert.equal(state.stats.stopTokenId, 3);
+  }
   // A one-token budget is fulfilled by prefill without any decode invocation.
   const state = { useGPU: false, modelConfig: { hiddenSize: 4, numLayers: 1 },
     runtimeConfig: createDopplerConfig().runtime, weights: new Map(), stats: {}, batchingStats: {} };

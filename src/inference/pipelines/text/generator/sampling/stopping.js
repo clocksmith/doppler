@@ -13,5 +13,5 @@ export function matchesStopSequence(tokenizer, generatedIds, start, sequences, r
   const text = reasoningOutput == null ? tokenizer.decode(ids, false)
     : decodeGenerationOutput(/** @type {import("../../../../generation-output.js").OutputTokenizer} */ (tokenizer),
       reasoningOutput, [], ids, false, null, { promptTokenIds: start > 0 ? generatedIds.slice(0, start) : null });
-  return sequences.some(sequence => text.endsWith(sequence));
+  return sequences.some(sequence => sequence.length > 0 && text.includes(sequence));
 }

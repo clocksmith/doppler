@@ -131,8 +131,9 @@ export function createSessionController(commandExecutor, resourceBinder, program
           stepResult = null;
           generatedTokens?.push(tokenId);
           contextTokens.push(tokenId);
-          if (stopDecoder) stopTail = (stopTail + stopDecoder.push(tokenId)).slice(-stopLength);
-          const stopText = () => stopDecoder ? stopTail + stopDecoder.pendingText()
+          const stopWindow = stopDecoder ? stopTail + stopDecoder.push(tokenId) : '';
+          if (stopDecoder) stopTail = stopLength > 1 ? stopWindow.slice(-(stopLength - 1)) : '';
+          const stopText = () => stopDecoder ? stopWindow + stopDecoder.pendingText()
             : generatedTokens ? program.decodeTokens(generatedTokens) : '';
           const stopReason = stoppingReason(tokenId, step + 1, sampling, tokenContract, stopText);
           yield tokenId;
