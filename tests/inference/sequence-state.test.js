@@ -6,6 +6,7 @@ import { createKVCache } from '../../src/inference/pipelines/text/init.js';
 import { createLayerPartitionPlan } from '../../src/config/layer-partition-plan.js';
 import {
   beginGenerationContext,
+  closeGenerationContexts,
   createGenerationContext,
   estimateGenerationContextMinimumBytes,
   finishGenerationContext,
@@ -356,6 +357,17 @@ try {
 
   context.close();
   assert.equal(context.getStats().allocatedBytes, 0);
+
+  // Closing a pipeline's contexts attempts every one: a context that refuses to
+  // close must not leave the contexts after it open.
+  const busyContext = createGenerationContext(pipelineState, { maxBytes: 1024 * 1024 });
+  const idleContext = createGenerationContext(pipelineState, { maxBytes: 1024 * 1024 });
+  beginGenerationContext(pipelineState, busyContext, options);
+  assert.throws(() => closeGenerationContexts(pipelineState), /cannot close before execution settles/);
+  assert.equal(idleContext.getStats().status, 'closed');
+  await finishGenerationContext(pipelineState, options.inputIds, false);
+  closeGenerationContexts(pipelineState);
+  assert.equal(busyContext.getStats().status, 'closed');
 
   // Hybrid linear-attention models account for lazily created recurrent/conv checkpoints before turn 1.
   const hybridColdBytes = estimateGenerationContextMinimumBytes({
