@@ -69,4 +69,43 @@ tokenizer.load({
 assert.deepEqual(tokenizer.encode('    num'), [5, 9]);
 assert.equal(tokenizer.decode([5, 9], false, false), '    num');
 
+// The vocabulary can contain a complete pretoken that no merge path reaches.
+const model = {
+  type: 'BPE',
+  vocab: {
+    'Ġabc': 0,
+    a: 1,
+    b: 2,
+    c: 3,
+    'Ġ': 4,
+    ab: 5,
+    'aĠabc': 6,
+    '<eos>': 92,
+    '<unk>': 93,
+  },
+  merges: [['a', 'b']],
+};
+const split = {
+  type: 'Sequence',
+  pretokenizers: [
+    { type: 'Split', pattern: { Regex: ' ?[a-z]+' }, behavior: 'Isolated', invert: false },
+    { type: 'ByteLevel', add_prefix_space: false, trim_offsets: false, use_regex: false },
+  ],
+};
+const loadModel = (flags) => tokenizer.load({
+  model: { ...model, ...flags },
+  pre_tokenizer: split,
+  special_tokens_map: { eos_token: '<eos>', unk_token: '<unk>' },
+});
+loadModel({ ignore_merges: true });
+assert.deepEqual(tokenizer.encode('a abc'), [1, 0]);
+assert.deepEqual(tokenizer.encode('abc'), [5, 3]);
+loadModel({ ignore_merges: true, merges: [] });
+assert.deepEqual(tokenizer.encode('a abc'), [1, 0]);
+assert.deepEqual(tokenizer.encode('abc'), [1, 2, 3]);
+loadModel({});
+assert.deepEqual(tokenizer.encode('a abc'), [1, 4, 5, 3]);
+loadModel({ ignore_merges: false });
+assert.deepEqual(tokenizer.encode('a abc'), [1, 4, 5, 3]);
+
 console.log('tokenizer-bundled-split-pretokenizer.test: ok');
