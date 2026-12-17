@@ -303,6 +303,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
         }
         let batchTokens = [];
         let hitStop = false;
+        let hitStopSequence = false;
         let stopTokenId = null;
         for (const tokenId of batchResult.tokens) {
           if (options.signal?.aborted) break;
@@ -325,12 +326,15 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           if (isStopToken(tokenId, stopTokenIds, eosToken)) {
             hitStop = true;
             stopTokenId = tokenId;
-            break;
           }
+          // Checked per token: a stop sequence can complete anywhere in the batch,
+          // and the tokens after it never belong to the transcript.
+          hitStopSequence = matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput);
+          if (hitStop || hitStopSequence) break;
         }
         if (batchTokens.length > 0 && options.onBatch) options.onBatch(batchTokens);
         if (stopIfAborted()) break;
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
+        if (hitStopSequence) {
           this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
           break;
         }

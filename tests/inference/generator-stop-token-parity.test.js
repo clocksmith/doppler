@@ -42,6 +42,36 @@ try {
       assert.equal(state.stats.decodeTokens, 2);
     }
   }
+  // A stop sequence that completes inside a batch ends the transcript at that token,
+  // exactly as it does when tokens arrive one at a time.
+  for (const batchSize of [1, 4]) {
+    const ids = [1];
+    const batches = [];
+    const state = { useGPU: true, modelConfig: { hiddenSize: 4, numLayers: 1, layerTypes: ['full_attention'] },
+      runtimeConfig: createDopplerConfig().runtime, weights: new Map(), kvCache: { layout: 'contiguous' }, currentSeqLen: 1,
+      batchingStats: {}, stats: {}, tokenizer: { getSpecialTokens: () => ({ eos: 99, pad: 0 }),
+        decode: tokens => tokens.map(token => `[${token}]`).join('') } };
+    let next = 2;
+    const pipeline = { _state: state, _hasFinitenessFallbackWindow: () => false,
+      _consumeFinitenessFallbackToken() {}, _shouldUseFinitenessFallback: () => false,
+      _recordStopReason(reason, tokenId) { state.stats.stopReason = reason; state.stats.stopTokenId = tokenId; },
+      async _generateNTokensGPU(_last, count) {
+        return { tokens: Array.from({ length: count }, () => next++), actualCount: count };
+      },
+      async _decodeNextTokenViaLogits() { return next++; } };
+    const opts = { maxTokens: 12, stopSequences: ['[3]'], suppressTokenIds: [], speculation: null,
+      executionPlan: { batchSize, readbackInterval: 1, disableMultiTokenDecode: false,
+        disableCommandBatching: false, maxBatchDecodeTokens: null, activationDtype: 'f32' } };
+    const emitted = [];
+    for await (const token of _runDecodeLoop.call(pipeline, ids, opts,
+      { onBatch: batch => batches.push(batch.map(entry => entry.id)) }, { stopTokenIds: [], eosToken: 99,
+        stopSequenceStart: 1, decodeToken: String, emitMode: 'token' })) emitted.push(token);
+    assert.deepEqual(emitted, [2, 3], `stop sequence, batchSize=${batchSize}`);
+    assert.deepEqual(ids, [1, 2, 3]);
+    assert.equal(state.stats.stopReason, 'stop-sequence');
+    assert.equal(state.stats.stopTokenId, 3);
+    if (batchSize > 1) assert.deepEqual(batches, [[2, 3]]);
+  }
   // A one-token budget is fulfilled by prefill without any decode invocation.
   const state = { useGPU: false, modelConfig: { hiddenSize: 4, numLayers: 1 },
     runtimeConfig: createDopplerConfig().runtime, weights: new Map(), stats: {}, batchingStats: {} };
