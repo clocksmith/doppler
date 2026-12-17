@@ -365,7 +365,12 @@ export function createGenerationContext(state, { maxBytes }) {
 
 /** @type {import('./sequence-state.js').closeGenerationContexts} */
 export function closeGenerationContexts(state) {
-  for (const handle of owners.get(state) || []) handle.close();
+  const errors = [];
+  for (const handle of [...(owners.get(state) || [])]) {
+    try { handle.close(); } catch (error) { errors.push(error); }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, 'Generation context cleanup failed.', { cause: errors[0] });
 }
 
 /** @type {import('./sequence-state.js').beginGenerationContext} */
