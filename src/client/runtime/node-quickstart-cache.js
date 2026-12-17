@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -236,13 +237,14 @@ async function writeManifest(cacheDir, manifestText) {
   await fs.writeFile(path.join(cacheDir, MANIFEST_FILENAME), manifestText);
 }
 
-async function downloadArtifactFile(baseUrl, cacheDir, entry, onProgress) {
+async function downloadArtifactFile(baseUrl, cacheDir, entry, onProgress, signal) {
   const url = joinArtifactUrl(baseUrl, entry.relativePath);
   const targetPath = path.join(cacheDir, entry.relativePath);
-  const tempPath = `${targetPath}.tmp-${process.pid}-${Date.now()}`;
+  // Unique per download: two writers must never share one temporary file.
+  const tempPath = `${targetPath}.tmp-${process.pid}-${randomUUID()}`;
   await fs.mkdir(path.dirname(targetPath), { recursive: true });
 
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`Failed to download ${entry.relativePath}: ${response.status}`);
   }
@@ -303,10 +305,12 @@ async function downloadArtifactFile(baseUrl, cacheDir, entry, onProgress) {
   await fs.rename(tempPath, targetPath);
 }
 
-async function populateCache(cacheDir, baseUrl, manifest, manifestText, onProgress) {
+async function populateCache(cacheDir, baseUrl, manifest, manifestText, onProgress, signal) {
+  signal?.throwIfAborted();
   await writeManifest(cacheDir, manifestText);
   const entries = getArtifactEntries(manifest);
   for (let index = 0; index < entries.length; index += 1) {
+    signal?.throwIfAborted();
     const entry = entries[index];
     if (await fileMatchesEntry(cacheDir, entry)) {
       continue;
@@ -316,9 +320,40 @@ async function populateCache(cacheDir, baseUrl, manifest, manifestText, onProgre
       percent: Math.round((index / Math.max(entries.length, 1)) * 100),
       message: `Caching quickstart artifact ${index + 1}/${entries.length}: ${entry.relativePath}`,
     });
-    await downloadArtifactFile(baseUrl, cacheDir, entry, onProgress);
+    await downloadArtifactFile(baseUrl, cacheDir, entry, onProgress, signal);
   }
   await writeManifest(cacheDir, manifestText);
+}
+
+// One download per cache directory at a time. A second caller waits for the first
+// instead of writing the same files, and downloads itself only if the first one
+// ends without filling the cache (it failed, or its own caller cancelled it).
+const populating = new Map();
+
+function untilAborted(promise, signal) {
+  if (!signal) return promise;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
+function startPopulating(cacheDir, baseUrl, manifest, manifestText, onProgress, signal) {
+  const task = populateCache(cacheDir, baseUrl, manifest, manifestText, onProgress, signal)
+    .finally(() => { if (populating.get(cacheDir) === task) populating.delete(cacheDir); });
+  populating.set(cacheDir, task);
+  return task;
+}
+
+async function populateCacheOnce(cacheDir, baseUrl, manifest, manifestText, onProgress, signal) {
+  for (;;) {
+    signal?.throwIfAborted();
+    const running = populating.get(cacheDir);
+    if (!running) return startPopulating(cacheDir, baseUrl, manifest, manifestText, onProgress, signal);
+    await untilAborted(running.catch(() => {}), signal);
+    if (await cacheIsComplete(cacheDir, manifest)) return;
+  }
 }
 
 export async function resolveNodeQuickstartCachedSource(resolved, manifestPayload, options = {}) {
@@ -372,7 +407,7 @@ export async function resolveNodeQuickstartCachedSource(resolved, manifestPayloa
     percent: 0,
     message: `Quickstart cache miss: ${modelId}`,
   });
-  await populateCache(cacheDir, baseUrl, manifest, manifestText, options.onProgress);
+  await populateCacheOnce(cacheDir, baseUrl, manifest, manifestText, options.onProgress, options.signal);
   options.onProgress?.({
     phase: 'cache',
     percent: 100,

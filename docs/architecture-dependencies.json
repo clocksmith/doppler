@@ -5729,6 +5729,7 @@
         "tests/client/electron-release-adapter.test.js",
         "tests/client/electron-release-episode.test.js",
         "tests/client/electron-release-storage.test.js",
+        "tests/client/evict-all-unload-errors.test.js",
         "tests/client/inspection-contract.test.js",
         "tests/client/inspection-entropy.test.js",
         "tests/client/model-host-boundaries.test.js",
@@ -6517,6 +6518,7 @@
         "tests/inference/tokenizer-bundled-wordpiece.test.js",
         "tests/inference/tokenizer-byte-fallback.test.js",
         "tests/inference/tokenizer-incremental-decode.test.js",
+        "tests/inference/tokenizer-integrity-failure.test.js",
         "tests/inference/tokenizer-load-timing.test.js",
         "tests/inference/tokenizer-reload-cleanup.test.js",
         "tests/inference/tokenizer.test.js",
@@ -8603,6 +8605,12 @@
       "kind": "asset",
       "line": 66,
       "expression": "new URL(`../../benchmarks/vendors/fixtures/${fixtureName}`, import.meta.url)"
+    },
+    {
+      "file": "tests/client/evict-all-unload-errors.test.js",
+      "kind": "dynamic",
+      "line": 70,
+      "expression": "import(hostURL)"
     },
     {
       "file": "tests/client/resident-preparation-cleanup.test.js",

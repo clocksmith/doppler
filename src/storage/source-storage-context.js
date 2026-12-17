@@ -219,10 +219,10 @@ export function createSourceStorageContext(options = {}) {
           if (descriptor?.hash) {
             const computedHash = await computeHash(encodeUtf8(raw), descriptor.hashAlgorithm);
             if (computedHash !== descriptor.hash) {
-              throw new Error(
+              throw Object.assign(new Error(
                 `Tokenizer asset hash mismatch for ${tokenizerJsonPath}. ` +
                 `Expected ${descriptor.hash}, got ${computedHash}.`
-              );
+              ), { code: 'hash-mismatch' });
             }
           }
         }

@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 91,
-  "sourceBytes": 1341473,
+  "sourceBytes": 1341584,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -117,8 +117,8 @@
     },
     {
       "path": "src/client/runtime/session-controller.js",
-      "sizeBytes": 10936,
-      "hash": "sha256:248022239ce197325474084f0af12e9d184050ec510a31c8e09e14e55cf9b70f"
+      "sizeBytes": 11024,
+      "hash": "sha256:4a98ba15315eaf6c8f3dc7970d47342e16f5a9a8559dade12cbca4ba1aa7eda7"
     },
     {
       "path": "src/client/runtime/verified-capsule-artifact-store.js",
@@ -437,8 +437,8 @@
     },
     {
       "path": "src/inference/generation-step.js",
-      "sizeBytes": 1543,
-      "hash": "sha256:8c32a8f9c290a8973db65c03792b2e16f91afb3f6c3cf8accec2404b34cae1f4"
+      "sizeBytes": 1566,
+      "hash": "sha256:9ee298d9c15b65aa6a322f013659167e368f40972375c9dc96b6bab3104e527e"
     },
     {
       "path": "src/inference/resident-output-state.js",

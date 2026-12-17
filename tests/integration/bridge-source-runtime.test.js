@@ -194,6 +194,17 @@ assert.equal(new Uint8Array(shardSlice).byteLength, 4);
 const tokenizer = await bundle.storageContext.loadTokenizerJson();
 assert.equal(typeof tokenizer, 'object');
 
+// Opening the same directory again with the model already in hand reads the tokenizer too.
+const reopened = await resolveBridgeSourceRuntimeBundle({
+  bridgeClient,
+  localPath: rootPath,
+  modelId: 'bridge-source-test',
+  model: bundle.model,
+  verifyHashes: true,
+});
+assert.equal(reopened.model, bundle.model);
+assert.deepEqual(await reopened.storageContext.loadTokenizerJson(), tokenizer);
+
 const tfliteBundle = await resolveBridgeSourceRuntimeBundle({
   bridgeClient,
   localPath: '/tflite-root',
