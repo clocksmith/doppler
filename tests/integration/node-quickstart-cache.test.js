@@ -128,6 +128,60 @@ try {
     rmSync(legacyRoot, { recursive: true, force: true });
     rmSync(currentRoot, { recursive: true, force: true });
   }
+
+  // A server that records each request and can hold a file's bytes back.
+  const requests = [];
+  let release = null;
+  const slow = http.createServer(async (request, response) => {
+    const name = new URL(request.url, 'http://localhost').pathname.replace(/^\/+/, '');
+    requests.push(name);
+    response.writeHead(200, { 'content-length': files.get(name).byteLength });
+    response.write(files.get(name).subarray(0, 4));
+    if (release) await release;
+    response.end(files.get(name).subarray(4));
+  });
+  await new Promise((resolve) => slow.listen(0, '127.0.0.1', resolve));
+  const slowResolved = { ...resolved, baseUrl: `http://127.0.0.1:${slow.address().port}/` };
+  slowResolved.storageBaseUrl = slowResolved.baseUrl;
+  const coldRoot = () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'doppler-node-cache-'));
+    process.env.DOPPLER_QUICKSTART_CACHE_DIR = root;
+    requests.length = 0;
+    return root;
+  };
+  try {
+    // Two loads of one model into an empty cache share one download.
+    const sharedRoot = coldRoot();
+    const both = await Promise.all([1, 2].map(() => resolveNodeQuickstartCachedSource(slowResolved,
+      { text: manifestText, manifest })));
+    assert.deepEqual(both.map((result) => result.cache.state), ['imported', 'imported']);
+    assert.deepEqual([...requests].sort(), ['shard_00000.bin', 'tokenizer.json']);
+    assert.equal(readFileSync(path.join(sharedRoot, manifest.modelId, 'shard_00000.bin')).toString(), shardBytes.toString());
+    rmSync(sharedRoot, { recursive: true, force: true });
+
+    // Cancelling a load ends its download: it rejects at once and asks for no further file.
+    const cancelledRoot = coldRoot();
+    let open;
+    release = new Promise((resolve) => { open = resolve; });
+    const controller = new AbortController();
+    const cancelled = resolveNodeQuickstartCachedSource(slowResolved, { text: manifestText, manifest },
+      { signal: controller.signal });
+    const waiter = resolveNodeQuickstartCachedSource(slowResolved, { text: manifestText, manifest });
+    while (requests.length === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+    controller.abort(new Error('user cancelled'));
+    await assert.rejects(cancelled, /user cancelled/);
+    assert.equal(requests.length, 1, 'no file is requested after the cancel');
+    // The load that was waiting on it was not cancelled, so it downloads the files itself.
+    release = null;
+    open();
+    assert.equal((await waiter).cache.state, 'imported');
+    assert.equal(readFileSync(path.join(cancelledRoot, manifest.modelId, 'shard_00000.bin')).toString(), shardBytes.toString());
+    rmSync(cancelledRoot, { recursive: true, force: true });
+  } finally {
+    process.env.DOPPLER_QUICKSTART_CACHE_DIR = tempRoot;
+    slow.closeAllConnections();
+    await new Promise((resolve) => slow.close(resolve));
+  }
 } finally {
   if (previousCacheDir == null) {
     delete process.env.DOPPLER_QUICKSTART_CACHE_DIR;

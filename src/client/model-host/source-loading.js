@@ -805,7 +805,7 @@ async function resolveBridgeStorageContext(options = {}) {
     return createSourceStorageContext({
       model,
       readRange: readers.readRange,
-      readText: async path => parsed.tokenizerJson && path === parsed.tokenizerJsonPath ? JSON.stringify(parsed.tokenizerJson) : readers.readText(path),
+      readText: readers.readText,
       readBinary: readers.readBinary,
       verifyHashes: options.verifyHashes !== false,
     });
@@ -816,7 +816,7 @@ async function resolveBridgeStorageContext(options = {}) {
   return createSourceStorageContext({
     model,
     readRange: readers.readRange,
-    readText: async path => parsed.tokenizerJson && path === parsed.tokenizerJsonPath ? JSON.stringify(parsed.tokenizerJson) : readers.readText(path),
+    readText: readers.readText,
     readBinary: readers.readBinary,
     verifyHashes: options.verifyHashes !== false,
   });

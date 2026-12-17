@@ -214,6 +214,9 @@ export class Tokenizer {
               loadTiming.assetSource = 'custom-loader';
             }
           } catch (err) {
+            // A loader that refuses the bytes it read must end the load: the fallbacks
+            // below would fetch the same file again without checking it.
+            if (err?.code === 'hash-mismatch') throw err;
             const message = err instanceof Error ? err.message : String(err);
             log.warn('Tokenizer', `Failed to load bundled tokenizer from custom loader: ${message}`);
           }

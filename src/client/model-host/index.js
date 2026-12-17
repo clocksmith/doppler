@@ -149,7 +149,7 @@ export function resolveCapsuleProgramLoadOptions(targetPlan) {
   return runtimeConfig === null ? {} : { runtimeConfig };
 }
 
-async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onProgress) {
+async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onProgress, signal) {
   if (!isNodeRuntime()) {
     return null;
   }
@@ -157,6 +157,7 @@ async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onPr
   const { resolveNodeQuickstartCachedSource } = await import(/* @vite-ignore */ quickstartCacheUrl);
   return resolveNodeQuickstartCachedSource(resolved, manifestPayload, {
     onProgress,
+    signal,
   });
 }
 
@@ -322,7 +323,8 @@ export function createDopplerRuntimeService({
         ? await resolveCachedNodeQuickstartSource(
           resolvedArtifactSource,
           manifestPayload,
-          userProgress
+          userProgress,
+          options.signal
         )
         : null;
       loadSource = await resolvePersistentBrowserLoadSource(
@@ -398,11 +400,10 @@ export function createDopplerRuntimeService({
   }
 
   function convenienceKey(resolved) {
-    // A pinned registry ID may resolve its manifest and payload from separate
-    // origins or from an explicit local directory.
-    return resolved.expectedManifestHash
-      ? JSON.stringify([resolved.modelId, resolved.baseUrl, resolved.manifestUrl ?? null, resolved.expectedManifestHash])
-      : resolved.modelId;
+    // One ID may resolve its manifest and payload from separate origins or from
+    // an explicit local directory, so the source is part of the identity.
+    return JSON.stringify([resolved.modelId, resolved.baseUrl ?? null, resolved.manifestUrl ?? null,
+      resolved.expectedManifestHash ?? null]);
   }
 
   async function getCachedModel(model, options = {}) {
@@ -610,6 +611,8 @@ export function createDopplerRuntimeService({
   doppler.evict = async function evict(model) {
     const resolved = await resolveModelSource(model);
     const key = convenienceKey(resolved);
+    // A load still under way lands in the cache when it ends; wait so it is evicted too.
+    await inFlightLoadCache.get(key)?.catch(() => {});
     const cached = convenienceModelCache.get(key);
     if (!cached) {
       return false;
@@ -619,6 +622,8 @@ export function createDopplerRuntimeService({
     return true;
   };
   doppler.evictAll = async function evictAll() {
+    // Loads still under way land in the cache when they end; wait so they are evicted too.
+    await Promise.allSettled([...inFlightLoadCache.values()]);
     const cached = [...convenienceModelCache.values()];
     convenienceModelCache.clear();
     const settled = await Promise.allSettled(cached.map((entry) => entry.unload()));

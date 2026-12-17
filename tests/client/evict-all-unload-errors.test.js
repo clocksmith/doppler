@@ -5,11 +5,15 @@ const hostURL = new URL('../../src/client/model-host/index.js?evict-all-test', i
 const fixture = globalThis.__dopplerEvictAllFixture = {
   unloadErrors: new Map(),
   unloaded: [],
+  created: [],
+  gate: null,
 };
 
 const stubs = {
   '../../inference/pipelines/text.js': `
     export async function createPipeline(manifest) {
+      globalThis.__dopplerEvictAllFixture.created.push(manifest.modelId);
+      await globalThis.__dopplerEvictAllFixture.gate;
       return {
         modelId: manifest.modelId,
         async unload() {
@@ -44,7 +48,7 @@ const stubs = {
     export function resolveLoadProgressHandlers() { return { userProgress: null, pipelineProgress: null }; }
     export async function resolveModelSource(model) {
       const id = typeof model === 'string' ? model : model.modelId;
-      return { modelId: id, source: 'stub', manifest: { modelId: id, architecture: {} }, manifestText: JSON.stringify({ modelId: id }) };
+      return { modelId: id, baseUrl: model?.url ?? null, source: 'stub', manifest: { modelId: id, architecture: {} }, manifestText: JSON.stringify({ modelId: id }) };
     }
     export async function sha256ManifestText(text) { return 'sha256:' + '0'.repeat(64); }
   `,
@@ -88,6 +92,32 @@ try {
     (error) => error instanceof AggregateError && error.errors.includes(err1) && error.errors.includes(err2),
   );
   assert.deepEqual(fixture.unloaded.sort(), ['model-1', 'model-2']);
+
+  // One ID from two places is two models: the second place is loaded, not answered from the first.
+  fixture.unloaded.length = 0;
+  fixture.unloadErrors.clear();
+  fixture.created.length = 0;
+  await service.doppler.text('hi', { model: { modelId: 'model-s', url: 'https://a.invalid/model-s' } });
+  await service.doppler.text('hi', { model: { modelId: 'model-s', url: 'https://b.invalid/model-s' } });
+  await service.doppler.text('hi', { model: { modelId: 'model-s', url: 'https://a.invalid/model-s' } });
+  assert.deepEqual(fixture.created, ['model-s', 'model-s']);
+  await service.doppler.evictAll();
+  assert.deepEqual(fixture.unloaded, ['model-s', 'model-s']);
+
+  // A model still loading when it is evicted is unloaded once the load ends, not left resident.
+  for (const evict of [() => service.doppler.evict('model-late'), () => service.doppler.evictAll()]) {
+    fixture.unloaded.length = 0;
+    let open;
+    fixture.gate = new Promise((resolve) => { open = resolve; });
+    const loading = service.doppler.text('hi', { model: 'model-late' });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const evicting = evict();
+    fixture.gate = null;
+    open();
+    await Promise.all([loading, evicting]);
+    assert.deepEqual(fixture.unloaded, ['model-late']);
+    assert.equal(await service.doppler.evict('model-late'), false);
+  }
 } finally {
   hooks.deregister();
   delete globalThis.__dopplerEvictAllFixture;
