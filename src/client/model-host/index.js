@@ -621,7 +621,16 @@ export function createDopplerRuntimeService({
   doppler.evictAll = async function evictAll() {
     const cached = [...convenienceModelCache.values()];
     convenienceModelCache.clear();
-    await Promise.allSettled(cached.map((entry) => entry.unload()));
+    const settled = await Promise.allSettled(cached.map((entry) => entry.unload()));
+    const errors = settled
+      .filter((entry) => entry.status === 'rejected')
+      .map((entry) => entry.reason);
+    if (errors.length === 1) {
+      throw errors[0];
+    }
+    if (errors.length > 1) {
+      throw new AggregateError(errors, 'Model eviction unload failed.', { cause: errors[0] });
+    }
   };
   doppler.listModels = async function listModels() {
     const models = await listQuickstartModels();

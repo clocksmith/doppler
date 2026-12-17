@@ -68,6 +68,9 @@ function assertMutable(owner) {
 function beginOperation(owner) {
   assertOpen(owner);
   if (owner.mutating) throw new Error('Pipeline adapter change is in progress; finish it before starting work.');
+  if (owner.streams.size > 0) {
+    throw new Error('Pipeline stream is in progress; finish or close the active stream before starting another operation on this pipeline.');
+  }
   owner.pending += 1;
   return () => { owner.pending -= 1; notifyIdle(owner); };
 }
