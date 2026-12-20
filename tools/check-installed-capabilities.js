@@ -40,9 +40,12 @@ const imports = Object.fromEntries(publicExports.map(specifier => {
   return [specifier, `/node_modules/dopplerx/${(entry.browser ?? entry.import).replace(/^\.\//, '')}`];
 }));
 if (config.consumer === 'reploid-library') {
-  const library = await read(path.join(consumer, 'node_modules/reploid/package.json'));
-  for (const entry of ['./doppler', './config']) imports[`reploid/${entry.slice(2)}`]
-    = `/node_modules/reploid/${library.exports[entry].import.replace(/^\.\//, '')}`;
+  // Every published entry: the engine package imports the library by name in the page.
+  for (const name of ['@reploid/core', '@reploid/engine-doppler']) {
+    const library = await read(path.join(consumer, 'node_modules', name, 'package.json'));
+    for (const [entry, target] of Object.entries(library.exports)) if (target.import) imports[name + entry.slice(1)]
+      = `/node_modules/${name}/${target.import.replace(/^\.\//, '')}`;
+  }
 }
 await fs.copyFile(new URL('../examples/capsule-capabilities/app.js', import.meta.url), path.join(consumer, 'capabilities-app.js'));
 if (config.lifecycle) await fs.copyFile(new URL('../tests/fixtures/installed-capability-lifecycle.js', import.meta.url),
@@ -143,7 +146,7 @@ try {
         }
         if (consumer === 'reploid-library') {
           const runtime = { ...await import('dopplerx'), ...await import('dopplerx/host') };
-          const { createDopplerProvider } = await import('@reploid/core/doppler');
+          const { createDopplerProvider } = await import('@reploid/engine-doppler');
           const { resolveConfig } = await import('@reploid/core/config');
           const session = await runtime.openCapsule(descriptor.capsuleUrl, {
             ...descriptor.openOptions, persistReleaseCheckpoint: globalThis.persistCapabilityCheckpoint,
@@ -163,7 +166,7 @@ try {
               addition => { partials++; additions.push(addition); });
             if (additions.join('') !== result.content) throw new Error('Displayed additions differ from accepted completion');
             return { completed: result.evidence, partials, runtimeVersion: DOPPLER_VERSION,
-              library: { entry: '@reploid/core/doppler', displayMatchesCompletion: true } };
+              library: { entry: '@reploid/engine-doppler', displayMatchesCompletion: true } };
           } finally { await provider?.close(); await session.close(); }
         }
         if (consumer === 'reploid') {

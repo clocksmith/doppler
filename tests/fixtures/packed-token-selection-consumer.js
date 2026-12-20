@@ -27,7 +27,7 @@ const request = { schema: 'doppler.capsule-operation-request/v2', operation: { n
   limits: { maxInputBytes: 10000, maxOutputBytes: 100000, deadlineAt: Date.now() + 60000 } };
 try {
   if (process.argv.includes('--reploid')) {
-    const { createDopplerProvider } = await import('@reploid/core/doppler');
+    const { createDopplerProvider } = await import('@reploid/engine-doppler');
     const { resolveConfig } = await import('@reploid/core/config');
     const contract = Object.fromEntries(['modelId', 'capsuleId', 'semanticRoot', 'selectedTargetPlanDigest'].map(key => [key, session[key]]));
     const config = resolveConfig({ overrides: { models: { providerId: 'doppler', contract } } });
