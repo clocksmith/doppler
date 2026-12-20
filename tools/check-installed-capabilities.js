@@ -143,8 +143,8 @@ try {
         }
         if (consumer === 'reploid-library') {
           const runtime = { ...await import('dopplerx'), ...await import('dopplerx/host') };
-          const { createDopplerProvider } = await import('reploid/doppler');
-          const { resolveConfig } = await import('reploid/config');
+          const { createDopplerProvider } = await import('@reploid/core/doppler');
+          const { resolveConfig } = await import('@reploid/core/config');
           const session = await runtime.openCapsule(descriptor.capsuleUrl, {
             ...descriptor.openOptions, persistReleaseCheckpoint: globalThis.persistCapabilityCheckpoint,
             observer: { observe: globalThis.reportCapabilityProgress },
@@ -163,7 +163,7 @@ try {
               addition => { partials++; additions.push(addition); });
             if (additions.join('') !== result.content) throw new Error('Displayed additions differ from accepted completion');
             return { completed: result.evidence, partials, runtimeVersion: DOPPLER_VERSION,
-              library: { entry: 'reploid/doppler', displayMatchesCompletion: true } };
+              library: { entry: '@reploid/core/doppler', displayMatchesCompletion: true } };
           } finally { await provider?.close(); await session.close(); }
         }
         if (consumer === 'reploid') {
