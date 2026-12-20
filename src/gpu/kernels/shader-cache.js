@@ -95,7 +95,7 @@ function moduleCacheFor(device) {
 
 function getKernelBasePath() {
   // Allow an app to override shader base path without rebuilding Doppler.
-  // Dream uses this when serving Doppler sources from /reploid/doppler/... instead of /src/...
+  // Used when an app serves Doppler sources from a path other than /src/.
   const override = (typeof globalThis !== 'undefined') ? globalThis.__DOPPLER_KERNEL_BASE_PATH__ : null;
   if (typeof override === 'string' && override.trim()) {
     return override.replace(/\/+$/, '');
