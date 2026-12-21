@@ -347,8 +347,8 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // measured 16,905,732 unpacked bytes plus the existing 2,496-byte allowance.
   // DopplerX 0.2.14 (same additions): measured 16,922,199 unpacked bytes plus the existing 2,496-byte allowance.
   // Since 0.2.14, the Node quickstart cache, capability-transform rules, model-host and tokenizer changes
-  // measure 16,926,902 unpacked bytes (npm 10.9.3) plus the existing 2,496-byte allowance.
-  maxUnpackedSize: 16_929_398,
+  // measure 16,926,902 unpacked bytes (npm 10.9.3); the cap is that measure, +2,207 bytes over 0.2.14's.
+  maxUnpackedSize: 16_926_902,
 });
 const REQUIRED_PACKAGE_FILES = Object.freeze([
   'README.md',
