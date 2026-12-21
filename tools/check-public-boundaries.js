@@ -346,7 +346,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // DopplerX 0.2.13 adds Qwen4-35B-A3B !hasF16 / split F32 lm_head / RoutedExpertCache clearBuffer support:
   // measured 16,905,732 unpacked bytes plus the existing 2,496-byte allowance.
   // DopplerX 0.2.14 (same additions): measured 16,922,199 unpacked bytes plus the existing 2,496-byte allowance.
-  maxUnpackedSize: 16_924_695,
+  // Since 0.2.14, the Node quickstart cache, capability-transform rules, model-host and tokenizer changes
+  // measure 16,926,902 unpacked bytes (npm 10.9.3) plus the existing 2,496-byte allowance.
+  maxUnpackedSize: 16_929_398,
 });
 const REQUIRED_PACKAGE_FILES = Object.freeze([
   'README.md',
