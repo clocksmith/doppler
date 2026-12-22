@@ -57,6 +57,24 @@ assert.equal(passing.passed, true);
 assert.equal(passing.checks.every((check) => check.passed), true);
 assert.match(passing.outputDigests.logits, /^sha256:[a-f0-9]{64}$/u);
 
+// The frozen protein references keep the spelling that manifests had before the loader made it amino-acid.
+const spelled = (alphabet) => ({ ...reference, input: { ...reference.input, alphabet } });
+const alphabetCheck = (alphabet, loaded = manifest) => evaluateSequenceReference({ manifest: loaded, result, reference: spelled(alphabet) })
+  .checks.find((check) => check.id === 'sequence.contract');
+const older = spelled('amino_acid');
+assert.equal(validateSequenceReference(older).input.alphabet, 'amino-acid');
+assert.equal(older.input.alphabet, 'amino_acid', 'the frozen reference is not changed');
+assert.deepEqual(alphabetCheck('amino_acid'), {
+  id: 'sequence.contract', passed: true, expectedAlphabet: 'amino-acid', actualAlphabet: 'amino-acid',
+});
+assert.equal(alphabetCheck('nucleotide').passed, false);
+const declaring = (sequence) => ({ ...manifest, inference: { supportsSequence: true, sequence } });
+assert.equal(alphabetCheck('amino_acid', declaring({})).passed, false);
+assert.equal(alphabetCheck('amino_acid', declaring({ alphabet: 'cpu-resident' })).passed, false);
+for (const alphabet of [undefined, null, '', ' ', 'Amino_Acid', 'cpu_resident', 'cpu-resident', 'toString', ['amino-acid'], ['amino_acid']]) {
+  assert.throws(() => validateSequenceReference(spelled(alphabet)), /reference\.input\.alphabet/, String(alphabet));
+}
+
 const badResult = {
   ...result,
   logits: new Float32Array(result.logits),

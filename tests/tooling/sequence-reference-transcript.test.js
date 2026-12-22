@@ -13,7 +13,7 @@ function createReport() {
     schema: 'doppler.sequenceModelReference.v1',
     modelId: 'unit-encoder',
     source: { checkpointId: 'unit/encoder@revision', repository: 'unit/encoder', revision: 'revision' },
-    input: { sequence: 'M', alphabet: 'protein', tokenIds: [0, 20, 2] },
+    input: { sequence: 'M', alphabet: 'amino-acid', tokenIds: [0, 20, 2] },
     outputs: { logits: false },
     probes: {
       pooledEmbedding: { indices: [0, 1], values: [1, 2] },
@@ -24,7 +24,7 @@ function createReport() {
   const manifest = {
     modelId: reference.modelId,
     artifactIdentity: { sourceCheckpointId: reference.source.checkpointId },
-    inference: { supportsSequence: true, sequence: { alphabet: 'protein' } },
+    inference: { supportsSequence: true, sequence: { alphabet: 'amino-acid' } },
   };
   const result = {
     tokens: reference.input.tokenIds,

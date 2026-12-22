@@ -246,6 +246,10 @@ function argmaxRows(values, rows, columns) {
   return output;
 }
 
+/** The alphabets a manifest may declare, by each spelling a frozen reference may use: the loader reads both too. */
+const SEQUENCE_ALPHABETS = Object.freeze({ 'amino-acid': 'amino-acid', amino_acid: 'amino-acid', nucleotide: 'nucleotide' });
+
+/** Checks a reference and returns it with its alphabet spelled as a loaded manifest spells it. The input is not changed. */
 export function validateSequenceReference(reference) {
   requireObject(reference, 'reference');
   if (reference.schema !== 'doppler.sequenceModelReference.v1') {
@@ -261,6 +265,9 @@ export function validateSequenceReference(reference) {
   if (typeof reference.input.sequence !== 'string' || reference.input.sequence.length === 0) {
     throw new Error('reference.input.sequence is required.');
   }
+  if (typeof reference.input.alphabet !== 'string' || !Object.hasOwn(SEQUENCE_ALPHABETS, reference.input.alphabet)) {
+    throw new Error('reference.input.alphabet must be amino-acid (or the older amino_acid) or nucleotide.');
+  }
   requireIntegerArray(reference.input.tokenIds, 'reference.input.tokenIds');
   const expectsLogits = reference.outputs?.logits !== false;
   if (expectsLogits) {
@@ -272,11 +279,12 @@ export function validateSequenceReference(reference) {
       throw new Error('reference.tolerances.logitMaxAbs is required when outputs.logits is not false.');
     }
   }
-  return reference;
+  const alphabet = SEQUENCE_ALPHABETS[reference.input.alphabet];
+  return alphabet === reference.input.alphabet ? reference : { ...reference, input: { ...reference.input, alphabet } };
 }
 
 export function evaluateSequenceReference({ manifest, result, reference }) {
-  validateSequenceReference(reference);
+  reference = validateSequenceReference(reference);
   const checks = [];
   checks.push({
     id: 'model.identity',
