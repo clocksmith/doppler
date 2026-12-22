@@ -14,7 +14,7 @@ and data movement in these diagrams.
 
 ### Preparation, host, and execution ownership
 
-[View this diagram in the README.](../README.md#preparation-host-and-execution-ownership)
+[View this diagram in the README.](../README.md#technical-architecture)
 
 Arrows show construction, calls, or data movement, not permission to import across
 every boundary. The injected Run core does not import the model host. Applications
