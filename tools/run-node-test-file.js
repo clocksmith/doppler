@@ -2,7 +2,6 @@
 
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const file = String(process.argv[2] || '').trim();
 if (!file) {
@@ -18,7 +17,8 @@ const result = spawnSync(process.execPath, [
   '--test',
   '--test-force-exit',
   '--import',
-  fileURLToPath(new URL('./node-test-file-bootstrap.js', import.meta.url)),
+  // A URL, as Windows takes no absolute path here.
+  new URL('./node-test-file-bootstrap.js', import.meta.url).href,
   resolve(file),
 ], { stdio: 'inherit', env: childEnv });
 if (result.error) console.error(result.error.stack || String(result.error));

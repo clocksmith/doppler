@@ -10,7 +10,8 @@ export { resolveTestFiles } from './lib/node-test-suites.js';
 
 const ROOT_DIR = process.cwd();
 const DEFAULT_POLICY_PATH = resolve(ROOT_DIR, 'tools/policies/test-coverage-policy.json');
-const NODE_TEST_SETUP_PATH = resolve(ROOT_DIR, 'tools/node-test-file-bootstrap.js');
+// A URL, as Windows takes no absolute path for --import.
+const NODE_TEST_SETUP_URL = pathToFileURL(resolve(ROOT_DIR, 'tools/node-test-file-bootstrap.js')).href;
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -103,7 +104,7 @@ function runCoverage(testFiles, concurrency, timeoutMs) {
     `--test-concurrency=${concurrency}`,
     '--experimental-test-coverage',
     '--import',
-    NODE_TEST_SETUP_PATH,
+    NODE_TEST_SETUP_URL,
     ...testFiles,
   ];
 
