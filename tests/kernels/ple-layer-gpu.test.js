@@ -30,7 +30,8 @@ const contracts = resolveHyperConnectionDecoderContracts({ ...source,
   normalization: { postAttentionNorm: false, preFeedforwardNorm: false, postFeedforwardNorm: false }, layerPattern: { residualBranchScale: 1 } },
 { hiddenSize: 2560, numLayers: 48, vocabSize: 248320, layerTypes: flashNext.text_config.layer_types, attentionRotaryDim: 64 });
 const ngram = contracts.ngramEmbedding;
-const hyper = contracts.hyperConnections;
+// The norm scales by 1 + weight, as the reference below does; the session takes this from rmsNormWeightOffset.
+const hyper = { ...contracts.hyperConnections, normWeightOffset: true };
 const [layer] = ngram.layers;
 const T = fixture.tokens.length;
 const S = hyper.streamCount;
