@@ -3,10 +3,12 @@ import { installNodeFileFetchShim } from '../../src/tooling/node-file-fetch.js';
 import { createDopplerConfig } from '../../src/config/schema/index.js';
 import { setDevice } from '../../src/gpu/device.js';
 
-import { AbortError } from '../../src/inference/pipelines/text/contracts/abort-contract.js';
+import { AbortError, assertNotAborted } from '../../src/inference/pipelines/text/contracts/abort-contract.js';
+import { compileExecutionPlanState } from '../../src/inference/pipelines/text/execution/execution-plan.js';
 
 installNodeFileFetchShim();
 const { _runDecodeLoop } = await import("../../src/inference/pipelines/text/generator/decode/decode-runtime.js");
+const { PipelineGenerator } = await import("../../src/inference/pipelines/text/generator/generator.js");
 
 // Keep the real delivery loop. Synthetic computation lets cancellation occur at
 // exact suspension boundaries, without conflating transport or GPU completion.
@@ -81,5 +83,21 @@ try {
     else await assert.rejects(stream.next(), error => error === failure);
     assert.equal(singles, retried ? 1 : 0);
   }
+  // Embedding and sequence runs hand the caller's signal to the prefill, whose layer loop checks it between GPU pieces.
+  const runtimeConfig = createDopplerConfig({ runtime: { inference: { session: { decodeLoop: { batchSize: 1, stopCheckMode: 'batch',
+    readbackInterval: 1, readbackMode: 'sequential', disableCommandBatching: false } } } } }).runtime;
+  const generator = new PipelineGenerator({ isLoaded: true, isGenerating: false, debug: false, currentSeqLen: 0, stats: {}, tokenizer: null,
+    runtimeConfig, manifest: { modelType: 'embedding' }, modelConfig: { decodeStrategy: 'incremental', vocabSize: 10, hiddenSize: 4, numLayers: 1 },
+    executionPlanState: compileExecutionPlanState({ runtimeConfig, resolvedKernelPath: null, kernelPathSource: 'none' }) });
+  const abort = new AbortController(), received = [];
+  generator._prefillToHidden = async (_ids, opts) => {
+    received.push(opts.signal);
+    abort.abort('requester cancelled');
+    assertNotAborted(opts.signal);
+    throw new Error('The prefill never saw the cancellation');
+  };
+  await assert.rejects(generator.prefillWithEmbedding('', { inputIds: [1, 2], useChatTemplate: false, signal: abort.signal }),
+    error => error instanceof AbortError && error.message === 'requester cancelled');
+  assert.deepEqual(received, [abort.signal], 'A cancelled prefill is not run again');
 } finally { setDevice(null); }
 console.log('generator-abort-delivery.test: ok');

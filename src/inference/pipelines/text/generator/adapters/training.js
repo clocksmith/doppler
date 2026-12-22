@@ -205,7 +205,7 @@ export async function prefillWithEmbedding(prompt, options = {}) {
     this._resetDecodeRuntimeState();
     this._state.stats.gpuTimePrefillMs = undefined;
     this._state.stats.prefillProfileSteps = [];
-    const opts = resolvePrefillEmbeddingOptions(this._state, options);
+    const opts = { ...resolvePrefillEmbeddingOptions(this._state, options), signal: options.signal };
     const tsirFixtureCfg = this._state.runtimeConfig?.shared?.harness?.tsirFixture ?? null;
     let result;
     try {
