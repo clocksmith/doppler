@@ -10,7 +10,7 @@ The page opens with a recorded answer. Pick a word to see what else the model al
 
 <picture>
   <source media="(max-width: 640px)" srcset="assets/readme/application-mobile.svg" />
-  <img src="assets/readme/application.svg" alt="Rig prepares a Capsule; an application reuses loaded Doppler weights and programs across requests." />
+  <img src="assets/readme/application.svg" alt="Rig prepares a signed Capsule. A browser or Node application reuses one Doppler session and receives text from its local GPU." />
 </picture>
 
 ## Get started
@@ -42,7 +42,10 @@ Use Node 22 (what CI and qualified runs use) and a WebGPU provider; the first ru
 
 ### Preparation, host, and execution ownership
 
-![Purple session boundaries distinguish signed Capsule opening, persistent model resources, and successive operations through a model program, binder, and executor. The application and WebGPU provider remain external.](assets/readme/technical-architecture.svg)
+<picture>
+  <source media="(max-width: 640px)" srcset="assets/readme/technical-architecture-mobile.svg" />
+  <img src="assets/readme/technical-architecture.svg" alt="The host opens a verified session. Each operation leases the loaded model, binds resources and submits WebGPU commands. Settlement releases the lease." />
+</picture>
 
 Rig prepares a signed Capsule and its execution plans. Run verifies the artifacts and selects a plan. A session reuses the loaded weights and GPU programs across requests. The application supplies trust and host access.
 
