@@ -1,6 +1,6 @@
 import { createTensor } from '../tensor.js';
 import { unifiedKernelWrapper, withKernelOutput } from './kernel-execution.js';
-import { planSplitQKVDispatch } from './split-dispatch.js';
+import { planSplitQKVDispatch } from './kernel-geometry.js';
 import { selectRuleValue } from './rule-registry.js';
 
 /** @type {Readonly<import('../tensor.js').TensorRepresentation>} */

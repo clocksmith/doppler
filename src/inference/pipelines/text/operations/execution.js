@@ -4,7 +4,9 @@ import { formatChatMessages } from "../generator/request/chat-format.js";
 
 import { assertNotAborted } from "../contracts/abort-contract.js";
 import { describeVisionUnavailable } from "../../vision/support.js";
-import { executeEmbeddingBatch } from "../embedding/embedding-batch.js";
+import { executeEmbeddingBatch, packTokenSequences } from "../embedding/embedding-batch.js";
+import { resolvePrefillEmbeddingOptions } from "../generator/session/generator-runtime.js";
+import { shouldRetryWithFinitenessFallback } from "../policy/generator-decode-policy.js";
 import {
   buildConservativeMultimodalGenerationOptions,
   expandImagePlaceholderTokenIds,
@@ -297,7 +299,37 @@ export async function embed(prompt, options = {}) {
 
 export async function embedBatch(prompts, options = {}) {
     const batchOptions = { ...options, __skipStateSnapshot: true };
-    return executeEmbeddingBatch(prompts, batchOptions, prompt => this.embed(prompt, batchOptions));
+    const packs = Array.isArray(prompts) && prompts.length > 1
+      ? await this.planEmbeddingPacks([...prompts], batchOptions)
+      : null;
+    if (!packs) return executeEmbeddingBatch(prompts, batchOptions, prompt => this.embed(prompt, batchOptions));
+    return (await executeEmbeddingBatch(packs, batchOptions, pack => this.embedPack(pack, batchOptions))).flat();
+  }
+
+// Groups prompts that can share one prefill, or returns null when each must run alone.
+export async function planEmbeddingPacks(prompts, options = {}) {
+    const tokenBudget = this.generator.packedEmbeddingTokenBudget(options);
+    if (tokenBudget === 0) return null;
+    const { useChatTemplate } = resolvePrefillEmbeddingOptions(this, options);
+    let next = 0;
+    return packTokenSequences(
+      prompts.map(prompt => this.generator._resolvePromptOrInputIds(prompt, useChatTemplate, 'embedBatch')),
+      tokenBudget
+    ).map(sequences => ({ sequences, prompts: prompts.slice(next, next += sequences.length) }));
+  }
+
+export async function embedPack(pack, options = {}) {
+    assertNotAborted(options.signal);
+    this.resetForBatch();
+    try {
+      return await this.generator.prefillPackedEmbeddings(pack.sequences, options);
+    } catch (error) {
+      if (!shouldRetryWithFinitenessFallback(error)) throw error;
+      // The single-sequence path owns the wider-precision retry.
+      return await executeEmbeddingBatch(pack.prompts, options, prompt => this.embed(prompt, options));
+    } finally {
+      this.resetForBatch();
+    }
   }
 
 export async function encodeSequence(sequence, options = {}) {

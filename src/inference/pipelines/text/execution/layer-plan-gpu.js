@@ -302,6 +302,7 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
             attentionOutputGate: config.attentionOutputGate,
             outputGateType: config.outputGateType ?? null,
             causalAttention: config.causalAttention,
+            packedSequenceStarts: context.packedSequenceStarts ?? null,
             rmsNormWeightOffset: config.rmsNormWeightOffset,
             ropeRotaryDim: resolveAttentionRotaryDim(config, layerType),
             ropeFrequencyBaseDim: resolveAttentionFrequencyBaseDim(config, layerType),

@@ -668,7 +668,6 @@ gpu/kernels/rmsnorm-pair.d.ts
 gpu/kernels/rmsnorm-qk.d.ts
 gpu/kernels/rmsnorm-stats.d.ts
 gpu/kernels/rmsnorm.d.ts
-gpu/kernels/rope-dispatch.d.ts
 gpu/kernels/rope-precompute.d.ts
 gpu/kernels/rope-qk.d.ts
 gpu/kernels/rope.d.ts
@@ -681,12 +680,10 @@ gpu/kernels/silu.d.ts
 gpu/kernels/soft-embedding.d.ts
 gpu/kernels/softmax.d.ts
 gpu/kernels/speculative-accept.d.ts
-gpu/kernels/split-dispatch.d.ts
 gpu/kernels/split-qkv-rmsnorm-qk.d.ts
 gpu/kernels/split-qkv-rmsnorm-rope-qk.d.ts
 gpu/kernels/split_qg.d.ts
 gpu/kernels/split_qkv.d.ts
-gpu/kernels/subgroup-partition.d.ts
 gpu/kernels/transpose.d.ts
 gpu/kernels/turboquant-codebook.d.ts
 gpu/kernels/types.d.ts

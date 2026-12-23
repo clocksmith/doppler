@@ -272,6 +272,50 @@
       ]
     },
     {
+      "kind": "capability-optimization",
+      "dtypeEffect": "none",
+      "match": {
+        "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
+        "activationDtype": "f32",
+        "kvDtype": "f16",
+        "hasF16": true,
+        "hasSubgroups": true,
+        "subgroupSize": 32
+      },
+      "transforms": [
+        "useLanesPrefillAttention",
+        "useF16ProductPrefillProjections"
+      ],
+      "reason": "Faster prefill kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections.",
+      "evidence": [
+        "tests/kernels/attention-prefill-lanes.test.js",
+        "tests/kernels/fused-matmul-q4-widetile-parity.test.js"
+      ]
+    },
+    {
+      "kind": "capability-optimization",
+      "dtypeEffect": "none",
+      "match": {
+        "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+        "activationDtype": "f32",
+        "kvDtype": "f16",
+        "hasF16": true,
+        "hasSubgroups": true,
+        "subgroupSize": 32
+      },
+      "transforms": [
+        "useLanesPrefillAttention",
+        "useF16ProductPrefillProjections",
+        "useSubgroupLinearAttentionPrefill"
+      ],
+      "reason": "Faster prefill kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections. Linear-attention state stays in registers across the prompt.",
+      "evidence": [
+        "tests/kernels/attention-prefill-lanes.test.js",
+        "tests/kernels/fused-matmul-q4-widetile-parity.test.js",
+        "tests/kernels/gated-delta-lanes-prefill.test.js"
+      ]
+    },
+    {
       "kind": "explicit-lane",
       "dtypeEffect": "narrow-to-f16",
       "match": {

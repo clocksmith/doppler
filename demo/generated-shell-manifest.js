@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:abc23182b43dc91feb83c1a157070c201e99998fdfaa55103061bf9deae995c9';
-export const CACHE_NAME = 'doppler-demo-shell-abc23182b43dc91f';
+export const SHELL_MANIFEST_DIGEST = 'sha256:375de46424ed6e5c1870a3c9062acc99e017082a66ccafb3c9f3787e4366bda7';
+export const CACHE_NAME = 'doppler-demo-shell-375de46424ed6e5c';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -374,7 +374,6 @@ export const APP_SHELL = Object.freeze([
   "/src/gpu/kernels/rmsnorm-qk.js",
   "/src/gpu/kernels/rmsnorm-stats.js",
   "/src/gpu/kernels/rmsnorm.js",
-  "/src/gpu/kernels/rope-dispatch.js",
   "/src/gpu/kernels/rope-precompute.js",
   "/src/gpu/kernels/rope-qk.js",
   "/src/gpu/kernels/rope.js",
@@ -389,12 +388,10 @@ export const APP_SHELL = Object.freeze([
   "/src/gpu/kernels/soft-embedding.js",
   "/src/gpu/kernels/softmax.js",
   "/src/gpu/kernels/speculative-accept.js",
-  "/src/gpu/kernels/split-dispatch.js",
   "/src/gpu/kernels/split-qkv-rmsnorm-qk.js",
   "/src/gpu/kernels/split-qkv-rmsnorm-rope-qk.js",
   "/src/gpu/kernels/split_qg.js",
   "/src/gpu/kernels/split_qkv.js",
-  "/src/gpu/kernels/subgroup-partition.js",
   "/src/gpu/kernels/turboquant-codebook.js",
   "/src/gpu/kernels/types.js",
   "/src/gpu/kernels/uniform-encoding.js",

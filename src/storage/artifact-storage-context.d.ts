@@ -44,11 +44,15 @@ export interface CreateArtifactStorageContextOptions {
   /** Direct-source reads are authenticated by the supplied host reader; skips only whole-source scans. */
   sourceHashesTrusted?: boolean;
   verificationBufferBytes?: number;
+  /** Keep whole verified RDRR shards in memory, up to this many bytes, and serve ranges from them. */
+  retainedVerifiedBytes?: number;
 }
 
 export interface ArtifactStorageContext extends SourceStorageContext {
   preflight?: () => Promise<void>;
   loadAuxiliaryFile: ((path: string) => Promise<ArrayBuffer | null>) | null;
+  /** Free verified shard bytes kept by retainedVerifiedBytes; later ranges read from the source again. */
+  releaseRetainedSources?: () => void;
   /** True when the bytes behind this context were already verified (for example a verified OPFS download). */
   hashesTrusted?: boolean;
 }
@@ -63,6 +67,8 @@ export interface CreateHttpArtifactStorageContextOptions {
   /** Defaults to true. Pass false explicitly to skip shard digest verification. */
   verifyHashes?: boolean;
   verificationBufferBytes?: number;
+  /** Keep whole verified shards in memory, up to this many bytes, and serve ranges from them. */
+  retainedVerifiedBytes?: number;
   rangeCacheBlockBytes?: number;
   rangeCacheMaxBytes?: number;
   rangeCacheMinBytes?: number;

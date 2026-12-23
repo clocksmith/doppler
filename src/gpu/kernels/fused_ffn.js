@@ -15,8 +15,7 @@ import { selectRuleValue } from './rule-registry.js';
 import { resolveNormWeightDtype } from './rmsnorm.js';
 import { getShaderModule } from './shader-cache.js';
 import { getKernelConfig } from './kernel-configs.js';
-import { assertSubgroupPartition } from './subgroup-partition.js';
-import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
+import { assertSubgroupPartition, requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
 
 class FusedFFNKernel extends KernelBase {
 

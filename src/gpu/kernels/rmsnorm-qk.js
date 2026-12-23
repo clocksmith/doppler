@@ -121,6 +121,7 @@ async function rmsNormQK(target, qTensor, kTensor, qWeight, kWeight, eps, option
         RMS_NORM_OFFSET: rmsNormWeightOffset,
         Q_WEIGHT_IS_F16: qWeightDtype === 'f16',
         K_WEIGHT_IS_F16: kWeightDtype === 'f16',
+        ...(headDim < 256 && (headDim & (headDim - 1)) === 0 ? { WORKGROUP_SIZE: headDim } : null),
       },
       null,
       'rmsnorm_qk'

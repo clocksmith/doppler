@@ -1,7 +1,8 @@
 import { captureLinearAttentionRecovery, isLinearAttentionRecoveryRecording } from './linear-attention-recovery.js';
 import { createSpeculativeRecoveryUniform } from './speculative-accept.js';
 import { executePairedLinearAttention } from './paired-linear-attention.js';
-import { getDevice } from '../device.js';
+import { getDevice, getKernelCapabilities } from '../device.js';
+import { supportsNumberedSubgroups } from './kernel-geometry.js';
 import { getShaderScopeCacheKey } from './shader-source-scope.js';
 import { WORKGROUP_SIZES } from './constants.js';
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
@@ -10,15 +11,13 @@ import { getRuntimeConfig } from '../../config/runtime.js';
 import { castF32ToF16, recordCastF32ToF16 } from './cast.js';
 import { createUniformBufferFromData } from './uniform-utils.js';
 import { getShaderModule } from './shader-cache.js';
-import {
-  getOrCreateBindGroupLayout,
-  getOrCreatePipelineLayout,
-} from './pipeline-cache.js';
+import { getOrCreateBindGroupLayout, getOrCreatePipelineLayout } from './pipeline-cache.js';
 import { assertWorkgroupLimits, recordDispatch } from './dispatch.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { assertImplicitDtypeTransitionAllowed } from '../../config/dtype-transition-contract.js';
 import { getKernelConfig } from './kernel-configs.js';
 import { requireNormGateActivation, resolveGatedDeltaNormGateKernel } from './gated-delta-norm-gate.js';
+
 const CONV_WORKGROUP_SIZE = WORKGROUP_SIZES.DEFAULT;
 const HEAD_WORKGROUP_SIZE = 128;
 let cachedEpoch = -1;
@@ -73,13 +72,13 @@ function createBindGroupLayouts(device) {
   );
 }
 
-async function createPipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout) {
+async function createPipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout, useSubgroupLanes) {
   createBindGroupLayouts(device);
   const variant = inputDtype === 'f16' ? 'f16' : 'f32';
   const suffix = variant === 'f16' ? '_f16' : '';
   // The gate-applying kernels come from their rule maps and must declare the
   // model's norm-gate activation; silu resolves to the original shader files.
-  const gateContext = { inputDtype: variant, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout };
+  const gateContext = { inputDtype: variant, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout, useSubgroupLanes };
   const recurrentConfig = resolveGatedDeltaNormGateKernel(
     'gated_delta_recurrent', 'gatedDeltaRecurrent', 'scalarVariant', gateContext
   );
@@ -163,7 +162,7 @@ function normalizeInputDtype(dtype) {
   return selectRuleValue('shared', 'dtype', 'f16OrF32FromDtype', { dtype });
 }
 
-function ensurePipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout) {
+function ensurePipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout, useSubgroupLanes) {
   const epoch = getShaderScopeCacheKey();
   if (epoch !== cachedEpoch) {
       pipelineCache.clear();
@@ -173,10 +172,10 @@ function ensurePipelines(device, inputDtype, stateComponents, normGateActivation
       cachedEpoch = epoch;
   }
   const dtype = normalizeInputDtype(inputDtype);
-  const variant = `${dtype}:${stateComponents}:${normGateActivation}:${useRegisterPrefill}:${useRegisterDecode}:${sourceLayout}`;
+  const variant = `${dtype}:${stateComponents}:${normGateActivation}:${useRegisterPrefill}:${useRegisterDecode}:${sourceLayout}:${useSubgroupLanes}`;
   const cached = pipelineCache.get(variant);
   if (cached) return cached;
-  const task = createPipelines(device, dtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout).then(value => {
+  const task = createPipelines(device, dtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout, useSubgroupLanes).then(value => {
     if (cachedEpoch === epoch && pipelineCache.get(variant) === task) pipelineCache.set(variant, value);
     return value;
   }, error => {
@@ -331,9 +330,10 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   // registers, the unfused program's arithmetic); register decode runs it at one token.
   const useRegisterPrefill = (numTokens > 1 && prefillSession.useLinearAttentionRegisterPrefill)
     || (ggufSource && numTokens === 1 && prefillSession.useLinearAttentionRegisterDecode);
+  const useSubgroupLanes = useRegisterPrefill && layerState.headVDim === 128 && supportsNumberedSubgroups(getKernelCapabilities(), 32);
   if (useRegisterPrefill) {
     const selected = resolveGatedDeltaNormGateKernel('gated_delta_recurrent', 'gatedDeltaRecurrent', 'scalarVariant',
-      { inputDtype, normGateActivation, useRegisterPrefill, sourceLayout: layerState.sourceLayout });
+      { inputDtype, normGateActivation, useRegisterPrefill, sourceLayout: layerState.sourceLayout, useSubgroupLanes });
     const shape = selected.variantMetadata;
     if (!Number.isSafeInteger(shape?.headKDim) || layerState.headKDim !== shape.headKDim
         || stateComponents !== shape.stateComponents || layerState.headVDim > shape.maxHeadVDim) {
@@ -366,7 +366,7 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
       throw new Error('Register decode requires its declared F32 fused-core geometry and packed AB input.');
     }
   }
-  const prepared = ensurePipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, layerState.sourceLayout);
+  const prepared = ensurePipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, layerState.sourceLayout, useSubgroupLanes);
   const pipelines = prepared instanceof Promise ? await prepared : prepared;
   if (!pipelines) {
     throw new Error(`linear_attention core failed to resolve pipelines for dtype "${inputDtype}".`);

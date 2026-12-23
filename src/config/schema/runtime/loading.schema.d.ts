@@ -53,6 +53,8 @@ export interface ShardCacheConfigSchema {
 
   /** Maximum source bytes buffered for serialized whole-shard verification; 0 keeps incremental verification. Larger shards stream. */
   verificationBufferBytes: number;
+  /** Verified HTTP shard bytes kept in memory while a model loads, so each shard downloads once. */
+  retainedVerifiedBytes: number;
 }
 
 export declare function resolveShardVerificationBufferBytes(value: unknown): number;

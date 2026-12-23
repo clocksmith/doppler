@@ -1,4 +1,4 @@
-import { planRoPEPrecomputeDispatch } from './rope-dispatch.js';
+import { planRoPEPrecomputeDispatch } from './kernel-geometry.js';
 import { runPairedRoPEPrecompute } from './paired-rope.js';
 import { validateRoPEInverseFrequencies } from '../../config/rope-frequencies.js';
 import { DEFAULT_MANIFEST_INFERENCE } from "../../config/schema/manifest/manifest.schema.js";
@@ -6,7 +6,7 @@ import { getDevice } from '../device.js';
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 
-export { planRoPEPrecomputeDispatch } from './rope-dispatch.js';
+export { planRoPEPrecomputeDispatch } from './kernel-geometry.js';
 
 export function buildRoPEPrecomputeAuxiliaryData(options, halfDim) {
   if (options.positionPlan != null || options.mropeSection != null) {

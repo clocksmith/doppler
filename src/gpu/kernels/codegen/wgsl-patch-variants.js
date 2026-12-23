@@ -57,12 +57,6 @@ export const WGSL_PATCH_VARIANTS = Object.freeze([
     patch: 'src/gpu/kernels/codegen/patches/gated_delta_fused_decode_register.from.gated_delta_fused_decode.diff',
   },
   {
-    id: 'fused-matmul-q4-widetile-direct',
-    source: 'src/gpu/kernels/fused_matmul_q4_widetile.wgsl',
-    target: 'src/gpu/kernels/fused_matmul_q4_widetile_direct.wgsl',
-    patch: 'src/gpu/kernels/codegen/patches/fused_matmul_q4_widetile_direct.from.fused_matmul_q4_widetile.diff',
-  },
-  {
     id: 'fused-matmul-q4-widetile-f32',
     source: 'src/gpu/kernels/fused_matmul_q4_widetile.wgsl',
     target: 'src/gpu/kernels/fused_matmul_q4_widetile_f32.wgsl',

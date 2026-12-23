@@ -16,7 +16,7 @@ import { selectRuleValue as selectKernelRuleValue } from './rule-registry.js';
 import { selectRuleValue as selectSharedRuleValue } from '../../rules/rule-registry.js';
 import { logKernelSelectionOnce } from '../kernel-selection-log.js';
 import { resolvePipelineIdentity } from './pipeline-cache.js';
-import { assertSubgroupPartition } from './subgroup-partition.js';
+import { assertSubgroupPartition } from './kernel-geometry.js';
 import { validateMatmulWorkgroupCapacity } from './matmul-workgroup-capacity.js';
 
 const preparedMatmulConfigs = new WeakMap();

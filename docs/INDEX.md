@@ -63,7 +63,7 @@ host qualification, and external adoption are separate.
 
 ## Historical and experimental campaigns
 
-- Archived package changelogs [through 0.6.1](status/archive/package-changelog-through-0.6.1.md) and [through 0.4.15](status/archive/package-changelog-through-0.4.15.md) — retained history of the former `doppler-gpu` package.
+- Archived package changelogs [DopplerX through 0.2.0](status/archive/package-changelog-dopplerx-through-0.2.0.md), and for `doppler-gpu` [through 0.7.9](status/archive/package-changelog-through-0.7.9.md), [through 0.6.1](status/archive/package-changelog-through-0.6.1.md) and [through 0.4.15](status/archive/package-changelog-through-0.4.15.md) — retained history of the former `doppler-gpu` package.
 - [Search starter](../examples/document-search/README.md) — versioned example; fresh-install metadata expired.
 - [Glimmer campaign](programs/glimmer-architectural-generalization.md) — lowered candidates with failing source parity; separate capability gates.
 - [MoM layer draft](distribution/mom-layer-draft.md) — experimental coordination/research proposal.

@@ -1,4 +1,4 @@
-import { cloneGraph, deriveKernelEntry } from './dtype.js';
+import { cloneGraph, deriveKernelEntry, deriveKernelKey } from './dtype.js';
 
 const PREFILL_ATTENTION_PAIRS = new Map([
   ['attention_streaming_f16kv.wgsl', 'attention_small_f16kv.wgsl'],
@@ -113,4 +113,53 @@ export function useHead256PrefillAttention(graph, ctx) {
   }
 
   return changed ? current : null;
+}
+
+/**
+ * Point prefill steps at a replacement kernel. Decode steps that share the original
+ * kernel key keep it.
+ * @typedef {Parameters<typeof import('../execution-graph-transforms.js').swapPrefillAttention>[0]} Graph
+ * @param {Graph} graph
+ * @param {string} suffix
+ * @param {(entry: Graph['kernels'][string]) => Graph['kernels'][string] | null} derive
+ */
+function replacePrefillKernels(graph, suffix, derive) {
+  const result = cloneGraph(graph);
+  const replacements = new Map();
+  /** @param {any[] | undefined} entries */
+  const visit = (entries) => {
+    for (const entry of entries ?? []) {
+      if (!Array.isArray(entry)) { visit(entry?.steps); continue; }
+      const key = entry[1];
+      if (!replacements.has(key)) {
+        const derived = result.kernels[key] ? derive(result.kernels[key]) : null;
+        const next = derived ? deriveKernelKey(result.kernels, key, suffix) : null;
+        if (derived) result.kernels[next] = derived;
+        replacements.set(key, next);
+      }
+      if (replacements.get(key)) entry[1] = replacements.get(key);
+    }
+  };
+  visit(result.prefill);
+  return [...replacements.values()].some(Boolean) ? result : null;
+}
+
+const LANES_PREFILL_SOURCES = new Set([
+  'attention_streaming_f16kv.wgsl', 'attention_small_f16kv.wgsl',
+  'attention_head128_f16kv.wgsl', 'attention_head256_f16kv.wgsl',
+]);
+
+/** @type {typeof import('../execution-graph-transforms.js').useLanesPrefillAttention} */
+export function useLanesPrefillAttention(graph, ctx) {
+  if (ctx.headDim !== 128 && ctx.headDim !== 256) return null;
+  return replacePrefillKernels(graph, '_lanes', entry => (LANES_PREFILL_SOURCES.has(entry.kernel)
+    ? deriveKernelEntry(entry, 'attention_prefill_lanes_f16kv.wgsl', 'main', { HEAD_DIM: ctx.headDim })
+    : null));
+}
+
+/** @type {typeof import('../execution-graph-transforms.js').useF16ProductPrefillProjections} */
+export function useF16ProductPrefillProjections(graph, _ctx) {
+  return replacePrefillKernels(graph, '_f16_products', entry => (entry.kernel === 'fused_matmul_q4_widetile.wgsl'
+    ? deriveKernelEntry(entry, 'fused_matmul_q4_widetile_f16_products.wgsl', 'main', null)
+    : null));
 }

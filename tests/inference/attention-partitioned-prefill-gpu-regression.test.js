@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertSubgroupPartition } from '../../src/gpu/kernels/subgroup-partition.js';
+import { assertSubgroupPartition } from '../../src/gpu/kernels/kernel-geometry.js';
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
 import { getDevice, getKernelCapabilities, destroyDevice } from '../../src/gpu/device.js';
 import { CommandRecorder } from '../../src/gpu/command-recorder.js';

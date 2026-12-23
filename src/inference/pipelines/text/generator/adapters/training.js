@@ -1,5 +1,7 @@
 import { applyKVSnapshot } from "../session/sequence-state.js";
 import { getDevice } from "../../../../../gpu/device.js";
+import { getKernelConfig } from "../../../../../gpu/kernels/kernel-configs.js";
+import { getKernelPathAttentionVariant } from "../../../../../config/kernel-path-loader.js";
 import { beginPrefillDiagnostics, closePrefillDiagnostics, markDiagnosticSequenceStep } from "../session/diagnostic-sequence.js";
 import { acquireBuffer, releaseBuffer } from "../../../../../memory/buffer-pool.js";
 import { allowReadback } from "../../../../../debug/perf-guards.js";
@@ -371,6 +373,111 @@ export async function prefillWithEmbedding(prompt, options = {}) {
       closePrefillDiagnostics(this, opts);
     }
     return { ...result, cache: options.__skipStateSnapshot ? null : clonePrefillCache(this._state) };
+  }
+
+// Tokens per packed embedding prefill. Larger packs add latency without adding throughput.
+const PACKED_EMBEDDING_TOKENS = 512;
+const PACKED_EMBEDDING_OPTIONS = new Set(['signal', 'embeddingMode', 'useChatTemplate', 'profile', '__skipStateSnapshot']);
+
+// Token budget of one packed embedding prefill, or 0 when this model, session or request
+// must embed one sequence at a time.
+export function resolvePackedEmbeddingTokens(state, opts) {
+    const config = state.modelConfig;
+    const fullAttentionOnly = config.slidingWindow == null
+      && (config.layerTypes == null || config.layerTypes.every(type => type === 'full_attention'));
+    if (opts.embeddingMode !== 'last' || !fullAttentionOnly || config.causalAttention === false || config.hyperConnections
+      || opts.debug || state.kvCache?.layout !== 'contiguous' || state.convLayerStates?.size > 0
+      || state.runtimeConfig.inference.session?.skipEmbeddingKVCacheWrites === true
+      || state.runtimeConfig.shared?.debug?.probes?.length > 0) {
+      return 0;
+    }
+    const kernelPath = opts.executionPlan?.kernelPath ?? null;
+    for (let layer = 0; layer < config.numLayers; layer += 1) {
+      const variant = kernelPath && getKernelPathAttentionVariant('prefill', layer, kernelPath);
+      if (!variant || getKernelConfig('attention', variant).variantMetadata?.packedSequences !== true) return 0;
+    }
+    return Math.min(PACKED_EMBEDDING_TOKENS, state.kvCache.maxSeqLen);
+  }
+
+export function packedEmbeddingTokenBudget(options = {}) {
+    const state = this._state;
+    if (!state.isLoaded || Object.keys(options).some(key => options[key] != null && !PACKED_EMBEDDING_OPTIONS.has(key))) return 0;
+    return resolvePackedEmbeddingTokens(state, resolvePrefillEmbeddingOptions(state, options));
+  }
+
+// Embeds several token sequences in one prefill, laid end to end. Each query attends only
+// inside its own sequence, and rotary positions act through differences, so every
+// sequence gets the result it would get alone.
+export async function prefillPackedEmbeddings(sequences, options = {}) {
+    if (!this._state.isLoaded) throw new Error('Model not loaded');
+    if (this._state.isGenerating) throw new Error('Generation already in progress');
+    assertIncrementalDecodeSupport(this._state, 'prefillPackedEmbeddings');
+    const totalStart = performance.now();
+    this._resetDecodeRuntimeState();
+    this._state.stats.gpuTimePrefillMs = undefined;
+    this._state.stats.prefillProfileSteps = [];
+    const opts = { ...resolvePrefillEmbeddingOptions(this._state, options), signal: options.signal };
+    const inputIds = sequences.flatMap(tokens => Array.from(tokens));
+    const starts = new Uint32Array(inputIds.length);
+    const sequenceEnds = [];
+    let offset = 0;
+    for (const tokens of sequences) {
+      starts.fill(offset, offset, offset + tokens.length);
+      offset += tokens.length;
+      sequenceEnds.push(offset - 1);
+    }
+    const device = getDevice();
+    const packedSequenceStarts = acquireBuffer(starts.byteLength, undefined, 'packed_sequence_starts');
+    let hiddenBuffer = null;
+    try {
+      device.queue.writeBuffer(packedSequenceStarts, 0, starts);
+      beginPrefillDiagnostics(this._state, options, opts.executionPlan);
+      const { config, activationDtype, representation, currentRecorder, recordProfile, currentHiddenBuffer } =
+        await this._prefillToHidden(inputIds, { ...opts, _embeddingOnly: true, _packedSequenceStarts: packedSequenceStarts });
+      hiddenBuffer = currentHiddenBuffer;
+      if (currentRecorder) {
+        recordPrefillRecorderStats(this._state, currentRecorder);
+        await currentRecorder.submitAndWait();
+        await recordProfile(currentRecorder);
+      } else {
+        await device.queue.onSubmittedWorkDone();
+      }
+      if (!allowReadback('pipeline.prefill.embedding')) {
+        throw new Error('GPU readback disabled; cannot return embedding');
+      }
+      const { embedding } = await extractEmbeddingFromHiddenGPU({
+        hiddenBuffer,
+        activationDtype,
+        representation,
+        numTokens: inputIds.length,
+        hiddenSize: config.hiddenSize,
+        embeddingMode: opts.embeddingMode,
+        finalNorm: this._state.weights.get('final_norm'),
+        finalNormBias: this._state.weights.get('final_norm_bias') ?? null,
+        config,
+        embeddingPostprocessor: this._state.embeddingPostprocessor,
+        sequenceEnds,
+      });
+      const width = embedding.length / sequences.length;
+      const phase = {
+        totalMs: performance.now() - totalStart,
+        tokens: inputIds.length,
+        packedSequences: sequences.length,
+        activationDtype,
+        gpuPrefillMs: this._state.stats.gpuTimePrefillMs ?? null,
+      };
+      return sequences.map((tokens, row) => ({
+        embedding: embedding.slice(row * width, (row + 1) * width),
+        tokens,
+        seqLen: tokens.length,
+        embeddingMode: opts.embeddingMode,
+        phase,
+      }));
+    } finally {
+      if (hiddenBuffer) releaseBuffer(hiddenBuffer);
+      releaseBuffer(packedSequenceStarts);
+      closePrefillDiagnostics(this, opts);
+    }
   }
 
 export async function prefillWithLogits(prompt, options = {}) {

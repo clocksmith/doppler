@@ -14,6 +14,7 @@ import { assertHybridLinearProjectionIsolation } from "../execution-v1/hybrid-pr
 
 const SESSION_CAPABILITY_TRANSFORMS = new Set([
   'disableRetainQ4KMaterialization',
+  'useSubgroupLinearAttentionPrefill',
 ]);
 
 export function hasExecutionV1(manifestInference) {
@@ -397,6 +398,7 @@ export function compileExecutionV1(options = {}) {
           mathDtype,
           accumDtype,
           kvDtype,
+          headDim,
           modelId,
           layerTypes,
         });
@@ -445,8 +447,10 @@ export function compileExecutionV1(options = {}) {
     && !appliedTransformNames.includes('narrowToF16Activations');
   const retainQ4KMaterializationDisabled =
     appliedTransformNames.includes('disableRetainQ4KMaterialization');
+  const linearAttentionPrefillSelected =
+    appliedTransformNames.includes('useSubgroupLinearAttentionPrefill');
   let effectiveSession = session;
-  if (activationWidened || useSelectiveF16Primary || retainQ4KMaterializationDisabled) {
+  if (activationWidened || useSelectiveF16Primary || retainQ4KMaterializationDisabled || linearAttentionPrefillSelected) {
     const f32Defaults = fullF32
       ? { activationDtype: 'f32', mathDtype: 'f32', accumDtype: 'f32', outputDtype: 'f32' }
       : useSelectiveF16Primary
@@ -455,6 +459,7 @@ export function compileExecutionV1(options = {}) {
     effectiveSession = {
       ...session,
       ...(retainQ4KMaterializationDisabled ? { retainQ4KMaterialization: false } : {}),
+      ...(linearAttentionPrefillSelected ? { useLinearAttentionRegisterPrefill: true } : {}),
       ...(activationWidened || useSelectiveF16Primary ? {
         compute: {
           ...session.compute,

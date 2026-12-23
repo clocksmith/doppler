@@ -1,7 +1,7 @@
 import { widenToF32CorrectnessFallback } from './execution-graph/correctness-fallback.js';
 export { widenToF32CorrectnessFallback } from './execution-graph/correctness-fallback.js';
-import { swapPrefillAttention, useHead256SmallPrefillAttention, useHead256PrefillAttention } from './execution-graph/prefill-attention.js';
-export { swapPrefillAttention, useHead256SmallPrefillAttention, useHead256PrefillAttention } from './execution-graph/prefill-attention.js';
+import { swapPrefillAttention, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
+export { swapPrefillAttention, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
 import { widenAttentionKvToF32 } from './execution-graph/kv-storage.js';
 export { widenAttentionKvToF32 } from './execution-graph/kv-storage.js';
 import { F16_TO_F32_ACTIVATION_MAP, F32_TO_F16_ACTIVATION_MAP, KERNEL_FILE_PRECISION_PATCHES, cloneGraph, deriveKernelEntry, deriveKernelKey, deriveLinearDecodeF16KernelEntry, narrowToF16Activations, useQwen36F16Activations, useQwenDecodeF16Matmuls, useQwenF16PrimaryMatmuls } from './execution-graph/dtype.js';
@@ -673,6 +673,12 @@ export function disableRetainQ4KMaterialization() {
   return null;
 }
 
+// Session-only: keep linear-attention state in registers during prefill, which selects
+// the 32-lane recurrent kernel where the GPU supports it.
+export function useSubgroupLinearAttentionPrefill() {
+  return null;
+}
+
 /*
  * Fail-closed sentinel transform. A capability rule installs this when the
  * matched (modelId, runtime profile) combination is contradictory — for
@@ -705,6 +711,8 @@ export const TRANSFORMS = Object.freeze({
   swapPrefillAttention,
   useHead256SmallPrefillAttention,
   useHead256PrefillAttention,
+  useLanesPrefillAttention,
+  useF16ProductPrefillProjections,
   widenProjectionWeightsToF32,
   remapDenseQ4KPrefillToQ4Native,
   remapQ4KPrefillToDense,
@@ -714,6 +722,7 @@ export const TRANSFORMS = Object.freeze({
   remapQ4KDecodeAttentionToFusedQ4KGemv,
   remapQ4KDecodeFFNToGemv,
   disableRetainQ4KMaterialization,
+  useSubgroupLinearAttentionPrefill,
   useQwenF16PrimaryMatmuls,
   useQwen36F16Activations,
   useQwenDecodeF16Matmuls,

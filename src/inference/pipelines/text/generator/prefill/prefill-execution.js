@@ -139,6 +139,7 @@ async function _prefillBody(inputIds, opts) {
     context.skipKVCacheWrites = returnHidden
       && opts?._embeddingOnly === true
       && this._state.runtimeConfig?.inference?.session?.skipEmbeddingKVCacheWrites === true;
+    context.packedSequenceStarts = opts?._packedSequenceStarts ?? null;
     context.multimodalBidirectionalSpan = multimodalBidirectionalSpan == null
       ? null
       : {

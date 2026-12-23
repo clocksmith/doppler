@@ -37,7 +37,7 @@ const REFERENCE_SCAN_EXCLUDED_SEGMENTS = new Set([
   'tests/fixtures/reports',
   'tools/data',
 ]);
-const SESSION_ONLY_TRANSFORMS = new Set(['disableRetainQ4KMaterialization']);
+const SESSION_ONLY_TRANSFORMS = new Set(['disableRetainQ4KMaterialization', 'useSubgroupLinearAttentionPrefill']);
 const REJECTION_TRANSFORMS = new Set(['failClosedLaneMismatch']);
 const REACHABILITY_PROTECTED_STATUSES = new Set([
   'pinned',

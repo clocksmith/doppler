@@ -27,6 +27,7 @@ export interface TransformContext {
   mathDtype?: 'f16' | 'f32' | null;
   accumDtype?: 'f16' | 'f32' | null;
   kvDtype: 'f16' | 'f32';
+  headDim?: number | null;
   modelId?: string;
   layerTypes?: string[] | null;
 }
@@ -114,6 +115,12 @@ export declare function swapPrefillAttention(
   ctx: TransformContext,
   options: { from: string; to: string }
 ): ExecutionGraph | null;
+
+/** Use one 32-lane subgroup per query for F32-query, F16-KV prefill attention with 128- or 256-wide heads. */
+export declare function useLanesPrefillAttention(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
+
+/** Use F16 four-term products with F32 totals for F32 Q4_K prefill projections. */
+export declare function useF16ProductPrefillProjections(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
 
 /**
  * Replace eligible small-tile prefill f16kv attention kernels with the fixed
@@ -311,3 +318,4 @@ export declare const useGemma431BTextF16Activations: ExecutionGraphTransform;
 
 /** Drop the retain-Q4K materialization flag (used by perf investigations). */
 export declare const disableRetainQ4KMaterialization: ExecutionGraphTransform;
+export declare const useSubgroupLinearAttentionPrefill: ExecutionGraphTransform;

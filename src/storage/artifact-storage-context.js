@@ -1,4 +1,4 @@
-import { createArtifactRangeLoaders } from './artifact-range-loaders.js';
+import { createArtifactRangeLoaders, createRetainedSources, listUnreadableShards } from './artifact-range-loaders.js';
 import { createNodeFileAccess } from './node-file-access.js';
 import { createNodeStatVerification } from './node-stat-verification.js';
 import {
@@ -301,8 +301,12 @@ function createPathBackedStorageContext(options) {
     await task;
   }
 
+  const { readRetainedRange, releaseRetainedSources } = createRetainedSources({
+    shardSources, readVerifiedSource, verifiedSourceTasks,
+    maxBytes: verifyHashes && !hashesTrusted ? normalizeOptionalPositiveInteger(options?.retainedVerifiedBytes) : 0,
+  });
   const { loadShardRange, loadShardRangeInto } = createArtifactRangeLoaders({
-    shardSources, readRange, readInto, ensureVerifiedSource
+    shardSources, readRange, readInto, ensureVerifiedSource, readRetainedRange
   });
 
   const loadShard = async (index) => {
@@ -320,22 +324,7 @@ function createPathBackedStorageContext(options) {
   };
 
   const preflight = async () => {
-    const failures = [];
-    for (const descriptor of shardSources) {
-      try {
-        if (descriptor.size > 0) {
-          const tail = await readRange(descriptor.path, descriptor.size - 1, 1);
-          const bytes = toUint8Chunk(tail, `readRange(${descriptor.path})`);
-          if (bytes.byteLength < 1) {
-            failures.push(`${descriptor.path}: expected at least ${descriptor.size} bytes`);
-          }
-        } else {
-          await readRange(descriptor.path, 0, 0);
-        }
-      } catch (error) {
-        failures.push(`${descriptor.path}: ${error.message}`);
-      }
-    }
+    const failures = await listUnreadableShards(shardSources, readRange);
     if (readText && tokenizerJsonPath) {
       try {
         await readText(tokenizerJsonPath);
@@ -375,9 +364,9 @@ function createPathBackedStorageContext(options) {
     if (requested <= 0) {
       return;
     }
-    await ensureVerifiedSource(descriptor.path);
 
     if (streamRange) {
+      await ensureVerifiedSource(descriptor.path);
       for await (const chunk of streamRange(descriptor.path, start, requested, streamOptions)) {
         yield toUint8Chunk(chunk, `streamRange(${descriptor.path})`);
       }
@@ -391,7 +380,11 @@ function createPathBackedStorageContext(options) {
     let produced = 0;
     while (produced < requested) {
       const nextLength = Math.min(chunkBytes, requested - produced);
-      const payload = await readRange(descriptor.path, start + produced, nextLength);
+      let payload = await readRetainedRange(index, start + produced, nextLength);
+      if (!payload) {
+        await ensureVerifiedSource(descriptor.path);
+        payload = await readRange(descriptor.path, start + produced, nextLength);
+      }
       const bytes = toUint8Chunk(payload, `readRange(${descriptor.path})`);
       if (bytes.byteLength <= 0) {
         break;
@@ -406,6 +399,7 @@ function createPathBackedStorageContext(options) {
 
   return {
     preflight,
+    releaseRetainedSources,
     loadShard,
     loadShardRange,
     loadShardRangeInto,
@@ -495,6 +489,7 @@ export function createArtifactStorageContext(options = {}) {
     verifyHashes: options.verifyHashes === true,
     hashesTrusted: options.hashesTrusted === true,
     verificationBufferBytes: options.verificationBufferBytes,
+    retainedVerifiedBytes: options.retainedVerifiedBytes,
   });
 }
 
@@ -848,5 +843,6 @@ export function createHttpArtifactStorageContext(baseUrl, manifest, options = {}
     readBinary,
     verifyHashes: resolveContextVerifyHashes(options),
     verificationBufferBytes: options.verificationBufferBytes,
+    retainedVerifiedBytes: options.retainedVerifiedBytes,
   });
 }

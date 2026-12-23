@@ -4,6 +4,7 @@ import rules from './inference/capability-transforms.rules.json' with { type: 'j
 
 export function resolveCapabilityTransforms(capabilities, platform, graphContext) {
   const normalizedGraphContext = graphContext ?? {};
+  const { subgroupMinSize = null, subgroupMaxSize = null } = capabilities?.adapterInfo ?? {};
   const matchContext = {
     ...capabilities,
     ...normalizedGraphContext,
@@ -15,6 +16,8 @@ export function resolveCapabilityTransforms(capabilities, platform, graphContext
     accumDtype: normalizedGraphContext.accumDtype ?? null,
     kvDtype: normalizedGraphContext.kvDtype ?? null,
     modelId: normalizedGraphContext.modelId ?? 'unknown',
+    // The adapter's subgroup size when it is fixed, otherwise null.
+    subgroupSize: subgroupMinSize === subgroupMaxSize ? subgroupMinSize : null,
     platformId: platform?.id ?? 'unknown',
     platformVendor: platform?.vendor
       ?? platform?.detection?.vendor

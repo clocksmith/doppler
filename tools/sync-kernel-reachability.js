@@ -42,7 +42,7 @@ const runtimeRoot = path.join(repoRoot, 'src/config/runtime');
 const checkMode = process.argv.includes('--check');
 const explainIndex = process.argv.indexOf('--explain');
 const explainKey = explainIndex >= 0 ? process.argv[explainIndex + 1] : null;
-const INLINE_PRIMITIVE_ARRAY_MAX_CHARS = 80;
+const INLINE_PRIMITIVE_MAX_CHARS = 80;
 const ID_PATTERN = /^[a-z0-9]+(?:_[a-z0-9]+)*$/u;
 const WGSL_SEGMENT_PATTERN = /^[a-z0-9]+(?:_[a-z0-9]+)*(?:\.wgsl)?$/u;
 
@@ -55,33 +55,18 @@ function addRef(refs, key, sourceId) {
   refs.get(key).add(sourceId);
 }
 
+// Lists and records that hold only primitive values stay on one line, which keeps one
+// binding per line and the shipped registry small.
 function stringifyRegistry(registry) {
-  const replacements = [];
-  let replacementId = 0;
-  let content = JSON.stringify(registry, (key, value) => {
-    if (
-      Array.isArray(value)
-      && value.every((entry) => (
-        entry === null
-        || typeof entry === 'string'
-        || typeof entry === 'number'
-        || typeof entry === 'boolean'
-      ))
-    ) {
-      const inline = JSON.stringify(value);
-      if (inline.length <= INLINE_PRIMITIVE_ARRAY_MAX_CHARS) {
-        const token = `__DOPPLER_INLINE_ARRAY_${replacementId}__`;
-        replacementId += 1;
-        replacements.push({ token, inline });
-        return token;
-      }
-    }
-    return value;
+  const inlined = [];
+  const isPrimitive = (value) => value === null || typeof value !== 'object';
+  const content = JSON.stringify(registry, (_key, value) => {
+    if (isPrimitive(value) || !Object.values(value).every(isPrimitive)) return value;
+    const inline = JSON.stringify(value);
+    if (inline.length > INLINE_PRIMITIVE_MAX_CHARS) return value;
+    return `__DOPPLER_INLINE_${inlined.push(inline) - 1}__`;
   }, 1);
-  for (const { token, inline } of replacements) {
-    content = content.replace(JSON.stringify(token), inline);
-  }
-  return content + '\n';
+  return content.replace(/"__DOPPLER_INLINE_(\d+)__"/g, (_token, index) => inlined[Number(index)]) + '\n';
 }
 
 function collectKernelRefs(value, refs, sourceId) {

@@ -267,6 +267,7 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
       multimodalBidirectionalSpan: !diffusionGemmaDecoder && isSlidingLayerType(layerType)
         ? (context.multimodalBidirectionalSpan ?? null)
         : null,
+      packedSequenceStarts: context.packedSequenceStarts ?? null,
       rmsNormWeightOffset: config.rmsNormWeightOffset,
       normalizationType: config.normalizationType,
       ropeRotaryDim: resolveAttentionRotaryDim(config, layerType),

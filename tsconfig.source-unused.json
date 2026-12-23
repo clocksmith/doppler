@@ -130,7 +130,7 @@
     "src/gpu/kernels/shader-source-scope.js",
     "src/gpu/kernels/sigmoid-gated-add.js",
     "src/gpu/kernels/speculative-accept.js",
-    "src/gpu/kernels/subgroup-partition.js",
+    "src/gpu/kernels/kernel-geometry.js",
     "src/gpu/prepared-decode-workspace.js",
     "src/gpu/recorder-timestamps.js",
     "src/gpu/step-contract.js",

@@ -134,6 +134,59 @@ for (const verificationBufferBytes of [undefined, 0, 72]) {
   }
 }
 
+// Retained verified shards: every shard is downloaded once, checked before any byte is
+// handed out, and freed once it has been read in full or the loader releases it.
+{
+  const shard = (seed) => Uint8Array.from({ length: 64 }, (_, index) => (index * 7 + seed) & 255);
+  const stored = Object.fromEntries([0, 1, 2, 3].map((index) => [`shard-${index}.bin`, shard(index)]));
+  const manifest = { modelId: 'retained-shards', hashAlgorithm: 'sha256', shards: Object.entries(stored).map(([filename, bytes]) => (
+    { filename, size: bytes.length, hash: createHash('sha256').update(bytes).digest('hex') })) };
+  const reads = [];
+  const open = (extra = {}) => createArtifactStorageContext({
+    manifest, verifyHashes: true, retainedVerifiedBytes: 128,
+    async readRange(path, offset, length) {
+      reads.push([path, offset, length]);
+      return stored[path].slice(offset, offset + length);
+    },
+    ...extra,
+  });
+  const context = open();
+  for (let index = 0; index < 4; index++) {
+    const source = stored[`shard-${index}.bin`];
+    assert.deepEqual(new Uint8Array(await context.loadShardRange(index, 3, 13)), source.slice(3, 16));
+    const streamed = [];
+    for await (const chunk of context.streamShardRange(index, 16, 48, { chunkBytes: 20 })) streamed.push(...chunk);
+    assert.deepEqual(streamed, [...source.slice(16)]);
+  }
+  assert.deepEqual(reads, [0, 1, 2, 3].map((index) => [`shard-${index}.bin`, 0, 64]), 'one whole download per shard');
+
+  // A released shard was already verified, so a later range reads only what it needs.
+  reads.length = 0;
+  context.releaseRetainedSources();
+  assert.deepEqual(new Uint8Array(await context.loadShardRange(1, 8, 4)), stored['shard-1.bin'].slice(8, 12));
+  assert.deepEqual(reads, [['shard-1.bin', 8, 4]]);
+
+  // The caller owns the bytes it gets: changing them must not change a later read.
+  const owned = open();
+  new Uint8Array(await owned.loadShardRange(0, 0, 8)).fill(0);
+  assert.deepEqual(new Uint8Array(await owned.loadShardRange(0, 0, 8)), stored['shard-0.bin'].slice(0, 8));
+
+  // Changed bytes are refused on both paths, and a corrected source can be read again.
+  const good = stored['shard-2.bin'];
+  stored['shard-2.bin'] = Uint8Array.from(good, (value, index) => (index === 40 ? value ^ 1 : value));
+  const damaged = open();
+  await assert.rejects(damaged.loadShardRange(2, 0, 4), /hash mismatch/);
+  await assert.rejects((async () => { for await (const _ of damaged.streamShardRange(2, 0, 4)); })(), /hash mismatch/);
+  stored['shard-2.bin'] = good;
+  assert.deepEqual(new Uint8Array(await damaged.loadShardRange(2, 0, 4)), good.slice(0, 4));
+
+  // Shards over half the budget keep the incremental check and are never retained.
+  reads.length = 0;
+  const tight = open({ retainedVerifiedBytes: 100 });
+  assert.deepEqual(new Uint8Array(await tight.loadShardRange(0, 1, 2)), stored['shard-0.bin'].slice(1, 3));
+  assert.deepEqual(reads, [['shard-0.bin', 0, 64], ['shard-0.bin', 1, 2]]);
+}
+
 // Independent official BLAKE3 digest, plus the retained pre-correction digest
 // for identical bytes. Verification must reject the latter without mutation.
 {

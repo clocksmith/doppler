@@ -90,6 +90,7 @@ export async function runRecordedAttentionCore(options) {
     kvState,
     layerIdx,
     multimodalBidirectionalSpan,
+    packedSequenceStarts = null,
     numHeads,
     numKVHeads,
     numTokens,
@@ -265,6 +266,9 @@ export async function runRecordedAttentionCore(options) {
       // when numTokens > 1 (prefill). The semantic plan owns the flag.
       const useFlashPrefillRec = attentionPlan.attention.flashPrefill === true;
       const useOrtFlashPrefillRec = attentionPlan.attention.ortFlashPrefill === true;
+      if (packedSequenceStarts && kvState.kvLayout !== 'contiguous') {
+        throw new Error(`Packed sequences require a contiguous KV layout, got "${kvState.kvLayout}".`);
+      }
       const useOutputGateFusion = attentionPlan.outputGate.mode === 'attention-epilogue';
       const result = await recordAttention(recorder, qTensor, kForAttn, vForAttn, null, numHeads, headDim, {
         seqLen: numTokens,
@@ -279,8 +283,8 @@ export async function runRecordedAttentionCore(options) {
         attnSoftcap,
         scale: attnScale,
         kvStart: kvState.kvStart,
-        kvLayout: kvState.kvLayout,
-        kvPageTable: kvState.kvPageTable,
+        kvLayout: packedSequenceStarts ? 'packed' : kvState.kvLayout,
+        kvPageTable: packedSequenceStarts ?? kvState.kvPageTable,
         kvPageSize: kvState.kvPageSize,
         kernelPath: attentionKernelPath,
         useFlashPrefill: skipKVCacheWrites ? false : useFlashPrefillRec,

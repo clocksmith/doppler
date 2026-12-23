@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertSubgroupPartition } from '../../src/gpu/kernels/subgroup-partition.js';
+import { assertSubgroupPartition } from '../../src/gpu/kernels/kernel-geometry.js';
 import { getMatmulConfig } from '../../src/gpu/kernels/matmul-selection.js';
 for (const lanes of [1, 2, 4, 8, 16, 32]) assertSubgroupPartition(lanes, { subgroupMinSize: 32, subgroupMaxSize: 64 });
 for (const info of [null, {}, { subgroupMinSize: 4, subgroupMaxSize: 32 }, { subgroupMinSize: 16, subgroupMaxSize: 8 }]) {

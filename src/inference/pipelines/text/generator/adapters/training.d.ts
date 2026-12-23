@@ -1,6 +1,9 @@
 export declare const prefillKVOnly: any;
 export declare const prefillForLoRATraining: any;
 export declare const prefillWithEmbedding: any;
+export declare function prefillPackedEmbeddings(sequences: readonly ArrayLike<number>[], options?: { signal?: AbortSignal }): Promise<readonly unknown[]>;
+export declare function packedEmbeddingTokenBudget(options?: Record<string, unknown>): number;
+export declare function resolvePackedEmbeddingTokens(state: object, opts: object): number;
 export declare const prefillWithLogits: any;
 export declare const prefillWithTokenLogits: any;
 export declare const prefillWithTokenLogitsFromKV: any;

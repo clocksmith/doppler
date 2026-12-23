@@ -65,6 +65,7 @@ test('embedding batch scheduling releases compatibility scope between explicit e
   const a = scopePipelineShaders({
     isLoaded: true, runtimeConfig: snapshotRuntimeConfig({ inference: { sampling: { temperature: 0.25 } } }),
     embedBatch,
+    async planEmbeddingPacks() { return null; },
     async embed(prompt) {
       assert.equal(getRuntimeConfig().inference.sampling.temperature, 0.25);
       order.push(prompt);
@@ -89,6 +90,31 @@ test('embedding batch scheduling releases compatibility scope between explicit e
   await other;
   assert.deepEqual(order, ['A1', 'B', 'A2']);
   assert.equal(getRuntimeConfig(), original);
+  await a.unload();
+});
+
+test('packed embedding batches release the scope between packs and keep input order', async () => {
+  const first = Promise.withResolvers(), resume = Promise.withResolvers(), order = [];
+  const pipeline = (methods) => scopePipelineShaders({
+    isLoaded: true, runtimeConfig: snapshotRuntimeConfig({}), async unload() {}, ...methods }, null);
+  const a = pipeline({
+    embedBatch,
+    async embed() { throw new Error('packed prompts must not run alone'); },
+    async planEmbeddingPacks(prompts) { return [{ prompts: prompts.slice(0, 2) }, { prompts: prompts.slice(2) }]; },
+    async embedPack({ prompts }) {
+      order.push(prompts.join('+'));
+      if (order.length === 1) { first.resolve(); await resume.promise; }
+      return prompts.map(prompt => ({ prompt }));
+    },
+  });
+  const b = pipeline({ generateTokenIds() { order.push('other'); return Promise.resolve(); } });
+  const batch = a.embedBatch(['1', '2', '3']);
+  await first.promise;
+  const other = b.generateTokenIds();
+  resume.resolve();
+  assert.deepEqual(await batch, [{ prompt: '1' }, { prompt: '2' }, { prompt: '3' }]);
+  await other;
+  assert.deepEqual(order, ['1+2', 'other', '3']);
   await a.unload();
 });
 

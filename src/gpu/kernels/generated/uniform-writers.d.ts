@@ -101,7 +101,7 @@ export interface KernelUniformValues {
   "matmul/q4_fused_prefill_tiled_f16": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_widetile_f16": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_widetile_f16a": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
-  "matmul/q4_fused_widetile_direct": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
+  "matmul/q4_fused_widetile_f16_products": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_widetile_f32": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_widetile": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_rmsnorm_widetile": Parameters<typeof writers0.write_matmul_q4_fused_rmsnorm_widetile>[1];
@@ -233,6 +233,8 @@ export interface KernelUniformValues {
   "attention/decode_gqa_splitk_combine": Parameters<typeof writers0.write_attention_decode_online_f16>[1];
   "attention/prefill_query_tile_f32": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_query_tile16_f32": Parameters<typeof writers0.write_attention_prefill>[1];
+  "attention/prefill_lanes128_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
+  "attention/prefill_lanes256_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_query_tile_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_query_tile16_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/query_splitk_f32": Parameters<typeof writers0.write_attention_prefill>[1];
@@ -472,6 +474,7 @@ export interface KernelUniformValues {
   "gated_delta_recurrent/paired_norm": Parameters<typeof writers0.write_qwen_linear_attention_prepare_paired_beta>[1];
   "gated_delta_recurrent/paired_gate": Parameters<typeof writers0.write_qwen_linear_attention_prepare_paired_beta>[1];
   "gated_delta_recurrent/paired_gate_sigmoid": Parameters<typeof writers0.write_qwen_linear_attention_prepare_paired_beta>[1];
+  "gated_delta_recurrent/lanes_prefill": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];
   "gated_delta_recurrent/register_prefill": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];
   "gated_delta_recurrent/register_prefill_norm_gate": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];
   "gated_delta_recurrent/gguf_register_prefill": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];

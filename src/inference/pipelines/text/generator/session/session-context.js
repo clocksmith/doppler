@@ -191,5 +191,6 @@ export function buildLayerContext(
     usePostFfnNextInputRMSNormPairFusion:
       state.runtimeConfig?.inference?.session?.usePostFfnNextInputRMSNormPairFusion === true,
     skipKVCacheWrites: false,
+    packedSequenceStarts: null,
   };
 }

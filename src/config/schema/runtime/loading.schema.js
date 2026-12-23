@@ -25,6 +25,7 @@ export const DEFAULT_SHARD_CACHE_CONFIG = {
   rangeCacheMaxBytes: 0,
   rangeCacheMinBytes: 0,
   verificationBufferBytes: 0,
+  retainedVerifiedBytes: 256 * MB,
 };
 
 export function resolveShardVerificationBufferBytes(value) {

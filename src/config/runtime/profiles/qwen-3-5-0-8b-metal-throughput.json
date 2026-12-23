@@ -1,7 +1,7 @@
 {
   "id": "profiles/qwen-3-5-0-8b-metal-throughput",
   "name": "qwen-3-5-0-8b-metal-throughput",
-  "description": "Qwen 3.5 0.8B browser/Metal throughput profile. Keeps the shared Qwen Q4K execution graph and uses overlapped decode readback on Apple Metal so submit/readback-bound decode can reuse ring staging without changing Vulkan cadence. Prefill uses direct packed Q4_K reads with statically indexed f32 row accumulators.",
+  "description": "Qwen 3.5 0.8B browser/Metal throughput profile. Keeps the shared Qwen Q4K execution graph and uses overlapped decode readback on Apple Metal so submit/readback-bound decode can reuse ring staging without changing Vulkan cadence. Prefill Q4_K projections share input sums and use four-term f16 products with f32 totals.",
   "intent": "calibrate",
   "compatibleIntents": [
     "calibrate"
@@ -27,15 +27,11 @@
             }
           },
           {
-            "key": "q4_prefill_direct",
+            "key": "q4_prefill_f16_products",
             "kernel": {
-              "kernel": "fused_matmul_q4_widetile_direct.wgsl",
+              "kernel": "fused_matmul_q4_widetile_f16_products.wgsl",
               "entry": "main",
-              "digest": "sha256:915e20bda5a0c6c65697e9df8942dc3fe75f8dec9c2310ec0a39d1677f88598b",
-              "constants": {
-                "TILE_M": 4,
-                "TILE_N": 256
-              }
+              "digest": "sha256:7309ac5823ba7bb2c4427a032b7b2c3bdd49945bc3b50dfab7c3b15f699ba5f3"
             }
           }
         ],
@@ -48,37 +44,37 @@
           {
             "section": "prefill",
             "op": "q_proj",
-            "kernelKey": "q4_prefill_direct"
+            "kernelKey": "q4_prefill_f16_products"
           },
           {
             "section": "prefill",
             "op": "k_proj",
-            "kernelKey": "q4_prefill_direct"
+            "kernelKey": "q4_prefill_f16_products"
           },
           {
             "section": "prefill",
             "op": "v_proj",
-            "kernelKey": "q4_prefill_direct"
+            "kernelKey": "q4_prefill_f16_products"
           },
           {
             "section": "prefill",
             "op": "o_proj",
-            "kernelKey": "q4_prefill_direct"
+            "kernelKey": "q4_prefill_f16_products"
           },
           {
             "section": "prefill",
             "op": "gate_proj",
-            "kernelKey": "q4_prefill_direct"
+            "kernelKey": "q4_prefill_f16_products"
           },
           {
             "section": "prefill",
             "op": "up_proj",
-            "kernelKey": "q4_prefill_direct"
+            "kernelKey": "q4_prefill_f16_products"
           },
           {
             "section": "prefill",
             "op": "down_proj",
-            "kernelKey": "q4_prefill_direct"
+            "kernelKey": "q4_prefill_f16_products"
           }
         ]
       },

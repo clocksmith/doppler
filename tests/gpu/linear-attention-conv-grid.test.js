@@ -29,7 +29,7 @@ globalThis.convGridProbe = {
   release(buffer) { assert(active.delete(buffer), 'release exactly once'); },
 };
 const modules = {
-  '../device.js': 'export const getDevice = () => convGridProbe.device;',
+  '../device.js': 'export const getDevice = () => convGridProbe.device; export const getKernelCapabilities = () => null;',
   './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0;',
   '../../memory/buffer-pool.js': `export const acquireBuffer = () => convGridProbe.acquire();
     export const releaseBuffer = buffer => convGridProbe.release(buffer);`,

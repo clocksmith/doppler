@@ -1,9 +1,90 @@
 import { normalizePositiveInteger } from '../formats/source-runtime.js';
 import { toArrayBuffer } from '../formats/array-buffer.js';
 
+const PREFLIGHT_CONCURRENCY = 6;
+
+/** Whole verified shards kept in memory up to maxBytes, so the ranges a loader asks for
+ * come from the bytes that were checked instead of from a second download.
+ * @type {import('./artifact-range-loaders.js').createRetainedSources} */
+export function createRetainedSources({ shardSources, readVerifiedSource, verifiedSourceTasks, maxBytes }) {
+  /** @typedef {{ path: string, size: number, unreadBytes: number, task: Promise<ArrayBuffer> }} Entry */
+  /** @type {Map<string, Entry>} */
+  const retained = new Map();
+  let totalBytes = 0;
+
+  /** @param {Entry} entry */
+  function drop(entry) {
+    if (retained.get(entry.path) !== entry) return;
+    retained.delete(entry.path);
+    totalBytes -= entry.size;
+  }
+
+  /** @param {number} index */
+  function retain(index) {
+    const descriptor = shardSources[index];
+    if (!descriptor || descriptor.size <= 0 || descriptor.size > maxBytes / 2) return null;
+    const existing = retained.get(descriptor.path);
+    if (existing) return existing;
+    // Verified earlier and already released: a later range reads only what it needs.
+    if (verifiedSourceTasks.has(descriptor.path)) return null;
+    for (const entry of retained.values()) {
+      if (totalBytes + descriptor.size <= maxBytes) break;
+      drop(entry);
+    }
+    const task = readVerifiedSource(descriptor);
+    const entry = { path: descriptor.path, size: descriptor.size, unreadBytes: descriptor.size, task };
+    retained.set(entry.path, entry);
+    totalBytes += entry.size;
+    const verified = task.then(() => {});
+    verifiedSourceTasks.set(entry.path, verified);
+    verified.catch(() => {
+      drop(entry);
+      if (verifiedSourceTasks.get(entry.path) === verified) verifiedSourceTasks.delete(entry.path);
+    });
+    return entry;
+  }
+
+  return {
+    // Caller-owned bytes, or null when the shard is not retained.
+    async readRetainedRange(index, start, length) {
+      const entry = maxBytes > 0 ? retain(index) : null;
+      if (!entry) return null;
+      retain(index + 1); // Fetch the next shard while this one is being used.
+      const source = await entry.task;
+      entry.unreadBytes -= length;
+      if (entry.unreadBytes <= 0) drop(entry);
+      return source.slice(start, start + length);
+    },
+    releaseRetainedSources() {
+      for (const entry of [...retained.values()]) drop(entry);
+    },
+  };
+}
+
+/** Reads the last byte of every shard. Batches keep a remote host from costing a round trip each.
+ * @type {import('./artifact-range-loaders.js').listUnreadableShards} */
+export async function listUnreadableShards(shardSources, readRange) {
+  /** @param {{ path: string, size: number }} descriptor */
+  const check = async ({ path, size }) => {
+    try {
+      const tail = await readRange(path, Math.max(0, size - 1), size > 0 ? 1 : 0);
+      return size > 0 && tail.byteLength < 1 ? `${path}: expected at least ${size} bytes` : null;
+    } catch (error) {
+      return `${path}: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  };
+  /** @type {string[]} */
+  const failures = [];
+  for (let start = 0; start < shardSources.length; start += PREFLIGHT_CONCURRENCY) {
+    const batch = await Promise.all(shardSources.slice(start, start + PREFLIGHT_CONCURRENCY).map(check));
+    for (const failure of batch) if (failure !== null) failures.push(failure);
+  }
+  return failures;
+}
+
 /** Exact range contracts for path-backed RDRR shards.
  * @type {import('./artifact-range-loaders.js').createArtifactRangeLoaders} */
-export function createArtifactRangeLoaders({ shardSources, readRange, readInto, ensureVerifiedSource }) {
+export function createArtifactRangeLoaders({ shardSources, readRange, readInto, ensureVerifiedSource, readRetainedRange }) {
   /** @type {NonNullable<import('./artifact-storage-context.js').ArtifactStorageContext['loadShardRange']>} */
   const loadShardRange = async (index, offset = 0, length = null) => {
     const descriptor = shardSources[index];
@@ -18,6 +99,8 @@ export function createArtifactRangeLoaders({ shardSources, readRange, readInto, 
     if (requested <= 0) {
       return new ArrayBuffer(0);
     }
+    const retained = await readRetainedRange(index, start, requested);
+    if (retained) return retained;
     await ensureVerifiedSource(descriptor.path);
     const payload = await readRange(descriptor.path, start, requested);
     return toArrayBuffer(payload, `readRange(${descriptor.path})`);

@@ -1,4 +1,4 @@
-import { assertSubgroupPartition } from '../subgroup-partition.js';
+import { assertSubgroupPartition, fixedSubgroupSize } from '../kernel-geometry.js';
 import { TILE_SIZES } from '../constants.js';
 import { getKernelThresholdSnapshot } from '../../../config/schema/index.js';
 import { getKernelConfig } from '../kernel-configs.js';
@@ -266,6 +266,10 @@ export function validateAttentionVariant(
 
   if (config.variantMetadata?.subgroupPartitionLanes != null) {
     assertSubgroupPartition(config.variantMetadata.subgroupPartitionLanes, caps.adapterInfo);
+  }
+  const exactSubgroupSize = config.variantMetadata?.exactSubgroupSize;
+  if (exactSubgroupSize != null && fixedSubgroupSize(caps.adapterInfo) !== exactSubgroupSize) {
+    throw new Error(`Attention kernel "${variant}" requires a fixed subgroup size of ${exactSubgroupSize}.`);
   }
 
   const expectsF16KV = normalized.includes('_f16kv');

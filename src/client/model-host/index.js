@@ -40,6 +40,7 @@ import { createResidentPartitionSession } from "../../inference/pipelines/text/p
 import { resolveResidentPartitionAllocation } from "../../inference/pipelines/text/partitions/resident-partition-contract.js";
 import { createCapsuleArtifactSource } from '../runtime/capsule-artifact-source.js';
 import { resolveProgramLoadRuntimeConfig } from '../../config/initial-execution-identity.js';
+import { DEFAULT_SHARD_CACHE_CONFIG } from '../../config/schema/runtime/loading.schema.js';
 import { normalizeTargetPlanSelectionPolicy } from '../../config/target-plan.js';
 import { assertBundledResolutionNotRevoked } from '../../config/revocation-policy.js';
 import {
@@ -181,7 +182,7 @@ async function acquireHostDeviceBinding(signal) {
   }, signal);
 }
 
-function resolveArtifactStorageContext(loadSource) {
+function resolveArtifactStorageContext(loadSource, runtimeConfig) {
   const providedStorageContext = loadSource?.storageContext ?? loadSource?.storage;
   if (providedStorageContext && typeof providedStorageContext === 'object') {
     return providedStorageContext;
@@ -192,7 +193,10 @@ function resolveArtifactStorageContext(loadSource) {
     return null;
   }
   return createNodeFileArtifactStorageContext(baseUrl, manifest)
-    ?? createHttpArtifactStorageContext(baseUrl, manifest);
+    ?? createHttpArtifactStorageContext(baseUrl, manifest, {
+      retainedVerifiedBytes: runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes
+        ?? DEFAULT_SHARD_CACHE_CONFIG.retainedVerifiedBytes,
+    });
 }
 
 export function createDopplerRuntimeService({
@@ -342,7 +346,7 @@ export function createDopplerRuntimeService({
         });
       }
       const nodeStorageContext = await resolveNodeArtifactStorageContext(loadSource);
-      storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource);
+      storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource, options.runtimeConfig);
       await storageContext?.preflight?.();
 
       const effectiveBaseUrl = loadSource.storageBaseUrl ?? loadSource.baseUrl;
@@ -369,6 +373,7 @@ export function createDopplerRuntimeService({
           )
           : undefined,
       });
+      storageContext?.releaseRetainedSources?.();
       pipeline.revocationIdentity = revocationIdentity;
 
       emitLoadProgress(userProgress, 'ready', 100, 'Model ready');

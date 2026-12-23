@@ -2,11 +2,11 @@ import { executePairedSplitQKV } from './paired-split.js';
 
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor, dtypeBytes } from '../tensor.js';
-import { planSplitQKVDispatch } from './split-dispatch.js';
+import { planSplitQKVDispatch } from './kernel-geometry.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 import { selectRuleValue } from './rule-registry.js';
 
-export { planSplitQKVDispatch } from './split-dispatch.js';
+export { planSplitQKVDispatch } from './kernel-geometry.js';
 
 async function _splitQKV(target, qkvTensor, options) {
   if (qkvTensor.precision !== undefined || qkvTensor.components !== undefined || qkvTensor.elementStrideBytes !== undefined) {

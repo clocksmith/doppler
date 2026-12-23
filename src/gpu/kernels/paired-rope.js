@@ -1,7 +1,7 @@
 import { getDevice } from '../device.js';
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { unifiedKernelWrapper, withKernelOutput } from './kernel-execution.js';
-import { planRoPEPrecomputeDispatch } from './rope-dispatch.js';
+import { planRoPEPrecomputeDispatch } from './kernel-geometry.js';
 import { validateRoPEInverseFrequencies } from '../../config/rope-frequencies.js';
 
 /** @type {typeof import('./paired-rope.js').runPairedRoPEPrecompute} */

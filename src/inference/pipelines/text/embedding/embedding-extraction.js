@@ -32,6 +32,17 @@ function buildSequencePoolControl(tokenIds, pooling) {
   return { mask, tokenMask, includedCount, lastIndex };
 }
 
+// One row per packed sequence: the hidden state of its last token.
+function gatherSequenceEnds(device, normalized, sequenceEnds, hiddenSize) {
+  if (normalized.dtype !== 'f32') throw new Error('[Pipeline] Packed embedding extraction requires f32 hidden states.');
+  const rowBytes = hiddenSize * Float32Array.BYTES_PER_ELEMENT;
+  const rows = acquireBuffer(sequenceEnds.length * rowBytes, undefined, 'embedding_sequence_ends');
+  const encoder = device.createCommandEncoder({ label: 'embedding_sequence_ends' });
+  sequenceEnds.forEach((end, row) => encoder.copyBufferToBuffer(normalized.buffer, end * rowBytes, rows, row * rowBytes, rowBytes));
+  device.queue.submit([encoder.finish()]);
+  return createTensor(rows, 'f32', [sequenceEnds.length, hiddenSize], 'embedding_sequence_ends');
+}
+
 async function readTensorOutput(tensor) {
   const elementCount = tensor.shape.reduce((product, value) => product * value, 1);
   const bytesPerElement = tensor.dtype === 'f16' ? 2 : 4;
@@ -59,6 +70,7 @@ function uploadFinalNormBias(device, bias, hiddenSize, config) {
 async function applyEmbeddingPostprocessor(input, postprocessor, config) {
   if (!postprocessor) return input;
   const device = getDevice();
+  const rowCount = input.shape[0];
   let current = input;
   try {
     for (let index = 0; index < postprocessor.projections.length; index += 1) {
@@ -95,7 +107,7 @@ async function applyEmbeddingPostprocessor(input, postprocessor, config) {
         projected = await runMatmul(
           current,
           weight,
-          1,
+          rowCount,
           projection.outputSize,
           projection.inputSize,
           { transposeB: 'auto', outputDtype: 'f32', kernelPath: config.kernelPath ?? null }
@@ -112,12 +124,12 @@ async function applyEmbeddingPostprocessor(input, postprocessor, config) {
             `[Pipeline] Embedding postprocessor projection ${index} bias length mismatch.`
           );
         }
-        await runBiasAdd(current, projection.bias, 1, projection.outputSize);
+        await runBiasAdd(current, projection.bias, rowCount, projection.outputSize);
       }
     }
     if (postprocessor.normalize === 'l2') {
       const normalized = await runL2Normalize(current, {
-        rowCount: 1,
+        rowCount,
         hiddenSize: current.shape[1],
       });
       if (current !== input) releaseBuffer(current.buffer);
@@ -151,6 +163,7 @@ export async function extractEmbeddingFromHiddenGPU(options) {
     returnTokenEmbeddings = false,
     sequencePooling = null,
     tokenIds = null,
+    sequenceEnds = null,
   } = options;
   if (!finalNorm) throw new Error('[Pipeline] final_norm is required for embedding extraction.');
   const normWeight = resolveFinalNormGpuBuffer(finalNorm, device.queue, 'embedding_final_norm_weight');
@@ -186,11 +199,16 @@ export async function extractEmbeddingFromHiddenGPU(options) {
         `[Pipeline] embeddingMode "${embeddingMode}" conflicts with manifest poolingMode="${resolvedMode}".`
       );
     }
-    pooled = await runEmbeddingPool(normalized, {
-      rowCount: numTokens,
-      hiddenSize,
-      mode: resolvedMode,
-    });
+    if (sequenceEnds && resolvedMode !== 'last') {
+      throw new Error('[Pipeline] Packed embedding extraction supports last-token pooling only.');
+    }
+    pooled = sequenceEnds
+      ? gatherSequenceEnds(device, normalized, sequenceEnds, hiddenSize)
+      : await runEmbeddingPool(normalized, {
+        rowCount: numTokens,
+        hiddenSize,
+        mode: resolvedMode,
+      });
     const postprocessed = await applyEmbeddingPostprocessor(pooled, embeddingPostprocessor, config);
     if (postprocessed !== pooled) {
       releaseBuffer(pooled.buffer);

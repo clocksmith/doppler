@@ -46,6 +46,8 @@ export {
   dispatchAttentionKernel,
 } from './executors-components.js';
 
+const ATTENTION_KV_LAYOUT_WORDS = Object.freeze({ ring: 1, paged: 2, packed: 3 });
+
 export async function executeAttentionBDPA(
   recorder,
   Q,
@@ -259,6 +261,14 @@ export async function executeAttention(
     ?.some((field) => field.name === 'bidirectional_span_length')) {
     throw new Error(`[Attention] Variant "${plan.variant}" has no bidirectional-span mask; select a span-capable attention kernel.`);
   }
+  if (kvLayout === 'packed') {
+    if (getKernelConfig('attention', plan.variant).variantMetadata?.packedSequences !== true) {
+      throw new Error(`[Attention] Variant "${plan.variant}" cannot separate packed sequences.`);
+    }
+    if (!causal || !kvPageTable || kvStart !== 0 || startPos !== 0 || kvLen !== seqLen) {
+      throw new Error('[Attention] Packed sequences require one causal prefill from position 0 and a table of sequence starts.');
+    }
+  }
   if (plan.isDecode) declareDecodeAttentionLimit(execution.recorder, plan.variant, kvLen, kvStart, slidingWindow);
 
   getKernelValidator('attention', plan.variant)?.({
@@ -347,7 +357,7 @@ export async function executeAttention(
     kv_len_source: kvLenBuffer ? 1 : 0,
     kv_start: kvStart ?? 0,
     page_size: kvPageSize ?? 0,
-    kv_layout: kvLayout === 'paged' ? 2 : (kvLayout === 'ring' ? 1 : 0),
+    kv_layout: ATTENTION_KV_LAYOUT_WORDS[kvLayout] ?? 0,
     bidirectional_span_start: bidirectionalSpanStart,
     bidirectional_span_length: bidirectionalSpanLength,
   });

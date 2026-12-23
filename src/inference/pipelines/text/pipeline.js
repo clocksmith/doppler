@@ -60,6 +60,8 @@ import {
   transcribeAudio as transcribeAudioImpl,
   embed as embedImpl,
   embedBatch as embedBatchImpl,
+  planEmbeddingPacks as planEmbeddingPacksImpl,
+  embedPack as embedPackImpl,
   encodeSequence as encodeSequenceImpl,
   embedImage as embedImageImpl,
   embedAudio as embedAudioImpl,
@@ -329,6 +331,14 @@ export class InferencePipeline extends PipelineState {
   async embedBatch(prompts, options = {}) {
     if (this.modelConfig?.hyperConnections) throw new Error('[HyperConnection] embedBatch requires complete composite-state support and is not supported.');
     return embedBatchImpl.apply(this, arguments);
+  }
+
+  async planEmbeddingPacks(prompts, options = {}) {
+    return planEmbeddingPacksImpl.apply(this, arguments);
+  }
+
+  async embedPack(pack, options = {}) {
+    return embedPackImpl.apply(this, arguments);
   }
 
   async encodeSequence(sequence, options = {}) {

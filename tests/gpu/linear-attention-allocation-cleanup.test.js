@@ -20,7 +20,7 @@ globalThis.linearAllocationProbe = {
   config: () => ({ inference: { session: { useLinearAttentionFusedDecodeCore: fused, useLinearAttentionRegisterPrefill: false, useLinearAttentionRegisterDecode: false } } }),
 };
 const modules = {
-  '../device.js': 'export const getDevice = () => linearAllocationProbe.device;',
+  '../device.js': 'export const getDevice = () => linearAllocationProbe.device; export const getKernelCapabilities = () => null;',
   './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0;',
   '../../memory/buffer-pool.js': `export const acquireBuffer = (...args) => linearAllocationProbe.acquire(...args);
     export const releaseBuffer = buffer => linearAllocationProbe.release(buffer);`,

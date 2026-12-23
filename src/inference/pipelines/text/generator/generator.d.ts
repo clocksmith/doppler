@@ -85,6 +85,9 @@ export declare class PipelineGenerator {
     options?: GenerateOptions & { __internalGenerate?: boolean }
   ): Promise<DiffusionGemmaCanvasStepResult>;
   prefillWithEmbedding(prompt: PromptInput, options?: GenerateOptions): Promise<PrefillEmbeddingResult>;
+  /** Tokens per packed embedding prefill, or 0 when sequences must run one at a time. */
+  packedEmbeddingTokenBudget(options?: GenerateOptions): number;
+  prefillPackedEmbeddings(sequences: readonly (readonly number[])[], options?: GenerateOptions): Promise<Array<Pick<PrefillEmbeddingResult, 'embedding' | 'tokens' | 'seqLen' | 'embeddingMode' | 'phase'>>>;
   prefillWithLogits(prompt: PromptInput, options?: GenerateOptions): Promise<PrefillResult>;
   prefillWithTokenLogits(prompt: PromptInput, tokenIds: readonly number[], options?: GenerateOptions): Promise<{
     seqLen: number;

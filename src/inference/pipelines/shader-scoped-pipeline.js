@@ -35,7 +35,7 @@ export const PIPELINE_OPERATIONS = Object.freeze({
   prefillWithEmbedding: 'execution', prefillWithLogits: 'execution',
   prefillWithTokenLogits: 'execution', prefillWithTokenLogitsFromKV: 'execution',
   prefillWithTargetTokenLogProbs: 'execution',
-  embed: 'execution', embedBatch: Object.freeze({ kind: 'execution', context: 'explicit' }), encodeSequence: 'execution',
+  embed: 'execution', embedBatch: Object.freeze({ kind: 'execution', context: 'explicit' }), planEmbeddingPacks: 'execution', embedPack: 'execution', encodeSequence: 'execution',
   embedImage: 'execution', embedAudio: 'execution',
   setLoRAAdapter: 'mutation', setPreloadedWeights: 'mutation', applyKVCacheSnapshot: 'mutation',
   beginDiagnosticSequence: 'mutation', endDiagnosticSequence: 'mutation',

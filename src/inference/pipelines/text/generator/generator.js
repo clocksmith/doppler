@@ -62,6 +62,8 @@ import {
   prefillKVOnly as prefillKVOnlyImpl,
   prefillForLoRATraining as prefillForLoRATrainingImpl,
   prefillWithEmbedding as prefillWithEmbeddingImpl,
+  prefillPackedEmbeddings as prefillPackedEmbeddingsImpl,
+  packedEmbeddingTokenBudget as packedEmbeddingTokenBudgetImpl,
   prefillWithLogits as prefillWithLogitsImpl,
   prefillWithTokenLogits as prefillWithTokenLogitsImpl,
   prefillWithTokenLogitsFromKV as prefillWithTokenLogitsFromKVImpl,
@@ -606,6 +608,15 @@ export class PipelineGenerator {
   async prefillForLoRATraining(inputIds, options = {}) {
     assertClassicSequenceState(this._state, 'prefillForLoRATraining');
     return prefillForLoRATrainingImpl.apply(this, arguments);
+  }
+
+  packedEmbeddingTokenBudget(options = {}) {
+    return packedEmbeddingTokenBudgetImpl.apply(this, arguments);
+  }
+
+  async prefillPackedEmbeddings(sequences, options = {}) {
+    assertClassicSequenceState(this._state, 'prefillPackedEmbeddings');
+    return prefillPackedEmbeddingsImpl.apply(this, arguments);
   }
 
   async prefillWithEmbedding(prompt, options = {}) {
