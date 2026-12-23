@@ -16,6 +16,27 @@ Apple M3, Chrome, medians of 7 rounds, greedy, 48 tokens out, the same input tok
 
 Each cell is Doppler, then Transformers.js.
 
+## Published packages from npm (`npm-1.json`, `npm-2.json`)
+
+Both packages came from npm and both models from Hugging Face, by name. Two runs of 7 rounds on the same computer
+while it was busy with other work, and both engines were slower than in the run above.
+
+| Run | Tokens in | First token, ms | Decode, tok/s | 48-token answer, ms |
+| ---: | ---: | --- | --- | --- |
+| 1 | 23 | 147 and 129 | 50.1 and 19.8 | 1,157 and 2,445 |
+| 1 | 186 | 436 and 248 | 52.7 and 21.8 | 1,316 and 2,427 |
+| 1 | 551 | 1,274 and 940 | 68.2 and 19.8 | 1,906 and 3,515 |
+| 2 | 23 | 106 and 72 | 52.5 and 22.8 | 1,004 and 2,210 |
+| 2 | 186 | 435 and 264 | 53.0 and 22.3 | 1,280 and 2,375 |
+| 2 | 551 | 1,174 and 785 | 71.5 and 24.1 | 1,915 and 2,895 |
+
+Each cell is Doppler, then Transformers.js. Doppler gave the full answer sooner in all 42 paired answers. Its median first
+token was later at every length. Each engine wrote the same text as in the run above.
+
+- Run 1: a training job was using the GPU, at about 87-94% when checked just after the run.
+- Run 2: that job was paused. Shortly after the run macOS reported thermal pressure level 1 on this fanless laptop.
+- The cause of the slowdown is not established, and an idle-machine run of the npm package has not been made.
+
 ## Read with care
 
 - The two 4-bit formats differ, and answer quality was not scored against Transformers.js. Against

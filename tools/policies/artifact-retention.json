@@ -327,9 +327,9 @@
     },
     "reports/doppler-transformersjs-20261223": {
       "retentionClass": "frozen-evidence",
-      "files": 5,
-      "bytes": 27046,
-      "inventoryHash": "sha256:dd3465b9735fed104499a7a9010c3a6ec134eba748a9a7d98abde577cf933418"
+      "files": 7,
+      "bytes": 55709,
+      "inventoryHash": "sha256:7725707c8d891d06e7f382534d14285c6826bd2dec1398201d014e08a7e6434f"
     },
     "reports/dopplerx-0.1.5-qualification": {
       "retentionClass": "frozen-evidence",

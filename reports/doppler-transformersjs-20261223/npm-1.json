@@ -1,0 +1,361 @@
+{
+  "measuredAt": "2026-12-23T15:27:37.843Z",
+  "device": "Apple M3",
+  "browser": "159.0.8154.113",
+  "installed": {
+    "dopplerx": {
+      "version": "0.2.15",
+      "resolved": "https://registry.npmjs.org/dopplerx/-/dopplerx-0.2.15.tgz",
+      "integrity": "sha512-t6pO02j1jjxRoZqqAC8Ye3ApKKXAMWOJRr9g0SbxikhuBSFPde9mmDczaK68DLeCSlSE62YZxMgFRcl8jFANTA=="
+    },
+    "@huggingface/transformers": {
+      "version": "4.3.2",
+      "resolved": "https://registry.npmjs.org/@huggingface/transformers/-/transformers-4.3.2.tgz",
+      "integrity": "sha512-V3+dqf3iWlRYJ9I9GreM3zGQd0lAXnnoPeddmkOQYWAEE4l/+Fi6p7tx/qVUJlKQgLXGim2W76rTOzz+eC0i7g=="
+    },
+    "onnxruntime-web": {
+      "version": "1.31.0-dev.20260914-8d85527a0",
+      "resolved": "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.0-dev.20260914-8d85527a0.tgz",
+      "integrity": "sha512-Iy7rtadoBgxS/LLvDr3QW38DB1PNXRnr0GJMcL0TAt7c9qjgVQl83UlGCVyeAnK2InpmW8Uc3PL8XIuqtDeF6g=="
+    }
+  },
+  "models": {
+    "doppler": "qwen3-0.8b-text",
+    "transformers": "onnx-community/Qwen3.5-0.8B-ONNX-OPT"
+  },
+  "dopplerModelSource": "Hugging Face, by name",
+  "outputTokens": 48,
+  "rounds": 7,
+  "workloads": [
+    {
+      "inputTokens": 23,
+      "sameInputIds": true,
+      "engines": {
+        "doppler": {
+          "median": {
+            "firstTokenMs": 146.55000001192093,
+            "decodeTokensPerSecond": 50.14456571490575,
+            "totalMs": 1157.2050000429153
+          },
+          "text": "The sky appears blue because Rayleigh scattering occurs when sunlight passes through the Earth's atmosphere, causing shorter-wavelength blue light to scatter more than longer-wavelength red and orange light. This scattering effect is most intense at shorter wavelengths, making the",
+          "runs": [
+            {
+              "firstTokenMs": 121.32499998807907,
+              "decodeTokensPerSecond": 51.15423546066277,
+              "totalMs": 1040.1150000095367,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 113.68000000715256,
+              "decodeTokensPerSecond": 45.039649264166414,
+              "totalMs": 1157.2050000429153,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 146.55000001192093,
+              "decodeTokensPerSecond": 43.724590894915174,
+              "totalMs": 1221.460000038147,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 297.7699999809265,
+              "decodeTokensPerSecond": 50.14456571490575,
+              "totalMs": 1235.0600000023842,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 118.36000001430511,
+              "decodeTokensPerSecond": 51.77294808371418,
+              "totalMs": 1026.1700000166893,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 250.0600000023842,
+              "decodeTokensPerSecond": 55.97170451846593,
+              "totalMs": 1089.7699999809265,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 164.84499996900558,
+              "decodeTokensPerSecond": 45.99568423301747,
+              "totalMs": 1186.6800000071526,
+              "tokens": 48
+            }
+          ]
+        },
+        "transformers": {
+          "median": {
+            "firstTokenMs": 129.09500002861023,
+            "decodeTokensPerSecond": 19.767874679848518,
+            "totalMs": 2445.449999988079
+          },
+          "text": "The sky appears blue because sunlight hits the Earth's atmosphere, which acts like a natural prism. When sunlight enters the atmosphere, it is refracted (bent) by the molecules and particles in the air, causing different colors to bend at",
+          "runs": [
+            {
+              "firstTokenMs": 108.03000003099442,
+              "decodeTokensPerSecond": 18.22044411376827,
+              "totalMs": 2687.550000011921,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 129.09500002861023,
+              "decodeTokensPerSecond": 24.028691279827108,
+              "totalMs": 2085.0900000333786,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 133.76499998569489,
+              "decodeTokensPerSecond": 20.451232512790117,
+              "totalMs": 2431.9150000214577,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 67.85499995946884,
+              "decodeTokensPerSecond": 19.767874679848518,
+              "totalMs": 2445.449999988079,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 132.1899999976158,
+              "decodeTokensPerSecond": 18.914622613307216,
+              "totalMs": 2617.039999961853,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 62.97999995946884,
+              "decodeTokensPerSecond": 15.666196680591945,
+              "totalMs": 3063.0699999928474,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 192.3200000524521,
+              "decodeTokensPerSecond": 22.291943833888304,
+              "totalMs": 2300.7050000429153,
+              "tokens": 48
+            }
+          ]
+        }
+      }
+    },
+    {
+      "inputTokens": 186,
+      "sameInputIds": true,
+      "engines": {
+        "doppler": {
+          "median": {
+            "firstTokenMs": 435.72000002861023,
+            "decodeTokensPerSecond": 52.657819405665045,
+            "totalMs": 1316.3300000429153
+          },
+          "text": "The legacy pipeline maintains explicit compatibility boundaries by installing device configurations and restoring them on every exit, ensuring that factory-created handles and direct legacy APIs remain valid defaults rather than claiming independent execution. This architecture separates core logic from host execution via dependency views,",
+          "runs": [
+            {
+              "firstTokenMs": 386.8149999976158,
+              "decodeTokensPerSecond": 52.94104395048224,
+              "totalMs": 1274.5950000286102,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 466.50999999046326,
+              "decodeTokensPerSecond": 46.32116335239589,
+              "totalMs": 1481.164999961853,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 441.09500002861023,
+              "decodeTokensPerSecond": 46.108492302323945,
+              "totalMs": 1460.4300000071526,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1421.1800000071526,
+              "decodeTokensPerSecond": 37.61339036675534,
+              "totalMs": 2670.735000014305,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 435.72000002861023,
+              "decodeTokensPerSecond": 53.372094342826564,
+              "totalMs": 1316.3300000429153,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 345.59500002861023,
+              "decodeTokensPerSecond": 52.657819405665045,
+              "totalMs": 1238.1500000357628,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 405.8149999976158,
+              "decodeTokensPerSecond": 52.96669859908067,
+              "totalMs": 1293.164999961853,
+              "tokens": 48
+            }
+          ]
+        },
+        "transformers": {
+          "median": {
+            "firstTokenMs": 248.2699999809265,
+            "decodeTokensPerSecond": 21.84715359476222,
+            "totalMs": 2427.1549999713898
+          },
+          "text": "The legacy pipeline uses explicit compatibility boundaries to separate host operations from the old engine, ensuring that factory handles and direct APIs remain defaults rather than claiming independent execution. While the generated dependency views separate core from execution, they are not measured runtime traces but",
+          "runs": [
+            {
+              "firstTokenMs": 248.2699999809265,
+              "decodeTokensPerSecond": 21.14783234729785,
+              "totalMs": 2470.7199999690056,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 220.625,
+              "decodeTokensPerSecond": 23.033570203381522,
+              "totalMs": 2261.125,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 277.2049999833107,
+              "decodeTokensPerSecond": 14.349742925913388,
+              "totalMs": 3552.524999976158,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 232.48500001430511,
+              "decodeTokensPerSecond": 19.255389972858094,
+              "totalMs": 2673.360000014305,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 515.8949999809265,
+              "decodeTokensPerSecond": 24.619962074259107,
+              "totalMs": 2424.9150000214577,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 240.87000000476837,
+              "decodeTokensPerSecond": 22.235626678397242,
+              "totalMs": 2354.5949999690056,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 275.8449999690056,
+              "decodeTokensPerSecond": 21.84715359476222,
+              "totalMs": 2427.1549999713898,
+              "tokens": 48
+            }
+          ]
+        }
+      }
+    },
+    {
+      "inputTokens": 551,
+      "sameInputIds": true,
+      "engines": {
+        "doppler": {
+          "median": {
+            "firstTokenMs": 1273.7199999690056,
+            "decodeTokensPerSecond": 68.19055633880451,
+            "totalMs": 1906.0499999523163
+          },
+          "text": "The legacy pipeline utilizes explicit compatibility boundaries to manage host-created operations and device installation, ensuring that factory handles and direct legacy APIs remain valid defaults rather than claiming independent execution. This architecture separates core dependencies from host execution via dependency views, explicitly identifying the",
+          "runs": [
+            {
+              "firstTokenMs": 939.7900000214577,
+              "decodeTokensPerSecond": 68.19055633880451,
+              "totalMs": 1629.0349999666214,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1084.3650000095367,
+              "decodeTokensPerSecond": 64.9516662857743,
+              "totalMs": 1807.9800000190735,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1273.7199999690056,
+              "decodeTokensPerSecond": 74.32827795809227,
+              "totalMs": 1906.0499999523163,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1334.4399999976158,
+              "decodeTokensPerSecond": 58.568437841295605,
+              "totalMs": 2136.9200000166893,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1558.7299999594688,
+              "decodeTokensPerSecond": 58.18091789338745,
+              "totalMs": 2366.5550000071526,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1358.25,
+              "decodeTokensPerSecond": 71.11138009007007,
+              "totalMs": 2019.1850000023842,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 938.410000026226,
+              "decodeTokensPerSecond": 73.2972045734669,
+              "totalMs": 1579.6349999904633,
+              "tokens": 48
+            }
+          ]
+        },
+        "transformers": {
+          "median": {
+            "firstTokenMs": 939.5249999761581,
+            "decodeTokensPerSecond": 19.84114420081235,
+            "totalMs": 3515.039999961853
+          },
+          "text": "The legacy pipeline maintains explicit compatibility boundaries where host-created operations run within serialized shader-source scopes, preventing concurrent execution and ensuring that direct legacy APIs remain defaults rather than claims of independent execution. While factory handles and direct singleton APIs preserve session snapshots, these",
+          "runs": [
+            {
+              "firstTokenMs": 1494.1449999809265,
+              "decodeTokensPerSecond": 23.257022260158784,
+              "totalMs": 3515.039999961853,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 939.5249999761581,
+              "decodeTokensPerSecond": 25.157300032854387,
+              "totalMs": 2807.7699999809265,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 738.375,
+              "decodeTokensPerSecond": 14.421645970292042,
+              "totalMs": 3997.364999949932,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1112.2599999904633,
+              "decodeTokensPerSecond": 19.84114420081235,
+              "totalMs": 3481.074999988079,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 919.0799999833107,
+              "decodeTokensPerSecond": 17.024976001807957,
+              "totalMs": 3679.7300000190735,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 1166.1949999928474,
+              "decodeTokensPerSecond": 14.639441458608477,
+              "totalMs": 4376.699999988079,
+              "tokens": 48
+            },
+            {
+              "firstTokenMs": 927.5799999833107,
+              "decodeTokensPerSecond": 25.260804368053588,
+              "totalMs": 2788.1700000166893,
+              "tokens": 48
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
