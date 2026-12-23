@@ -6,7 +6,7 @@ to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime arch
 0.1.5 to 0.2.0 are in `package-changelog-dopplerx-through-0.2.0.md` there, and 0.2.10 to 0.2.13 in
 `package-changelog-dopplerx-0.2.10-to-0.2.11.md` and `package-changelog-dopplerx-0.2.12-to-0.2.13.md`.
 
-## Unreleased
+## DopplerX 0.2.16 (2026-12-23)
 
 - `npx dopplerx` without `--model` runs `qwen3-0.8b-text`. On a GPU whose storage buffer binding is
   too small for it, the command says so and runs `gemma3-270m`. A model named with `--model` is
