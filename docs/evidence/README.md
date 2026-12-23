@@ -22,6 +22,14 @@ moved to the store. The other 48 folders that an earlier review had counted as
 unreferenced are cited by receipts in `reports/` or by other workspace
 repositories, so they stay.
 
+On 2026-12-23, raw files of 50 KB or more that no code, test, config, page or
+workspace repository names moved to the store, even when another frozen receipt
+names them. Reports, summaries, manifests, checksums, signed files and anything a
+signed file or a kept script in the same campaign needs stay.
+[external-evidence-index-20261223.json](external-evidence-index-20261223.json)
+lists each moved file. To read one here:
+`git show d09bb6bf4:<path>`.
+
 On 2026-10-30 home-directory paths, host names and similar private details were
 removed from the current tree, including committed evidence. Digests that named
 changed files were recomputed; see the

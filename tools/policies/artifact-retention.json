@@ -39,9 +39,9 @@
     },
     "artifacts/buffer-retirement-2026-10-05": {
       "retentionClass": "frozen-evidence",
-      "files": 12,
-      "bytes": 75438,
-      "inventoryHash": "sha256:94a05de1af42c07652ba0361b0ccf09b20890e818f2e2c5339df409b6349544a"
+      "files": 11,
+      "bytes": 20378,
+      "inventoryHash": "sha256:8fd77e3aac2c3d3d29e8c3e3ef8f38d71e22af3fdce4e9ca892a445a7b43cdef"
     },
     "artifacts/chunked-prefill-capsule-20261014": {
       "retentionClass": "frozen-evidence",
@@ -57,27 +57,27 @@
     },
     "artifacts/document-search-diagnosis-2026-09-26": {
       "retentionClass": "frozen-evidence",
-      "files": 67,
-      "bytes": 10426504,
-      "inventoryHash": "sha256:773a6fef632070e70f460a0210f07223ac8526a74f59ce0d527b0e6992fc0b71"
+      "files": 50,
+      "bytes": 539830,
+      "inventoryHash": "sha256:212dea7dc87d76743a33ae4d6b737900f7306600b9e182e5c98cf125a2fbeb94"
     },
     "artifacts/document-search-loading-2026-09-26": {
       "retentionClass": "frozen-evidence",
-      "files": 29,
-      "bytes": 11457269,
-      "inventoryHash": "sha256:791035d82959180860b7770bc52c233144357232c93fe2f3f408cbbff814a023"
+      "files": 15,
+      "bytes": 101769,
+      "inventoryHash": "sha256:cb4ddfc531c358af6b7390384a616c14f2c08ce5589f15e828ba42b35c2ed59d"
     },
     "artifacts/document-search-maintenance-2026-09-26": {
       "retentionClass": "frozen-evidence",
-      "files": 60,
-      "bytes": 16264022,
-      "inventoryHash": "sha256:f6a994c281e9d5ba441153b9e7afdd8c6afc8f01e23d6084cc07f0e6e4812ab5"
+      "files": 44,
+      "bytes": 3059606,
+      "inventoryHash": "sha256:b4fc17123213caef548306e56b3c5b633910a97455e0b4fa62e7a3e4310b7de3"
     },
     "artifacts/document-search-minilm-embedding-2026-09-26": {
       "retentionClass": "frozen-evidence",
-      "files": 21,
-      "bytes": 426118,
-      "inventoryHash": "sha256:32f0cbd80561405f89aac930589e8d52363dcf1925f4d1057a93d207cb814efd"
+      "files": 19,
+      "bytes": 157859,
+      "inventoryHash": "sha256:08c76302242eb7bea5baa639a43466972db41c862e359b688bdeb2d33e091257"
     },
     "artifacts/embedding-subdivision-20261011": {
       "retentionClass": "frozen-evidence",
@@ -87,9 +87,9 @@
     },
     "artifacts/f16-conversion-rounding-2026-09-07": {
       "retentionClass": "frozen-evidence",
-      "files": 18,
-      "bytes": 1968690,
-      "inventoryHash": "sha256:91d65de4239231f88e98e1a4d3bd8ce463c8fa16c71ccc1fcb4ed090ff60b52e"
+      "files": 10,
+      "bytes": 140904,
+      "inventoryHash": "sha256:260e9a8de6243806e0095ca7c5f54b0a24b5095ab86c531eb11c2f1b1a48fa8c"
     },
     "artifacts/generation-contract-2026-09-08": {
       "retentionClass": "frozen-evidence",
@@ -99,21 +99,21 @@
     },
     "artifacts/incremental-streaming-2026-09-12": {
       "retentionClass": "frozen-evidence",
-      "files": 68,
-      "bytes": 2710210,
-      "inventoryHash": "sha256:b2b3b6408ca3332b50039fcca4f09b66b38a954b4be3d6e2fe234b425d981a6d"
+      "files": 63,
+      "bytes": 1801347,
+      "inventoryHash": "sha256:1e2773bb6fc4c404c69eb61053d7212c2ded10946d453056fd339acd883daf58"
     },
     "artifacts/installed-consumers-2026-09-12": {
       "retentionClass": "frozen-evidence",
-      "files": 26,
-      "bytes": 997441,
-      "inventoryHash": "sha256:8bfd4cc363417c4876cd4a555b51f7d5301b3d3d508f3fb4ede5a43cc9f4da09"
+      "files": 24,
+      "bytes": 720760,
+      "inventoryHash": "sha256:0ee08cd63d8296d92335a72cace9d441c2df6f4ca9cac2ed151fc4c8dc836b4f"
     },
     "artifacts/main-integration-2026-09-19": {
       "retentionClass": "frozen-evidence",
-      "files": 9,
-      "bytes": 169058,
-      "inventoryHash": "sha256:677d12551e5f395456b9070109f2122162e957d7a69e62a1d12b1b8f1e414c01"
+      "files": 7,
+      "bytes": 50038,
+      "inventoryHash": "sha256:f6c8ea799f3bc5a265f645698758bbc16437ed523a251cfb509b6fddd1a999a3"
     },
     "artifacts/memory-safe-loading-2026-09-20": {
       "retentionClass": "frozen-evidence",
@@ -129,15 +129,15 @@
     },
     "artifacts/numerical-20261010": {
       "retentionClass": "frozen-evidence",
-      "files": 135,
-      "bytes": 10108570,
-      "inventoryHash": "sha256:51e2766e7daccf3efee905391e95f067f291e2be8c4070459d4d166792bed1dd"
+      "files": 100,
+      "bytes": 1873468,
+      "inventoryHash": "sha256:6cba8d45bf5d759e7e6e4077606c359880bbc46459ad058acee8d75abcd80015"
     },
     "artifacts/ordered-partitions-20261013": {
       "retentionClass": "frozen-evidence",
-      "files": 409,
-      "bytes": 14335055,
-      "inventoryHash": "sha256:7cb64be14db3c1cd602af614eac4fbd42c13d20918df4ecc44d07941bad66719"
+      "files": 403,
+      "bytes": 13653689,
+      "inventoryHash": "sha256:eb34079fe384af6d2abd0d927b632682fec4aa60bf90b8af75eb42dae1164344"
     },
     "artifacts/package-budget-20261014": {
       "retentionClass": "frozen-evidence",
@@ -147,15 +147,15 @@
     },
     "artifacts/paired-intermediates-20261012": {
       "retentionClass": "frozen-evidence",
-      "files": 197,
-      "bytes": 9155069,
-      "inventoryHash": "sha256:f73c628a751b4f104e784ee88ce0464926341c3d1face1bad6f3748c94824b3a"
+      "files": 174,
+      "bytes": 3029978,
+      "inventoryHash": "sha256:7977438fa6b517412e01e0cb512fe1154394c16e57c35a303ef253ad661c6132"
     },
     "artifacts/partition-contracts-20261010": {
       "retentionClass": "frozen-evidence",
-      "files": 22,
-      "bytes": 974273,
-      "inventoryHash": "sha256:0e8c3d49b6cac0501473f2e4a2b87e6101dc212edc053c5744eff8af1d2eacb1"
+      "files": 21,
+      "bytes": 710423,
+      "inventoryHash": "sha256:a99aef32fd2de63f9967d350ee8e0f87fa4f9c25c094bb621ca0be7c128fb5f8"
     },
     "artifacts/private-detail-sanitization-20261030": {
       "retentionClass": "frozen-evidence",
@@ -165,15 +165,15 @@
     },
     "artifacts/qwen08-prefill-20261016": {
       "retentionClass": "frozen-evidence",
-      "files": 56,
-      "bytes": 4416142,
-      "inventoryHash": "sha256:8eee80a6003af905117cd4c5370c655d799e288c9026e0e75d591ed4d91b900b"
+      "files": 45,
+      "bytes": 2588478,
+      "inventoryHash": "sha256:f3f3210ca2bcb788ffd5eba093455ce3705ef6c72a7d0cd176ce1558ad2af2c0"
     },
     "artifacts/qwen35-08b-capsule-intake-20261012": {
       "retentionClass": "frozen-evidence",
-      "files": 92,
-      "bytes": 3379541,
-      "inventoryHash": "sha256:307579487a1d424d5b7582abec6cff5db85a7a68ff4cf44442b7e19e85573688"
+      "files": 89,
+      "bytes": 3157881,
+      "inventoryHash": "sha256:10de5d4904e879c2c9eb9c6295643638eeff0f16c62bffa84135b2330c52bba6"
     },
     "artifacts/qwen38-flash-next-20261013": {
       "retentionClass": "frozen-evidence",
@@ -183,9 +183,9 @@
     },
     "artifacts/recovery-20261009": {
       "retentionClass": "frozen-evidence",
-      "files": 31,
-      "bytes": 6850154,
-      "inventoryHash": "sha256:ac7748f9cd719874369c533aa649900a703150a93a2a9d33ae88d01ad102488d"
+      "files": 14,
+      "bytes": 452295,
+      "inventoryHash": "sha256:9a492f5e2603b7f1c54b1cbb583692ae0e448eb42525d2236584f8f718228931"
     },
     "artifacts/reference-target-compatibility-20261011": {
       "retentionClass": "frozen-evidence",
@@ -195,9 +195,9 @@
     },
     "artifacts/release-acceptance-2026-09-19": {
       "retentionClass": "frozen-evidence",
-      "files": 35,
-      "bytes": 2337703,
-      "inventoryHash": "sha256:999540ce099825d5f963633dd1159878768d6b4ca196822efb4301e448a4a47f"
+      "files": 31,
+      "bytes": 835507,
+      "inventoryHash": "sha256:c616cdea04bc09512b0135024b4b5e46a3f3c6edcba54c9b5990f37ce9793e5b"
     },
     "artifacts/release-kernel-digests-2026-09-12": {
       "retentionClass": "frozen-evidence",
@@ -249,15 +249,15 @@
     },
     "artifacts/w8a8-package-20261011": {
       "retentionClass": "frozen-evidence",
-      "files": 25,
-      "bytes": 598737,
-      "inventoryHash": "sha256:e500f8cb47166b0467a74ddf9f41ecffdc693adeb96c9b24d8ef48cde554a988"
+      "files": 23,
+      "bytes": 161449,
+      "inventoryHash": "sha256:46a8581788fb2c02a2ebe8cde8804d978ed0773a9239e0dc635de479decd5576"
     },
     "artifacts/whole-model-f64-complete-20261011": {
       "retentionClass": "frozen-evidence",
-      "files": 29,
-      "bytes": 2177615,
-      "inventoryHash": "sha256:7c86b8749a7d3f5e10c685be6367157a9e33c7328c3dcf0ef2488514ed034231"
+      "files": 21,
+      "bytes": 64235,
+      "inventoryHash": "sha256:d3a8e7e2b37ad4b9946d4afda0bbb7296cafb807249f97d5eb110506e1c0f464"
     },
     "reports/amd-host-speed-20261029": {
       "retentionClass": "frozen-evidence",
@@ -267,15 +267,15 @@
     },
     "reports/amd-host-tuning-20261029": {
       "retentionClass": "frozen-evidence",
-      "files": 63,
-      "bytes": 1605833,
-      "inventoryHash": "sha256:f419eb3aae09bdb53d6058234ae99105bb15f9137c42348431e6925039532385"
+      "files": 61,
+      "bytes": 742549,
+      "inventoryHash": "sha256:b43ee1cc9dae9c49c0c465507f00d349696bb23bf8bf1f9697e871a20fac3ff2"
     },
     "reports/architecture-consolidation": {
       "retentionClass": "frozen-evidence",
-      "files": 42,
-      "bytes": 480793,
-      "inventoryHash": "sha256:a32bf65afd91bed0ab55427f3591a989298e70b6a8967c9c443287a3401848b6"
+      "files": 41,
+      "bytes": 220423,
+      "inventoryHash": "sha256:4fadb7f9b5c333c7224f399340ac68087db7c24fac171d4940800c1cc59f9a49"
     },
     "reports/capsule-baseline": {
       "retentionClass": "frozen-evidence",
@@ -315,15 +315,15 @@
     },
     "reports/decision-benchmark-20261022": {
       "retentionClass": "frozen-evidence",
-      "files": 76,
-      "bytes": 2248483,
-      "inventoryHash": "sha256:c4480c8b4393d443b049c8c06a7162125ebfa6e2dfa0aa216bad1044bbed3a15"
+      "files": 61,
+      "bytes": 320376,
+      "inventoryHash": "sha256:19b71d428edb865faeebcfc02a4f5f895eae32a153a5a6651fdcc4f39294191e"
     },
     "reports/demo-live-default-20261108": {
       "retentionClass": "frozen-evidence",
-      "files": 5,
-      "bytes": 134218,
-      "inventoryHash": "sha256:75c67daac52cff1fc67cbdbab79d939b2d660c7f7dd40ccb2a5d47955535f8a5"
+      "files": 4,
+      "bytes": 7970,
+      "inventoryHash": "sha256:9e196a7c4688dc6f6cf3de1b274aec27d22af2046def53910039db7ead4e5320"
     },
     "reports/doppler-transformersjs-20261223": {
       "retentionClass": "frozen-evidence",
@@ -369,21 +369,21 @@
     },
     "reports/flash-next-qualification-20261105": {
       "retentionClass": "frozen-evidence",
-      "files": 81,
-      "bytes": 1203146,
-      "inventoryHash": "sha256:a5703a064ae3118db9eab8b35fb1ecbc7fe860fc64aa3083e612cdd85a2b2b49"
+      "files": 77,
+      "bytes": 291536,
+      "inventoryHash": "sha256:5470a92c1a77f5720cb504c03a666c5f98c1a77867a4567ee9bdfed4a3a6e9dd"
     },
     "reports/flash-next-qualification-20261106": {
       "retentionClass": "frozen-evidence",
-      "files": 111,
-      "bytes": 3759274,
-      "inventoryHash": "sha256:2d94765324f7a1f14dbd9f77e209132e2281a3f923be5308c692f93f624f4a99"
+      "files": 102,
+      "bytes": 1130713,
+      "inventoryHash": "sha256:dc429e4f7fa7c78da91052f8e2361b810620c29821131949ab01e4b6ed9553db"
     },
     "reports/flash-next-qualification-20261107": {
       "retentionClass": "frozen-evidence",
-      "files": 76,
-      "bytes": 494036,
-      "inventoryHash": "sha256:1664af04210f81df97f3f9515db4cf88e02c6bb3543296ce11c994f2ca70edb0"
+      "files": 74,
+      "bytes": 345971,
+      "inventoryHash": "sha256:7fe4cd99d4dbf83c36703af8ed7cbb45adb7e5e16e34be28a308552b5d63f73b"
     },
     "reports/flash-next-qualification-20261109": {
       "retentionClass": "frozen-evidence",
@@ -429,9 +429,9 @@
     },
     "reports/inference-coverage": {
       "retentionClass": "frozen-evidence",
-      "files": 8,
-      "bytes": 437915,
-      "inventoryHash": "sha256:145f32c477d9043864b23683eb3593dc3253ecc1eda40da49e16416e9702f6df"
+      "files": 7,
+      "bytes": 44998,
+      "inventoryHash": "sha256:74ec863f63ef9c22ca707d4aaa07d491257588100465f4d7af88379f97338c6b"
     },
     "reports/inkling-rollback-20261206": {
       "retentionClass": "frozen-evidence",
@@ -453,9 +453,9 @@
     },
     "reports/issue-triage-comparison-20261022": {
       "retentionClass": "frozen-evidence",
-      "files": 18,
-      "bytes": 572578,
-      "inventoryHash": "sha256:ce6ed4fcde27f50920280b6ad30d6ed9d59e444bdd97aca05d72ecb355667362"
+      "files": 15,
+      "bytes": 70662,
+      "inventoryHash": "sha256:fff2dfe16765d15d80193c20076bd5471c10762c5fe1db7bec95c36c3ed73b3a"
     },
     "reports/model-ir-v2": {
       "retentionClass": "frozen-evidence",
@@ -465,21 +465,21 @@
     },
     "reports/model-revision-discovery": {
       "retentionClass": "frozen-evidence",
-      "files": 12,
-      "bytes": 1240407,
-      "inventoryHash": "sha256:d9d010bdd71e8736f2f3c7cb158cf16b4636cf3dbaf316db4eb1b640c41df9c1"
+      "files": 9,
+      "bytes": 15591,
+      "inventoryHash": "sha256:3bc7d8133bf9461a2d94b87be19529ea0fba4bed8205fc41189c97b18b3387da"
     },
     "reports/numerical-discontinuity-20261109": {
       "retentionClass": "frozen-evidence",
-      "files": 29,
-      "bytes": 1273259,
-      "inventoryHash": "sha256:1a881e287a3c782605b540d7d615d16e7d8d97304a37343de2e4eb893ca3a9df"
+      "files": 28,
+      "bytes": 1009059,
+      "inventoryHash": "sha256:67be39bd8fc00bbdf0cc0558712355793ff373a824941f1ee5f2d840b5043fdd"
     },
     "reports/ordered-qwen-partitions-20261109": {
       "retentionClass": "frozen-evidence",
-      "files": 8,
-      "bytes": 1253768,
-      "inventoryHash": "sha256:e542063b8ee853142219cc94afba68cf55856c1e603426fd88895eed8fbd723d"
+      "files": 3,
+      "bytes": 17449,
+      "inventoryHash": "sha256:930f05da5cb8eaf4c4b7ca084a0a98f474ee44a8b250decfc50dc1bb23463758"
     },
     "reports/pack-runtime": {
       "retentionClass": "frozen-evidence",
@@ -573,21 +573,21 @@
     },
     "reports/qwen-competition-20261017": {
       "retentionClass": "frozen-evidence",
-      "files": 7,
-      "bytes": 443303,
-      "inventoryHash": "sha256:a416a6516a34b04e85e312bd9ebaf71e8d44555c37aaa8b078d75912624fd413"
+      "files": 6,
+      "bytes": 114984,
+      "inventoryHash": "sha256:f1365926f284343ea9f43d0cfb9bd82cdcee562b46fada383392f2cfeaa5a4a4"
     },
     "reports/qwen-delivery-attribution-20261017": {
       "retentionClass": "frozen-evidence",
-      "files": 7,
-      "bytes": 641348,
-      "inventoryHash": "sha256:b6f891615c2e46f146c5fe32ee3807efee7e625961fd7f267a305941749e6b91"
+      "files": 6,
+      "bytes": 82324,
+      "inventoryHash": "sha256:cf9d7d724115b2b9f182c8acfe834b261e26508076ef9c1c09febc6fdf088f7e"
     },
     "reports/qwen-installed-20261107": {
       "retentionClass": "frozen-evidence",
-      "files": 49,
-      "bytes": 845398,
-      "inventoryHash": "sha256:83723ae74780e9f4038b05d72addb8ea8ef486bbb0d655926312a7387d3eebd5"
+      "files": 48,
+      "bytes": 769669,
+      "inventoryHash": "sha256:afde37b665a63c9a13949bfcc314dd3937dde21cedc0bbf0a92e34829d4df569"
     },
     "reports/qwen-lm-head-closure-20261021": {
       "retentionClass": "frozen-evidence",
@@ -615,9 +615,9 @@
     },
     "reports/qwen-sampling-correction-20261017": {
       "retentionClass": "frozen-evidence",
-      "files": 12,
-      "bytes": 107520,
-      "inventoryHash": "sha256:871094d1ae5642b4d833f82131a7f2a517948983745470fc460e8cc8bde5e18b"
+      "files": 11,
+      "bytes": 40586,
+      "inventoryHash": "sha256:d2d1ad60623d88326317571ee35dc3dc0c9d55b814a36742d348b32699d6144d"
     },
     "reports/qwen-scratch-reuse-20261018": {
       "retentionClass": "frozen-evidence",
@@ -633,9 +633,9 @@
     },
     "reports/qwen-shared-performance-20261102": {
       "retentionClass": "frozen-evidence",
-      "files": 156,
-      "bytes": 2053939,
-      "inventoryHash": "sha256:622747bb01efaa8593597e2d270920b949ddd6b46c3dd0e9a3fd43f908dc0f25"
+      "files": 148,
+      "bytes": 1024839,
+      "inventoryHash": "sha256:5d704a49529454dff9429c84746026c6c5266b65fe18eebfb688c500c9d39257"
     },
     "reports/qwen36-35b-native-moe-registers-20261101": {
       "retentionClass": "frozen-evidence",
@@ -645,9 +645,9 @@
     },
     "reports/qwen36-35b-prefill-20261101": {
       "retentionClass": "frozen-evidence",
-      "files": 8,
-      "bytes": 381775,
-      "inventoryHash": "sha256:71453fd85013d82fcf8fa2bb07299f30edff49e08775ebdd15bd36ec4d658a5d"
+      "files": 7,
+      "bytes": 328639,
+      "inventoryHash": "sha256:bc8a3af93c189cb5ada60b76ab2009632d689e83a1e930c392abdfb514ae8ed7"
     },
     "reports/qwen36-35b-prefill-tile16-20261102": {
       "retentionClass": "frozen-evidence",
@@ -663,9 +663,9 @@
     },
     "reports/release-claims": {
       "retentionClass": "frozen-evidence",
-      "files": 31,
-      "bytes": 1152469,
-      "inventoryHash": "sha256:77ebccde5525749fa7cfe2814afc48de8e8e8c1f7cca51d6c619249ca4466f6f"
+      "files": 30,
+      "bytes": 1050995,
+      "inventoryHash": "sha256:bcbe25ab791cfb921ef3de878a82eaded1410088b17a667f47a1593d1274a47f"
     },
     "reports/release-kernel-digests": {
       "retentionClass": "frozen-evidence",
@@ -681,9 +681,9 @@
     },
     "reports/resident-partitions": {
       "retentionClass": "frozen-evidence",
-      "files": 28,
-      "bytes": 537872,
-      "inventoryHash": "sha256:a20f82e1ff789d8a96903b3cb04ab8d29a6ed467e03913706fe22bcbaa5ce1b5"
+      "files": 27,
+      "bytes": 106499,
+      "inventoryHash": "sha256:214300416066064a3b1d93edf11d9580a00baa64d79be5f6d280c39eaacc7ac3"
     },
     "reports/retention-experiment": {
       "retentionClass": "frozen-evidence",
