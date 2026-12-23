@@ -1,0 +1,102 @@
+name: Publish dopplerx to npm
+
+# Run by hand for a release the owner has approved. npm accepts this workflow through its
+# trusted publisher setting, so no npm login or token is stored here or on any computer.
+#   gh workflow run npm-publish.yml --ref main -f version=0.2.15 -f commit=<full sha on main>
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version in package.json.
+        required: true
+        type: string
+      commit:
+        description: Full SHA of the newest commit on main, which is what gets published.
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha256: ${{ steps.archive.outputs.sha256 }}
+    env:
+      VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Require the newest commit on main with a passing Smoke run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "Run this workflow from main." >&2; exit 1; }
+          # npm records this run's commit as the source of the package, so only that commit may be published.
+          [[ "$COMMIT" == "$GITHUB_SHA" ]] || { echo "main is at $GITHUB_SHA, not $COMMIT." >&2; exit 1; }
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow check-green.yml --branch main --event push --commit "$COMMIT" --status success --json databaseId --jq length)
+          [[ "$passed" -ge 1 ]] || { echo "Smoke has not passed on $COMMIT." >&2; exit 1; }
+      - name: Require the named, unpublished version
+        run: |
+          actual=$(node -p "require('./package.json').version")
+          [[ "$actual" == "$VERSION" ]] || { echo "package.json says $actual, not $VERSION." >&2; exit 1; }
+          published=$(npm view dopplerx versions --json)
+          if jq -e --arg version "$VERSION" 'index($version) != null' <<< "$published" > /dev/null; then
+            echo "dopplerx@$VERSION is already on npm." >&2
+            exit 1
+          fi
+      - run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+      - name: Pack once and install the archive in an empty project
+        id: archive
+        run: |
+          node tools/check-packed-package.js --retain "$RUNNER_TEMP/package"
+          sha256=$(sha256sum "$RUNNER_TEMP/package/dopplerx-$VERSION.tgz" | cut -d ' ' -f 1)
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+
+  # Only this job can sign in to npm. It installs nothing and runs no repository code.
+  publish:
+    needs: pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    env:
+      VERSION: ${{ inputs.version }}
+      SHA256: ${{ needs.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: npm-package
+          path: package
+      - name: Publish the archive that passed
+        # setup-node's registry-url is left out on purpose: it writes an empty token that npm could try first.
+        run: |
+          node -e '
+            const [major, minor, patch] = process.argv[1].split(".").map(Number);
+            if (major * 1e6 + minor * 1e3 + patch < 11005001) throw new Error(`npm ${process.argv[1]} is older than 11.5.1`);
+          ' "$(npm --version)"
+          echo "$SHA256  package/dopplerx-$VERSION.tgz" | sha256sum --check --strict
+          npm publish "./package/dopplerx-$VERSION.tgz" --access public --ignore-scripts --registry https://registry.npmjs.org
