@@ -1,9 +1,23 @@
-// Which Doppler runtime a visit uses. The hosted runtime is the default. A
-// preview runtime is a newer, unqualified build: it is offered only when its
-// switch is on, used only when the visitor also asks for it, and every result
-// made with it says so.
+// Which Doppler runtime and which model a visit uses. The hosted runtime is the
+// default. A preview runtime is a newer, unqualified build: it is offered only
+// when its switch is on, used only when the visitor also asks for it, and every
+// result made with it says so.
 
 const SCHEMA = 'doppler.observatory.runtimes/v1';
+
+// The model a first visit answers with: small, and quick to download. Its word
+// table is one GPU binding of this many bytes, so a GPU that allows less starts
+// with the other model, whose table Doppler can split.
+export const FIRST_MODEL = 'qwen-3-5-0-8b-text-q4k-af32';
+export const FIRST_MODEL_BINDING_BYTES = 143_032_320;
+export const SMALL_GPU_MODEL = 'gemma-3-270m-it-q4k-ehf16-af32';
+
+// The first model when it is saved here, else any saved model, else the first model (a download).
+export function chooseModel(listed, stored, limits = null) {
+  const allowed = Math.min(...[limits?.maxStorageBufferBindingSize, limits?.maxBufferSize].filter(Number.isFinite));
+  const first = allowed < FIRST_MODEL_BINDING_BYTES ? SMALL_GPU_MODEL : FIRST_MODEL;
+  return [first, ...stored].find((id) => stored.has(id) && listed.includes(id)) ?? listed.find((id) => id === first) ?? listed[0] ?? null;
+}
 
 export function validateRuntimes(config) {
   if (config?.schema !== SCHEMA || !config.runtimes || typeof config.runtimes !== 'object') throw new Error(`Runtimes file must use schema ${SCHEMA}.`);

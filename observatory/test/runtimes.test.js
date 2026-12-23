@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { chooseRuntime, describeRuntime, validateRuntimes } from '../public/runtimes.js';
+import { FIRST_MODEL, FIRST_MODEL_BINDING_BYTES, SMALL_GPU_MODEL, chooseModel, chooseRuntime, describeRuntime, validateRuntimes } from '../public/runtimes.js';
 import { evaluateFlags } from '../public/flags.js';
 
 const file = async (name) => JSON.parse(await readFile(new URL(`../config/${name}`, import.meta.url), 'utf8'));
@@ -50,4 +50,27 @@ test('a runtime is described with its commit and its preview status', () => {
   assert.equal(describeRuntime({ preview: true, release: { version: '0.7.0', label: '0.7.0 plus 9 commits', sourceCommit: 'b9116524d9a2' } }), 'Doppler 0.7.0 plus 9 commits (b9116524) · preview, not qualified');
   assert.equal(describeRuntime({ preview: false, release: { version: '0.6.36', sourceCommit: '04f9eae389aa' } }), 'Doppler 0.6.36 (04f9eae3)');
   assert.equal(describeRuntime({ preview: false, release: null }), 'Doppler, version not reported');
+});
+
+const catalog = JSON.parse(await readFile(new URL('../../models/catalog.json', import.meta.url), 'utf8'));
+const listed = catalog.models.map((entry) => entry.modelId);
+const binds = (bytes) => ({ maxStorageBufferBindingSize: bytes, maxBufferSize: 2 ** 32 });
+
+test('a first visit starts with the small text model, from the catalog the page lists', () => {
+  for (const id of [FIRST_MODEL, SMALL_GPU_MODEL]) assert.ok(catalog.models.find((entry) => entry.modelId === id)?.quickstart, `${id} can be downloaded`);
+  assert.equal(chooseModel(listed, new Set(), binds(FIRST_MODEL_BINDING_BYTES)), FIRST_MODEL);
+  assert.equal(chooseModel(listed, new Set(), null), FIRST_MODEL, 'unknown limits change nothing');
+});
+
+test('a GPU that cannot bind its word table starts with the smaller model', () => {
+  assert.equal(chooseModel(listed, new Set(), binds(FIRST_MODEL_BINDING_BYTES - 1)), SMALL_GPU_MODEL);
+  assert.equal(chooseModel(listed, new Set(), { maxStorageBufferBindingSize: 2 ** 31, maxBufferSize: 2 ** 27 }), SMALL_GPU_MODEL, 'a binding is never larger than a buffer');
+});
+
+test('a model saved in this browser comes before a download', () => {
+  const older = 'qwen-3-5-0-8b-q4k-ehaf16';
+  assert.equal(chooseModel(listed, new Set([older]), binds(2 ** 31)), older);
+  assert.equal(chooseModel(listed, new Set([older, FIRST_MODEL]), binds(2 ** 31)), FIRST_MODEL);
+  assert.equal(chooseModel(listed, new Set(['gone-from-the-catalog']), binds(2 ** 31)), FIRST_MODEL);
+  assert.equal(chooseModel(['only-one'], new Set(), null), 'only-one', 'a runtime without the first model offers what it has');
 });

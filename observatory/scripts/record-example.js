@@ -18,11 +18,11 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { decodeRecording } from '../../demo/ui/activation-grid/recording-codec.js';
 import { attentionShares } from '../public/views/witness-data.js';
+import { FIRST_MODEL as MODEL } from '../public/runtimes.js';
 import { startServer } from './dev.js';
 import { writePreview } from './example-preview.js';
 
 const PROMPT = 'Explain why the sky is blue in one sentence.';
-const MODEL = 'qwen-3-5-0-8b-q4k-ehaf16';
 const MB = 2 ** 20;
 // The kinds the page's views read. Feed-forward inputs and recurrent state are
 // large, so they get a share each and stop early; attention is never crowded out.

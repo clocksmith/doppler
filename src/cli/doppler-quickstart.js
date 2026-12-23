@@ -21,7 +21,7 @@ function usage() {
     'Examples:',
     '  npx dopplerx',
     '  npx dopplerx "Summarize WebGPU in one sentence"',
-    '  npx dopplerx --model qwen3-0.8b --prompt "Write a haiku about GPUs"',
+    '  npx dopplerx --model qwen3-0.8b-text --prompt "Write a haiku about GPUs"',
     '  npx dopplerx --list-models',
     '',
     'Notes:',

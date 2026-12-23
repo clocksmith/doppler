@@ -1,13 +1,13 @@
 {
   "schema": "doppler.activity-example/v1",
-  "sha256": "b0ced14a1bec693fa25e0e13f471c66e34a7ce07be81c4931d78347a8f9e2faa",
-  "compressedBytes": 14664877,
-  "decodedBytes": 21605891,
+  "sha256": "8f33f087763aea795e44ea55909c0d12db85f0cdd54862e620ebd7b4a13d0ae4",
+  "compressedBytes": 14522602,
+  "decodedBytes": 21372186,
   "model": {
-    "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
-    "logicalModelId": "qwen-3-5-0-8b-q4k-ehaf16",
-    "manifestHash": "c5fcf38e945f1c048faca9ccda8991f1494563317f46a6dd79e0714ad001c569",
-    "runtimeVersion": "0.2.14",
+    "modelId": "qwen-3-5-0-8b-text-q4k-af32",
+    "logicalModelId": "qwen-3-5-0-8b-text-q4k-af32",
+    "manifestHash": "51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
+    "runtimeVersion": "0.2.15",
     "adapters": []
   },
   "prompt": "Explain why the sky is blue in one sentence.",

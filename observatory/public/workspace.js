@@ -10,7 +10,7 @@
 import { loadFlags } from './flags.js';
 import { describeDevice } from './run.js';
 import { take } from './handoff.js';
-import { describeRuntime, loadRuntimeChoice } from './runtimes.js';
+import { chooseModel, describeRuntime, loadRuntimeChoice } from './runtimes.js';
 import { answerIndex, availableViews, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
 import { createSelection } from './selection.js';
 import { $, colourKey, h, percent, visible } from './viz/dom.js';
@@ -33,8 +33,6 @@ import { assertRunModel, validateProjection } from './projection-contract.js';
 const DEMO = '/doppler/demo';
 // The download offered for the recorded answer's activity (assets/activity-example.json.gz).
 const EXAMPLE_SIZE = '15 MB';
-// The model a first visit answers with: small, and quick to download.
-const DEFAULT_MODEL = 'qwen-3-5-0-8b-q4k-ehaf16';
 // The runtime profile that asks for 16-bit activations on unchanged weights.
 const F16_PROFILE = 'profiles/demo-f16-comparison';
 // Answer length: long enough that simple answers finish; Continue doubles it up to the most.
@@ -168,9 +166,7 @@ async function loadRuntime() {
   try { stored = new Set((await dr.listPersistentModels()).map((entry) => entry.modelId)); } catch { /* shown as not saved */ }
   state.runtime = { dr, version: module.DOPPLER_VERSION ?? null, commit: state.choice.release?.sourceCommit ?? null, channel: state.choice.id, details, stored, policies };
   renderModelOptions();
-  // The default model when it is saved, else any saved model, else the default (a download).
-  const pick = [DEFAULT_MODEL, ...stored].find((id) => stored.has(id) && details.some((entry) => entry.modelId === id))
-    ?? details.find((entry) => entry.modelId === DEFAULT_MODEL)?.modelId ?? details[0]?.modelId;
+  const pick = chooseModel(details.map((entry) => entry.modelId), stored, state.device?.limits);
   if (pick) $('ws-model').value = pick;
   $('ws-model').disabled = false;
   syncModel();

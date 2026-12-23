@@ -42,8 +42,8 @@ package.
   d4da.com/doppler big time, and consolidate and reuse more code, and define the
   intents better big time."
 - **First thing a visitor does:** pick a word of the recorded answer, or type a
-  question and press Send. The model is already chosen (Qwen 3.5 0.8B, or a
-  model already saved in this browser), and the Send button names the download
+  question and press Send. The model is already chosen (Qwen 3.5 0.8B
+  text, or a model already saved in this browser), and the Send button names the download
   size before anything is fetched. Every other action that would download a
   model (trying another word of the recorded answer, projecting layers,
   recording again) asks first, naming the size.
@@ -125,9 +125,12 @@ browsers that installed it.
 
 ## Default model
 
-Chosen 2026-12-13 for the owner's brief (clearly correct, readable answers at
-the smallest download). Five fixed questions, greedy decoding, headless
-Chromium WebGPU on an Apple M-series Mac, through this page:
+Owner's brief (2026-12-13): clearly correct, readable answers at the smallest
+download. Each row is five fixed questions, greedy decoding, headless Chromium
+WebGPU on an Apple M-series Mac, through this page. The first four rows are from
+2026-12-13; the last is from 2026-12-23 with its own five questions (7 × 8, the
+capital of Australia, three fruits, why the sky is blue, the planet closest to
+the Sun), so its count does not rank it against the others.
 
 | Model | Download | Right (of 5) | First word, saved model | Notes |
 | --- | --- | --- | --- | --- |
@@ -135,15 +138,16 @@ Chromium WebGPU on an Apple M-series Mac, through this page:
 | Qwen 3.5 0.8B (Q4K) | 1156 MB | 5 | 0.10–0.15 s | Canberra right, then invented history past the first sentence; math in `$$…$$` |
 | Qwen 3.5 0.8B (Q4K, F32 activations) | 1156 MB | 5 | 0.10–0.12 s | same tokens as the Q4K build |
 | Gemma 3 1B (Q4K) | 1045 MB | 0 | — | refused: its hosted manifest lacks required inference fields |
+| Qwen 3.5 0.8B text (Q4K) | 446 MB | 5 | 0.13–0.17 s | same checkpoint, one Q4K word table instead of F16 embeddings and a separate head; right first sentences, then invented facts about Canberra and Mercury |
 
-Default: `qwen-3-5-0-8b-q4k-ehaf16`, the smallest model that answered all five
-correctly and the catalog's demo-visible Qwen build. The first answer costs
-the download (about 7.5–10 minutes on the connection used here); Send says
-"Download 1156 MB & answer" before fetching. A model already saved in the
-browser stays the default for that visitor. Both Qwen builds and Gemma 3 270M
-fix their math at 32-bit in their files, so the 16-bit comparison is hidden
-for them, with one line saying why; it appears only for a loaded model whose
-files leave precision open.
+Default: `qwen-3-5-0-8b-text-q4k-af32` (`FIRST_MODEL` in `public/runtimes.js`).
+Send says "Download 446 MB & answer" before fetching. A model already saved in
+the browser stays the default for that visitor. The model needs a GPU that
+allows a 143,032,320-byte storage buffer binding; on a GPU that allows less, the
+page starts with Gemma 3 270M, chosen before any download. These models fix
+their math at 32-bit in their files, so the 16-bit comparison is hidden for
+them, with one line saying why; it appears only for a loaded model whose files
+leave precision open.
 
 ## Pieces
 
