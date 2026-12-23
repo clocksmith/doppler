@@ -22,7 +22,7 @@ dependencies and imports; see the [0.2 migration guide](docs/api/migration-0.2.m
 for compatibility changes.
 
 ```sh
-npx --package dopplerx@latest dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"
+npx --package dopplerx@latest dopplerx --model qwen3-0.8b-text --prompt "Describe WebGPU briefly"
 ```
 
 Use Node 22 (what CI and qualified runs use) and a WebGPU provider; the first run downloads the model. [Getting started](docs/getting-started.md) covers host requirements and embedding; the [Signed Run API](docs/api/root.md) covers Capsule sessions.

@@ -11,6 +11,7 @@ const QUICKSTART_CLI_PATH = path.join(ROOT_DIR, 'src', 'cli', 'doppler-quickstar
 const PACKAGE_JSON_PATH = path.join(ROOT_DIR, 'package.json');
 
 const {
+  loadQuickstartModel,
   parseQuickstartArgs,
   requireQuickstartContent,
   readQuickstartConfig,
@@ -25,16 +26,51 @@ const {
 
 {
   const config = await readQuickstartConfig();
-  assert.equal(config.defaults.model, 'gemma3-270m');
+  assert.equal(config.defaults.model, 'qwen3-0.8b-text');
+  assert.equal(config.defaults.smallGpuModel, 'gemma3-270m');
   assert.equal(config.defaults.topK, 1);
 }
 
 {
   const settings = await resolveQuickstartSettings([]);
   assert.equal(settings.action, 'run');
-  assert.equal(settings.model, 'gemma3-270m');
+  assert.equal(settings.model, 'qwen3-0.8b-text');
+  assert.equal(settings.smallGpuModel, 'gemma3-270m');
   assert.equal(typeof settings.prompt, 'string');
   assert.ok(settings.prompt.length > 0);
+}
+
+{
+  const settings = await resolveQuickstartSettings(['--model', 'qwen3-0.8b-text']);
+  assert.equal(settings.smallGpuModel, null, 'a model named with --model is never replaced');
+}
+
+{
+  const tooLarge = Object.assign(new Error('Embedding cannot be GPU-resident on this device'), {
+    details: { weightLoadFailure: { deviceLimitFailure: {
+      kind: 'gpu-resident-embedding-exceeds-device-limit', maxGpuResidentBytes: 134217728 } } },
+  });
+  const run = async (settings, error) => {
+    const asked = [], printed = [], { error: write } = console;
+    console.error = (line) => printed.push(line);
+    try {
+      const model = await loadQuickstartModel(settings, async (id) => {
+        asked.push(id);
+        if (asked.length === 1 && error) throw error;
+        return id;
+      });
+      return { model, asked, printed };
+    } finally {
+      console.error = write;
+    }
+  };
+  const defaults = { model: 'large', smallGpuModel: 'small' };
+  assert.deepEqual(await run(defaults, null), { model: 'large', asked: ['large'], printed: [] });
+  const fallback = await run(defaults, tooLarge);
+  assert.deepEqual([fallback.model, fallback.asked], ['small', ['large', 'small']]);
+  assert.match(fallback.printed.join(), /large does not fit this GPU's 134217728-byte storage binding; using small/);
+  await assert.rejects(run({ model: 'large', smallGpuModel: null }, tooLarge), tooLarge);
+  await assert.rejects(run(defaults, new Error('offline')), /offline/);
 }
 
 {

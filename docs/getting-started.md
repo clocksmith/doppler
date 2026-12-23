@@ -10,12 +10,12 @@ This guide pins `dopplerx@0.2.15`. Notes for each version are in the
 [changelog](../CHANGELOG.md); published versions are in the
 [npm package history](https://www.npmjs.com/package/dopplerx?activeTab=versions).
 The pinned quickstart includes the
-`gemma3-270m` alias for the hosted Gemma 3 270M Q4K model:
+`qwen3-0.8b-text` alias for the hosted Qwen 3.5 0.8B text model:
 
 ```sh
 npx --yes --package dopplerx@0.2.15 dopplerx --help
 npx --yes --package dopplerx@0.2.15 dopplerx --list-models
-npx --yes --package dopplerx@0.2.15 dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"
+npx --yes --package dopplerx@0.2.15 dopplerx --model qwen3-0.8b-text --prompt "Describe WebGPU briefly"
 ```
 
 Use Node 22 (what CI and qualified runs use) and a working WebGPU provider; the
@@ -25,9 +25,12 @@ driver, or native installation requirements. A provider error needs an explicit
 supported configuration, not a silent CPU or cloud fallback. Browser use requires
 a WebGPU-capable browser; browser and Node qualification are separate.
 
+The model needs a GPU that allows a 143,032,320-byte storage buffer binding. On a
+device limited to 128 MiB, use `--model gemma3-270m`.
+
 The package's registry pins model revision
-`a8591b20bce7c22d75becde1315482e76ff85fc9`. The six hosted weight shards total
-399,357,184 bytes, plus tokenizer, manifest, package, and cache overhead.
+`d18e62cafc7309efe93022b9bcb8a04e5c1cd35e`. The seven hosted weight shards total
+436,311,040 bytes, plus tokenizer, manifest, package, and cache overhead.
 This guide makes no fresh physical inference, minimum-memory, or
 offline-reopening qualification claim. See the [model evidence](model-support-matrix.md) for exact support
 scope. First execution downloads model assets. Retain required assets before
@@ -69,7 +72,7 @@ which opens signed Capsules under application-supplied trust.
 ```js
 import { dr } from 'dopplerx/compat';
 
-const session = await dr.open('gemma3-270m');
+const session = await dr.open('qwen3-0.8b-text');
 try {
   console.log(await session.generate('Describe WebGPU briefly'));
 } finally {

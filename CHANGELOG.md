@@ -3,8 +3,16 @@
 The package was published as `doppler-gpu` through 0.7.8 and renamed to `dopplerx` with a version reset
 to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime archive in
 `docs/status/archive/`: `package-changelog-through-0.7.9.md` and its two earlier snapshots. DopplerX
-0.1.5 to 0.2.0 are in `package-changelog-dopplerx-through-0.2.0.md` there, and 0.2.10 and 0.2.11 in
-`package-changelog-dopplerx-0.2.10-to-0.2.11.md`.
+0.1.5 to 0.2.0 are in `package-changelog-dopplerx-through-0.2.0.md` there, and 0.2.10 to 0.2.13 in
+`package-changelog-dopplerx-0.2.10-to-0.2.11.md` and `package-changelog-dopplerx-0.2.12-to-0.2.13.md`.
+
+## Unreleased
+
+- `npx dopplerx` without `--model` runs `qwen3-0.8b-text`. On a GPU whose storage buffer binding is
+  too small for it, the command says so and runs `gemma3-270m`. A model named with `--model` is
+  never replaced.
+- A model with a packed Q4_K word table is refused from its manifest when the table does not fit the
+  GPU, before any weight is downloaded.
 
 ## DopplerX 0.2.15 (2026-12-23)
 
@@ -38,29 +46,3 @@ to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime arch
   `shader-f16` on NVIDIA Vulkan drivers older than 615.71 (Jetson Orin 540.4)
   instead of widening every f16 path to f32. `probeShaderF16` still disables
   f16 when a compile fails.
-
-## DopplerX 0.2.13 (2026-12-08)
-
-- Support Qwen4-35B-A3B (`qwen-4-35b-a3b-text-q4k-ehf16-af32`) on `!hasF16`
-  GPUs (including Orin) with F32-widened activations, conversion contract, and
-  explicit `onLogits` observation support.
-- Support split F32 GPU `lm_head` loading/execution and remove `enable f16;`
-  requirement from `cast_f16_to_f32.wgsl` via `unpack2x16float`.
-- Fix `scatter_add_dynamic` workgroup count calculation (`numTokens * hiddenSize`)
-  and add `RoutedExpertCache.#allocate` `clearBuffer` initialization before
-  `queue.writeBuffer` so Dawn/Vulkan retires lazy zero-init prior to
-  `copyBufferToBuffer` reads.
-
-## DopplerX 0.2.12 (2026-12-07)
-
-- Forward `allowAdvisoryQuotaBypass`, `maxAuthorizedBytes`, and
-  `requestPersistence` cleanly in `ensureModelCachedSource`.
-- Optimize Inkling 2 Mini decode attention (`BK = 4` tiled dot reductions,
-  workgroup `q`/`rel_states` caching, branched `from_new` loads, and 2-pass
-  Split-K with single sink initialization in `inkling_attention_split_k_reduce`),
-  cutting 1,000-token decode step wall median on AMD RDNA-3 from `229.71 ms` to
-  `124.91 ms` with exact greedy token parity.
-- Add released Qwen4-35B-A3B (`qwen4_moe` / `qwen4_moe_text` and `qwen4exp`
-  GGUF) text source contracts and BigInt PLE normalization (`10M` vocab base,
-  `512` padding, `128` parts, `hc_lowrank = 256`, `indexer_head_dim = 128`),
-  keeping Flash-Next defaults and existing tolerances unchanged.

@@ -1680,7 +1680,9 @@
       },
       "baseUrl": null,
       "quickstart": true,
-      "demoVisible": false,
+      "demoVisible": true,
+      "demoLabel": "Qwen 3.5 0.8B text",
+      "demoSortOrder": 5,
       "sizeBytes": 445553099,
       "quickstartRequirements": {
         "vramRequiredBytes": 1610612736,

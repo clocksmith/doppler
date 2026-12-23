@@ -154,7 +154,8 @@ export async function resolveQuickstartSettings(argv = process.argv.slice(2)) {
 
   const config = await readQuickstartConfig();
   const defaults = config.defaults || {};
-  const model = asStringOrNull(parsed.model) ?? asStringOrNull(defaults.model);
+  const requested = asStringOrNull(parsed.model);
+  const model = requested ?? asStringOrNull(defaults.model);
   const prompt = resolvePrompt(parsed, defaults);
   const maxTokens = parseNumberFlag(parsed.maxTokens, '--max-tokens') ?? parseNumberFlag(defaults.maxTokens, 'quickstart.defaults.maxTokens');
   const temperature = parseNumberFlag(parsed.temperature, '--temperature') ?? parseNumberFlag(defaults.temperature, 'quickstart.defaults.temperature');
@@ -180,6 +181,8 @@ export async function resolveQuickstartSettings(argv = process.argv.slice(2)) {
     action: 'run',
     json: parsed.json === true,
     model,
+    // Only the default gives way. A model named with --model runs or fails as itself.
+    smallGpuModel: requested === null ? asStringOrNull(defaults.smallGpuModel) : null,
     prompt,
     maxTokens,
     temperature,
@@ -214,6 +217,17 @@ export function requireQuickstartContent(result) {
   return content;
 }
 
+export async function loadQuickstartModel({ model, smallGpuModel }, load) {
+  try {
+    return await load(model);
+  } catch (error) {
+    const limit = error?.details?.weightLoadFailure?.deviceLimitFailure;
+    if (!smallGpuModel || limit?.kind !== 'gpu-resident-embedding-exceeds-device-limit') throw error;
+    console.error(`[dopplerx] ${model} does not fit this GPU's ${limit.maxGpuResidentBytes}-byte storage binding; using ${smallGpuModel}.`);
+    return load(smallGpuModel);
+  }
+}
+
 async function runQuickstart(settings) {
   const entry = await resolveQuickstartModel(settings.model);
   if (!entry.modes.includes('text')) {
@@ -224,9 +238,9 @@ async function runQuickstart(settings) {
   }
 
   const start = Date.now();
-  const model = await doppler.load(settings.model, {
+  const model = await loadQuickstartModel(settings, (id) => doppler.load(id, {
     onProgress: settings.json ? () => {} : undefined,
-  });
+  }));
   try {
     const result = await model.chatText([
       {

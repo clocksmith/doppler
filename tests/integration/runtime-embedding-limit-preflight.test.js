@@ -221,6 +221,20 @@ try {
     0
   );
 
+  // A packed Q4_K table is one binding that is never split, so its manifest is refused before any weight is fetched.
+  const packedManifest = readJson('models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json');
+  const packedLimits = (bytes) => ({ maxStorageBufferBindingSize: bytes, maxBufferSize: 268435456, maxStorageBuffersPerShaderStage: 10 });
+  const packedDevice = (bytes, features) => ({ ...createTinyStorageLimitDevice(packedLimits(bytes)), features: new Set(features) });
+  setDevice(packedDevice(143032320 - 4, ['subgroups']), { platformConfig: null });
+  assert.equal(
+    resolveManifestGpuResidentEmbeddingLimitError(packedManifest)?.details.weightLoadFailure.tensorSizeBytes,
+    143032320
+  );
+  setDevice(packedDevice(143032320, ['subgroups']), { platformConfig: null });
+  assert.equal(resolveManifestGpuResidentEmbeddingLimitError(packedManifest), null);
+  setDevice(packedDevice(134217728, []), { platformConfig: null });
+  assert.equal(resolveManifestGpuResidentEmbeddingLimitError(packedManifest), null, 'without subgroups the loader decides');
+
   const doppler = createDopplerRuntimeService({
     async ensureWebGPUAvailable() {
       setDevice(createTinyStorageLimitDevice(), { platformConfig: null });
