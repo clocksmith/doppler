@@ -24,17 +24,8 @@ export interface ArrayStats {
   validCount: number;
 }
 
-export interface BasicStats {
-  mean: number;
-  min: number;
-  max: number;
-  total: number;
-  count: number;
-}
-
 export declare function computeRatePerSecond(count: number, durationMs: number): number;
 export declare function percentile(sorted: number[], p: number): number;
 export declare function median(sorted: number[]): number;
 export declare function computeSampleStats(values: number[], options?: { outlierIqrMultiplier?: number; outlierPolicy?: 'iqr' | 'none' }): SampleStats;
 export declare function computeArrayStats(values: ArrayLike<number>, limit?: number): ArrayStats;
-export declare function computeBasicStats(values: number[]): BasicStats;

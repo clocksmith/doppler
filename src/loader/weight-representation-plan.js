@@ -2,6 +2,7 @@ import { ggufBlockFormat, isGgufBlockSourceDtype } from '../formats/gguf/block-s
 import { getKernelPathMatmulVariant } from '../config/kernel-path-loader.js';
 import { selectRuleValue } from '../rules/rule-registry.js';
 import { getKernelConfigs } from '../config/kernel-registry-contract.js';
+import { resolveEmbeddingKernel } from './embedding-limit-preflight.js';
 import { LAYER_PREFIXES, LAYER_WEIGHT_CONSUMERS, ROOT_WEIGHT_CONSUMERS } from './layer-tensor-aliases.js';
 
 // Resolve the same first-existing binding used by layer loading, before any
@@ -73,9 +74,22 @@ export function compileWeightRepresentationPlan(locations, manifest, paths, defa
   }
   const embeddings = [...locations].filter(([, loc]) => loc.role === 'embedding');
   const heads = [...locations].filter(([, loc]) => loc.role === 'lm_head');
+  // Without subgroups no Q4_K matmul runs, so the shared table is dense for both of its readers.
+  const packedGather = defaults?.gpuCapabilities?.hasSubgroups === true
+    && resolveEmbeddingKernel(manifest, paths)?.kernel === 'gather_q4k_vec4.wgsl';
   for (const [name, location] of embeddings) {
     const group = entries.get(name);
     if (!group) throw new Error(`Unknown embedding ${name}`);
+    if (packedGather) {
+      if (!['Q4_K', 'Q4_K_M'].includes(location.dtype) || (location.layout ?? 'row') !== 'row') {
+        throw new Error(`Embedding ${name} must be row-packed Q4_K for its declared gather kernel.`);
+      }
+      bound.add(name);
+      group.dtypes.add('q4k');
+      group.consumers.push(Object.freeze({ tensor: name, role: 'embed', layer: 0, phase: 'prefill', path: paths[0].id,
+        variant: 'q4k_vec4', declaredWeightDtype: 'q4k', weightDtype: 'q4k' }));
+      continue;
+    }
     group.dtypes.add(['F16', 'F32', 'BF16'].includes(location.dtype) ? location.dtype.toLowerCase() : 'f32');
     group.unresolved = true;
   }

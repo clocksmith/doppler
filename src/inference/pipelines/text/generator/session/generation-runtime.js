@@ -1,6 +1,6 @@
 import { prepareActivityRecording } from "../activation/activity-weights.js";
 import { beginGenerationContext, beginSequenceMemoryBoundary, finishGenerationContext, generationContextInput } from "./sequence-state.js";
-import { markWarmed as markKernelCacheWarmed } from "../../../../../gpu/kernel-selection-cache.js";
+import { markWarmed as markKernelCacheWarmed } from "../../../../../gpu/kernel-selection-log.js";
 import { log, trace } from "../../../../../debug/index.js";
 import { computeRatePerSecond } from "../../../../../debug/stats.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";

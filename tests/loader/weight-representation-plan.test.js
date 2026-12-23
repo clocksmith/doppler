@@ -56,6 +56,21 @@ assert.deepEqual(endpointPlan.head.aliases, ['head'], 'A separately quantized he
 endpoints.set('head', { ...tensor(144), dtype: 'F16', role: 'lm_head' });
 assert.deepEqual(compile(endpoints, tied, [head], defaults).head.aliases, ['embed', 'head']);
 assert.throws(() => compile(locations, { architecture: {} }, [path()], defaults), /numLayers/);
+
+// One Q4_K table serves the word lookup and the tied head without a dense copy.
+const lookup = { op: 'embed', kernel: 'gather_q4k_vec4.wgsl', entry: 'gather_q4k_vec4' };
+const packedHead = path(); packedHead.preLayer = [lookup]; packedHead.postLayer = [step('lm_head', 'q4k'), step('lm_head_prefill', 'q4k')];
+const subgroups = { ...defaults, gpuCapabilities: { hasF16: true, hasSubgroups: true } };
+const table = new Map([['embed', { ...tensor(0), role: 'embedding' }]]);
+const tablePlan = compile(table, tied, [packedHead], subgroups).embed;
+assert.equal(tablePlan.mode, 'packed-only');
+assert.equal(tablePlan.complete, true);
+assert.deepEqual(tablePlan.dtypes, ['q4k']);
+assert.deepEqual(tablePlan.consumers.map(({ role }) => role), ['embed', 'lm_head', 'lm_head_prefill']);
+assert.notEqual(compile(table, tied, [packedHead], defaults).embed.mode, 'packed-only', 'No Q4_K matmul runs without subgroups.');
+assert.throws(() => compile(new Map([['embed', { ...tensor(0), dtype: 'F16', role: 'embedding' }]]), tied, [packedHead], subgroups), /row-packed Q4_K/);
+packedHead.preLayer = [{ op: 'embed', kernel: 'gather_f16.wgsl', entry: 'main' }];
+assert.notEqual(compile(table, tied, [packedHead], subgroups).embed.mode, 'packed-only', 'Only the declared packed gather keeps a packed table.');
 console.log('weight-representation-plan.test: ok');
 
 const fused = path();

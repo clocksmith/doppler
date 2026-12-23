@@ -234,6 +234,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "gather_litert_int4_vec4_f16_out.wgsl#gather_litert_int4_vec4_f16_out": "ad5a4f4b16625b617af2ab9e119bf2d8df5ad036a7d0e6fe9ca1032577ed0085",
   "gather_litert_int4_vec4_f32_out.wgsl#gather_litert_int4_vec4_f32_out": "71f7545d8f28284f9d08a5f51909887077d74501565a92ab611445cba5263713",
   "gather_q4_0.wgsl#main": "5385c421ac8423132406168faeac5e2ede51ea1b3df6f6f19baa567e0dc9d0b5",
+  "gather_q4k_vec4.wgsl#gather_q4k_vec4": "72520d9c0ad5382c069f7a220a076a0475c9989c43c6cf96df50b4377acfa5c5",
   "gather_split4_f16_vec4_f16_out.wgsl#gather_vec4_f16_out": "09f630e6f04531c4abd7379d38c60859931fde981e9edc4f0ef7aa17eab08c00",
   "gather_split4_f16_vec4_f32_out.wgsl#gather_vec4_f32_out": "70e292d154a15c32ce54416d3999cfd9c24292b133c593f653b955e534541a50",
   "gather_split4_packed_f16_vec4_f32_out.wgsl#gather_vec4_f32_out": "86031677d0b64e33fc6166b595ad09aa99a4d2f4d3123bd399ea0cccec45fb6a",

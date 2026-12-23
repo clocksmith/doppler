@@ -182,6 +182,10 @@ async function acquireHostDeviceBinding(signal) {
   }, signal);
 }
 
+function resolveRetainedVerifiedBytes(runtimeConfig) {
+  return runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes ?? DEFAULT_SHARD_CACHE_CONFIG.retainedVerifiedBytes;
+}
+
 function resolveArtifactStorageContext(loadSource, runtimeConfig) {
   const providedStorageContext = loadSource?.storageContext ?? loadSource?.storage;
   if (providedStorageContext && typeof providedStorageContext === 'object') {
@@ -194,8 +198,7 @@ function resolveArtifactStorageContext(loadSource, runtimeConfig) {
   }
   return createNodeFileArtifactStorageContext(baseUrl, manifest)
     ?? createHttpArtifactStorageContext(baseUrl, manifest, {
-      retainedVerifiedBytes: runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes
-        ?? DEFAULT_SHARD_CACHE_CONFIG.retainedVerifiedBytes,
+      retainedVerifiedBytes: resolveRetainedVerifiedBytes(runtimeConfig),
     });
 }
 
@@ -231,7 +234,7 @@ export function createDopplerRuntimeService({
     return (await loadProgram(model, options)).modelHandle;
   }
 
-  async function loadProgram(model, options = {}, partition = null, deviceBinding = null) {
+  async function loadProgram(model, options = {}, partition = null, deviceBinding = null, useSavedCopy = true) {
     options.signal?.throwIfAborted();
     assertPersistentCacheMode(options.cache);
     const resolutionPolicy = resolveResolutionPolicy(options.resolutionPolicy);
@@ -242,11 +245,12 @@ export function createDopplerRuntimeService({
     await ensureWebGPUAvailable();
 
     emitLoadProgress(userProgress, 'manifest', 15, 'Fetching manifest');
-    const persistentSource = options.cache === 'opfs' && !isNodeRuntime()
+    const persistentSource = useSavedCopy && options.cache === 'opfs' && !isNodeRuntime()
       ? await loadPersistentModelSource(
         resolved.modelId,
         (event) => emitPersistentCacheProgress(userProgress, event),
-        options.signal
+        options.signal,
+        { verifyOnRead: true, retainedVerifiedBytes: resolveRetainedVerifiedBytes(options.runtimeConfig) }
       )
       : null;
     let loadSource = null;
@@ -348,6 +352,7 @@ export function createDopplerRuntimeService({
       const nodeStorageContext = await resolveNodeArtifactStorageContext(loadSource);
       storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource, options.runtimeConfig);
       await storageContext?.preflight?.();
+      if (!partition) storageContext?.startReadAhead?.();
 
       const effectiveBaseUrl = loadSource.storageBaseUrl ?? loadSource.baseUrl;
       const isolatedLoader = options.isolatedLoader === true
@@ -399,6 +404,12 @@ export function createDopplerRuntimeService({
         } catch {
           // Preserve the original load/handle construction error.
         }
+      }
+      if (persistentSource && options.signal?.aborted !== true) {
+        // Damaged saved bytes surface during the load. Check the whole copy, and import it again if it is bad.
+        const intact = await loadPersistentModelSource(resolved.modelId, null, options.signal).catch(() => persistentSource);
+        if (intact === null) return loadProgram(model, options, partition, deviceBinding, false);
+        if (intact !== persistentSource) await intact.storageContext?.close?.().catch(() => {});
       }
       throw error;
     }

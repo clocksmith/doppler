@@ -15,14 +15,6 @@
 // ============================================================================
 
 /**
- * Log embedding info.
- */
-export function logEmbed(
-  tokenIds: number[],
-  info: { maxAbs?: number; nonZero?: number; total?: number; sample?: number[] }
-): void;
-
-/**
  * Log layer entry/exit.
  */
 export function logLayer(
@@ -55,52 +47,4 @@ export function logAttn(
 export function logFFN(
   layerIdx: number,
   info: { maxAbsGate?: number; maxAbsUp?: number; maxAbsOut?: number }
-): void;
-
-/**
- * Log KV cache operations.
- */
-export function logKV(
-  layerIdx: number,
-  op: 'write' | 'read' | 'init' | 'clear',
-  info: { seqLen?: number; kvLen?: number; startPos?: number }
-): void;
-
-/**
- * Log logits computation.
- */
-export function logLogits(
-  phase: 'prefill' | 'decode',
-  info: {
-    min: number;
-    max: number;
-    topK?: Array<{ token: number | string; prob: number; text?: string }>;
-  }
-): void;
-
-/**
- * Log sampling decision.
- */
-export function logSample(
-  tokenId: number,
-  tokenText: string,
-  info: { prob?: number; temperature?: number; topK?: number }
-): void;
-
-/**
- * Log GPU buffer I/O.
- */
-export function logIO(
-  op: 'read' | 'write' | 'copy',
-  label: string,
-  bytes: number
-): void;
-
-/**
- * Log performance timing.
- */
-export function logPerf(
-  phase: string,
-  ms: number,
-  extra?: Record<string, number | string>
 ): void;

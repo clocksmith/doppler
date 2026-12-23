@@ -118,14 +118,3 @@ export async function deleteDownloadState(modelId) {
     log.warn('Downloader', `Failed to delete download state: ${error.message}`);
   }
 }
-
-export async function loadAllDownloadStates() {
-  const openedDatabase = await getDownloadStateDatabase();
-  if (!openedDatabase) return [];
-  return new Promise((resolve, reject) => {
-    const tx = openedDatabase.transaction(STORE_NAME, 'readonly');
-    const request = tx.objectStore(STORE_NAME).getAll();
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(new Error('Failed to list downloads'));
-  });
-}

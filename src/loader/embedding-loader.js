@@ -148,6 +148,10 @@ function writeBufferInChunks(queue, buffer, bytes) {
   }
 }
 
+function isPackedQ4KPlan(plan) {
+  return plan?.mode === 'packed-only' && plan.dtypes.length === 1 && plan.dtypes[0] === 'q4k';
+}
+
 function expectsSplitGpuEmbedding(ctx) {
   return expectsSplitGpuEmbeddingKernel(ctx.embeddingKernel);
 }
@@ -322,12 +326,13 @@ export async function loadEmbeddings(ctx) {
         name,
         location: loc,
         embeddingKernel: ctx.embeddingKernel,
-        materializedDtype: selectRuleValue('loader', 'weights', 'matmulWeightDtype', {
-          locationDtype: loc.dtype,
-          hasF16: ctx.hostHasShaderF16 !== false,
-          isMatmulWeight: true,
-          keepF32Weights: Boolean(ctx.keepF32Weights),
-        }),
+        materializedDtype: isPackedQ4KPlan(ctx.weightRepresentationPlan?.[name]) ? 'q4k'
+          : selectRuleValue('loader', 'weights', 'matmulWeightDtype', {
+            locationDtype: loc.dtype,
+            hasF16: ctx.hostHasShaderF16 !== false,
+            isMatmulWeight: true,
+            keepF32Weights: Boolean(ctx.keepF32Weights),
+          }),
       });
       if (limitError) {
         throw limitError;

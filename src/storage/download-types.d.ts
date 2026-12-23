@@ -124,15 +124,6 @@ export interface RetryPolicy {
 }
 
 /**
- * Download need check result
- */
-export interface DownloadNeededResult {
-  needed: boolean;
-  reason: string;
-  missingShards: number[];
-}
-
-/**
  * Active download tracking
  */
 export interface ActiveDownload {

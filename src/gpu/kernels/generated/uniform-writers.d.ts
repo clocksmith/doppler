@@ -336,6 +336,7 @@ export interface KernelUniformValues {
   "gather/f16_vec4_f16_out": Parameters<typeof writers1.write_gather_vec4>[1];
   "gather/litert_int4_vec4_f16_out": Parameters<typeof writers1.write_gather_bf16>[1];
   "gather/litert_int4_vec4_f32_out": Parameters<typeof writers1.write_gather_bf16>[1];
+  "gather/q4k_vec4": Parameters<typeof writers1.write_gather_vec4>[1];
   "gather/q4_0": Parameters<typeof writers1.write_gather_q4_0>[1];
   "gather/q4_1": Parameters<typeof writers1.write_gather_q4_0>[1];
   "gather/q5_0": Parameters<typeof writers1.write_gather_q4_0>[1];

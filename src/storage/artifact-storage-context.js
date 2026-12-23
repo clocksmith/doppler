@@ -1,4 +1,4 @@
-import { createArtifactRangeLoaders, createRetainedSources, listUnreadableShards } from './artifact-range-loaders.js';
+import { createArtifactRangeLoaders, createRetainedSources, listReadAheadShards, listUnreadableShards } from './artifact-range-loaders.js';
 import { createNodeFileAccess } from './node-file-access.js';
 import { createNodeStatVerification } from './node-stat-verification.js';
 import {
@@ -298,8 +298,8 @@ function createPathBackedStorageContext(options) {
     await task;
   }
 
-  const { readRetainedRange, releaseRetainedSources } = createRetainedSources({
-    shardSources, readVerifiedSource, verifiedSourceTasks,
+  const { readRetainedRange, releaseRetainedSources, startReadAhead } = createRetainedSources({
+    shardSources, readVerifiedSource, verifiedSourceTasks, readAhead: options?.readAhead,
     maxBytes: verifyHashes && !hashesTrusted ? normalizeOptionalPositiveInteger(options?.retainedVerifiedBytes) : 0,
   });
   const { loadShardRange, loadShardRangeInto } = createArtifactRangeLoaders({
@@ -362,14 +362,6 @@ function createPathBackedStorageContext(options) {
       return;
     }
 
-    if (streamRange) {
-      await ensureVerifiedSource(descriptor.path);
-      for await (const chunk of streamRange(descriptor.path, start, requested, streamOptions)) {
-        yield toUint8Chunk(chunk, `streamRange(${descriptor.path})`);
-      }
-      return;
-    }
-
     const chunkBytesRaw = Number(streamOptions?.chunkBytes);
     const chunkBytes = Number.isFinite(chunkBytesRaw) && chunkBytesRaw > 0
       ? Math.floor(chunkBytesRaw)
@@ -380,6 +372,12 @@ function createPathBackedStorageContext(options) {
       let payload = await readRetainedRange(index, start + produced, nextLength);
       if (!payload) {
         await ensureVerifiedSource(descriptor.path);
+        if (streamRange) {
+          for await (const chunk of streamRange(descriptor.path, start + produced, requested - produced, streamOptions)) {
+            yield toUint8Chunk(chunk, `streamRange(${descriptor.path})`);
+          }
+          return;
+        }
         payload = await readRange(descriptor.path, start + produced, nextLength);
       }
       const bytes = toUint8Chunk(payload, `readRange(${descriptor.path})`);
@@ -388,14 +386,13 @@ function createPathBackedStorageContext(options) {
       }
       produced += bytes.byteLength;
       yield bytes;
-      if (bytes.byteLength < nextLength) {
-        break;
-      }
+      if (bytes.byteLength < nextLength) break;
     }
   };
 
   return {
     preflight,
+    startReadAhead,
     releaseRetainedSources,
     loadShard,
     loadShardRange,
@@ -490,6 +487,7 @@ export function createArtifactStorageContext(options = {}) {
     hashesTrusted: options.hashesTrusted === true,
     verificationBufferBytes: options.verificationBufferBytes,
     retainedVerifiedBytes: options.retainedVerifiedBytes,
+    readAhead: listReadAheadShards(manifest.tensors),
   });
 }
 
@@ -524,6 +522,7 @@ export async function createOpfsArtifactStorageContext(modelId, manifest, option
     close: () => store.cleanup(),
     verifyHashes: options.verifyHashes === true,
     hashesTrusted: options.hashesTrusted === true,
+    retainedVerifiedBytes: options.retainedVerifiedBytes,
   });
 }
 

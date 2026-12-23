@@ -336,6 +336,7 @@ export const UNIFORM_WRITERS = Object.freeze({
   "gather/f16_vec4_f16_out": { size: 32, write: writers1.write_gather_vec4 },
   "gather/litert_int4_vec4_f16_out": { size: 36, write: writers1.write_gather_bf16 },
   "gather/litert_int4_vec4_f32_out": { size: 36, write: writers1.write_gather_bf16 },
+  "gather/q4k_vec4": { size: 32, write: writers1.write_gather_vec4 },
   "gather/q4_0": { size: 16, write: writers1.write_gather_q4_0 },
   "gather/q4_1": { size: 16, write: writers1.write_gather_q4_0 },
   "gather/q5_0": { size: 16, write: writers1.write_gather_q4_0 },

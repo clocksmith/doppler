@@ -1928,6 +1928,7 @@
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -2559,7 +2560,11 @@
      "description": "Multi-column GEMV for large vocab (LM head F16) - f16 activations/output",
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16","qwen3/qwen-3-5-0-8b-q4k-ehaf16"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
+       "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+       "qwen3/qwen-3-5-0-8b-q4k-ehaf16"
+      ],
       "ruleChains": ["matmul.rules.json#gemvPathVariant","matmul.rules.json#gemvVariant"],
       "wgslOnDisk": true
      },
@@ -3002,6 +3007,7 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -3039,6 +3045,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -3083,6 +3090,7 @@
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -3624,6 +3632,7 @@
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -7686,6 +7695,7 @@
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -7882,6 +7892,7 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -7961,6 +7972,7 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -8081,6 +8093,7 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -9554,6 +9567,7 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -10312,6 +10326,7 @@
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -10693,6 +10708,7 @@
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -11525,6 +11541,21 @@
       ]
      }
     },
+    "q4k_vec4": {
+     "wgsl": "gather_q4k_vec4.wgsl",
+     "entryPoint": "gather_q4k_vec4",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "q4k",
+     "outputDtype": "f32",
+     "description": "Row-packed Q4_K embeddings -> F32 output",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen-3-5-0-8b-q4k-af32-vf16"],
+      "ruleChains": ["gather.rules.json#variant"],
+      "wgslOnDisk": true
+     }
+    },
     "q4_0": {
      "wgsl": "gather_q4_0.wgsl",
      "entryPoint": "main",
@@ -11928,6 +11959,7 @@
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",
@@ -13425,6 +13457,7 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-5-0-8b-q4k-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ef16-af32",

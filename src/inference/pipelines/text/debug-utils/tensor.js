@@ -213,56 +213,6 @@ export function logKernelStep(kernelName, info) {
 }
 
 
-export async function dumpKVCache(kvCache, layerIdx) {
-  if (!isEnabled('kernel', layerIdx) && !isEnabled('kv', layerIdx)) return null;
-
-  const tag = `[KV][L${layerIdx}]`;
-
-  try {
-    if (!kvCache?.hasGPUCache?.()) {
-      log.debug('Debug', `${tag} No GPU cache available`);
-      return null;
-    }
-
-    const gpuBuffers = kvCache.getGPUBuffers(layerIdx);
-    if (!gpuBuffers) {
-      log.debug('Debug', `${tag} No buffers for layer ${layerIdx}`);
-      return null;
-    }
-
-    const { keysGPU, valuesGPU, seqLen } = gpuBuffers;
-    const numHeads = kvCache.numHeads || 0;
-    const headDim = kvCache.headDim || 0;
-
-    log.debug('Debug', `${tag} seqLen=${seqLen} numHeads=${numHeads} headDim=${headDim}`);
-
-    const kvDtype = selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', {
-      dtype: kvCache.kvDtype,
-    });
-    const keysStats = keysGPU
-      ? await dumpTensor(keysGPU, 'K_cache', {
-        layerIdx,
-        shape: [seqLen, numHeads * headDim],
-        dtype: kvDtype,
-      })
-      : null;
-
-    const valuesStats = valuesGPU
-      ? await dumpTensor(valuesGPU, 'V_cache', {
-        layerIdx,
-        shape: [seqLen, numHeads * headDim],
-        dtype: kvDtype,
-      })
-      : null;
-
-    return { keys: keysStats, values: valuesStats };
-  } catch (e) {
-    log.error('Debug', `${tag} ERROR: ${e}`);
-    return null;
-  }
-}
-
-
 export function isKernelDebugEnabled(layerIdx) {
   return isEnabled('kernel', layerIdx);
 }

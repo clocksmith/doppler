@@ -110,7 +110,7 @@
   "summary": {
     "catalogModelCount": 33,
     "sourceCheckpointCount": 23,
-    "conversionOnlyConfigCount": 24,
+    "conversionOnlyConfigCount": 25,
     "hfPublishedModelCount": 21,
     "verifiedModelCount": 30,
     "benchmarkSelectedSourceCount": 1,
@@ -4224,6 +4224,24 @@
       },
       "status": "conversion-ready",
       "nextAction": "Catalog, verify, and publish qwen-3-5-0-8b-canonical-f32 before claiming runtime support.",
+      "nextCommand": null
+    },
+    {
+      "modelBaseId": "qwen-3-5-0-8b-q4k-af32-vf16",
+      "family": "qwen3",
+      "conversionConfig": "src/config/conversion/qwen3/qwen-3-5-0-8b-q4k-af32-vf16.json",
+      "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
+      "architecture": {
+        "artifactFormat": "rdrr",
+        "weights": "q4k",
+        "embeddings": "q4k",
+        "lmHead": "q4k",
+        "computePrecision": "f32",
+        "q4kLayout": "row",
+        "label": "RDRR, q4k weights, q4k embeddings, q4k LM head, f32 compute, row Q4K layout"
+      },
+      "status": "conversion-ready",
+      "nextAction": "Catalog, verify, and publish qwen-3-5-0-8b-q4k-af32-vf16 before claiming runtime support.",
       "nextCommand": null
     },
     {

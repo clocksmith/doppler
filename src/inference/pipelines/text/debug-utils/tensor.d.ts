@@ -101,18 +101,6 @@ export function logKernelStep(
 ): void;
 
 /**
- * Dump KV cache state for a specific layer.
- * Reads both keys and values buffers and reports statistics.
- *
- * @param kvCache - KV cache instance
- * @param layerIdx - Layer index to inspect
- */
-export function dumpKVCache(
-  kvCache: KVCache | SlidingWindowKVCache,
-  layerIdx: number
-): Promise<{ keys: TensorStats | null; values: TensorStats | null } | null>;
-
-/**
  * Check if kernel step debugging is enabled.
  * Use this to gate expensive debug operations.
  */

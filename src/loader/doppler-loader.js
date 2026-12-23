@@ -28,7 +28,7 @@ import {
 } from './manifest-config.js';
 import { MemoryMonitor } from './memory-monitor.js';
 import { detectMoE } from './model-load-validation.js';
-import { getTensorShardIndices } from './tensor-shard-indices.js';
+import { getTensorShardIndices } from './tensor-load-error.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
 import {
   loadExpert as loadExpertFromModule,

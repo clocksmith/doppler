@@ -32,12 +32,13 @@ function selectGatherVariant(
   useBF16Input,
   useF16Output,
   useVec4,
-  useLiteRTInt4Input = false
+  useLiteRTInt4Input = false,
+  useQ4KInput = false
 ) {
   return selectKernelRuleValue(
     'gather',
     'variant',
-    { useF16Input, useBF16Input, useF16Output, useVec4, useLiteRTInt4Input }
+    { useF16Input, useBF16Input, useF16Output, useVec4, useLiteRTInt4Input, useQ4KInput }
   );
 }
 
@@ -52,13 +53,16 @@ function resolveGatherFlags({ embeddingDtype, outputDtype, hiddenSize, inputHidd
   // Do not pair it with the vec4 dispatch divisor until a BF16 vec4 entry
   // point is explicitly registered.
   return { usesHiddenSlice, requestedVec4, useBF16Input, useLiteRTInt4Input: embeddingDtype === 'litert_int4',
-    useF16Input: embeddingDtype === 'f16', useF16Output: outputDtype === 'f16',
+    useQ4KInput: embeddingDtype === 'q4k', useF16Input: embeddingDtype === 'f16', useF16Output: outputDtype === 'f16',
     useVec4: !useBF16Input && wantsVec4 && hiddenSize % 4 === 0 };
 }
 
 function selectGatherPipeline(flags, storageEncoding) {
+  if (flags.useQ4KInput && (flags.useF16Output || !flags.useVec4)) {
+    throw new Error('[Gather] Q4_K embeddings require whole rows and outputDtype=f32.');
+  }
   const variant = selectGatherVariant(flags.useF16Input, flags.useBF16Input, flags.useF16Output, flags.useVec4,
-    flags.useLiteRTInt4Input);
+    flags.useLiteRTInt4Input, flags.useQ4KInput);
   const constants = flags.useLiteRTInt4Input
     ? { STORAGE_OFFSET_BINARY: resolveLiteRTInt4StorageEncoding(storageEncoding) === 'offset-binary' ? 1 : 0 }
     : null;
@@ -344,6 +348,7 @@ async function _gather(
     && embeddingDtype !== 'bf16'
     && embeddingDtype !== 'f32'
     && !useLiteRTInt4Input
+    && embeddingDtype !== 'q4k'
   ) {
     throw new Error(`[Gather] unsupported embeddingDtype="${embeddingDtype}".`);
   }
@@ -370,6 +375,9 @@ async function _gather(
     throw new Error('[Gather] hiddenOffset must select a valid hidden slice inside inputHiddenSize.');
   }
 
+  if (embeddingDtype === 'q4k' && (transpose || hiddenSize % 256 !== 0)) {
+    throw new Error('[Gather] Q4_K embeddings require row-major rows of whole 256-value blocks.');
+  }
   if (useLiteRTInt4Input) {
     resolveLiteRTInt4StorageEncoding(storageEncoding);
     if (outputDtype !== 'f16' && outputDtype !== 'f32') {

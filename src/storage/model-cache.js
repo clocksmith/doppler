@@ -234,7 +234,7 @@ async function loadCachedManifest(modelId) {
   }
 }
 
-async function verifyCachedArtifact(manifest, signal) {
+async function verifyCachedArtifact(manifest, signal, { checkHashes = true } = {}) {
   throwIfAborted(signal);
   if (resolveSourceArtifact(manifest)) {
     return verifyStoredSourceArtifact(manifest, { checkHashes: true, signal });
@@ -265,6 +265,7 @@ async function verifyCachedArtifact(manifest, signal) {
       corruptShards.push(i);
       continue;
     }
+    if (!checkHashes) continue;
     const bytes = await loadFileFromStore(shard.filename);
     if (await computeHash(bytes, algorithm) !== expectedHash) {
       corruptShards.push(i);
@@ -654,7 +655,9 @@ export function ensureModelCachedSource(modelId, modelBaseUrl, onProgress = null
   });
 }
 
-export function loadPersistentModelSource(modelId, onProgress = null, signal = null) {
+// verifyOnRead checks each shard's digest when it is first read, on the bytes handed to the
+// loader, instead of reading every stored shard once before the load starts.
+export function loadPersistentModelSource(modelId, onProgress = null, signal = null, options = {}) {
   return runCacheOperation(modelId, onProgress, async () => {
     throwIfAborted(signal);
     if (!isOPFSAvailable() || !await modelExists(modelId)) {
@@ -664,7 +667,8 @@ export function loadPersistentModelSource(modelId, onProgress = null, signal = n
     if (!cachedManifest.text || !cachedManifest.manifest) {
       return null;
     }
-    const integrity = await verifyCachedArtifact(cachedManifest.manifest, signal);
+    const verifyOnRead = options.verifyOnRead === true && !resolveSourceArtifact(cachedManifest.manifest);
+    const integrity = await verifyCachedArtifact(cachedManifest.manifest, signal, { checkHashes: !verifyOnRead });
     throwIfAborted(signal);
     if (!integrity.valid) {
       return null;
@@ -677,8 +681,9 @@ export function loadPersistentModelSource(modelId, onProgress = null, signal = n
       opfsRootDir: opfsPath.opfsRootDir,
       useSyncAccessHandle: opfs.useSyncAccessHandle,
       maxConcurrentHandles: opfs.maxConcurrentHandles,
-      verifyHashes: false,
-      hashesTrusted: true,
+      verifyHashes: verifyOnRead,
+      hashesTrusted: !verifyOnRead,
+      retainedVerifiedBytes: options.retainedVerifiedBytes,
     });
     if (signal?.aborted) {
       await storageContext.close?.().catch(() => {});

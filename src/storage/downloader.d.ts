@@ -19,14 +19,12 @@ export type {
   DownloadState,
   DownloadOptions,
   RetryPolicy,
-  DownloadNeededResult,
   ProgressCallback,
 } from './download-types.js';
 
 import type {
   DownloadProgress,
   DownloadOptions,
-  DownloadNeededResult,
   ProgressCallback,
 } from './download-types.js';
 
@@ -81,21 +79,6 @@ export declare function resumeDownload(
  * Gets the download progress for a model
  */
 export declare function getDownloadProgress(modelId: string): Promise<DownloadProgress | null>;
-
-/**
- * Lists all in-progress or paused downloads
- */
-export declare function listDownloads(): Promise<DownloadProgress[]>;
-
-/**
- * Cancels and removes a download
- */
-export declare function cancelDownload(modelId: string): Promise<boolean>;
-
-/**
- * Checks if a model needs downloading
- */
-export declare function checkDownloadNeeded(modelId: string): Promise<DownloadNeededResult>;
 
 /**
  * Formats download speed for display

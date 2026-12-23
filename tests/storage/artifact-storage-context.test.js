@@ -193,6 +193,23 @@ for (const verificationBufferBytes of [undefined, 0, 72]) {
   stored['shard-2.bin'] = good;
   assert.deepEqual(new Uint8Array(await damaged.loadShardRange(2, 0, 4)), good.slice(0, 4));
 
+  // Reading ahead starts on request and skips shards that hold only vision or audio tensors.
+  const span = (shard, role) => ({ shard, role });
+  const mixed = { ...manifest, tensors: { image: span(0, 'vision'), first: { role: 'embedding', spans: [{ shardIndex: 1 }] },
+    sound: span(2, 'audio'), last: span(3, 'matmul') } };
+  reads.length = 0;
+  const ahead = open({ manifest: mixed, streamRange: async function* () { throw new Error('kept bytes must serve streamed reads'); } });
+  ahead.startReadAhead();
+  assert.deepEqual(reads, [['shard-1.bin', 0, 64]], 'the first shard is requested before any range is');
+  for await (const chunk of ahead.streamShardRange(1, 0, 64, { chunkBytes: 64 })) assert.deepEqual(chunk, stored['shard-1.bin']);
+  assert.deepEqual(new Uint8Array(await ahead.loadShardRange(3, 0, 64)), stored['shard-3.bin']);
+  assert.deepEqual(reads, [['shard-1.bin', 0, 64], ['shard-3.bin', 0, 64]]);
+  const closed = open({ manifest: mixed });
+  await closed.close();
+  reads.length = 0;
+  closed.startReadAhead();
+  assert.deepEqual(reads, [], 'a closed context starts no read');
+
   // Shards over half the budget keep the incremental check and are never retained.
   reads.length = 0;
   const tight = open({ retainedVerifiedBytes: 100 });

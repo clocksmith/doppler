@@ -7,6 +7,7 @@ import {
   computeSHA256,
   deleteFileFromStore,
   openModelStore,
+  saveAuxFile,
   modelExists,
 } from '../../src/storage/shard-manager.js';
 import { loadPersistentModelSource } from '../../src/storage/model-cache.js';
@@ -288,6 +289,19 @@ try {
   assert.ok(persistentEvents.some((event) => event.stage === 'cache-queued'));
   assert.ok(persistentEvents.some((event) => event.stage === 'cache-start'));
   await persistent.storageContext.close();
+
+  // Checking on read refuses the same damaged bytes as the full check, at the first read of the shard.
+  const onRead = await loadPersistentModelSource(modelId, null, null, { verifyOnRead: true, retainedVerifiedBytes: 1024 });
+  assert.equal(onRead.storageContext.verifyHashes, true);
+  assert.equal(onRead.storageContext.hashesTrusted, false);
+  assert.deepEqual(new Uint8Array(await onRead.storageContext.loadShardRange(0, 1, 2)), shardBytes.slice(1, 3));
+  await onRead.storageContext.close();
+  await openModelStore(modelId);
+  await saveAuxFile('model-00001-of-00001.bin', Uint8Array.from(shardBytes, (value, index) => (index === 3 ? value ^ 1 : value)));
+  assert.equal(await loadPersistentModelSource(modelId), null);
+  const damaged = await loadPersistentModelSource(modelId, null, null, { verifyOnRead: true, retainedVerifiedBytes: 1024 });
+  await assert.rejects(damaged.storageContext.loadShardRange(0, 0, 2), /hash mismatch/);
+  await damaged.storageContext.close();
 
   await openModelStore(modelId);
   await deleteFileFromStore('model-00001-of-00001.bin');

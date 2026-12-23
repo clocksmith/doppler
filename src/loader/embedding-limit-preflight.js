@@ -169,8 +169,9 @@ function estimateEmbeddingTensorBytes(location, embeddingKernel = null, material
     return null;
   }
   const dtype = materializedDtype ?? getEmbeddingFloatDtype(location, embeddingKernel);
-  const packed = isGgufBlockDtype(dtype);
-  const tensorSizeBytes = packed ? ggufBlockBytes(location.shape, dtype) : rows * hidden * DTYPE_SIZES[dtype];
+  const packed = dtype === 'q4k' || isGgufBlockDtype(dtype);
+  const tensorSizeBytes = dtype === 'q4k' ? location.size
+    : packed ? ggufBlockBytes(location.shape, dtype) : rows * hidden * DTYPE_SIZES[dtype];
   const bytesPerElement = packed ? tensorSizeBytes / (rows * hidden) : DTYPE_SIZES[dtype];
   if (!Number.isFinite(bytesPerElement) || bytesPerElement <= 0) {
     return null;

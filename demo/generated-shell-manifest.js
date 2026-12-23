@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:acf1574f2e2a2207b2230cdfeeb4ae58c53a8ada0af5a90337cb43298286d45f';
-export const CACHE_NAME = 'doppler-demo-shell-acf1574f2e2a2207';
+export const SHELL_MANIFEST_DIGEST = 'sha256:f2368a81329014e9a7920efc9be37bcb0902027e36f956a44383643d28dd714d';
+export const CACHE_NAME = 'doppler-demo-shell-f2368a81329014e9';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -282,7 +282,6 @@ export const APP_SHELL = Object.freeze([
   "/src/gpu/device-state.js",
   "/src/gpu/device.js",
   "/src/gpu/greedy-speculative-frame.js",
-  "/src/gpu/kernel-selection-cache.js",
   "/src/gpu/kernel-selection-log.js",
   "/src/gpu/kernels/activation-static-qdq.js",
   "/src/gpu/kernels/attention.js",
@@ -741,7 +740,6 @@ export const APP_SHELL = Object.freeze([
   "/src/loader/shard-cache.js",
   "/src/loader/shard-resolver.js",
   "/src/loader/tensor-load-error.js",
-  "/src/loader/tensor-shard-indices.js",
   "/src/loader/tensors/bf16-loader.js",
   "/src/loader/tensors/buffer-write.js",
   "/src/loader/tensors/fp8-loader.js",

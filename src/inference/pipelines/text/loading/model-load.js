@@ -1,4 +1,4 @@
-import { markWarmed as markKernelCacheWarmed } from "../../../../gpu/kernel-selection-cache.js";
+import { markWarmed as markKernelCacheWarmed } from "../../../../gpu/kernel-selection-log.js";
 import { getKernelCapabilities } from "../../../../gpu/device.js";
 import { log } from "../../../../debug/index.js";
 import { resolveKernelPath, getKernelPathStats, getKernelPathActivationDtype, getKernelPathOutputDtype, getKernelPathKVDtype, setActiveKernelPath } from "../../../../config/kernel-path-loader.js";

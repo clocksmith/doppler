@@ -44,7 +44,6 @@ import {
 } from './download/transport.js';
 import {
   deleteDownloadState,
-  loadAllDownloadStates,
   loadDownloadState,
   saveDownloadState,
 } from './download/state.js';
@@ -652,81 +651,6 @@ export async function getDownloadProgress(modelId) {
     lastSource: state.lastSource ?? null,
     lastSourcePath: state.lastSourcePath ?? null,
     sourceStats: normalizeSourceStats(state.sourceStats),
-  };
-}
-
-
-export async function listDownloads() {
-  const results = [];
-  for (const state of await loadAllDownloadStates()) {
-    const progress = await getDownloadProgress(state.modelId);
-    if (progress) results.push(progress);
-  }
-  return results;
-}
-
-
-export async function cancelDownload(modelId) {
-  // Abort if active
-  pauseDownload(modelId);
-
-  // Remove state
-  await deleteDownloadState(modelId);
-
-  return true;
-}
-
-
-export async function checkDownloadNeeded(modelId) {
-  const state = await loadDownloadState(modelId);
-
-  if (!state) {
-    return {
-      needed: true,
-      reason: 'Model not downloaded',
-      missingShards: []
-    };
-  }
-
-  const directSourceArtifact = resolveSourceArtifact(state.manifest);
-  const totalShards = directSourceArtifact ? directSourceArtifact.sourceFiles.length : state.manifest.shards.length;
-
-  const missingShards = [];
-
-  for (let i = 0; i < totalShards; i++) {
-    if (!state.completedShards.has(i)) {
-      missingShards.push(i);
-    }
-  }
-
-  if (missingShards.length > 0) {
-    return {
-      needed: true,
-      reason: `Missing ${missingShards.length} of ${totalShards} shards`,
-      missingShards
-    };
-  }
-
-  if (directSourceArtifact) {
-    const missingAuxiliaryFiles = [];
-    for (const entry of directSourceArtifact.auxiliaryFiles) {
-      if (!(await fileExistsInStore(entry.path))) {
-        missingAuxiliaryFiles.push(entry.path);
-      }
-    }
-    if (missingAuxiliaryFiles.length > 0) {
-      return {
-        needed: true,
-        reason: `Missing ${missingAuxiliaryFiles.length} direct-source auxiliary file(s)`,
-        missingShards: [],
-      };
-    }
-  }
-
-  return {
-    needed: false,
-    reason: 'Model fully downloaded',
-    missingShards: []
   };
 }
 

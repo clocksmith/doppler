@@ -51,6 +51,8 @@ export interface CreateArtifactStorageContextOptions {
 export interface ArtifactStorageContext extends SourceStorageContext {
   preflight?: () => Promise<void>;
   loadAuxiliaryFile: ((path: string) => Promise<ArrayBuffer | null>) | null;
+  /** Start fetching and checking the first shard a text load needs; a failure surfaces on its first read. */
+  startReadAhead?: () => void;
   /** Free verified shard bytes kept by retainedVerifiedBytes; later ranges read from the source again. */
   releaseRetainedSources?: () => void;
   /** True when the bytes behind this context were already verified (for example a verified OPFS download). */

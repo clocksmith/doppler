@@ -3,10 +3,23 @@ import { toArrayBuffer } from '../formats/array-buffer.js';
 
 const PREFLIGHT_CONCURRENCY = 6;
 
+/** Shards a text load reads, in order: those holding any tensor that is not vision or audio.
+ * Null when the manifest keeps its tensors in another file.
+ * @type {import('./artifact-range-loaders.js').listReadAheadShards} */
+export function listReadAheadShards(tensors) {
+  if (!tensors) return null;
+  const indices = new Set();
+  for (const tensor of Object.values(tensors)) {
+    if (tensor.role === 'vision' || tensor.role === 'audio') continue;
+    for (const { shardIndex } of tensor.spans ?? [{ shardIndex: tensor.shard }]) indices.add(shardIndex);
+  }
+  return [...indices].sort((a, b) => a - b);
+}
+
 /** Whole verified shards kept in memory up to maxBytes, so the ranges a loader asks for
  * come from the bytes that were checked instead of from a second download.
  * @type {import('./artifact-range-loaders.js').createRetainedSources} */
-export function createRetainedSources({ shardSources, readVerifiedSource, verifiedSourceTasks, maxBytes }) {
+export function createRetainedSources({ shardSources, readVerifiedSource, verifiedSourceTasks, maxBytes, readAhead = null }) {
   /** @typedef {{ path: string, size: number, unreadBytes: number, task: Promise<ArrayBuffer> }} Entry */
   /** @type {Map<string, Entry>} */
   const retained = new Map();
@@ -46,11 +59,16 @@ export function createRetainedSources({ shardSources, readVerifiedSource, verifi
   }
 
   return {
+    // Starts reading and checking the first shard before anything asks for it.
+    startReadAhead() {
+      if (maxBytes > 0 && !released) retain(readAhead ? readAhead[0] : 0);
+    },
     // Caller-owned bytes, or null when the shard is not retained.
     async readRetainedRange(index, start, length) {
       const entry = maxBytes > 0 && !released ? retain(index) : null;
       if (!entry) return null;
-      retain(index + 1); // Fetch the next shard while this one is being used.
+      // Fetch the next shard while this one is being used.
+      retain(readAhead ? readAhead.find(next => next > index) ?? -1 : index + 1);
       const source = await entry.task;
       entry.unreadBytes -= length;
       if (entry.unreadBytes <= 0) drop(entry);

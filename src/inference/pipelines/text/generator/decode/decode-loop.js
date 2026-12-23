@@ -3,7 +3,7 @@ import { markDiagnosticSequenceStep } from "../session/diagnostic-sequence.js";
 import { isGPUSamplingAvailable } from "../../../../../gpu/kernels/sample.js";
 import { samplingSeedForToken } from "../../../../token-sampling.js";
 import { matchesStopSequence } from "../sampling/stopping.js";
-import { markWarmed as markKernelCacheWarmed } from "../../../../../gpu/kernel-selection-cache.js";
+import { markWarmed as markKernelCacheWarmed } from "../../../../../gpu/kernel-selection-log.js";
 import { log } from "../../../../../debug/index.js";
 import { computeRatePerSecond } from "../../../../../debug/stats.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";

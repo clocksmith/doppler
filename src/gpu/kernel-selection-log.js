@@ -11,3 +11,11 @@ export function logKernelSelectionOnce(operation, payload) {
   const reason = payload.reason ? ` reason=${payload.reason}` : '';
   log.info('KernelSelect', `${operation} variant=${payload.variant ?? 'unknown'}${reason}`);
 }
+
+let isWarmed = false;
+
+export function markWarmed() {
+  if (isWarmed) return;
+  isWarmed = true;
+  log.debug('KernelCache', 'Warmed');
+}

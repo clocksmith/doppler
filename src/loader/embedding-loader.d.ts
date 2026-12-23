@@ -16,6 +16,7 @@ import type {
   SplitWeightBuffer,
 } from '../gpu/weight-buffer.js';
 import type { TensorLocation } from './loader-types.js';
+import type { WeightRepresentationPlan } from './weight-representation-plan.js';
 
 /** Tensor loading function signature */
 export type TensorLoader = (
@@ -49,6 +50,8 @@ export interface EmbeddingLoaderContext {
     kernel?: string;
     entry?: string;
   } | null;
+  /** Storage each tensor's readers need; a packed-only Q4_K table keeps its stored bytes. */
+  weightRepresentationPlan?: WeightRepresentationPlan | null;
 }
 
 /** Result of embedding loading */

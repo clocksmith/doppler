@@ -6,6 +6,9 @@ export function createArtifactRangeLoaders(options: {
   ensureVerifiedSource: (path: string) => Promise<void>;
   readRetainedRange: (index: number, start: number, length: number) => Promise<ArrayBuffer | null>;
 }): Pick<ArtifactStorageContext, 'loadShardRange' | 'loadShardRangeInto'>;
+export function listReadAheadShards(
+  tensors: Record<string, { role?: string; shard?: number; spans?: Array<{ shardIndex: number }> }> | null | undefined
+): number[] | null;
 export interface RetainedShardSource { path: string; size: number }
 export function createRetainedSources<T extends RetainedShardSource>(options: {
   shardSources: T[];
@@ -14,7 +17,10 @@ export function createRetainedSources<T extends RetainedShardSource>(options: {
   verifiedSourceTasks: Map<string, Promise<void>>;
   /** Zero keeps nothing. */
   maxBytes: number;
+  /** Ascending shard indices worth fetching early; null means every shard. */
+  readAhead?: number[] | null;
 }): {
+  startReadAhead: () => void;
   readRetainedRange: (index: number, start: number, length: number) => Promise<ArrayBuffer | null>;
   releaseRetainedSources: () => void;
 };

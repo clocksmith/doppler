@@ -964,18 +964,6 @@
     "training-browser.js"
   ],
   "softLimitReviews": {
-    "storage/downloader.js": {
-      "reviewedLines": 764,
-      "reason": "Model-scoped download orchestration retains pause, resume and cancellation across one session; transport extraction must preserve the pinned model and writer.",
-      "extractTo": [
-        "storage/download/model-session.js"
-      ],
-      "owner": "storage",
-      "reviewedAt": "2026-11-15",
-      "reviewedBy": "codex-da5723",
-      "reviewScope": "Inherited size debt and named extraction boundary; numerical qualification is separate.",
-      "removalCondition": "Extract the named responsibility into storage/download/model-session.js with affected consumer tests passing; remove this review when the original module is at most 750 lines."
-    },
     "storage/shard-manager.js": {
       "reviewedLines": 787,
       "reason": "The shard-manager factory closes over one backend and model; move scoped byte access without reintroducing mutable global source selection.",

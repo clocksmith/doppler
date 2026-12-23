@@ -145,28 +145,3 @@ export function computeArrayStats(values, limit = values.length) {
 
   return stats;
 }
-
-export function computeBasicStats(values) {
-  const count = values.length;
-  if (!count) {
-    return { mean: 0, min: 0, max: 0, total: 0, count: 0 };
-  }
-
-  let min = Infinity;
-  let max = -Infinity;
-  let total = 0;
-
-  for (const v of values) {
-    min = Math.min(min, v);
-    max = Math.max(max, v);
-    total += v;
-  }
-
-  return {
-    mean: total / count,
-    min,
-    max,
-    total,
-    count,
-  };
-}

@@ -248,43 +248,6 @@ async function calculateDirectorySize(dirHandle) {
 }
 
 
-export async function getStorageReport() {
-  const quotaInfo = await getQuotaInfo();
-
-  // Try to get OPFS-specific usage if available
-  
-  let opfsUsage = null;
-  if (isOPFSAvailable()) {
-    try {
-      const root = await navigator.storage.getDirectory();
-      opfsUsage = await calculateDirectorySize(root);
-    } catch (_e) {
-      // OPFS might not be accessible in all contexts
-    }
-  }
-
-  return {
-    quota: {
-      total: formatBytes(quotaInfo.quota),
-      used: formatBytes(quotaInfo.usage),
-      available: formatBytes(quotaInfo.available),
-      usagePercent: quotaInfo.usagePercent.toFixed(1) + '%'
-    },
-    persisted: quotaInfo.persisted,
-    opfsUsage: opfsUsage !== null ? formatBytes(opfsUsage) : 'N/A',
-    warnings: {
-      lowSpace: quotaInfo.lowSpace,
-      criticalSpace: quotaInfo.criticalSpace
-    },
-    features: {
-      storageAPI: isStorageAPIAvailable(),
-      opfs: isOPFSAvailable(),
-      indexedDB: isIndexedDBAvailable()
-    }
-  };
-}
-
-
 export class QuotaExceededError extends DopplerErrorBase {
   
   constructor(required, available) {
@@ -299,65 +262,3 @@ export class QuotaExceededError extends DopplerErrorBase {
   }
 }
 
-
-export function monitorStorage(
-  onLowSpace,
-  onCriticalSpace,
-  intervalMs = getQuotaConfig().monitorIntervalMs
-) {
-  let wasLow = false;
-  let wasCritical = false;
-
-  const check = async () => {
-    const info = await getQuotaInfo();
-
-    // Trigger callbacks only on state transitions
-    if (info.criticalSpace && !wasCritical) {
-      wasCritical = true;
-      onCriticalSpace?.(info);
-    } else if (!info.criticalSpace) {
-      wasCritical = false;
-    }
-
-    if (info.lowSpace && !wasLow) {
-      wasLow = true;
-      onLowSpace?.(info);
-    } else if (!info.lowSpace) {
-      wasLow = false;
-    }
-  };
-
-  // Initial check
-  check();
-
-  // Periodic checks
-  const intervalId = setInterval(check, intervalMs);
-
-  // Return stop function
-  return () => clearInterval(intervalId);
-}
-
-
-export function getSuggestions(quotaInfo) {
-  
-  const suggestions = [];
-
-  if (!quotaInfo.persisted) {
-    suggestions.push('Request persistent storage to prevent automatic deletion');
-  }
-
-  if (quotaInfo.criticalSpace) {
-    suggestions.push('Clear browser cache or delete unused data');
-    suggestions.push('Consider using Tier 2 (native) for larger models');
-    suggestions.push('Free up disk space on your device');
-  } else if (quotaInfo.lowSpace) {
-    suggestions.push('Storage space is running low - consider clearing unused models');
-  }
-
-  return suggestions;
-}
-
-
-export function clearCache() {
-  persistenceState = null;
-}

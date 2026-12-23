@@ -13,3 +13,5 @@ export declare function annotateTensorLoadError(
   location: any,
   details?: Record<string, unknown>
 ): Error;
+
+export declare function getTensorShardIndices(location: unknown): number[];

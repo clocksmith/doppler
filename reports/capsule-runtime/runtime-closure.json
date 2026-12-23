@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 91,
-  "sourceBytes": 1171112,
+  "sourceBytes": 1171848,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -262,8 +262,8 @@
     },
     {
       "path": "src/config/kernels/registry.json",
-      "sizeBytes": 672000,
-      "hash": "sha256:ac328cbe2e1aa792243a2884b6efe123bafd7ace268693513bd303c2cef9944a"
+      "sizeBytes": 673144,
+      "hash": "sha256:f787480a963f3c48006f5459e2570af9310127b33c60c17a21d9ddfd1f4f63f4"
     },
     {
       "path": "src/config/layer-partition-plan.js",
@@ -377,8 +377,8 @@
     },
     {
       "path": "src/debug/stats.js",
-      "sizeBytes": 4613,
-      "hash": "sha256:0681e9cd6be9bf375d03b1c3bae74b93f09b90c8c40c53140b16fec079fdfd7d"
+      "sizeBytes": 4205,
+      "hash": "sha256:0f2038acd172207464edcd4f13726cab5dbae0bd6b5e9a2da14e403d63915d1b"
     },
     {
       "path": "src/debug/tensor.js",

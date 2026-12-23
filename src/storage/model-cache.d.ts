@@ -60,5 +60,10 @@ export declare function ensureModelCachedSource(
 export declare function loadPersistentModelSource(
   modelId: string,
   onProgress?: ((progress: CacheProgressEvent) => void) | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options?: {
+    /** Check each shard's digest when it is first read instead of all of them before returning. */
+    verifyOnRead?: boolean;
+    retainedVerifiedBytes?: number;
+  }
 ): Promise<CachedModelSourceResult | null>;

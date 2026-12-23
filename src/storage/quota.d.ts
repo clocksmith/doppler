@@ -58,34 +58,6 @@ export interface SpaceCheckResult {
 }
 
 /**
- * Storage report for debugging/display
- */
-export interface StorageReport {
-  quota: {
-    total: string;
-    used: string;
-    available: string;
-    usagePercent: string;
-  };
-  persisted: boolean;
-  opfsUsage: string;
-  warnings: {
-    lowSpace: boolean;
-    criticalSpace: boolean;
-  };
-  features: {
-    storageAPI: boolean;
-    opfs: boolean;
-    indexedDB: boolean;
-  };
-}
-
-/**
- * Storage monitor callback
- */
-export type StorageCallback = (info: QuotaInfo) => void;
-
-/**
  * Checks if the Storage API is available
  */
 export declare function isStorageAPIAvailable(): boolean;
@@ -150,11 +122,6 @@ export declare function resolveAdvisoryQuotaOptions(options?: SpaceCheckOptions)
 export declare function formatBytes(bytes: number): string;
 
 /**
- * Gets a detailed storage report for debugging/display
- */
-export declare function getStorageReport(): Promise<StorageReport>;
-
-/**
  * Error class for quota-related errors
  */
 export declare class QuotaExceededError extends DopplerErrorBase {
@@ -163,23 +130,3 @@ export declare class QuotaExceededError extends DopplerErrorBase {
   readonly shortfall: number;
   constructor(required: number, available: number);
 }
-
-/**
- * Monitors storage and calls callback when thresholds are crossed
- * @returns Stop function to cancel monitoring
- */
-export declare function monitorStorage(
-  onLowSpace: StorageCallback | null,
-  onCriticalSpace: StorageCallback | null,
-  intervalMs?: number
-): () => void;
-
-/**
- * Suggests actions when quota is exceeded
- */
-export declare function getSuggestions(quotaInfo: QuotaInfo): string[];
-
-/**
- * Clears module-level cache (useful for testing)
- */
-export declare function clearCache(): void;

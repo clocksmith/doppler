@@ -117,6 +117,14 @@
   "variant": [
     {
       "match": {
+        "useQ4KInput": true,
+        "useF16Output": false,
+        "useVec4": true
+      },
+      "value": "q4k_vec4"
+    },
+    {
+      "match": {
         "useBF16Input": true,
         "useF16Output": false
       },

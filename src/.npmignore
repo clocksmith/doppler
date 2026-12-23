@@ -534,7 +534,6 @@ gpu/device-state.d.ts
 gpu/greedy-speculative-frame.d.ts
 gpu/greedy-speculative-frame.js
 gpu/kernel-runtime.d.ts
-gpu/kernel-selection-cache.d.ts
 gpu/kernel-selection-log.d.ts
 gpu/kernel-selector.d.ts
 gpu/kernels/activation-static-qdq.d.ts
@@ -981,7 +980,6 @@ loader/per-layer-input-loader.d.ts
 loader/q4k-reference-weight.d.ts
 loader/shard-resolver.d.ts
 loader/tensor-load-error.d.ts
-loader/tensor-shard-indices.d.ts
 loader/tensors/bf16-loader.d.ts
 loader/tensors/buffer-write.d.ts
 loader/tensors/fp8-loader.d.ts
