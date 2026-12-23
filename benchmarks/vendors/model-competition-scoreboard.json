@@ -14,7 +14,7 @@
     "catalogModelCount": 34,
     "scoreboardRowCount": 45,
     "runtimeVerifiedModelCount": 31,
-    "hfPublishedModelCount": 21,
+    "hfPublishedModelCount": 22,
     "failedModelCount": 2,
     "verificationNeededModelCount": 1,
     "platformVerifiedModelCount": {
@@ -1849,7 +1849,7 @@
       "correctness": "pass",
       "metrics": null,
       "claimStatus": "verified-no-compare",
-      "claimReason": "Publish or refresh the Hugging Face manifest/weights for qwen-3-5-0-8b-text-q4k-af32.",
+      "claimReason": "Add a compare profile for qwen-3-5-0-8b-text-q4k-af32.",
       "evidence": {
         "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-q4k-ef16-af32-vf16/2026-11-21T15-24-41.049Z.json",
         "compareResult": null,
@@ -2030,9 +2030,9 @@
         "sizeBytes": 445553099,
         "sizeLabel": "0.41 GiB",
         "hf": {
-          "published": false,
+          "published": true,
           "repoId": "clocksmith/rdrr",
-          "revision": null,
+          "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
           "path": "models/qwen-3-5-0-8b-text-q4k-af32"
         }
       },
@@ -2050,7 +2050,7 @@
       "correctness": "pass",
       "metrics": null,
       "claimStatus": "verified-no-compare",
-      "claimReason": "Publish or refresh the Hugging Face manifest/weights for qwen-3-5-0-8b-text-q4k-af32.",
+      "claimReason": "Add a compare profile for qwen-3-5-0-8b-text-q4k-af32.",
       "evidence": {
         "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json",
         "compareResult": null,
@@ -2058,11 +2058,10 @@
         "localClaimLaneId": null
       },
       "missing": [
-        "hf-publish",
         "compare-profile"
       ],
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-text-q4k-af32 --dry-run --bootstrap"
+      "nextGate": "compare-profile",
+      "nextCommand": null
     },
     {
       "rowId": "qwen-3-5-2b-q4k-ef16-af32:support",

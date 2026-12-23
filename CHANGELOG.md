@@ -6,7 +6,7 @@ to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime arch
 0.1.5 to 0.2.0 are in `package-changelog-dopplerx-through-0.2.0.md` there, and 0.2.10 and 0.2.11 in
 `package-changelog-dopplerx-0.2.10-to-0.2.11.md`.
 
-## Unreleased
+## DopplerX 0.2.15 (2026-12-23)
 
 - Prompt reading and embeddings are faster on GPUs whose subgroups are exactly 32 lanes wide
   (Apple among them): new attention, Q4_K projection and recurrent prefill kernels for
@@ -18,7 +18,8 @@ to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime arch
 - `embedBatch` reads several texts in one prefill when each gets the result it would get alone.
 - A Q4_K word table can be read directly by the new `gather_q4k_vec4` kernel and shared with a tied
   output layer, so a model needs no separate F16 table. Qwen 3.5 0.8B stored this way
-  (`qwen-3-5-0-8b-text-q4k-af32`) is 436 MB instead of 1,080 MB for text.
+  (`qwen-3-5-0-8b-text-q4k-af32`) is 436 MB instead of 1,080 MB for text. It loads by name as
+  `qwen3-0.8b-text` and needs a GPU that allows a 143 MB storage buffer; `qwen3-0.8b` is unchanged.
 - Reopening a model saved with `cache: 'opfs'` checks each shard as it is read instead of checking
   every shard first. A damaged copy is still refused, and imported again.
 - Saving a model with `cache: 'opfs'` is faster: a browser hashes each download with WebCrypto, and

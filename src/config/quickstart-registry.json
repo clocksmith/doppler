@@ -382,6 +382,56 @@
       }
     },
     {
+      "modelId": "qwen-3-5-0-8b-text-q4k-af32",
+      "label": "Qwen 3.5 0.8B text (Q4K)",
+      "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
+      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-a9090c971893",
+      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-7f93dc4da877",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false,
+      "aliases": [
+        "qwen3-0.8b-text"
+      ],
+      "modes": [
+        "text"
+      ],
+      "classification": {
+        "domain": "language",
+        "tasks": [
+          "generation"
+        ],
+        "architectureRole": "autoregressive-decoder",
+        "inputs": [
+          "text"
+        ],
+        "outputs": [
+          "text"
+        ]
+      },
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
+      "hf": {
+        "repoId": "clocksmith/rdrr",
+        "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
+        "path": "models/qwen-3-5-0-8b-text-q4k-af32"
+      },
+      "sizeBytes": 445553099,
+      "quickstartRequirements": {
+        "vramRequiredBytes": 1610612736,
+        "paramCount": "0.8B",
+        "quantization": "Q4K"
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/Qwen3.5-0.8B-ONNX-OPT",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
       "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
       "label": "Qwen 3.5 0.8B (Q4K, F32 activations)",
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",

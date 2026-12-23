@@ -21,7 +21,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 - Catalog models: 34
 - Source checkpoints: 23
 - Conversion-only configs: 24
-- HF-published catalog models: 21
+- HF-published catalog models: 22
 - Runtime-verified catalog models: 31
 - Benchmark-selected source architectures: 1
 - Sources pending benchmark-selected architecture: 22
@@ -65,7 +65,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 | amplify-120m-f16-af32 | Protein encoders | amplify | 0.22 GiB | RDRR, f16 weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-07-19 (node) | clocksmith/rdrr@990de206946a0972cc92e9dbcc9726399d257cac | missing | missing | compare-profile |
 | gemma-3-270m-it-q4k-ehf16-af32 | Text generators | gemma3 | 0.39 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-06-24 (browser+node) | clocksmith/rdrr@a8591b20bce7c22d75becde1315482e76ff85fc9 | performance-comparable / onnx-community/gemma-3-270m-it-ONNX | benchmarks/vendors/results/compare_20260627T200811.json<br>benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-browser-p512-d128-t0-k1-strix-halo-20260627T200811.svg | preferred-architecture |
 | gemma-3-270m-it-f16-af32 | Text generators | gemma3 | 0.50 GiB | RDRR, f16 weights, f16 embeddings, f16 LM head, f32 compute | 2026-06-29 (node) | missing | performance-comparable / onnx-community/gemma-3-270m-it-ONNX | missing | hf-publish |
-| qwen-3-5-0-8b-text-q4k-af32 | Text generators | qwen3 | 0.41 GiB | RDRR, q4k weights, q4k embeddings, q4k LM head, f32 compute, row Q4K layout | 2026-12-23 (browser+node) | missing | missing | missing | hf-publish |
+| qwen-3-5-0-8b-text-q4k-af32 | Text generators | qwen3 | 0.41 GiB | RDRR, q4k weights, q4k embeddings, q4k LM head, f32 compute, row Q4K layout | 2026-12-23 (browser+node) | clocksmith/rdrr@d18e62cafc7309efe93022b9bcb8a04e5c1cd35e | missing | missing | compare-profile |
 | qwen-3-5-0-8b-q4k-ef16-af32-vf16 | Text generators | qwen3 | 1.08 GiB | RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout | 2026-11-21 (node) | missing | missing | missing | hf-publish |
 | qwen-3-5-0-8b-q4k-ehaf16 | Text generators | qwen3 | 1.08 GiB | RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout | 2026-06-15 (browser+node) | clocksmith/rdrr@ea7b211b72c4d43687fa72802dee7aba74eca293 | performance-comparable / onnx-community/Qwen3.5-0.8B-ONNX-OPT | missing | summary-svg |
 | google-embeddinggemma-300m-q4k-ehf16-af32 | Language embedders | embeddinggemma | 0.45 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-06-24 (node) | clocksmith/rdrr@95f0b29ec73dea70394c6bcfa8407bc6796df6c9 | performance-comparable / onnx-community/embeddinggemma-300m-ONNX | missing | summary-svg |

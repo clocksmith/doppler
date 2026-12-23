@@ -111,7 +111,7 @@
     "catalogModelCount": 34,
     "sourceCheckpointCount": 23,
     "conversionOnlyConfigCount": 24,
-    "hfPublishedModelCount": 21,
+    "hfPublishedModelCount": 22,
     "verifiedModelCount": 31,
     "benchmarkSelectedSourceCount": 1,
     "benchmarkPendingSourceCount": 22,
@@ -824,12 +824,12 @@
             ]
           },
           "hf": {
-            "published": false,
+            "published": true,
             "repoId": "clocksmith/rdrr",
-            "revision": null,
+            "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
             "path": "models/qwen-3-5-0-8b-text-q4k-af32"
           },
-          "quickstart": false,
+          "quickstart": true,
           "compare": {
             "profile": null,
             "benchmarkComparable": false,
@@ -846,15 +846,14 @@
           },
           "actions": {
             "verifyCommand": "node tools/run-registry-verify.js qwen-3-5-0-8b-text-q4k-af32 --surface auto",
-            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-text-q4k-af32 --dry-run --bootstrap",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-text-q4k-af32 --dry-run",
             "compareCommands": [],
-            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-text-q4k-af32 --dry-run --bootstrap"
+            "primaryNextCommand": null
           },
           "missing": [
-            "hf-publish",
             "compare-profile"
           ],
-          "nextGate": "hf-publish"
+          "nextGate": "compare-profile"
         },
         {
           "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
@@ -1067,9 +1066,9 @@
           "nextGate": "summary-svg"
         }
       ],
-      "nextAction": "Publish or refresh the Hugging Face manifest/weights for qwen-3-5-0-8b-text-q4k-af32.",
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-text-q4k-af32 --dry-run --bootstrap"
+      "nextAction": "Add a compare profile for qwen-3-5-0-8b-text-q4k-af32.",
+      "nextGate": "compare-profile",
+      "nextCommand": null
     },
     {
       "sourceCheckpointId": "google/embeddinggemma-300m",

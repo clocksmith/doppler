@@ -6,17 +6,16 @@ qualification, and benchmarking are separate engineering workflows.
 
 ## Published first run
 
-This guide pins `dopplerx@0.1.7`, the latest published npm release.
-Source revisions after it, including the unpublished `0.2.0` candidate, are in
-the [changelog](../CHANGELOG.md); published versions are in the
+This guide pins `dopplerx@0.2.15`. Notes for each version are in the
+[changelog](../CHANGELOG.md); published versions are in the
 [npm package history](https://www.npmjs.com/package/dopplerx?activeTab=versions).
 The pinned quickstart includes the
 `gemma3-270m` alias for the hosted Gemma 3 270M Q4K model:
 
 ```sh
-npx --yes --package dopplerx@0.1.7 dopplerx --help
-npx --yes --package dopplerx@0.1.7 dopplerx --list-models
-npx --yes --package dopplerx@0.1.7 dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"
+npx --yes --package dopplerx@0.2.15 dopplerx --help
+npx --yes --package dopplerx@0.2.15 dopplerx --list-models
+npx --yes --package dopplerx@0.2.15 dopplerx --model gemma3-270m --prompt "Describe WebGPU briefly"
 ```
 
 Use Node 22 (what CI and qualified runs use) and a working WebGPU provider; the
@@ -58,7 +57,7 @@ former cache directory, `~/.cache/doppler-gpu/models`, are moved to
 Install the exact release:
 
 ```sh
-npm install --save-exact dopplerx@0.2.0
+npm install --save-exact dopplerx@0.2.15
 ```
 
 The shortest embedding path is `dopplerx/compat`, the manifest-loading

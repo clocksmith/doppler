@@ -1675,11 +1675,11 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": null,
+        "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
         "path": "models/qwen-3-5-0-8b-text-q4k-af32"
       },
       "baseUrl": null,
-      "quickstart": false,
+      "quickstart": true,
       "demoVisible": false,
       "sizeBytes": 445553099,
       "quickstartRequirements": {
@@ -1693,7 +1693,7 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": false
+          "hf": true
         },
         "status": {
           "runtime": "active",
