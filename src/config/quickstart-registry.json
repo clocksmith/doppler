@@ -277,6 +277,58 @@
       }
     },
     {
+      "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
+      "label": "Qwen3 Embedding 0.6B (Q4K/F32a)",
+      "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
+      "weightCapsuleId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-wp-0b8a8f7d66bf",
+      "manifestVariantId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-mv-f71d6b641050",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false,
+      "aliases": [
+        "qwen3-embedding-0.6b",
+        "qwen3-embedding-0-6b",
+        "Qwen/Qwen3-Embedding-0.6B"
+      ],
+      "modes": [
+        "embedding"
+      ],
+      "classification": {
+        "domain": "language",
+        "tasks": [
+          "embedding"
+        ],
+        "architectureRole": "decoder-embedding-encoder",
+        "inputs": [
+          "text"
+        ],
+        "outputs": [
+          "pooled-embedding"
+        ]
+      },
+      "typeCluster": {
+        "id": "language-embedders",
+        "label": "Language embedders"
+      },
+      "hf": {
+        "repoId": "clocksmith/rdrr",
+        "revision": "3a05b346b1c86abf02c7620f2369a9a7b82cb62f",
+        "path": "models/qwen-3-embedding-0-6b-q4k-ehf16-af32"
+      },
+      "sizeBytes": 563968429,
+      "quickstartRequirements": {
+        "vramRequiredBytes": 1073741824,
+        "paramCount": "0.6B",
+        "quantization": "Q4K"
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/Qwen3-Embedding-0.6B-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
       "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
       "label": "Qwen 3.5 0.8B (Q4K)",
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",

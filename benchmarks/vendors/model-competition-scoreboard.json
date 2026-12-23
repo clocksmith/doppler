@@ -2406,8 +2406,8 @@
       "artifact": {
         "format": "rdrr",
         "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
-        "sizeBytes": 1191586416,
-        "sizeLabel": "1.11 GiB",
+        "sizeBytes": 563968429,
+        "sizeLabel": "0.53 GiB",
         "hf": {
           "published": true,
           "repoId": "clocksmith/rdrr",

@@ -1219,9 +1219,14 @@
         "path": "models/qwen-3-embedding-0-6b-q4k-ehf16-af32"
       },
       "baseUrl": null,
-      "quickstart": false,
+      "quickstart": true,
       "demoVisible": false,
-      "sizeBytes": 1191586416,
+      "sizeBytes": 563968429,
+      "quickstartRequirements": {
+        "vramRequiredBytes": 1073741824,
+        "paramCount": "0.6B",
+        "quantization": "Q4K"
+      },
       "recommended": false,
       "sortOrder": 19,
       "lifecycle": {

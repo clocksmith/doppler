@@ -110,7 +110,7 @@
   "summary": {
     "catalogModelCount": 33,
     "sourceCheckpointCount": 23,
-    "conversionOnlyConfigCount": 22,
+    "conversionOnlyConfigCount": 24,
     "hfPublishedModelCount": 21,
     "verifiedModelCount": 30,
     "benchmarkSelectedSourceCount": 1,
@@ -871,6 +871,133 @@
         }
       ],
       "nextAction": "Add summary SVG evidence for google-embeddinggemma-300m-q4k-ehf16-af32.",
+      "nextGate": "summary-svg",
+      "nextCommand": null
+    },
+    {
+      "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
+      "family": "qwen3",
+      "typeCluster": {
+        "id": "language-embedders",
+        "label": "Language embedders"
+      },
+      "tier": "small",
+      "minSizeBytes": 563968429,
+      "minSizeLabel": "0.53 GiB",
+      "status": "benchmark-receipts-incomplete",
+      "preferredArchitecture": {
+        "status": "pending-benchmark-comparison",
+        "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
+        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
+        "evidence": {
+          "runtimeReport": "reports/release-claims/qwen-3-embedding-0-6b-q4k-ehf16-af32/2026-07-05T16-24-38.048Z.node.json",
+          "compareResult": null,
+          "summarySvg": null
+        }
+      },
+      "variants": [
+        {
+          "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
+          "label": "Qwen3 Embedding 0.6B (Q4K/F32a)",
+          "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "embedding"
+            ],
+            "architectureRole": "decoder-embedding-encoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "pooled-embedding"
+            ]
+          },
+          "typeCluster": {
+            "id": "language-embedders",
+            "label": "Language embedders"
+          },
+          "modes": [
+            "embedding"
+          ],
+          "sizeBytes": 563968429,
+          "sizeLabel": "0.53 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
+          "weightCapsuleId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-wp-0b8a8f7d66bf",
+          "manifestVariantId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-mv-f71d6b641050",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "q4k",
+            "embeddings": "f16",
+            "lmHead": "f16",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-07-05",
+            "surfaces": [
+              "browser",
+              "node"
+            ]
+          },
+          "hf": {
+            "published": true,
+            "repoId": "clocksmith/rdrr",
+            "revision": "3a05b346b1c86abf02c7620f2369a9a7b82cb62f",
+            "path": "models/qwen-3-embedding-0-6b-q4k-ehf16-af32"
+          },
+          "quickstart": true,
+          "compare": {
+            "profile": {
+              "kind": "embedding",
+              "dopplerSource": "quickstart-registry",
+              "dopplerFormat": null,
+              "tjsModelId": "onnx-community/Qwen3-Embedding-0.6B-ONNX",
+              "tjsDtype": "q4f16",
+              "tjsFormat": "onnx",
+              "lane": "performance-comparable",
+              "laneReason": "Hosted clocksmith/rdrr Doppler artifact compared against the browser WebGPU Transformers.js ONNX embedding baseline with the shared semantic fixture."
+            },
+            "benchmarkComparable": true,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "reports/release-claims/qwen-3-embedding-0-6b-q4k-ehf16-af32/2026-07-05T16-24-38.048Z.node.json",
+            "runtimeReportExists": true,
+            "compareResult": "benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json",
+            "compareResultExists": true,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js qwen-3-embedding-0-6b-q4k-ehf16-af32 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --dry-run",
+            "compareCommands": [
+              {
+                "workloadId": "embedding",
+                "decodeProfile": null,
+                "command": "node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
+              }
+            ],
+            "primaryNextCommand": null
+          },
+          "missing": [
+            "summary-svg"
+          ],
+          "nextGate": "summary-svg"
+        }
+      ],
+      "nextAction": "Add summary SVG evidence for qwen-3-embedding-0-6b-q4k-ehf16-af32.",
       "nextGate": "summary-svg",
       "nextCommand": null
     },
@@ -1860,133 +1987,6 @@
       "nextAction": "Publish or refresh the Hugging Face manifest/weights for qwen-3-5-0-8b-q4k-ef16-af32-vf16.",
       "nextGate": "hf-publish",
       "nextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-q4k-ef16-af32-vf16 --dry-run --bootstrap"
-    },
-    {
-      "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
-      "family": "qwen3",
-      "typeCluster": {
-        "id": "language-embedders",
-        "label": "Language embedders"
-      },
-      "tier": "small",
-      "minSizeBytes": 1191586416,
-      "minSizeLabel": "1.11 GiB",
-      "status": "benchmark-receipts-incomplete",
-      "preferredArchitecture": {
-        "status": "pending-benchmark-comparison",
-        "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
-        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
-        "evidence": {
-          "runtimeReport": "reports/release-claims/qwen-3-embedding-0-6b-q4k-ehf16-af32/2026-07-05T16-24-38.048Z.node.json",
-          "compareResult": null,
-          "summarySvg": null
-        }
-      },
-      "variants": [
-        {
-          "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
-          "label": "Qwen3 Embedding 0.6B (Q4K/F32a)",
-          "family": "qwen3",
-          "classification": {
-            "domain": "language",
-            "tasks": [
-              "embedding"
-            ],
-            "architectureRole": "decoder-embedding-encoder",
-            "inputs": [
-              "text"
-            ],
-            "outputs": [
-              "pooled-embedding"
-            ]
-          },
-          "typeCluster": {
-            "id": "language-embedders",
-            "label": "Language embedders"
-          },
-          "modes": [
-            "embedding"
-          ],
-          "sizeBytes": 1191586416,
-          "sizeLabel": "1.11 GiB",
-          "tier": "small",
-          "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
-          "weightCapsuleId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-wp-0b8a8f7d66bf",
-          "manifestVariantId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-mv-f71d6b641050",
-          "artifactCompleteness": "complete",
-          "runtimePromotionState": "manifest-owned",
-          "conversionConfig": "src/config/conversion/qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32.json",
-          "architecture": {
-            "artifactFormat": "rdrr",
-            "weights": "q4k",
-            "embeddings": "f16",
-            "lmHead": "f16",
-            "computePrecision": "f32",
-            "q4kLayout": "row",
-            "label": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout"
-          },
-          "lifecycle": {
-            "runtime": "active",
-            "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-07-05",
-            "surfaces": [
-              "browser",
-              "node"
-            ]
-          },
-          "hf": {
-            "published": true,
-            "repoId": "clocksmith/rdrr",
-            "revision": "3a05b346b1c86abf02c7620f2369a9a7b82cb62f",
-            "path": "models/qwen-3-embedding-0-6b-q4k-ehf16-af32"
-          },
-          "quickstart": false,
-          "compare": {
-            "profile": {
-              "kind": "embedding",
-              "dopplerSource": "quickstart-registry",
-              "dopplerFormat": null,
-              "tjsModelId": "onnx-community/Qwen3-Embedding-0.6B-ONNX",
-              "tjsDtype": "q4f16",
-              "tjsFormat": "onnx",
-              "lane": "performance-comparable",
-              "laneReason": "Hosted clocksmith/rdrr Doppler artifact compared against the browser WebGPU Transformers.js ONNX embedding baseline with the shared semantic fixture."
-            },
-            "benchmarkComparable": true,
-            "benchmarkEvidenceOk": false
-          },
-          "evidence": {
-            "runtimeReport": "reports/release-claims/qwen-3-embedding-0-6b-q4k-ehf16-af32/2026-07-05T16-24-38.048Z.node.json",
-            "runtimeReportExists": true,
-            "compareResult": "benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json",
-            "compareResultExists": true,
-            "summarySvg": null,
-            "summarySvgExists": false,
-            "localClaimLaneId": null
-          },
-          "actions": {
-            "verifyCommand": "node tools/run-registry-verify.js qwen-3-embedding-0-6b-q4k-ehf16-af32 --surface auto",
-            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --dry-run",
-            "compareCommands": [
-              {
-                "workloadId": "embedding",
-                "decodeProfile": null,
-                "command": "node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
-              }
-            ],
-            "primaryNextCommand": null
-          },
-          "missing": [
-            "summary-svg"
-          ],
-          "nextGate": "summary-svg"
-        }
-      ],
-      "nextAction": "Add summary SVG evidence for qwen-3-embedding-0-6b-q4k-ehf16-af32.",
-      "nextGate": "summary-svg",
-      "nextCommand": null
     },
     {
       "sourceCheckpointId": "biohub/ESMC-300M@a59b831785f907e96e6a246b1d142bfb76df31ee",
@@ -4155,6 +4155,24 @@
       "nextCommand": null
     },
     {
+      "modelBaseId": "inkling-2-mini-text-bf16-af32",
+      "family": "inkling2",
+      "conversionConfig": "src/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json",
+      "sourceCheckpointId": null,
+      "architecture": {
+        "artifactFormat": "rdrr",
+        "weights": "bf16",
+        "embeddings": "bf16",
+        "lmHead": "bf16",
+        "computePrecision": "f32",
+        "q4kLayout": null,
+        "label": "RDRR, bf16 weights, bf16 embeddings, bf16 LM head, f32 compute"
+      },
+      "status": "conversion-ready",
+      "nextAction": "Catalog, verify, and publish inkling-2-mini-text-bf16-af32 before claiming runtime support.",
+      "nextCommand": null
+    },
+    {
       "modelBaseId": "janus-pro-1b-text-q4k-ehaf16",
       "family": "janus",
       "conversionConfig": "src/config/conversion/janus/janus-pro-1b-text-q4k-ehaf16.json",
@@ -4368,6 +4386,24 @@
       },
       "status": "conversion-ready",
       "nextAction": "Catalog, verify, and publish qwen-3-reranker-0-6b-f16-true-logit-af32 before claiming runtime support.",
+      "nextCommand": null
+    },
+    {
+      "modelBaseId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+      "family": "qwen3",
+      "conversionConfig": "src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json",
+      "sourceCheckpointId": "Qwen/Qwen4-35B-A3B",
+      "architecture": {
+        "artifactFormat": "rdrr",
+        "weights": "q4k",
+        "embeddings": "f16",
+        "lmHead": "f16",
+        "computePrecision": "f32",
+        "q4kLayout": "row",
+        "label": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout"
+      },
+      "status": "conversion-ready",
+      "nextAction": "Catalog, verify, and publish qwen-4-35b-a3b-text-q4k-ehf16-af32 before claiming runtime support.",
       "nextCommand": null
     },
     {
