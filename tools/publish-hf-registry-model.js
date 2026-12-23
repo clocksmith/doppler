@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildHostedRegistryPayload, isHostedRegistryApprovedEntry } from '../src/tooling/hf-registry/publish-shaping.js';
 import { DEFAULT_HF_REGISTRY_PATH, DEFAULT_HF_REGISTRY_URL, buildHfResolveUrl, buildManifestUrl, extractCommitShaFromUrl, getEntryHfSpec } from '../src/tooling/hf-registry/registry-urls.js';
-import { DEFAULT_EXTERNAL_MODELS_ROOT, findCatalogEntry, loadJsonFile, normalizeText, writeJsonFile } from '../src/tooling/hf-registry/catalog-io.js';
+import { findCatalogEntry, loadJsonFile, normalizeText, resolveExternalModelsRoot, writeJsonFile } from '../src/tooling/hf-registry/catalog-io.js';
 import { fetchRepoHeadSha, fetchJson, probeUrl } from '../src/tooling/hf-registry/network-probes.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -181,7 +181,7 @@ export function buildArtifactUploadPlan(entry, options = {}) {
   // Shard source: external drive (heavy files not in git)
   const shardDir = options.shardDir
     || (options.shardRoot ? path.join(options.shardRoot, modelId) : '')
-    || path.join(DEFAULT_EXTERNAL_MODELS_ROOT, 'rdrr', modelId);
+    || path.join(resolveExternalModelsRoot(), 'rdrr', modelId);
 
   if (!repoId) {
     throw new Error(`${modelId}: hf.repoId is required to publish`);

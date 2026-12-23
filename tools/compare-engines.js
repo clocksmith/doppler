@@ -13,7 +13,7 @@ import { buildManifestRequiredInferenceFieldsArtifact } from '../src/config/requ
 import { mergeKernelPathPolicy } from '../src/config/merge/kernel-path-policy.js';
 import { buildDecodeBottleneckDiagnostics } from '../src/tooling/browser-harness/decode-diagnostics.js';
 import { mergeRuntimeValues } from '../src/config/runtime-merge.js';
-import { DEFAULT_EXTERNAL_MODELS_ROOT } from '../src/tooling/hf-registry/catalog-io.js';
+import { resolveExternalModelsRoot } from '../src/tooling/hf-registry/catalog-io.js';
 import { buildEntryRemoteBaseUrl } from '../src/tooling/hf-registry/registry-urls.js';
 import { resolveSyntheticPromptForModel } from '../benchmarks/vendors/workload-prompt.js';
 import {
@@ -25,7 +25,7 @@ import {
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOPPLER_ROOT = path.resolve(__dirname, '..');
-const MODEL_INDEX_PATH = path.join(DEFAULT_EXTERNAL_MODELS_ROOT, 'MODEL_INDEX.json');
+const resolveModelIndexPath = () => path.join(resolveExternalModelsRoot(), 'MODEL_INDEX.json');
 const WORKLOADS_PATH = path.join(DOPPLER_ROOT, 'benchmarks', 'vendors', 'workloads.json');
 const WORKLOADS_SCHEMA_PATH = path.join(
   DOPPLER_ROOT,
@@ -632,9 +632,10 @@ const DEFAULT_TJS_FORMAT = 'onnx';
 const DEFAULT_TJS_DTYPE = 'fp16';
 
 function loadModelIndex() {
-  if (!fsSync.existsSync(MODEL_INDEX_PATH)) return null;
+  const modelIndexPath = resolveModelIndexPath();
+  if (!fsSync.existsSync(modelIndexPath)) return null;
   try {
-    return JSON.parse(fsSync.readFileSync(MODEL_INDEX_PATH, 'utf-8'));
+    return JSON.parse(fsSync.readFileSync(modelIndexPath, 'utf-8'));
   } catch {
     return null;
   }
@@ -648,7 +649,7 @@ function resolveFormatSourcePath(modelIndex, format, sourceId) {
   if (!entry) return null;
   const relative = typeof entry === 'string' ? entry : entry.path;
   if (typeof relative !== 'string') return null;
-  const volumeRoot = modelIndex.volumeRoot || DEFAULT_EXTERNAL_MODELS_ROOT;
+  const volumeRoot = modelIndex.volumeRoot || resolveExternalModelsRoot();
   return path.join(volumeRoot, relative);
 }
 
@@ -5696,7 +5697,7 @@ async function main() {
   if (dopplerFormat === 'safetensors' && !safetensorsSourcePath) {
     throw new Error(
       `Cannot resolve SafeTensors source path for "${safetensorsSourceId}". `
-      + `Check MODEL_INDEX.json on the external volume (${MODEL_INDEX_PATH}) or pass --safetensors-path.`
+      + `Check MODEL_INDEX.json on the external volume (${resolveModelIndexPath()}) or pass --safetensors-path.`
     );
   }
   const runtimeConfigOverride = parseRuntimeConfigJson(flags['runtime-config-json']);
