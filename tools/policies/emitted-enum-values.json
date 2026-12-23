@@ -153,7 +153,9 @@
         "new_step",
         "q4k_fused",
         "litert_int4_fused",
-        "w4a16_fused"
+        "w4a16_fused",
+        "inkling_depth_mixer",
+        "l2_clip"
       ]
     },
     "externalNames": {
@@ -171,7 +173,8 @@
         "diffusion_gemma",
         "adapter_config",
         "adapter_weights",
-        "generation_config"
+        "generation_config",
+        "server_error"
       ]
     },
     "manifestAndDescriptorIdentity": {
@@ -189,7 +192,14 @@
         "tokenizer_config",
         "tokenizer_json",
         "tokenizer_model",
-        "siren_f16_v1"
+        "siren_f16_v1",
+        "text_decoder",
+        "vision_encoder",
+        "speculative_drafter",
+        "sliding_nvfp4",
+        "full_nvfp4",
+        "sliding_mxfp8",
+        "full_mxfp8"
       ]
     },
     "fieldKeys": {

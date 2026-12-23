@@ -107,5 +107,6 @@ test('a failed program-slot release still cleans other slots and closes the prog
   const controller = createSessionController({}, binder, program);
   await assert.rejects(controller.close(), /release failure/);
   assert.equal(closed, 1); assert.equal(releases, 1); assert(device.buffers.every(buffer => buffer.destroyed));
-  await controller.close(); binder.releaseAll(); assert.equal(releases, 1);
+  await assert.rejects(controller.close(), /release failure/, 'a repeated close reports the same failure');
+  assert.equal(closed, 1); binder.releaseAll(); assert.equal(releases, 1);
 });

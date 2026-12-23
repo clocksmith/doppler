@@ -257,7 +257,8 @@ function createFakeDevice(label) {
   assert.equal(getDevice(), originalDevice);
   assert.deepEqual(getKernelCapabilities().adapterInfo, originalAdapterInfo);
   assert.deepEqual(getPlatformConfig(), originalPlatformConfig);
-  assert.deepEqual(target.gpuContext, { device: originalDevice });
+  assert.deepEqual(target.gpuContext, { device: originalDevice, adapterInfo: originalAdapterInfo,
+    platformConfig: originalPlatformConfig, capabilities: getKernelCapabilities() });
 
   applied.restore();
   assert.equal(getDevice(), originalDevice);

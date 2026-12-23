@@ -4122,8 +4122,29 @@
     "call:push"
    ],
    "files": [
+    "src/converter/inkling2-loop-source.js",
     "src/tooling/litert-package-runtime.js",
     "src/tooling/source-package-profiles.js"
+   ]
+  },
+  {
+   "value": "full_mxfp8",
+   "category": "manifestAndDescriptorIdentity",
+   "fields": [
+    "id"
+   ],
+   "files": [
+    "src/converter/inkling2-source-truth.js"
+   ]
+  },
+  {
+   "value": "full_nvfp4",
+   "category": "manifestAndDescriptorIdentity",
+   "fields": [
+    "id"
+   ],
+   "files": [
+    "src/converter/inkling2-source-truth.js"
    ]
   },
   {
@@ -4190,6 +4211,16 @@
    ]
   },
   {
+   "value": "inkling_depth_mixer",
+   "category": "opTensorAndKernelIds",
+   "fields": [
+    "<error-message-code>"
+   ],
+   "files": [
+    "src/gpu/kernels/inkling-ops.js"
+   ]
+  },
+  {
    "value": "invalid_request_error",
    "category": "externalNames",
    "fields": [
@@ -4207,6 +4238,16 @@
    ],
    "files": [
     "src/inference/pipelines/text/partitions/resident-pipeline-preparation.js"
+   ]
+  },
+  {
+   "value": "l2_clip",
+   "category": "opTensorAndKernelIds",
+   "fields": [
+    "mode"
+   ],
+   "files": [
+    "src/inference/pipelines/text/loop/loop-layer-executor.js"
    ]
   },
   {
@@ -4599,6 +4640,16 @@
    ]
   },
   {
+   "value": "server_error",
+   "category": "externalNames",
+   "fields": [
+    "type"
+   ],
+   "files": [
+    "src/cli/doppler-serve.js"
+   ]
+  },
+  {
    "value": "siren_f16_v1",
    "category": "manifestAndDescriptorIdentity",
    "fields": [
@@ -4615,8 +4666,29 @@
     "call:push"
    ],
    "files": [
+    "src/converter/inkling2-loop-source.js",
     "src/tooling/litert-package-runtime.js",
     "src/tooling/source-package-profiles.js"
+   ]
+  },
+  {
+   "value": "sliding_mxfp8",
+   "category": "manifestAndDescriptorIdentity",
+   "fields": [
+    "id"
+   ],
+   "files": [
+    "src/converter/inkling2-source-truth.js"
+   ]
+  },
+  {
+   "value": "sliding_nvfp4",
+   "category": "manifestAndDescriptorIdentity",
+   "fields": [
+    "id"
+   ],
+   "files": [
+    "src/converter/inkling2-source-truth.js"
    ]
   },
   {
@@ -4630,13 +4702,23 @@
    ]
   },
   {
+   "value": "speculative_drafter",
+   "category": "manifestAndDescriptorIdentity",
+   "fields": [
+    "id"
+   ],
+   "files": [
+    "src/converter/inkling2-source-truth.js"
+   ]
+  },
+  {
    "value": "split_qkv",
    "category": "opTensorAndKernelIds",
    "fields": [
     "<error-message-code>"
    ],
    "files": [
-    "src/gpu/kernels/split-dispatch.js"
+    "src/gpu/kernels/kernel-geometry.js"
    ]
   },
   {
@@ -4700,6 +4782,16 @@
    ]
   },
   {
+   "value": "text_decoder",
+   "category": "manifestAndDescriptorIdentity",
+   "fields": [
+    "id"
+   ],
+   "files": [
+    "src/converter/inkling2-source-truth.js"
+   ]
+  },
+  {
    "value": "tokenizer_config",
    "category": "manifestAndDescriptorIdentity",
    "fields": [
@@ -4733,6 +4825,16 @@
     "src/client/model-host/source-loading.js",
     "src/tooling/litert-package-runtime.js",
     "src/tooling/node-source-runtime.js"
+   ]
+  },
+  {
+   "value": "vision_encoder",
+   "category": "manifestAndDescriptorIdentity",
+   "fields": [
+    "id"
+   ],
+   "files": [
+    "src/converter/inkling2-source-truth.js"
    ]
   },
   {

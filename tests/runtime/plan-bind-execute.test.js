@@ -89,6 +89,9 @@ loseDevice({ reason: 'destroyed', message: 'test adapter removed' });
 await gpuDevice.lost;
 await assert.rejects(lostSession.rerank({ application: fixture.capsule.release.application,
   query: 'query', documents: ['document'] }), { code: 'DOPPLER_GPU_DEVICE_LOST' });
+await assert.rejects(lostSession.embed({ inputs: ['text'] }), { code: 'DOPPLER_GPU_DEVICE_LOST' });
+await assert.rejects(lostSession.scoreChoices({ prompt: 'question', choices: [{ id: 'yes', label: ' A' }, { id: 'no', label: ' B' }],
+  maxSeqLen: 16 }), { code: 'DOPPLER_GPU_DEVICE_LOST' });
 await assert.rejects(lostSession.generateText({}), { code: 'DOPPLER_GPU_DEVICE_LOST' });
 assert.throws(() => lostSession.resetGenerationState(), { code: 'DOPPLER_GPU_DEVICE_LOST' });
 await lostSession.close();

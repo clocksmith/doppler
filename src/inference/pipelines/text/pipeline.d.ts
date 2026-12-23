@@ -26,6 +26,12 @@ import type {
   DiffusionGemmaCanvasStepResult,
 } from "./generator/generator.js";
 
+export {
+  PREFILL_POLICY_THROUGHPUT,
+  PREFILL_POLICY_INTERACTIVE,
+  normalizePrefillSchedulingPolicy,
+} from './generator/prefill/prefill-scheduling-policy.js';
+
 // Re-export types for external use
 export type { GenerateOptions, KVCacheSnapshot, LogitsStepResult, PrefillResult, PrefillEmbeddingResult, SequenceEncodeOptions, SequenceEncodeResult, AdvanceEmbeddingResult, LayerWeights, ExpertWeights, RouterWeights, GenerationResult, PipelineStats, BatchingStats, NativeLoRAPrefillOptions, NativeLoRAPrefillResult };
 export type { PipelineContexts };

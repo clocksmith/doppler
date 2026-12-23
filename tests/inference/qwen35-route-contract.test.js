@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runRouteQ4Matmul, recordRouteQ4Matmul, runRouteScatter } from '../../src/gpu/kernels/moe-route.js';
 import { runQwenRouteExperts } from '../../src/inference/pipelines/text/moe/qwen-route-executor.js';
+import { setDevice } from '../../src/gpu/device.js';
 import { createKernelRegistry, enterKernelRegistry, getKernelConfig } from '../../src/gpu/kernels/kernel-configs.js';
 
 const buffer = size => ({ size, __dopplerFakeGPUBuffer: true });
@@ -49,8 +50,10 @@ test('explicit full-block specialization rejects tails instead of dropping the f
     variants: { q4k_f32: { weightDtype: original.weightDtype, wgsl: original.shaderFile, entryPoint: original.entryPoint,
       wgslOverrides: { ...original.wgslOverrides, USE_FULL_BLOCK_FAST_PATH: true } } },
   } } }));
+  setDevice({ features: new Set(), limits: {}, lost: new Promise(() => {}), queue: { submit() {} },
+    createBuffer() {}, createBindGroup() {} });
   try { await assert.rejects(runRouteQ4Matmul(input, indices, weight, options), /Full-block specialization/); }
-  finally { leave(); }
+  finally { setDevice(null); leave(); }
 });
 
 test('Qwen route executor refuses unsupported arithmetic and foreign expert semantics', async () => {

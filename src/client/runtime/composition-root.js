@@ -201,10 +201,12 @@ export function createDopplerRun(ports) {
 
         if (selectivePieces) verification = freezeCapsuleV2({ ...verification,
           pieceVerification: { ...verifiedStore.getPieceVerification(), observation: 'resident-opening' } });
-        const runChecked = async (task) => {
+        // A lost device or revoked release is reported before an operation's own refusal.
+        const runChecked = async (task, operation = null) => {
           await assertExecutionCurrent();
           let primaryError = null;
           try {
+            if (operation) assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, operation);
             return await task();
           } catch (error) {
             primaryError = error;
@@ -239,19 +241,17 @@ export function createDopplerRun(ports) {
           forecast(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
             releaseAuthorization.assertAssignment(request?.assignmentHash);
-            assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'forecast');
             return runChecked(async () => releaseAuthorization.bindResult(await executeCapsuleForecast({
               identity: verification.identity,
               release: verification.lifecycle?.release ?? capsule.release,
               targetPlan: selectedPlan, targetPlanDigest, program, request,
               artifactReceipts: verification.artifactReceipts,
               releaseEventDigest: verification.lifecycle?.event.digest ?? null,
-            })));
+            })), 'forecast');
           },
 
           embed(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
-            assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'embed');
             return runChecked(async () => releaseAuthorization.bindResult(await executeCapsuleEmbedding({
               identity: verification.identity,
               release: verification.lifecycle?.release ?? capsule.release,
@@ -259,7 +259,7 @@ export function createDopplerRun(ports) {
               targetPlan: selectedPlan, targetPlanDigest, program, request,
               artifactReceipts: verification.artifactReceipts,
               releaseEventDigest: verification.lifecycle?.event.digest ?? null,
-            })));
+            })), 'embed');
           },
 
           encodeSequence(sequence, sequenceOptions = {}) {
@@ -341,14 +341,14 @@ export function createDopplerRun(ports) {
           scoreChoices(request, control = {}) {
             const snapshot = snapshotChoiceScoringRequest(request);
             if (closed) throw new Error('Capsule runtime session is closed.');
-            assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'scoreChoices');
-            if (typeof program.scoreChoices !== 'function') throw new Error('Capsule program has no choice-scoring implementation.');
-            return runChecked(async () => validateChoiceScoringResult(snapshot, await program.scoreChoices(snapshot, control)));
+            return runChecked(async () => {
+              if (typeof program.scoreChoices !== 'function') throw new Error('Capsule program has no choice-scoring implementation.');
+              return validateChoiceScoringResult(snapshot, await program.scoreChoices(snapshot, control));
+            }, 'scoreChoices');
           },
 
           rerank(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
-            assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'rerank');
             return runChecked(async () => {
               const receipt = releaseAuthorization.bindReceipt(await executeCapsuleRerank({
                 capsule: verification.lifecycle ? { ...capsule, release: verification.lifecycle.release } : capsule,
@@ -364,7 +364,7 @@ export function createDopplerRun(ports) {
                 receiptDigest: receipt.receiptDigest,
               });
               return receipt;
-            });
+            }, 'rerank');
           },
 
           close() {

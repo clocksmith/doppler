@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PIPELINE_OPERATIONS, scopePipelineShaders } from '../../src/inference/pipelines/shader-scoped-pipeline.js';
-import { InferencePipeline, EmbeddingPipeline } from '../../src/inference/pipelines/text.js';
+import { InferencePipeline, EmbeddingPipeline, PREFILL_POLICY_INTERACTIVE } from '../../src/inference/pipelines/text.js';
 import { EnergyPipeline } from '../../src/experimental/energy/pipeline.js';
 import { DiffusionPipeline } from '../../src/experimental/diffusion/pipeline.js';
 import { DiffusionGemmaPipeline } from '../../src/inference/pipelines/diffusion-gemma/pipeline.js';
@@ -56,6 +56,24 @@ test('ordinary promise functions and wrapped iterators retain one owner through 
   await Promise.all([scoped.unload(), alias.unload()]);
   assert.equal(closes, 1);
   await assert.rejects(alias.work(), /closed/);
+});
+
+test('a live scheduling policy changes during active work and is refused once the pipeline closes', async () => {
+  const started = Promise.withResolvers(), gate = Promise.withResolvers();
+  const pipeline = new InferencePipeline();
+  pipeline.isLoaded = true;
+  pipeline.generateTokenIds = async () => { started.resolve(); await gate.promise; };
+  pipeline.unload = async () => { pipeline.isLoaded = false; };
+  const scoped = scopePipelineShaders(pipeline, null);
+  const pending = scoped.generateTokenIds();
+  await started.promise;
+  assert.throws(() => scoped.resetGenerationState(), /in progress/);
+  assert.equal(scoped.setPrefillSchedulingPolicy(PREFILL_POLICY_INTERACTIVE).appliedAtBoundary, 'next-completed-chunk');
+  assert.deepEqual(scoped.getPrefillSchedulingPolicy(), PREFILL_POLICY_INTERACTIVE);
+  assert.equal(pipeline.prefillSchedulingPolicy, scoped.getPrefillSchedulingPolicy(), 'the running generator reads the new policy');
+  assert.equal(scoped.resetPrefillSchedulingPolicy().policy, null);
+  gate.resolve(); await pending; await scoped.unload();
+  assert.throws(() => scoped.setPrefillSchedulingPolicy(PREFILL_POLICY_INTERACTIVE), /closed/);
 });
 
 test('embedding batch scheduling releases compatibility scope between explicit execution calls', async () => {

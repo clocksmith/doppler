@@ -79,7 +79,7 @@ for (const count of [2, 3, 7]) test(`signed ordered ${count}-stage facade admits
     assert.equal(resident.getDescriptor().index, index);
     const request = { signal: new AbortController().signal, partitionIndex: index, identity: { attemptId: 'one' } };
     assert.deepEqual(await resident.executeStage(request), { partitionIndex: index });
-    assert.equal(f.state.calls.at(-1).signal, request.signal);
+    assert(f.state.calls.at(-1).signal instanceof AbortSignal);
     await assert.rejects(resident.executeGroup0(request), /Legacy.*ordered|two-stage/i);
     await assert.rejects(resident.executeGroup1(request), /Legacy.*ordered|two-stage/i);
     await assert.rejects(resident.executeCanonicalGroup0(request), /not allocated/);
@@ -147,7 +147,7 @@ test('ordered plan mutation rejects before program acquisition', async () => {
   assert.equal(f.state.closes, 0);
 });
 
-test('ordered cancellation remains the original signal and attempt cleanup remains callable', async () => {
+test('ordered cancellation reaches the running stage, keeps its cause and leaves attempt cleanup callable', async () => {
   const f = await fixture();
   const session = await f.open();
   const controller = new AbortController();
@@ -155,14 +155,13 @@ test('ordered cancellation remains the original signal and attempt cleanup remai
   let entered;
   const ready = new Promise(resolve => { entered = resolve; });
   f.state.onStage = request => new Promise((resolve, reject) => {
-    assert.equal(request.signal, controller.signal);
     request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true });
     entered();
   });
   const pending = session.residentPartition.executeStage({ signal: controller.signal, identity: { attemptId: 'cancel-me' } });
   await ready;
   controller.abort(cancelled);
-  await assert.rejects(pending, error => error === cancelled);
+  await assert.rejects(pending, error => error.code === 'DOPPLER_GENERATION_ABORTED' && error.cause === cancelled);
   await session.residentPartition.closeAttempt({ identity: { attemptId: 'cancel-me' } });
   assert.deepEqual(f.state.calls.at(-1), { closeAttempt: { identity: { attemptId: 'cancel-me' } } });
   await session.close();

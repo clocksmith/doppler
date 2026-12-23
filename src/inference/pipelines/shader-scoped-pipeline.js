@@ -49,9 +49,11 @@ export const PIPELINE_OPERATIONS = Object.freeze({
   getKernelCapabilities: 'inspection',
   inferJSON: 'execution', infer: 'execution', scoreRows: 'execution',
   assertReady: 'inspection', resolveCoreOptions: 'inspection',
-  resetCoreEncoder: 'execution', appendCoreEncoderTokens: 'execution',
+  getPrefillSchedulingPolicy: 'inspection',
+  setPrefillSchedulingPolicy: 'live-setting', resetPrefillSchedulingPolicy: 'live-setting',
+  resetCoreEncoder: 'execution', appendCoreEncoderTokens: 'execution', prefillCore: 'execution',
 });
-const operationKinds = new Set(['execution', 'streaming', 'mutation', 'reset', 'inspection', 'shutdown']);
+const operationKinds = new Set(['execution', 'streaming', 'mutation', 'live-setting', 'reset', 'inspection', 'shutdown']);
 
 function assertOpen(owner) {
   if (owner.closing) throw new Error('Pipeline is closing or closed; reload the model before starting work.');
@@ -269,6 +271,9 @@ export function scopePipelineShaders(pipeline, scope, operations = pipeline.oper
         bound = (...args) => runOperation(owner, key, () => value.apply(explicit ? proxy : target, args), explicit, args.at(-1)?.signal);
       } else if (kind === 'mutation' || kind === 'reset') {
         bound = (...args) => { assertMutable(owner); return value.apply(target, args); };
+      } else if (kind === 'live-setting') {
+        // Running work reads the setting at its own next boundary, so it need not finish first.
+        bound = (...args) => { assertOpen(owner); return value.apply(target, args); };
       } else {
         bound = value.bind(target);
       }

@@ -1,10 +1,14 @@
 # Changelog
 
 The package was published as `doppler-gpu` through 0.7.8 and renamed to `dopplerx` with a version reset
-to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime archive in
-`docs/status/archive/`: `package-changelog-through-0.7.9.md` and its two earlier snapshots. DopplerX
-0.1.5 to 0.2.0 are in `package-changelog-dopplerx-through-0.2.0.md` there, and 0.2.10 to 0.2.13 in
-`package-changelog-dopplerx-0.2.10-to-0.2.11.md` and `package-changelog-dopplerx-0.2.12-to-0.2.13.md`.
+to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `package-changelog-*` files in
+`docs/status/archive/`, outside the runtime archive.
+
+## Unreleased
+
+- After the GPU is lost, `rerank`, `embed`, `forecast` and `scoreChoices` on a Capsule session reject
+  with `DOPPLER_GPU_DEVICE_LOST` again, instead of saying the operation is not qualified.
+- `setPrefillSchedulingPolicy` works on a loaded pipeline, including while it is generating.
 
 ## DopplerX 0.2.16 (2026-12-23)
 
@@ -35,14 +39,3 @@ to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime arch
 - A text load no longer fetches a vision or audio shard early.
 - Loading a model by URL downloads and checks every shard once. It used to download each shard
   twice, and to hash it in JavaScript in the browser.
-
-## DopplerX 0.2.14 (2026-12-09)
-
-- Qwen4-35B-A3B decode: subgroup dual-nibble Q4 MoE route, structural
-  bind-group cache and HC PreparedDecodeWorkspace reuse, F16 HC decode
-  projections, and layer-ahead submit (Jupiter quiet host: 10.31 to 17.69
-  decode tok/s, exact 32-token greedy parity).
-- Node WebGPU defaults enable `vulkan_enable_f16_on_nvidia`, so Dawn exposes
-  `shader-f16` on NVIDIA Vulkan drivers older than 615.71 (Jetson Orin 540.4)
-  instead of widening every f16 path to f32. `probeShaderF16` still disables
-  f16 when a compile fails.

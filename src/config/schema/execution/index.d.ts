@@ -34,6 +34,18 @@ export {
 } from "./inference.schema.js";
 
 export {
+  EXECUTION_SCHEDULE_KINDS,
+  EXECUTION_ANCHOR_ACTIONS,
+  normalizeScheduleLayerType,
+  buildLinearScheduleSteps,
+  deriveFixedLoopScheduleSteps,
+  assertExecutionScheduleSessionCompatibility,
+  assertScheduleSlotGeometry,
+  validateExecutionV1Schedule,
+  compileExecutionSchedule,
+} from "./execution-schedule.schema.js";
+
+export {
   type ExecutionV1Dtype,
   type ExecutionV1KernelSchema,
   type ExecutionV1KernelMap,
