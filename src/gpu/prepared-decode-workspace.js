@@ -1,5 +1,26 @@
 import { isDeviceLost, observeDeviceLoss } from '../memory/device-residency.js';
 
+/** @typedef {import('./prepared-decode-workspace.js').CachedBindGroup} CachedBindGroup */
+/** What each kept group binds, for a reader that did not see it created.
+ * @type {WeakMap<GPUBindGroup, CachedBindGroup>} */
+const cachedGroups = new WeakMap();
+/** @param {GPUBindGroup} bindGroup */
+export const describeCachedBindGroup = (bindGroup) => cachedGroups.get(bindGroup);
+
+/** A copy that stays true when the caller reuses its descriptor; null when an entry is not a buffer range.
+ * @param {GPUBindGroupEntry[]} entries @returns {CachedBindGroup['entries'] | null} */
+const copyEntries = (entries) => (entries.every(({ resource }) => resource && 'buffer' in resource && resource.buffer)
+  ? entries.map(({ binding, resource }) => ({ binding, resource: { .../** @type {GPUBufferBinding} */ (resource) } })) : null);
+
+/** @param {CachedBindGroup['entries']} bound @param {GPUBindGroupEntry[]} entries */
+function bindsSame(bound, entries) {
+  for (let i = 0; i < bound.length; i++) {
+    const { binding, resource } = bound[i], next = /** @type {GPUBufferBinding} */ (entries[i]?.resource);
+    if (binding !== entries[i]?.binding || resource.buffer !== next?.buffer || resource.offset !== next.offset || resource.size !== next.size) return false;
+  }
+  return bound.length === entries.length;
+}
+
 // Session-owned decode storage. Queue order serializes writers and all consumers
 // before the next token reuses a slot. The session, never a recorder, owns it.
 export class PreparedDecodeWorkspace {
@@ -11,7 +32,7 @@ export class PreparedDecodeWorkspace {
   #owned = new Set();
   /** @type {WeakMap<GPUBuffer, string>} */
   #slots = new WeakMap();
-  /** @type {Map<string, { layout: GPUBindGroupLayout; bindGroup: GPUBindGroup; entries: Array<{ binding: number; buffer: GPUBuffer; offset?: number; size?: number }> }>} */
+  /** @type {Map<string, CachedBindGroup>} */
   #bindings = new Map();
   /** @type {WeakMap<GPUBindGroupLayout, WeakMap<GPUBuffer, any>>} */
   #structuralCache = new WeakMap();
@@ -22,9 +43,22 @@ export class PreparedDecodeWorkspace {
   /** @param {GPUDevice} device */
   constructor(device) { this.#device = device; observeDeviceLoss(device); }
 
+  #assertLive() {
+    if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
+  }
+
+  /** @param {GPUBindGroupDescriptor} descriptor @param {GPUBindGroupEntry[]} from */
+  #create(descriptor, from) {
+    const bindGroup = this.#device.createBindGroup(descriptor), entries = copyEntries(from);
+    this.#misses++;
+    const kept = entries && { bindGroup, layout: descriptor.layout, label: descriptor.label ?? null, entries };
+    if (kept) cachedGroups.set(bindGroup, kept);
+    return { bindGroup, kept };
+  }
+
   /** @param {string} slot @param {number} bytes */
   getBuffer(slot, bytes) {
-    if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
+    this.#assertLive();
     if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes % 4 !== 0) {
       throw new Error('Prepared decode workspace requires a positive four-byte-aligned size.');
     }
@@ -43,17 +77,17 @@ export class PreparedDecodeWorkspace {
 
   /** @param {GPUBuffer} buffer */
   getBufferSlot(buffer) {
-    if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
+    this.#assertLive();
     return this.#slots.get(buffer) ?? null;
   }
 
   /** @param {GPUBindGroupDescriptor} descriptor */
   getCachedBindGroup(descriptor) {
-    if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
+    this.#assertLive();
     const entries = Array.isArray(descriptor.entries) ? descriptor.entries : Array.from(descriptor.entries);
     const len = entries.length;
     if (len === 0) return this.#device.createBindGroup(descriptor);
-    // A trie: one WeakMap level per bound buffer, then a list of { offsets, sizes } variants.
+    // A trie: one WeakMap level per bound buffer, then a list of offset and size variants.
     /** @type {any} */
     let node = this.#structuralCache.get(descriptor.layout);
     if (!node) {
@@ -74,37 +108,19 @@ export class PreparedDecodeWorkspace {
       node = next;
     }
     for (let k = 0; k < node.length; k++) {
-      const item = node[k];
-      if (item.len === len) {
-        let match = true;
-        for (let i = 0; i < len; i++) {
-          const r = entries[i].resource;
-          if (item.bindings[i] !== entries[i].binding || item.offsets[i] !== r.offset || item.sizes[i] !== r.size) {
-            match = false;
-            break;
-          }
-        }
-        if (match) {
-          this.#hits++;
-          return item.bindGroup;
-        }
+      if (bindsSame(node[k].entries, entries)) {
+        this.#hits++;
+        return node[k].bindGroup;
       }
     }
-    const bindGroup = this.#device.createBindGroup(descriptor);
-    this.#misses++;
-    node.push({
-      len,
-      bindings: entries.map(e => e.binding),
-      offsets: entries.map(e => e.resource.offset),
-      sizes: entries.map(e => e.resource.size),
-      bindGroup,
-    });
+    const { bindGroup, kept } = this.#create(descriptor, entries);
+    node.push(kept);
     return bindGroup;
   }
 
   /** @param {string} operation @param {GPUBuffer[]} outputs @param {GPUBindGroupDescriptor} descriptor */
   getBindGroupForOutputs(operation, outputs, descriptor) {
-    if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
+    this.#assertLive();
     const len = outputs.length;
     if (len === 1) {
       const slot = this.#slots.get(outputs[0]);
@@ -124,39 +140,16 @@ export class PreparedDecodeWorkspace {
 
   /** @param {string} slot @param {GPUBindGroupDescriptor} descriptor */
   getBindGroup(slot, descriptor) {
-    if (this.#released || isDeviceLost(this.#device)) throw new Error('Prepared decode workspace was released or its GPUDevice was lost.');
+    this.#assertLive();
     const entries = Array.isArray(descriptor.entries) ? descriptor.entries : Array.from(descriptor.entries);
     const old = this.#bindings.get(slot);
-    if (old && old.layout === descriptor.layout && old.entries.length === entries.length) {
-      let match = true;
-      for (let i = 0; i < entries.length; i++) {
-        const entry = entries[i];
-        const previous = old.entries[i];
-        const resource = entry.resource;
-        if (!resource || !('buffer' in resource) || previous.binding !== entry.binding
-          || previous.buffer !== resource.buffer || previous.offset !== resource.offset
-          || previous.size !== resource.size) {
-          match = false;
-          break;
-        }
-      }
-      if (match) {
-        this.#hits++;
-        return old.bindGroup;
-      }
+    if (old && old.layout === descriptor.layout && bindsSame(old.entries, entries)) {
+      this.#hits++;
+      return old.bindGroup;
     }
-    const bindGroup = this.#device.createBindGroup(descriptor);
-    this.#misses++;
-    const snapshots = [];
-    for (const entry of entries) {
-      if (!entry.resource || !('buffer' in entry.resource)) {
-        this.#bindings.delete(slot);
-        return bindGroup;
-      }
-      snapshots.push({ binding: entry.binding, buffer: entry.resource.buffer,
-        offset: entry.resource.offset, size: entry.resource.size });
-    }
-    this.#bindings.set(slot, { layout: descriptor.layout, bindGroup, entries: snapshots });
+    const { bindGroup, kept } = this.#create(descriptor, entries);
+    if (kept) this.#bindings.set(slot, kept);
+    else this.#bindings.delete(slot);
     return bindGroup;
   }
 

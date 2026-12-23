@@ -1,5 +1,6 @@
 import { peekUniformCacheBytes } from "../../../../../gpu/uniform-cache.js";
 import { observeStepContract } from "../../../../../gpu/step-contract.js";
+import { describeCachedBindGroup } from "../../../../../gpu/prepared-decode-workspace.js";
 import { getBufferPool, isBufferActive, isPersistentBuffer } from "../../../../../memory/buffer-pool.js";
 
 // Observation of one ordinary recorded decode step for the whole-token program
@@ -30,7 +31,7 @@ import { getBufferPool, isBufferActive, isPersistentBuffer } from "../../../../.
  */
 
 /**
- * One bind group as observed in a decode step: opaque when created outside observation.
+ * One bind group as observed in a decode step: opaque when nothing recorded what it binds.
  * @typedef {{ opaque: GPUBindGroup }
  *   | { layout: GPUBindGroupLayout, label: string | null, entries: ObservedEntry[] }} ObservedGroup
  */
@@ -272,7 +273,7 @@ export class StepObservation {
    * @returns {ObservedGroup}
    */
   snapshotBindGroup(bindGroup, descriptors) {
-    const desc = descriptors.get(bindGroup);
+    const desc = descriptors.get(bindGroup) ?? describeCachedBindGroup(bindGroup);
     if (!desc) return { opaque: bindGroup };
     const entries = desc.entries.map((entry) => {
       const bound = entryBuffer(entry);

@@ -11,6 +11,7 @@ globalThis.GPUMapMode ??= { READ: 0x1, WRITE: 0x2 };
 
 const { WholeTokenProgram } = await import("../../src/inference/pipelines/text/generator/whole-token/whole-token-program.js");
 const { declareStepContract } = await import('../../src/gpu/step-contract.js');
+const { PreparedDecodeWorkspace } = await import('../../src/gpu/prepared-decode-workspace.js');
 
 const U = GPUBufferUsage;
 
@@ -182,6 +183,76 @@ async function observeStep(program, device, res, pos, token, options = {}, metho
   assert.equal((await program.run(14, 99))[0], 99 + 14000);
   assert.equal((await program.run(15, 5))[0], 5 + 15000);
   assert.equal(word(res.kv, 15 * 4), 5 + 15000);
+  program.destroy();
+}
+
+// A session keeps its bind groups across answers. After an answer too short to build a program, the next
+// program meets groups it never saw created. Each list names the scratch buffer of every step: two warm-up
+// steps, then four observed ones. A slot keeps one group, so it is reused only while its buffer stays.
+for (const [store, buffers, createdBefore] of [
+  ['structure', [0, 1, 0, 1, 0, 1], [2, 2, 2, 2]],
+  ['slot', [0, 0, 0, 0, 0, 0], [1, 1, 1, 1]],
+  ['slot', [0, 1, 1, 0, 1, 0], [2, 2, 3, 4]],
+]) {
+  const device = makeDevice(), res = makeModel(device), workspace = new PreparedDecodeWorkspace(device);
+  const scratch = ['a', 'b'].map((label) => device.createBuffer({ label, size: 4, usage: U.STORAGE | U.COPY_SRC }));
+  let created = 0, turn = 0;
+  const createBindGroup = device.createBindGroup;
+  device.createBindGroup = (desc) => { created++; return createBindGroup(desc); };
+  const step = (pos, token, attach = () => {}) => {
+    const recorder = makeRecorder(device);
+    recorder.createTempBuffer = () => scratch[buffers[turn++]];
+    attach(recorder);
+    declareStepContract(recorder, { kind: 'token-input', buffer: res.tokens, offset: 0, count: 1 });
+    device.queue.writeBuffer(res.tokens, 0, new Uint32Array([token]));
+    device.queue.writeBuffer(res.uniform, 0, new Uint32Array([pos, 0, 0, 0]));
+    const out = recorder.createTempBuffer();
+    const descriptor = { label: 'step', layout: res.layout, entries: [
+      { binding: 0, resource: { buffer: res.uniform } }, { binding: 1, resource: { buffer: res.tokens } }, { binding: 2, resource: { buffer: out } },
+    ] };
+    recorder.recordDispatch(res.pipeline, store === 'slot' ? workspace.getBindGroup('step', descriptor) : workspace.getCachedBindGroup(descriptor), [1]);
+    recorder.getEncoder().copyBufferToBuffer(out, 0, res.staging, 0, 4);
+    recorder.submit();
+    return word(res.staging);
+  };
+  for (const pos of [8, 9]) assert.equal(step(pos, 42), 42 + 1000 * pos);
+  const program = new WholeTokenProgram(device);
+  for (const pos of [10, 11, 12, 13]) {
+    assert.equal(created, createdBefore[pos - 10], `${store}: a kept group is reused while its buffers stay`);
+    assert.equal(await program.observe(pos, 42, async (attach) => step(pos, 42, attach), () => ['plan-a']), 42 + 1000 * pos);
+  }
+  assert.equal(program.ready, true);
+  assert.equal((await program.run(14, 99))[0], 14099);
+  program.destroy();
+}
+
+// A kept slot group that reads a scratch buffer an earlier command wrote must follow the program's own copy
+// of that scratch buffer. Replayed as it was, it would read what the last observed step left there.
+{
+  const device = makeDevice(), res = makeModel(device), workspace = new PreparedDecodeWorkspace(device);
+  const scratch = device.createBuffer({ label: 'scratch', size: 4, usage: U.STORAGE | U.COPY_SRC });
+  const step = (pos, token, attach = () => {}) => {
+    const recorder = makeRecorder(device);
+    recorder.createTempBuffer = () => scratch;
+    attach(recorder);
+    declareStepContract(recorder, { kind: 'token-input', buffer: res.tokens, offset: 0, count: 1 });
+    device.queue.writeBuffer(res.tokens, 0, new Uint32Array([token]));
+    device.queue.writeBuffer(res.uniform, 0, new Uint32Array([pos, 0, 0, 0]));
+    const temp = recorder.createTempBuffer();
+    const bind = (input, output) => ({ label: 'step', layout: res.layout, entries: [
+      { binding: 0, resource: { buffer: res.uniform } }, { binding: 1, resource: { buffer: input } }, { binding: 2, resource: { buffer: output } },
+    ] });
+    recorder.recordDispatch(res.pipeline, workspace.getCachedBindGroup(bind(res.tokens, temp)), [1]);
+    recorder.recordDispatch(res.pipeline, workspace.getBindGroup('second', bind(temp, res.out)), [1]);
+    recorder.getEncoder().copyBufferToBuffer(res.out, 0, res.staging, 0, 4);
+    recorder.submit();
+    return word(res.staging);
+  };
+  for (const pos of [8, 9]) assert.equal(step(pos, 42), 42 + 2000 * pos);
+  const program = new WholeTokenProgram(device);
+  for (const pos of [10, 11, 12, 13]) await program.observe(pos, 42, async (attach) => step(pos, 42, attach), () => ['plan-a']);
+  assert.equal(program.ready, true);
+  assert.equal((await program.run(14, 99))[0], 99 + 2000 * 14, 'the second command reads this token, not the last observed one');
   program.destroy();
 }
 

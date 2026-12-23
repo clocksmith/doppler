@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { PreparedDecodeWorkspace } from '../../src/gpu/prepared-decode-workspace.js';
+import { PreparedDecodeWorkspace, describeCachedBindGroup } from '../../src/gpu/prepared-decode-workspace.js';
 
 globalThis.GPUBufferUsage = { STORAGE: 1, COPY_SRC: 2, COPY_DST: 4 };
 let destroyed = 0, created = 0, bound = 0, fail = false;
@@ -32,6 +32,15 @@ descriptor.entries[0].resource.buffer = b;
 owner.getBindGroup('q', descriptor);
 owner.getBindGroup('q', { ...descriptor, layout: {} });
 assert.equal(bound, 4, 'buffers and layouts participate in exact binding identity');
+const kept = { layout, label: 'kept', entries: [{ binding: 0, resource: { buffer: a, offset: 0, size: 32 } }] };
+const keptGroup = owner.getCachedBindGroup(kept), slotGroup = owner.getBindGroup('kept', kept);
+assert.equal(owner.getCachedBindGroup(kept), keptGroup);
+kept.entries[0].resource.size = 64;
+assert.notEqual(owner.getCachedBindGroup(kept), keptGroup, 'a kept group is reused for its exact ranges only');
+for (const bindGroup of [keptGroup, slotGroup]) assert.deepEqual(describeCachedBindGroup(bindGroup),
+  { bindGroup, layout, label: 'kept', entries: [{ binding: 0, resource: { buffer: a, offset: 0, size: 32 } }] },
+  'a kept group still describes what it binds after its caller reuses the descriptor');
+assert.equal(describeCachedBindGroup({}), undefined);
 assert.equal(owner.ownsBuffer(a), true);
 assert.equal(owner.ownsBuffer({}), false);
 const secondOwner = new PreparedDecodeWorkspace(device);
