@@ -86,13 +86,36 @@ export async function computeSHA256(data) {
   return sha256BytesHex(bytes);
 }
 
-function createSha256StreamingHasher() {
+// Largest source collected in memory so WebCrypto can hash it off the JS thread.
+const MAX_COLLECTED_BYTES = 64 * 1024 * 1024;
+
+function createSha256StreamingHasher(expectedBytes) {
+  const subtle = globalThis.crypto?.subtle;
+  let collected = expectedBytes > 0 && expectedBytes <= MAX_COLLECTED_BYTES && typeof subtle?.digest === 'function'
+    ? new Uint8Array(expectedBytes)
+    : null;
+  let used = 0;
   const hasher = createSha256Hasher();
   return {
     update(data) {
-      hasher.update(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
+      const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
+      if (collected && used + bytes.byteLength <= collected.byteLength) {
+        collected.set(bytes, used);
+        used += bytes.byteLength;
+        return;
+      }
+      if (collected) {
+        // More bytes than declared: hash what arrived incrementally instead.
+        hasher.update(collected.subarray(0, used));
+        collected = null;
+      }
+      hasher.update(bytes);
     },
-    async finalize() { return hasher.digest(); },
+    async finalize() {
+      return collected
+        ? new Uint8Array(await subtle.digest('SHA-256', collected.subarray(0, used)))
+        : hasher.digest();
+    },
   };
 }
 
@@ -105,7 +128,7 @@ export async function computeHash(data, algorithm) {
   throw new Error(`Unsupported hash algorithm: ${algorithm}. Expected sha256 or blake3.`);
 }
 
-export async function createStreamingHasher(algorithm) {
+export async function createStreamingHasher(algorithm, expectedBytes = 0) {
   if (!algorithm) {
     throw new Error('createStreamingHasher requires an explicit hash algorithm.');
   }
@@ -126,7 +149,7 @@ export async function createStreamingHasher(algorithm) {
         async finalize() { return new Uint8Array(hasher.copy().digest()); },
       };
     }
-    return createSha256StreamingHasher();
+    return createSha256StreamingHasher(expectedBytes);
   }
   if (algorithm !== 'blake3') {
     throw new Error(`Unsupported hash algorithm: ${algorithm}. Expected sha256 or blake3.`);

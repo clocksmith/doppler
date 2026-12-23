@@ -144,11 +144,6 @@ export declare class ExpertCache {
 }
 
 /**
- * Get global expert cache instance
- */
-export declare function getExpertCache(config?: ExpertCacheConfigSchema): ExpertCache;
-
-/**
  * Create new expert cache with custom size
  */
 export declare function createExpertCache(maxBytes?: number, config?: ExpertCacheConfigSchema): ExpertCache;

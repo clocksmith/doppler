@@ -8,10 +8,6 @@ export function isContiguousLayer(layer) {
 }
 
 
-export function isPagedLayer(layer) {
-  return 'keyPages' in layer && 'valuePages' in layer;
-}
-
 // ============================================================================
 // F16 Conversion Utilities
 // ============================================================================

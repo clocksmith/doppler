@@ -360,21 +360,6 @@ export class ExpertCache {
 }
 
 
-let globalCache = null;
-
-
-export function getExpertCache(config) {
-  if (!globalCache) {
-    const resolvedConfig = config ?? getRuntimeConfig().loading.expertCache;
-    globalCache = new ExpertCache(undefined, resolvedConfig);
-  } else {
-    const resolvedConfig = config ?? getRuntimeConfig().loading.expertCache;
-    globalCache.configure(resolvedConfig);
-  }
-  return globalCache;
-}
-
-
 export function createExpertCache(maxBytes, config) {
   const resolvedConfig = config ?? getRuntimeConfig().loading.expertCache;
   return new ExpertCache(maxBytes, resolvedConfig);

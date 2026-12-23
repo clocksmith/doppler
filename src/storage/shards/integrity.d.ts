@@ -27,7 +27,8 @@ export function computeBlake3(data: Uint8Array | ArrayBuffer): Promise<string>;
 /** Hash complete bytes through WebCrypto where available; otherwise use the same SHA-256 implementation as streaming. Native errors propagate without retry. */
 export function computeSHA256(data: Uint8Array | ArrayBuffer): Promise<string>;
 export function computeHash(data: Uint8Array | ArrayBuffer, algorithm: HashAlgorithm): Promise<string>;
-export function createStreamingHasher(algorithm: HashAlgorithm): Promise<StreamingHasher>;
+/** With expectedBytes up to 64 MiB, SHA-256 bytes are collected and hashed by WebCrypto where available. */
+export function createStreamingHasher(algorithm: HashAlgorithm, expectedBytes?: number): Promise<StreamingHasher>;
 export function requireManifestHashAlgorithm(manifest: RDRRManifest, context: string): HashAlgorithm;
 export function createTensorIntegrityController(dependencies: {
   getShardInfo?: typeof import('../../formats/rdrr/index.js').getShardInfo;

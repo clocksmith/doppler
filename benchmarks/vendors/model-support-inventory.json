@@ -4227,9 +4227,9 @@
       "nextCommand": null
     },
     {
-      "modelBaseId": "qwen-3-5-0-8b-q4k-af32-vf16",
+      "modelBaseId": "qwen-3-5-0-8b-text-q4k-af32",
       "family": "qwen3",
-      "conversionConfig": "src/config/conversion/qwen3/qwen-3-5-0-8b-q4k-af32-vf16.json",
+      "conversionConfig": "src/config/conversion/qwen3/qwen-3-5-0-8b-text-q4k-af32.json",
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
       "architecture": {
         "artifactFormat": "rdrr",
@@ -4241,7 +4241,7 @@
         "label": "RDRR, q4k weights, q4k embeddings, q4k LM head, f32 compute, row Q4K layout"
       },
       "status": "conversion-ready",
-      "nextAction": "Catalog, verify, and publish qwen-3-5-0-8b-q4k-af32-vf16 before claiming runtime support.",
+      "nextAction": "Catalog, verify, and publish qwen-3-5-0-8b-text-q4k-af32 before claiming runtime support.",
       "nextCommand": null
     },
     {

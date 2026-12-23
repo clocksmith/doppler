@@ -263,7 +263,7 @@
     {
       "path": "src/config/kernels/registry.json",
       "sizeBytes": 673144,
-      "hash": "sha256:f787480a963f3c48006f5459e2570af9310127b33c60c17a21d9ddfd1f4f63f4"
+      "hash": "sha256:7bc26bfe454ada58691abd732aad3f153bd068268b9c4124a936842fc1f00a16"
     },
     {
       "path": "src/config/layer-partition-plan.js",

@@ -266,16 +266,17 @@ export function createHttpShardTransport(store) {
     return resumeOffset;
   }
 
-  async function createHttpTransferState(writeToStore, shardIndex, algorithm, resumeOffset = 0) {
+  async function createHttpTransferState(writeToStore, shardIndex, algorithm, resumeOffset = 0, expectedBytes = 0) {
     const normalizedResumeOffset = Number.isInteger(resumeOffset) && resumeOffset > 0
       ? resumeOffset
       : 0;
-    const hasher = await defaultStore.createStreamingHasher(algorithm);
+    const hasher = await defaultStore.createStreamingHasher(algorithm, expectedBytes);
     if (normalizedResumeOffset > 0) {
       await seedHasherFromStoredPrefix(hasher, shardIndex, normalizedResumeOffset);
     }
     return {
       hasher,
+      expectedBytes,
       chunks: writeToStore ? null : [],
       writer: writeToStore
         ? await createShardWriter(shardIndex, {
@@ -291,7 +292,7 @@ export function createHttpShardTransport(store) {
 
   async function resetHttpTransferState(state, writeToStore, shardIndex, algorithm) {
     await state.writer?.abort?.();
-    state.hasher = await defaultStore.createStreamingHasher(algorithm);
+    state.hasher = await defaultStore.createStreamingHasher(algorithm, state.expectedBytes);
     state.chunks = writeToStore ? null : [];
     state.writer = writeToStore ? await createShardWriter(shardIndex) : null;
     state.writerClosed = false;
@@ -540,18 +541,14 @@ export function createHttpShardTransport(store) {
         writeToStore,
         shardIndex,
         algorithm,
-        resumeOffset
+        resumeOffset,
+        progressTotalBytes
       );
     } catch (error) {
       if (writeToStore && error?.code === 'resume-state-prefix-mismatch') {
         await clearPersistedShardState(shardIndex);
         resumeOffset = 0;
-        transferState = await createHttpTransferState(
-          writeToStore,
-          shardIndex,
-          algorithm,
-          0
-        );
+        transferState = await createHttpTransferState(writeToStore, shardIndex, algorithm, 0, progressTotalBytes);
       } else {
         throw error;
       }

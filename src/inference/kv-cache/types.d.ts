@@ -203,11 +203,6 @@ export interface GPUContext {
  */
 export function isContiguousLayer(layer: LayerCache): layer is ContiguousLayerCache;
 
-/**
- * Type guard to check if layer is paged
- */
-export function isPagedLayer(layer: LayerCache): layer is PagedLayerCache;
-
 // ============================================================================
 // F16 Conversion Utilities
 // ============================================================================

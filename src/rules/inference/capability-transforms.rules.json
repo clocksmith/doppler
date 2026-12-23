@@ -297,7 +297,7 @@
       "kind": "capability-optimization",
       "dtypeEffect": "none",
       "match": {
-        "modelId": { "in": ["qwen-3-5-0-8b-q4k-ehaf16", "qwen-3-5-0-8b-q4k-af32-vf16"] },
+        "modelId": { "in": ["qwen-3-5-0-8b-q4k-ehaf16", "qwen-3-5-0-8b-text-q4k-af32"] },
         "activationDtype": "f32",
         "kvDtype": "f16",
         "hasF16": true,

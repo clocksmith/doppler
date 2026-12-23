@@ -18,9 +18,11 @@ to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime arch
 - `embedBatch` reads several texts in one prefill when each gets the result it would get alone.
 - A Q4_K word table can be read directly by the new `gather_q4k_vec4` kernel and shared with a tied
   output layer, so a model needs no separate F16 table. Qwen 3.5 0.8B stored this way
-  (`qwen-3-5-0-8b-q4k-af32-vf16`) reads 436 MB for text instead of 1,080 MB.
+  (`qwen-3-5-0-8b-text-q4k-af32`) is 436 MB instead of 1,080 MB for text.
 - Reopening a model saved with `cache: 'opfs'` checks each shard as it is read instead of checking
   every shard first. A damaged copy is still refused, and imported again.
+- Saving a model with `cache: 'opfs'` is faster: a browser hashes each download with WebCrypto, and
+  the next download starts as soon as one ends.
 - A text load no longer fetches a vision or audio shard early.
 - Loading a model by URL downloads and checks every shard once. It used to download each shard
   twice, and to hash it in JavaScript in the browser.

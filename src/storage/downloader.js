@@ -452,7 +452,7 @@ export async function downloadModel(
           promise.finally(() => downloadPromises.delete(promise));
         }
 
-        await new Promise(r => setTimeout(r, 100));
+        await Promise.race(downloadPromises);
       }
 
       await Promise.all([...downloadPromises]);

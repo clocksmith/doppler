@@ -76,6 +76,26 @@ for (const portable of [false, true]) {
   assert.equal(hex(await stream.finalize()), createHash('sha256').update(bytes).update(new Uint8Array([42])).digest('hex'));
 }
 
+// A declared size collects the bytes for WebCrypto. The digest covers exactly the bytes
+// received, whether they are fewer than, equal to or more than the declared size.
+for (const expectedBytes of [100, 124, 4096, 65 * 1024 * 1024]) {
+  const hostProcess = globalThis.process;
+  let stream;
+  try {
+    globalThis.process = undefined;
+    stream = await createStreamingHasher('sha256', expectedBytes);
+  } finally { globalThis.process = hostProcess; }
+  const bytes = input.slice(7, 131);
+  for (let offset = 0; offset < bytes.length; offset += 31) {
+    const chunk = bytes.slice(offset, offset + 31);
+    stream.update(chunk);
+    chunk.fill(0);
+  }
+  assert.equal(hex(await stream.finalize()), reference(bytes), `declared ${expectedBytes}`);
+  stream.update(new Uint8Array([42]).buffer);
+  assert.equal(hex(await stream.finalize()), createHash('sha256').update(bytes).update(new Uint8Array([42])).digest('hex'));
+}
+
 // Instrument backing allocations, not caller-owned inputs or zero-copy views.
 const originals = { Uint8Array, Uint32Array };
 const allocations = [];

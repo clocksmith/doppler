@@ -15,20 +15,3 @@ export const SUPPORTED_EXECUTION_V1_OPS = Object.freeze(
 export const SUPPORTED_RUNTIME_OPS = Object.freeze(
   new Set(catalog.runtimeOps.ops)
 );
-
-export function getSupportedOpsForFamily(family) {
-  const entry = catalog.families?.[family];
-  if (!entry || !Array.isArray(entry.requires)) {
-    return null;
-  }
-  return Object.freeze(new Set(entry.requires));
-}
-
-export function listSupportedFamilies() {
-  return Object.freeze(Object.keys(catalog.families ?? {}));
-}
-
-export function describeOp(op) {
-  const entry = catalog.executionV1Ops?.[op];
-  return entry ? Object.freeze({ ...entry }) : null;
-}
