@@ -11,6 +11,7 @@ export function createRetainedSources({ shardSources, readVerifiedSource, verifi
   /** @type {Map<string, Entry>} */
   const retained = new Map();
   let totalBytes = 0;
+  let released = false;
 
   /** @param {Entry} entry */
   function drop(entry) {
@@ -47,7 +48,7 @@ export function createRetainedSources({ shardSources, readVerifiedSource, verifi
   return {
     // Caller-owned bytes, or null when the shard is not retained.
     async readRetainedRange(index, start, length) {
-      const entry = maxBytes > 0 ? retain(index) : null;
+      const entry = maxBytes > 0 && !released ? retain(index) : null;
       if (!entry) return null;
       retain(index + 1); // Fetch the next shard while this one is being used.
       const source = await entry.task;
@@ -55,7 +56,9 @@ export function createRetainedSources({ shardSources, readVerifiedSource, verifi
       if (entry.unreadBytes <= 0) drop(entry);
       return source.slice(start, start + length);
     },
+    // Final: a load that ended or failed must not start keeping shards again.
     releaseRetainedSources() {
+      released = true;
       for (const entry of [...retained.values()]) drop(entry);
     },
   };

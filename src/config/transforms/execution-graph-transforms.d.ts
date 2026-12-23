@@ -120,6 +120,7 @@ export declare function swapPrefillAttention(
 export declare function useLanesPrefillAttention(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
 
 /** Use F16 four-term products with F32 totals for F32 Q4_K prefill projections. */
+export declare function useF16ProductDecodeProjections(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
 export declare function useF16ProductPrefillProjections(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
 
 /**

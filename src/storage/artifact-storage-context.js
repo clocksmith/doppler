@@ -181,9 +181,6 @@ function createPathBackedStorageContext(options) {
   const readBinary = typeof options?.readBinary === 'function'
     ? options.readBinary
     : null;
-  const close = typeof options?.close === 'function'
-    ? options.close
-    : null;
   const tokenizerJsonPath = options?.tokenizerJsonPath ?? null;
   const tokenizerModelPath = options?.tokenizerModelPath ?? null;
   const tensorsJsonPath = options?.tensorsJsonPath ?? null;
@@ -442,7 +439,10 @@ function createPathBackedStorageContext(options) {
       : null,
     verifyHashes,
     hashesTrusted,
-    close,
+    close: async () => {
+      releaseRetainedSources();
+      if (typeof options?.close === 'function') await options.close();
+    },
   };
 }
 

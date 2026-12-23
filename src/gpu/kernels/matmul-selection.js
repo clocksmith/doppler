@@ -454,8 +454,12 @@ function resolveMatmulOverride(
   }
 
   const useGemv = isGemvVariant(override);
-  if (useGemv && M !== 1) {
+  const { rows = null, inputMultiple = 1, inputMax = Infinity } = config.variantMetadata ?? {};
+  if ((useGemv || rows === 1) && M !== 1) {
     return failOrWarn(`Matmul kernel "${variantOverride}" requires M=1 but got M=${M}.`);
+  }
+  if (K % inputMultiple !== 0 || K > inputMax) {
+    return failOrWarn(`Matmul kernel "${variantOverride}" requires K to be a multiple of ${inputMultiple} up to ${inputMax}, got K=${K}.`);
   }
 
   return { variant: override, useQ4KFused, useGemv, useLiteRTInt4Fused, useW4A16Fused };

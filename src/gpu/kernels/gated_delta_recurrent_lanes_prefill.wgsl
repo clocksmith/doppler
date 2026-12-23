@@ -7,6 +7,7 @@
 // Output rows are written before norm gating; the registered norm-gate pass follows.
 
 enable subgroups;
+requires subgroup_id;
 
 override WORKGROUP_SIZE: u32 = 256u;
 override RECURRENT_STATE_COMPONENTS: u32 = 1u;

@@ -1,11 +1,11 @@
 // Which models and GPUs get the faster prefill kernels, and what the transforms change.
 import assert from 'node:assert/strict';
 import { resolveCapabilityTransforms } from '../../src/rules/capability-transform-resolver.js';
-import { useF16ProductPrefillProjections, useLanesPrefillAttention } from '../../src/config/transforms/execution-graph-transforms.js';
+import { useF16ProductDecodeProjections, useF16ProductPrefillProjections, useLanesPrefillAttention } from '../../src/config/transforms/execution-graph-transforms.js';
 import { packTokenSequences } from '../../src/inference/pipelines/text/embedding/embedding-batch.js';
 
 const select = (modelId, adapterInfo, capabilities = {}, graph = {}) => resolveCapabilityTransforms(
-  { hasSubgroups: true, hasF16: true, maxWorkgroupStorageSize: 32768, adapterInfo, ...capabilities },
+  { hasSubgroups: true, hasF16: true, maxWorkgroupStorageSize: 32768, wgslLanguageFeatures: ['subgroup_id'], adapterInfo, ...capabilities },
   { id: 'any', vendor: adapterInfo?.vendor ?? 'any', architecture: 'any' },
   { activationDtype: 'f32', kvDtype: 'f16', modelId, ...graph },
 ).names;
@@ -14,7 +14,7 @@ const embedding = 'qwen-3-embedding-0-6b-q4k-ehf16-af32', text = 'qwen-3-5-0-8b-
 const kernels = ['useLanesPrefillAttention', 'useF16ProductPrefillProjections'];
 
 assert.deepEqual(select(embedding, fixed32), kernels);
-assert.deepEqual(select(text, fixed32), [...kernels, 'useSubgroupLinearAttentionPrefill']);
+assert.deepEqual(select(text, fixed32), [...kernels, 'useF16ProductDecodeProjections', 'useSubgroupLinearAttentionPrefill']);
 // The kernels need exactly 32 lanes: a range, another size or an unknown size keeps the manifest graph.
 for (const adapterInfo of [{ vendor: 'any', subgroupMinSize: 16, subgroupMaxSize: 32 }, { vendor: 'any', subgroupMinSize: 64, subgroupMaxSize: 64 }, { vendor: 'any' }]) {
   for (const model of [embedding, text]) {
@@ -24,16 +24,21 @@ for (const adapterInfo of [{ vendor: 'any', subgroupMinSize: 16, subgroupMaxSize
 }
 assert(!select('another-model', fixed32).some((name) => kernels.includes(name)));
 assert(!select(embedding, fixed32, { hasF16: false }).some((name) => kernels.includes(name)));
+// They address lanes by subgroup number, a WGSL language feature of its own.
+for (const model of [embedding, text]) for (const wgslLanguageFeatures of [[], undefined]) {
+  assert(!select(model, fixed32, { wgslLanguageFeatures }).some((name) => kernels.includes(name)), `${model} without subgroup_id`);
+}
 
 const graph = {
   kernels: {
     attention: { kernel: 'attention_head128_f16kv.wgsl', entry: 'main', digest: `sha256:${'0'.repeat(64)}` },
     projection: { kernel: 'fused_matmul_q4_widetile.wgsl', entry: 'main', digest: `sha256:${'0'.repeat(64)}`, constants: { TILE_M: 4 } },
+    vector: { kernel: 'fused_matmul_q4.wgsl', entry: 'main_gemv', digest: `sha256:${'0'.repeat(64)}`, constants: { COLS_PER_WG: 64, THREADS_PER_COL_GEMV: 4 } },
     other: { kernel: 'rmsnorm.wgsl', entry: 'main', digest: `sha256:${'0'.repeat(64)}` },
   },
-  preLayer: [], postLayer: [],
+  preLayer: [], postLayer: [['lm_head', 'vector', 'lm_head'], ['lm_head_prefill', 'projection', 'lm_head']],
   prefill: [['q_proj', 'projection', 'q'], ['attention', 'attention'], ['input_norm', 'other'], { layers: [0], steps: [['q_proj', 'projection', 'q']] }],
-  decode: [['q_proj', 'projection', 'q'], ['attention', 'attention']],
+  decode: [['q_proj', 'projection', 'q'], ['attention', 'attention'], ['o_proj', 'vector', 'o']],
 };
 const before = structuredClone(graph);
 const lanes = useLanesPrefillAttention(graph, { headDim: 128 });
@@ -48,6 +53,14 @@ for (const changed of [lanes, products]) {
   assert.deepEqual(changed.decode, before.decode, 'decode keeps its kernels');
   assert.equal(changed.prefill[2][1], 'other');
 }
+const vector = useF16ProductDecodeProjections(graph, {});
+for (const step of [vector.decode[2], vector.postLayer[0]]) {
+  const entry = vector.kernels[step[1]];
+  assert.equal(entry.kernel, 'fused_matmul_q4_gemv_f16_products.wgsl');
+  assert.equal(entry.constants, undefined, 'the old kernel\'s column split does not carry over');
+}
+assert.deepEqual([vector.prefill, vector.decode.slice(0, 2), vector.postLayer[1]], [before.prefill, before.decode.slice(0, 2), before.postLayer[1]]);
+assert.equal(useF16ProductDecodeProjections({ ...graph, decode: [], postLayer: [] }, {}), null);
 assert.deepEqual(graph, before, 'the source graph is not modified');
 assert.equal(useLanesPrefillAttention(graph, { headDim: 64 }), null, 'unsupported head widths keep the manifest kernel');
 

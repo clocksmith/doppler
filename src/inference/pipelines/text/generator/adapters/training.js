@@ -385,7 +385,7 @@ export function resolvePackedEmbeddingTokens(state, opts) {
     const config = state.modelConfig;
     const fullAttentionOnly = config.slidingWindow == null
       && (config.layerTypes == null || config.layerTypes.every(type => type === 'full_attention'));
-    if (opts.embeddingMode !== 'last' || !fullAttentionOnly || config.causalAttention === false || config.hyperConnections
+    if (state.useGPU !== true || opts.embeddingMode !== 'last' || config.mropeSection != null || !fullAttentionOnly || config.causalAttention === false || config.hyperConnections
       || opts.debug || state.kvCache?.layout !== 'contiguous' || state.convLayerStates?.size > 0
       || state.runtimeConfig.inference.session?.skipEmbeddingKVCacheWrites === true
       || state.runtimeConfig.shared?.debug?.probes?.length > 0) {
@@ -411,6 +411,7 @@ export function packedEmbeddingTokenBudget(options = {}) {
 export async function prefillPackedEmbeddings(sequences, options = {}) {
     if (!this._state.isLoaded) throw new Error('Model not loaded');
     if (this._state.isGenerating) throw new Error('Generation already in progress');
+    if (sequences.some(tokens => tokens.length === 0)) throw new Error('prefillPackedEmbeddings needs at least one token per sequence.');
     assertIncrementalDecodeSupport(this._state, 'prefillPackedEmbeddings');
     const totalStart = performance.now();
     this._resetDecodeRuntimeState();

@@ -568,6 +568,11 @@ serialized within each storage context; failed checks release the queue and
 remain retryable. Complete-byte SHA-256 uses WebCrypto where available, with
 the same declared hash algorithm and expected digest.
 
+`loading.shardCache.retainedVerifiedBytes` (default 256 MiB, `0` keeps nothing)
+lets an RDRR load by URL serve its range reads from shards it has already
+downloaded and checked, instead of downloading them again. Shards are dropped
+once fully read, and all of them when the load ends or fails.
+
 The internal `createArtifactStorageContext` and
 `createHttpArtifactStorageContext` constructors accept the same
 `verificationBufferBytes` option explicitly. Direct-source containers reject a

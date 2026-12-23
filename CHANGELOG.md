@@ -11,6 +11,8 @@ to 0.1.x. Notes for the `doppler-gpu` versions are kept outside the runtime arch
   (Apple among them): new attention, Q4_K projection and recurrent prefill kernels for
   `qwen-3-embedding-0-6b-q4k-ehf16-af32` and `qwen-3-5-0-8b-q4k-ehaf16`. Other GPUs and models
   keep the kernels their manifests name.
+- Text generation with `qwen-3-5-0-8b-q4k-ehaf16` is faster on the same GPUs: a new Q4_K
+  matrix-vector kernel for the per-token projections and the output layer.
 - `embedBatch` reads several texts in one prefill when each gets the result it would get alone.
 - Loading a model by URL downloads and checks every shard once. It used to download each shard
   twice, and to hash it in JavaScript in the browser.

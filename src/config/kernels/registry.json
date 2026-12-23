@@ -3109,6 +3109,36 @@
       {"index":3,"name":"output","type":"storage","wgslName":"C"}
      ]
     },
+    "q4_fused_gemv_f16_products": {
+     "wgsl": "fused_matmul_q4_gemv_f16_products.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["shader-f16","subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "colsPerWg": 128,
+      "dispatchGeometry": "column-block",
+      "rows": 1,
+      "inputMultiple": 256,
+      "inputMax": 4096,
+      "separateGateUp": true
+     },
+     "description": "Q4_K matrix-vector product for decode with shared input sums, four-term f16 products and f32 totals. F32 activations and output.",
+     "bindings": [
+      {"index":0,"name":"uniforms","type":"uniform","wgslName":"u"},
+      {"index":1,"name":"input","type":"read-only-storage","wgslName":"A"},
+      {"index":2,"name":"weights","type":"read-only-storage","wgslName":"B_q4k"},
+      {"index":3,"name":"output","type":"storage","wgslName":"C"}
+     ],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "requiredWgslFeatures": ["subgroup_id"]
+    },
     "q4_fused_multicol_f16": {
      "wgsl": "fused_matmul_q4_multicol_f16.wgsl",
      "entryPoint": "main_multicol_f16",

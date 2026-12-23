@@ -1,1 +1,1 @@
-export { swapPrefillAttention, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from '../execution-graph-transforms.js';
+export { swapPrefillAttention, useF16ProductDecodeProjections, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from '../execution-graph-transforms.js';

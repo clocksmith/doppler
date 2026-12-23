@@ -18,6 +18,7 @@ export function resolveCapabilityTransforms(capabilities, platform, graphContext
     modelId: normalizedGraphContext.modelId ?? 'unknown',
     // The adapter's subgroup size when it is fixed, otherwise null.
     subgroupSize: subgroupMinSize === subgroupMaxSize ? subgroupMinSize : null,
+    hasSubgroupId: capabilities?.wgslLanguageFeatures?.includes('subgroup_id') === true,
     platformId: platform?.id ?? 'unknown',
     platformVendor: platform?.vendor
       ?? platform?.detection?.vendor

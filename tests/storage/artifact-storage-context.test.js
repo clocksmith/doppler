@@ -166,6 +166,19 @@ for (const verificationBufferBytes of [undefined, 0, 72]) {
   assert.deepEqual(new Uint8Array(await context.loadShardRange(1, 8, 4)), stored['shard-1.bin'].slice(8, 12));
   assert.deepEqual(reads, [['shard-1.bin', 8, 4]]);
 
+  // Closing, as a failed load does, frees the kept bytes and keeps no more, with or without a source to close.
+  for (const extra of [{}, { close: async () => { reads.push('closed'); } }]) {
+    const failed = open(extra);
+    await failed.loadShardRange(0, 0, 8);
+    reads.length = 0;
+    await failed.close();
+    await failed.loadShardRange(0, 8, 8);
+    await failed.loadShardRange(3, 0, 8);
+    await failed.loadShardRange(3, 8, 8);
+    assert.deepEqual(reads.slice(-1), [['shard-3.bin', 8, 8]], 'nothing is served from kept bytes after close');
+    assert.equal(reads.includes('closed'), Boolean(extra.close));
+  }
+
   // The caller owns the bytes it gets: changing them must not change a later read.
   const owned = open();
   new Uint8Array(await owned.loadShardRange(0, 0, 8)).fill(0);

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
-import { getDevice, destroyDevice } from '../../src/gpu/device.js';
+import { getDevice, destroyDevice, getKernelCapabilities } from '../../src/gpu/device.js';
+import { supportsNumberedSubgroups } from '../../src/gpu/kernels/kernel-geometry.js';
 import { quantizeQ4_KRef } from './reference/dequant.js';
 import { dequantQ4KRowsRef } from './reference/fused-ffn-q4k.js';
 import { getMatmulConfig } from '../../src/gpu/kernels/matmul-selection.js';
@@ -15,6 +16,7 @@ const argument = (name) => {
 const sourcePath = argument('--shader')
   ?? new URL('../../src/gpu/kernels/fused_matmul_q4_widetile_f16_products.wgsl', import.meta.url);
 const source = await readFile(sourcePath, 'utf8');
+const vectorSource = await readFile(new URL('../../src/gpu/kernels/fused_matmul_q4_gemv_f16_products.wgsl', import.meta.url), 'utf8');
 const referencePath = argument('--reference-shader');
 const referenceSource = referencePath ? await readFile(referencePath, 'utf8') : null;
 // Half of the f16 unit in the last place is 2^-11.
@@ -34,10 +36,16 @@ if (!probe.ready) {
     [1, 3, 1],
     [3, 9, 1024],
     [64, 1024, 1024],
-  ];
+  ].map((shape) => ['q4_fused_widetile_f16_products', source, ...shape]);
+  // The decode kernel splits a column over lanes of one subgroup, so it needs their numbers.
+  if (supportsNumberedSubgroups(getKernelCapabilities(), 32)) {
+    for (const [N, K] of [[1, 256], [127, 256], [129, 768], [1024, 1024], [300, 4096]]) {
+      shapes.push(['q4_fused_gemv_f16_products', vectorSource, 1, N, K]);
+    }
+  }
   const rows = [];
   try {
-    for (const [M, N, K] of shapes) {
+    for (const [variant, code, M, N, K] of shapes) {
       const buffers = [];
       const makeBuffer = (size, usage, data) => {
         const buffer = device.createBuffer({ size, usage });
@@ -73,8 +81,7 @@ if (!probe.ready) {
         const b = makeBuffer(weights.byteLength, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, weights);
         const c = makeBuffer(expected.byteLength, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC);
         const staging = makeBuffer(expected.byteLength, GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ);
-        const config = getMatmulConfig('q4_fused_widetile_f16_products', null);
-        const { workgroups } = calculateMatmulDispatch('q4_fused_widetile_f16_products', true, false, false, M, N, config);
+        const { workgroups } = calculateMatmulDispatch(variant, true, false, false, M, N, getMatmulConfig(variant, null));
         const execute = async (code) => {
           const module = device.createShaderModule({ code });
           const pipeline = await device.createComputePipelineAsync({
@@ -95,7 +102,7 @@ if (!probe.ready) {
           await staging.mapAsync(GPUMapMode.READ);
           try { return staging.getMappedRange().slice(0); } finally { staging.unmap(); }
         };
-        const result = await execute(source);
+        const result = await execute(code);
         const values = new Float32Array(result);
         // Each product is rounded to f16 before the f32 total, so the bound scales with the
         // magnitudes multiplied (row norm times weight-row norm), not with the possibly tiny sum.
@@ -112,8 +119,8 @@ if (!probe.ready) {
           maxAbsError = Math.max(maxAbsError, error);
           if (scale > 0) maxRelativeError = Math.max(maxRelativeError, error / scale);
         }
-        if (referenceSource) assert.deepEqual(new Uint8Array(result), new Uint8Array(await execute(referenceSource)));
-        rows.push({ M, N, K, maxAbsError, maxRelativeError, byteExactReference: Boolean(referenceSource) });
+        if (referenceSource && code === source) assert.deepEqual(new Uint8Array(result), new Uint8Array(await execute(referenceSource)));
+        rows.push({ variant, M, N, K, maxAbsError, maxRelativeError, byteExactReference: Boolean(referenceSource) });
       } finally {
         await device.queue.onSubmittedWorkDone().catch(() => {});
         for (const buffer of buffers) buffer.destroy();

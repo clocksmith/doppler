@@ -311,14 +311,14 @@ export async function planEmbeddingPacks(prompts, options = {}) {
     const tokenBudget = this.generator.packedEmbeddingTokenBudget(options);
     if (tokenBudget === 0) return null;
     const { useChatTemplate } = resolvePrefillEmbeddingOptions(this, options);
+    const tokens = prompts.map(prompt => this.generator._resolvePromptOrInputIds(prompt, useChatTemplate, 'embedBatch'));
+    if (tokens.some(sequence => sequence.length === 0)) return null; // No last token to read: embed() owns that case.
     let next = 0;
-    return packTokenSequences(
-      prompts.map(prompt => this.generator._resolvePromptOrInputIds(prompt, useChatTemplate, 'embedBatch')),
-      tokenBudget
-    ).map(sequences => ({ sequences, prompts: prompts.slice(next, next += sequences.length) }));
+    return packTokenSequences(tokens, tokenBudget).map(sequences => ({ sequences, prompts: prompts.slice(next, next += sequences.length) }));
   }
 
 export async function embedPack(pack, options = {}) {
+    if (pack.sequences.length === 1) return [await this.embed(pack.prompts[0], options)];
     assertNotAborted(options.signal);
     this.resetForBatch();
     try {

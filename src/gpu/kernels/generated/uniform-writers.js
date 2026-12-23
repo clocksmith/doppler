@@ -85,6 +85,7 @@ export const UNIFORM_WRITERS = Object.freeze({
   "matmul/q4_fused_batched_multicol_shared": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_multicol": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_gemv": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
+  "matmul/q4_fused_gemv_f16_products": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_multicol_f16": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_multicol_f16a": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_multicol_f16a_f32acc": { size: 32, write: writers0.write_matmul_q4_fused_f16a },

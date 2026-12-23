@@ -8,6 +8,7 @@
 
 enable f16;
 enable subgroups;
+requires subgroup_id;
 
 const LANES: u32 = 32u;
 const QUERIES: u32 = 8u;

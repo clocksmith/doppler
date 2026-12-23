@@ -85,6 +85,7 @@ export interface KernelUniformValues {
   "matmul/q4_fused_batched_multicol_shared": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_multicol": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_gemv": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
+  "matmul/q4_fused_gemv_f16_products": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_multicol_f16": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_multicol_f16a": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_multicol_f16a_f32acc": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];

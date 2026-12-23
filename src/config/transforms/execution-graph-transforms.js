@@ -1,7 +1,7 @@
 import { widenToF32CorrectnessFallback } from './execution-graph/correctness-fallback.js';
 export { widenToF32CorrectnessFallback } from './execution-graph/correctness-fallback.js';
-import { swapPrefillAttention, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
-export { swapPrefillAttention, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
+import { swapPrefillAttention, useF16ProductDecodeProjections, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
+export { swapPrefillAttention, useF16ProductDecodeProjections, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useHead256PrefillAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
 import { widenAttentionKvToF32 } from './execution-graph/kv-storage.js';
 export { widenAttentionKvToF32 } from './execution-graph/kv-storage.js';
 import { F16_TO_F32_ACTIVATION_MAP, F32_TO_F16_ACTIVATION_MAP, KERNEL_FILE_PRECISION_PATCHES, cloneGraph, deriveKernelEntry, deriveKernelKey, deriveLinearDecodeF16KernelEntry, narrowToF16Activations, useQwen36F16Activations, useQwenDecodeF16Matmuls, useQwenF16PrimaryMatmuls } from './execution-graph/dtype.js';
@@ -712,6 +712,7 @@ export const TRANSFORMS = Object.freeze({
   useHead256SmallPrefillAttention,
   useHead256PrefillAttention,
   useLanesPrefillAttention,
+  useF16ProductDecodeProjections,
   useF16ProductPrefillProjections,
   widenProjectionWeightsToF32,
   remapDenseQ4KPrefillToQ4Native,

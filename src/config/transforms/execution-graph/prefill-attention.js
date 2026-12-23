@@ -116,14 +116,15 @@ export function useHead256PrefillAttention(graph, ctx) {
 }
 
 /**
- * Point prefill steps at a replacement kernel. Decode steps that share the original
- * kernel key keep it.
+ * Point the steps of one phase at a replacement kernel. Steps of other phases that share
+ * the original kernel key keep it.
  * @typedef {Parameters<typeof import('../execution-graph-transforms.js').swapPrefillAttention>[0]} Graph
  * @param {Graph} graph
+ * @param {'prefill' | 'decode' | 'postLayer'} phase
  * @param {string} suffix
  * @param {(entry: Graph['kernels'][string]) => Graph['kernels'][string] | null} derive
  */
-function replacePrefillKernels(graph, suffix, derive) {
+function replacePhaseKernels(graph, phase, suffix, derive) {
   const result = cloneGraph(graph);
   const replacements = new Map();
   /** @param {any[] | undefined} entries */
@@ -140,7 +141,7 @@ function replacePrefillKernels(graph, suffix, derive) {
       if (replacements.get(key)) entry[1] = replacements.get(key);
     }
   };
-  visit(result.prefill);
+  visit(result[phase]);
   return [...replacements.values()].some(Boolean) ? result : null;
 }
 
@@ -152,14 +153,24 @@ const LANES_PREFILL_SOURCES = new Set([
 /** @type {typeof import('../execution-graph-transforms.js').useLanesPrefillAttention} */
 export function useLanesPrefillAttention(graph, ctx) {
   if (ctx.headDim !== 128 && ctx.headDim !== 256) return null;
-  return replacePrefillKernels(graph, '_lanes', entry => (LANES_PREFILL_SOURCES.has(entry.kernel)
+  return replacePhaseKernels(graph, 'prefill', '_lanes', entry => (LANES_PREFILL_SOURCES.has(entry.kernel)
     ? deriveKernelEntry(entry, 'attention_prefill_lanes_f16kv.wgsl', 'main', { HEAD_DIM: ctx.headDim })
     : null));
 }
 
 /** @type {typeof import('../execution-graph-transforms.js').useF16ProductPrefillProjections} */
 export function useF16ProductPrefillProjections(graph, _ctx) {
-  return replacePrefillKernels(graph, '_f16_products', entry => (entry.kernel === 'fused_matmul_q4_widetile.wgsl'
+  return replacePhaseKernels(graph, 'prefill', '_f16_products', entry => (entry.kernel === 'fused_matmul_q4_widetile.wgsl'
     ? deriveKernelEntry(entry, 'fused_matmul_q4_widetile_f16_products.wgsl', 'main', null)
     : null));
+}
+
+/** @type {typeof import('../execution-graph-transforms.js').useF16ProductDecodeProjections} */
+export function useF16ProductDecodeProjections(graph, _ctx) {
+  /** @param {Graph['kernels'][string]} entry */
+  const derive = entry => (entry.kernel === 'fused_matmul_q4.wgsl' && entry.entry === 'main_gemv'
+    ? deriveKernelEntry(entry, 'fused_matmul_q4_gemv_f16_products.wgsl', 'main', null)
+    : null);
+  const layers = replacePhaseKernels(graph, 'decode', '_f16_products', derive);
+  return replacePhaseKernels(layers ?? graph, 'postLayer', '_f16_products', derive) ?? layers;
 }

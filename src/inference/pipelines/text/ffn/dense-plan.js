@@ -5,6 +5,7 @@ import { getWeightDtype, isWeightBuffer, resolveWeightBufferMaterialization } fr
 import { getRuntimeConfig } from "../../../../config/runtime.js";
 
 import { isFusedQ4KDisabled } from "../../../../gpu/kernels/matmul.js";
+import { getKernelConfig } from "../../../../gpu/kernels/kernel-configs.js";
 
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { getKernelPathMatmulConstants, getKernelPathMatmulPrecision, getKernelPathMatmulVariant } from "../../../../config/kernel-path-loader.js";
@@ -245,6 +246,9 @@ export function resolveGateUpPathMode(options = {}) {
       && !isQ4KMatmulVariant(gateVariant)
       && !isQ4KMatmulVariant(upVariant)
     ) {
+      return 'split';
+    }
+    if (gateVariant === upVariant && getKernelConfig('matmul', gateVariant).variantMetadata?.separateGateUp === true) {
       return 'split';
     }
   }
