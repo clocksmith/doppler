@@ -112,3 +112,33 @@ export function createNodeFileAccess() {
     },
   };
 }
+
+/*
+ * Opens an approved local file for reading: never a link at its name, never a pipe that would hold the
+ * open. POSIX has open flags that refuse both. Windows has neither, so there the name must be the very
+ * file the handle holds, before the open and after it. As with the flags, only the last part of the path
+ * is covered.
+ */
+/** @type {typeof import('./node-file-access.js').openRegularFile} */
+export function openRegularFile(fs, filename, platform = process.platform) {
+  const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
+  if (Number.isInteger(O_NOFOLLOW) && Number.isInteger(O_NONBLOCK)) {
+    return fs.openSync(filename, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+  }
+  if (platform !== 'win32') throw new Error('Approved file reads require O_NOFOLLOW and O_NONBLOCK support.');
+  const refused = 'Approved file must be a regular file, not a link or a file replaced while opening.';
+  const before = fs.lstatSync(filename, { bigint: true });
+  if (!before.isFile()) throw new Error(refused);
+  const handle = fs.openSync(filename, O_RDONLY);
+  try {
+    const opened = fs.fstatSync(handle, { bigint: true });
+    // A file system without file numbers reports zero for every file, which proves nothing.
+    if (!opened.isFile() || opened.ino === 0n || [before, fs.lstatSync(filename, { bigint: true })]
+      .some(name => !name.isFile() || name.dev !== opened.dev || name.ino !== opened.ino)) throw new Error(refused);
+    return handle;
+  } catch (error) {
+    try { fs.closeSync(handle); }
+    catch (cleanup) { throw new AggregateError([error, cleanup], 'Approved file check and cleanup failed.'); }
+    throw error;
+  }
+}

@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { createVerifiedPieceGather } from '../../src/storage/verified-piece-gather.js';
 import { createVerifiedPieceGatherLane } from '../../src/storage/verified-piece-gather-lane.js';
 
+// Opening a file for the first time costs extra looks where no open flag refuses a link (node-file-access.js).
+const FIRST_OPEN = process.platform === 'win32' ? { lstats: 2, fstats: 1 } : { lstats: 0, fstats: 0 };
 const threads = createRequire(import.meta.url)('node:worker_threads'), OriginalWorker = threads.Worker;
 const workerURL = new URL('../../src/storage/verified-piece-gather-worker.js', import.meta.url);
 const sha = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
@@ -185,8 +187,8 @@ test('whole-expert identity guards run once per distinct file at both request bo
     h.send(); const first = await h.take(value => value.buffer);
     assert.equal(first.error, undefined);
     assert.equal(S[I.openedFDs], 1);
-    assert.equal(S[I.lstats], 2, 'One path guard before all reads and one after all digests');
-    assert.equal(S[I.fstats], 3, 'Two identity guards plus the first descriptor regular-file check');
+    assert.equal(S[I.lstats], 2 + FIRST_OPEN.lstats, 'One path guard before all reads and one after all digests');
+    assert.equal(S[I.fstats], 3 + FIRST_OPEN.fstats, 'Two identity guards plus the first descriptor regular-file check');
     assert.equal(S[I.syncHashes], 3, 'Every complete piece retains its own SHA');
     Atomics.store(S, I.lstats, 0); Atomics.store(S, I.fstats, 0);
     h.send(f.ranges, first.buffer); const second = await h.take(value => value.buffer);
@@ -204,22 +206,22 @@ test('same-file batches reject mutation during reads and path replacement after 
       if (phase === 'hash') Atomics.store(S, I.syncPauseAt, 1);
       h.send(); await until(() => S[I.reads] === 3);
       assert.equal(h.publications.length, 0);
-      assert.equal(S[I.lstats], 1, 'All same-file reads share one job admission guard');
-      assert.equal(S[I.fstats], 2, 'Admission includes the cold regular-file descriptor check');
+      assert.equal(S[I.lstats], 1 + FIRST_OPEN.lstats, 'All same-file reads share one job admission guard');
+      assert.equal(S[I.fstats], 2 + FIRST_OPEN.fstats, 'Admission includes the cold regular-file descriptor check');
       if (phase === 'read') await fs.writeFile(filename, new Uint8Array(12));
       if (phase === 'hash') {
         Atomics.store(S, I.readGate + 2, 1); await until(() => S[I.syncPaused] === 1);
         await fs.rename(filename, filename + '.saved'); await fs.writeFile(filename, new Uint8Array(12));
         assert.equal(S[I.syncHashes], 1);
         assert.equal(h.publications.length, 0, 'One authenticated piece never releases remaining native read owners');
-        assert.equal(S[I.lstats], 1, 'The final identity guard waits for all native reads and hashes');
+        assert.equal(S[I.lstats], 1 + FIRST_OPEN.lstats, 'The final identity guard waits for all native reads and hashes');
         Atomics.store(S, I.releaseSync, 1); Atomics.notify(S, I.releaseSync);
       }
       Atomics.store(S, I.releaseReads, 1);
       const failed = await h.take(value => value.buffer);
       assert.match(failed.error, phase === 'read' ? /integrity/ : /identity changed/);
       assert(new Uint8Array(failed.buffer).every(byte => byte === 0));
-      assert.equal(S[I.lstats], 2, 'Even rejected jobs complete their final identity guard after all siblings');
+      assert.equal(S[I.lstats], 2 + FIRST_OPEN.lstats, 'Even rejected jobs complete their final identity guard after all siblings');
       assert.equal(S[I.activeReads], 0); assert.equal(S[I.activeHashes], 0);
       if (phase === 'hash') { await fs.unlink(filename); await fs.rename(filename + '.saved', filename); }
       else await fs.writeFile(filename, Uint8Array.from(f.payloads.flatMap(bytes => [...bytes])));
@@ -350,7 +352,7 @@ test('nine-range batches retain output and full-piece SHA bounds across repeated
     const lease = await h.gather.rangeLease.readMany(ranges, new AbortController().signal);
     assert.deepEqual([...lease.bytes], ranges.flatMap(range => [...f.payloads[range.shard]]));
     assert.equal(S[I.reads], 9); assert.equal(S[I.syncHashes], 9); assert.equal(S[I.hashes], 0);
-    assert.equal(S[I.lstats], 6, 'One pair of identity guards for each of three files');
+    assert.equal(S[I.lstats], 6 + 3 * FIRST_OPEN.lstats, 'One pair of identity guards for each of three files');
     lease.release();
     const receipt = await h.gather.getReceipt();
     assert.equal(receipt.batchRanges, 9); assert.equal(receipt.directPieceReads, 9);

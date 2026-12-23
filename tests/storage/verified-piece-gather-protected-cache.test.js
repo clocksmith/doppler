@@ -137,6 +137,35 @@ test('protected piece cache serves SHA-verified hits across fresh gather opens a
   }
 });
 
+test('a link at a cached name is never opened, even when it leads to the right bytes', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'gather-protected-link-'));
+  let reader;
+  try {
+    const { data, pieces, manifestBytes, indexBytes, indexIdentity } = makePieces(1, 64);
+    const weightPath = join(root, 'experts.bin'), cacheDir = join(root, 'protected-cache'), outside = join(root, 'outside.piece');
+    await writeFile(weightPath, data);
+    reader = await createVerifiedPieceGather({ manifestBytes, indexBytes, indexIdentity, files: { 'experts.bin': weightPath },
+      maxPartBytes: 64, memoryBudgetBytes: 192, protectedCache: { directory: cacheDir, maxBytes: 256 } });
+    const read = async () => {
+      const lease = await reader.readLease('experts.bin', 0, 64);
+      assert.deepEqual([...lease.bytes], [...data]); lease.release();
+      return (await reader.getReceipt()).protectedCacheHits;
+    };
+    assert.equal(await read(), 0);
+    assert.equal(await read(), 1, 'The cache is in use');
+    const cached = join(cacheDir, '00', `${pieces[0].identity.slice(7)}.piece`);
+    await writeFile(outside, data); await utimes(outside, 1_000_000, 1_000_000);
+    await rm(cached); await symlink(outside, cached, 'file');
+    assert.equal(await read(), 1, 'The approved file serves the read');
+    assert.equal((await lstat(outside)).mtimeMs, 1_000_000_000, 'The target of the link is untouched');
+    assert.equal((await lstat(cached)).isFile(), true, 'A real file takes the place of the link');
+    assert.equal(await read(), 2);
+  } finally {
+    await reader?.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('protected piece cache avoids cyclic scan thrashing and evicts stale entries within maxBytes', async () => {
   const root = await mkdtemp(join(tmpdir(), 'gather-protected-scan-'));
   try {

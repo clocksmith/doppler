@@ -1,5 +1,6 @@
 import { ARTIFACT_FORMAT_DIRECT_SOURCE, buildRDRRShardSources, createArtifactStorageContext, getArtifactFormat } from './artifact-storage-context.js';
 import { createVerifiedPieceReader } from './verified-piece-reader.js';
+import { openRegularFile } from './node-file-access.js';
 import { getSourceRuntimeMetadata } from '../formats/source-runtime.js';
 
 /** Artifact host adapter over the shared authenticated piece reader.
@@ -54,7 +55,6 @@ export async function createVerifiedPieceStorage(options) {
       import('node:fs'),
       import('node:path'),
     ]);
-    const { constants } = fs;
     if (typeof nodePieceDirectory.directory !== 'string' || !path.isAbsolute(nodePieceDirectory.directory)
       || !Number.isSafeInteger(nodePieceDirectory.maxPieceBytes) || nodePieceDirectory.maxPieceBytes < parsedIndex.maxPieceBytes
       || !Number.isSafeInteger(nodePieceDirectory.maxActiveReadBytes) || nodePieceDirectory.maxActiveReadBytes < nodePieceDirectory.maxPieceBytes) {
@@ -77,9 +77,6 @@ export async function createVerifiedPieceStorage(options) {
         indexIdentity: pinned.indexIdentity,
         index: parsedIndex,
       });
-    }
-    if (!Number.isInteger(constants.O_NOFOLLOW) || !Number.isInteger(constants.O_NONBLOCK)) {
-      throw new Error('Owned piece reads require O_NOFOLLOW and O_NONBLOCK support.');
     }
     const dirLifetime = new AbortController();
     /** @type {Set<Promise<unknown>>} */
@@ -126,7 +123,7 @@ export async function createVerifiedPieceStorage(options) {
             throw new Error('Piece cache directory changed');
           }
           const filename = path.join(canonicalDir, `${piece.path}.${piece.offset}`);
-          handle = fs.openSync(filename, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+          handle = openRegularFile(fs, filename);
           const before = fs.fstatSync(handle, { bigint: true });
           const linkBefore = fs.lstatSync(filename, { bigint: true });
           if (!before.isFile() || !linkBefore.isFile() || before.size !== BigInt(piece.size)

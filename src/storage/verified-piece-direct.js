@@ -14,12 +14,10 @@
  * every covering piece verified, for the file state the read saw before and after it.
  */
 import { openSync, closeSync, fstatSync, lstatSync, read as readAsync, constants } from 'node:fs';
+import { openRegularFile } from './node-file-access.js';
 
 /** @type {import('./verified-piece-direct.js').createVerifiedDirectReader} */
 export function createVerifiedDirectReader({ files, fileIdentities, index, stateCache }) {
-  if (!Number.isInteger(constants.O_NOFOLLOW) || !Number.isInteger(constants.O_NONBLOCK)) {
-    throw new Error('Direct verified reads require O_NOFOLLOW and O_NONBLOCK support.');
-  }
   const approved = { ...files };
   const identities = structuredClone(fileIdentities);
   /** @type {Map<string, ReadonlyArray<{ offset: number, size: number }>>} */
@@ -85,7 +83,7 @@ export function createVerifiedDirectReader({ files, fileIdentities, index, state
     if (!already && !ahead) { stats.declined++; return false; }
     let handle = handles.get(path);
     if (handle === undefined) {
-      handle = openSync(approved[path], constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      handle = openRegularFile({ constants, openSync, closeSync, fstatSync, lstatSync }, approved[path]);
       handles.set(path, handle);
     }
     if (!current(path, handle)) { stats.declined++; return false; }

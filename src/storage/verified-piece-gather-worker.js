@@ -1,6 +1,6 @@
 import { parentPort, threadId, workerData } from 'node:worker_threads';
 import {
-  openSync, readSync, read as readAsync, writeSync, closeSync, fstatSync, lstatSync,
+  openSync, readSync, read as readAsync, writeFileSync, closeSync, fstatSync, lstatSync,
   futimesSync, readdirSync, readFileSync, renameSync, unlinkSync, constants,
 } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -8,9 +8,11 @@ import { join } from 'node:path';
 import { createVerifiedPieceReader } from './verified-piece-reader.js';
 import { matchesFileStateSnapshot } from './verified-piece-state-cache.js';
 import { snapshotVerifiedPieceJobTimings } from './verified-piece-timings.js';
+import { openRegularFile } from './node-file-access.js';
 
 // This worker owns acquisition, complete-piece authentication and range gathering.
 // Only the finished range crosses the thread boundary. No caller scratch is detached.
+const fileCalls = { constants, openSync, closeSync, fstatSync, lstatSync };
 /** @type {Map<string, number>} */
 const handles = new Map();
 if (!parentPort) throw new Error('Gather requires a worker port.');
@@ -41,13 +43,10 @@ function admitFile(piece, bytes) {
   if (typeof filename !== 'string') throw new Error('Missing approved piece file.');
   let handle = handles.get(piece.path);
   if (handle === undefined) {
-    if (!Number.isInteger(constants.O_NOFOLLOW) || !Number.isInteger(constants.O_NONBLOCK)) {
-      throw new Error('Gather regular-file admission is unsupported on this platform.');
-    }
     // A replaced leaf must not follow a symlink or block admission on a FIFO.
     // Once admitted, the retained FD owns this regular file; every read still
     // authenticates complete piece bytes against the pinned index.
-    handle = openSync(filename, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    handle = openRegularFile(fileCalls, filename);
     try {
       if (!fstatSync(handle).isFile()) throw new Error('Gather source must be a regular file.');
       assertIdentity(piece.path, handle);
@@ -225,7 +224,7 @@ function tryReadProtectedPiece(piece, output, isDirect) {
   let fd = -1;
   const readStart = performance.now();
   try {
-    fd = openSync(loc.cachePath, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    fd = openRegularFile(fileCalls, loc.cachePath);
     const st = fstatSync(fd);
     if (!st.isFile() || st.size !== piece.size || (expectedUid !== null && st.uid !== expectedUid)) {
       try { unlinkSync(loc.cachePath); } catch {}
@@ -357,7 +356,6 @@ function admitProtectedPiece(piece, output) {
     return;
   }
   const tmpPath = join(loc.bucketDir, `${loc.hex}.tmp.${process.pid}.${threadId}.${++tmpSeq}`);
-  let fd = -1;
   try {
     try {
       const existing = lstatSync(loc.cachePath);
@@ -366,20 +364,11 @@ function admitProtectedPiece(piece, output) {
         return;
       }
     } catch {}
-    fd = openSync(tmpPath, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600);
-    let written = 0;
-    while (written < output.length) {
-      written += writeSync(fd, output, written, output.length - written, written);
-    }
-    closeSync(fd);
-    fd = -1;
+    writeFileSync(tmpPath, output, { mode: 0o600, flag: 'wx' });
     renameSync(tmpPath, loc.cachePath);
     protectedCacheAdmissions++;
     protectedCacheAdmittedBytes += piece.size;
   } catch {
-    if (fd !== -1) {
-      try { closeSync(fd); } catch {}
-    }
     try { unlinkSync(tmpPath); } catch {}
     Atomics.sub(bucketBytesView, loc.bucketIndex, sizeBig);
     protectedCacheSkips++;

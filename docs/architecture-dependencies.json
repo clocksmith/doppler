@@ -6959,6 +6959,7 @@
         "tests/storage/export-lifecycle.test.js",
         "tests/storage/model-read-session.test.js",
         "tests/storage/node-file-range-ownership.test.js",
+        "tests/storage/regular-file-open.test.js",
         "tests/storage/shard-manager-tensor-range-integrity.test.js",
         "tests/storage/source-read-into.test.js",
         "tests/storage/verified-piece-acquire-binding.test.js",

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import {
   closeSync, fstatSync, lstatSync, mkdirSync, openSync, readSync,
-  realpathSync, renameSync, unlinkSync, writeSync, constants,
+  realpathSync, renameSync, unlinkSync, writeFileSync, constants,
 } from 'node:fs';
-import { open, rename, unlink } from 'node:fs/promises';
+import { rename, unlink, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
+import { openRegularFile } from './node-file-access.js';
 
 const FILE_STATE_SCHEMA = 'doppler.verified-piece-file-state/v1';
 const PIECE_DIR_STATE_SCHEMA = 'doppler.verified-piece-dir-state/v1';
@@ -15,18 +16,6 @@ const sha256Bytes = input => createHash('sha256').update(input).digest();
 
 /** @param {string | Uint8Array} input */
 const sha256Hex = input => createHash('sha256').update(input).digest('hex');
-
-/**
- * @param {Uint8Array} a
- * @param {Uint8Array} b
- */
-function equalBytes(a, b) {
-  if (a.byteLength !== b.byteLength) return false;
-  for (let i = 0; i < a.byteLength; i++) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
-}
 
 /**
  * @param {string} directory
@@ -68,7 +57,7 @@ function findPieceIndex(pieces, offset) {
 function tryLoadVerifiedPayload(stateFilePath, payloadBytes, expectedUid) {
   let fd = -1;
   try {
-    fd = openSync(stateFilePath, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    fd = openRegularFile({ constants, openSync, closeSync, fstatSync, lstatSync }, stateFilePath);
     const st = fstatSync(fd);
     if (!st.isFile() || (st.mode & 0o022) !== 0 || st.size !== HEADER_BYTES + payloadBytes
       || (expectedUid !== null && st.uid !== expectedUid)) {
@@ -87,7 +76,7 @@ function tryLoadVerifiedPayload(stateFilePath, payloadBytes, expectedUid) {
     }
     const header = raw.subarray(0, HEADER_BYTES);
     const payload = raw.subarray(HEADER_BYTES);
-    if (!equalBytes(header, sha256Bytes(payload))) {
+    if (!sha256Bytes(payload).equals(header)) {
       try { unlinkSync(stateFilePath); } catch {}
       return null;
     }
@@ -102,32 +91,23 @@ function tryLoadVerifiedPayload(stateFilePath, payloadBytes, expectedUid) {
 }
 
 let tempCounter = 0;
+// 'wx' creates the file or fails; POSIX exclusive creation never follows a link at the name.
+const PRIVATE_NEW_FILE = { mode: 0o600, flag: 'wx' };
+
+/** @param {string} stateFilePath @param {Uint8Array} payload */
+const stateFile = (stateFilePath, payload) => ({ tmpPath: `${stateFilePath}.tmp.${process.pid}.${++tempCounter}`,
+  bytes: Buffer.concat([sha256Bytes(payload), payload], HEADER_BYTES + payload.byteLength) });
 
 /**
  * @param {string} stateFilePath
  * @param {Uint8Array} payloadSnapshot
  */
 async function writeVerifiedPayloadAsync(stateFilePath, payloadSnapshot) {
-  const tmpPath = `${stateFilePath}.tmp.${process.pid}.${++tempCounter}`;
-  const out = new Uint8Array(HEADER_BYTES + payloadSnapshot.byteLength);
-  out.set(sha256Bytes(payloadSnapshot), 0);
-  out.set(payloadSnapshot, HEADER_BYTES);
-  let handle = null;
+  const { tmpPath, bytes } = stateFile(stateFilePath, payloadSnapshot);
   try {
-    handle = await open(tmpPath, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600);
-    let written = 0;
-    while (written < out.byteLength) {
-      const res = await handle.write(out, written, out.byteLength - written, written);
-      if (!res.bytesWritten) throw new Error('Incomplete state cache write.');
-      written += res.bytesWritten;
-    }
-    await handle.close();
-    handle = null;
+    await writeFile(tmpPath, bytes, PRIVATE_NEW_FILE);
     await rename(tmpPath, stateFilePath);
   } catch {
-    if (handle) {
-      try { await handle.close(); } catch {}
-    }
     try { await unlink(tmpPath); } catch {}
   }
 }
@@ -137,24 +117,11 @@ async function writeVerifiedPayloadAsync(stateFilePath, payloadSnapshot) {
  * @param {Uint8Array} payloadSnapshot
  */
 function writeVerifiedPayloadSync(stateFilePath, payloadSnapshot) {
-  const tmpPath = `${stateFilePath}.tmp.${process.pid}.${++tempCounter}`;
-  const out = new Uint8Array(HEADER_BYTES + payloadSnapshot.byteLength);
-  out.set(sha256Bytes(payloadSnapshot), 0);
-  out.set(payloadSnapshot, HEADER_BYTES);
-  let fd = -1;
+  const { tmpPath, bytes } = stateFile(stateFilePath, payloadSnapshot);
   try {
-    fd = openSync(tmpPath, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600);
-    let written = 0;
-    while (written < out.byteLength) {
-      written += writeSync(fd, out, written, out.byteLength - written, written);
-    }
-    closeSync(fd);
-    fd = -1;
+    writeFileSync(tmpPath, bytes, PRIVATE_NEW_FILE);
     renameSync(tmpPath, stateFilePath);
   } catch {
-    if (fd !== -1) {
-      try { closeSync(fd); } catch {}
-    }
     try { unlinkSync(tmpPath); } catch {}
   }
 }
