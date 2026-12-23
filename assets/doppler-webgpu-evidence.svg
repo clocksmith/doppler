@@ -1,121 +1,121 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1646" viewBox="0 0 1200 1646" role="img" aria-labelledby="title desc">
 <title id="title">Doppler vs Transformers.js: historical measured throughput</title><desc id="desc">Nine historical browser comparisons with per-card zero-based scales. Qwen generation used superseded ONNX exports. Purple is Doppler, gray is Transformers.js. Every card links to its receipt.</desc>
 <style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}a:hover text{text-decoration:underline}</style>
-<rect x="1" y="1" width="1198" height="1644" rx="18" fill="white" stroke="#dce1e9" stroke-width="1.4"/>
-<text x="36" y="43" font-size="24" fill="#7542c8" font-weight="700" >doppler</text>
-<text x="36" y="85" font-size="30" fill="#202735" font-weight="600" >Historical throughput measurements.</text>
-<text x="36" y="116" font-size="17" fill="#657083" font-weight="400" >Qwen text uses superseded ONNX exports · July 2026</text>
-<text x="36" y="173" font-size="23" fill="#202735" font-weight="600" >Apple M3 · Metal</text>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260709T154633.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260709T154633.json"><rect x="36" y="193" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="58" y="226" font-size="21" fill="#202735" font-weight="600" >Qwen 3.5 0.8B text</text>
-<text x="58" y="252" font-size="15" fill="#657083" font-weight="400" >3 runs · published artifact</text>
-<text x="568" y="294" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.45×</text>
-<text x="58" y="293" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="58" y="320" font-size="18" fill="#7542c8" font-weight="600" >38.42 tok/s</text>
-<rect x="58" y="332" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="332" width="505.38" height="14" rx="7" fill="#7542c8"/>
-<text x="58" y="377" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="568" y="377" font-size="18" fill="#657083" font-weight="500" text-anchor="end">26.54 tok/s</text>
-<rect x="58" y="391" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="391" width="349.12" height="14" rx="7" fill="#8791a2"/></a></g>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260709T180853.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260709T180853.json"><rect x="610" y="193" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="632" y="226" font-size="21" fill="#202735" font-weight="600" >Qwen 3 Embedding 0.6B</text>
-<text x="632" y="252" font-size="15" fill="#657083" font-weight="400" >15 runs · published artifact</text>
-<text x="1142" y="294" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.18×</text>
-<text x="632" y="293" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="632" y="320" font-size="18" fill="#7542c8" font-weight="600" >22.83 embedding/s</text>
-<rect x="632" y="332" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="332" width="501.83" height="14" rx="7" fill="#7542c8"/>
-<text x="632" y="377" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="1142" y="377" font-size="18" fill="#657083" font-weight="500" text-anchor="end">19.38 embedding/s</text>
-<rect x="632" y="391" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="391" width="425.89" height="14" rx="7" fill="#8791a2"/></a></g>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260709T192830.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260709T192830.json"><rect x="36" y="447" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="58" y="480" font-size="21" fill="#202735" font-weight="600" >Qwen 3 Reranker 0.6B</text>
-<text x="58" y="506" font-size="15" fill="#657083" font-weight="400" >3 runs · published artifact</text>
-<text x="568" y="548" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.05×</text>
-<text x="58" y="547" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="58" y="574" font-size="18" fill="#7542c8" font-weight="600" >2.14 reranks/s</text>
-<rect x="58" y="586" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="586" width="487.09" height="14" rx="7" fill="#7542c8"/>
-<text x="58" y="631" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="568" y="631" font-size="18" fill="#657083" font-weight="500" text-anchor="end">2.05 reranks/s</text>
-<rect x="58" y="645" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="645" width="465.59" height="14" rx="7" fill="#8791a2"/></a></g>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/qwen35-2b-metal-paired-p256-d512-20260710.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/qwen35-2b-metal-paired-p256-d512-20260710.json"><rect x="610" y="447" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="632" y="480" font-size="21" fill="#202735" font-weight="600" >Qwen 3.5 2B text</text>
-<text x="632" y="506" font-size="15" fill="#657083" font-weight="400" >20 paired runs · exact tokens</text>
-<text x="1142" y="548" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.03×</text>
-<text x="632" y="547" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="632" y="574" font-size="18" fill="#7542c8" font-weight="600" >33.86 tok/s</text>
-<rect x="632" y="586" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="586" width="437.45" height="14" rx="7" fill="#7542c8"/>
-<text x="632" y="631" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="1142" y="631" font-size="18" fill="#657083" font-weight="500" text-anchor="end">32.75 tok/s</text>
-<rect x="632" y="645" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="645" width="423.20" height="14" rx="7" fill="#8791a2"/></a></g>
-<text x="36" y="744" font-size="23" fill="#202735" font-weight="600" >Radeon 8060S · Vulkan</text>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260707T153509.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260707T153509.json"><rect x="36" y="764" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="58" y="797" font-size="21" fill="#202735" font-weight="600" >Qwen 3.5 0.8B text</text>
-<text x="58" y="823" font-size="15" fill="#657083" font-weight="400" >15 runs · published artifact</text>
-<text x="568" y="865" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.65×</text>
-<text x="58" y="864" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="58" y="891" font-size="18" fill="#7542c8" font-weight="600" >69.07 tok/s</text>
-<rect x="58" y="903" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="903" width="505.13" height="14" rx="7" fill="#7542c8"/>
-<text x="58" y="948" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="568" y="948" font-size="18" fill="#657083" font-weight="500" text-anchor="end">41.79 tok/s</text>
-<rect x="58" y="962" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="962" width="305.63" height="14" rx="7" fill="#8791a2"/></a></g>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json"><rect x="610" y="764" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="632" y="797" font-size="21" fill="#202735" font-weight="600" >Qwen 3 Embedding 0.6B</text>
-<text x="632" y="823" font-size="15" fill="#657083" font-weight="400" >15 runs · published artifact</text>
-<text x="1142" y="865" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">5.06×</text>
-<text x="632" y="864" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="632" y="891" font-size="18" fill="#7542c8" font-weight="600" >33.88 embedding/s</text>
-<rect x="632" y="903" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="903" width="487.26" height="14" rx="7" fill="#7542c8"/>
-<text x="632" y="948" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="1142" y="948" font-size="18" fill="#657083" font-weight="500" text-anchor="end">6.69 embedding/s</text>
-<rect x="632" y="962" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="962" width="96.24" height="14" rx="7" fill="#8791a2"/></a></g>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260710T014450.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260710T014450.json"><rect x="36" y="1018" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="58" y="1051" font-size="21" fill="#202735" font-weight="600" >Qwen 3 Reranker 0.6B</text>
-<text x="58" y="1077" font-size="15" fill="#657083" font-weight="400" >15 runs · published artifact</text>
-<text x="568" y="1119" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.69×</text>
-<text x="58" y="1118" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="58" y="1145" font-size="18" fill="#7542c8" font-weight="600" >3.59 reranks/s</text>
-<rect x="58" y="1157" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="1157" width="491.96" height="14" rx="7" fill="#7542c8"/>
-<text x="58" y="1202" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="568" y="1202" font-size="18" fill="#657083" font-weight="500" text-anchor="end">2.12 reranks/s</text>
-<rect x="58" y="1216" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="1216" width="291.07" height="14" rx="7" fill="#8791a2"/></a></g>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260707T161623.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260707T161623.json"><rect x="610" y="1018" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="632" y="1051" font-size="21" fill="#202735" font-weight="600" >Qwen 3.5 2B text</text>
-<text x="632" y="1077" font-size="15" fill="#657083" font-weight="400" >15 runs · local model</text>
-<text x="1142" y="1119" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.36×</text>
-<text x="632" y="1118" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="632" y="1145" font-size="18" fill="#7542c8" font-weight="600" >56.50 tok/s</text>
-<rect x="632" y="1157" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="1157" width="507.01" height="14" rx="7" fill="#7542c8"/>
-<text x="632" y="1202" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="1142" y="1202" font-size="18" fill="#657083" font-weight="500" text-anchor="end">41.50 tok/s</text>
-<rect x="632" y="1216" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="632" y="1216" width="372.37" height="14" rx="7" fill="#8791a2"/></a></g>
-<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260707T170557.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260707T170557.json"><rect x="36" y="1272" width="554" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>
-<text x="58" y="1305" font-size="21" fill="#202735" font-weight="600" >Gemma 4 E2B INT4-PLE</text>
-<text x="58" y="1331" font-size="15" fill="#657083" font-weight="400" >15 runs · local model · outputs differ</text>
-<text x="568" y="1373" font-size="28" fill="#7542c8" font-weight="650" text-anchor="end">1.77×</text>
-<text x="58" y="1372" font-size="17" fill="#7542c8" font-weight="600" >Doppler</text>
-<text x="58" y="1399" font-size="18" fill="#7542c8" font-weight="600" >16.32 tok/s</text>
-<rect x="58" y="1411" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="1411" width="504.93" height="14" rx="7" fill="#7542c8"/>
-<text x="58" y="1456" font-size="17" fill="#657083" font-weight="500" >Transformers.js</text>
-<text x="568" y="1456" font-size="18" fill="#657083" font-weight="500" text-anchor="end">9.24 tok/s</text>
-<rect x="58" y="1470" width="510" height="14" rx="7" fill="#eef0f4"/>
-<rect x="58" y="1470" width="285.77" height="14" rx="7" fill="#8791a2"/></a></g>
-<text x="36" y="1558" font-size="15" fill="#657083" font-weight="400" >July 2026 · Transformers.js 4.0.1 · zero-based bars · RDRR Q4K vs ONNX q4f16 (different optimized formats).</text>
-<text x="36" y="1583" font-size="15" fill="#657083" font-weight="400" >Rates use each receipt’s estimator; synthetic text workloads. Retrieval passed semantic fixtures, not numerical equivalence.</text>
-<text x="36" y="1608" font-size="15" fill="#657083" font-weight="400" >Local models and differing Gemma outputs are labeled. Optimized Qwen export comparison remains unmeasured.</text>
+<rect x="1" y="1" width="1198" height="1644" rx="18" fill="white" stroke="#000000" stroke-width="1.4"/>
+<text x="36" y="43" font-size="24" fill="#673ab7" font-weight="700" >doppler</text>
+<text x="36" y="85" font-size="30" fill="#000000" font-weight="600" >Historical throughput measurements.</text>
+<text x="36" y="116" font-size="17" fill="#000000" font-weight="400" >Qwen text uses superseded ONNX exports · July 2026</text>
+<text x="36" y="173" font-size="23" fill="#000000" font-weight="600" >Apple M3 · Metal</text>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260709T154633.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260709T154633.json"><rect x="36" y="193" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="58" y="226" font-size="21" fill="#000000" font-weight="600" >Qwen 3.5 0.8B text</text>
+<text x="58" y="252" font-size="15" fill="#000000" font-weight="400" >3 runs · published artifact</text>
+<text x="568" y="294" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.45×</text>
+<text x="58" y="293" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="58" y="320" font-size="18" fill="#673ab7" font-weight="600" >38.42 tok/s</text>
+<rect x="58" y="332" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="332" width="505.38" height="14" rx="7" fill="#673ab7"/>
+<text x="58" y="377" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="568" y="377" font-size="18" fill="#000000" font-weight="500" text-anchor="end">26.54 tok/s</text>
+<rect x="58" y="391" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="391" width="349.12" height="14" rx="7" fill="#000000"/></a></g>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260709T180853.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260709T180853.json"><rect x="610" y="193" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="632" y="226" font-size="21" fill="#000000" font-weight="600" >Qwen 3 Embedding 0.6B</text>
+<text x="632" y="252" font-size="15" fill="#000000" font-weight="400" >15 runs · published artifact</text>
+<text x="1142" y="294" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.18×</text>
+<text x="632" y="293" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="632" y="320" font-size="18" fill="#673ab7" font-weight="600" >22.83 embedding/s</text>
+<rect x="632" y="332" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="332" width="501.83" height="14" rx="7" fill="#673ab7"/>
+<text x="632" y="377" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="1142" y="377" font-size="18" fill="#000000" font-weight="500" text-anchor="end">19.38 embedding/s</text>
+<rect x="632" y="391" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="391" width="425.89" height="14" rx="7" fill="#000000"/></a></g>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260709T192830.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260709T192830.json"><rect x="36" y="447" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="58" y="480" font-size="21" fill="#000000" font-weight="600" >Qwen 3 Reranker 0.6B</text>
+<text x="58" y="506" font-size="15" fill="#000000" font-weight="400" >3 runs · published artifact</text>
+<text x="568" y="548" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.05×</text>
+<text x="58" y="547" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="58" y="574" font-size="18" fill="#673ab7" font-weight="600" >2.14 reranks/s</text>
+<rect x="58" y="586" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="586" width="487.09" height="14" rx="7" fill="#673ab7"/>
+<text x="58" y="631" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="568" y="631" font-size="18" fill="#000000" font-weight="500" text-anchor="end">2.05 reranks/s</text>
+<rect x="58" y="645" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="645" width="465.59" height="14" rx="7" fill="#000000"/></a></g>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/qwen35-2b-metal-paired-p256-d512-20260710.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/qwen35-2b-metal-paired-p256-d512-20260710.json"><rect x="610" y="447" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="632" y="480" font-size="21" fill="#000000" font-weight="600" >Qwen 3.5 2B text</text>
+<text x="632" y="506" font-size="15" fill="#000000" font-weight="400" >20 paired runs · exact tokens</text>
+<text x="1142" y="548" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.03×</text>
+<text x="632" y="547" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="632" y="574" font-size="18" fill="#673ab7" font-weight="600" >33.86 tok/s</text>
+<rect x="632" y="586" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="586" width="437.45" height="14" rx="7" fill="#673ab7"/>
+<text x="632" y="631" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="1142" y="631" font-size="18" fill="#000000" font-weight="500" text-anchor="end">32.75 tok/s</text>
+<rect x="632" y="645" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="645" width="423.20" height="14" rx="7" fill="#000000"/></a></g>
+<text x="36" y="744" font-size="23" fill="#000000" font-weight="600" >Radeon 8060S · Vulkan</text>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260707T153509.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260707T153509.json"><rect x="36" y="764" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="58" y="797" font-size="21" fill="#000000" font-weight="600" >Qwen 3.5 0.8B text</text>
+<text x="58" y="823" font-size="15" fill="#000000" font-weight="400" >15 runs · published artifact</text>
+<text x="568" y="865" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.65×</text>
+<text x="58" y="864" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="58" y="891" font-size="18" fill="#673ab7" font-weight="600" >69.07 tok/s</text>
+<rect x="58" y="903" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="903" width="505.13" height="14" rx="7" fill="#673ab7"/>
+<text x="58" y="948" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="568" y="948" font-size="18" fill="#000000" font-weight="500" text-anchor="end">41.79 tok/s</text>
+<rect x="58" y="962" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="962" width="305.63" height="14" rx="7" fill="#000000"/></a></g>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json"><rect x="610" y="764" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="632" y="797" font-size="21" fill="#000000" font-weight="600" >Qwen 3 Embedding 0.6B</text>
+<text x="632" y="823" font-size="15" fill="#000000" font-weight="400" >15 runs · published artifact</text>
+<text x="1142" y="865" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">5.06×</text>
+<text x="632" y="864" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="632" y="891" font-size="18" fill="#673ab7" font-weight="600" >33.88 embedding/s</text>
+<rect x="632" y="903" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="903" width="487.26" height="14" rx="7" fill="#673ab7"/>
+<text x="632" y="948" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="1142" y="948" font-size="18" fill="#000000" font-weight="500" text-anchor="end">6.69 embedding/s</text>
+<rect x="632" y="962" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="962" width="96.24" height="14" rx="7" fill="#000000"/></a></g>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260710T014450.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260710T014450.json"><rect x="36" y="1018" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="58" y="1051" font-size="21" fill="#000000" font-weight="600" >Qwen 3 Reranker 0.6B</text>
+<text x="58" y="1077" font-size="15" fill="#000000" font-weight="400" >15 runs · published artifact</text>
+<text x="568" y="1119" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.69×</text>
+<text x="58" y="1118" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="58" y="1145" font-size="18" fill="#673ab7" font-weight="600" >3.59 reranks/s</text>
+<rect x="58" y="1157" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="1157" width="491.96" height="14" rx="7" fill="#673ab7"/>
+<text x="58" y="1202" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="568" y="1202" font-size="18" fill="#000000" font-weight="500" text-anchor="end">2.12 reranks/s</text>
+<rect x="58" y="1216" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="1216" width="291.07" height="14" rx="7" fill="#000000"/></a></g>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260707T161623.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260707T161623.json"><rect x="610" y="1018" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="632" y="1051" font-size="21" fill="#000000" font-weight="600" >Qwen 3.5 2B text</text>
+<text x="632" y="1077" font-size="15" fill="#000000" font-weight="400" >15 runs · local model</text>
+<text x="1142" y="1119" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.36×</text>
+<text x="632" y="1118" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="632" y="1145" font-size="18" fill="#673ab7" font-weight="600" >56.50 tok/s</text>
+<rect x="632" y="1157" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="1157" width="507.01" height="14" rx="7" fill="#673ab7"/>
+<text x="632" y="1202" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="1142" y="1202" font-size="18" fill="#000000" font-weight="500" text-anchor="end">41.50 tok/s</text>
+<rect x="632" y="1216" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="632" y="1216" width="372.37" height="14" rx="7" fill="#000000"/></a></g>
+<g class="benchmark-row" data-receipt="benchmarks/vendors/results/compare_20260707T170557.json"><a href="https://github.com/clocksmith/doppler/blob/main/benchmarks/vendors/results/compare_20260707T170557.json"><rect x="36" y="1272" width="554" height="234" rx="12" fill="#ffffff" stroke="#000000"/>
+<text x="58" y="1305" font-size="21" fill="#000000" font-weight="600" >Gemma 4 E2B INT4-PLE</text>
+<text x="58" y="1331" font-size="15" fill="#000000" font-weight="400" >15 runs · local model · outputs differ</text>
+<text x="568" y="1373" font-size="28" fill="#673ab7" font-weight="650" text-anchor="end">1.77×</text>
+<text x="58" y="1372" font-size="17" fill="#673ab7" font-weight="600" >Doppler</text>
+<text x="58" y="1399" font-size="18" fill="#673ab7" font-weight="600" >16.32 tok/s</text>
+<rect x="58" y="1411" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="1411" width="504.93" height="14" rx="7" fill="#673ab7"/>
+<text x="58" y="1456" font-size="17" fill="#000000" font-weight="500" >Transformers.js</text>
+<text x="568" y="1456" font-size="18" fill="#000000" font-weight="500" text-anchor="end">9.24 tok/s</text>
+<rect x="58" y="1470" width="510" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
+<rect x="58" y="1470" width="285.77" height="14" rx="7" fill="#000000"/></a></g>
+<text x="36" y="1558" font-size="15" fill="#000000" font-weight="400" >July 2026 · Transformers.js 4.0.1 · zero-based bars · RDRR Q4K vs ONNX q4f16 (different optimized formats).</text>
+<text x="36" y="1583" font-size="15" fill="#000000" font-weight="400" >Rates use each receipt’s estimator; synthetic text workloads. Retrieval passed semantic fixtures, not numerical equivalence.</text>
+<text x="36" y="1608" font-size="15" fill="#000000" font-weight="400" >Local models and differing Gemma outputs are labeled. Optimized Qwen export comparison remains unmeasured.</text>
 </svg>

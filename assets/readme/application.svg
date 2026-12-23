@@ -6,51 +6,51 @@
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
       .label { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; letter-spacing: 1px }
     </style>
-    <marker id="arrow-ink" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#141518"/></marker>
-    <marker id="arrow-red" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#bb3038"/></marker>
-    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#184eb5"/></marker>
-    <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#6539aa"/></marker>
-    <marker id="arrow-gray" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#474b53"/></marker>
+    <marker id="arrow-ink" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#000000"/></marker>
+    <marker id="arrow-red" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#c62828"/></marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#174ea6"/></marker>
+    <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#673ab7"/></marker>
+    <marker id="arrow-gray" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#000000"/></marker>
     <marker id="arrow-white" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#fff"/></marker>
   </defs>
   <rect x="0" y="0" width="1080" height="600" rx="0" fill="#fff" stroke="#fff" stroke-width="0"/>
-  <text x="40" y="56" font-size="35" font-weight="740" fill="#141518" text-anchor="start">Run a model inside your app</text>
-  <text x="1040" y="52" font-size="16" font-weight="700" fill="#6539aa" text-anchor="end" class="label">DOPPLER / LOCAL INFERENCE</text>
-  <path d="M40 77H1040" fill="none" stroke="#c9cbd1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="40" y="56" font-size="35" font-weight="740" fill="#000000" text-anchor="start">Run a model inside your app</text>
+  <text x="1040" y="52" font-size="16" font-weight="700" fill="#673ab7" text-anchor="end" class="label">DOPPLER / LOCAL INFERENCE</text>
+  <path d="M40 77H1040" fill="none" stroke="#000000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
   <g id="step-0"><title>Open model · Weights and tokenizer</title>
-  <rect x="40" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <rect x="40" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(59 118) scale(1.125)">
-  <path d="M12 2 1 8l11 6 11-6ZM1 12l11 6 11-6M1 16l11 6 11-6" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 2 1 8l11 6 11-6ZM1 12l11 6 11-6M1 16l11 6 11-6" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="99" y="140" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Open model</text>
-  <text x="59" y="178" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Weights and tokenizer</text>
+  <text x="99" y="140" font-size="23" font-weight="700" fill="#000000" text-anchor="start">Open model</text>
+  <text x="59" y="178" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Weights and tokenizer</text>
   </g>
   <g id="step-1"><title>Rig · Prepare execution plans</title>
-  <rect x="389" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <rect x="389" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(408 118) scale(1.125)">
-  <path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="448" y="140" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Rig</text>
-  <text x="408" y="178" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Prepare execution plans</text>
+  <text x="448" y="140" font-size="23" font-weight="700" fill="#000000" text-anchor="start">Rig</text>
+  <text x="408" y="178" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Prepare execution plans</text>
   </g>
   <g id="step-2"><title>Signed Capsule · Model and plans</title>
-  <rect x="738" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <rect x="738" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(757 118) scale(1.125)">
-  <path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10M7 5l10 5" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10M7 5l10 5" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="797" y="140" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Signed Capsule</text>
-  <text x="757" y="178" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Model and plans</text>
+  <text x="797" y="140" font-size="23" font-weight="700" fill="#000000" text-anchor="start">Signed Capsule</text>
+  <text x="757" y="178" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Model and plans</text>
   </g>
   <g id="step-3"><title>Your app · Browser or Node</title>
-  <rect x="40" y="270" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <rect x="40" y="270" width="302" height="105" rx="12" fill="#fff" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(59 289) scale(1.125)">
-  <path d="M2 3h20v18H2zM2 9h20M6 6h1m3 0h1M8 13l-2 2 2 2m8-4 2 2-2 2" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2 3h20v18H2zM2 9h20M6 6h1m3 0h1M8 13l-2 2 2 2m8-4 2 2-2 2" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="99" y="311" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Your app</text>
-  <text x="59" y="349" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Browser or Node</text>
+  <text x="99" y="311" font-size="23" font-weight="700" fill="#000000" text-anchor="start">Your app</text>
+  <text x="59" y="349" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Browser or Node</text>
   </g>
   <g id="step-4"><title>Doppler session · Reuse weights and programs</title>
-  <rect x="389" y="270" width="302" height="105" rx="12" fill="#141518" stroke="#141518" stroke-width="1.8"/>
+  <rect x="389" y="270" width="302" height="105" rx="12" fill="#000000" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(408 289) scale(1.125)">
   <path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M10 8v8l6-4z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
@@ -58,46 +58,46 @@
   <text x="408" y="349" font-size="18.8" font-weight="470" fill="#fff" text-anchor="start">Reuse weights and programs</text>
   </g>
   <g id="step-5"><title>Verify and load · Choose a compatible plan</title>
-  <rect x="738" y="270" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <rect x="738" y="270" width="302" height="105" rx="12" fill="#fff" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(757 289) scale(1.125)">
-  <path d="M20 12a9 9 0 1 1-6-8M8 11l4 4L22 4" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 12a9 9 0 1 1-6-8M8 11l4 4L22 4" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="797" y="311" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Verify and load</text>
-  <text x="757" y="349" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Choose a compatible plan</text>
+  <text x="797" y="311" font-size="23" font-weight="700" fill="#000000" text-anchor="start">Verify and load</text>
+  <text x="757" y="349" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Choose a compatible plan</text>
   </g>
   <g id="step-6"><title>Answer · Text back to the app</title>
-  <rect x="40" y="453" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <rect x="40" y="453" width="302" height="105" rx="12" fill="#fff" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(59 472) scale(1.125)">
-  <path d="M4 3h16q2 0 2 2v11q0 2-2 2H9l-6 4V5q0-2 1-2M7 9h10M7 13h6" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 3h16q2 0 2 2v11q0 2-2 2H9l-6 4V5q0-2 1-2M7 9h10M7 13h6" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="99" y="494" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Answer</text>
-  <text x="59" y="532" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Text back to the app</text>
+  <text x="99" y="494" font-size="23" font-weight="700" fill="#000000" text-anchor="start">Answer</text>
+  <text x="59" y="532" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Text back to the app</text>
   </g>
   <g id="step-7"><title>Next token · Decode and repeat</title>
-  <rect x="389" y="453" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <rect x="389" y="453" width="302" height="105" rx="12" fill="#fff" stroke="#000000" stroke-width="1.8"/>
   <g transform="translate(408 472) scale(1.125)">
-  <path d="M2 12h3l2-8 4 16 3-13 3 10 2-5h3" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2 12h3l2-8 4 16 3-13 3 10 2-5h3" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="448" y="494" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Next token</text>
-  <text x="408" y="532" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Decode and repeat</text>
+  <text x="448" y="494" font-size="23" font-weight="700" fill="#000000" text-anchor="start">Next token</text>
+  <text x="408" y="532" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Decode and repeat</text>
   </g>
   <g id="step-8"><title>Local GPU · Compute with WebGPU</title>
-  <rect x="738" y="453" width="302" height="105" rx="12" fill="#faf9fc" stroke="#6539aa" stroke-width="1.8"/>
+  <rect x="738" y="453" width="302" height="105" rx="12" fill="#ffffff" stroke="#673ab7" stroke-width="1.8"/>
   <g transform="translate(757 472) scale(1.125)">
-  <path d="M4 4h16v16H4zM8 8h8v8H8zM8 1v3M12 1v3M16 1v3M8 20v3m4-3v3m4-3v3M1 8h3m-3 4h3m-3 4h3m16-8h3m-3 4h3m-3 4h3" fill="none" stroke="#6539aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 4h16v16H4zM8 8h8v8H8zM8 1v3M12 1v3M16 1v3M8 20v3m4-3v3m4-3v3M1 8h3m-3 4h3m-3 4h3m16-8h3m-3 4h3m-3 4h3" fill="none" stroke="#673ab7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="797" y="494" font-size="23" font-weight="700" fill="#6539aa" text-anchor="start">Local GPU</text>
-  <text x="757" y="532" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Compute with WebGPU</text>
+  <text x="797" y="494" font-size="23" font-weight="700" fill="#673ab7" text-anchor="start">Local GPU</text>
+  <text x="757" y="532" font-size="18.8" font-weight="470" fill="#000000" text-anchor="start">Compute with WebGPU</text>
   </g>
-  <text x="64" y="242" font-size="15" font-weight="700" fill="#474b53" text-anchor="start" class="label">MODEL PREPARATION</text>
-  <text x="213" y="421" font-size="15" font-weight="700" fill="#184eb5" text-anchor="start" class="label">STREAM TEXT</text>
-  <path d="M343 151.5H386" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
-  <path d="M692 151.5H735" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
-  <path d="M889 205V267" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
-  <path d="M737 322.5H694" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
-  <path d="M343 322.5H386" fill="none" stroke="#184eb5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
-  <path d="M540 376V405Q540 415 550 415H882Q892 415 892 425V449" fill="none" stroke="#6539aa" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
-  <path d="M737 505.5H694" fill="none" stroke="#6539aa" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
-  <path d="M388 505.5H345" fill="none" stroke="#184eb5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
-  <path d="M191 452V378" fill="none" stroke="#184eb5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <text x="64" y="242" font-size="15" font-weight="700" fill="#000000" text-anchor="start" class="label">MODEL PREPARATION</text>
+  <text x="213" y="421" font-size="15" font-weight="700" fill="#174ea6" text-anchor="start" class="label">STREAM TEXT</text>
+  <path d="M343 151.5H386" fill="none" stroke="#000000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M692 151.5H735" fill="none" stroke="#000000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M889 205V267" fill="none" stroke="#000000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M737 322.5H694" fill="none" stroke="#000000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M343 322.5H386" fill="none" stroke="#174ea6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M540 376V405Q540 415 550 415H882Q892 415 892 425V449" fill="none" stroke="#673ab7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
+  <path d="M737 505.5H694" fill="none" stroke="#673ab7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-purple)"/>
+  <path d="M388 505.5H345" fill="none" stroke="#174ea6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M191 452V378" fill="none" stroke="#174ea6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
 </svg>

@@ -230,11 +230,11 @@ function escapeXml(value) {
     .replaceAll("'", '&apos;');
 }
 
-const PURPLE = '#7542c8';
-const MUTED = '#657083';
+const PURPLE = '#673ab7';
+const MUTED = '#000000';
 const RECEIPT_URL = 'https://github.com/clocksmith/doppler/blob/main/';
 
-function text(x, y, value, size = 18, color = '#202735', weight = 400, extra = '') {
+function text(x, y, value, size = 18, color = '#000000', weight = 400, extra = '') {
   return `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${weight}" ${extra}>${escapeXml(value)}</text>`;
 }
 
@@ -242,14 +242,14 @@ function frame(width, height, title, description, body) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title desc">
 <title id="title">${escapeXml(title)}</title><desc id="desc">${escapeXml(description)}</desc>
 <style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}a:hover text{text-decoration:underline}</style>
-<rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="18" fill="white" stroke="#dce1e9" stroke-width="1.4"/>
+<rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="18" fill="white" stroke="#000000" stroke-width="1.4"/>
 ${text(36, 43, 'doppler', 24, PURPLE, 700)}
 ${body.join('\n')}
 </svg>\n`;
 }
 
 function bar(x, y, width, value, max, color) {
-  return `<rect x="${x}" y="${y}" width="${width}" height="14" rx="7" fill="#eef0f4"/>
+  return `<rect x="${x}" y="${y}" width="${width}" height="14" rx="7" fill="#ffffff" stroke="#000000"/>
 <rect x="${x}" y="${y}" width="${(width * value / max).toFixed(2)}" height="14" rx="7" fill="${color}"/>`;
 }
 
@@ -266,8 +266,8 @@ function renderRateCard(row, x, y, width) {
       ? `${row.runs} paired runs · exact tokens`
       : `${row.runs} runs · ${row.detail || 'published artifact'}`;
   const content = [
-    `<rect x="${x}" y="${y}" width="${width}" height="234" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>`,
-    text(x + 22, y + 33, row.model, 21, '#202735', 600),
+    `<rect x="${x}" y="${y}" width="${width}" height="234" rx="12" fill="#ffffff" stroke="#000000"/>`,
+    text(x + 22, y + 33, row.model, 21, '#000000', 600),
     text(x + 22, y + 59, detail, 15, MUTED),
     text(x + width - 22, y + 101, `${ratio.toFixed(2)}×`, 28, PURPLE, 650, 'text-anchor="end"'),
     text(x + 22, y + 100, 'Doppler', 17, PURPLE, 600),
@@ -275,7 +275,7 @@ function renderRateCard(row, x, y, width) {
     bar(x + 22, y + 139, width - 44, row.doppler.rate, max, PURPLE),
     text(x + 22, y + 184, 'Transformers.js', 17, MUTED, 500),
     text(x + width - 22, y + 184, `${RATE_FORMATTER.format(row.transformersjs.rate)} ${row.unit}`, 18, MUTED, 500, 'text-anchor="end"'),
-    bar(x + 22, y + 198, width - 44, row.transformersjs.rate, max, '#8791a2'),
+    bar(x + 22, y + 198, width - 44, row.transformersjs.rate, max, '#000000'),
   ];
   return receiptGroup(row, content);
 }
@@ -284,11 +284,11 @@ function renderRates(groups, mobile) {
   const width = mobile ? 620 : 1200;
   const columns = mobile ? 1 : 2;
   const cardWidth = (width - 72 - (columns - 1) * 20) / columns;
-  const body = [text(36, 85, 'Historical throughput measurements.', mobile ? 26 : 30, '#202735', 600),
+  const body = [text(36, 85, 'Historical throughput measurements.', mobile ? 26 : 30, '#000000', 600),
     text(36, 116, 'Qwen text uses superseded ONNX exports · July 2026', 17, MUTED)];
   let y = 150;
   for (const group of groups) {
-    body.push(text(36, y + 23, group.label, 23, '#202735', 600));
+    body.push(text(36, y + 23, group.label, 23, '#000000', 600));
     y += 43;
     group.rows.forEach((row, i) => body.push(renderRateCard(row, 36 + (i % columns) * (cardWidth + 20), y + Math.floor(i / columns) * 254, cardWidth)));
     y += Math.ceil(group.rows.length / columns) * 254 + 20;
@@ -347,7 +347,7 @@ function renderHighlights(mobile) {
   const columns = mobile ? 1 : 2;
   const cardWidth = (width - 72 - (columns - 1) * 20) / columns;
   const catalog = readJson('models/catalog.json');
-  const body = [text(36, 85, 'More search work per second.', mobile ? 27 : 30, '#202735', 600),
+  const body = [text(36, 85, 'More search work per second.', mobile ? 27 : 30, '#000000', 600),
     text(36, 116, 'Doppler vs Transformers.js', 19, MUTED)];
   RETRIEVAL_HIGHLIGHTS.forEach((definition, i) => {
     const row = loadHighlight(definition, readJson(definition.receipt), catalog);
@@ -356,8 +356,8 @@ function renderHighlights(mobile) {
     const x = 36 + (i % columns) * (cardWidth + 20);
     const y = 150 + Math.floor(i / columns) * 316;
     body.push(receiptGroup(row, [
-      `<rect x="${x}" y="${y}" width="${cardWidth}" height="296" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>`,
-      text(x + 22, y + 34, definition.label, 23, '#202735', 600),
+      `<rect x="${x}" y="${y}" width="${cardWidth}" height="296" rx="12" fill="#ffffff" stroke="#000000"/>`,
+      text(x + 22, y + 34, definition.label, 23, '#000000', 600),
       text(x + cardWidth - 22, y + 34, definition.model, 16, MUTED, 400, 'text-anchor="end"'),
       text(x + 22, y + 114, `${ratio.toFixed(1)}×`, 68, PURPLE, 650),
       text(x + 22, y + 146, 'higher throughput', 18, PURPLE, 500),
@@ -366,7 +366,7 @@ function renderHighlights(mobile) {
       bar(x + 22, y + 204, cardWidth - 44, row.doppler.rate, max, PURPLE),
       text(x + 22, y + 251, 'Transformers.js', 17, MUTED, 500),
       text(x + cardWidth - 22, y + 251, `${row.transformersjs.rate.toFixed(2)} ${row.unit}`, 18, MUTED, 500, 'text-anchor="end"'),
-      bar(x + 22, y + 264, cardWidth - 44, row.transformersjs.rate, max, '#8791a2'),
+      bar(x + 22, y + 264, cardWidth - 44, row.transformersjs.rate, max, '#000000'),
     ]));
   });
   const y = 150 + Math.ceil(RETRIEVAL_HIGHLIGHTS.length / columns) * 316 + 12;
@@ -387,7 +387,7 @@ function renderLatency(mobile) {
   const width = mobile ? 620 : 1200;
   const columns = mobile ? 1 : 3;
   const cardWidth = (width - 72 - (columns - 1) * 20) / columns;
-  const body = [text(36, 85, 'Historical Qwen baseline · July 2026', mobile ? 26 : 30, '#202735', 600),
+  const body = [text(36, 85, 'Historical Qwen baseline · July 2026', mobile ? 26 : 30, '#000000', 600),
     text(36, 116, '512 prompt tokens → 128 generated · lower time is better', mobile ? 17 : 19, MUTED)];
   LATENCY_ROWS.forEach((row, i) => {
     const report = readJson(row.receipt);
@@ -404,8 +404,8 @@ function renderLatency(mobile) {
     const y = 150 + Math.floor(i / columns) * 414;
     const label = report.fairness.releaseClaimable ? 'published artifact' : 'local artifact';
     body.push(receiptGroup(row, [
-      `<rect x="${x}" y="${y}" width="${cardWidth}" height="394" rx="12" fill="#f7f3fd" stroke="#e5ddf3"/>`,
-      text(x + 22, y + 35, row.model, 23, '#202735', 600),
+      `<rect x="${x}" y="${y}" width="${cardWidth}" height="394" rx="12" fill="#ffffff" stroke="#000000"/>`,
+      text(x + 22, y + 35, row.model, 23, '#000000', 600),
       text(x + 22, y + 63, row.platform, 16, MUTED),
       text(x + 22, y + 125, `${(tv / dv).toFixed(1)}×`, 54, PURPLE, 650),
       text(x + 22, y + 155, 'observed warm-time ratio', 18, PURPLE, 500),
@@ -414,8 +414,8 @@ function renderLatency(mobile) {
       bar(x + 22, y + 213, cardWidth - 44, dv, tv, PURPLE),
       text(x + 22, y + 260, 'Transformers.js', 17, MUTED, 500),
       text(x + cardWidth - 22, y + 260, `${tv.toFixed(2)} s`, 21, MUTED, 500, 'text-anchor="end"'),
-      bar(x + 22, y + 275, cardWidth - 44, tv, tv, '#8791a2'),
-      text(x + 22, y + 323, `Load + run: ${(dLoad + dv).toFixed(2)} vs ${(tLoad + tv).toFixed(2)} s`, 16, '#202735', 500),
+      bar(x + 22, y + 275, cardWidth - 44, tv, tv, '#000000'),
+      text(x + 22, y + 323, `Load + run: ${(dLoad + dv).toFixed(2)} vs ${(tLoad + tv).toFixed(2)} s`, 16, '#000000', 500),
       text(x + 22, y + 350, 'Sum of reported load and run times', 14, MUTED),
       text(x + 22, y + 376, `${report.runs} runs · exact output · ${label}`, 14, MUTED),
     ]));
