@@ -1243,7 +1243,7 @@ architecture extraction.
 
 Platform-agnostic types and pure functions shared across converter paths:
 - **Types**: `TensorInfo`, `ParsedModel`, `ConvertOptions`, `RDRRManifest`, `ShardInfo`, `TensorLocation`
-- **Functions**: `sanitizeModelId()`, `formatBytes()`, `shouldQuantize()`, `extractArchitecture()`, `buildTensorMap()`, `createManifest()`
+- **Functions**: `sanitizeModelId()`, `formatBytes()`, `shouldQuantize()`, `extractArchitecture()`, `createManifest()`
 - **I/O Adapter**: `ConvertIO` interface for platform-specific file operations
 
 ### `experimental/browser/browser-converter.js` - Model Conversion

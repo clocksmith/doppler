@@ -1647,6 +1647,107 @@
       "weightsRefAllowed": false
     },
     {
+      "modelId": "qwen-3-5-0-8b-text-q4k-af32",
+      "family": "qwen3",
+      "classification": {
+        "domain": "language",
+        "tasks": [
+          "generation"
+        ],
+        "architectureRole": "autoregressive-decoder",
+        "inputs": [
+          "text"
+        ],
+        "outputs": [
+          "text"
+        ]
+      },
+      "label": "Qwen 3.5 0.8B text (Q4K)",
+      "description": "Qwen 3.5 0.8B text model with hybrid linear attention. Q4K weights with one Q4K table for the embeddings and the LM head, F32 accumulation.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "qwen3-0.8b-text"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "clocksmith/rdrr",
+        "revision": null,
+        "path": "models/qwen-3-5-0-8b-text-q4k-af32"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 445553099,
+      "quickstartRequirements": {
+        "vramRequiredBytes": 1610612736,
+        "paramCount": "0.8B",
+        "quantization": "Q4K"
+      },
+      "recommended": false,
+      "sortOrder": 20,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": false
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-12-23",
+          "source": "runtime-verify",
+          "notes": "Verified on Apple M3 in Chrome (reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json) and Node (reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-39.640Z.node.json). Same top next token as qwen-3-5-0-8b-q4k-ehaf16 on 48 of 48 prompts, mean KL 0.0016. Speed: reports/doppler-transformersjs-20261223/README.md. Text only. Needs a 143 MB storage buffer binding; a device limited to 128 MB is refused.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/Qwen3.5-0.8B-ONNX-OPT",
+          "dtype": "q4f16"
+        }
+      },
+      "verify": {
+        "workload": "inference",
+        "runtimeConfig": {
+          "inference": {
+            "prompt": "The color of the sky is",
+            "generation": {
+              "maxTokens": 8
+            },
+            "sampling": {
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1,
+              "repetitionPenalty": 1,
+              "greedyThreshold": 0
+            }
+          }
+        }
+      },
+      "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
+      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-a9090c971893",
+      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-7f93dc4da877",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
       "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
       "family": "qwen3",
       "classification": {

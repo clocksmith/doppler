@@ -293,14 +293,6 @@ export declare function extractArchitecture(
 ): ArchitectureConfig;
 
 /**
- * Build tensor location map for manifest
- */
-export declare function buildTensorMap(
-  tensors: Array<{ name: string; shape: number[]; dtype: string; size: number }>,
-  shardSize: number
-): Record<string, TensorLocation>;
-
-/**
  * Create RDRR manifest from model info and shards
  */
 export declare function createManifest(

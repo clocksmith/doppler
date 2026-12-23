@@ -1,7 +1,7 @@
 {
   "schema": "doppler.execution-routing-audit-index/v1",
   "registryDigest": "sha256:56706b10842b2c56f926db965b7488c557426ee0ecdf3a831cad20c0f3f5ec4f",
-  "manifestCount": 31,
+  "manifestCount": 32,
   "integrityFailures": [
     {
       "manifestPath": "models/local/create-gemma-3-1b-qualification/manifest.json",
@@ -354,7 +354,7 @@
       "status": "digest-mismatch"
     }
   ],
-  "opportunityCount": 177,
+  "opportunityCount": 181,
   "audits": [
     {
       "manifestPath": "models/local/create-gemma-3-1b-qualification/manifest.json",
@@ -6324,6 +6324,307 @@
       "digest": "sha256:924fbbf07c4c11f153a902807d7b1a3e031d71737078bdbfcc98d6e6ff468cab"
     },
     {
+      "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
+      "schema": "doppler.execution-routing-audit/v1",
+      "modelId": "qwen-3-5-0-8b-text-q4k-af32",
+      "artifactDigest": null,
+      "executionGraphDigest": "sha256:8e99dc176fbc6a93af805fdeeb88d8cecf9b63f2a7ef643eb5e8ba95fd065855",
+      "integrity": [
+        {
+          "kernelId": "attn_decode",
+          "key": "attention_decode_online_f16kv.wgsl#main",
+          "declaredDigest": "sha256:c6d9f8c614a2a088cb533958007896391efb3e348377dc8095c409944c562912",
+          "expectedDigest": "sha256:c6d9f8c614a2a088cb533958007896391efb3e348377dc8095c409944c562912",
+          "registeredVariants": [
+            "attention/decode_online_f16kv"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "attn_head256",
+          "key": "attention_head256_f16kv.wgsl#main",
+          "declaredDigest": "sha256:4e1eafa0a5e407c99714d04f0e75f3834e1156bcb25579892f248d95aae197da",
+          "expectedDigest": "sha256:4e1eafa0a5e407c99714d04f0e75f3834e1156bcb25579892f248d95aae197da",
+          "registeredVariants": [
+            "attention/prefill_head256_f16kv"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "attn_stream",
+          "key": "attention_streaming_f16kv.wgsl#main",
+          "declaredDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+          "expectedDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+          "registeredVariants": [
+            "attention/prefill_streaming_f16kv",
+            "attention/decode_streaming_f16kv"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "embed",
+          "key": "gather_q4k_vec4.wgsl#gather_q4k_vec4",
+          "declaredDigest": "sha256:72520d9c0ad5382c069f7a220a076a0475c9989c43c6cf96df50b4377acfa5c5",
+          "expectedDigest": "sha256:72520d9c0ad5382c069f7a220a076a0475c9989c43c6cf96df50b4377acfa5c5",
+          "registeredVariants": [
+            "gather/q4k_vec4"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "lm_head_gemv",
+          "key": "matmul_gemv_subgroup_f16a.wgsl#main_multicol",
+          "declaredDigest": "sha256:8f62e404087d4e6a7b786f15951b7f817d6ecf71625786a16ad8d744e3dd9eb3",
+          "expectedDigest": "sha256:8f62e404087d4e6a7b786f15951b7f817d6ecf71625786a16ad8d744e3dd9eb3",
+          "registeredVariants": [
+            "matmul/gemv_subgroup_multicol_f16a"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "lm_head_q4",
+          "key": "fused_matmul_q4.wgsl#main_gemv",
+          "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "registeredVariants": [
+            "matmul/q4_fused_gemv"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "q4_decode",
+          "key": "fused_matmul_q4.wgsl#main_multicol",
+          "declaredDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "registeredVariants": [
+            "matmul/q4_fused_multicol"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "q4_decode_gemv",
+          "key": "fused_matmul_q4.wgsl#main_gemv",
+          "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "registeredVariants": [
+            "matmul/q4_fused_gemv"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "q4_prefill",
+          "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
+          "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
+          "expectedDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
+          "registeredVariants": [
+            "matmul/q4_fused_batched_multicol_shared"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "q4_widetile",
+          "key": "fused_matmul_q4_widetile.wgsl#main",
+          "declaredDigest": "sha256:c434473d64a163eddbb6fc349aec944e4bef6b067170acdf4d55daf92f1932bf",
+          "expectedDigest": "sha256:c434473d64a163eddbb6fc349aec944e4bef6b067170acdf4d55daf92f1932bf",
+          "registeredVariants": [
+            "matmul/q4_fused_widetile"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "residual",
+          "key": "residual.wgsl#main",
+          "declaredDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+          "expectedDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+          "registeredVariants": [
+            "residual/default"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "rmsnorm",
+          "key": "rmsnorm.wgsl#main",
+          "declaredDigest": "sha256:4f4d144735bdff86b8567346ba7ea7b82fe68a2ac9656ba1577106158af9bc7c",
+          "expectedDigest": "sha256:4f4d144735bdff86b8567346ba7ea7b82fe68a2ac9656ba1577106158af9bc7c",
+          "registeredVariants": [
+            "rmsnorm/default"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "rope",
+          "key": "rope.wgsl#main",
+          "declaredDigest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+          "expectedDigest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+          "registeredVariants": [
+            "rope/default"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "sample",
+          "key": "sample.wgsl#sample_single_pass",
+          "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "registeredVariants": [
+            "sample/single_pass"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "silu",
+          "key": "silu.wgsl#main",
+          "declaredDigest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+          "expectedDigest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+          "registeredVariants": [
+            "silu/default"
+          ],
+          "status": "verified"
+        },
+        {
+          "kernelId": "tiled",
+          "key": "matmul_f16w_f32a.wgsl#main",
+          "declaredDigest": "sha256:027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc",
+          "expectedDigest": "sha256:027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc",
+          "registeredVariants": [
+            "matmul/f16w_f32a"
+          ],
+          "status": "verified"
+        }
+      ],
+      "opportunities": [
+        {
+          "phase": "decode",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_decode",
+          "reason": "f16-output-variant-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "decode_online_f16kv",
+            "descriptorDigest": "sha256:bf94d45f07d15de70c72dc1c30ca46483240d38dc0cecc20dc10eed48ab59af5",
+            "kernelDigest": "sha256:c6d9f8c614a2a088cb533958007896391efb3e348377dc8095c409944c562912",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "decode_online_f16",
+            "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
+            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "decode",
+          "roles": [
+            "down_proj",
+            "gate_proj",
+            "k_proj",
+            "o_proj",
+            "q_proj",
+            "up_proj",
+            "v_proj"
+          ],
+          "kernelId": "q4_decode_gemv",
+          "reason": "f16-output-variant-available",
+          "selected": {
+            "operation": "matmul",
+            "variantId": "q4_fused_gemv",
+            "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
+            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "requires": [
+              "subgroups"
+            ]
+          },
+          "candidate": {
+            "operation": "matmul",
+            "variantId": "q4_fused_f16a",
+            "descriptorDigest": "sha256:c7fb27b9723c8c5f89cf5f01bb1a47f1b16c9f0f1aec6a10f6bce815bdddccbf",
+            "kernelDigest": "sha256:f620f275f6614ce93fc30f90945ed3fe9ddbfb150cdb2b80ec3dd5e51325cd77",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "postLayer",
+          "roles": [
+            "lm_head"
+          ],
+          "kernelId": "lm_head_q4",
+          "reason": "f16-output-variant-available",
+          "selected": {
+            "operation": "matmul",
+            "variantId": "q4_fused_gemv",
+            "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
+            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "requires": [
+              "subgroups"
+            ]
+          },
+          "candidate": {
+            "operation": "matmul",
+            "variantId": "q4_fused_f16a",
+            "descriptorDigest": "sha256:c7fb27b9723c8c5f89cf5f01bb1a47f1b16c9f0f1aec6a10f6bce815bdddccbf",
+            "kernelDigest": "sha256:f620f275f6614ce93fc30f90945ed3fe9ddbfb150cdb2b80ec3dd5e51325cd77",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "down_proj",
+            "gate_proj",
+            "k_proj",
+            "o_proj",
+            "q_proj",
+            "up_proj",
+            "v_proj"
+          ],
+          "kernelId": "q4_widetile",
+          "reason": "f16-output-variant-available",
+          "selected": {
+            "operation": "matmul",
+            "variantId": "q4_fused_widetile",
+            "descriptorDigest": "sha256:1301b9dbc6c8f31742b276874be667bdea0367447fa53707ce26bb554e1267f7",
+            "kernelDigest": "sha256:c434473d64a163eddbb6fc349aec944e4bef6b067170acdf4d55daf92f1932bf",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "matmul",
+            "variantId": "q4_fused_widetile_f16a",
+            "descriptorDigest": "sha256:1413aa50fff7321d2dd107c1bb54a4a4fc0c2bc9db871ecdb9e03ba1481c6ad0",
+            "kernelDigest": "sha256:fd0fb3e0a5aeb8189674cfdf450181ca132e4a2db899a122ef93ec0b4abf9b1d",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        }
+      ],
+      "digest": "sha256:428c0da6b8b88ac89701b914c0ebc8e6a81e8b588d109cb9d9b2a354d9ea3c91"
+    },
+    {
       "manifestPath": "models/local/qwen-3-5-2b-q4k-ehaf16/manifest.json",
       "schema": "doppler.execution-routing-audit/v1",
       "modelId": "qwen-3-5-2b-q4k-ehaf16",
@@ -10697,5 +10998,5 @@
       "digest": "sha256:c95103ecafbeaaa89aeacc8d2f71ac0069122ebf24cc1a916cf726cf202826b3"
     }
   ],
-  "digest": "sha256:70e4fecd8c1c3d4796cec5f54e58653586a684415acd4613f92dcec93f91c882"
+  "digest": "sha256:b921b214a97e5a0062f90c6ee7b5635099a57560f2fec30db4b35a9c32225233"
 }

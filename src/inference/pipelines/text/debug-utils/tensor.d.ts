@@ -12,7 +12,7 @@
  *
  * // In pipeline code:
  * if (isKernelDebugEnabled(layerIdx)) {
- *   await dumpTensor(outputBuffer, 'matmul_output', { layerIdx });
+ *   await dumpTokenVector(outputBuffer, 'matmul_output', { layerIdx, tokenIdx, rowSize });
  * }
  *
  * @module inference/pipelines/text/debug-utils/tensor
@@ -43,26 +43,6 @@ export interface TensorStats {
 // ============================================================================
 // Tensor Inspection Functions
 // ============================================================================
-
-/**
- * Dump a GPU tensor's contents for debugging.
- * This is expensive (requires GPU sync + readback) - use sparingly.
- *
- * @param buffer - GPU buffer to inspect
- * @param label - Descriptive label for logging
- * @param options - Additional options
- */
-export function dumpTensor(
-  buffer: GPUBuffer,
-  label: string,
-  options?: {
-    layerIdx?: number;
-    shape?: [number, number] | [number];
-    dtype?: 'f32' | 'f16' | 'bf16';
-    sampleCount?: number;
-    warnThreshold?: number;
-  }
-): Promise<TensorStats | null>;
 
 /**
  * Dump stats for a single token row within a 2D [numTokens, rowSize] buffer.

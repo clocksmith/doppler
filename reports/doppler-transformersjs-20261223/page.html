@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><title>Text generation comparison</title>
+<script type="importmap">{"imports":{
+  "@huggingface/transformers":"/node_modules/@huggingface/transformers/dist/transformers.web.js",
+  "onnxruntime-web/webgpu":"/node_modules/onnxruntime-web/dist/ort.webgpu.bundle.min.mjs",
+  "onnxruntime-web":"/node_modules/onnxruntime-web/dist/ort.webgpu.bundle.min.mjs",
+  "onnxruntime-common":"/node_modules/onnxruntime-common/dist/esm/index.js"}}</script>
+<script type="module">
+const query = new URLSearchParams(location.search);
+const paragraphs = await (await fetch('/paragraphs.json')).json();
+let ask;
+
+async function loadDoppler() {
+  const { dr } = await import('/node_modules/dopplerx/src/client/compat.browser.js');
+  let source = query.get('model');
+  if (query.get('local')) {
+    const baseUrl = `${location.origin}/local-model/`;
+    const manifestText = await (await fetch(`${baseUrl}manifest.json`)).text();
+    source = { modelId: JSON.parse(manifestText).modelId, manifest: JSON.parse(manifestText), manifestText, baseUrl };
+  }
+  const model = await dr.load(source);
+  ask = async (prompt, maxTokens, onToken) => {
+    let text = '';
+    for await (const piece of model.generate(prompt, { maxTokens, temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1 })) {
+      onToken(1);
+      text += piece;
+    }
+    return { text, ids: [...model.advanced.tokenizePrompt(prompt, { useChatTemplate: true })] };
+  };
+}
+
+async function loadTransformers() {
+  const { AutoTokenizer, AutoModelForCausalLM, TextStreamer, env } = await import('@huggingface/transformers');
+  env.allowLocalModels = false;
+  env.backends.onnx.wasm.wasmPaths = `${location.origin}/node_modules/onnxruntime-web/dist/`;
+  const id = query.get('model');
+  const tokenizer = await AutoTokenizer.from_pretrained(id);
+  const model = await AutoModelForCausalLM.from_pretrained(id, {
+    device: 'webgpu', dtype: { embed_tokens: 'q4f16', decoder_model_merged: 'q4f16', vision_encoder: 'q4f16' },
+  });
+  ask = async (prompt, maxTokens, onToken) => {
+    const inputs = tokenizer.apply_chat_template([{ role: 'user', content: prompt }],
+      { add_generation_prompt: true, return_dict: true, enable_thinking: false });
+    let text = '';
+    const streamer = new TextStreamer(tokenizer, { skip_prompt: true,
+      callback_function: (piece) => { text += piece; }, token_callback_function: (tokens) => onToken(tokens.length) });
+    await model.generate({ ...inputs, max_new_tokens: maxTokens, do_sample: false, streamer });
+    return { text, ids: Array.from(inputs.input_ids.data, Number) };
+  };
+}
+
+window.load = async () => {
+  await (query.get('engine') === 'doppler' ? loadDoppler() : loadTransformers());
+  await ask('Hello', 4, () => {});
+};
+
+window.measure = async (count, maxTokens) => {
+  const prompt = count
+    ? `Summarize this in three sentences.\n\n${paragraphs.slice(0, count).join('\n\n')}`
+    : 'Explain in three sentences why the sky is blue.';
+  const start = performance.now();
+  let first;
+  let tokens = 0;
+  const { text, ids } = await ask(prompt, maxTokens, (n) => { first ??= performance.now() - start; tokens += n; });
+  const totalMs = performance.now() - start;
+  return { firstTokenMs: first, decodeTokensPerSecond: (tokens - 1) / (totalMs - first) * 1000, totalMs, tokens, ids, text };
+};
+window.ready = true;
+</script>

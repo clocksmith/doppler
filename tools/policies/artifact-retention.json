@@ -325,6 +325,12 @@
       "bytes": 134218,
       "inventoryHash": "sha256:75c67daac52cff1fc67cbdbab79d939b2d660c7f7dd40ccb2a5d47955535f8a5"
     },
+    "reports/doppler-transformersjs-20261223": {
+      "retentionClass": "frozen-evidence",
+      "files": 5,
+      "bytes": 27046,
+      "inventoryHash": "sha256:dd3465b9735fed104499a7a9010c3a6ec134eba748a9a7d98abde577cf933418"
+    },
     "reports/dopplerx-0.1.5-qualification": {
       "retentionClass": "frozen-evidence",
       "files": 7,
@@ -657,9 +663,9 @@
     },
     "reports/release-claims": {
       "retentionClass": "frozen-evidence",
-      "files": 29,
-      "bytes": 1045896,
-      "inventoryHash": "sha256:63c197ee7cd2a403b048adafcb4ff62fcec2c1545340a97f80e148c693bafcb8"
+      "files": 31,
+      "bytes": 1152469,
+      "inventoryHash": "sha256:77ebccde5525749fa7cfe2814afc48de8e8e8c1f7cca51d6c619249ca4466f6f"
     },
     "reports/release-kernel-digests": {
       "retentionClass": "frozen-evidence",

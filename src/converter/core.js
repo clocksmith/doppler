@@ -202,60 +202,6 @@ function materializeTiedLmHeadTensor(tensors, options) {
   ];
 }
 
-export function buildTensorMap(tensors, shardSize) {
-  if (!shardSize || shardSize <= 0) {
-    throw new Error('Missing shard size for tensor map');
-  }
-  const tensorMap = {};
-
-  let globalOffset = 0;
-  for (const tensor of tensors) {
-    const startShard = Math.floor(globalOffset / shardSize);
-    const offsetInShard = globalOffset % shardSize;
-
-    if (offsetInShard + tensor.size <= shardSize) {
-      // Fits in single shard
-      tensorMap[tensor.name] = {
-        shard: startShard,
-        offset: offsetInShard,
-        size: tensor.size,
-        shape: tensor.shape,
-        dtype: tensor.dtype,
-      };
-    } else {
-      // Spans multiple shards
-      const spans = [];
-      let remaining = tensor.size;
-      let currentShard = startShard;
-      let currentOffset = offsetInShard;
-
-      while (remaining > 0) {
-        const available = shardSize - currentOffset;
-        const chunkSize = Math.min(remaining, available);
-        spans.push({
-          shardIndex: currentShard,
-          offset: currentOffset,
-          size: chunkSize,
-        });
-        remaining -= chunkSize;
-        currentShard++;
-        currentOffset = 0;
-      }
-
-      tensorMap[tensor.name] = {
-        spans,
-        size: tensor.size,
-        shape: tensor.shape,
-        dtype: tensor.dtype,
-      };
-    }
-
-    globalOffset += tensor.size;
-  }
-
-  return tensorMap;
-}
-
 // ============================================================================
 // Main Converter (uses I/O adapter)
 // ============================================================================

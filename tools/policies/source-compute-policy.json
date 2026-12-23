@@ -270,11 +270,6 @@
       "reason": "This compatibility adapter normalizes declared layer metadata and byte views without executing model tensor arithmetic."
     },
     {
-      "id": "src/converter/core.js#buildTensorMap",
-      "category": "artifact-construction",
-      "reason": "Forge constructs deterministic converted tensor artifacts before Capsule signing; this symbol is not callable by Capsule Runtime execution."
-    },
-    {
       "id": "src/converter/core.js#convertModel",
       "category": "artifact-construction",
       "reason": "Forge constructs deterministic converted tensor artifacts before Capsule signing; this symbol is not callable by Capsule Runtime execution."
