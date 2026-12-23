@@ -50,17 +50,9 @@ Command metadata is not a runtime-config layer. `command`, `workload`,
 `modelId`, and command intent stay in the explicit command/suite request and
 must not be injected into `runtime.shared.*` by the runners.
 
-CLI flag inputs:
-
-- `--config` accepts inline JSON, a file path, or URL for all commands.
-- `profiles --json` lists checked-in runtime profile IDs and metadata.
-- `--runtime-profile <id>` is an additive CLI shorthand for `request.runtimeProfile`.
-  For IDs under `src/config/runtime/profiles/`, the `profiles/` prefix may be
-  omitted and is restored before command normalization.
-- `--runtime-config` is supported by harnessed commands (`bench`, `debug`, `diagnose`, `verify`)
-  and accepts the same input shapes (`JSON`, `path`, `URL`).
-- `--runtime-profile` and `--runtime-config` are mutually exclusive, and neither
-  may be combined with runtime inputs already present inside `--config`.
+The CLI flags for these inputs (`--config`, `--runtime-profile`,
+`--runtime-config`), the rules for combining them, and example commands are in
+[cli.md](cli.md).
 
 See `src/tooling/command-runtime-execution.js:applyRuntimeInputs()` for the
 merge implementation.
@@ -507,57 +499,6 @@ That context belongs to the command request / suite options, not to the runtime
 config merge chain. Workload-specific model ID enforcement lives in
 `src/tooling/command-api-family-normalizers.js`.
 
-## Common usage
-
-Set runtime profile only:
-
-```bash
-node src/cli/doppler-cli.js verify --config '{"request":{"workload":"inference","modelId":"gemma-3-270m-it-q4k-ehf16-af32","runtimeProfile":"profiles/production"},"run":{"surface":"auto"}}' --json
-```
-
-Discover runtime profiles:
-
-```bash
-node src/cli/doppler-cli.js profiles --json
-```
-
-Set runtime profile with the CLI shorthand:
-
-```bash
-node src/cli/doppler-cli.js verify \
-  --config '{"request":{"workload":"inference","modelId":"gemma-3-270m-it-q4k-ehf16-af32"},"run":{"surface":"auto"}}' \
-  --runtime-profile profiles/production \
-  --json
-```
-
-Run the experimental Gemma 4 31B all-f16 profile:
-
-```bash
-node src/cli/doppler-cli.js debug \
-  --config '{"request":{"workload":"inference","modelId":"gemma-4-31b-it-text-q4k-ehf16-af16"},"run":{"surface":"browser","browser":{"channel":"chrome","headless":true,"console":true}}}' \
-  --runtime-profile profiles/gemma4-31b-f16-activations-probe \
-  --json
-```
-
-This profile is an investigation lane. It requests f16 activation, math,
-accumulation, output, and KV cache dtypes through the Doppler-only af16 manifest
-variant, which shares the af32 Q4K weight capsule through `weightsRef`.
-
-Override runtime policy explicitly:
-
-```bash
-node src/cli/doppler-cli.js debug \
-  --config '{"request":{"modelId":"gemma-3-270m-it-q4k-ehf16-af32"},"run":{"surface":"auto"}}' \
-  --runtime-config '{"inference":{"generation":{"maxTokens":8}}}' \
-  --json
-```
-
-Load a request from a URL:
-
-```bash
-node src/cli/doppler-cli.js verify --config https://example.org/doppler/verify-gemma.json --json
-```
-
 ## RDRR source verification buffers
 
 `loading.shardCache.verificationBufferBytes` defaults to `0`, retaining
@@ -598,7 +539,7 @@ When adding new runtime-visible behavior:
 - [conversion-runtime-contract.md](conversion-runtime-contract.md)
 - [rdrr-format.md](rdrr-format.md)
 - [operations.md](operations.md)
-- [testing.md](testing.md)
+- [testing-runbook.md](testing-runbook.md)
 
 ### Hashed n-gram table storage
 

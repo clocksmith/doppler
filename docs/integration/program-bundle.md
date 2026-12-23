@@ -316,7 +316,7 @@ Equivalent tool scripts:
 
 ```bash
 npm run program-bundle:export -- --manifest <manifest.json> --reference-report <report.json> --out <bundle.json>
-npm run program-bundle:reference -- --manifest <manifest.json> --out <bundle.json> --surface browser
+npm run program-bundle:reference -- --manifest <manifest.json> --conversion-config <config.json> --out <bundle.json> --surface browser --prompt "<text>" --max-tokens <n>
 npm run program-bundle:reference:gemma4-int4ple
 npm run program-bundle:check
 npm run program-bundle:parity

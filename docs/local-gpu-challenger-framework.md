@@ -118,19 +118,7 @@ still require hosted Doppler artifacts and pinned competitor revisions.
 When a local challenger difference approaches the measurement floor, use the
 interleaved paired protocol in
 [Benchmark Methodology](benchmark-methodology.md#near-parity-statistical-protocol).
-The closeout artifact must retain:
-
-- at least 20 adjacent engine pairs
-- engine order for each pair
-- 512 to 1024 decode tokens per sample when context limits allow it
-- raw throughput and per-token decode time for both engines
-- output-parity status for every pair
-- median and minimum per-token decode time per engine
-- the paired 95% confidence interval of the difference
-
-Interpretation (parity, win, inconclusive) and what to do with a surviving
-residual follow
-[Benchmark Methodology](benchmark-methodology.md#near-parity-statistical-protocol).
+It lists the samples and statistics to retain and how to read the result.
 
 ## Commands
 

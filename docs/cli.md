@@ -213,57 +213,10 @@ activation system must separately verify and act on an eligible decision.
 ## Program Bundle Export
 
 `program-bundle` exports `doppler.program-bundle/v1` from a manifest plus a
-browser/WebGPU reference report. It is intentionally a maintenance/export path,
-not a shared browser command.
-
-```bash
-node src/cli/doppler-cli.js program-bundle --config '{
-  "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
-  "referenceReportPath": "tests/fixtures/reports/gemma-3-270m-it-q4k-ehf16-af32/2026-03-18T13-33-38.973Z.json",
-  "conversionConfigPath": "src/config/conversion/gemma3/gemma-3-270m-it-q4k-ehf16-af32.json",
-  "outputPath": "examples/program-bundles/gemma-3-270m-it-q4k-ehf16-af32.program-bundle.json"
-}'
-```
-
-The exporter fails if the reference report lacks prompt/output/token identity,
-if a reachable WGSL kernel is undeclared, or if a kernel digest drifts from the
-checked-in digest registry.
-
-For a fresh proof run plus export, use the bounded reference lane:
-
-```bash
-npm run program-bundle:reference -- --manifest models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json \
-  --conversion-config src/config/conversion/gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple.json \
-  --out examples/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple.program-bundle.json \
-  --surface browser --prompt "The color of the sky is" --max-tokens 8
-```
-
-That command runs a bounded `verify`, writes the actual returned report under
-`reports/program-bundles/`, and exports the bundle from that report. A manual
-receipt without transcript metrics is not accepted as a Program Bundle source.
-
-## Program Bundle Parity
-
-Program Bundle parity uses the normal `verify` command so browser and Node
-surfaces share the same request contract. The export/check maintenance command
-above still only writes or validates bundle files.
-
-```bash
-node src/cli/doppler-cli.js verify --config '{
-  "request": {
-    "workload": "inference",
-    "workloadType": "program-bundle",
-    "programBundlePath": "examples/program-bundles/gemma-3-270m-it-q4k-ehf16-af32.program-bundle.json",
-    "parityProviders": ["browser-webgpu", "node:webgpu", "node:doe-gpu"],
-    "programBundleParityMode": "contract"
-  }
-}' --json
-```
-
-There is no default parity mode or provider list. `contract` validates the
-closed bundle and probes selected providers without claiming execution. Use
-`"programBundleParityMode":"execute"` for replay. Provider results separate
-schema validity, provider availability, execution, and transcript matching.
+browser/WebGPU reference report. It is a maintenance/export path, not a shared
+browser command. Parity replay uses the normal `verify` command with
+`workloadType: "program-bundle"`. Commands, reference capture, parity modes and
+failure conditions are in [Program Bundles](integration/program-bundle.md#cli).
 
 ## Output format and error envelope
 

@@ -1477,12 +1477,3 @@ See `config.md` for kernel selection rules and runtime overrides.
   tokenizer parser internals directly into inference execution paths.
 
 *Last reviewed for repo accuracy: 2026-03-05*
-
-## Kernel Overrides & Compatibility
-See [kernel compatibility and overrides](style/wgsl-style-guide.md#kernel-compatibility-and-overrides).
-
-
-
-## Execution Pipeline & System Flow
-Detailed token-level execution walkthroughs are maintained in wrapper notes at
-private wrapper docs.

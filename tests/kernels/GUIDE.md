@@ -60,5 +60,5 @@ and that the browser allows file/HTTP access for local hosting.
 ## Related
 
 - [benchmarks.md](./benchmarks.md) - Benchmark baselines and expected ranges
-- [testing.md](../../docs/testing.md) - Full testing guide
+- [testing-runbook.md](../../docs/testing-runbook.md) - How to run tests and what CI runs
 - [operations.md](../../docs/operations.md) - Troubleshooting and validation workflows

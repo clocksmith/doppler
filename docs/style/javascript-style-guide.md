@@ -899,6 +899,7 @@ log.debug('Module', 'Implementation detail');   // Shown at debug level only
 ```javascript
 trace.loader('Shard 0 from OPFS');              // Model loading
 trace.kernels(`matmul M=${M} N=${N} K=${K}`);   // Kernel execution
+trace.embed('Gathered 12 tokens');              // Embedding lookup
 trace.attn(layerIdx, 'Using chunked decode');   // Attention (layer-aware)
 trace.ffn(layerIdx, 'SwiGLU activation');       // FFN (layer-aware)
 trace.logits('Top-5 tokens computed');          // Logit computation
@@ -906,6 +907,7 @@ trace.sample('Greedy: selected token 42');      // Token sampling
 trace.kv(layerIdx, 'Cache updated');            // KV cache ops
 trace.buffers('Pool: 128MB allocated');         // Buffer stats (expensive!)
 trace.perf('Layer 0: 12.5ms');                  // Performance timing
+trace.energy('Prefill: 3.1 J');                 // Energy readings
 ```
 
 ### DON'T: Raw Console Calls
@@ -935,15 +937,8 @@ Use consistent module names matching the file/class:
 
 ### Browser Console API
 
-The debug module exposes `window.DOPPLER` for runtime debugging:
-
-```javascript
-// In browser console
-DOPPLER.setLogLevel('debug');
-DOPPLER.setTrace('kernels,attn');
-DOPPLER.printLogSummary(20);
-DOPPLER.getDebugSnapshot();
-```
+Applications can install a `DOPPLER` console global for runtime debugging. See
+[Operations](../operations.md#browser-console-api).
 
 ---
 

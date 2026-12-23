@@ -90,5 +90,5 @@ Device setup uses `initDevice` and `getKernelCapabilities` from
 ## Related
 
 - `../docs/architecture.md`
-- `../docs/testing.md`
+- `../docs/testing-runbook.md`
 - `../docs/style/command-interface-design-guide.md`

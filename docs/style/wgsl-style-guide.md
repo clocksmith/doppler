@@ -572,14 +572,7 @@ also accepts `row_wise` and `column_wise` as input aliases.
 | GGUF Q4_0 / Q4_1 / Q8_0 | GGUF block layout | `q4_0_cooperative`, `q4_1_cooperative`, `q8_0_cooperative`, `q4_0_pair*`, `q8_0_pair` | `subgroups` for pair variants | Native GGUF blocks; no repacking. |
 | MXFP4 | N/A | `dequant` + matmul | `shader-f16` for F16 | Used for MoE experts; no fused matmul. |
 
-### OPFS Purge Helper
+### OPFS Purge
 
-Manifest updates in OPFS require a purge to take effect. In DevTools (from
-`/tests/harness.html` or `/demo/`), run:
-
-```javascript
-const { listModels, deleteModel } = await import('../src/storage/shard-manager.js');
-for (const modelId of await listModels()) {
-  await deleteModel(modelId);
-}
-```
+Manifest updates in OPFS require a purge to take effect. The DevTools snippet is
+in [Operations](../operations.md#opfs-cache-persistence).

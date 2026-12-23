@@ -1,6 +1,8 @@
 # Training Migrations
 
-Migration summary for the training command surface, workload-capsule schema, and artifact/report contracts.
+Schema versions and metrics fields that changed. Commands, workload capsules and
+current support are in the [training handbook](training-handbook.md); run roots
+and artifacts are in the [artifact policy](training-artifact-policy.md).
 
 ## Current Schema Baseline
 
@@ -8,33 +10,13 @@ Migration summary for the training command surface, workload-capsule schema, and
 - workload-capsule schema version is pinned to `1`
 - `trainingSchemaVersion` must be `1` for training flows
 
-## Command Contract Migration Highlights
+## Legacy Training Fields
 
-- first-class operator commands are now `lora` and `distill`
-- operator commands require `action`
-- operator commands require `workloadPath` or `runRoot`
-- `watch`, `compare`, and `quality-gate` are run-root-driven and fail closed without `runRoot`
-- `eval` and `export` operate from explicit `checkpointPath` or finalized checkpoints already present in the run root
-- legacy training-only fields remain valid only for:
-  - `verify --config '{"request":{"workload":"training",...}}'`
-  - `bench --config '{"request":{"workload":"training","workloadType":"training",...}}'`
-- invalid field and surface combinations remain fail closed
-- `forceResumeReason`, `forceResumeSource`, and `checkpointOperator` still require `forceResume=true` on legacy harness flows
-
-## Workload-Capsule Migration Highlights
-
-- workload capsules under `src/experimental/training/workload-capsules/` are now the canonical source of truth for operator runs
-- shared workload fields include model IDs, dataset IDs and paths, eval datasets, checkpoint cadence, selection policy, surface support, and training policy
-- LoRA workload fields now carry adapter, freeze, export, and activation policy
-- distill workload fields now carry stage plan, KD and triplet parameters, pair-policy filters, and subset policy
-
-## Artifact Migration Highlights
-
-- run roots are deterministic under `reports/training/<kind>/<workload-id>/<timestamp>/`
-- every run writes `run_contract.json` and `workload.lock.json`
-- finalized checkpoints require `checkpoint.complete.json`
-- compare and quality-gate artifacts are normal pipeline outputs, not ad hoc summary files
-- scoreboards are append-only `scoreboard.ndjson` plus a derived `latest.json`
+- legacy training-only fields are valid only for `verify` with
+  `"workload":"training"` and for `bench` with `"workload":"training"` and
+  `"workloadType":"training"`
+- `forceResumeReason`, `forceResumeSource`, and `checkpointOperator` still require
+  `forceResume=true` on those flows
 
 ## Metrics Schema Migration Highlights
 
@@ -72,25 +54,9 @@ Core replay context fields remain part of the metrics contract:
 - `memory_stats`
 - `build_provenance`
 
-## Current Compatibility Notes
-
-- browser surfaces still fail closed for `lora` and `distill`
-- `lora run` supports the toy backend, the native `gemma-3-270m-it-f16-af32` causal-LM `text-pairs` runner, and provider-backed q4k Gemma/Qwen causal-LM `text-pairs` workloads
-- distill KD/triplet stage entries resolve to the internal `stage-a` / `stage-b` contract
-- `sft` distill stages require `distill.sftLora` and route through the causal-LM LoRA `text-pairs` runner/export path
-- teacher-trace and GEPA-frontier import tools preserve source model, student base, task kind, policy, and Pareto candidate metadata before training
-- causal-LM LoRA eval reports now distinguish base-model loss from adapter loss; required improvement is declared per eval dataset and enforced by quality gates
-- q4k Qwen/Gemma students require provider-backed trainer modules or injected trainers; the trainer may return held-out eval reports that Doppler writes into compare and quality-gate artifacts
-- code-agent held-out eval datasets may declare `agentEval`; compare artifacts preserve the receipt and quality gates require passing `agentEval` reports for those datasets
-
 ## Migration Guidance
 
 - producers: emit required workload, checkpoint, eval, and artifact fields explicitly
 - consumers: treat missing required fields as invalid payloads
 - preserve deterministic content-hash semantics when introducing new fields
 - prefer workload-capsule updates over new runtime-only flags
-
-## Historical Notes
-
-Older migration details were removed from the public docs tree during documentation consolidation.
-Use git history for prior training-migration iterations and changelog context.

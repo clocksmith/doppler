@@ -802,7 +802,7 @@ top-5 logits (e.g. `/top-5/`). For specific kernel checks, call
 
 **Manual browser testing:** Use the onboarding commands and canonical URLs in
 [getting-started.md](getting-started.md), then use the test-mode templates in
-[testing.md](testing.md).
+[testing-runbook.md](testing-runbook.md).
 
 ---
 
@@ -899,15 +899,3 @@ debug config ([Section 2](#2-toggleable-debug-categories)), and the
 ---
 
 *Last updated: 2026-11-26*
-
-<!-- DOPPLER_KERNEL_OVERRIDES -->
-## Kernel Overrides & Compatibility
-Canonical reference:
-[WGSL style guide: Kernel Compatibility and Overrides](style/wgsl-style-guide.md#kernel-compatibility-and-overrides).
-
-Other docs link to this section; it points to the WGSL style guide, which covers:
-- Runtime kernel paths (`runtime.inference.kernelPath` as an inline
-  execution-v1 object or `null`; precedence is in
-  [conversion-runtime-contract.md](conversion-runtime-contract.md)).
-- RDRR layout vs runtime kernel variants and their GPU feature requirements.
-- The OPFS purge helper (clearing stored manifests and shards when debugging).

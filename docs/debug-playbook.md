@@ -30,53 +30,21 @@ divergence:
 
 ## 4. Reading the quantized-model control split
 
-When a quantized artifact is bad, do not edit quantized kernels first. Run the
-protocol's F16 or source-precision control on the same prompt and compare the
-same early boundaries:
+The protocol's F16 or source-precision control tells a quantized-path issue from
+a shared one. It is required before claiming a Q4K-specific or runtime-wide bug.
+One more pattern: if embeddings and post-input-norm match but Q/K/V diverge,
+look at the projection weight path, the dequant path, or matmul dispatch.
 
-- F16/source-precision good, quantized bad: quantization, dequantization, runtime dequant layout, or quantized matmul path
-- F16/source-precision bad, quantized bad: shared conversion/layout/runtime issue
-- embeddings + post-input-norm match but Q/K/V diverge: projection weight path, dequant path, or matmul dispatch
+The protocol's rule about matched boundaries applies further down too. Once
+post-input-norm matches, leave RMSNorm alone and move to the next unresolved
+boundary.
 
-This control experiment is required before claiming a Q4K-specific or runtime-wide bug.
+## 5. Fresh conversions
 
-## 5. Stop harness churn when early boundaries match
+Work through the [conversion triage](agents/conversion-protocol.md#conversion-triage-protocol-required)
+before classifying a runtime divergence.
 
-If token IDs match, stop changing prompt formatting.
-
-If embeddings match, stop changing tokenization theories.
-
-If post-input-norm matches, stop changing RMSNorm theories.
-
-Move to the next unresolved boundary instead of reopening solved ones.
-
-## 6. Conversion triage is separate
-
-For fresh conversions:
-
-1. verify source dtypes
-2. verify manifest quantization/default kernel path
-3. verify sampled shard hashes
-4. verify sampled tensor bytes against source
-5. then and only then classify runtime divergence
-
-Conversion completion is fail-closed; see the protocol's conversion-status step.
-
-## 7. Add the smallest permanent probe
-
-Prefer:
-
-- existing trace categories
-- config-driven probes
-- one permanent probe-stage extension
-
-Avoid:
-
-- throwaway `console.*`
-- broad benchmark rewrites before classification
-- speculative config changes without a boundary diff
-
-## 8. Required deliverables for a serious debug pass
+## 6. Required deliverables for a serious debug pass
 
 - failing command/config
 - trusted reference values
