@@ -80,6 +80,42 @@ function resolveFrequencyBaseDim(configuredValue, ropeParameters, headDim, field
   return derived;
 }
 
+// Llama 3 scaling keeps the fast rotations, slows the slow ones by `factor` and blends between. It depends on the source
+// config alone, so the manifest carries the resulting frequencies and the runtime needs no scaling type for it.
+export function resolveLlama3InverseFrequencies(config, configured = null) {
+  const configObject = asObject(config) ?? {};
+  const source = asObject(configObject.text_config) ?? asObject(configObject.language_config) ?? configObject;
+  const scaling = asObject(source.rope_scaling) ?? asObject(source.rope_parameters);
+  if (normalizeRoPEType(scaling?.rope_type ?? scaling?.type) !== 'llama3') return configured;
+  const factor = asFiniteNumber(scaling.factor);
+  const low = asFiniteNumber(scaling.low_freq_factor);
+  const high = asFiniteNumber(scaling.high_freq_factor);
+  const originalMaxPos = asFiniteNumber(scaling.original_max_position_embeddings);
+  const theta = asFiniteNumber(scaling.rope_theta) ?? asFiniteNumber(source.rope_theta);
+  const headDim = normalizePositiveEvenInt(
+    source.head_dim ?? asFiniteNumber(source.hidden_size) / asFiniteNumber(source.num_attention_heads),
+    'HF config head dimension'
+  );
+  if (!(factor >= 1) || !(low > 0) || !(high > low) || !(originalMaxPos > 0) || !(theta > 0) || headDim == null) {
+    throw new Error(
+      'Llama 3 RoPE scaling requires factor >= 1, 0 < low_freq_factor < high_freq_factor, ' +
+      'original_max_position_embeddings, rope_theta and the head dimension. ' +
+      `Got: factor=${factor}, low_freq_factor=${low}, high_freq_factor=${high}, ` +
+      `original_max_position_embeddings=${originalMaxPos}, rope_theta=${theta}, head_dim=${headDim}`
+    );
+  }
+  const frequencies = Array.from({ length: headDim / 2 }, (_, index) => {
+    const frequency = 1 / (theta ** (2 * index / headDim));
+    const cycles = originalMaxPos * frequency / (2 * Math.PI);
+    const kept = Math.min(1, Math.max(0, (cycles - low) / (high - low)));
+    return Math.fround(frequency * (kept + (1 - kept) / factor));
+  });
+  if (configured != null && JSON.stringify(configured) !== JSON.stringify(frequencies)) {
+    throw new Error('inference.rope.ropeInverseFrequencies conflicts with the Llama 3 rope scaling of the source config.');
+  }
+  return frequencies;
+}
+
 function resolveScalingConfig(ropeScalingConfig, options = {}) {
   const { strictMissingTypeAndFactor = false, sourceLabel = 'HF config' } = options;
   const scalingTypeRaw = ropeScalingConfig.type ?? ropeScalingConfig.rope_type;
@@ -321,6 +357,14 @@ export function buildRoPEConfig(converterInference, config) {
     ?? converterInference.rope?.ropeTheta
     ?? DEFAULT_MANIFEST_INFERENCE.rope.ropeTheta;
 
+  const ropeInverseFrequencies = resolveLlama3InverseFrequencies(config,
+    configuredRoPE.ropeInverseFrequencies ?? DEFAULT_MANIFEST_INFERENCE.rope.ropeInverseFrequencies);
+  if (globalScaling.ropeScalingType === 'llama3') {
+    globalScaling = { ...globalScaling, ropeScalingType: null,
+      ropeScalingFactor: DEFAULT_MANIFEST_INFERENCE.rope.ropeScalingFactor };
+    localScaling = { ...globalScaling };
+  }
+
   // For Gemma 3, local sliding attention theta comes from rope_parameters.sliding_attention.
   const ropeLocalTheta = asFiniteNumber(slidingAttentionRoPE?.rope_theta)
     ?? converterInference.rope?.ropeLocalTheta
@@ -365,7 +409,7 @@ export function buildRoPEConfig(converterInference, config) {
     mropeSection,
     partialRotaryFactor,
     ropeLocalPartialRotaryFactor,
-    ropeInverseFrequencies: configuredRoPE.ropeInverseFrequencies ?? DEFAULT_MANIFEST_INFERENCE.rope.ropeInverseFrequencies,
+    ropeInverseFrequencies,
     ropeFrequencyBaseDim,
     ropeLocalFrequencyBaseDim,
     ropeScalingType: globalScaling.ropeScalingType,

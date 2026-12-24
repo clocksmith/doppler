@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const { buildRoPEConfig } = await import('../../src/converter/rope-config.js');
+const { buildRoPEConfig, resolveLlama3InverseFrequencies } = await import('../../src/converter/rope-config.js');
 
 const converterInference = {
   attention: {},
@@ -213,6 +213,34 @@ const converterInference = {
       },
     }),
     /scaling conflicts with top-level rope_scaling/
+  );
+}
+
+{
+  // Llama 3.2 1B: the source declares a bend per frequency, so the manifest stores the bent frequencies.
+  const scaling = { factor: 32, high_freq_factor: 4, low_freq_factor: 1, original_max_position_embeddings: 8192, rope_type: 'llama3' };
+  const config = { hidden_size: 2048, num_attention_heads: 32, head_dim: 64, rope_theta: 500000, rope_scaling: scaling };
+  const inference = { attention: {}, rope: { ropeTheta: 500000 } };
+  const frequencies = resolveLlama3InverseFrequencies(config);
+  assert.equal(frequencies.length, 32);
+  // Hugging Face transformers 5.3.0, LlamaRotaryEmbedding.inv_freq for the published 1B config.
+  for (const [index, expected] of [[0, 1], [1, 0.663601279258728], [2, 0.44036662578582764],
+    [30, 1.4192720243499934e-7], [31, 9.418306490260875e-8]]) {
+    assert.ok(Math.abs(frequencies[index] / expected - 1) < 1e-6, `frequency ${index}: ${frequencies[index]}`);
+  }
+  assert.deepEqual(resolveLlama3InverseFrequencies({ ...config, head_dim: undefined }), frequencies);
+  assert.deepEqual(resolveLlama3InverseFrequencies(config, frequencies), frequencies);
+  const rope = buildRoPEConfig(inference, config);
+  assert.deepEqual(rope.ropeInverseFrequencies, frequencies);
+  assert.equal(rope.ropeScalingType, null);
+  assert.equal(rope.ropeScalingFactor, 1);
+  assert.equal(rope.ropeLocalScalingType, null);
+
+  assert.equal(resolveLlama3InverseFrequencies({ ...config, rope_scaling: null }), null);
+  assert.throws(() => resolveLlama3InverseFrequencies(config, frequencies.map((value) => value * 2)), /conflicts/);
+  assert.throws(
+    () => resolveLlama3InverseFrequencies({ ...config, rope_scaling: { ...scaling, low_freq_factor: undefined } }),
+    /Llama 3 RoPE scaling requires/
   );
 }
 

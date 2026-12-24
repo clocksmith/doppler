@@ -584,13 +584,13 @@ export class BundledTokenizer extends BaseTokenizer {
 
     const ids = [];
 
-    if (this.addBosToken) {
-      ids.push(this.specialTokens.bos);
-    }
-
     // Split text around literal added tokens and special tokens, then tokenize
     // the remaining plain-text segments normally.
     const segments = this.#splitOnSpecialTokens(text);
+    // A chat template that writes the start token itself (Llama 3, Gemma 4) must not get a second one.
+    if (this.addBosToken && !(segments[0]?.isSpecial && segments[0].id === this.specialTokens.bos)) {
+      ids.push(this.specialTokens.bos);
+    }
     for (const seg of segments) {
       if (seg.isSpecial && seg.id !== undefined) {
         ids.push(seg.id);

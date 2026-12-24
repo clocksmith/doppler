@@ -14,3 +14,12 @@ export declare function buildRoPEConfig(
   converterInference: InferenceConfigSchema,
   config: Record<string, unknown>
 ): ManifestInferenceSchema['rope'];
+
+/**
+ * Explicit inverse frequencies (f32) for a source config with `rope_type: "llama3"`.
+ * Any other config returns `configured` unchanged; a different configured list is refused.
+ */
+export declare function resolveLlama3InverseFrequencies(
+  config: Record<string, unknown>,
+  configured?: number[] | null
+): number[] | null;

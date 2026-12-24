@@ -7,7 +7,7 @@ import { NodeConvertWorkerPool } from './node-convert-worker-pool.js';
 import { createConversionRunTiming } from './conversion-run-timing.js';
 import { bootstrapNodeWebGPU } from './node-webgpu.js';
 import { buildManifestIntegrityFromModelDir } from './rdrr-integrity-refresh.js';
-import { readSourceRotaryFrequencies } from '../converter/source-rotary-frequencies.js';
+import { applySourceRotaryFrequencies } from '../converter/source-rotary-frequencies.js';
 import { applySourceTensorRules } from '../converter/source-tensor-rules.js';
 import { authenticateQwen4ExpSourceBuffers } from '../converter/qwen4-exp-source.js';
 import {
@@ -616,18 +616,8 @@ export async function convertSafetensorsDirectory(options) {
     architectureHint = parsedTransformer.architectureHint;
     embeddingPostprocessor = parsedTransformer.embeddingPostprocessor ?? null;
     rerankScoring = parsedTransformer.rerankScoring ?? null;
-    const sourceFrequencies = await readSourceRotaryFrequencies(
-      tensors, converterConfig.sourceRotaryFrequencies,
-      (tensor) => fileRangeReader.readRange(tensor.sourcePath, tensor.offset, tensor.size)
-    );
-    if (sourceFrequencies) {
-      const configured = converterConfig.inference?.rope?.ropeInverseFrequencies;
-      if (configured != null && JSON.stringify(configured) !== JSON.stringify(sourceFrequencies)) {
-        throw new Error('inference.rope.ropeInverseFrequencies conflicts with source tensors.');
-      }
-      converterConfig.inference = { ...converterConfig.inference,
-        rope: { ...converterConfig.inference?.rope, ropeInverseFrequencies: sourceFrequencies } };
-    }
+    await applySourceRotaryFrequencies(converterConfig, config, tensors,
+      (tensor) => fileRangeReader.readRange(tensor.sourcePath, tensor.offset, tensor.size));
     await authenticateQwen4ExpSourceBuffers(tensors, converterConfig, (t) => fileRangeReader.readRange(t.sourcePath, t.offset, t.size));
     tensors = applySourceTensorRules(tensors, converterConfig.sourceTensors);
     architecture = converterConfig.architecture ?? extractArchitecture(config, null);

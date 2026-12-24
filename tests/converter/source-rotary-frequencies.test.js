@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readSourceRotaryFrequencies } from '../../src/converter/source-rotary-frequencies.js';
+import { applySourceRotaryFrequencies, readSourceRotaryFrequencies } from '../../src/converter/source-rotary-frequencies.js';
 import { createConverterConfig } from "../../src/config/schema/manifest/converter.schema.js";
 
 const values = [1, 0.464111328125, 0.2154541015625];
@@ -20,4 +20,20 @@ await assert.rejects(() => readSourceRotaryFrequencies(tensors, policy,
   async () => Float32Array.from([1, NaN, 0.25]).buffer), /invalid values/);
 await assert.rejects(() => readSourceRotaryFrequencies([{ ...tensors[0], dtype: 'F16' }],
   { ...policy, expectedMatches: 1 }, async () => bytes), /contiguous f32 vector/);
+
+// The converter writes stored or Llama 3 frequencies into the recipe, and leaves other models alone.
+const read = async () => bytes;
+const llama3 = { hidden_size: 8, num_attention_heads: 2, rope_theta: 10000, rope_scaling: { rope_type: 'llama3',
+  factor: 32, low_freq_factor: 1, high_freq_factor: 4, original_max_position_embeddings: 8192 } };
+const recipe = { sourceRotaryFrequencies: policy, inference: { rope: { ropeTheta: 10000 } } };
+await applySourceRotaryFrequencies(recipe, {}, tensors, read);
+assert.deepEqual(recipe.inference.rope, { ropeTheta: 10000, ropeInverseFrequencies: values });
+await assert.rejects(() => applySourceRotaryFrequencies(
+  { ...recipe, inference: { rope: { ropeInverseFrequencies: [1] } } }, {}, tensors, read), /conflicts with source tensors/);
+const llama = { sourceRotaryFrequencies: null, inference: { rope: { ropeTheta: 10000 } } };
+await applySourceRotaryFrequencies(llama, llama3, [], read);
+assert.deepEqual(llama.inference.rope, { ropeTheta: 10000, ropeInverseFrequencies: [1, Math.fround(0.01)] });
+const plain = { sourceRotaryFrequencies: null, inference: { rope: { ropeTheta: 10000 } } }, before = plain.inference;
+await applySourceRotaryFrequencies(plain, { hidden_size: 8, num_attention_heads: 2 }, [], read);
+assert.equal(plain.inference, before);
 console.log('source-rotary-frequencies.test: ok');

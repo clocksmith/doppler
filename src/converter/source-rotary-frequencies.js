@@ -1,3 +1,5 @@
+import { resolveLlama3InverseFrequencies } from './rope-config.js';
+
 export async function readSourceRotaryFrequencies(tensors, policy, readTensor) {
   if (policy == null) return null;
   if (typeof policy.match !== 'string' || !policy.match
@@ -31,4 +33,20 @@ export async function readSourceRotaryFrequencies(tensors, policy, readTensor) {
     frequencies = values;
   }
   return frequencies;
+}
+
+// Frequencies stored in the checkpoint, or declared by a Llama 3 rope_scaling block, become the
+// recipe's explicit frequencies.
+export async function applySourceRotaryFrequencies(converterConfig, config, tensors, readTensor) {
+  const configured = converterConfig.inference?.rope?.ropeInverseFrequencies ?? null;
+  const stored = await readSourceRotaryFrequencies(tensors, converterConfig.sourceRotaryFrequencies, readTensor);
+  if (stored && configured != null && JSON.stringify(configured) !== JSON.stringify(stored)) {
+    throw new Error('inference.rope.ropeInverseFrequencies conflicts with source tensors.');
+  }
+  const frequencies = resolveLlama3InverseFrequencies(config, stored ?? configured);
+  if (frequencies === configured) return;
+  converterConfig.inference = {
+    ...converterConfig.inference,
+    rope: { ...converterConfig.inference?.rope, ropeInverseFrequencies: frequencies },
+  };
 }

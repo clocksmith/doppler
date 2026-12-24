@@ -6479,6 +6479,7 @@
         "tests/inference/tokenizer-integrity-failure.test.js",
         "tests/inference/tokenizer-load-timing.test.js",
         "tests/inference/tokenizer-reload-cleanup.test.js",
+        "tests/inference/tokenizer-start-token.test.js",
         "tests/inference/tokenizer.test.js",
         "tests/inference/tsir-fixture-writer.test.js",
         "tests/inference/turboquant-config-merge.test.js",
