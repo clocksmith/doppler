@@ -126,9 +126,9 @@ evidence file:
 
 The CPU fixture is the existing `doppler.flash-next-routing-selection-fixture/v1`
 format. Use the tie-aware converter,
-[prepare-routing-fixture-tie-aware.py](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/reports/flash-next-routing-aware-fresh-20261112/run-20261112/prepare-routing-fixture-tie-aware.py).
+[prepare-routing-fixture-tie-aware.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/run-20261112/prepare-routing-fixture-tie-aware.py).
 The earlier
-[prepare-routing-fixture.py](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/reports/flash-next-forced-routing-20261112/prepare-routing-fixture.py)
+[prepare-routing-fixture.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-forced-routing-20261112/prepare-routing-fixture.py)
 compares the CPU expert indices with one stable argsort and wrongly rejects rows
 with an exact float32 tie between rank 10 and rank 11; the tie-aware version
 checks values instead (no unselected logit may exceed the smallest selected
@@ -170,7 +170,7 @@ Task-quality results use `doppler.routing-aware-task-quality/v1`:
    - greedy continuations.
 
    It never reads GPU output. The retained run used
-   [cpu-reference.py](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/reports/flash-next-routing-aware-fresh-20261112/cpu-reference.py)
+   [cpu-reference.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/cpu-reference.py)
    (historical; kept at commit `3e485ca93`).
 4. **Unforced GPU run.** Run each case on the tuple's runtime profile, with
    `tools/run-flash-next-forced-routing.js`, `mode: "observe"` and
@@ -181,24 +181,24 @@ Task-quality results use `doppler.routing-aware-task-quality/v1`:
    runs the observe and forced-indices modes for many cases in one model load.
 5. **Forced-indices control.** Run each case with `mode: "indices"`. Score the
    final logits with
-   [compare-forced-routing.py](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/reports/flash-next-forced-routing-20261112/compare-forced-routing.py)
+   [compare-forced-routing.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-forced-routing-20261112/compare-forced-routing.py)
    (historical; kept at commit `3e485ca93`) under unchanged quantized-v1. Take the router-logit envelope and
    `ownSelectionDifferences` from `control.json`.
 6. **Same-input operator checks.** On one pinned long case, capture a complete
    unforced prefill with
    [flash-next-same-input-capture-physical.test.js](../tests/integration/flash-next-same-input-capture-physical.test.js),
    then replay every operator on the pinned CPU source with
-   [audit-same-input-all-layers.py](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/reports/flash-next-routing-aware-fresh-20261112/audit-same-input-all-layers.py)
+   [audit-same-input-all-layers.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/audit-same-input-all-layers.py)
    (historical; kept at commit `3e485ca93`). It covers all 48 layers, the root
    hyper-connection mixer (Flash-Next's final-norm position) and the LM head.
    Record quantized-v1 violation counts for each family. The earlier
-   [same-input audit](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/reports/flash-next-new-prompts-20261110/audit-same-input-operators.py)
+   [same-input audit](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-new-prompts-20261110/audit-same-input-operators.py)
    covered Layers 0 to 24 only.
 7. **Task quality.** Run teacher-forced prefill at the sampled positions and
    greedy decoding on the GPU with
    [flash-next-task-quality-physical.test.js](../tests/integration/flash-next-task-quality-physical.test.js).
    Compare with the CPU reference, and write the task-quality file
-   ([build-evidence.py](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/reports/flash-next-routing-aware-fresh-20261112/build-evidence.py),
+   ([build-evidence.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/build-evidence.py),
    historical; kept at commit `3e485ca93`).
 8. **Evaluate.** Run
    `node tools/evaluate-routing-aware-acceptance.js --evidence EVIDENCE.json --out VERDICT.json`.

@@ -6,7 +6,7 @@ workflow, not an external adopter or a claim of general model equivalence.
 ## Reproduce the reference and candidate
 
 1. Acquire the files listed by
-   [qwen-reranker-source-reference.json at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/tools/policies/qwen-reranker-source-reference.json)
+   [qwen-reranker-source-reference.json at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/policies/qwen-reranker-source-reference.json)
    (removed from current HEAD in commit `439b316c8`) from the pinned Hugging Face
    snapshot (`Qwen/Qwen3-Reranker-0.6B` at revision
    `e61197ed45024b0ed8a2d74b80b4d909f1255473`), retaining the snapshot metadata and model
@@ -15,7 +15,7 @@ workflow, not an external adopter or a claim of general model equivalence.
 2. Capture the reference outside Doppler with the pinned Transformers stack.
    Doppler is JavaScript-only, so it no longer ships the capture script; the
    one used for the retained reference is
-   [capture-reranker-source-reference.py at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/tools/capture-reranker-source-reference.py).
+   [capture-reranker-source-reference.py at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/capture-reranker-source-reference.py).
    Run it in your own Python environment. It executes the pinned source using CPU float32, retaining inputs, actual
    token IDs, source logits, scores, probabilities, dependency versions, and the
    predeclared acceptance policy. It does not use Doppler outputs as its oracle.

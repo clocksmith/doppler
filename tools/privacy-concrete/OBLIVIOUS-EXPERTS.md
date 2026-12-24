@@ -1,6 +1,6 @@
 # All-expert operator baseline
 
-> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/tools/privacy-concrete/OBLIVIOUS-EXPERTS.md).
+> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/privacy-concrete/OBLIVIOUS-EXPERTS.md).
 
 `oblivious_experts.py` implements trusted-client SwiGLU expert composition over a fixed public schedule. Every invocation evaluates gate, up and down projections for **every** expert, validates every returned vector and completes all verification callbacks before locally combining private selected experts and routing weights. Selected IDs and weights are never arguments to the projection adapter. No selected-only calls, weight fetches or integrity checks occur. A failure in an unselected expert aborts just as it does for a selected expert, avoiding that selective-failure distinction.
 

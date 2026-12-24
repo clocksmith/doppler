@@ -50,7 +50,7 @@ for example) are run outside the repository and imported as JSON:
 
 - Reranker baseline: run HF Transformers in your own environment, emit an
   `hf-transformers-reranker-bench` result (the retired driver,
-  [hf-transformers-reranker-bench.py at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/benchmarks/runners/hf-transformers-reranker-bench.py),
+  [hf-transformers-reranker-bench.py at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/benchmarks/runners/hf-transformers-reranker-bench.py),
   shows the expected fields), then run
   `node tools/compare-rerankers-hf.js --hf-result <result.json> ...`. The tool
   rejects a result whose model, query, documents or run counts differ from the

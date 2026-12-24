@@ -1,6 +1,6 @@
 # Encrypted Qwen prototype run (historical)
 
-> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/tools/privacy-concrete/QWEN-QUICKSTART.md).
+> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/privacy-concrete/QWEN-QUICKSTART.md).
 
 This run took **Qwen2.5-0.5B-Instruct**, all 24 decoder layers and the vocabulary
 head, through the explicit **`qwen-all-linear-ntt12`** research profile. The stock
@@ -11,7 +11,7 @@ fixture. The result and its costs are recorded in
 ## How the run was made
 
 The `encrypted-qwen-ntt12.yml` workflow (deleted in 1e4bd1ffa;
-[source at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/.github/workflows/encrypted-qwen-ntt12.yml))
+[source at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/.github/workflows/encrypted-qwen-ntt12.yml))
 created an isolated CPU environment (Python 3.12, CPU Torch 2.3.1, the research
 dependency pins and the source-locked native NTT build; a stock extension wheel is
 not a substitute), checked native byte equivalence and admission, provisioned the

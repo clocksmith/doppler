@@ -1,6 +1,6 @@
 # Small-Qwen encrypted projection experiment
 
-> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/tools/privacy-concrete/QWEN.md).
+> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/privacy-concrete/QWEN.md).
 
 This is a concrete step toward a real-model hybrid encrypted backend, quarantined from Doppler Run. It loads the official Apache-2.0 `Qwen/Qwen2.5-0.5B-Instruct` safetensors checkpoint at revision `7ae557604adf67be50417f59c2c2f167def9a775`. The installed profile pins every loaded model/tokenizer/configuration artifact, the named projection, its rectangular geometry and quantized public weights. Inference is offline; unsupported sources/profiles fail before key generation or provider startup.
 

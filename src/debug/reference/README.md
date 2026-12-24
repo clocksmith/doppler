@@ -5,7 +5,7 @@ scripts that used to live here (`hf_embed_check.py`, `hf_layer_out.py`,
 `hf_attn_debug.py`, `hf_weights.py`, `hf_rope_check.py`,
 `hf_qwen35_linear_attn_debug.py`) or the boundary provider adapter
 `tools/qwen35-hf-boundary-reference.py`. They remain at commit
-[`3e485ca93`](https://github.com/clocksmith/doppler/tree/3e485ca9303ee51131884b6242ce4a7fe4753c24/src/debug/reference)
+[`b9d189515`](https://github.com/clocksmith/doppler/tree/b9d189515516f91f6692319ed1258b80b92a8a2a/src/debug/reference)
 for anyone who wants to run them in their own Python environment.
 
 ## Comparing Doppler with an upstream framework
