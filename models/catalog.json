@@ -1839,7 +1839,7 @@
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false,
       "hostedSource": {
-        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/ffb82f54a14e13179e42ada46c3951113396d07d/models/hosted-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
+        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/c5af8d77b609a9b6b77c1ff117820754ace48e83/models/hosted-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
         "expectedManifestHash": "cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
         "weights": {
           "repoId": "clocksmith/rdrr",
@@ -2009,7 +2009,7 @@
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false,
       "hostedSource": {
-        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/ffb82f54a14e13179e42ada46c3951113396d07d/models/hosted-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
+        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/c5af8d77b609a9b6b77c1ff117820754ace48e83/models/hosted-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
         "expectedManifestHash": "eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541",
         "weights": {
           "repoId": "clocksmith/rdrr",
