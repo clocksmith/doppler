@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "description": "WGSL files that one loader compiles by path instead of through src/config/kernels/registry.json. No model or runtime rule can select them. kernels:registry:check fails when a listed file is missing, is registered, or is no longer named by its loader.",
+  "entries": [
+    {
+      "loader": "src/experimental/training/tabgpt-ops.js",
+      "reason": "Quarantined TabGPT training operations; not part of supported inference.",
+      "wgsl": [
+        "training/tabgpt_attention.wgsl",
+        "training/tabgpt_elementwise.wgsl",
+        "training/tabgpt_loss.wgsl",
+        "training/tabgpt_norm.wgsl",
+        "training/tabgpt_optimizer.wgsl"
+      ]
+    },
+    {
+      "loader": "src/experimental/training/tabgpt-matmul.js",
+      "reason": "Quarantined TabGPT training matrix multiply; not part of supported inference.",
+      "wgsl": [
+        "training/tabgpt_matmul_register.wgsl"
+      ]
+    }
+  ]
+}

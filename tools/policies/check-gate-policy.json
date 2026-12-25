@@ -151,6 +151,16 @@
         "src/*.d.ts"
       ]
     },
+    "kernels:registry:check": {
+      "inputs": [
+        "src/gpu/kernels/**",
+        "src/config/kernels/**",
+        "src/config/conversion/**",
+        "src/rules/kernels/**",
+        "tools/policies/directly-loaded-kernels.json",
+        "tools/sync-kernel-reachability.js"
+      ]
+    },
     "kernels:package-digests:check": {
       "inputs": [
         "src/gpu/kernels/**",

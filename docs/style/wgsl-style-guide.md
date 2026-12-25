@@ -345,6 +345,8 @@ Kernel operation IDs, variant IDs, WGSL filenames, entry points, feature
 requirements, bindings, uniforms, and metadata are owned by
 `src/config/kernels/registry.json`. Filename inventory and basic naming checks
 live in `tools/sync-kernel-reachability.js --check` (`npm run kernels:registry:check`).
+A file that one experimental loader compiles by path is listed with that loader in
+`tools/policies/directly-loaded-kernels.json` instead of being registered.
 Do not add independent kernel suffix grammars in docs; update the registry
 schema/reachability check when the grammar changes. WGSL files use
 `snake_case.wgsl`.

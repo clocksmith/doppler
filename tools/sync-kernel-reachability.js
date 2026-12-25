@@ -38,6 +38,7 @@ const rulesDir = path.join(repoRoot, 'src/rules/kernels');
 const rulesRoot = path.join(repoRoot, 'src/rules');
 const conversionRoot = path.join(repoRoot, 'src/config/conversion');
 const runtimeRoot = path.join(repoRoot, 'src/config/runtime');
+const directlyLoadedPath = path.join(repoRoot, 'tools/policies/directly-loaded-kernels.json');
 
 const checkMode = process.argv.includes('--check');
 const explainIndex = process.argv.indexOf('--explain');
@@ -383,6 +384,20 @@ function collectModelExercisedOps(inlineRefs, reverseIndex) {
   return ops;
 }
 
+// Files one loader compiles by path stay out of the registry, so each must name a loader that still uses it.
+async function collectDirectlyLoadedIssues(entries, wgslOnDisk, registered) {
+  const issues = [];
+  for (const { loader, wgsl: files } of entries) {
+    const source = await fs.readFile(path.join(repoRoot, loader), 'utf8').catch(() => '');
+    for (const file of files) {
+      if (!wgslOnDisk.has(file)) issues.push(`directly loaded WGSL file does not exist: ${file}`);
+      if (registered.has(file)) issues.push(`directly loaded WGSL file is also registered: ${file}`);
+      if (!source.includes(`src/gpu/kernels/${file}`)) issues.push(`${loader} does not load ${file}`);
+    }
+  }
+  return issues;
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -493,8 +508,13 @@ for (const opSchema of Object.values(registry.operations ?? {})) {
     if (typeof varDef?.wgsl === 'string') registeredWgsl.add(varDef.wgsl);
   }
 }
-const unregistered = [...wgslOnDisk].filter((f) => !registeredWgsl.has(f)).sort();
-const inventoryIssues = collectInventoryIssues(registry, wgslOnDisk, unregistered);
+const directlyLoaded = JSON.parse(await fs.readFile(directlyLoadedPath, 'utf8')).entries;
+const loadedByPath = new Set(directlyLoaded.flatMap((entry) => entry.wgsl));
+const unregistered = [...wgslOnDisk].filter((f) => !registeredWgsl.has(f) && !loadedByPath.has(f)).sort();
+const inventoryIssues = [
+  ...collectInventoryIssues(registry, wgslOnDisk, unregistered),
+  ...await collectDirectlyLoadedIssues(directlyLoaded, wgslOnDisk, registeredWgsl),
+];
 
 const content = stringifyRegistry(registry);
 
