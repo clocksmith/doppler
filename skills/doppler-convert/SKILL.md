@@ -163,7 +163,7 @@ When conversion quality is in question, follow the
 
 ## Related Skills
 
-- `doppler-debug` for runtime correctness after conversion
+- The [debug protocol](../../docs/agents/debug-protocol.md) for runtime correctness after conversion
 - `doppler-bench` for perf regressions between variants
 
 ## Validation

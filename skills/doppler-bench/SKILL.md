@@ -61,5 +61,5 @@ documentation, publication, and deployment changes require a separate request.
 ## Related Skills
 
 - `doppler-perf` for diagnosing a measured bottleneck.
-- `doppler-debug` for correctness failures.
+- The [debug protocol](../../docs/agents/debug-protocol.md) for correctness failures.
 - `doppler-convert` for artifact-format failures.
