@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 
 const { runTrainingSuite } = await import('../../src/experimental/training/suite.js');
 const { bootstrapNodeWebGPU } = await import('../../src/tooling/node-webgpu.js');
-const { initDevice } = await import('../../src/gpu/device.js');
+const { initDevice, destroyDevice } = await import('../../src/gpu/device.js');
 const { isProviderUnavailableError } = await import('../helpers/provider-unavailable.js');
 
 function listGeneratedTempRoots(names) {
@@ -68,6 +68,8 @@ if (!webgpuReady) {
     }
   } finally {
     await rm(artifactRoot, { recursive: true, force: true });
+    // An open device keeps the process alive after the test has passed.
+    destroyDevice();
   }
 }
 
