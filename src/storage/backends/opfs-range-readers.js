@@ -30,7 +30,7 @@ export function createOpfsRangeReaders(root, options = {}) {
         if (!request) return;
         waiting.delete(data.id);
         if (data.error) request.reject(Object.assign(new Error(data.error.message), { name: data.error.name }));
-        else request.resolve(data.bytes);
+        else request.resolve(data.bytes ?? data.digest);
       };
       worker.onerror = (event) => { event.preventDefault?.(); fail(unavailable(event.message || 'The storage reader could not start.')); };
       worker.postMessage({ root });
@@ -72,6 +72,11 @@ export function createOpfsRangeReaders(root, options = {}) {
     async read(path, startAt, length) {
       ensureStarted();
       return request(ownerOf(path), { path, start: startAt, length });
+    },
+    // The browser hashes one buffer at a time for each thread, so the workers check a model several files at once.
+    async sha256(path) {
+      ensureStarted();
+      return request(ownerOf(path), { path, start: 0, length: null, digest: 'SHA-256' });
     },
     async release() {
       await Promise.allSettled(team.map((worker) => request(worker, { release: 'handles' })));

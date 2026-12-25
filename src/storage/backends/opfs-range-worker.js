@@ -11,6 +11,8 @@ let idle;
 const handles = new Map();
 /** @type {Set<string>} */
 const held = new Set();
+/** Accepted reads and hashes, which finish before the files close. @type {Set<Promise<void>>} */
+const answering = new Set();
 /** @type {Map<string, Promise<FileSystemDirectoryHandle>>} */
 const directories = new Map();
 
@@ -68,9 +70,39 @@ function refuse(id, error) {
   self.postMessage({ id, error: { name: error?.name ?? 'Error', message: String(error?.message ?? error) } });
 }
 
+/** @param {import('./opfs-range-worker.js').OpfsReadHandle} handle @param {number} start @param {number | null} length */
+function readRange(handle, start, length) {
+  const end = length === null ? handle.getSize() : Math.min(handle.getSize(), start + length);
+  const bytes = new Uint8Array(Math.max(0, end - start));
+  let done = 0;
+  while (done < bytes.byteLength) {
+    const read = handle.read(done === 0 ? bytes : bytes.subarray(done), { at: start + done });
+    if (read <= 0) throw new Error('Stored file ended before the requested range.');
+    done += read;
+  }
+  return bytes;
+}
+
+/** @param {import('./opfs-range-worker.js').OpfsRangeWorkerRead} request */
+async function answer({ id, path, start, length, digest }) {
+  clearTimeout(idle);
+  try {
+    const bytes = readRange(await handleFor(path), start, length);
+    if (digest) {
+      const hash = new Uint8Array(await crypto.subtle.digest(digest, bytes));
+      self.postMessage({ id, digest: Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('') });
+    } else self.postMessage({ id, bytes: bytes.buffer }, [bytes.buffer]);
+  } catch (error) {
+    refuse(id, error);
+  }
+  clearTimeout(idle);
+  idle = setTimeout(closeHandles, IDLE_CLOSE_MS, false);
+}
+
 self.onmessage = async ({ data }) => {
   if (data.root) { root = data.root; return; }
   if (data.release) {
+    await Promise.all(answering);
     await closeHandles(true);
     self.postMessage({ id: data.id });
     if (data.release === 'exit') self.close();
@@ -81,21 +113,8 @@ self.onmessage = async ({ data }) => {
     try { await Promise.all(data.hold.map(handleFor)); self.postMessage({ id: data.id }); } catch (error) { refuse(data.id, error); }
     return;
   }
-  clearTimeout(idle);
-  try {
-    const handle = await handleFor(data.path);
-    const end = data.length === null ? handle.getSize() : Math.min(handle.getSize(), data.start + data.length);
-    const bytes = new Uint8Array(Math.max(0, end - data.start));
-    let done = 0;
-    while (done < bytes.byteLength) {
-      const read = handle.read(done === 0 ? bytes : bytes.subarray(done), { at: data.start + done });
-      if (read <= 0) throw new Error('Stored file ended before the requested range.');
-      done += read;
-    }
-    self.postMessage({ id: data.id, bytes: bytes.buffer }, [bytes.buffer]);
-  } catch (error) {
-    refuse(data.id, error);
-  }
-  clearTimeout(idle);
-  idle = setTimeout(closeHandles, IDLE_CLOSE_MS, false);
+  const answered = answer(data);
+  answering.add(answered);
+  await answered;
+  answering.delete(answered);
 };

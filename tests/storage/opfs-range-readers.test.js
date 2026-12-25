@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -30,6 +31,9 @@ await Promise.all(Array.from({ length: 200 }, async (_, index) => {
 assert.deepEqual(new Uint8Array(await readers.read('nested/shard_3.bin', 4990, null)), bytesOf(3).slice(4990), 'to the end of the file');
 assert.deepEqual(new Uint8Array(await readers.read('nested/shard_3.bin', 4990, 100)), bytesOf(3).slice(4990), 'a range past the end stops at the end');
 assert.equal(held(), 9, 'each file is opened once');
+assert.deepEqual(await Promise.all([2, 6].map(file => readers.sha256(`nested/shard_${file}.bin`))),
+  [2, 6].map(file => createHash('sha256').update(bytesOf(file)).digest('hex')), 'a worker hashes a whole file');
+await assert.rejects(readers.sha256('nested/none.bin'), { name: 'NotFoundError' });
 
 await readers.release();
 assert.equal(held(), 0, 'released files can be written or removed');
@@ -53,8 +57,9 @@ await assert.rejects(readers.read('nested/none.bin', 0, 1), { name: 'NotFoundErr
 await assert.rejects(readers.read('other/none.bin', 0, 1), { name: 'NotFoundError' });
 assert.equal(new Uint8Array(await readers.read('nested/shard_1.bin', 0, 10)).length, 10, 'a missing file does not stop later reads');
 
-const last = readers.read('nested/shard_2.bin', 0, 4000);
+const last = readers.read('nested/shard_2.bin', 0, 4000), lastHash = readers.sha256('nested/shard_2.bin');
 await readers.close();
+assert.equal(await lastHash, createHash('sha256').update(bytesOf(2)).digest('hex'), 'an accepted hash finishes before the workers end');
 assert.deepEqual(new Uint8Array(await last), bytesOf(2).slice(0, 4000), 'an accepted read finishes before the workers end');
 
 { // A browser that ignores read-only mode would lock other tabs out, so the readers refuse it.
