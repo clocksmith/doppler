@@ -117,6 +117,7 @@
     "src/config/execution-registry-contract.js",
     "src/loader/model-load.js",
     "src/loader/experts/expert-preparation.js",
+    "src/loader/experts/inkling2-expert-pool.js",
     "src/inference/pipelines/text.js",
     "src/inference/pipelines/text/embedding/embedding-batch.js",
     "src/client/runtime/fetch-capsule-artifact-store.js",

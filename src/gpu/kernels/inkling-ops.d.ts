@@ -43,6 +43,8 @@ export interface InklingMoEWeights {
   correctionBias: GPUBuffer;
   gateUpProj: InklingExpertWeight;
   downProj: InklingExpertWeight;
+  /** Set when the expert planes hold slots of a shared pool: loads the routed experts and returns their slots. */
+  placeExperts?: (indices: Uint32Array) => Promise<Uint32Array>;
 }
 
 export declare function runInklingPackDepthState(

@@ -144,6 +144,15 @@ export declare class CommandRecorder {
   trackTemporaryBuffer(buffer: GPUBuffer): void;
 
   /**
+   * Track a pooled buffer that no later recorded command uses. After `submitPartial()` and a wait for that
+   * work, `reclaimRetiredBuffers()` returns it to the pool; otherwise it is released with the other buffers.
+   */
+  retireBuffer(buffer: GPUBuffer): void;
+
+  /** Return buffers retired before the last `submitPartial()`. Call only once that submission has finished. */
+  reclaimRetiredBuffers(): void;
+
+  /**
    * Schedule async work that must run after GPU submission completes but before
    * recorder-owned cleanup makes the captured data unavailable.
    * Diagnostic failures are logged and do not invalidate output.

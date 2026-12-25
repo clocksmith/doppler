@@ -133,6 +133,7 @@ export class DopplerLoader {
   expertCache = null;
   expertDequantCache = new ExpertDequantCache();
   routedExpertCache = null;
+  inkling2ExpertPool = null;
 
   // Loading state
   
@@ -648,6 +649,7 @@ export class DopplerLoader {
     }
     releaseSplitCandidate(this.lmHead);
     this.gpuBuffers.clear();
+    this.inkling2ExpertPool = null;
 
     if (this.expertCache) {
       this.expertCache.clear();

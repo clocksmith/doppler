@@ -216,36 +216,49 @@ export async function loadInkling2LayerWeights(ctx, layerIdx) {
     throw new Error(`[Inkling2Loader] Missing packed expert tensor "${p}.mlp.experts.gate_up_proj".`);
   }
   const w13Dtype = String(w13Loc.dtype ?? '').toUpperCase();
+  /** @param {string} name */
+  const loadAmax = async name => /** @type {Float32Array} */ (await ctx.loadTensor(`${p}.mlp.experts.${name}`, false, true));
+  // With a pool, every layer of a format shares its plane buffers and a step loads the experts it routes to.
+  const pooled = ctx.expertPool?.openLayer(layerIdx, w13Dtype,
+    w13Dtype === 'U8' ? [await loadAmax('gate_up_proj_amax'), await loadAmax('down_proj_amax')] : []);
+  const loadPlanes = async () => pooled?.planes ?? [
+    await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.gate_up_proj`),
+    await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.gate_up_proj_scale`),
+    await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.down_proj`),
+    await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.down_proj_scale`),
+  ];
   let gateUpProj;
   let downProj;
   if (w13Dtype === 'U8') {
+    const [gateWeights, gateScales, downWeights, downScales] = await loadPlanes();
     gateUpProj = {
       format: /** @type {'nvfp4'} */ ('nvfp4'),
-      weights: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.gate_up_proj`),
-      scales: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.gate_up_proj_scale`),
-      amax: await loadBuf('mlp.experts.gate_up_proj_amax'),
+      weights: gateWeights,
+      scales: gateScales,
+      amax: pooled?.amax[0] ?? await loadBuf('mlp.experts.gate_up_proj_amax'),
       outerScaleDenom: await loadBuf('mlp.experts.gate_up_proj_outer_scale_denominator'),
       rowInterleaved: true,
     };
     downProj = {
       format: /** @type {'nvfp4'} */ ('nvfp4'),
-      weights: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.down_proj`),
-      scales: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.down_proj_scale`),
-      amax: await loadBuf('mlp.experts.down_proj_amax'),
+      weights: downWeights,
+      scales: downScales,
+      amax: pooled?.amax[1] ?? await loadBuf('mlp.experts.down_proj_amax'),
       outerScaleDenom: await loadBuf('mlp.experts.down_proj_outer_scale_denominator'),
       rowInterleaved: false,
     };
   } else if (w13Dtype === 'F8_E4M3') {
+    const [gateWeights, gateScales, downWeights, downScales] = await loadPlanes();
     gateUpProj = {
       format: /** @type {'mxfp8'} */ ('mxfp8'),
-      weights: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.gate_up_proj`),
-      scales: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.gate_up_proj_scale`),
+      weights: gateWeights,
+      scales: gateScales,
       rowInterleaved: true,
     };
     downProj = {
       format: /** @type {'mxfp8'} */ ('mxfp8'),
-      weights: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.down_proj`),
-      scales: await loadPackedBytesBuffer(ctx, `${p}.mlp.experts.down_proj_scale`),
+      weights: downWeights,
+      scales: downScales,
       rowInterleaved: false,
     };
   } else {
@@ -286,6 +299,7 @@ export async function loadInkling2LayerWeights(ctx, layerIdx) {
       correctionBias,
       gateUpProj,
       downProj,
+      ...(pooled ? { placeExperts: pooled.place } : {}),
     },
   };
 

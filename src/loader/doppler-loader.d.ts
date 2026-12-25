@@ -75,6 +75,8 @@ export declare class DopplerLoader {
   embeddings: GPUBuffer | WeightBuffer | CpuWeightBuffer | Float32Array | null;
   layers: Map<number, LayerWeights>;
   experts: Map<string, ExpertWeights>;
+  /** Shared Inkling 2 expert slots; null when every expert is loaded at open. */
+  inkling2ExpertPool: import('./experts/inkling2-expert-pool.js').Inkling2ExpertPool | null;
   routedExpertCache: import('./experts/routed-expert-cache.js').RoutedExpertCache | import('./experts/tiered-expert-cache.js').TieredExpertCache | null;
   prepareExpertLayer(layerIdx: number, consumerExperts: Map<string, unknown>,
     recorder?: import('../gpu/command-recorder.js').CommandRecorder | null, signal?: AbortSignal, activeSelection?: string

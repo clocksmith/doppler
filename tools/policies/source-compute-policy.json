@@ -1270,6 +1270,21 @@
       "reason": "Computes block RMS summaries of bounded readback windows for replay. These observations never modify or feed tensors into model execution; raw window and summary coverage remain explicit."
     },
     {
+      "id": "src/loader/experts/inkling2-expert-pool.js#planInkling2ExpertPool",
+      "category": "gpu-orchestration",
+      "reason": "Groups packed expert tensors by dtype into a Map of slot counts and byte extents. The detected looped set is Map.set over manifest metadata; no tensor byte is read or changed."
+    },
+    {
+      "id": "src/loader/experts/inkling2-expert-pool.js#Inkling2ExpertPool.#place",
+      "category": "gpu-orchestration",
+      "reason": "Maps the experts a step routed to onto GPU slots. The detected looped set is Map.set of expert-ID to slot metadata; routing, weights and accumulation stay in the registered WGSL kernels."
+    },
+    {
+      "id": "src/loader/experts/inkling2-expert-pool.js#lane",
+      "category": "gpu-orchestration",
+      "reason": "Uploads authenticated packed expert bytes unchanged into their slot and records the slot in a Map. Each outer scale is copied as stored; no value is decoded, scaled or accumulated on the CPU."
+    },
+    {
       "id": "src/loader/experts/compact-expert-cache.js#CompactExpertCache.#pool",
       "category": "gpu-orchestration",
       "reason": "Allocates compact GPU planes using explicit packed source extents and records owned buffers in a Map; Map.set does not transform tensor values."

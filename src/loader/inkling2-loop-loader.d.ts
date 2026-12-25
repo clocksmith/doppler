@@ -20,6 +20,8 @@ export interface Inkling2LoaderContext {
   } | null;
   layerTypes?: readonly string[] | null;
   hiddenSize?: number | null;
+  /** Shared expert slots; absent, each layer loads all of its experts. */
+  expertPool?: import('./experts/inkling2-expert-pool.js').Inkling2ExpertPool | null;
 }
 
 export declare function mergeInkling2MessageQueries(

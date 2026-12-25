@@ -21,6 +21,8 @@ import {
   loadInkling2GlobalWeights,
   loadInkling2LayerWeights,
 } from './inkling2-loop-loader.js';
+import { Inkling2ExpertPool } from './experts/inkling2-expert-pool.js';
+import { validateInkling2PoolConfig } from '../config/schema/runtime/loading.schema.js';
 import { annotateTensorLoadError } from './tensor-load-error.js';
 import { loadEmbeddings } from './embedding-loader.js';
 import { resolveEmbeddingKernel } from './embedding-limit-preflight.js';
@@ -385,7 +387,15 @@ export async function _loadEmbeddings(_onProgress) {
 
 export async function _loadLayer(layerIdx, _onProgress) {
     if (this.manifest?.inference?.executionSchedule?.kind === 'fixed-loop') {
+      const poolConfig = validateInkling2PoolConfig(this._loadingConfig.expertCache.inkling2Pool);
+      if (poolConfig.enabled && !this.inkling2ExpertPool) {
+        this.inkling2ExpertPool = new Inkling2ExpertPool({
+          device: getDevice(), tensorLocations: this.tensorLocations, config: poolConfig, gpuBuffers: this.gpuBuffers,
+          readRange: (index, offset, length) => this.shardCache.loadRange(index, offset, length),
+        });
+      }
       const weights = await loadInkling2LayerWeights({
+        expertPool: this.inkling2ExpertPool,
         tensorLocations: this.tensorLocations,
         loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
         assembleShardData: (location, name) => _assembleShardData.call(this, location, name),

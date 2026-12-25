@@ -1,9 +1,13 @@
-import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
+import { acquireBuffer, readBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
+import { getDevice } from '../device.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { createTensor } from '../tensor.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 import { runMatmul, recordMatmul } from './matmul.js';
 import { WORKGROUP_SIZES } from './constants.js';
+
+// The packed expert shaders hold one input vector in workgroup memory (MAX_IN).
+const MAX_PACKED_EXPERT_INPUT = 4096;
 
 /** @typedef {import('../command-recorder.js').CommandRecorder} CommandRecorder */
 /** @typedef {import('./inkling-ops.js').BufferLike} BufferLike */
@@ -16,7 +20,7 @@ import { WORKGROUP_SIZES } from './constants.js';
 function releaseTemp(recorder, buffer) {
   if (!buffer) return;
   if (recorder) {
-    recorder.trackTemporaryBuffer(buffer);
+    recorder.retireBuffer(buffer);
   } else {
     releaseBuffer(buffer);
   }
@@ -456,26 +460,29 @@ async function dispatchInklingExpertMatmul(target, inputBuf, proj, indicesBuf, o
   const expertFormat = resolveExpertFormat(proj);
   const variant = selectRuleValue('kernels', 'moe', 'inklingExpertMatmulVariant', { expertFormat });
   const totalRoutes = numTokens * topK;
+  if (variant !== 'f32' && (inDim % 32 !== 0 || inDim > MAX_PACKED_EXPERT_INPUT)) {
+    throw new Error(`Inkling packed expert matmul requires inDim divisible by 32 and at most ${MAX_PACKED_EXPERT_INPUT}; got ${inDim}.`);
+  }
 
   if (variant === 'nvfp4') {
-    if (inDim % 16 !== 0) throw new Error(`Inkling NVFP4 expert matmul requires inDim divisible by 16; got ${inDim}.`);
     const nvfp4 = /** @type {InklingNVFP4ExpertWeight} */ (proj);
     await unifiedKernelWrapper(
       'inkling_expert_matmul', target, variant,
       [asBuffer(inputBuf), asBuffer(nvfp4.weights), asBuffer(nvfp4.scales), asBuffer(nvfp4.amax), asBuffer(nvfp4.outerScaleDenom), indicesBuf, outputBuf],
       { num_tokens: numTokens, top_k: topK, in_dim: inDim, out_dim: outDim, input_per_route: inputPerRoute, row_interleaved: nvfp4.rowInterleaved ? 1 : 0 },
-      [outDim, totalRoutes, 1]
+      [Math.ceil(outDim / WORKGROUP_SIZES.DEFAULT), totalRoutes, 1],
+      { MAX_IN: inDim }
     );
     return;
   }
   if (variant === 'mxfp8') {
-    if (inDim % 32 !== 0) throw new Error(`Inkling MXFP8 expert matmul requires inDim divisible by 32; got ${inDim}.`);
     const mxfp8 = /** @type {InklingMXFP8ExpertWeight} */ (proj);
     await unifiedKernelWrapper(
       'inkling_expert_matmul', target, variant,
       [asBuffer(inputBuf), asBuffer(mxfp8.weights), asBuffer(mxfp8.scales), indicesBuf, outputBuf],
       { num_tokens: numTokens, top_k: topK, in_dim: inDim, out_dim: outDim, input_per_route: inputPerRoute, row_interleaved: mxfp8.rowInterleaved ? 1 : 0 },
-      [outDim, totalRoutes, 1]
+      [Math.ceil(outDim / WORKGROUP_SIZES.DEFAULT), totalRoutes, 1],
+      { MAX_IN: inDim }
     );
     return;
   }
@@ -564,6 +571,7 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
   // Acquired inside the try so a failed later allocation releases the earlier ones.
   let indicesBuf = null;
   let weightsBuf = null;
+  let slotsBuf = null;
   let gateUpBuf = null;
   let actBuf = null;
   let downBuf = null;
@@ -598,11 +606,25 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
       numTokens
     );
 
+    if (moeWeights.placeExperts) {
+      // The routes must reach the CPU before their experts can be loaded, so the recorded work is submitted here.
+      const device = getDevice();
+      if (!device) throw new Error('Inkling expert placement requires an active GPU device.');
+      recorder?.submitPartial();
+      const routes = new Uint32Array(await readBuffer(indicesBuf, totalRoutes * 4));
+      // The read waited for all submitted work, so earlier layers' scratch can serve this one.
+      recorder?.reclaimRetiredBuffers();
+      const slots = await moeWeights.placeExperts(routes);
+      slotsBuf = acquireBuffer(totalRoutes * 4, undefined, 'inkling_moe_slots');
+      device.queue.writeBuffer(slotsBuf, 0, slots.buffer, slots.byteOffset, slots.byteLength);
+    }
+    const expertIndices = slotsBuf ?? indicesBuf;
+
     await dispatchInklingExpertMatmul(
       target,
       inputBuf,
       moeWeights.gateUpProj,
-      indicesBuf,
+      expertIndices,
       gateUpBuf,
       {
         numTokens,
@@ -631,7 +653,7 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
       target,
       actBuf,
       moeWeights.downProj,
-      indicesBuf,
+      expertIndices,
       downBuf,
       {
         numTokens,
@@ -658,6 +680,7 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
     releaseTemp(recorder, routerLogits.buffer);
     releaseTemp(recorder, indicesBuf);
     releaseTemp(recorder, weightsBuf);
+    releaseTemp(recorder, slotsBuf);
     releaseTemp(recorder, gateUpBuf);
     releaseTemp(recorder, actBuf);
     releaseTemp(recorder, downBuf);
@@ -666,6 +689,7 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
     releaseTemp(recorder, routerLogits?.buffer);
     releaseTemp(recorder, indicesBuf);
     releaseTemp(recorder, weightsBuf);
+    releaseTemp(recorder, slotsBuf);
     releaseTemp(recorder, gateUpBuf);
     releaseTemp(recorder, actBuf);
     releaseTemp(recorder, downBuf);

@@ -14,9 +14,10 @@ export class CommandRecorder {
   #encoder;
   #tempBuffers;
   // Pooled buffers to release (not destroy) after submit
-  #pooledBuffers;
   #tempBufferSet;
   #pooledBufferSet;
+  // Pooled buffers no later command uses, with the number of submissions made before each was retired.
+  #retired = new Map();
   #cleanupPromise = null;
   #deferredCleanup = null;
   #completionTasks;
@@ -59,7 +60,6 @@ export class CommandRecorder {
     // Temporary buffers to destroy after submit (created directly by recorder)
     this.#tempBuffers = [];
     // Pooled buffers to release after submit (came from buffer pool)
-    this.#pooledBuffers = [];
     this.#tempBufferSet = new Set();
     this.#pooledBufferSet = new Set();
     this.#cleanupPromise = null;
@@ -357,12 +357,25 @@ export class CommandRecorder {
     }
     if (isBufferActive(buffer)) {
       this.#pooledBufferSet.add(buffer);
-      this.#pooledBuffers.push(buffer);
       return;
     }
     // Recorder cleanup owns only recorder-created buffers and pooled buffers that are
     // still active. External raw GPUBuffer instances may be persistent model weights.
     // Treating them as temporary would destroy weights at submit time.
+  }
+
+  retireBuffer(buffer) {
+    this.trackTemporaryBuffer(buffer);
+    if (this.#pooledBufferSet.has(buffer) && !this.#retired.has(buffer)) this.#retired.set(buffer, this.#submissionCount);
+  }
+
+  reclaimRetiredBuffers() {
+    for (const [buffer, submissions] of this.#retired) {
+      if (submissions === this.#submissionCount) continue; // Its commands are not submitted yet.
+      this.#retired.delete(buffer);
+      this.#pooledBufferSet.delete(buffer);
+      releaseBuffer(buffer);
+    }
   }
 
   enqueueCompletionTask(task) {
@@ -420,11 +433,11 @@ export class CommandRecorder {
 
   #takeTrackedBuffers() {
     const buffersToDestroy = this.#tempBuffers;
-    const buffersToRelease = this.#pooledBuffers;
+    const buffersToRelease = [...this.#pooledBufferSet];
     this.#tempBuffers = [];
-    this.#pooledBuffers = [];
     this.#tempBufferSet.clear();
     this.#pooledBufferSet.clear();
+    this.#retired.clear();
     return { buffersToDestroy, buffersToRelease };
   }
 
@@ -570,7 +583,7 @@ export class CommandRecorder {
         scope: 'Recorded compute passes only; copies and other queues are unaccounted for.',
       }) } : {}),
       tempBufferCount: this.#tempBuffers.length,
-      pooledBufferCount: this.#pooledBuffers.length,
+      pooledBufferCount: this.#pooledBufferSet.size,
       submitted: this.#submitted,
       submissionCount: this.#submissionCount,
     };

@@ -2,6 +2,7 @@ import { compileWeightRepresentationPlan } from './weight-representation-plan.js
 import { openModelStore, verifyIntegrity, loadManifestFromStore } from '../storage/shard-manager.js';
 import { parseManifest } from '../formats/rdrr/index.js';
 import { getDevice } from '../gpu/device.js';
+import { getBufferPool } from '../memory/buffer-pool.js';
 import { formatBytes } from '../storage/quota.js';
 import { log } from '../debug/index.js';
 import { validateManifestInference } from '../config/schema/index.js';
@@ -410,6 +411,9 @@ async function loadModel(modelId, options) {
       activeLoadPhase = 'cleanup';
       phaseStart = nowMs();
       this.shardCache.clear();
+      // A model that keeps only some experts on the GPU was chosen for its memory, so the idle conversion
+      // buffers of its other weights are returned instead of being kept for reuse.
+      if (this.inkling2ExpertPool) getBufferPool().clearPool();
       finishLoadPhase(this.loadTiming, activeLoadPhase, phaseStart);
       finishLoadTiming(this.loadTiming, 'complete', loadTimingStart);
 

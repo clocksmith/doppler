@@ -93,6 +93,13 @@ export const DEFAULT_EXPERT_CACHE_CONFIG = {
     enabled: false,
     maxResidentLayers: 2,
   },
+  // Inkling 2 experts in shared slots: a step reads only the experts it routes to that are not resident.
+  // Off, every expert of every layer is loaded before the model opens.
+  inkling2Pool: {
+    enabled: false,
+    cacheBytes: 8 * GB,
+    readConcurrency: 8,
+  },
   qwen35Routed: {
     enabled: false,
     storageMode: 'payload-copy',
@@ -235,6 +242,18 @@ export function validateQwen35RoutedConfig(config) {
   if (config.stagingBytes < 8 * config.readConcurrency || config.stagingBytes % (8 * config.readConcurrency)
     || config.cacheBytes + config.reserveBytes >= config.gpuBudgetBytes) {
     throw new Error('Qwen routed staging must be 4-byte aligned per reader and leave GPU budget for weights and activations.');
+  }
+  return config;
+}
+
+export function validateInkling2PoolConfig(config) {
+  if (!config || typeof config !== 'object' || typeof config.enabled !== 'boolean') {
+    throw new Error('runtime.loading.expertCache.inkling2Pool requires enabled.');
+  }
+  for (const field of ['cacheBytes', 'readConcurrency']) {
+    if (!Number.isSafeInteger(config[field]) || config[field] < 1) {
+      throw new Error(`runtime.loading.expertCache.inkling2Pool.${field} must be a positive safe integer.`);
+    }
   }
   return config;
 }

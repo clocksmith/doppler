@@ -158,7 +158,7 @@ const LANES_PREFILL_KERNELS = new Map([
 
 /** @type {typeof import('../execution-graph-transforms.js').useLanesPrefillAttention} */
 export function useLanesPrefillAttention(graph, ctx) {
-  const kernel = LANES_PREFILL_KERNELS.get(ctx.headDim);
+  const kernel = typeof ctx.headDim === 'number' ? LANES_PREFILL_KERNELS.get(ctx.headDim) : null;
   if (!kernel) return null;
   return replacePhaseKernels(graph, 'prefill', '_lanes', entry => (LANES_PREFILL_SOURCES.has(entry.kernel)
     ? deriveKernelEntry(entry, kernel, 'main', { HEAD_DIM: ctx.headDim })

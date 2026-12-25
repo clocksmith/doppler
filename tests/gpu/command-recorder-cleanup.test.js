@@ -748,3 +748,29 @@ for (const groupByPhase of [true, false]) {
     'a requested diagnostic without timestamps must never become ordinary timing evidence');
   recorder.abort(); setDevice(null);
 }
+{ // Retired buffers return to the pool in the middle of a recording, once their submission has finished.
+  const device = createFakeDevice();
+  setDevice(device, { platformConfig: null });
+  const recorder = new CommandRecorder(device, 'retired_buffers');
+  const first = acquireBuffer(4096, undefined, 'first');
+  const kept = acquireBuffer(4096, undefined, 'kept');
+  recorder.trackTemporaryBuffer(kept);
+  recorder.retireBuffer(first);
+  recorder.reclaimRetiredBuffers();
+  assert.notEqual(acquireBuffer(4096, undefined, 'early'), first, 'a buffer of unsubmitted commands is not reused');
+
+  recorder.submitPartial();
+  const late = acquireBuffer(4096, undefined, 'late');
+  recorder.retireBuffer(late);
+  await device.queue.onSubmittedWorkDone();
+  recorder.reclaimRetiredBuffers();
+  assert.equal(acquireBuffer(4096, undefined, 'reused'), first, 'a finished retired buffer is reused');
+  recorder.trackTemporaryBuffer(first);
+
+  recorder.submit();
+  await recorder.completeDeferredCleanup();
+  await device.queue.onSubmittedWorkDone();
+  const returned = new Set([acquireBuffer(4096), acquireBuffer(4096), acquireBuffer(4096)]);
+  for (const buffer of [first, kept, late]) assert(returned.has(buffer), 'the final cleanup returns every tracked buffer once');
+  setDevice(null);
+}

@@ -67,7 +67,7 @@ import {
 function releaseTemp(recorder, buffer) {
   if (!buffer) return;
   if (recorder) {
-    recorder.trackTemporaryBuffer(buffer);
+    recorder.retireBuffer(buffer);
   } else {
     releaseBuffer(buffer);
   }

@@ -174,6 +174,8 @@ export interface ExpertCacheConfigSchema {
   };
   /** Explicit bounded Qwen packed-bank paging; requires immediate on-demand execution. */
   qwen35Pager: Qwen35PagerConfig;
+  /** Inkling 2 experts in shared slots, read when a step routes to them. */
+  inkling2Pool: Inkling2PoolConfig;
   /** Selected packed ranges, with unchanged logical expert addresses and bounded residency. */
   qwen35Routed: Qwen35RoutedConfig;
 }
@@ -222,6 +224,15 @@ export interface Qwen35RoutedConfig {
   reserveBytes: number;
 }
 export declare function validateQwen35RoutedConfig(config: unknown): Qwen35RoutedConfig;
+
+export interface Inkling2PoolConfig {
+  enabled: boolean;
+  /** GPU bytes for resident experts, shared between the model's expert formats by size. */
+  cacheBytes: number;
+  /** Experts read at the same time within one step. */
+  readConcurrency: number;
+}
+export declare function validateInkling2PoolConfig(config: unknown): Inkling2PoolConfig;
 
 export interface Qwen35PagerConfig {
   enabled: boolean;
