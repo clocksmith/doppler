@@ -4,8 +4,14 @@ The package was published as `doppler-gpu` through 0.7.8 and renamed to `doppler
 to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `package-changelog-*` files in
 `docs/status/archive/`, outside the runtime archive.
 
-## Unreleased
+## DopplerX 0.2.17 (2026-12-25)
 
+- Inkling 2 can run with only part of its experts on the GPU: `loading.expertCache.inkling2Pool` keeps
+  them in a pool of a chosen size and reads the missing ones as routing asks for them. Off by default.
+- Browsers with shared read-only file handles read and hash stored model files in four workers, several
+  times faster than on the page's thread. Other browsers keep the previous path.
+- Models with 64-wide attention heads read long prompts with one subgroup per query.
+- A converted Qwen 4 per-layer lookup table can be packed into 4 bits.
 - After the GPU is lost, `rerank`, `embed`, `forecast` and `scoreChoices` on a Capsule session reject
   with `DOPPLER_GPU_DEVICE_LOST` again, instead of saying the operation is not qualified.
 - `setPrefillSchedulingPolicy` works on a loaded pipeline, including while it is generating.
@@ -14,6 +20,9 @@ to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `pack
   `openModelDirectory` (the folder of a downloaded model).
 - `describeManifestGpuNeeds` in `dopplerx/tooling/manifest` says which WebGPU features a manifest's
   kernels need, and which of them a policy lets Doppler do without, before anything is downloaded.
+- Runtime settings that no code read are gone: all of `shared.ecosystem`, and 24 others such as
+  `shared.bridge.allowedDirectories` and `shared.benchmark.comparison.failOnRegression`. A config that
+  still sets one behaves as before, because it never had an effect.
 
 ## DopplerX 0.2.16 (2026-12-23)
 
