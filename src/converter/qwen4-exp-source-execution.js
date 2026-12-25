@@ -1,5 +1,5 @@
 import profile from '../config/conversion/qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32.json' with { type: 'json' };
-import policy from '../config/conversion/qwen3/qwen4exp-gguf-source-policy.json' with { type: 'json' };
+import policy from './qwen4-exp-source-execution.json' with { type: 'json' };
 import registry from '../config/kernels/registry.json' with { type: 'json' };
 import { KERNEL_REF_CONTENT_DIGESTS } from '../config/kernels/kernel-ref-digests.js';
 import { ggufBlockFormat, isGgufBlockSourceDtype } from '../formats/gguf/block-storage.js';

@@ -20,7 +20,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 
 - Catalog models: 34
 - Source checkpoints: 23
-- Conversion-only configs: 24
+- Conversion-only configs: 23
 - HF-published catalog models: 22
 - Runtime-verified catalog models: 31
 - Benchmark-selected source architectures: 1
@@ -134,7 +134,6 @@ These entries have checked-in conversion configs but are not catalog-supported r
 | src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json | qwen-4-35b-a3b-text-q4k-ehf16-af32 | qwen3 | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout |
 | src/config/conversion/qwen3/qwen3.8-27b-q4_0-passthrough.json | qwen3-8-27b-text-source-q4_0-af32 | qwen3 | RDRR, q4_0 weights, q4_0 embeddings, q6k LM head, f32 compute, row Q4K layout |
 | src/config/conversion/qwen3/qwen3.8-27b-text-q4k-ehaf16.json | qwen3.8-27b-text-q4k-ehaf16 | qwen3 | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout |
-| src/config/conversion/qwen3/qwen4exp-gguf-source-policy.json | qwen4exp-gguf-source-policy | qwen3 | RDRR |
 
 ## Source Files
 
