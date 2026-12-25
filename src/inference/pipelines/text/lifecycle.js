@@ -35,7 +35,7 @@ import {
 } from "./linear-attention/linear-attention.js";
 import { createDopplerLoader } from '../../../loader/doppler-loader.js';
 import { createObservationContext } from '../../observation-context.js';
-import { createResolvedRuntimeSession } from "./configuration/resolved-runtime-session.js";
+import { createResolvedRuntimeSession } from "./config/resolved-runtime-session.js";
 import { resolveLayerPartition } from "./execution/layer-partition-contract.js";
 import { assertPartitionExecutionSupported } from "./partitions/partition-execution.js";
 import { initConvLayerState, releaseConvLayerStates } from "./execution/ops.js";

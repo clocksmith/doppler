@@ -418,7 +418,20 @@
       }
     }
   },
-  "movedPaths": {},
+  "movedPaths": {
+    "inference/pipelines/text/configuration/config-components.js": "inference/pipelines/text/config/config-components.js",
+    "inference/pipelines/text/configuration/config-components.d.ts": "inference/pipelines/text/config/config-components.d.ts",
+    "inference/pipelines/text/configuration/model-geometry.js": "inference/pipelines/text/config/model-geometry.js",
+    "inference/pipelines/text/configuration/model-geometry.d.ts": "inference/pipelines/text/config/model-geometry.d.ts",
+    "inference/pipelines/text/configuration/resolved-runtime-session.js": "inference/pipelines/text/config/resolved-runtime-session.js",
+    "inference/pipelines/text/configuration/resolved-runtime-session.d.ts": "inference/pipelines/text/config/resolved-runtime-session.d.ts",
+    "inference/pipelines/text/execution-v1/plan.js": "inference/pipelines/text/execution/execution-v1-overrides.js",
+    "inference/pipelines/text/execution-v1/plan.d.ts": "inference/pipelines/text/execution/execution-v1-overrides.d.ts",
+    "inference/pipelines/text/execution-v1/validation.js": "inference/pipelines/text/execution/execution-v1-patches.js",
+    "inference/pipelines/text/execution-v1/validation.d.ts": "inference/pipelines/text/execution/execution-v1-patches.d.ts",
+    "inference/pipelines/text/execution-v1/hybrid-projection-contract.js": "inference/pipelines/text/execution/hybrid-projection-contract.js",
+    "inference/pipelines/text/execution-v1/hybrid-projection-contract.d.ts": "inference/pipelines/text/execution/hybrid-projection-contract.d.ts"
+  },
   "constitutionalDomains": {
     "registry-contracts": [
       "rules/rule-registry.js",

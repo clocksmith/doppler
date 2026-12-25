@@ -10,7 +10,7 @@ import type { CommandRecorder } from '../../../../gpu/command-recorder.js';
 import type { KVCacheInterface } from '../types.js';
 import type { Tensor } from '../../../../gpu/tensor.js';
 import type { LinearAttentionRuntime } from "../linear-attention/linear-attention.js";
-import type { ResolvedRuntimeSession } from "../configuration/resolved-runtime-session.js";
+import type { ResolvedRuntimeSession } from "../config/resolved-runtime-session.js";
 import type { ObservationContext } from '../../../observation-context.js';
 import type { ExecutionV1PoliciesSchema } from "../../../../config/schema/execution/execution-v1.schema.js";
 

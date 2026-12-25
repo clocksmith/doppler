@@ -27,7 +27,7 @@ import { resolveKVCacheState, createDiffusionGemmaDecoderKVState } from "./dispa
 import { resolveAttentionPrecisionContract, isAttentionKvDtypeExplicit } from "./precision-contract.js";
 import { canUseRmsNormWideTileProjectionFusion } from "./rmsnorm-fusion-gate.js";
 import { getVectorTensor } from "../loading/weights.js";
-import { resolveAttentionRuntimeSession } from "../configuration/resolved-runtime-session.js";
+import { resolveAttentionRuntimeSession } from "../config/resolved-runtime-session.js";
 
 import { createRecordedResourceScope } from "../../../resource-scope.js";
 

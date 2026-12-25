@@ -58,7 +58,7 @@ export interface AdvanceEmbeddingResult {
 export interface LayerContext {
   hyperConnectionSession?: import('./hyper-connection/session.js').HyperConnectionSession | null;
   signal?: AbortSignal;
-  resolvedRuntimeSession?: import("./configuration/resolved-runtime-session.js").ResolvedRuntimeSession;
+  resolvedRuntimeSession?: import("./config/resolved-runtime-session.js").ResolvedRuntimeSession;
   observationContext?: import('../../observation-context.js').ObservationContext | null;
   /** Model configuration */
   config: ParsedModelConfig;

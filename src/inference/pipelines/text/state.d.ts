@@ -37,7 +37,7 @@ import type { LinearAttentionRuntime } from "./linear-attention/linear-attention
 import type { PerLayerInputWeights } from '../../../loader/loader-types.js';
 import type { CommandContext } from '../../../tooling/command-context.js';
 import type { ObservationContext } from '../../observation-context.js';
-import type { ResolvedRuntimeSession } from "./configuration/resolved-runtime-session.js";
+import type { ResolvedRuntimeSession } from "./config/resolved-runtime-session.js";
 import type { PrefillSchedulingPolicy } from "./generator/prefill/prefill-scheduling-policy.js";
 
 export class PipelineState {

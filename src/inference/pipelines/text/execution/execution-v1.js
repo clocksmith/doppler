@@ -8,9 +8,9 @@ import { resolveCapabilityTransforms, resolveFinitenessFallbackTransform } from 
 import { composeTransforms } from "../../../../config/transforms/execution-graph-transforms.js";
 import { log } from "../../../../debug/index.js";
 import { resolveRangeAwareSelectiveWideningConfig } from "../policy/finiteness-policy.js";
-import { applyExecutionPatch } from "../execution-v1/validation.js";
-import { preserveConfiguredKernelPath, preserveRuntimeDecodeLoop, resolveRuntimeInferenceOverrideSection } from "../execution-v1/plan.js";
-import { assertHybridLinearProjectionIsolation } from "../execution-v1/hybrid-projection-contract.js";
+import { applyExecutionPatch } from "./execution-v1-patches.js";
+import { preserveConfiguredKernelPath, preserveRuntimeDecodeLoop, resolveRuntimeInferenceOverrideSection } from "./execution-v1-overrides.js";
+import { assertHybridLinearProjectionIsolation } from "./hybrid-projection-contract.js";
 
 const SESSION_CAPABILITY_TRANSFORMS = new Set([
   'disableRetainQ4KMaterialization',

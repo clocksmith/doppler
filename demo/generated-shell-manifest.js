@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:7895363f49d14024bdc35b42ae476ea1db6f33eacd96b5059766f65bfef94af3';
-export const CACHE_NAME = 'doppler-demo-shell-7895363f49d14024';
+export const SHELL_MANIFEST_DIGEST = 'sha256:bc37f84ecac118ceff1202f3fdf15bf89a1d0914d02f0c49fa0e90f64198a4d9';
+export const CACHE_NAME = 'doppler-demo-shell-bc37f84ecac118ce';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -462,11 +462,11 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/attention/rope-observation.js",
   "/src/inference/pipelines/text/attention/types.js",
   "/src/inference/pipelines/text/config.js",
+  "/src/inference/pipelines/text/config/config-components.js",
+  "/src/inference/pipelines/text/config/model-geometry.js",
   "/src/inference/pipelines/text/config/normalization.js",
+  "/src/inference/pipelines/text/config/resolved-runtime-session.js",
   "/src/inference/pipelines/text/config/vision-normalizers.js",
-  "/src/inference/pipelines/text/configuration/config-components.js",
-  "/src/inference/pipelines/text/configuration/model-geometry.js",
-  "/src/inference/pipelines/text/configuration/resolved-runtime-session.js",
   "/src/inference/pipelines/text/contracts/abort-contract.js",
   "/src/inference/pipelines/text/debug-utils/config.js",
   "/src/inference/pipelines/text/debug-utils/health-metrics.js",
@@ -478,12 +478,12 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/embedding/embedding-contract.js",
   "/src/inference/pipelines/text/embedding/embedding-extraction.js",
   "/src/inference/pipelines/text/embedding/embedding-normalization.js",
-  "/src/inference/pipelines/text/execution-v1/hybrid-projection-contract.js",
-  "/src/inference/pipelines/text/execution-v1/plan.js",
-  "/src/inference/pipelines/text/execution-v1/validation.js",
   "/src/inference/pipelines/text/execution/execution-plan.js",
   "/src/inference/pipelines/text/execution/execution-runtime-builders.js",
+  "/src/inference/pipelines/text/execution/execution-v1-overrides.js",
+  "/src/inference/pipelines/text/execution/execution-v1-patches.js",
   "/src/inference/pipelines/text/execution/execution-v1.js",
+  "/src/inference/pipelines/text/execution/hybrid-projection-contract.js",
   "/src/inference/pipelines/text/execution/layer-contract.js",
   "/src/inference/pipelines/text/execution/layer-execution-contract.js",
   "/src/inference/pipelines/text/execution/layer-input-execution.js",

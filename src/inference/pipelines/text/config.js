@@ -3,7 +3,7 @@ import { log } from "../../../debug/index.js";
 import { mergeConfig, dumpConfigSources } from "../../../config/merge.js";
 import { validateModelOverrides } from "../../../config/param-validator.js";
 import { selectRuleValue } from "../../../rules/rule-registry.js";
-import { resolveLinearAttentionConfig } from "./configuration/config-components.js";
+import { resolveLinearAttentionConfig } from "./config/config-components.js";
 import { resolveHeterogeneousAttentionContract } from "../../../config/heterogeneous-attention-contract.js";
 import { compileExecutionSchedule, isSlidingLayerType, layerTypeTag, normalizeLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
 import { resolvePostNormContract } from "./normalization-contract.js";
@@ -13,9 +13,9 @@ import { CHAT_FORMATTER_TYPES } from "./generator/request/chat-format.js";
 import { assertSupportedManifestInference, validateLayerIntermediateSizesAgainstManifest, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
 import { resolveAudioConfig, resolvePerLayerInputsSession, resolveSessionSettings, resolveVisionConfig } from "./config/normalization.js";
 import { resolveLoopSettings } from "./loop/loop-settings.js";
-import { buildPerLayerIntermediateSizes, resolveRotaryDim, resolveFrequencyBaseDim } from "./configuration/model-geometry.js";
+import { buildPerLayerIntermediateSizes, resolveRotaryDim, resolveFrequencyBaseDim } from "./config/model-geometry.js";
 export { assertSupportedManifestInference, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
-export { resolveLayerIntermediateSize } from "./configuration/model-geometry.js";
+export { resolveLayerIntermediateSize } from "./config/model-geometry.js";
 
 const UNSUPPORTED_RUNTIME_MODEL_TYPES = new Set(['mamba', 'rwkv']);
 

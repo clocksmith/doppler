@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDopplerConfig } from '../../src/config/schema/index.js';
 import { mergeExecutionPatchLists } from '../../src/config/merge/execution-patches.js';
-import { applyExecutionPatch } from '../../src/inference/pipelines/text/execution-v1/validation.js';
+import { applyExecutionPatch } from '../../src/inference/pipelines/text/execution/execution-v1-patches.js';
 
 test('runtime creation rejects mistyped patch actions before silently dropping requested kernel selections', () => {
   assert.throws(() => createDopplerConfig({ runtime: { inference: {

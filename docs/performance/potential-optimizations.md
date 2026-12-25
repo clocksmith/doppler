@@ -64,7 +64,7 @@ or model arithmetic. Count packed and dense lifetimes separately.
 
 ## 2 Static dispatch and memory plans
 
-Extend [execution-v1 preparation](../../src/inference/pipelines/text/execution-v1/plan.js)
+Extend [execution-v1 preparation](../../src/inference/pipelines/text/execution/execution-v1-overrides.js)
 and [resident pipeline preparation](../../src/inference/pipelines/text/partitions/resident-pipeline-preparation.js).
 TargetPlan should declare binding recipes, uniform-ring ownership, kernel
 constants, tensor lifetimes, scratch requirements, alias-compatible arena

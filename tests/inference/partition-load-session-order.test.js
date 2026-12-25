@@ -34,7 +34,7 @@ const modules = {
   './execution/layer-partition-contract.js': `export const resolveLayerPartition = () => ({ layerRange: [0, 0] });`,
   './execution/execution-plan.js': planModule,
   './policy/dtype-contract.js': `export const assertDtypeConsistency = () => {};`,
-  './configuration/resolved-runtime-session.js': `export const createResolvedRuntimeSession = ({ runtimeConfig }) =>
+  './config/resolved-runtime-session.js': `export const createResolvedRuntimeSession = ({ runtimeConfig }) =>
     Object.freeze({ runtime: Object.freeze({ session: Object.freeze({ ...runtimeConfig.inference.session }) }) });`,
 };
 const hooks = registerHooks({ resolve(specifier, context, next) {

@@ -5,7 +5,7 @@ import hcInject from '../../src/config/runtime/profiles/flash-next-gguf-hc-injec
 import policy from '../../src/converter/qwen4-exp-source-execution.json' with { type: 'json' };
 import { validateRuntimeProfileMetadata } from "../../src/config/schema/runtime/runtime-profile.schema.js";
 import { createQwen4ExpSourceExecution } from '../../src/converter/qwen4-exp-source-execution.js';
-import { applyExecutionPatch } from '../../src/inference/pipelines/text/execution-v1/validation.js';
+import { applyExecutionPatch } from '../../src/inference/pipelines/text/execution/execution-v1-patches.js';
 import { getKernelConfig } from '../../src/gpu/kernels/kernel-configs.js';
 import { KERNEL_REF_CONTENT_DIGESTS } from '../../src/config/kernels/kernel-ref-digests.js';
 
