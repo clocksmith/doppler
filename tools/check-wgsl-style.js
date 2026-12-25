@@ -51,7 +51,7 @@ export function checkWgslSource(source, path) {
     report('wgsl-padding-access', `${match[1]} is padding, not runtime state; declare an explicit uniform field.`, match.index);
   }
   // Include fragments inherit enable directives from the assembled module.
-  if (!path.endsWith('.wgslinc') && /\bf16\b|\b(?:vec[234]|mat[234]x[234])h\b/.test(code)
+  if (!/\.wgsl\.?inc$/.test(path) && /\bf16\b|\b(?:vec[234]|mat[234]x[234])h\b/.test(code)
     && !/\benable\s+[^;]*\bf16\b[^;]*;/.test(code)) {
     report('wgsl-f16-enable', 'f16 use requires an explicit enable f16 directive.', 0);
   }

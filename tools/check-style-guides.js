@@ -8,7 +8,7 @@ import { checkJsonSource, RULE_IDS as JSON_RULES } from './check-json-style.js';
 import { checkWgslSource, RULE_IDS as WGSL_RULES } from './check-wgsl-style.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EXTENSIONS = new Set(['.js', '.mjs', '.json', '.wgsl', '.wgslinc']);
+const EXTENSIONS = new Set(['.js', '.mjs', '.json', '.wgsl', '.wgslinc', '.inc']);
 
 export function listStyleFiles(root = ROOT) {
   return [...new Set(execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
@@ -57,7 +57,7 @@ export function validateStyleRegistry(registry, root = ROOT) {
 export function checkStyleFile(source, file, registry) {
   const extension = path.extname(file);
   if (extension === '.json') return checkJsonSource(source, file);
-  if (extension === '.wgsl' || extension === '.wgslinc') return checkWgslSource(source, file);
+  if (extension === '.wgsl' || extension === '.wgslinc' || file.endsWith('.wgsl.inc')) return checkWgslSource(source, file);
   return checkJavaScriptSource(source, file, registry.legacyMjs);
 }
 

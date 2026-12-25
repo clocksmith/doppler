@@ -173,7 +173,7 @@
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
       "fixture": "tests/config/wgsl-style-check.test.js",
-      "limits": "Full shader files only; .wgslinc inherits its enclosing shader directives."
+      "limits": "Full shader files only; .wgslinc and .wgsl.inc fragments inherit the directives of the shader they go into."
     },
     {
       "id": "wgsl-binding-unique",

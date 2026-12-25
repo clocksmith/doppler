@@ -25,6 +25,7 @@ for (const [source, ruleId] of cases) {
   assert.deepEqual(check(source).map(item => item.ruleId), [ruleId], source);
 }
 assert.deepEqual(check('var<private> value: f16;', 'helper.wgslinc'), []);
+assert.deepEqual(check('var<private> value: f16;', 'helper.wgsl.inc'), []);
 assert.deepEqual(check('struct L { v: vec3<f32>, }\nvar<workgroup> l: L;\nfn main(@builtin(workgroup_id) id: vec3<u32>) {}'), []);
 assert.deepEqual(check('// /* ignored\nfn main() {}'), []);
 assert.equal(check('// first line\nfn badName() {}')[0].line, 2);
