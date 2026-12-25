@@ -12,6 +12,7 @@ import { resolveEmbeddingNormalization } from "./embedding/embedding-contract.js
 import { CHAT_FORMATTER_TYPES } from "./generator/request/chat-format.js";
 import { assertSupportedManifestInference, validateLayerIntermediateSizesAgainstManifest, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
 import { resolveAudioConfig, resolvePerLayerInputsSession, resolveSessionSettings, resolveVisionConfig } from "./config/normalization.js";
+import { resolveLoopSettings } from "./loop/loop-settings.js";
 import { buildPerLayerIntermediateSizes, resolveRotaryDim, resolveFrequencyBaseDim } from "./configuration/model-geometry.js";
 export { assertSupportedManifestInference, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
 export { resolveLayerIntermediateSize } from "./configuration/model-geometry.js";
@@ -509,6 +510,10 @@ function toParsedConfigFromMerged(merged, manifest) {
     }
   );
   const loopArchitecture = inf.loopArchitecture ?? null;
+  if (executionSchedule?.kind === 'fixed-loop') {
+    const { rmsNormEps } = inf.normalization, { slidingWindow } = inf.attention;
+    resolveLoopSettings({ rmsNormEps, slidingWindow, executionSchedule, loopArchitecture });
+  }
   return {
     modelType: manifest.modelType,
     numLayers: arch.numLayers,

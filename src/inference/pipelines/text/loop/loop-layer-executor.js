@@ -7,6 +7,7 @@ import { castF32ToF16 } from '../../../../gpu/kernels/cast.js';
 import { getWeightBuffer } from '../loading/weights.js';
 import { getLoRAModule } from '../lora.js';
 import { applyLoRA } from '../lora-apply.js';
+import { resolveLoopSettings } from './loop-settings.js';
 import {
   runInklingDepthMixer,
   runInklingExtractQuery,
@@ -178,30 +179,22 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
     throw new Error('[InklingLoop] MixedGeometryKVCache is required for fixed-loop layer execution.');
   }
 
-  const loopArch = /** @type {Record<string, unknown>} */ (config.loopArchitecture ?? {});
+  const {
+    rmsNormEps: eps, slidingWindow, dRel, relExtent: fullRelExtent, qkL2ClipThreshold, relL2ClipThreshold,
+    logScalingAlpha: logAlpha, logScalingNFloor: logNFloor, sconvKernelSize: convKernelSize, gateRank, routeScale,
+    mlpGateSoftcap: gateSoftcap, mlpUpSoftcap: upSoftcap,
+  } = resolveLoopSettings(config);
   const hiddenSize = config.hiddenSize;
   const numHeads = config.numHeads;
   const numKVHeads = config.numKVHeads;
   const headDim = config.headDim;
   const kvWidth = numKVHeads * headDim;
   const qWidth = numHeads * headDim;
-  const eps = config.rmsNormEps ?? 1e-6;
   const isSliding = layerType === 'sliding_attention';
-  const slidingWindow = config.slidingWindow ?? 0;
-  const dRel = Number(loopArch.dRel ?? 16);
-  const relExtent = isSliding ? slidingWindow : Number(loopArch.relExtent ?? 1024);
-  const qkL2ClipThreshold = Number(loopArch.qkL2ClipThreshold ?? 22.627416997969522);
-  const relL2ClipThreshold = Number(loopArch.relL2ClipThreshold ?? 8.0);
-  const logAlpha = Number(loopArch.logScalingAlpha ?? 0.1);
-  const logNFloor = Number(loopArch.logScalingNFloor ?? 8192);
-  const convKernelSize = Number(loopArch.sconvKernelSize ?? loopSession.convKernelSize);
-  const gateRank = Number(config.executionSchedule?.gateRank ?? loopArch.gateRank ?? 64);
+  const relExtent = isSliding ? slidingWindow : fullRelExtent;
   const intermediateSize = config.moeExpertIntermediateSize ?? config.intermediateSize;
   const numExperts = config.numExperts;
   const topK = config.moeTopK;
-  const routeScale = Number(loopArch.routeScale ?? 8.0);
-  const gateSoftcap = Number(loopArch.mlpGateSoftcap ?? 4.0);
-  const upSoftcap = Number(loopArch.mlpUpSoftcap ?? 25.0);
 
   /** @type {GPUBuffer[]} */
   const temps = [];

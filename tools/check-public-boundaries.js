@@ -104,7 +104,10 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // DopplerX 0.2.13 (+1 entry: src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json): measured 2127 entries.
   // DopplerX 0.2.14 (+2 entries: src/gpu/kernels/moe_route_q4_subgroup_f32.wgsl, the Qwen4 subgroup MoE route,
   // and storage/node-stat-verification.js, split out of artifact-storage-context.js): measured 2129 entries.
-  maxEntryCount: 2129,
+  // Since DopplerX 0.2.16 (+7 entries, all runtime): attention_decode_lanes_f16kv.wgsl and
+  // attention_prefill_lanes_head64_f16kv.wgsl, the Inkling expert pool with its public declaration, the two
+  // storage range reader modules, and loop/loop-settings.js: measured 2136 entries.
+  maxEntryCount: 2136,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.
@@ -241,7 +244,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // measured 3,982,015 packed bytes plus the 2,158-byte cross-npm allowance.
   // DopplerX 0.2.14 adds the Qwen4 subgroup MoE route, bind-group trie cache and the NVIDIA f16 toggle:
   // measured 3,985,523 packed bytes plus the 2,158-byte cross-npm allowance.
-  maxPackedSize: 3_987_681,
+  // Since DopplerX 0.2.16 (3,987,520 packed), the partial Inkling expert pool, two attention kernels, the worker
+  // storage readers and rotary conversion fixes: measured 4,000,004 packed bytes (npm 10.9.3) plus the same allowance.
+  maxPackedSize: 4_002_162,
   // Capsule naming changes identifiers and declarations, not the shipped file count.
   // Measured 0.6.0 payload: 2,097,039 packed / 10,835,420 unpacked bytes.
   // The remaining GPU diagnostic label adds three uncompressed bytes.

@@ -892,6 +892,7 @@ inference/pipelines/text/logits/scale-policy.d.ts
 inference/pipelines/text/logits/selected-log-softmax.d.ts
 inference/pipelines/text/logits/types.js
 inference/pipelines/text/loop/loop-layer-executor.d.ts
+inference/pipelines/text/loop/loop-settings.d.ts
 inference/pipelines/text/loop/loop-transaction.d.ts
 inference/pipelines/text/lora-apply.d.ts
 inference/pipelines/text/modality-token-contract.d.ts
@@ -1065,6 +1066,8 @@ rules/loader/weights.rules.json
 rules/tooling/command-runtime.rules.json
 storage/artifact-range-loaders.d.ts
 storage/backend-selection.d.ts
+storage/backends/opfs-range-readers.d.ts
+storage/backends/opfs-range-worker.d.ts
 storage/distribution-transport.d.ts
 storage/download-types.d.ts
 storage/download/http-contract.d.ts

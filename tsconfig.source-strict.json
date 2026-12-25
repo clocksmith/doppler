@@ -302,6 +302,7 @@
     "src/inference/pipelines/text/loop/loop-layer-executor.js",
     "src/inference/kv-cache/mixed-row-journal.js",
     "src/inference/pipelines/text/loop/loop-session.js",
+    "src/inference/pipelines/text/loop/loop-settings.js",
     "src/inference/pipelines/text/loop/loop-transaction.js",
     "src/storage/backends/opfs-range-readers.js",
     "src/storage/backends/opfs-range-worker.js"

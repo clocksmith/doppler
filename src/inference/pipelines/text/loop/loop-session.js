@@ -355,8 +355,7 @@ export function createLoopSlotSession(modelConfig) {
   if (!schedule || schedule.kind !== 'fixed-loop' || typeof schedule.stateSlotCount !== 'number') {
     return null;
   }
-  const loopArch = modelConfig.loopArchitecture ?? null;
-  const convKernelSize = Number(loopArch?.sconvKernelSize ?? 4);
+  const convKernelSize = Number(modelConfig.loopArchitecture?.sconvKernelSize);
   const kvWidth = modelConfig.numKVHeads * modelConfig.headDim;
   return new LoopSlotSession({
     stateSlotCount: schedule.stateSlotCount,
