@@ -185,6 +185,15 @@
       "limits": "Numeric literal annotations; not expression evaluation, layout proof or bounds checking."
     },
     {
+      "id": "wgsl-buffer-vec3",
+      "guide": "docs/style/wgsl-style-guide.md",
+      "rule": "No vec3 in a uniform or storage buffer",
+      "coverage": "baseline",
+      "checker": "tools/check-wgsl-style.js",
+      "fixture": "tests/config/wgsl-style-check.test.js",
+      "limits": "Structs declared in the same file; a struct from an include or a type alias is not followed."
+    },
+    {
       "id": "JS-003",
       "guide": "docs/style/javascript-style-guide.md",
       "rule": "One static import declaration per module specifier",

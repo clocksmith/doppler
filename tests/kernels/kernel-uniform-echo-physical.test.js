@@ -98,11 +98,11 @@ try {
   }
   const guide = await fs.readFile(new URL('../../docs/style/wgsl-style-guide.md', import.meta.url), 'utf8');
   const example = guide.match(/```wgsl\n\/\/ uniform-layout-example\n([\s\S]*?)```/)[1];
-  const data = new ArrayBuffer(32);
+  const data = new ArrayBuffer(16);
   const view = new DataView(data);
   view.setUint32(0, 1, true);
-  [11, 22, 33].forEach((value, i) => view.setUint32(16 + i * 4, value, true));
-  await echo(example, 'Uniforms', [{ data, expected: [1, 11, 22, 33] }], ['params.has_residual', 'params._pad.x', 'params._pad.y', 'params._pad.z'], 'WGSL guide vec3 alignment');
+  [11, 22, 33].forEach((value, i) => view.setUint32(4 + i * 4, value, true));
+  await echo(example, 'Uniforms', [{ data, expected: [1, 11, 22, 33] }], ['params.has_residual', 'params._pad0', 'params._pad1', 'params._pad2'], 'WGSL guide padding');
   console.log(JSON.stringify({ test: 'kernel-uniform-echo-physical', passed: true, layouts: seen.size, fields,
     requestsPerLayout: 2, reusedGpuBuffers: true, guideExamples: 1, adapter: caps.adapterInfo, evidence: 'Generated writers through original uniform structs on physical WebGPU; interface verification, not numerical model qualification.' }));
 } finally { destroyDevice(); }

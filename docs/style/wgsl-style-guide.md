@@ -1,6 +1,6 @@
 # Doppler WGSL Style Guide
 
-<!-- style-rules: wgsl-comments, wgsl-override-name, wgsl-function-name, wgsl-padding-access, wgsl-f16-enable, wgsl-binding-unique -->
+<!-- style-rules: wgsl-comments, wgsl-override-name, wgsl-function-name, wgsl-padding-access, wgsl-f16-enable, wgsl-binding-unique, wgsl-buffer-vec3 -->
 Mechanical coverage and review-only limits: [style rule registry](../../tools/policies/style-guide-rules.json).
 Run `npm run check:fast` while editing; `npm run style:guides:check` scans all files.
 These checks do not replace the semantic requirements below.
@@ -116,20 +116,22 @@ flag in `_pad`. Keep JavaScript and WGSL layouts in lockstep.
 // uniform-layout-example
 struct Uniforms {
     has_residual: u32,  // 0 or 1
-    _pad: vec3<u32>,
+    _pad0: u32,
+    _pad1: u32,
+    _pad2: u32,
 }
 ```
 
 ```javascript
 const UNIFORM_LAYOUT = {
   hasResidual: { offset: 0, size: 4 },
-  _pad: { offset: 16, size: 12 },
-}; // Struct alignment is 16 bytes; total size is 32 bytes.
+  _pad: { offset: 4, size: 12 },
+}; // Total size is 16 bytes.
 ```
 
-`vec3<u32>` has 16-byte alignment. Three separate `u32` padding members would
-instead fit at offsets 4, 8, and 12 in a 16-byte struct. The example above is
-compiled and read back by `tests/kernels/kernel-uniform-echo-physical.test.js`.
+Do not put a `vec3` in a uniform or storage buffer: it takes 12 bytes but aligns
+to 16, so as padding it would start at offset 16 and double this struct. Use
+scalars or a `vec4`. The example above is compiled and read back by `tests/kernels/kernel-uniform-echo-physical.test.js`.
 
 ### Policy Constants Must Be Config-Driven
 

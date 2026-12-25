@@ -42,19 +42,8 @@ if (ext === '.js') {
 // === WGSL Checks ===
 if (ext === '.wgsl') {
     // Check for hardcoded workgroup size in attribute
-    if (/@workgroup_size\(\s*\d+\s*,/.test(content)) {
+    if (/@workgroup_size\(\s*(?!1u?\s*[,)])\d/.test(content)) {
         errors.push('Found hardcoded @workgroup_size. Use override constant.');
-    }
-
-    // Check for vec3 usage in global storage/uniforms (heuristic: look for struct fields)
-    // This is hard to detect perfectly with regex, but we can warn on `vec3<f32>`
-    if (/:\s*vec3<f32>/.test(content) || /:\s*vec3<u32>/.test(content) || /:\s*vec3<i32>/.test(content)) {
-        warnings.push('Found vec3 usage in struct/variable. Ensure it is not in storage/uniform buffers (alignment issues).');
-    }
-
-    // Check for naming conventions (UPPER_SNAKE_CASE for overrides)
-    if (/override\s+[a-z]/.test(content)) {
-        errors.push('Override constants must be UPPER_SNAKE_CASE.');
     }
 }
 

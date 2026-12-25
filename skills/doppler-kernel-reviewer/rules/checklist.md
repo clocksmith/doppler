@@ -4,7 +4,7 @@
 
 - [ ] **Data Alignment**: Structs used in uniforms/storage buffers MUST be 16-byte aligned.
     - Check for `_pad` fields if necessary (especially `vec3` or odd `u32` counts).
-    - `vec3` is NOT allowed in buffers (use `vec4` or `array<f32; 3>` with padding).
+    - `vec3` is NOT allowed in buffers (`npm run style:guides:check` enforces it).
 - [ ] **Naming**:
     - Constants: `UPPER_SNAKE_CASE` (e.g., `WORKGROUP_SIZE`).
     - Functions/Vars: `snake_case`.

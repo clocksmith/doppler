@@ -8,6 +8,7 @@ export const RULE_IDS = Object.freeze([
   'wgsl-padding-access',
   'wgsl-f16-enable',
   'wgsl-binding-unique',
+  'wgsl-buffer-vec3',
 ]);
 
 function maskComments(source) {
@@ -62,6 +63,17 @@ export function checkWgslSource(source, path) {
     const key = `${Number(group[1])}:${Number(binding[1])}`;
     if (bindings.has(key)) report('wgsl-binding-unique', `Duplicate numeric group:binding ${key}.`, match.index);
     bindings.add(key);
+  }
+  const structs = new Map([...code.matchAll(/\bstruct\s+(\w+)\s*\{([^}]*)\}/g)].map((match) => [match[1], match[2]]));
+  const holdsVec3 = (type, seen = new Set()) => /\bvec3[<fhiu]/.test(type)
+    || [...type.matchAll(/\b\w+\b/g)].some(([name]) => {
+      if (!structs.has(name) || seen.has(name)) return false;
+      return holdsVec3(structs.get(name), seen.add(name));
+    });
+  for (const match of code.matchAll(/\bvar\s*<\s*(?:storage|uniform)\b[^>]*>\s*(\w+)\s*:\s*([^;]+);/g)) {
+    if (holdsVec3(match[2])) {
+      report('wgsl-buffer-vec3', `Buffer ${match[1]} holds a vec3, which takes 12 bytes but aligns to 16; use scalars or a vec4.`, match.index);
+    }
   }
   return diagnostics;
 }

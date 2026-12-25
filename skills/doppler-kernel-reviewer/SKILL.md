@@ -20,6 +20,7 @@ description: Review a named Doppler kernel and wrapper against the existing styl
    node skills/doppler-kernel-reviewer/scripts/lint-kernel.js <kernel.js>
    node skills/doppler-kernel-reviewer/scripts/lint-kernel.js <kernel.wgsl>
    node --check <kernel.js>
+   npm run style:guides:check
    ```
 
 3. Apply `skills/doppler-kernel-reviewer/rules/checklist.md`.
