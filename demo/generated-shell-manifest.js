@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:26c535925e3ad9f1368dbd2e13b878031ae3150626426dae04c98602acdad0f3';
-export const CACHE_NAME = 'doppler-demo-shell-26c535925e3ad9f1';
+export const SHELL_MANIFEST_DIGEST = 'sha256:7895363f49d14024bdc35b42ae476ea1db6f33eacd96b5059766f65bfef94af3';
+export const CACHE_NAME = 'doppler-demo-shell-7895363f49d14024';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -174,7 +174,6 @@ export const APP_SHELL = Object.freeze([
   "/src/config/schema/runtime/debug.schema.js",
   "/src/config/schema/runtime/distribution.schema.js",
   "/src/config/schema/runtime/doppler.schema.js",
-  "/src/config/schema/runtime/ecosystem.schema.js",
   "/src/config/schema/runtime/harness.schema.js",
   "/src/config/schema/runtime/hotswap.schema.js",
   "/src/config/schema/runtime/index.js",
@@ -614,6 +613,7 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/logits/selected-log-softmax.js",
   "/src/inference/pipelines/text/loop/loop-layer-executor.js",
   "/src/inference/pipelines/text/loop/loop-session.js",
+  "/src/inference/pipelines/text/loop/loop-settings.js",
   "/src/inference/pipelines/text/loop/loop-transaction.js",
   "/src/inference/pipelines/text/lora-apply.js",
   "/src/inference/pipelines/text/lora-types.js",
@@ -709,6 +709,7 @@ export const APP_SHELL = Object.freeze([
   "/src/loader/experts/expert-frequency-index.js",
   "/src/loader/experts/expert-loader.js",
   "/src/loader/experts/expert-preparation.js",
+  "/src/loader/experts/inkling2-expert-pool.js",
   "/src/loader/experts/loader-bindings.js",
   "/src/loader/experts/mapped-expert-staging.js",
   "/src/loader/experts/mapped-expert-upload-cache.js",
@@ -780,6 +781,8 @@ export const APP_SHELL = Object.freeze([
   "/src/storage/backend-selection.js",
   "/src/storage/backends/idb-store.js",
   "/src/storage/backends/memory-store.js",
+  "/src/storage/backends/opfs-range-readers.js",
+  "/src/storage/backends/opfs-range-worker.js",
   "/src/storage/backends/opfs-store.js",
   "/src/storage/blake3.js",
   "/src/storage/distribution-transport.js",
