@@ -202,15 +202,16 @@ test('background verification waits for a lane; foreground reads keep their boun
     for (const lease of held) lease.release();
     await assert.rejects(f.port.verifyMany([]), /admitted ranges bound/);
     await assert.rejects(f.port.verifyMany([{ shard: 9, offset: 0, length: PIECE }]), /Undeclared gather shard/);
-    // A foreground read that arrives while background jobs hold every lane waits, and is served before
-    // background jobs that were queued ahead of it.
+    // A foreground read that arrives while a background job holds the only free lane waits, and is served before
+    // a background job that was queued ahead of it. The other lane stays held, so both run on this one, in turn.
     const gate = [await f.port.readMany(range(0), signal()), await f.port.readMany(range(1), signal())];
     const served = [];
-    const background = [5, 6, 7].map(index => f.port.verifyMany(range(index)).then(() => served.push('background-' + index)));
-    for (const lease of gate) lease.release();   // the first two background jobs now hold both lanes
+    const background = [5, 6].map(index => f.port.verifyMany(range(index)).then(() => served.push('background-' + index)));
+    gate[1].release();   // background-5 now holds that lane
     const foreground = f.port.readMany(range(2), signal()).then(lease => { served.push('foreground'); lease.release(); });
     await Promise.all([...background, foreground]);
-    assert(served.indexOf('foreground') < served.indexOf('background-7'), `foreground before the queued background job: ${served}`);
+    gate[0].release();
+    assert.deepEqual(served, ['background-5', 'foreground', 'background-6']);
     // Jobs still queued when the pool closes are rejected. Both lanes stay held, so the job cannot start.
     const last = [await f.port.readMany(range(0), signal()), await f.port.readMany(range(1), signal())];
     const stranded = assert.rejects(f.port.verifyMany(range(7)), /closed/);
