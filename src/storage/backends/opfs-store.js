@@ -1,4 +1,7 @@
 import { isOPFSAvailable } from '../quota.js';
+import { createOpfsRangeReaders } from './opfs-range-readers.js';
+
+const MIN_WORKER_READ_BYTES = 64 * 1024;
 
 function createLimiter(maxConcurrent) {
   let active = 0;
@@ -61,6 +64,7 @@ export function createOpfsStore(config) {
       await init();
     }
     const create = options.create !== false;
+    await closeReaders();
     currentModelDir = await modelsDir.getDirectoryHandle(modelId, { create });
     currentModelId = modelId;
     return currentModelDir;
@@ -130,6 +134,30 @@ export function createOpfsStore(config) {
       dir,
       leafName,
     };
+  }
+
+  // Workers pay for themselves on model-sized ranges; small metadata reads stay on this thread.
+  let readers = null;
+  let readersRefused = typeof Worker === 'undefined';
+  function closeReaders() {
+    const closing = readers?.close();
+    readers = null;
+    return closing;
+  }
+  async function readRangeInWorker(filename, start, length) {
+    if (readersRefused || !currentModelDir || (length !== null && length < MIN_WORKER_READ_BYTES)) return null;
+    try {
+      readers ??= createOpfsRangeReaders(currentModelDir);
+      return await readers.read(normalizePathSegments(filename).join('/'), start, length);
+    } catch (error) {
+      if (error?.name === 'NotSupportedError') {
+        readersRefused = true;
+        await closeReaders();
+      } else if (error?.name !== 'NoModificationAllowedError') {
+        throw error;
+      }
+      return null; // This thread can still read the file through a Blob.
+    }
   }
 
   async function getFileHandle(filename, options = {}) {
@@ -237,6 +265,8 @@ export function createOpfsStore(config) {
       `readFileRange offset=${start} length=${normalizedLength ?? 'eof'}`,
       filename,
       async () => {
+        const fromWorker = syncAccessEnabled ? null : await readRangeInWorker(filename, start, normalizedLength ?? null);
+        if (fromWorker) return fromWorker;
         const fileHandle = await getFileHandle(filename, { create: false });
         const access = await openSyncAccessHandle(fileHandle);
 
@@ -338,6 +368,7 @@ export function createOpfsStore(config) {
   }
 
   async function writeFile(filename, data) {
+    await readers?.release();
     const fileHandle = await getFileHandle(filename, { create: true });
     const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
     const access = await openSyncAccessHandle(fileHandle);
@@ -364,6 +395,7 @@ export function createOpfsStore(config) {
 
   async function createWriteStream(filename, options = {}) {
     const { append, expectedOffset } = normalizeWriteStreamOptions(options);
+    await readers?.release();
     const fileHandle = await getFileHandle(filename, { create: true });
     const existingSize = await getFileSize(filename).catch((error) => {
       if (error?.name === 'NotFoundError') {
@@ -438,6 +470,7 @@ export function createOpfsStore(config) {
   }
 
   async function deleteFile(filename) {
+    await readers?.release();
     const { dir, leafName } = await resolveDirectoryForPath(filename, { createDirs: false });
     try {
       await dir.removeEntry(leafName);
@@ -483,6 +516,7 @@ export function createOpfsStore(config) {
   }
 
   async function deleteModel(modelId) {
+    if (currentModelId === modelId) await closeReaders();
     if (!modelsDir) {
       await init();
     }
@@ -502,6 +536,7 @@ export function createOpfsStore(config) {
   }
 
   async function cleanup() {
+    await closeReaders();
     rootDir = null;
     modelsDir = null;
     currentModelDir = null;

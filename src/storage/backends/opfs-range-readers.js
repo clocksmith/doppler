@@ -1,0 +1,81 @@
+// A page thread reads stored files through Blob streams, which reach a fraction of the disk's speed when a
+// model asks for thousands of ranges. Workers read the same files directly. Each file belongs to one worker.
+
+const WORKER_COUNT = 4;
+
+export function createOpfsRangeReaders(root, options = {}) {
+  const spawn = options.spawn ?? (() => new Worker(new URL('./opfs-range-worker.js', import.meta.url), { type: 'module' }));
+  const waiting = new Map();
+  const team = [];
+  let next = 0;
+  let failure = null;
+
+  function fail(error) {
+    failure ??= error;
+    for (const { reject } of waiting.values()) reject(failure);
+    waiting.clear();
+    for (const worker of team) worker.terminate();
+    team.length = 0;
+  }
+  function start() {
+    for (let index = 0; index < WORKER_COUNT; index += 1) {
+      const worker = spawn();
+      worker.onmessage = ({ data }) => {
+        const request = waiting.get(data.id);
+        if (!request) return;
+        waiting.delete(data.id);
+        if (data.error) request.reject(Object.assign(new Error(data.error.message), { name: data.error.name }));
+        else request.resolve(data.bytes);
+      };
+      worker.onerror = (event) => { event.preventDefault?.(); fail(unavailable(event.message || 'The storage reader could not start.')); };
+      worker.postMessage({ root });
+      team.push(worker);
+    }
+  }
+  function ownerOf(path) {
+    let hash = 0;
+    for (let index = 0; index < path.length; index += 1) hash = (hash * 31 + path.charCodeAt(index)) >>> 0;
+    return team[hash % team.length];
+  }
+
+  function request(worker, message) {
+    const id = next;
+    next += 1;
+    return new Promise((resolve, reject) => {
+      waiting.set(id, { resolve, reject });
+      worker.postMessage({ ...message, id });
+    });
+  }
+
+  function ensureStarted() {
+    if (failure) throw failure;
+    try { if (team.length === 0) start(); } catch (error) { fail(unavailable(error?.message)); throw failure; }
+  }
+
+  return {
+    async hold(paths) {
+      ensureStarted();
+      const shares = new Map();
+      for (const path of paths) {
+        const owner = ownerOf(path);
+        shares.set(owner, [...shares.get(owner) ?? [], path]);
+      }
+      await Promise.all([...shares].map(([worker, hold]) => request(worker, { hold })));
+    },
+    async read(path, startAt, length) {
+      ensureStarted();
+      return request(ownerOf(path), { path, start: startAt, length });
+    },
+    async release() {
+      await Promise.allSettled(team.map((worker) => request(worker, { release: 'handles' })));
+    },
+    async close() {
+      const leaving = team.splice(0);
+      await Promise.allSettled(leaving.map((worker) => request(worker, { release: 'exit' })));
+    },
+  };
+}
+
+function unavailable(message) {
+  return Object.assign(new Error(message || 'Storage readers are unavailable.'), { name: 'NotSupportedError' });
+}
