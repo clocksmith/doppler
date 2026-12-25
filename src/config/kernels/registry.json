@@ -19319,9 +19319,10 @@
     "nvfp4": {
      "wgsl": "inkling_expert_matmul_nvfp4.wgsl",
      "entryPoint": "main",
-     "workgroup": [64,1,1],
-     "wgslOverrides": {"WORKGROUP_SIZE":64},
+     "workgroup": [256,1,1],
+     "wgslOverrides": {"WORKGROUP_SIZE":256},
      "requires": [],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product"],
      "bindingsOverride": [
       {"index":0,"name":"uniforms","type":"uniform"},
       {"index":1,"name":"input","type":"read-only-storage"},
@@ -19355,9 +19356,10 @@
     "mxfp8": {
      "wgsl": "inkling_expert_matmul_mxfp8.wgsl",
      "entryPoint": "main",
-     "workgroup": [64,1,1],
-     "wgslOverrides": {"WORKGROUP_SIZE":64},
+     "workgroup": [256,1,1],
+     "wgslOverrides": {"WORKGROUP_SIZE":256},
      "requires": [],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product"],
      "bindingsOverride": [
       {"index":0,"name":"uniforms","type":"uniform"},
       {"index":1,"name":"input","type":"read-only-storage"},

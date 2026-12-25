@@ -293,12 +293,12 @@
       "inkling_expert_nvfp4": {
         "kernel": "inkling_expert_matmul_nvfp4.wgsl",
         "entry": "main",
-        "digest": "sha256:71d0ce6da969d8b4013a6186237a1ac6e91c7ab69cfe326e493fdc3ad08c31ce"
+        "digest": "sha256:0781eae37c1018c99c2bc8f0c00fe64b6f1c867bcede7691d1589dd6ae3cf4f6"
       },
       "inkling_expert_mxfp8": {
         "kernel": "inkling_expert_matmul_mxfp8.wgsl",
         "entry": "main",
-        "digest": "sha256:7c8adad1690667c3f8f4855caa6fc0bcb268959dd8afd0c79bd4b4636b5d0d1a"
+        "digest": "sha256:70b5d3418c98b1a2968852eaa2b630d003bd40ce3af0afd6e885a738a2caff5b"
       },
       "residual": {
         "kernel": "residual.wgsl",
