@@ -2331,7 +2331,6 @@
        "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
@@ -3007,7 +3006,6 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
@@ -3091,7 +3089,6 @@
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af16",
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
@@ -3634,7 +3631,6 @@
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af16",
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
@@ -6971,7 +6967,6 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32"
       ],
@@ -7601,7 +7596,6 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32"
       ],
       "ruleChains": ["attention.rules.json#variant"],
@@ -7635,7 +7629,6 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32"
       ],
       "ruleChains": [],
@@ -7894,7 +7887,6 @@
        "gemma4/gemma-4-moe-q4k-ehf16-af32",
        "gpt-oss-20b-f16-xmxfp4",
        "janus/janus-pro-1b-text-q4k-ehaf16",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -7975,7 +7967,6 @@
        "gemma4/gemma-4-moe-q4k-ehf16-af32",
        "gpt-oss-20b-f16-xmxfp4",
        "janus/janus-pro-1b-text-q4k-ehaf16",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -8140,7 +8131,6 @@
        "gpt-oss-20b-f16-xmxfp4",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -9597,7 +9587,6 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32"
@@ -9665,7 +9654,6 @@
        "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -10424,7 +10412,6 @@
        "gpt-oss-20b-f16-xmxfp4",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -10602,7 +10589,6 @@
       "status": "pinned",
       "inlineConfigs": [
        "esm/esm2-t12-35m-ur50d-f32-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -10808,7 +10794,6 @@
        "esmc/esmc-300m-f32-af32",
        "glmocr/glm-ocr-f16-af32",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -11518,7 +11503,6 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -11659,7 +11643,7 @@
      "description": "Row-packed Q4_K embeddings -> F32 output",
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["llama/llama-3-2-1b-instruct-q4k-af32","qwen3/qwen-3-5-0-8b-text-q4k-af32"],
+      "inlineConfigs": ["qwen3/qwen-3-5-0-8b-text-q4k-af32"],
       "ruleChains": ["gather.rules.json#variant"],
       "wgslOnDisk": true
      }
@@ -12061,7 +12045,6 @@
        "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -12106,7 +12089,6 @@
       "status": "pinned",
       "inlineConfigs": [
        "esm/esm2-t12-35m-ur50d-f32-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -12859,7 +12841,6 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -13563,7 +13544,6 @@
        "inkling2/inkling-2-mini-text-nvfp4-mxfp8",
        "janus/janus-pro-1b-text-q4k-ehaf16",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "minicpm/minicpm4-0-5b-f16-af32",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
@@ -16863,7 +16843,6 @@
       "status": "pinned",
       "inlineConfigs": [
        "esm/esm2-t12-35m-ur50d-f32-af32",
-       "llama/llama-3-2-1b-instruct-q4k-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",

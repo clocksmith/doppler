@@ -1,7 +1,7 @@
 // Which models and GPUs get the faster prefill kernels, and what the transforms change.
 import assert from 'node:assert/strict';
 import { resolveCapabilityTransforms } from '../../src/rules/capability-transform-resolver.js';
-import { useF16ProductDecodeProjections, useF16ProductPrefillProjections, useLanesPrefillAttention } from '../../src/config/transforms/execution-graph-transforms.js';
+import { useF16ProductDecodeProjections, useF16ProductPrefillProjections, useLanesDecodeAttention, useLanesPrefillAttention } from '../../src/config/transforms/execution-graph-transforms.js';
 import { packTokenSequences } from '../../src/inference/pipelines/text/embedding/embedding-batch.js';
 
 const select = (modelId, adapterInfo, capabilities = {}, graph = {}) => resolveCapabilityTransforms(
@@ -10,16 +10,17 @@ const select = (modelId, adapterInfo, capabilities = {}, graph = {}) => resolveC
   { activationDtype: 'f32', kvDtype: 'f16', modelId, ...graph },
 ).names;
 const fixed32 = { vendor: 'any', subgroupMinSize: 32, subgroupMaxSize: 32 };
-const embedding = 'qwen-3-embedding-0-6b-q4k-ehf16-af32', text = 'qwen-3-5-0-8b-q4k-ehaf16';
+const embedding = 'qwen-3-embedding-0-6b-q4k-ehf16-af32', text = 'qwen-3-5-0-8b-q4k-ehaf16', narrowHeads = 'lfm2-5-1-2b-instruct-q4k-ehf16-af32';
 const kernels = ['useLanesPrefillAttention', 'useF16ProductPrefillProjections'];
 
 assert.deepEqual(select(embedding, fixed32), kernels);
 assert.deepEqual(select(text, fixed32), [...kernels, 'useF16ProductDecodeProjections', 'useSubgroupLinearAttentionPrefill']);
+assert.deepEqual(select(narrowHeads, fixed32), ['useLanesPrefillAttention', 'useLanesDecodeAttention']);
 // The kernels need exactly 32 lanes: a range, another size or an unknown size keeps the manifest graph.
 for (const adapterInfo of [{ vendor: 'any', subgroupMinSize: 16, subgroupMaxSize: 32 }, { vendor: 'any', subgroupMinSize: 64, subgroupMaxSize: 64 }, { vendor: 'any' }]) {
-  for (const model of [embedding, text]) {
+  for (const model of [embedding, text, narrowHeads]) {
     const names = select(model, adapterInfo);
-    assert(!names.some((name) => kernels.includes(name)), `${model} ${JSON.stringify(adapterInfo)} selected ${names}`);
+    assert(!names.some((name) => [...kernels, 'useLanesDecodeAttention'].includes(name)), `${model} ${JSON.stringify(adapterInfo)} selected ${names}`);
   }
 }
 assert(!select('another-model', fixed32).some((name) => kernels.includes(name)));
@@ -66,6 +67,12 @@ const narrow = useLanesPrefillAttention(graph, { headDim: 64 });
 assert.equal(narrow.kernels[narrow.prefill[1][1]].kernel, 'attention_prefill_lanes_head64_f16kv.wgsl');
 assert.deepEqual(narrow.kernels[narrow.prefill[1][1]].constants, { HEAD_DIM: 64 });
 assert.equal(useLanesPrefillAttention(graph, { headDim: 96 }), null, 'unsupported head widths keep the manifest kernel');
+const online = { ...graph, kernels: { ...graph.kernels, attention: { ...graph.kernels.attention, kernel: 'attention_decode_online_f16kv.wgsl' } } };
+const split = useLanesDecodeAttention(online, { headDim: 64 });
+assert.equal(split.kernels[split.decode[1][1]].kernel, 'attention_decode_lanes_f16kv.wgsl');
+assert.deepEqual(split.prefill, online.prefill, 'prefill keeps its kernels');
+assert.equal(useLanesDecodeAttention(online, { headDim: 128 }), null);
+assert.equal(useLanesDecodeAttention(graph, { headDim: 64 }), null, 'only the online decode kernel is replaced');
 
 // Packing keeps order, never splits a text, and gives an over-long text its own prefill.
 const lengths = [3, 4, 2, 11, 1, 6, 3];

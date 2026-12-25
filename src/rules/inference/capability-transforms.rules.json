@@ -85,6 +85,27 @@
       ]
     },
     {
+      "kind": "capability-optimization",
+      "dtypeEffect": "none",
+      "match": {
+        "modelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
+        "activationDtype": "f32",
+        "kvDtype": "f16",
+        "hasF16": true,
+        "hasSubgroups": true,
+        "subgroupSize": 32,
+        "hasSubgroupId": true
+      },
+      "transforms": [
+        "useLanesPrefillAttention",
+        "useLanesDecodeAttention"
+      ],
+      "reason": "One subgroup per prompt query and eight per written token in attention, for 64-wide heads.",
+      "evidence": [
+        "tests/kernels/attention-prefill-lanes.test.js"
+      ]
+    },
+    {
       "kind": "explicit-lane",
       "dtypeEffect": "narrow-to-f16",
       "match": {
