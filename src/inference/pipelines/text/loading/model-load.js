@@ -7,7 +7,7 @@ import { getKernelRegistry } from "../../../../gpu/kernels/kernel-configs.js";
 import { initTokenizer } from "../init.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { mergeRuntimeValues } from "../../../../config/runtime-merge.js";
-import { mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
+import { allowsKernelRemap, mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
 import { resolveRuntimeActivationDtype, buildSessionRuntimePatch } from "../execution/execution-runtime-builders.js";
 export { applyModelBatchingRuntimeDefaults } from "./decode-session-config.js";
 
@@ -161,13 +161,9 @@ function assertKernelPathFeatureCompatibility(
   const unsupportedUsages = findKernelPathUnsupportedFeatureUsages(resolvedKernelPath, capabilities, registry);
   if (unsupportedUsages.length === 0) return;
 
-  const sourceScope = kernelPathPolicy.sourceScope ?? kernelPathPolicy.allowSources ?? [];
-  const policyAllowsSource = kernelPathPolicy.mode === 'capability-aware'
-    && sourceScope.includes(kernelPathSource);
-  const remapRequested = policyAllowsSource && kernelPathPolicy.onIncompatible === 'remap';
   const summary = summarizeUnsupportedKernelUsages(unsupportedUsages);
 
-  if (remapRequested) {
+  if (allowsKernelRemap(kernelPathPolicy, kernelPathSource)) {
     throw new Error(
       `KernelPath "${resolvedKernelPath?.id ?? 'unknown'}" requires unsupported GPU features (${summary}) ` +
       `for source "${kernelPathSource}". String registry remaps are removed; use execution graph ` +

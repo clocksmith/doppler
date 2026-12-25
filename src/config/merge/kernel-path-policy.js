@@ -126,3 +126,9 @@ export function mergeKernelPathPolicy(basePolicy, overridePolicy) {
     ),
   };
 }
+
+export function allowsKernelRemap(policy, source) {
+  return policy.mode === 'capability-aware'
+    && policy.onIncompatible === 'remap'
+    && (policy.sourceScope ?? policy.allowSources ?? []).includes(source);
+}

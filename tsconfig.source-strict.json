@@ -29,6 +29,7 @@
     "src/inference/pipelines/text/partitions/partition-wire.js",
     "src/config/hardware-partition-plan.js",
     "src/tooling/node-runtime-bridge.js",
+    "src/tooling/manifest-gpu-needs.js",
     "src/formats/gguf/qwen4-exp-source.js",
     "src/gpu/kernels/channel-gain.js",
     "src/inference/pipelines/text/generator/activation/channel-gain.js",

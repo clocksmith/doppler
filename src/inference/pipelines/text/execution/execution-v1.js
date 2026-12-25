@@ -1,6 +1,6 @@
 import { expandExecutionV1, EXECUTION_V1_SCHEMA_ID } from "../../../../config/schema/index.js";
 import { buildInlineKernelPath, buildLayerPipelineFromExecution, buildSessionRuntimePatch, requireSessionActivationDtype, requireSessionKVDtype } from "./execution-runtime-builders.js";
-import { mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
+import { allowsKernelRemap, mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
 import { mergeRuntimeValues } from "../../../../config/runtime-merge.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { buildOpIdFromExecutionStep } from "./operator-identity.js";
@@ -372,10 +372,7 @@ export function compileExecutionV1(options = {}) {
       reason: resolved.reason ?? null,
       evidence: Array.isArray(resolved.evidence) ? [...resolved.evidence] : [],
     };
-    const sourceScope = kernelPathPolicy.sourceScope ?? kernelPathPolicy.allowSources ?? [];
-    const remapAllowed = kernelPathPolicy.mode === 'capability-aware'
-      && kernelPathPolicy.onIncompatible === 'remap'
-      && sourceScope.includes('manifest');
+    const remapAllowed = allowsKernelRemap(kernelPathPolicy, 'manifest');
 
     if (resolved.transforms.length > 0) {
       if (!remapAllowed) {

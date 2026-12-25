@@ -18,3 +18,9 @@ export declare function mergeKernelPathPolicy<T extends {
   allowSources: unknown;
   onIncompatible: unknown;
 };
+
+/** True when the policy lets a capability transform replace kernels that `source` chose. */
+export declare function allowsKernelRemap(
+  policy: { mode?: unknown; sourceScope?: unknown; allowSources?: unknown; onIncompatible?: unknown },
+  source: string
+): boolean;

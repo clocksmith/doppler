@@ -108,7 +108,8 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // attention_prefill_lanes_head64_f16kv.wgsl, the Inkling expert pool with its public declaration, the two
   // storage range reader modules, and loop/loop-settings.js: measured 2136 entries.
   // createOpfsRangeReaders is public in dopplerx/tooling/storage, so its declaration ships: measured 2137 entries.
-  maxEntryCount: 2137,
+  // tooling/manifest-gpu-needs.js and its declaration, public in dopplerx/tooling/manifest: measured 2139 entries.
+  maxEntryCount: 2139,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.

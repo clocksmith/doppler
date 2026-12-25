@@ -403,7 +403,10 @@ This is a reference inventory, not the behavior guide. Manual API guides live on
   - `clearManifest`
   - `DEFAULT_KVCACHE_CONFIG`
   - `DEFAULT_MANIFEST_INFERENCE`
+  - `describeManifestGpuNeeds`
   - `getManifest`
+  - `ManifestExecutionGraph`
+  - `ManifestGpuNeeds`
   - `parseManifest`
   - `setManifest`
 
