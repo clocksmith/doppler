@@ -2,7 +2,7 @@
 
 // Import from main doppler repo (relative path from tests/kernels/browser/)
 // When served from doppler/, paths are relative to that root
-import { initDevice, getKernelCapabilities, getDeviceLimits, destroyDevice } from '../../../src/gpu/device.js';
+import { initDevice, getKernelCapabilities } from '../../../src/gpu/device.js';
 
 // Import tensor abstraction for Tensor-based kernels
 import { createTensor } from '../../../src/gpu/tensor.js';
@@ -10,14 +10,10 @@ import { createTensor } from '../../../src/gpu/tensor.js';
 // Ensure platform/registry lookups resolve to the main config paths when bundled
 import { setPlatformsBaseUrl } from '../../../src/config/platforms/loader.js';
 import { setRegistryUrl } from '../../../src/config/kernels/registry.js';
-import { createPipeline } from '../../../src/gpu/kernels/pipeline-cache.js';
-import { createUniformBufferWithView } from '../../../src/gpu/kernels/uniform-utils.js';
-import { dispatch } from '../../../src/gpu/kernels/dispatch.js';
 
 // Kernel path can be injected via URL param for targeted tests
-import { resolveKernelPath, setActiveKernelPath } from '../../../src/config/kernel-path-loader.js';
+import { setActiveKernelPath } from '../../../src/config/kernel-path-loader.js';
 
-import { runBackwardKernel, recordBackwardKernel } from '../../../src/gpu/kernels/backward/executor.js';
 import { runMatmulTransposeA } from '../../../src/gpu/kernels/backward/matmul.js';
 import * as kernelSelector from '../../../src/gpu/kernel-selector.js';
 
@@ -32,7 +28,6 @@ const {
   runRMSNorm = null,
   runRoPE = null,
   runSiLU = null,
-  runSwiGLURowsplitBias = null,
   runScale = null,
   runGather = null,
   runResidualAdd = null,
@@ -105,13 +100,11 @@ try {
 // Import reference implementations
 import * as references from '../reference/index.js';
 import { compareArrays, generateTestData, KERNEL_TOLERANCES } from '../harness/tolerance.js';
-import { createBuffer, readGPUBuffer, readAsFloat32, readAsUint32 } from '../harness/buffer-utils.js';
 import { KernelBenchmark, computeMetrics } from '../harness/benchmark.js';
 import { createWeightBuffer } from '../../../src/gpu/weight-buffer.js';
 
 // Global state
 let device = null;
-let initialized = false;
 
 
 function f16ToF32(h) {
@@ -204,7 +197,6 @@ async function initGPU() {
 
   setActiveKernelPath(null, 'none');
 
-  initialized = true;
   return device;
 }
 

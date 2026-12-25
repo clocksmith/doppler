@@ -33,8 +33,6 @@ export const TRAINING_AGENT_EVAL_CATEGORIES = Object.freeze([
   'no-hallucinated-files-tools',
 ]);
 
-const LEGACY_DISTILL_TEST_IDS = Object.freeze(['distill-stage-a', 'distill-stage-b']);
-
 function stableSortObject(value) {
   if (Array.isArray(value)) {
     return value.map((entry) => stableSortObject(entry));

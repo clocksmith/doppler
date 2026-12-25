@@ -356,7 +356,7 @@ for (const reasoningOutput of [null, undefined]) {
   assert.equal(decodeGenerationOutput(tokenizer, contract, [258], ids, true, null,
     { onThinking: text => { thought += text; } }), expected);
   assert.equal(thought, 'private 🧑🏽‍💻');
-  const parentThought = [], childThought = [];
+  const parentThought = [];
   const parent = createGenerationOutputDecoder(tokenizer, contract, [258], { onThinking: text => parentThought.push(text) });
   for (const token of [256, ...bytes('ab'), 0xe2, 0x82]) parent.push(token);
   const child = parent.clone();

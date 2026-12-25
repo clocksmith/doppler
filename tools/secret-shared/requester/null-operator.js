@@ -5,7 +5,7 @@
  * from a fixed pool, computing nothing. A stage's two null operators draw from pools whose sum decodes to values in
  * [-1, 1], so the requester's range checks and nonlinear steps see ordinary numbers.
  *
- *   node null-operator.js --shape 27b --stages 2 --stage S --share 0|1 --listen HOST:PORT   (token in SS_TOKEN)
+ *   node null-operator.js --shape 27b --stages 2 --stage S --share 0|1 --listen HOST:PORT
  */
 import net from 'node:net';
 import { parseArgs } from 'node:util';
@@ -15,7 +15,7 @@ const { values: args } = parseArgs({ options: { shape: { type: 'string' }, stage
   share: { type: 'string' }, listen: { type: 'string' } } });
 const config = syntheticConfig(args.shape);
 const plan = syntheticPlan(config, Number(args.stages));
-const stageIndex = Number(args.stage), share = Number(args.share), token = process.env.SS_TOKEN;
+const stageIndex = Number(args.stage), share = Number(args.share);
 const stage = plan.stages[stageIndex];
 const groups = new Map(stage.groups.map(g => [g.id, { in: g.in, out: g.tensors.reduce((s, t) => s + t.shape[0], 0) }]));
 // Enough for a 160-column prefill of every group except the head, which carries only the positions whose logits are kept.

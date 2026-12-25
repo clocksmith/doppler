@@ -47,33 +47,6 @@ function createRuntimeBridge(initialRuntime = {}, overlays = {}) {
   };
 }
 
-function clone(value) {
-  if (typeof structuredClone === 'function') {
-    return structuredClone(value);
-  }
-  return JSON.parse(JSON.stringify(value));
-}
-
-function mergeRuntime(base, patch) {
-  if (!patch) return clone(base);
-  const out = clone(base) ?? {};
-  for (const [key, value] of Object.entries(patch)) {
-    if (
-      value &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      out[key] &&
-      typeof out[key] === 'object' &&
-      !Array.isArray(out[key])
-    ) {
-      out[key] = mergeRuntime(out[key], value);
-    } else {
-      out[key] = clone(value);
-    }
-  }
-  return out;
-}
-
 {
   const runtime = createRuntimeBridge({
     inference: {

@@ -17,7 +17,7 @@ import { sampleCapsuleLogits, stoppingReason } from '../../src/inference/generat
 import { samplingSeedForToken } from '../../src/inference/token-sampling.js';
 import { createPartitionAttempt } from "../../src/inference/pipelines/text/partitions/partition-attempt.js";
 import { acquireBuffer, isBufferActive } from '../../src/memory/buffer-pool.js';
-import { destroyDevice, getDevice } from '../../src/gpu/device.js';
+import { destroyDevice } from '../../src/gpu/device.js';
 import { releaseNodeWebGPU } from '../../src/tooling/node-webgpu.js';
 import { resolvePhysicalPartitionConfig, bindPhysicalIndependentReference, physicalInputDigest,
   INDEPENDENT_TOLERANCE } from '../helpers/resident-partition-physical-config.js';

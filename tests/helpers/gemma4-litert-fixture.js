@@ -8,10 +8,6 @@ function encodeRepeatedFloat32(length, value) {
   return new Uint8Array(Float32Array.from({ length }, () => value).buffer);
 }
 
-function encodeRepeatedInt32(length, value) {
-  return new Uint8Array(Int32Array.from({ length }, () => value).buffer);
-}
-
 function encodeUint8(values) {
   if (values instanceof Uint8Array) {
     return values;

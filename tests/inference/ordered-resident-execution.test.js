@@ -130,7 +130,7 @@ try {
   await assert.rejects(sessions[1].executeStage({ ...middle, activation: { ...middle.activation, step: 4 } }), /shape/);
   await sessions[0].closeAttempt({ identity: identity('guard') });
   // Independent attempts on the same resident cannot reuse each other's continuation.
-  const a = await sessions[0].executeStage(input(identity('a'), 0));
+  await sessions[0].executeStage(input(identity('a'), 0));
   const b = await sessions[0].executeStage(input(identity('b'), 0));
   await assert.rejects(sessions[0].executeStage(input(identity('a'), 0, 1, b.continuation)), /continuation/);
   await sessions[0].closeAttempt({ identity: identity('a') });

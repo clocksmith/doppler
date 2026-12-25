@@ -35,12 +35,6 @@ try {
       if (counting) counts[pipeline.label || '(unlabeled)'] = (counts[pipeline.label || '(unlabeled)'] ?? 0) + 1;
       return setPipeline.call(this, pipeline);
     };
-    const submit = GPUQueue.prototype.submit;
-    let submits = 0;
-    GPUQueue.prototype.submit = function (buffers) {
-      if (counting) submits += 1;
-      return submit.call(this, buffers);
-    };
     const model = await load({ url: new URL('/model/', location.href).href }, {});
     const request = buildRouteRequest(TRIAGE_POLICY, TRIAGE_POLICY.routes[0], { title: 'Crash on startup', body: 'The application crashes.' }, 100000);
     for (let i = 0; i < 3; i += 1) await model.scoreChoices(request);

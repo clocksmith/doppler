@@ -5,7 +5,7 @@ globalThis.GPUBufferUsage = {
   COPY_DST: 0x0008,
 };
 
-globalThis.GPUBuffer = class GPUBuffer {
+class FakeGpuBuffer {
   constructor({ size, usage, label = null }) {
     this.size = size;
     this.usage = usage;
@@ -16,7 +16,8 @@ globalThis.GPUBuffer = class GPUBuffer {
   destroy() {
     this.destroyed = true;
   }
-};
+}
+globalThis.GPUBuffer = FakeGpuBuffer;
 
 const { setDevice } = await import('../../src/gpu/device.js');
 const { Q4K_BLOCK_BYTES, q4kBlockCount } = await import('../../src/config/schema/index.js');

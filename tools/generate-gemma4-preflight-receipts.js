@@ -7,7 +7,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { DTYPE_SIZES } from '../src/config/schema/index.js';
-import { destroyDevice, getDevice, getKernelCapabilities, initDevice } from '../src/gpu/device.js';
+import { destroyDevice, getKernelCapabilities, initDevice } from '../src/gpu/device.js';
 import {
   expectsSplitGpuEmbeddingKernel,
   getEmbeddingFloatDtype,

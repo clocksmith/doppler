@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { exportProgramBundle, writeProgramBundle, verifyClosedProgramBundle } from '../../src/tooling/program-bundle.js';
 import { createRerankProgram } from '../../src/tooling/program-bundle-host.js';
-import { computeCanonicalSha256, hashBytesSha256 } from '../../src/formats/canonical-hash.js';
+import { hashBytesSha256 } from '../../src/formats/canonical-hash.js';
 import { KERNEL_REF_CONTENT_DIGESTS } from '../../src/config/kernels/kernel-ref-digests.js';
 import { createRerankReferenceFixture } from '../helpers/rerank-reference-fixture.js';
 import { hashStableJson } from '../../src/tooling/program-bundle/materialize.js';

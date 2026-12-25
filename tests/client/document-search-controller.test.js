@@ -131,13 +131,14 @@ const baseConfig = {
 // 3. Disposal during pending init
 {
   const stores = { 'emb-store': createMockStore(), 'rerank-store': createMockStore(), documents: createMockStore() };
-  let sessionClosed = false;
+  let sessionsOpened = 0, sessionsClosed = 0;
   const controller = createDocumentSearchController({
     config: baseConfig,
     storeFor: async id => stores[id],
     openCapsule: async () => {
       await new Promise(r => setTimeout(r, 50));
-      return { close: async () => { sessionClosed = true; } };
+      sessionsOpened += 1;
+      return { close: async () => { sessionsClosed += 1; } };
     },
     fetchArtifact: async () => new Uint8Array([1, 2, 3]),
     fetch: async () => {
@@ -152,6 +153,8 @@ const baseConfig = {
   await controller.dispose();
   await assert.rejects(initPromise, /AbortError|Controller disposed/i);
   assert.equal(controller.getState().isDisposed, true);
+  await new Promise(r => setTimeout(r, 100));
+  assert.equal(sessionsClosed, sessionsOpened, 'a session that opens after disposal is closed');
 }
 
 // 4. Separate Loading vs Search Cancellation & Retry

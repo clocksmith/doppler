@@ -10,16 +10,6 @@ const { loadTensorToCPU } = await import('../../src/loader/tensors/tensor-loader
 const { createConverterConfig } = await import("../../src/config/schema/manifest/converter.schema.js");
 const { DEFAULT_MANIFEST_INFERENCE } = await import('../../src/config/schema/index.js');
 
-function f16Bytes(values) {
-  const out = new Uint16Array(values.length);
-  for (let i = 0; i < values.length; i += 1) {
-    if (values[i] === 0.5) out[i] = 0x3800;
-    else if (values[i] === 1) out[i] = 0x3c00;
-    else throw new Error(`test f16Bytes unsupported value ${values[i]}`);
-  }
-  return new Uint8Array(out.buffer, out.byteOffset, out.byteLength);
-}
-
 function bf16Bytes(values) {
   const out = new Uint16Array(values.length);
   for (let i = 0; i < values.length; i += 1) {

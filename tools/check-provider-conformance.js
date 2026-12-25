@@ -6,7 +6,6 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { validateExactKeys } from './lib/json-object-validation.js';
-import { isPlainObject } from '../src/formats/plain-object.js';
 
 import { computeCanonicalJsonSha256 } from './lib/canonical-json.js';
 import {

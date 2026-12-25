@@ -143,7 +143,7 @@ function createMemoryRangeSource(buffer, label = 'TFLite buffer') {
 
 function createPagedSourceReader(source) {
   const reader = createPagedByteReader(source, { pageBytes: TFLITE_PAGE_BYTES, parser: 'TFLite parser', defaultLabel: 'TFLite source' });
-  const { readSlice, readUint8, readUint16, readInt32, readUint32, readFloat32, readBigInt64, readBigUint64 } = reader;
+  const { readSlice, readUint16, readInt32, readFloat32, readBigInt64 } = reader;
 
   const { getTableFieldPos, readStringAtField, readTableVectorLength, readTableVectorEntry } =
     createFlatBufferTableReader({ readSlice, readInt32, readUint16 });

@@ -15,8 +15,8 @@ export declare function steamrollerRadixArgsort(tokens: Int32Array | Uint32Array
 
 export declare function generateBDPAData(
   sortedIndices: Uint32Array,
-  kBuffer: Float32Array | Uint16Array,
-  vBuffer: Float32Array | Uint16Array,
+  kBuffer: Float32Array,
+  vBuffer: Float32Array,
   tokens: Int32Array | Uint32Array,
   kvSize: number
 ): BDPAGeneratedData;

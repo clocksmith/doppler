@@ -82,7 +82,6 @@ export function dequantInt8Ref(quantized, scales, zeroPoints = null, numChannels
 
 export function dequantInt4Ref(quantized, scales, numElements, groupSize = 32) {
   const output = new Float32Array(numElements);
-  const numGroups = Math.ceil(numElements / groupSize);
 
   for (let i = 0; i < numElements; i++) {
     const byteIdx = Math.floor(i / 2);

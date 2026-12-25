@@ -46,9 +46,8 @@ export declare class UniformBufferCache {
   private stats: UniformCacheStats;
   private pendingDestruction: GPUBuffer[];
   private readonly maxEntries: number;
-  private readonly maxAgeMs: number;
 
-  constructor(maxEntries?: number, maxAgeMs?: number, device?: GPUDevice | null, completedLeases?: boolean);
+  constructor(maxEntries?: number, device?: GPUDevice | null, completedLeases?: boolean);
 
   /**
    * Get or create a uniform buffer with the given contents.

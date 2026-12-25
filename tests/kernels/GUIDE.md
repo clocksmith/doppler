@@ -16,7 +16,7 @@ Open the harness in a WebGPU-capable browser:
 
 ```
 tests/kernels/
-├── harness/              # Test utilities (tolerance, buffer-utils, benchmark)
+├── harness/              # Test utilities (tolerance, benchmark)
 ├── reference/            # CPU reference implementations
 └── browser/              # WebGPU test page
 ```

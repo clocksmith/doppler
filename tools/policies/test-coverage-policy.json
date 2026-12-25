@@ -87,7 +87,6 @@
     "tests/integration/training-report-lineage.test.js",
     "tests/integration/ul-stage-workflow-regression.test.js",
     "tests/kernels/attention-head512-workgroups.test.js",
-    "tests/kernels/buffer-utils-readback.test.js",
     "tests/kernels/fused-ffn-q4k-parity.test.js",
     "tests/kernels/fused-matmul-q4-widetile-f16a-parity.test.js",
     "tests/kernels/gemma4-route-expert-parity.test.js",

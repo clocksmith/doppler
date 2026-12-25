@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
 
 const { runTrainingSuite } = await import('../../src/experimental/training/suite.js');
 const { bootstrapNodeWebGPU } = await import('../../src/tooling/node-webgpu.js');
@@ -28,7 +27,6 @@ if (!webgpuReady) {
   await mkdir('reports/training/ul', { recursive: true });
   // Do not resume another test's or developer's default checkpoint.
   const artifactRoot = await mkdtemp('reports/training/ul/cleanup-test-');
-  let runDir = null;
   let shouldSkip = false;
   try {
     let summary = null;
@@ -61,7 +59,6 @@ if (!webgpuReady) {
         }
       } else {
         assert.ok(stage1.artifact && typeof stage1.artifact.runDir === 'string');
-        runDir = resolve(process.cwd(), stage1.artifact.runDir);
 
         const after = listGeneratedTempRoots(await readdir(tmpdir()));
         const newTempRoots = after.filter((name) => !before.includes(name));

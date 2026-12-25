@@ -69,8 +69,6 @@ export class UniformBufferCache {
   
   #maxEntries;
 
-  
-  #maxAgeMs;
   #device;
   #completedLeases;
   #leaseEntries = new WeakMap();
@@ -82,12 +80,10 @@ export class UniformBufferCache {
   
   constructor(
     maxEntries = getRuntimeConfig().shared.gpuCache.uniformCacheMaxEntries,
-    maxAgeMs = getRuntimeConfig().shared.gpuCache.uniformCacheMaxAgeMs,
     device = getDevice(),
     completedLeases = false
   ) {
     this.#maxEntries = maxEntries;
-    this.#maxAgeMs = maxAgeMs;
     this.#device = device;
     this.#completedLeases = completedLeases;
     observeDeviceLoss(device);
@@ -194,7 +190,7 @@ export class UniformBufferCache {
       return;
     }
     // Find entry by buffer reference
-    for (const [hash, entry] of this.#cache) {
+    for (const entry of this.#cache.values()) {
       if (entry.buffer === buffer) {
         entry.refCount = Math.max(0, entry.refCount - 1);
         return;
@@ -315,7 +311,7 @@ export function getUniformCache(device = getDevice()) {
   if (!device || isDeviceLost(device)) throw new Error('Uniform cache requires a live GPU device.');
   let cache = deviceUniformCaches.get(device);
   if (!cache) {
-    cache = new UniformBufferCache(undefined, undefined, device);
+    cache = new UniformBufferCache(undefined, device);
     deviceUniformCaches.set(device, cache);
   }
   return cache;
@@ -338,7 +334,7 @@ export function getCompletedUniformCache(device) {
   if (!device || isDeviceLost(device)) throw new Error('Completed uniform cache requires a live device.');
   let cache = completedUniformCaches.get(device);
   if (!cache) {
-    cache = new UniformBufferCache(undefined, undefined, device, true);
+    cache = new UniformBufferCache(undefined, device, true);
     completedUniformCaches.set(device, cache);
   }
   return cache;

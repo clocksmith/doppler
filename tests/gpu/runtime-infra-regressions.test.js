@@ -154,7 +154,7 @@ try {
   {
     const device = createBaseDevice();
     setDevice(device, { platformConfig: null });
-    const cache = new UniformBufferCache(8, 1000);
+    const cache = new UniformBufferCache(8);
     const first = cache.getOrCreate(new Uint8Array([0, 0, 0, 1]).buffer, 'u0');
     cache.release(first);
     const repeated = cache.getOrCreate(new Uint8Array([0, 0, 0, 1]).buffer, 'u0-repeat');

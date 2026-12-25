@@ -10,7 +10,7 @@
 import { randomFillSync } from 'node:crypto';
 import { LOG_SLOTS } from '../plan.js';
 import { ROTATIONS, ringOf } from './params.js';
-import { COMPACT_WORDS, decodeCoeffs, encodeCompact, expandCompact } from './encoder.js';
+import { COMPACT_WORDS, decodeCoeffs, encodeCompact } from './encoder.js';
 import { automorphismIndex, mulmod, mulmodInv, modInvGaloisElement } from './ring.js';
 import { RAW_CT_HEADER, RAW_CT_MAGIC, RAW_KEY_HEADER, RAW_KEY_MAGIC, decodeCt, encodeCt } from './codec.js';
 import { BigFloat } from './bigfloat.js';

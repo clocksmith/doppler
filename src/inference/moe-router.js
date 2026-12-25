@@ -274,7 +274,6 @@ export class MoERouter {
   _inferBiasDtype(bias) {
     if (bias instanceof Float32Array) return 'f32';
     if (isGpuBufferInstance(bias)) {
-      const bytesPerElement = Math.round(bias.size / this.numExperts);
       return inferRouterBufferDtypeFromElementCount(bias, this.numExperts, 'gate bias');
     }
     throw new Error('MoERouter cannot infer gate bias dtype.');

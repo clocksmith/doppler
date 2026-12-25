@@ -36,7 +36,6 @@ import {
   modulateRef,
   crossEntropyLossRef,
   crossEntropyBackwardRef,
-  embedBackwardRef,
   adamRef,
   softmaxBackwardRef,
   siluBackwardRef,
@@ -195,37 +194,6 @@ function matmulRefRowMajorB(input, weights, M, N, K) {
     }
   }
   return output;
-}
-
-async function defineKernelTest(h, name, options) {
-  const {
-    dims,
-    inputs,
-    ref,
-    gpu,
-    tolerance,
-    seed = 1234
-  } = options;
-
-  // Generate input data
-  const generatedInputs = {};
-  let currentSeed = seed;
-  for (const [key, type] of Object.entries(inputs)) {
-    if (type === 'float') {
-      generatedInputs[key] = h.generateTestData(Object.values(dims).reduce((a, b) => a * b, 1), currentSeed++);
-    } else if (type === 'uint') {
-      generatedInputs[key] = generateUint32(Object.values(dims).reduce((a, b) => a * b, 1), 100, currentSeed++);
-    }
-  }
-
-  const expected = await ref(h, generatedInputs, dims);
-  const actual = await gpu(h, generatedInputs, dims);
-  
-  const result = h.compareArrays(expected, actual, tolerance);
-  if (!result.passed) {
-    console.error(`[KernelTests] ${name} mismatch`, result);
-  }
-  return result.passed;
 }
 
 export async function runKernelSuite(harness) {

@@ -226,28 +226,6 @@ export function formatBytes(bytes) {
   return `${value.toFixed(i > 0 ? 2 : 0)} ${units[i]}`;
 }
 
-
-async function calculateDirectorySize(dirHandle) {
-  let totalSize = 0;
-
-  const entries =  ( (dirHandle)).entries();
-  for await (const [_name, handle] of entries) {
-    if (handle.kind === 'file') {
-      try {
-        const file = await  (handle).getFile();
-        totalSize += file.size;
-      } catch (_e) {
-        // File might be locked or inaccessible
-      }
-    } else if (handle.kind === 'directory') {
-      totalSize += await calculateDirectorySize( (handle));
-    }
-  }
-
-  return totalSize;
-}
-
-
 export class QuotaExceededError extends DopplerErrorBase {
   
   constructor(required, available) {

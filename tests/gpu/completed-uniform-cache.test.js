@@ -9,7 +9,7 @@ function mockDevice() {
   return { device, lose };
 }
 const a = mockDevice(), b = mockDevice();
-const cache = new UniformBufferCache(1, 60000, a.device, true);
+const cache = new UniformBufferCache(1, a.device, true);
 const data = new Uint32Array([1, 2]).buffer;
 const first = cache.getOrCreate(data, 'first'), second = cache.getOrCreate(data, 'second');
 assert.equal(first, second);
@@ -49,7 +49,7 @@ releaseUniformBuffer(active); assert.equal(active.destroyed, 1);
 assert.equal(lossCache.getStats().outstandingLeases, 0);
 assert.equal(lossCache.getStats().retiredActiveEntries, 0);
 const fallbackLoss = mockDevice();
-const fallbackCache = new UniformBufferCache(0, 60000, fallbackLoss.device, true);
+const fallbackCache = new UniformBufferCache(0, fallbackLoss.device, true);
 const fallbackActive = fallbackCache.getOrCreate(data, 'fallback-loss');
 fallbackLoss.lose({ reason: 'destroyed' }); await Promise.resolve(); await Promise.resolve();
 assert.equal(fallbackActive.destroyed, 0);
@@ -58,7 +58,7 @@ releaseUniformBuffer(fallbackActive); releaseUniformBuffer(fallbackActive);
 assert.equal(fallbackActive.destroyed, 1);
 assert.equal(fallbackCache.getStats().outstandingLeases, 0);
 assert.equal(fallbackCache.getStats().transientOutstandingLeases, 0);
-const legacy = new UniformBufferCache(1, 60000, a.device);
+const legacy = new UniformBufferCache(1, a.device);
 const old = legacy.getOrCreate(data, 'old'); legacy.getOrCreate(new Uint32Array([7, 8]).buffer, 'new');
 assert.equal(old.destroyed, 0); assert.equal(legacy.getStats().pendingDestruction, 1);
 legacy.flushPendingDestruction(); assert.equal(old.destroyed, 1); legacy.clear();

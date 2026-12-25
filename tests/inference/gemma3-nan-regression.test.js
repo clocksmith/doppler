@@ -137,7 +137,7 @@ async function runTest() {
   console.log(`[NaN Regression] Using model URL: ${modelUrl}`);
 
   try {
-    const { stdout, stderr } = await execFileAsync(
+    const { stdout } = await execFileAsync(
       'node',
       [
         'src/cli/doppler-cli.js',

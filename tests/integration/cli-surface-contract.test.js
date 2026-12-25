@@ -10,8 +10,6 @@ const {
   buildRequest,
   createCliToolingErrorEnvelope,
   finalizeCliCommandResponse,
-  resolveBrowserModelUrl,
-  resolveNodeModelUrl,
   withJsonStdoutIsolation,
 } = await import('../../src/cli/doppler-cli.js');
 const { isFailedVerificationResult } = await import('../../src/cli/cli-output.js');

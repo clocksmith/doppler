@@ -4,7 +4,8 @@ import { destroyBufferPool, isBufferActive } from '../../src/memory/buffer-pool.
 import { verifySpeculativeTokens } from "../../src/inference/pipelines/text/generator/session/speculative-runtime.js";
 import { createLinearAttentionCheckpoint } from '../../src/inference/pipelines/text/linear-attention/state-checkpoint.js';
 const savedBuffer = globalThis.GPUBuffer, savedUsage = globalThis.GPUBufferUsage;
-globalThis.GPUBuffer = class GPUBuffer { constructor(size) { this.size = size; this.bytes = new Uint8Array(size); } destroy() {} };
+class FakeGpuBuffer { constructor(size) { this.size = size; this.bytes = new Uint8Array(size); } destroy() {} }
+globalThis.GPUBuffer = FakeGpuBuffer;
 globalThis.GPUBufferUsage = { STORAGE:128, COPY_SRC:4, COPY_DST:8 };
 const allocated = [];
 const device = { createBindGroup() { return {}; }, features: new Set(), limits:{maxBufferSize:1048576,maxStorageBufferBindingSize:1048576},

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, chmod, readdir, writeFile, symlink, unlink, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, chmod, readdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { createVerifiedPieceStorage } from '../../src/storage/verified-piece-sto
 
 const sha = x => 'sha256:' + createHash('sha256').update(x).digest('hex');
 const enc = x => new TextEncoder().encode(JSON.stringify(x));
-const good = new Uint8Array(64).fill(1), bad = new Uint8Array(64).fill(9);
+const good = new Uint8Array(64).fill(1);
 const manifestBytes = enc({ modelId: 'test', hashAlgorithm: 'sha256', shards: [{ filename: 'weights.bin', size: 64, hash: sha(good).slice(7) }] });
 const indexBytes = enc({ schema: 'doppler.verified-pieces/v1', manifestIdentity: sha(manifestBytes), maxPieceBytes: 64, files: [{ path: 'weights.bin', size: 64, pieces: [{ offset: 0, size: 64, identity: sha(good) }] }] });
 const metadata = { manifestBytes, indexBytes, indexIdentity: sha(indexBytes) };

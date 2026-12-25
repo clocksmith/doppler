@@ -17,9 +17,6 @@
 export interface GpuCacheConfigSchema {
   /** Maximum number of entries in the uniform buffer cache */
   uniformCacheMaxEntries: number;
-
-  /** Maximum age in milliseconds before an unused entry becomes stale */
-  uniformCacheMaxAgeMs: number;
 }
 
 /** Default GPU cache configuration */

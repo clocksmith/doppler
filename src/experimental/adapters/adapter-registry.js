@@ -160,7 +160,6 @@ class MemoryStorage {
 export class AdapterRegistry {
   #storage;
   #cache = new Map();
-  #cacheValid = false;
 
   constructor(storage) {
     // Use IndexedDB in browser, memory storage elsewhere
@@ -247,7 +246,6 @@ export class AdapterRegistry {
   async clear() {
     await this.#storage.clear();
     this.#cache.clear();
-    this.#cacheValid = false;
   }
 
   // ==========================================================================
@@ -442,9 +440,7 @@ export class AdapterRegistry {
       }
     }
 
-    // Invalidate cache
     this.#cache.clear();
-    this.#cacheValid = false;
 
     return { imported, skipped, errors };
   }

@@ -238,12 +238,6 @@ export function expandCompact(p, compact, level, logSlots = LOG_SLOTS) {
 
 // --- decoding (float64) ---
 
-function rootsDouble(m) {
-  const out = new Array(m + 1);
-  for (let k = 0; k <= m; k++) out[k] = [Math.cos((2 * Math.PI * k) / m), Math.sin((2 * Math.PI * k) / m)];
-  return out;
-}
-
 const decodeRoots = new Map();
 
 // SpecialFFTDouble on [re, im] pairs.

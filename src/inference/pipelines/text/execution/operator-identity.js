@@ -34,7 +34,6 @@ export function buildOpIdFromProbeStage(probeStageName, layerIdx) {
 }
 
 export function buildOpIdFromExecutionStep(resolvedStep) {
-  const section = resolvedStep.section;
   const op = resolvedStep.op;
   const layerIdx = resolvedStep.layers?.[0] ?? null;
 

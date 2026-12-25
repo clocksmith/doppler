@@ -305,7 +305,6 @@
     "tests/fixtures/linear-core-refined-accuracy.json",
     "tests/fixtures/linear-core-activation-accuracy.json",
     "tests/kernels/harness/benchmark.js",
-    "tests/kernels/harness/buffer-utils.js",
     "tests/kernels/harness/tolerance.js",
     "tests/kernels/reference",
     "README.md",

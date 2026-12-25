@@ -96,13 +96,11 @@ function resolvesCharacterSplitPretokenizer(preTokenizer) {
 
 export class TransformersTokenizer extends BaseTokenizer {
   #tokenizer = null;
-  #modelId;
   constructor(config = {}) {
     // TransformersTokenizer gets vocabSize from setTokenizer(), so defer validation
     super({
       ...config,
     });
-    this.#modelId = config.modelId;
   }
 
   setTokenizer(tokenizer) {
@@ -160,7 +158,6 @@ export class BundledTokenizer extends BaseTokenizer {
   #mergeRanks = new Map();
   #ignoreMerges = false;
   #scores = [];
-  #tokenTypes = [];
   #type = null;
   #normalizeText = null;
   #byteTokens = new Map();
@@ -190,7 +187,6 @@ export class BundledTokenizer extends BaseTokenizer {
     this.#mergeRanks.clear();
     this.#ignoreMerges = false;
     this.#scores = [];
-    this.#tokenTypes = [];
     this.#type = null;
     this.#normalizeText = null;
     this.#byteTokens.clear();
@@ -456,11 +452,6 @@ export class BundledTokenizer extends BaseTokenizer {
     // Load scores for Unigram
     if (tokenizerJson.scores && tokenizerJson.scores.length > 0) {
       this.#scores = tokenizerJson.scores;
-    }
-
-    // Load token types if available
-    if (tokenizerJson.tokenTypes) {
-      this.#tokenTypes = tokenizerJson.tokenTypes;
     }
 
     const addedTokens = Array.isArray(tokenizerJson.added_tokens) ? tokenizerJson.added_tokens : [];

@@ -42,7 +42,7 @@ try {
     numHeads: 2, numKVHeads: 1, headDim: 2, rmsNormEps: 1e-6, slidingWindow: null,
     attnLogitSoftcapping: null, queryPreAttnScalar: null, queryScale: 1, queryKeyNorm: true,
     queryKeyNormType: 'rmsnorm', queryKeyNormAxis: 'head', queryKeyNormWeightLayers: null, valueNorm: false,
-    attentionOutputGate: true, outputGateType: 'sigmoid', causalAttention: true, rmsNormWeightOffset: true,
+    attentionOutputGate: true, outputGateType: 'sigmoid', causalAttention: true,
     normalizationType: 'rmsnorm', ropeRotaryDim: 2, ropeFrequencyBaseDim: 2, ropeInterleaved: false,
     sessionSettings: { intermediatePrecision: 'f32' } };
   const session = {

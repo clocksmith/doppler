@@ -16,12 +16,9 @@ import {
   remapQ4KPrefillToDense,
   useLinearDecodeProjectionF16,
   remapQ4KDecodeToGemv,
-  remapQ4KDecodeAttentionToFusedQ4KGemv,
-  remapQ4KDecodeFFNToGemv,
   useQwenF16PrimaryMatmuls,
   useQwen36F16Activations,
   useQwenDecodeF16Matmuls,
-  useGemma4TextF16Activations,
   useGemma412BTextF16Activations,
   useGemma431BTextF16Activations,
   failClosedLaneMismatch,
@@ -78,13 +75,6 @@ const gemma431BConversionConfig = JSON.parse(
   )
 );
 
-const gemma412BConversionConfig = JSON.parse(
-  readFileSync(
-    path.resolve(__dirname, '../../src/config/conversion/gemma4/gemma-4-12b-it-text-q4k-ehf16-af32.json'),
-    'utf-8'
-  )
-);
-
 const gemma412BAf16ConversionConfig = JSON.parse(
   readFileSync(
     path.resolve(__dirname, '../../src/config/conversion/gemma4/gemma-4-12b-it-text-q4k-ehf16-af16.json'),
@@ -99,7 +89,6 @@ const QWEN2_REAL_GRAPH = qwen2ConversionConfig.execution;
 const QWEN36_REAL_GRAPH = qwen36ConversionConfig.execution;
 const GEMMA4_REAL_GRAPH = gemma4ConversionConfig.execution;
 const GEMMA4_31B_REAL_GRAPH = gemma431BConversionConfig.execution;
-const GEMMA4_12B_REAL_GRAPH = gemma412BConversionConfig.execution;
 const GEMMA4_12B_AF16_REAL_GRAPH = gemma412BAf16ConversionConfig.execution;
 
 /** Default transform context matching the conversion config. */
@@ -120,11 +109,6 @@ function equal(actual, expected, message) {
 
 function deepEqual(actual, expected, message) {
   assert.deepStrictEqual(actual, expected, message);
-  assertions++;
-}
-
-function notEqual(actual, expected, message) {
-  assert.notEqual(actual, expected, message);
   assertions++;
 }
 

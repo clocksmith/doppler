@@ -3,7 +3,8 @@ import { registerHooks } from 'node:module';
 const target = new URL('../../src/loader/weight-downcast.js', import.meta.url).href;
 const live = new Set();
 const originalGPUBuffer = globalThis.GPUBuffer;
-globalThis.GPUBuffer = class { constructor() { this.size = 16; } };
+class FakeGpuBuffer { constructor() { this.size = 16; } }
+globalThis.GPUBuffer = FakeGpuBuffer;
 let failure = '';
 globalThis.downcastFixture = {
   cast() { if (failure === 'cast') throw Error('injected cast'); const buffer = {}; live.add(buffer); return { buffer }; },

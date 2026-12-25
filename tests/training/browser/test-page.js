@@ -4,13 +4,12 @@ import { setPlatformsBaseUrl } from '../../../src/config/platforms/loader.js';
 import { setRegistryUrl } from '../../../src/config/kernels/registry.js';
 import { createTensor } from '../../../src/gpu/tensor.js';
 import { acquireBuffer, uploadData, readBuffer, getBufferPool } from '../../../src/memory/buffer-pool.js';
-import { runSoftmax, recordSoftmax } from '../../../src/gpu/kernels/softmax.js';
+import { runSoftmax } from '../../../src/gpu/kernels/softmax.js';
 import { runCrossEntropyLoss } from '../../../src/gpu/kernels/cross_entropy_loss.js';
-import { runCrossEntropyBackward, runSoftmaxBackward, recordSoftmaxBackward, runRmsNormBackward, runEmbedBackward, runMatmulBackward, recordMatmulBackward, recordGeluBackward, recordAdam } from '../../../src/gpu/kernels/backward/index.js';
+import { runCrossEntropyBackward, runSoftmaxBackward, runRmsNormBackward, runEmbedBackward, runMatmulBackward, recordMatmulBackward, recordGeluBackward, recordAdam } from '../../../src/gpu/kernels/backward/index.js';
 import { runMatmul, recordMatmul } from '../../../src/gpu/kernels/matmul.js';
 import { runGeLU, recordGeLU } from '../../../src/gpu/kernels/gelu.js';
 import { runScale, recordScale } from '../../../src/gpu/kernels/scale.js';
-import { recordResidualAdd } from '../../../src/gpu/kernels/residual.js';
 import { createCommandRecorder } from '../../../src/gpu/command-recorder.js';
 import { AutogradTape, OpType } from '../../../src/experimental/training/autograd.js';
 import { trainStep } from '../../../src/experimental/training/trainer.js';
@@ -255,7 +254,7 @@ async function testMatmulBackwardGradient() {
   const inputTensor = makeTensorFromFloat32(input, [M, K], 'matmul_input');
   const weightTensor = makeTensorFromFloat32(weight, [K, N], 'matmul_weight');
 
-  const forward = await runMatmul(inputTensor, weightTensor, M, N, K, {
+  await runMatmul(inputTensor, weightTensor, M, N, K, {
     transposeB: false,
     outputDtype: 'f32',
   });
@@ -1078,7 +1077,6 @@ async function testLayernormBackward() {
   
   const inputTensor = makeTensorFromFloat32(input, [rows, cols], 'ln_input');
   const weightTensor = makeTensorFromFloat32(weight, [cols], 'ln_weight');
-  const biasTensor = makeTensorFromFloat32(bias, [cols], 'ln_bias');
   const gradTensor = makeTensorFromFloat32(gradOutput, [rows, cols], 'ln_grad');
   const eps = 1e-5;
 

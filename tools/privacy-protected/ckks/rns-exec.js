@@ -6,7 +6,6 @@
 // in the NTT domain (the raw-u32 body). Keys are raw-u32 key bodies (canonical residues).
 
 import { ringOf } from './params.js';
-import { COMPACT_WORDS } from './encoder.js';
 import { automorphismIndex, invmod, mulmodInv } from './ring.js';
 
 function range(a, b) {

@@ -33,9 +33,9 @@ module initialization as explicit side-effect imports. Check re-exports,
 declaration consumers, computed loading, and declared standalone entrypoints
 before deleting an exported symbol or module.
 
-`npm run source:unused:check` uses TypeScript's unused-local diagnostics on the
-JavaScript implementations listed in `tsconfig.source-unused.json`; add cleaned
-modules there to expand coverage. The gate also runs with `source:style:check`.
+`npm run source:unused:check` uses TypeScript's unused-local diagnostics on every
+JavaScript file in `src/`, `demo/`, `tools/`, `benchmarks/` and `tests/`. The gate
+also runs with `source:style:check`.
 It does not establish general type correctness or check unused parameters;
 the existing strict-source and declaration checks remain separate.
 

@@ -91,7 +91,7 @@ const sharedSourceTransform = {
   quantAxis: 1,
 };
 
-const result = await convertModel(model, io, {
+await convertModel(model, io, {
   ...baseOptions,
   shardSize,
   async largeTensorTransformer(input) {

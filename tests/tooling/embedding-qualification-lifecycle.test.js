@@ -3,8 +3,8 @@ import { qualifyEmbeddingCancellation } from '../../tools/lib/embedding-qualific
 
 const clean = () => ({ active: { bytes: 16, count: 1 }, deferredCleanup: { bytes: 0, count: 0 } });
 async function check(run, resourceSequence = [clean(), clean()]) {
-  let settled = false, submitted = false;
-  const queue = { submit() { submitted = true; }, async onSubmittedWorkDone() { settled = true; } };
+  let settled = false;
+  const queue = { submit() {}, async onSubmittedWorkDone() { settled = true; } };
   const original = queue.submit;
   let reads = 0;
   try { return await qualifyEmbeddingCancellation({ queue, run: signal => run(queue, signal),

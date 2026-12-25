@@ -135,7 +135,6 @@ async function validateProductionGraph(policy, sourceRoot, files, facadePaths, e
 
   for (const filePath of sourceFiles) {
     const relative = toPosix(path.relative(sourceRoot, filePath));
-    const source = await fs.readFile(filePath, 'utf8');
     const dependencies = [];
     for (const { specifier, target, kind } of parsed.graph.get(filePath) ?? []) {
       if (target) errors.push(...validateRuntimeToolDependency(

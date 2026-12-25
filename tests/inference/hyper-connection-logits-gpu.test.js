@@ -27,7 +27,7 @@ if (probe.ready) {
     lmHead: projection([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], [4, 4], 'lm_head') };
   const postLayer = ['hc_mixer_down', 'hc_mixer_up', 'lm_head', 'lm_head_prefill'].map(op => ({ op, kernel: 'matmul_f32.wgsl', entry: 'main' }));
   const config = { hiddenSize: 4, vocabSize: 4, rmsNormWeightOffset: true, activationDtype: 'f32', executionPhase: 'prefill',
-    normalizationType: 'rmsnorm', rmsNormEps: 1e-6, rmsNormWeightOffset: true,
+    normalizationType: 'rmsnorm', rmsNormEps: 1e-6,
     finalLogitSoftcapping: null, logitInputScale: 1, logitOutputScale: 1, useTiedEmbeddings: false,
     hyperConnections: { streamCount: 2, streamWidth: 4, normWeightOffset: true, projectionRank: 2, normEps: 1e-6 },
     kernelPath: { id: 'root-mixer-test', preLayer: [], decode: { steps: [] }, prefill: { steps: [] }, postLayer } };

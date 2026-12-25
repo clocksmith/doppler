@@ -5,7 +5,6 @@ import { setDevice } from '../../src/gpu/device.js';
 import { loadEmbeddings } from '../../src/loader/embedding-loader.js';
 import { _loadEmbeddings } from '../../src/loader/model-executor.js';
 import { resolveEmbeddingKernel, resolveManifestGpuResidentEmbeddingLimitError } from '../../src/loader/embedding-limit-preflight.js';
-import { loadFloat } from '../../src/loader/tensors/tensor-loader.js';
 import { destroyBufferPool, getBufferPool } from '../../src/memory/buffer-pool.js';
 
 globalThis.GPUBufferUsage ??= {

@@ -6958,6 +6958,7 @@
         "tests/storage/document-model-installation.test.js",
         "tests/storage/expert-priority-background-verify.test.js",
         "tests/storage/export-lifecycle.test.js",
+        "tests/storage/idb-store-range.test.js",
         "tests/storage/model-read-session.test.js",
         "tests/storage/node-file-range-ownership.test.js",
         "tests/storage/opfs-range-readers.test.js",
@@ -9440,7 +9441,7 @@
     {
       "file": "tests/loader/weight-downcast-failure.test.js",
       "kind": "dynamic",
-      "line": 22,
+      "line": 23,
       "expression": "import(target)"
     },
     {

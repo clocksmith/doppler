@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
-import { getDevice,destroyDevice } from '../../src/gpu/device.js';
+import { destroyDevice } from '../../src/gpu/device.js';
 import { acquireBuffer,releaseBuffer,uploadData,readBuffer } from '../../src/memory/buffer-pool.js';
 import { createTensor } from '../../src/gpu/tensor.js';
 import { runLinearAttentionCoreGPU } from '../../src/gpu/kernels/linear-attention-core.js';

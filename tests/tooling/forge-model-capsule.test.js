@@ -275,7 +275,7 @@ qualificationReport.metrics.referenceTranscript.surface = 'browser-webgpu';
 qualificationReport.metrics.referenceTranscript.executionGraphHash = writtenCapsule.program.executionGraphHash;
 await fs.writeFile(qualificationReportPath, `${JSON.stringify(qualificationReport, null, 2)}\n`, 'utf8');
 const qualifiedOutputPath = path.join(tmpRoot, 'qualified', 'compiled.capsule.json');
-const qualified = await forgeModelCapsule({
+await forgeModelCapsule({
   ...options,
   programBundlePath: receipt.programBundlePath,
   outputPath: qualifiedOutputPath,

@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { createIdbStore } from '../../src/storage/backends/idb-store.js';
-import {
-  loadModelRegistry,
-  saveModelRegistry,
-  registerModel,
-} from '../../src/storage/registry.js';
+import { loadModelRegistry, registerModel } from '../../src/storage/registry.js';
 
 function createRequest() {
   return {

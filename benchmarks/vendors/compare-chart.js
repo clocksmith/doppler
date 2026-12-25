@@ -16,7 +16,6 @@ const DEFAULT_HEIGHT = 720;
 const DEFAULT_SECTION = 'compute/parity';
 const EMPTY_STRING = '';
 const DEFAULT_UNIT = EMPTY_STRING;
-const DEFAULT_SAFE_TITLE = EMPTY_STRING;
 const CANVAS_PADDING = 14;
 const PHASE_WORKLOAD_PANEL_HEIGHT = 236;
 const PHASE_EVIDENCE_LINE_HEIGHT = 16;
@@ -43,69 +42,6 @@ const CHART_SCENARIOS = Object.freeze({
   }),
 });
 const SCENARIO_NAMES = Object.keys(CHART_SCENARIOS);
-
-const DEFAULT_METRICS = Object.freeze([
-  {
-    id: 'decodeTokensPerSec',
-    label: 'decode tok/s',
-    unit: 'tok/s',
-    higherBetter: true,
-  },
-  {
-    id: 'promptTokensPerSecToFirstToken',
-    label: 'prompt tok/s to first token',
-    unit: 'tok/s',
-    higherBetter: true,
-  },
-  {
-    id: 'firstTokenMs',
-    label: 'first token (TTFT)',
-    unit: 'ms',
-    higherBetter: false,
-  },
-  {
-    id: 'firstResponseMs',
-    label: 'first response (first token + load)',
-    unit: 'ms',
-    higherBetter: false,
-  },
-  {
-    id: 'decodeMs',
-    label: 'decode ms',
-    unit: 'ms',
-    higherBetter: false,
-  },
-  {
-    id: 'totalRunMs',
-    label: 'total run ms',
-    unit: 'ms',
-    higherBetter: false,
-  },
-  {
-    id: 'modelLoadMs',
-    label: 'model load',
-    unit: 'ms',
-    higherBetter: false,
-  },
-  {
-    id: 'decodeMsPerTokenP50',
-    label: 'decode p50 ms/token',
-    unit: 'ms',
-    higherBetter: false,
-  },
-  {
-    id: 'decodeMsPerTokenP95',
-    label: 'decode p95 ms/token',
-    unit: 'ms',
-    higherBetter: false,
-  },
-  {
-    id: 'decodeMsPerTokenP99',
-    label: 'decode p99 ms/token',
-    unit: 'ms',
-    higherBetter: false,
-  },
-]);
 
 const METRIC_PATH_HINTS = Object.freeze({
   decodeTokensPerSec: [
@@ -213,7 +149,6 @@ function loadChartMetricContract() {
 const CHART_METRIC_CONTRACT = loadChartMetricContract();
 const PALETTE = SVG_THEME.palette;
 const PHASE_COLORS = PALETTE.phase;
-const ARCHITECTURE_COLORS = PALETTE.architecture;
 const FONT_UI = SVG_FONTS.uiCss.replaceAll('"', "'");
 const FONT_MONO = SVG_FONTS.monoCss.replaceAll('"', "'");
 const SVG_STYLE = makeSvgTextStyle();
@@ -223,16 +158,6 @@ let svgIdCounter = 0;
 function renderChartCanvas(width, height) {
   return `<rect x="0" y="0" width="${width}" height="${height}" fill="${PALETTE.bg}" />
   <rect x="${CANVAS_PADDING}" y="${CANVAS_PADDING}" width="${Math.max(0, width - CANVAS_PADDING * 2)}" height="${height - CANVAS_PADDING * 2}" rx="${SVG_THEME.radius.panel}" fill="${PALETTE.panel}" stroke="${PALETTE.border}" stroke-width="${SVG_THEME.stroke.thin}" />`;
-}
-
-function renderChartHeaderBand(width, title, subtitle, sectionLabel) {
-  const safeTitle = escapeXml(title || subtitle || DEFAULT_SAFE_TITLE);
-  const textY = CANVAS_PADDING + 34;
-  return `<text x="${CANVAS_PADDING + 16}" y="${textY}" fill="${PALETTE.accent}" font-family="${FONT_UI}" font-size="14" font-weight="bold">${safeTitle}</text>`;
-}
-
-function renderPhaseTrackPanel(x, y, width, height) {
-  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${SVG_THEME.radius.panel}" fill="${PALETTE.panel}" stroke="${PALETTE.border}" stroke-width="${SVG_THEME.stroke.thin}" />`;
 }
 
 function renderPhaseSceneDefs() {
@@ -301,13 +226,6 @@ function usage() {
     `  node benchmarks/vendors/compare-chart.js --scenario ${README_SCENARIO_NAME}`,
     '  node benchmarks/vendors/compare-chart.js --chart radar --input workload1.json --input workload2.json',
   ].join('\n');
-}
-
-function splitCommaList(raw) {
-  return String(raw || EMPTY_STRING)
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0);
 }
 
 function splitWorkloadFilterList(raw) {
@@ -1747,20 +1665,6 @@ function prettifyCompactWorkload(workload) {
     if (kMatch && Number(kMatch[1]) > 1) parts.push(`top-k ${kMatch[1]}`);
   }
   return parts.length > 0 ? parts.join(' • ') : workload.id || EMPTY_STRING;
-}
-
-function formatDtypeSuffix(dtype) {
-  if (!dtype) return '';
-  const lower = dtype.toLowerCase();
-  const normalized = lower === 'f32' ? 'f32a' : lower;
-  return `, ${normalized}`;
-}
-
-function normalizeTjsDtype(raw) {
-  if (!raw) return null;
-  const lower = raw.toLowerCase();
-  if (lower.includes('/')) return lower;
-  return `${lower}/f32a`;
 }
 
 function buildTitle() {

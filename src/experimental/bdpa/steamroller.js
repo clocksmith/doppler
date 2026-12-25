@@ -53,6 +53,9 @@ export function steamrollerRadixArgsort(tokens) {
 }
 
 export function generateBDPAData(sortedIndices, kBuffer, vBuffer, tokens, kvSize) {
+    if (!(kBuffer instanceof Float32Array) || !(vBuffer instanceof Float32Array)) {
+        throw new Error('BDPA keys and values must be Float32Array; decode f16 values first.');
+    }
     const n = sortedIndices.length;
 
     // Track unique tokens for basic Basis Allocation
@@ -76,10 +79,6 @@ export function generateBDPAData(sortedIndices, kBuffer, vBuffer, tokens, kvSize
     const basisCounts = new Uint32Array(numBasisVectors);
 
     // 2. Accumulate matching tokens into their Basis centroid
-    const isKBufferF16 = kBuffer instanceof Uint16Array;
-    // Note: We use the `types.js` f16 bits converter or rely on outer cast since we need f32 math
-    // For the sake of this JS Host implementation, we assume kBuffer is f32 from JS layer cache for simplicity
-
     for (let i = 0; i < n; i++) {
         const origPos = sortedIndices[i];
         const tokenID = tokens[origPos];

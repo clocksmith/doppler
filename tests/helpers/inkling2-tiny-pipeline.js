@@ -176,7 +176,6 @@ export async function createInkling2TinyPipeline() {
   const Q = cfg.numHeads * cfg.headDim;
   const KV = cfg.numKVHeads * cfg.headDim;
   const D_REL = cfg.loopArchitecture.dRel;
-  const REL_EXTENT = cfg.loopArchitecture.relExtent;
   const K_CONV = cfg.loopArchitecture.sconvKernelSize;
   const GATE_RANK = cfg.loopArchitecture.gateRank;
 

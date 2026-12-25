@@ -4,7 +4,6 @@ export { writeChunkLogits } from './cpu-output.js';
 
 const bf16ScratchU32 = new Uint32Array(1);
 const bf16ScratchF32 = new Float32Array(bf16ScratchU32.buffer);
-const SPLIT_UPLOAD_CHUNK_BYTES = 64 * 1024 * 1024;
 
 function bf16ToF32(value) {
   bf16ScratchU32[0] = (value & 0xffff) << 16;

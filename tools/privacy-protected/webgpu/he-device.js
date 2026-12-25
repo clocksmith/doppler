@@ -19,7 +19,6 @@ const UNIFORM_WORDS = 16;
 const SLOT_BYTES = 256;
 const ARENA_SLOTS = 8192;
 const TILE = 2048;
-const COMPACT_WORDS = 128;
 const UNIFORM_FIELDS = ['n', 'log_n', 'limbs', 'mod_base', 'a_off', 'a_stride', 'b_off', 'b_stride', 'o_off', 'o_stride',
   'c_off', 'c_stride', 't', 'log_t', 'x0', 'x1'];
 

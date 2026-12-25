@@ -89,7 +89,6 @@ export async function runQwenLinearAttentionPrepareBackward(inputs, options = {}
   const elementBytes = Float32Array.BYTES_PER_ELEMENT;
   const mixedBytes = dims.numTokens * dims.convSize * elementBytes;
   const queryBytes = dims.queryElements * elementBytes;
-  const valueBytes = dims.valueElements * elementBytes;
   const scalarBytes = dims.scalarElements * elementBytes;
   const headBytes = dims.numValueHeads * elementBytes;
   const packedAB = acquireBuffer(scalarBytes * 2, undefined, 'qwen_linear_prepare_backward_a_b');

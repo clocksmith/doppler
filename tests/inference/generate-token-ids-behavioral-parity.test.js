@@ -314,7 +314,6 @@ console.log('  ok: generateTokenIds diagnostics');
   const state2 = createMinimalState({ maxTokens: 20 });
   const gen2 = new PipelineGenerator(state2);
   stubGenerator(gen2, tokenSeq);
-  const genTokens = [];
   for await (const chunk of gen2.generate('test', { useChatTemplate: false })) {
     void chunk;
   }
@@ -382,7 +381,6 @@ console.log('  ok: maxTokens cap parity');
   const state1 = createMinimalState({ maxTokens: 20, stopTokenIds: [] });
   const gen1 = new PipelineGenerator(state1);
   let callCount1 = 0;
-  const origDecode1 = gen1._decodeNextTokenViaLogits;
   gen1._prefillPromptToLogits = async () => ({ inputIds: [1, 5, 7], logits: makeLogitsForToken(10) });
   gen1._decodeNextTokenViaLogits = async function (...args) {
     callCount1++;

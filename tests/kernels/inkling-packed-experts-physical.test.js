@@ -110,7 +110,7 @@ const nvW13RawTensor = await runInklingExpertDequant(null, nvW13, {
   rowInterleaved: false,
 });
 const nvW13RawOut = await readF32(nvW13RawTensor.buffer, 2 * dims.intermediateSize * dims.hiddenSize);
-const nvW13RawDiff = assertAllClose(nvW13RawOut, decodeF32(nvfp4.goldenDequantW13RawExpert0F32), 1e-7, 1e-6, 'NVFP4 raw dequant');
+assertAllClose(nvW13RawOut, decodeF32(nvfp4.goldenDequantW13RawExpert0F32), 1e-7, 1e-6, 'NVFP4 raw dequant');
 nvW13RawTensor.buffer.destroy();
 
 const nvW13DeintTensor = await runInklingExpertDequant(null, nvW13, {
@@ -130,7 +130,7 @@ const nvW2Tensor = await runInklingExpertDequant(null, nvW2, {
   rowInterleaved: false,
 });
 const nvW2Out = await readF32(nvW2Tensor.buffer, dims.hiddenSize * dims.intermediateSize);
-const nvW2Diff = assertAllClose(nvW2Out, decodeF32(nvfp4.goldenDequantW2Expert2F32), 1e-7, 1e-6, 'NVFP4 w2 dequant');
+assertAllClose(nvW2Out, decodeF32(nvfp4.goldenDequantW2Expert2F32), 1e-7, 1e-6, 'NVFP4 w2 dequant');
 nvW2Tensor.buffer.destroy();
 
 // === 2. Independent Golden Dequant Slice Validation: MXFP8 (layers 20-23) ===
@@ -154,7 +154,7 @@ const mxW13RawTensor = await runInklingExpertDequant(null, mxW13, {
   rowInterleaved: false,
 });
 const mxW13RawOut = await readF32(mxW13RawTensor.buffer, 2 * dims.intermediateSize * dims.hiddenSize);
-const mxW13RawDiff = assertAllClose(mxW13RawOut, decodeF32(mxfp8.goldenDequantW13RawExpert0F32), 1e-7, 1e-6, 'MXFP8 raw dequant');
+assertAllClose(mxW13RawOut, decodeF32(mxfp8.goldenDequantW13RawExpert0F32), 1e-7, 1e-6, 'MXFP8 raw dequant');
 mxW13RawTensor.buffer.destroy();
 
 const mxW13DeintTensor = await runInklingExpertDequant(null, mxW13, {
@@ -174,7 +174,7 @@ const mxW2Tensor = await runInklingExpertDequant(null, mxW2, {
   rowInterleaved: false,
 });
 const mxW2Out = await readF32(mxW2Tensor.buffer, dims.hiddenSize * dims.intermediateSize);
-const mxW2Diff = assertAllClose(mxW2Out, decodeF32(mxfp8.goldenDequantW2Expert3F32), 1e-7, 1e-6, 'MXFP8 w2 dequant');
+assertAllClose(mxW2Out, decodeF32(mxfp8.goldenDequantW2Expert3F32), 1e-7, 1e-6, 'MXFP8 w2 dequant');
 mxW2Tensor.buffer.destroy();
 
 // === 3. End-to-End Fused Packed MoE (NVFP4 & MXFP8) vs Transformers Inkling2LoopSparseMoeBlock ===

@@ -21,10 +21,6 @@ const CHANGE_CLASSES = [
   'provider-integration',
 ];
 
-function clone(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-
 function emptyTargets() {
   return {
     logicalModelIds: [],

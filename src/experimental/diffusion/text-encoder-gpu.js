@@ -646,13 +646,13 @@ async function runT5Encoder(tokens, weightsEntry, config, runtime, options = {})
     const combinedSize = maxLength * dff * 2 * bytesPerElement;
     const combinedBuffer = acquireBuffer(combinedSize, undefined, 't5_ff_combined');
 
-    const wi0Out = await matmul(norm2, wi0, wi0Key, maxLength, dff, hiddenSize, {
+    await matmul(norm2, wi0, wi0Key, maxLength, dff, hiddenSize, {
       outputDtype: activationDtype,
       transposeB: 'auto',
       outputBuffer: combinedBuffer,
       cOffset: 0,
     });
-    const wi1Out = await matmul(norm2, wi1, wi1Key, maxLength, dff, hiddenSize, {
+    await matmul(norm2, wi1, wi1Key, maxLength, dff, hiddenSize, {
       outputDtype: activationDtype,
       transposeB: 'auto',
       outputBuffer: combinedBuffer,

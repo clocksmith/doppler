@@ -3162,8 +3162,6 @@ async function runDoppler(modelId, modelUrl, sharedContract, cacheMode, options 
         ...parsed,
         dopplerExecution,
       };
-    } catch (error) {
-      throw error;
     } finally {
       await removeDopplerBenchCaptureDir(benchCaptureDir);
     }

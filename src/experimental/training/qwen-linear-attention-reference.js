@@ -246,7 +246,6 @@ export function qwenLinearAttentionPrepareForward(inputs, options) {
     numKeyHeads,
     numValueHeads,
     keyDim,
-    valueDim,
     eps,
     repeatFactor,
     querySize,

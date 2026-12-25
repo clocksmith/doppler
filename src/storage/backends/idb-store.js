@@ -585,6 +585,8 @@ export function createIdbStore(config) {
     getCurrentModelId,
     getFileSize,
     readFile,
+    readFileRange,
+    readFileRangeStream,
     readText,
     writeFile,
     createWriteStream,

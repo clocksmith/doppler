@@ -18,7 +18,6 @@ const { createKVCache } = await import('../../src/inference/pipelines/text/init.
 const { setDevice } = await import('../../src/gpu/device.js');
 const {
   DEFAULT_KVCACHE_CONFIG,
-  PAGED_LAYOUT_SEQ_LEN_THRESHOLD,
 } = await import('../../src/config/schema/index.js');
 const { KVCache } = await import('../../src/inference/kv-cache/base.js');
 const { QuantizedKVCache } = await import('../../src/inference/kv-cache/quantized.js');
@@ -71,36 +70,6 @@ function createGPUDevice() {
     createBindGroup() { return {}; },
     createBuffer(desc) { return createMockGPUBuffer(desc); },
     createShaderModule() { return {}; },
-    createCommandEncoder() {
-      throw new Error('createCommandEncoder should not be called in turboquant-config-merge tests.');
-    },
-  };
-}
-
-function createMinimalDevice() {
-  return {
-    queue: {
-      submit() {},
-      writeBuffer() {},
-      onSubmittedWorkDone() { return Promise.resolve(); },
-    },
-    features: new Set(),
-    limits: {
-      maxStorageBufferBindingSize: 1 << 20,
-      maxBufferSize: 1 << 20,
-      maxComputeWorkgroupSizeX: 256,
-      maxComputeWorkgroupSizeY: 1,
-      maxComputeWorkgroupSizeZ: 1,
-      maxComputeInvocationsPerWorkgroup: 256,
-      maxComputeWorkgroupStorageSize: 16384,
-      maxStorageBuffersPerShaderStage: 8,
-      maxUniformBufferBindingSize: 65536,
-      maxComputeWorkgroupsPerDimension: 65535,
-    },
-    createBindGroup() { return {}; },
-    createBuffer() {
-      throw new Error('createBuffer should not be called with minimal device.');
-    },
     createCommandEncoder() {
       throw new Error('createCommandEncoder should not be called in turboquant-config-merge tests.');
     },

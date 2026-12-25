@@ -179,11 +179,6 @@ export class BufferPool {
       alignmentBytes: this.#schemaConfig.alignment.alignmentBytes,
     };
   }
-  #isEmpty() {
-    return this.#activeBuffers.size === 0
-      && this.#getTotalPooledCount() === 0
-      && this.#pendingDestruction.size === 0;
-  }
   #getBoundDevice() {
     if (this.#destroyed || isDeviceLost(this.#device)) throw new Error('BufferPool owner is closed or its GPU device is lost.');
     return this.#device;

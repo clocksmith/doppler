@@ -55,7 +55,6 @@ import { fileURLToPath } from 'node:url';
 import { resolveSyntheticPromptForModel } from '../vendors/workload-prompt.js';
 import {
   DEFAULT_CACHE_MODE,
-  DEFAULT_TJS_FORMAT,
   DEFAULT_TJS_VERSION,
   EMPTY_STRING,
   HF_CACHE_TOKEN_FILE,
@@ -1170,8 +1169,6 @@ async function main() {
 
     console.error('[tjs-bench] starting benchmark...');
 
-    const benchStart = performance.now();
-
     const result = isEmbeddingTask
       ? await page.evaluate(
           async (config) => {
@@ -1244,7 +1241,6 @@ async function main() {
           },
         );
 
-    const totalBenchMs = performance.now() - benchStart;
     const extracted = profileOps
       ? extractOrtProfilingEvents(browserMessages)
       : { events: [], parseErrorCount: 0, rawLogCount: 0 };
