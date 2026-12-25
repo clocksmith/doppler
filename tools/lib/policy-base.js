@@ -34,17 +34,22 @@ export function readTextAtGitRef(repoRoot, ref, relativePath) {
   }
 }
 
+const filesByRevision = new Map();
+
+/** Whether a file was tracked at the revision. Lists the revision once; a git process for each path took most of the check's time. */
 export function pathExistsAtGitRef(repoRoot, ref, relativePath) {
-  try {
-    execFileSync(
-      'git',
-      ['cat-file', '-e', `${ref}:${relativePath}`],
-      { cwd: repoRoot, stdio: ['ignore', 'ignore', 'ignore'] }
-    );
-    return true;
-  } catch {
-    return false;
+  const key = JSON.stringify([repoRoot, ref]);
+  if (!filesByRevision.has(key)) {
+    let output;
+    try {
+      output = execFileSync('git', ['ls-tree', '-r', '--name-only', '--full-tree', '-z', ref],
+        { cwd: repoRoot, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (error) {
+      throw new Error(`Unable to list files at ${ref}: ${String(error?.stderr ?? error?.message ?? error).trim()}`);
+    }
+    filesByRevision.set(key, new Set(output.split('\0')));
   }
+  return filesByRevision.get(key).has(relativePath);
 }
 
 export function readJsonAtGitRef(repoRoot, ref, relativePath) {

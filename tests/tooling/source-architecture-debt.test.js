@@ -10,7 +10,7 @@ import {
   validateRuntimeToolDependency,
   validateConstitutionalImportGraph,
 } from '../../tools/lib/source-architecture-debt.js';
-import { resolvePolicyBaseRef } from '../../tools/lib/policy-base.js';
+import { pathExistsAtGitRef, resolvePolicyBaseRef } from '../../tools/lib/policy-base.js';
 
 const digest = `sha256:${'a'.repeat(64)}`;
 assert.match(validateRuntimeToolDependency('src/tooling/runtime.js', 'tools/developer.js').join(';'), /runtime code cannot import/);
@@ -272,5 +272,11 @@ assert.throws(() => resolvePolicyBaseRef([], { GITHUB_ACTIONS: 'true' }), /CI re
 assert.throws(() => resolvePolicyBaseRef([], { GITHUB_ACTIONS: 'true', DOPPLER_POLICY_BASE_REF: '000000' }), /CI requires/);
 assert.equal(resolvePolicyBaseRef([], { GITHUB_ACTIONS: 'true', DOPPLER_POLICY_BASE_REF: 'base-sha' }), 'base-sha');
 assert.equal(resolvePolicyBaseRef(['--base', 'explicit'], {}), 'explicit');
+
+const checkout = new URL('../..', import.meta.url).pathname;
+assert.equal(pathExistsAtGitRef(checkout, 'HEAD', 'package.json'), true);
+assert.equal(pathExistsAtGitRef(checkout, 'HEAD', 'src/index.js'), true);
+assert.equal(pathExistsAtGitRef(checkout, 'HEAD', 'src/never-committed.js'), false);
+assert.throws(() => pathExistsAtGitRef(checkout, 'no-such-revision', 'package.json'), /Unable to list files at no-such-revision/);
 
 console.log('source-architecture-debt.test: ok');
