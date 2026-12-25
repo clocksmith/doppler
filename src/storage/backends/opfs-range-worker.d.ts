@@ -7,3 +7,11 @@ export interface OpfsRangeWorkerHold { id: number; hold: string[] }
 export interface OpfsRangeWorkerRelease { id: number; release: 'handles' | 'exit' }
 export type OpfsRangeWorkerRequest = OpfsRangeWorkerRoot | OpfsRangeWorkerRead | OpfsRangeWorkerHold | OpfsRangeWorkerRelease;
 export interface OpfsRangeWorkerReply { id: number; bytes?: ArrayBuffer; error?: { name: string; message: string } }
+/** The part of a synchronous access handle the worker uses. TypeScript describes it only in its worker library. */
+export interface OpfsReadHandle {
+  mode?: string;
+  getSize(): number;
+  read(buffer: Uint8Array, options: { at: number }): number;
+  close(): void;
+}
+export interface OpfsReadableFile { createSyncAccessHandle(options: { mode: 'read-only' }): Promise<OpfsReadHandle> }

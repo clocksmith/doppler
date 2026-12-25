@@ -3,16 +3,21 @@
 
 const WORKER_COUNT = 4;
 
+/** @type {typeof import('./opfs-range-readers.js').createOpfsRangeReaders} */
 export function createOpfsRangeReaders(root, options = {}) {
   const spawn = options.spawn ?? (() => new Worker(new URL('./opfs-range-worker.js', import.meta.url), { type: 'module' }));
+  /** @type {Map<number, { resolve: (bytes?: any) => void, reject: (reason: Error) => void }>} */
   const waiting = new Map();
+  /** @type {Worker[]} */
   const team = [];
   let next = 0;
+  /** @type {Error | null} */
   let failure = null;
 
+  /** @param {Error} error */
   function fail(error) {
-    failure ??= error;
-    for (const { reject } of waiting.values()) reject(failure);
+    const reason = failure ??= error;
+    for (const { reject } of waiting.values()) reject(reason);
     waiting.clear();
     for (const worker of team) worker.terminate();
     team.length = 0;
@@ -32,12 +37,14 @@ export function createOpfsRangeReaders(root, options = {}) {
       team.push(worker);
     }
   }
+  /** @param {string} path */
   function ownerOf(path) {
     let hash = 0;
     for (let index = 0; index < path.length; index += 1) hash = (hash * 31 + path.charCodeAt(index)) >>> 0;
     return team[hash % team.length];
   }
 
+  /** @param {Worker} worker @param {import('./opfs-range-readers.js').OpfsRangeReaderMessage} message */
   function request(worker, message) {
     const id = next;
     next += 1;
@@ -76,6 +83,7 @@ export function createOpfsRangeReaders(root, options = {}) {
   };
 }
 
+/** @param {string} [message] */
 function unavailable(message) {
   return Object.assign(new Error(message || 'Storage readers are unavailable.'), { name: 'NotSupportedError' });
 }

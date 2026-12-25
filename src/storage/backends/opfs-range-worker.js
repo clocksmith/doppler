@@ -3,12 +3,18 @@
 // unless the page holds them: a held file cannot be written, so what was verified is what is read.
 
 const IDLE_CLOSE_MS = 1500;
+/** @type {FileSystemDirectoryHandle | null} */
 let root = null;
-let idle = null;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let idle;
+/** @type {Map<string, Promise<import('./opfs-range-worker.js').OpfsReadHandle>>} */
 const handles = new Map();
+/** @type {Set<string>} */
 const held = new Set();
+/** @type {Map<string, Promise<FileSystemDirectoryHandle>>} */
 const directories = new Map();
 
+/** @param {boolean} all */
 async function closeHandles(all) {
   clearTimeout(idle);
   if (all) held.clear();
@@ -21,8 +27,9 @@ async function closeHandles(all) {
   await Promise.all(open.map((opened) => opened.then((handle) => handle.close(), () => {})));
 }
 
+/** @param {string} path @returns {Promise<FileSystemDirectoryHandle>} */
 function directoryOf(path) {
-  if (path === '') return Promise.resolve(root);
+  if (path === '') return Promise.resolve(/** @type {FileSystemDirectoryHandle} */ (root));
   const known = directories.get(path);
   if (known) return known;
   const cut = path.lastIndexOf('/');
@@ -32,10 +39,12 @@ function directoryOf(path) {
   return opened;
 }
 
+/** @param {string} path @returns {Promise<import('./opfs-range-worker.js').OpfsReadHandle>} */
 async function open(path) {
   const cut = path.lastIndexOf('/');
   const directory = await directoryOf(cut < 0 ? '' : path.slice(0, cut));
-  const handle = await (await directory.getFileHandle(path.slice(cut + 1))).createSyncAccessHandle({ mode: 'read-only' });
+  const file = /** @type {import('./opfs-range-worker.js').OpfsReadableFile} */ (/** @type {unknown} */ (await directory.getFileHandle(path.slice(cut + 1))));
+  const handle = await file.createSyncAccessHandle({ mode: 'read-only' });
   if (handle.mode !== 'read-only') {
     // Without shared read-only access an open handle would lock other tabs out of the model.
     handle.close();
@@ -44,6 +53,7 @@ async function open(path) {
   return handle;
 }
 
+/** @param {string} path */
 function handleFor(path) {
   const known = handles.get(path);
   if (known) return known;
@@ -53,6 +63,7 @@ function handleFor(path) {
   return opened;
 }
 
+/** @param {number} id @param {any} error */
 function refuse(id, error) {
   self.postMessage({ id, error: { name: error?.name ?? 'Error', message: String(error?.message ?? error) } });
 }
