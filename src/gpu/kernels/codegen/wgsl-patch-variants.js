@@ -5,6 +5,12 @@ export const WGSL_PATCH_VARIANTS = Object.freeze([
   { id: 'matmul-q4-0-tile64x128', source: 'src/gpu/kernels/matmul_q4_0_tile64.wgsl', target: 'src/gpu/kernels/matmul_q4_0_tile64x128.wgsl', patch: 'src/gpu/kernels/codegen/patches/matmul_q4_0_tile64x128.from.matmul_q4_0_tile64.diff' },
   { id: 'matmul-q4-0-tile64x128-bounded', source: 'src/gpu/kernels/matmul_q4_0_tile64x128.wgsl', target: 'src/gpu/kernels/matmul_q4_0_tile64x128_bounded.wgsl', patch: 'src/gpu/kernels/codegen/patches/matmul_q4_0_tile64x128_bounded.from.matmul_q4_0_tile64x128.diff' },
   {
+    id: 'attention-prefill-lanes-head64-f16kv',
+    source: 'src/gpu/kernels/attention_prefill_lanes_f16kv.wgsl',
+    target: 'src/gpu/kernels/attention_prefill_lanes_head64_f16kv.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/attention_prefill_lanes_head64_f16kv.from.attention_prefill_lanes_f16kv.diff',
+  },
+  {
     id: 'attention-prefill-query-splitk-reduce-f32',
     source: 'src/gpu/kernels/attention_prefill_flash_reduce.wgsl',
     target: 'src/gpu/kernels/attention_prefill_query_splitk_reduce_f32.wgsl',

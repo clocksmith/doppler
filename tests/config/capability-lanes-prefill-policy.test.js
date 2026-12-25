@@ -62,7 +62,10 @@ for (const step of [vector.decode[2], vector.postLayer[0]]) {
 assert.deepEqual([vector.prefill, vector.decode.slice(0, 2), vector.postLayer[1]], [before.prefill, before.decode.slice(0, 2), before.postLayer[1]]);
 assert.equal(useF16ProductDecodeProjections({ ...graph, decode: [], postLayer: [] }, {}), null);
 assert.deepEqual(graph, before, 'the source graph is not modified');
-assert.equal(useLanesPrefillAttention(graph, { headDim: 64 }), null, 'unsupported head widths keep the manifest kernel');
+const narrow = useLanesPrefillAttention(graph, { headDim: 64 });
+assert.equal(narrow.kernels[narrow.prefill[1][1]].kernel, 'attention_prefill_lanes_head64_f16kv.wgsl');
+assert.deepEqual(narrow.kernels[narrow.prefill[1][1]].constants, { HEAD_DIM: 64 });
+assert.equal(useLanesPrefillAttention(graph, { headDim: 96 }), null, 'unsupported head widths keep the manifest kernel');
 
 // Packing keeps order, never splits a text, and gives an over-long text its own prefill.
 const lengths = [3, 4, 2, 11, 1, 6, 3];

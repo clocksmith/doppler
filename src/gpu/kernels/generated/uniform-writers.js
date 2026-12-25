@@ -234,6 +234,7 @@ export const UNIFORM_WRITERS = Object.freeze({
   "attention/decode_gqa_splitk_combine": { size: 60, write: writers0.write_attention_decode_online_f16 },
   "attention/prefill_query_tile_f32": { size: 76, write: writers0.write_attention_prefill },
   "attention/prefill_query_tile16_f32": { size: 76, write: writers0.write_attention_prefill },
+  "attention/prefill_lanes64_f16kv": { size: 76, write: writers0.write_attention_prefill },
   "attention/prefill_lanes128_f16kv": { size: 76, write: writers0.write_attention_prefill },
   "attention/prefill_lanes256_f16kv": { size: 76, write: writers0.write_attention_prefill },
   "attention/prefill_query_tile_f16kv": { size: 76, write: writers0.write_attention_prefill },

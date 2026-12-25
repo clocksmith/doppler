@@ -150,11 +150,18 @@ const LANES_PREFILL_SOURCES = new Set([
   'attention_head128_f16kv.wgsl', 'attention_head256_f16kv.wgsl',
 ]);
 
+const LANES_PREFILL_KERNELS = new Map([
+  [64, 'attention_prefill_lanes_head64_f16kv.wgsl'],
+  [128, 'attention_prefill_lanes_f16kv.wgsl'],
+  [256, 'attention_prefill_lanes_f16kv.wgsl'],
+]);
+
 /** @type {typeof import('../execution-graph-transforms.js').useLanesPrefillAttention} */
 export function useLanesPrefillAttention(graph, ctx) {
-  if (ctx.headDim !== 128 && ctx.headDim !== 256) return null;
+  const kernel = LANES_PREFILL_KERNELS.get(ctx.headDim);
+  if (!kernel) return null;
   return replacePhaseKernels(graph, 'prefill', '_lanes', entry => (LANES_PREFILL_SOURCES.has(entry.kernel)
-    ? deriveKernelEntry(entry, 'attention_prefill_lanes_f16kv.wgsl', 'main', { HEAD_DIM: ctx.headDim })
+    ? deriveKernelEntry(entry, kernel, 'main', { HEAD_DIM: ctx.headDim })
     : null));
 }
 

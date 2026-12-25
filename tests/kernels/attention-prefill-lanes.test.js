@@ -72,11 +72,11 @@ if (reason) {
 } else {
   const device = getDevice(), errors = [], rows = [];
   device.addEventListener('uncapturederror', (event) => errors.push(event.error.message));
-  const code = await readFile(new URL('../../src/gpu/kernels/attention_prefill_lanes_f16kv.wgsl', import.meta.url), 'utf8');
-  const module = device.createShaderModule({ code });
   try {
-    for (const D of [128, 256]) {
+    for (const D of [64, 128, 256]) {
       const config = getKernelConfig('attention', `prefill_lanes${D}_f16kv`);
+      const code = await readFile(new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url), 'utf8');
+      const module = device.createShaderModule({ code });
       const queriesPerGroup = config.variantMetadata.queryBlockSize;
       const pipeline = await device.createComputePipelineAsync({
         layout: 'auto', compute: { module, entryPoint: 'main', constants: { HEAD_DIM: D } },

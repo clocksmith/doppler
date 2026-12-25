@@ -234,6 +234,7 @@ export interface KernelUniformValues {
   "attention/decode_gqa_splitk_combine": Parameters<typeof writers0.write_attention_decode_online_f16>[1];
   "attention/prefill_query_tile_f32": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_query_tile16_f32": Parameters<typeof writers0.write_attention_prefill>[1];
+  "attention/prefill_lanes64_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_lanes128_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_lanes256_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_query_tile_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];

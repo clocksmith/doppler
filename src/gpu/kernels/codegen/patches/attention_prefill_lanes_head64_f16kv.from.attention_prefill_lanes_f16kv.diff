@@ -1,0 +1,78 @@
+--- src/gpu/kernels/attention_prefill_lanes_f16kv.wgsl
++++ src/gpu/kernels/attention_prefill_lanes_head64_f16kv.wgsl
+@@ -1,4 +1,5 @@
+-// Prefill attention: F32 query and output, F16 keys and values, one subgroup per query.
++// Prefill attention for 64-wide heads: F32 query and output, F16 keys and values, one
++// subgroup per query. attention_prefill_lanes_f16kv.wgsl with two components per lane.
+ //
+ // Each of the 32 lanes holds HEAD_DIM / 32 components of one query and of its output, so
+ // a score is one subgroupAdd and nothing goes through workgroup memory. The softmax is
+@@ -15,7 +16,7 @@
+ const LOWEST: f32 = -3.402823e+38f;
+ 
+ override HEAD_DIM: u32;
+-const MAX_VECS: u32 = 2u;
++const MAX_VECS: u32 = 1u;
+ 
+ struct Uniforms {
+     num_heads: u32,
+@@ -40,10 +41,10 @@
+ }
+ 
+ @group(0) @binding(0) var<uniform> u: Uniforms;
+-@group(0) @binding(1) var<storage, read> Q: array<vec4<f32>>;
+-@group(0) @binding(2) var<storage, read> K: array<vec4<f16>>;
+-@group(0) @binding(3) var<storage, read> V: array<vec4<f16>>;
+-@group(0) @binding(4) var<storage, read_write> output: array<vec4<f32>>;
++@group(0) @binding(1) var<storage, read> Q: array<vec2<f32>>;
++@group(0) @binding(2) var<storage, read> K: array<vec2<f16>>;
++@group(0) @binding(3) var<storage, read> V: array<vec2<f16>>;
++@group(0) @binding(4) var<storage, read_write> output: array<vec2<f32>>;
+ @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
+ @group(0) @binding(6) var<storage, read> page_table: array<u32>;
+ 
+@@ -83,14 +84,14 @@
+     let head = wg.x % u.num_heads;
+     let query = (wg.x / u.num_heads) * QUERIES + subgroup;
+     if (query >= u.query_len) { return; }
+-    let vecs = HEAD_DIM / 128u;
+-    let head_vecs = HEAD_DIM / 4u;
++    let vecs = HEAD_DIM / 64u;
++    let head_vecs = HEAD_DIM / 2u;
+     let kv_base = head / (u.num_heads / u.num_kv_heads) * head_vecs + lane;
+     let kv_stride = u.num_kv_heads * head_vecs;
+     let at = (query * u.num_heads + head) * head_vecs + lane;
+ 
+-    var q: array<vec4<f32>, MAX_VECS>;
+-    var acc: array<vec4<f32>, MAX_VECS>;
++    var q: array<vec2<f32>, MAX_VECS>;
++    var acc: array<vec2<f32>, MAX_VECS>;
+     for (var d = 0u; d < vecs; d++) { q[d] = Q[at + d * LANES]; }
+     var maximum = LOWEST;
+     var denominator = 0.0f;
+@@ -104,8 +105,8 @@
+         var partial = vec4<f32>(0.0);
+         for (var d = 0u; d < vecs; d++) {
+             let row = rows + d * LANES;
+-            partial += vec4<f32>(dot(q[d], vec4<f32>(K[row.x])), dot(q[d], vec4<f32>(K[row.y])),
+-                dot(q[d], vec4<f32>(K[row.z])), dot(q[d], vec4<f32>(K[row.w])));
++            partial += vec4<f32>(dot(q[d], vec2<f32>(K[row.x])), dot(q[d], vec2<f32>(K[row.y])),
++                dot(q[d], vec2<f32>(K[row.z])), dot(q[d], vec2<f32>(K[row.w])));
+         }
+         var score = subgroupAdd(partial) * u.scale;
+         if (u.attn_softcap > 0.0) { score = tanh(score / u.attn_softcap) * u.attn_softcap; }
+@@ -117,11 +118,11 @@
+         denominator = denominator * rescale + weight.x + weight.y + weight.z + weight.w;
+         for (var d = 0u; d < vecs; d++) {
+             let row = rows + d * LANES;
+-            acc[d] = acc[d] * rescale + weight.x * vec4<f32>(V[row.x]) + weight.y * vec4<f32>(V[row.y])
+-                + weight.z * vec4<f32>(V[row.z]) + weight.w * vec4<f32>(V[row.w]);
++            acc[d] = acc[d] * rescale + weight.x * vec2<f32>(V[row.x]) + weight.y * vec2<f32>(V[row.y])
++                + weight.z * vec2<f32>(V[row.z]) + weight.w * vec2<f32>(V[row.w]);
+         }
+     }
+     for (var d = 0u; d < vecs; d++) {
+-        output[at + d * LANES] = select(vec4<f32>(0.0), acc[d] / denominator, denominator > 0.0);
++        output[at + d * LANES] = select(vec2<f32>(0.0), acc[d] / denominator, denominator > 0.0);
+     }
+ }
