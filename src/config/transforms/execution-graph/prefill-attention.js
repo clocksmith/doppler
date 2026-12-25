@@ -165,6 +165,14 @@ export function useLanesPrefillAttention(graph, ctx) {
     : null));
 }
 
+/** @type {typeof import('../execution-graph-transforms.js').useLanesDecodeAttention} */
+export function useLanesDecodeAttention(graph, ctx) {
+  if (ctx.headDim !== 64) return null;
+  return replacePhaseKernels(graph, 'decode', '_lanes', entry => (entry.kernel === 'attention_decode_online_f16kv.wgsl'
+    ? deriveKernelEntry(entry, 'attention_decode_lanes_f16kv.wgsl', 'main', { HEAD_DIM: ctx.headDim })
+    : null));
+}
+
 /** @type {typeof import('../execution-graph-transforms.js').useF16ProductPrefillProjections} */
 export function useF16ProductPrefillProjections(graph, _ctx) {
   return replacePhaseKernels(graph, 'prefill', '_f16_products', entry => (entry.kernel === 'fused_matmul_q4_widetile.wgsl'

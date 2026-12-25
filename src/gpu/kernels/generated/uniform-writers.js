@@ -218,6 +218,7 @@ export const UNIFORM_WRITERS = Object.freeze({
   "attention/prefill_streaming_f16kv": { size: 76, write: writers0.write_attention_prefill },
   "attention/decode_streaming_f16kv": { size: 76, write: writers0.write_attention_prefill },
   "attention/decode_online_f16": { size: 60, write: writers0.write_attention_decode_online_f16 },
+  "attention/decode_lanes64_f16kv": { size: 60, write: writers0.write_attention_decode_online_f16 },
   "attention/decode_online_f16kv": { size: 60, write: writers0.write_attention_decode_online_f16 },
   "attention/decode_online_head256_f16kv": { size: 60, write: writers0.write_attention_decode_online_f16 },
   "attention/decode_online_head256_f16kv_output_gate": { size: 60, write: writers0.write_attention_decode_online_f16 },

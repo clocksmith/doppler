@@ -8067,6 +8067,49 @@
       ]
      }
     },
+    "decode_lanes64_f16kv": {
+     "wgsl": "attention_decode_lanes_f16kv.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {"HEAD_DIM":64},
+     "requires": ["shader-f16","subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "subgroup",
+      "exactHeadDim": 64,
+      "maxHeadDim": 64,
+      "requiredShared": 8256,
+      "exactSubgroupSize": 32
+     },
+     "description": "Single-query decode with F32 Q and F16 KV, 64-wide heads. Eight 32-lane subgroups share one head's visible keys, each with an online softmax, merged in subgroup order.",
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 60,
+      "fields": [
+       {"name":"num_heads","type":"u32","offset":0},
+       {"name":"num_kv_heads","type":"u32","offset":4},
+       {"name":"head_dim","type":"u32","offset":8},
+       {"name":"kv_len","type":"u32","offset":12},
+       {"name":"seq_len","type":"u32","offset":16},
+       {"name":"scale","type":"f32","offset":20},
+       {"name":"is_causal","type":"u32","offset":24},
+       {"name":"start_pos","type":"u32","offset":28},
+       {"name":"attn_softcap","type":"f32","offset":32},
+       {"name":"sliding_window","type":"u32","offset":36},
+       {"name":"kv_len_source","type":"u32","offset":40},
+       {"name":"kv_start","type":"u32","offset":44},
+       {"name":"page_size","type":"u32","offset":48},
+       {"name":"kv_layout","type":"u32","offset":52},
+       {"name":"_pad","type":"u32","offset":56,"padding":true}
+      ]
+     }
+    },
     "decode_online_f16kv": {
      "wgsl": "attention_decode_online_f16kv.wgsl",
      "entryPoint": "main",

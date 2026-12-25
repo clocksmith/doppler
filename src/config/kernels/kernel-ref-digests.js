@@ -12,6 +12,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "attention_decode_f16kv.wgsl#attention_decode": "25db1ee75424d0cfe621447b490b586e5c666b9209f7c586d06be92b83abf9cf",
   "attention_decode_gqa_splitk.wgsl#combine": "8bb63b1e4617ed9ebc277496dab247f4b023983a2f497f8fbd72db4f455c15a0",
   "attention_decode_gqa_splitk.wgsl#main": "79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+  "attention_decode_lanes_f16kv.wgsl#main": "0c0f23408a301c169ce0922842fde0ed4f9f744a6822a0a4237bd62b8dca66c1",
   "attention_decode_online_f16.wgsl#main": "b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
   "attention_decode_online_f16kv.wgsl#main": "c6d9f8c614a2a088cb533958007896391efb3e348377dc8095c409944c562912",
   "attention_decode_online_head256_f16kv_output_gate.wgsl#main": "275a1f7cfdd40ab95c467bb4744a1509dd6eadb39ec8fdd0d1e1ba80eb34f9c5",

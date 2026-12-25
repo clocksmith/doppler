@@ -116,8 +116,11 @@ export declare function swapPrefillAttention(
   options: { from: string; to: string }
 ): ExecutionGraph | null;
 
-/** Use one 32-lane subgroup per query for F32-query, F16-KV prefill attention with 128- or 256-wide heads. */
+/** Use one 32-lane subgroup per query for F32-query, F16-KV prefill attention with 64-, 128- or 256-wide heads. */
 export declare function useLanesPrefillAttention(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
+
+/** Share one head's keys between eight 32-lane subgroups for F32-query, F16-KV decode attention with 64-wide heads. */
+export declare function useLanesDecodeAttention(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
 
 /** Use F16 four-term products with F32 totals for F32 Q4_K prefill projections. */
 export declare function useF16ProductDecodeProjections(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;

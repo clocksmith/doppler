@@ -31,6 +31,19 @@ const shapes = [
   { T: 23, S: 23, packed: [5, 1, 9, 8] },
 ];
 
+const decodeShapes = [
+  { T: 1, S: 1 },
+  { T: 1, S: 5, start: 4 },
+  { T: 1, S: 32, start: 31 },
+  { T: 1, S: 211, start: 210 },
+  { T: 1, S: 211, start: 100 },
+  { T: 1, S: 211, start: 210, softcap: 0.03 },
+  { T: 1, S: 90, start: 89, window: 40 },
+  { T: 1, S: 48, start: 71, kvStart: 24, window: 48, ring: true },
+  { T: 1, S: 67, start: 66, pageSize: 8 },
+  { T: 1, S: 67, liveLength: 50, causal: false },
+];
+
 function reference({ shape, D, H, KV, q, k, v, pages, starts }) {
   const start = shape.start ?? 0, kvStart = shape.kvStart ?? 0, S = shape.liveLength ?? shape.S;
   const stored = (key) => {
@@ -73,15 +86,16 @@ if (reason) {
   const device = getDevice(), errors = [], rows = [];
   device.addEventListener('uncapturederror', (event) => errors.push(event.error.message));
   try {
-    for (const D of [64, 128, 256]) {
-      const config = getKernelConfig('attention', `prefill_lanes${D}_f16kv`);
+    for (const [variant, D] of [['prefill_lanes64_f16kv', 64], ['prefill_lanes128_f16kv', 128], ['prefill_lanes256_f16kv', 256],
+      ['decode_lanes64_f16kv', 64]]) {
+      const config = getKernelConfig('attention', variant), decode = variant.startsWith('decode');
       const code = await readFile(new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url), 'utf8');
       const module = device.createShaderModule({ code });
-      const queriesPerGroup = config.variantMetadata.queryBlockSize;
+      const queriesPerGroup = config.variantMetadata.queryBlockSize ?? 1;
       const pipeline = await device.createComputePipelineAsync({
         layout: 'auto', compute: { module, entryPoint: 'main', constants: { HEAD_DIM: D } },
       });
-      for (const shape of shapes) {
+      for (const shape of decode ? decodeShapes : shapes) {
         const { T, S } = shape, H = 4, KV = H / HEADS_PER_KV, kvStart = shape.kvStart ?? 0, owned = [];
         const rowsStored = shape.ring ? shape.window : Math.ceil((S + kvStart) / 8) * 8;
         const make = (data, usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC) => {

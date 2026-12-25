@@ -218,6 +218,7 @@ export interface KernelUniformValues {
   "attention/prefill_streaming_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/decode_streaming_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/decode_online_f16": Parameters<typeof writers0.write_attention_decode_online_f16>[1];
+  "attention/decode_lanes64_f16kv": Parameters<typeof writers0.write_attention_decode_online_f16>[1];
   "attention/decode_online_f16kv": Parameters<typeof writers0.write_attention_decode_online_f16>[1];
   "attention/decode_online_head256_f16kv": Parameters<typeof writers0.write_attention_decode_online_f16>[1];
   "attention/decode_online_head256_f16kv_output_gate": Parameters<typeof writers0.write_attention_decode_online_f16>[1];
