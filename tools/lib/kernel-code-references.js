@@ -166,6 +166,8 @@ export async function collectForgeRecipeReferences({ repoRoot, registry, collect
   return { pairRefs, inlineRefs };
 }
 
+const SHADER_FILE_NAMES = /[a-z0-9_]+\.wgsl/gu;
+
 // Repository tests, tools and benchmarks that name a variant's WGSL file or
 // variant key. These keep evidence lanes alive but are not shipped dispatch.
 export async function collectRepositoryEvidenceReferences({ repoRoot, registry }) {
@@ -181,19 +183,20 @@ export async function collectRepositoryEvidenceReferences({ repoRoot, registry }
     if (excluded.some((prefix) => file.startsWith(prefix))) continue;
     if (file === 'tools/lib/kernel-code-references.js' || file === 'tools/sync-kernel-reachability.js') continue;
     const text = await fs.readFile(filePath, 'utf8');
-    scanned.push({ file, text, literals: collectLiterals(text) });
+    const shaders = new Set(Array.from(text.matchAll(SHADER_FILE_NAMES), ([name]) => name));
+    scanned.push({ file, shaders, literals: collectLiterals(text) });
   }
   const distinctive = collectDistinctiveVariantIds(registry);
   const refs = new Map();
   for (const [operation, schema] of Object.entries(registry.operations ?? {})) {
     for (const [variant, definition] of Object.entries(schema.variants ?? {})) {
       const base = path.posix.basename(String(definition?.wgsl ?? ''));
-      const basePattern = new RegExp(`(^|[^a-z0-9_])${escapeRegExp(base)}`, 'u');
+      if (base && !/^[a-z0-9_]+\.wgsl$/u.test(base)) throw new Error(`Shader file names use a-z, 0-9 and _: ${base}`);
       const qualified = [`${operation}/${variant}`, `${operation}:${variant}`, `${operation}.${variant}`];
       const hits = new Set();
-      for (const { file, text, literals } of scanned) {
+      for (const { file, shaders, literals } of scanned) {
         if (
-          (base && basePattern.test(text))
+          shaders.has(base)
           || qualified.some((key) => literals.strings.has(key))
           || (literals.strings.has(operation) && nameMatches(literals, variant))
           || (distinctive.has(variant) && nameMatches(literals, variant))
