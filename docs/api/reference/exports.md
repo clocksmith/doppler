@@ -330,7 +330,9 @@ This is a reference inventory, not the behavior guide. Manual API guides live on
 - Exported symbols:
   - `buildManifestVersionSet`
   - `computeHash`
+  - `createArtifactStorageContext`
   - `createBlake3Hasher`
+  - `createOpfsRangeReaders`
   - `createOpfsStore`
   - `deleteModel`
   - `deleteStorageEntry`
@@ -354,6 +356,7 @@ This is a reference inventory, not the behavior guide. Manual API guides live on
   - `loadTokenizerModelFromStore`
   - `ModelDownloadResumeInspection`
   - `modelExists`
+  - `openModelDirectory`
   - `openModelReadSession`
   - `openModelStore`
   - `openModelStoreSession`

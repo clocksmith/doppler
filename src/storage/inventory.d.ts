@@ -23,4 +23,9 @@ export interface StorageInventoryResult {
 }
 
 export function listStorageInventory(): Promise<StorageInventoryResult>;
+/**
+ * The OPFS directory of a downloaded model, found with this build's own storage settings.
+ * Rejects with NotFoundError when the model is not stored; creates nothing.
+ */
+export function openModelDirectory(modelId: string): Promise<FileSystemDirectoryHandle>;
 export function deleteStorageEntry(entry: StorageInventoryEntry): Promise<boolean>;

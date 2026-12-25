@@ -9,6 +9,9 @@ to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `pack
 - After the GPU is lost, `rerank`, `embed`, `forecast` and `scoreChoices` on a Capsule session reject
   with `DOPPLER_GPU_DEVICE_LOST` again, instead of saying the operation is not qualified.
 - `setPrefillSchedulingPolicy` works on a loaded pipeline, including while it is generating.
+- `dopplerx/tooling/storage` exports `createArtifactStorageContext` (open a model from files the caller
+  supplies), `createOpfsRangeReaders` (read and hash stored files off the page's thread) and
+  `openModelDirectory` (the folder of a downloaded model).
 
 ## DopplerX 0.2.16 (2026-12-23)
 

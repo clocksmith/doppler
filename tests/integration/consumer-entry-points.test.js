@@ -15,6 +15,9 @@ async function importEntry(subpath) {
 const migrations = [
   ['./tooling/storage', 'src/storage/shard-manager.js', ['openModelStore', 'modelExists', 'loadManifestFromStore', 'loadTokenizerFromStore', 'verifyIntegrity', 'deleteModel']],
   ['./tooling/storage', 'src/storage/model-cache.js', ['loadPersistentModelSource']],
+  ['./tooling/storage', 'src/storage/inventory.js', ['openModelDirectory', 'listStorageInventory']],
+  ['./tooling/storage', 'src/storage/artifact-storage-context.js', ['createArtifactStorageContext']],
+  ['./tooling/storage', 'src/storage/backends/opfs-range-readers.js', ['createOpfsRangeReaders']],
   ['./tooling/storage', 'src/storage/source-artifact-store.js', ['verifyStoredSourceArtifact']],
   ['./tooling/storage', 'src/tooling/opfs-cache.js', ['ensureModelCachedSource']],
   ['./tooling/storage', 'src/storage/download/resume-inspection.js', ['buildManifestVersionSet', 'inspectModelDownloadResume']],

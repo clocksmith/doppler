@@ -44,7 +44,7 @@ export function createOpfsRangeReaders(root, options = {}) {
     return team[hash % team.length];
   }
 
-  /** @param {Worker} worker @param {import('./opfs-range-readers.js').OpfsRangeReaderMessage} message */
+  /** @param {Worker} worker @param {import('./opfs-range-worker.js').OpfsRangeReaderMessage} message */
   function request(worker, message) {
     const id = next;
     next += 1;

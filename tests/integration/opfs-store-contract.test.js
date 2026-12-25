@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 
 import { createOpfsStore } from '../../src/storage/backends/opfs-store.js';
+import { getRuntimeConfig } from '../../src/config/runtime.js';
+import { openModelDirectory } from '../../src/tooling-exports/storage.js';
 
 const originalNavigator = globalThis.navigator;
 const originalFileSystemSyncAccessHandle = globalThis.FileSystemSyncAccessHandle;
@@ -190,6 +192,17 @@ try {
   assert.deepEqual(
     listed.sort((left, right) => left.localeCompare(right)),
     ['tokenizers/main/tokenizer.json', 'weights/model.safetensors']
+  );
+
+  // A caller gets a stored model's directory without knowing where this build keeps its models.
+  const { opfsRootDir } = getRuntimeConfig().loading.opfsPath;
+  const stored = await (await root.getDirectoryHandle(opfsRootDir, { create: true }))
+    .getDirectoryHandle('stored-model', { create: true });
+  assert.equal(await openModelDirectory('stored-model'), stored);
+  await assert.rejects(() => openModelDirectory('absent-model'), { name: 'NotFoundError' });
+  await assert.rejects(
+    async () => (await root.getDirectoryHandle(opfsRootDir)).getDirectoryHandle('absent-model'),
+    { name: 'NotFoundError' }
   );
 } finally {
   if (originalFileSystemSyncAccessHandle === undefined) {

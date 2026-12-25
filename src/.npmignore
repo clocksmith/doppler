@@ -1066,7 +1066,6 @@ rules/loader/weights.rules.json
 rules/tooling/command-runtime.rules.json
 storage/artifact-range-loaders.d.ts
 storage/backend-selection.d.ts
-storage/backends/opfs-range-readers.d.ts
 storage/backends/opfs-range-worker.d.ts
 storage/distribution-transport.d.ts
 storage/download-types.d.ts

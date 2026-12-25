@@ -30,11 +30,13 @@ export { loadPersistentModelSource } from '../storage/model-cache.js';
 export { verifyStoredSourceArtifact } from '../storage/source-artifact-store.js';
 export { createHasher as createBlake3Hasher } from '../storage/blake3.js';
 export { listRegisteredModels, registerModel, removeRegisteredModel } from '../storage/registry.js';
-export { listStorageInventory, deleteStorageEntry } from '../storage/inventory.js';
+export { listStorageInventory, deleteStorageEntry, openModelDirectory } from '../storage/inventory.js';
 export { formatBytes, getQuotaInfo } from '../storage/quota.js';
 export { exportModelToDirectory } from '../storage/export.js';
 export { ensureModelCached, ensureModelCachedSource } from '../tooling/opfs-cache.js';
 export { createOpfsStore } from '../storage/backends/opfs-store.js';
+export { createOpfsRangeReaders } from '../storage/backends/opfs-range-readers.js';
+export { createArtifactStorageContext } from '../storage/artifact-storage-context.js';
 export { downloadShardWithOptionalDistribution } from '../tooling/distribution-shard-transport.js';
 export {
   buildManifestVersionSet,

@@ -1,8 +1,3 @@
-import type { OpfsRangeWorkerHold, OpfsRangeWorkerRead, OpfsRangeWorkerRelease } from './opfs-range-worker.js';
-
-/** A request before the reader numbers it. */
-export type OpfsRangeReaderMessage = Omit<OpfsRangeWorkerRead, 'id'> | Omit<OpfsRangeWorkerHold, 'id'> | Omit<OpfsRangeWorkerRelease, 'id'>;
-
 export interface OpfsRangeReaders {
   /** Opens these files and keeps them open, so nothing can write them until `release` or `close`. */
   hold(paths: Iterable<string>): Promise<void>;

@@ -1,6 +1,7 @@
 import { getRuntimeConfig } from '../config/runtime.js';
 import { isIndexedDBAvailable, isOPFSAvailable } from './quota.js';
 import { createIdbStore } from './backends/idb-store.js';
+import { normalizeModelId } from './normalize-model-id.js';
 import { DEFAULT_OPFS_PATH_CONFIG } from "../config/schema/runtime/loading.schema.js";
 
 const LEGACY_OPFS_ROOTS = ['models'];
@@ -73,6 +74,13 @@ async function discoverOpfsRoots(rootHandle) {
 
 function resolveOpfsRootDir(runtime) {
   return runtime?.loading?.opfsPath?.opfsRootDir || DEFAULT_OPFS_PATH_CONFIG.opfsRootDir;
+}
+
+export async function openModelDirectory(modelId) {
+  if (!isOPFSAvailable()) throw new Error('OPFS not available in this browser');
+  const root = await navigator.storage.getDirectory();
+  const models = await root.getDirectoryHandle(resolveOpfsRootDir(getRuntimeConfig()));
+  return models.getDirectoryHandle(normalizeModelId(modelId));
 }
 
 async function listOpfsRoots(runtime) {
