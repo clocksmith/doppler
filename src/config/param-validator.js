@@ -5,7 +5,6 @@ import {
   REFACTOR_RECEIPT_POLICIES,
   TOOLING_DIAGNOSTICS,
 } from "./schema/runtime/tooling.schema.js";
-import { validateEcosystemConfig } from "./schema/runtime/ecosystem.schema.js";
 import { isPlainObject } from '../formats/plain-object.js';
 import { validateExpertPreparationConfig } from "./schema/runtime/loading.schema.js";
 
@@ -208,7 +207,6 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
   }
 
   validateToolingDiagnostics(runtimeConfig);
-  validateEcosystemConfig(runtimeConfig.shared?.ecosystem);
 
   const debug = runtimeConfig.shared?.debug;
   const debugEnabled = isDebugMode(debug);

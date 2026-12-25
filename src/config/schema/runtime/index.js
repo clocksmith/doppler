@@ -64,20 +64,6 @@ export {
 } from "./runtime-profile.schema.js";
 
 export {
-  ECOSYSTEM_STABILITY_MODES,
-  ECOSYSTEM_RANKING_MODES,
-  ECOSYSTEM_INCENTIVE_MODES,
-  ECOSYSTEM_ANTISYBIL_COST,
-  ECOSYSTEM_ENFORCEMENT_MODES,
-  ECOSYSTEM_FAILOVER_TIERS,
-  ECOSYSTEM_NOTARIZATION_ALGORITHMS,
-  DEFAULT_ECOSYSTEM_CONFIG,
-  mergeEcosystemConfig,
-  createEcosystemConfig,
-  validateEcosystemConfig,
-} from "./ecosystem.schema.js";
-
-export {
   DEFAULT_HOTSWAP_CONFIG,
 } from "./hotswap.schema.js";
 

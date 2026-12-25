@@ -685,8 +685,6 @@
     "config/schema/distribution.schema.js": "config/schema/runtime/distribution.schema.js",
     "config/schema/doppler.schema.d.ts": "config/schema/runtime/doppler.schema.d.ts",
     "config/schema/doppler.schema.js": "config/schema/runtime/doppler.schema.js",
-    "config/schema/ecosystem.schema.d.ts": "config/schema/runtime/ecosystem.schema.d.ts",
-    "config/schema/ecosystem.schema.js": "config/schema/runtime/ecosystem.schema.js",
     "config/schema/emulation.schema.d.ts": "config/schema/platform/emulation.schema.d.ts",
     "config/schema/emulation.schema.js": "config/schema/platform/emulation.schema.js",
     "config/schema/energy.schema.d.ts": "config/schema/execution/energy.schema.d.ts",

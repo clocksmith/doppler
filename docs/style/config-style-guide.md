@@ -28,7 +28,7 @@ summarize them.
 
 ### Runtime Subschemas
 
-- `SharedRuntimeConfigSchema` (`runtime/shared-runtime.schema.d.ts`, cross-cutting for loading + inference): debug, benchmark, harness, tooling, ecosystem, platform, kernelRegistry, kernelThresholds, kernelWarmup, bufferPool, gpuCache, memory, hotSwap, intentBundle, bridge
+- `SharedRuntimeConfigSchema` (`runtime/shared-runtime.schema.d.ts`, cross-cutting for loading + inference): debug, benchmark, harness, tooling, platform, kernelRegistry, kernelThresholds, kernelWarmup, bufferPool, gpuCache, memory, hotSwap, intentBundle, bridge
 - `LoadingConfigSchema` (`runtime/loading.schema.d.ts`, runtime.loading): storage, distribution, shardCache, memoryManagement, prefetch, opfsPath, expertCache, expertPreparation
 - `RuntimeInferenceConfigSchema` (`runtime/doppler.schema.d.ts`, runtime.inference): batching, sampling, compute, tokenizer, largeWeights, kvcache, moe, speculative, generation, chatTemplate, session, executionPatch, kernelPath, kernelPathPolicy, modelOverrides, pipeline, prompt, plus workload blocks (diffusion, diffusionGemma, energy)
 

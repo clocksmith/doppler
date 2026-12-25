@@ -149,7 +149,6 @@
     "src/config/schema/runtime/debug.schema.js",
     "src/config/schema/runtime/distribution.schema.js",
     "src/config/schema/runtime/doppler.schema.js",
-    "src/config/schema/runtime/ecosystem.schema.js",
     "src/config/schema/runtime/harness.schema.js",
     "src/config/schema/runtime/hotswap.schema.js",
     "src/config/schema/runtime/intent-bundle.schema.js",

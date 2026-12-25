@@ -17,7 +17,7 @@ for (const [action, message] of [
   [() => resolveRuntimeConfig({ inference: { kernelPathPolicy: { mode: 'typo' } } }), /mode must be/],
   [() => validateCallTimeOptions({ slidingWindow: 5 }), /Cannot override at call-time/],
   [() => validateUnsupportedSessionOptions({ useOrtFlashPrefillAttention: true }), /unsupported/],
-  [() => validateRuntimeConfig({ shared: { ecosystem: { schemaVersion: 7 } } }), /schemaVersion/],
+  [() => validateRuntimeConfig({ inference: { generation: { disableCommandBatching: true } } }), /disableCommandBatching is removed/],
   [() => createDopplerProvider(null), /requires a config object/],
   [() => createDopplerProvider({ policy: { mode: 'typo' } }), /Invalid policy mode/],
   [() => createDopplerProvider({ policy: { mode: 'local-only' } }), /local.model or local.handle/],
