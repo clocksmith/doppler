@@ -7647,7 +7647,6 @@
         "src/gpu/kernels/attention/tiered-quantized.js",
         "src/gpu/kernels/attention/tiered.js",
         "src/gpu/kernels/attention_decode_subgroup.wgsl",
-        "src/gpu/kernels/attention_prefill_lanes_f16kv.wgsl",
         "src/gpu/kernels/attention_streaming.wgsl",
         "src/gpu/kernels/backward/adam.js",
         "src/gpu/kernels/backward/attention_backward.js",
@@ -8445,7 +8444,6 @@
     "src/converter/tensor-role-closure.js",
     "src/gpu/greedy-speculative-frame.js",
     "src/gpu/kernels/attention_decode_subgroup.wgsl",
-    "src/gpu/kernels/attention_prefill_lanes_f16kv.wgsl",
     "src/gpu/kernels/attention_streaming.wgsl",
     "src/gpu/kernels/backward/cross_entropy_backward.wgsl",
     "src/gpu/kernels/backward/matmul_backward.wgsl",
@@ -9306,6 +9304,12 @@
       "kind": "asset",
       "line": 21,
       "expression": "new URL('../../' + name, import.meta.url)"
+    },
+    {
+      "file": "tests/kernels/attention-prefill-lanes.test.js",
+      "kind": "asset",
+      "line": 92,
+      "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/kernels/gated-delta-lanes-prefill.test.js",

@@ -195,7 +195,7 @@ for (const [variant, config] of Object.entries(KERNEL_CONFIGS.attention)) {
 }
 // The shared encoder covers the rest above; they need device features or metadata this fake does not declare.
 assert.deepEqual(Object.keys(KERNEL_CONFIGS.attention).filter((variant) => !reached.has(variant) && !OWN_LAYOUT.has(variant)),
-  ['decode_subgroup', 'prefill_partitioned_head256_f16kv', 'decode_gqa_splitk_combine', 'prefill_query_tile_f32',
+  ['decode_lanes64_f16kv', 'decode_subgroup', 'prefill_partitioned_head256_f16kv', 'decode_gqa_splitk_combine', 'prefill_query_tile_f32',
     'prefill_query_tile16_f32', 'prefill_lanes64_f16kv', 'prefill_lanes128_f16kv', 'prefill_lanes256_f16kv', 'prefill_query_tile_f16kv',
     'prefill_query_tile16_f16kv']);
 

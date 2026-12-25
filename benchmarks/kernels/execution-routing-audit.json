@@ -1,6 +1,6 @@
 {
   "schema": "doppler.execution-routing-audit-index/v1",
-  "registryDigest": "sha256:56706b10842b2c56f926db965b7488c557426ee0ecdf3a831cad20c0f3f5ec4f",
+  "registryDigest": "sha256:7bd3f074d7856e8faa7be455ec45a8dbc4c146c73eda36cdf918f86fced9d290",
   "manifestCount": 32,
   "integrityFailures": [
     {
@@ -354,7 +354,7 @@
       "status": "digest-mismatch"
     }
   ],
-  "opportunityCount": 181,
+  "opportunityCount": 189,
   "audits": [
     {
       "manifestPath": "models/local/create-gemma-3-1b-qualification/manifest.json",
@@ -4796,6 +4796,122 @@
             "attention"
           ],
           "kernelId": "attn_small",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "prefill_small_f16kv",
+            "descriptorDigest": "sha256:18676f02dc1a1847131098d941bcaf89ee8f8a18852805a0f8250734606afc4f",
+            "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "decode_lanes64_f16kv",
+            "descriptorDigest": "sha256:16d004582c069e36a13bf6a94a7ae7662cf6ae47519cfaf002997f10f7c2e1ba",
+            "kernelDigest": "sha256:0c0f23408a301c169ce0922842fde0ed4f9f744a6822a0a4237bd62b8dca66c1",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_small",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "decode_small_f16kv",
+            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "decode_lanes64_f16kv",
+            "descriptorDigest": "sha256:16d004582c069e36a13bf6a94a7ae7662cf6ae47519cfaf002997f10f7c2e1ba",
+            "kernelDigest": "sha256:0c0f23408a301c169ce0922842fde0ed4f9f744a6822a0a4237bd62b8dca66c1",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_small",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "prefill_small_f16kv",
+            "descriptorDigest": "sha256:18676f02dc1a1847131098d941bcaf89ee8f8a18852805a0f8250734606afc4f",
+            "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "prefill_lanes64_f16kv",
+            "descriptorDigest": "sha256:d52fb4c2e550be226fe069b5b49dea76181f1a99f7369b335b25513f0d392502",
+            "kernelDigest": "sha256:6e43670fc28cf722118b947e3de9a59fb47e3df1f4463c80d4c0c3d4e5ec0890",
+            "requires": [
+              "subgroups",
+              "shader-f16"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_small",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "decode_small_f16kv",
+            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "prefill_lanes64_f16kv",
+            "descriptorDigest": "sha256:d52fb4c2e550be226fe069b5b49dea76181f1a99f7369b335b25513f0d392502",
+            "kernelDigest": "sha256:6e43670fc28cf722118b947e3de9a59fb47e3df1f4463c80d4c0c3d4e5ec0890",
+            "requires": [
+              "subgroups",
+              "shader-f16"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_small",
           "reason": "f16-output-variant-available",
           "selected": {
             "operation": "attention",
@@ -4881,7 +4997,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:78843807524809376c3ff8ba7838c2e553057031d1973619711a19838de8bcaa"
+      "digest": "sha256:8e3f46ffaff362be85ce27993ae0971a0ba829e0f635c1a5509d2caa22754a99"
     },
     {
       "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
@@ -5103,6 +5219,122 @@
             "attention"
           ],
           "kernelId": "attn_stream",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "prefill_streaming_f16kv",
+            "descriptorDigest": "sha256:d8d94dc4d6b322d6f448d16eee03ea175e8d686d75fe83b8f58ccfa42304de26",
+            "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "decode_lanes64_f16kv",
+            "descriptorDigest": "sha256:16d004582c069e36a13bf6a94a7ae7662cf6ae47519cfaf002997f10f7c2e1ba",
+            "kernelDigest": "sha256:0c0f23408a301c169ce0922842fde0ed4f9f744a6822a0a4237bd62b8dca66c1",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_stream",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "decode_streaming_f16kv",
+            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "decode_lanes64_f16kv",
+            "descriptorDigest": "sha256:16d004582c069e36a13bf6a94a7ae7662cf6ae47519cfaf002997f10f7c2e1ba",
+            "kernelDigest": "sha256:0c0f23408a301c169ce0922842fde0ed4f9f744a6822a0a4237bd62b8dca66c1",
+            "requires": [
+              "shader-f16",
+              "subgroups"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_stream",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "prefill_streaming_f16kv",
+            "descriptorDigest": "sha256:d8d94dc4d6b322d6f448d16eee03ea175e8d686d75fe83b8f58ccfa42304de26",
+            "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "prefill_lanes64_f16kv",
+            "descriptorDigest": "sha256:d52fb4c2e550be226fe069b5b49dea76181f1a99f7369b335b25513f0d392502",
+            "kernelDigest": "sha256:6e43670fc28cf722118b947e3de9a59fb47e3df1f4463c80d4c0c3d4e5ec0890",
+            "requires": [
+              "subgroups",
+              "shader-f16"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_stream",
+          "reason": "exact-head-prefill-available",
+          "selected": {
+            "operation": "attention",
+            "variantId": "decode_streaming_f16kv",
+            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+            "requires": [
+              "shader-f16"
+            ]
+          },
+          "candidate": {
+            "operation": "attention",
+            "variantId": "prefill_lanes64_f16kv",
+            "descriptorDigest": "sha256:d52fb4c2e550be226fe069b5b49dea76181f1a99f7369b335b25513f0d392502",
+            "kernelDigest": "sha256:6e43670fc28cf722118b947e3de9a59fb47e3df1f4463c80d4c0c3d4e5ec0890",
+            "requires": [
+              "subgroups",
+              "shader-f16"
+            ]
+          },
+          "disposition": "calibration-required",
+          "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
+        },
+        {
+          "phase": "prefill",
+          "roles": [
+            "attention"
+          ],
+          "kernelId": "attn_stream",
           "reason": "f16-output-variant-available",
           "selected": {
             "operation": "attention",
@@ -5222,7 +5454,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:41d213222066f6b855a28abf5a32ae7e0328bbe74d90e49bb03e275afcbef776"
+      "digest": "sha256:2a0e42e4a01458faff8fa6822f492af8ddbe2e459970e8d770719ef32f142362"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-bf16-af32/manifest.json",
@@ -10998,5 +11230,5 @@
       "digest": "sha256:c95103ecafbeaaa89aeacc8d2f71ac0069122ebf24cc1a916cf726cf202826b3"
     }
   ],
-  "digest": "sha256:b921b214a97e5a0062f90c6ee7b5635099a57560f2fec30db4b35a9c32225233"
+  "digest": "sha256:d5a4c1f51b23c593c6da950b16227251576e0c834aaf738a10d240f9e3070984"
 }
