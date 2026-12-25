@@ -250,6 +250,7 @@
         "modelId": {
           "in": [
             "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+            "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple",
             "inkling-2-mini-text-bf16-af32"
           ]
         },

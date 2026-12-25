@@ -56,7 +56,8 @@ their original tag spelling, including grouped roles and GGUF underscores.
    `af32`, even when it matches the weights or embeddings. If the source
    declares no activation precision, the converter leaves that part absent.
 4. Append experts (`x`), vision (`v`), audio, TTS, projector (`p`) and the
-   per-layer embedding tag where the format record calls for them.
+   per-layer embedding tag (`int4ple`, `q40ple`) where the format record calls
+   for them.
 
 | Suffix | Reads as |
 | --- | --- |

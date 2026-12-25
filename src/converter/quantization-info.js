@@ -90,6 +90,7 @@ const PER_LAYER_EMBEDDING_QUANT_ALIASES = {
 // Human-facing variant suffixes for naming-only artifacts.
 const PER_LAYER_EMBEDDING_VARIANT_TAGS = {
   'int4-per-row': 'int4ple',
+  'q4_0': 'q40ple',
 };
 
 const SOURCE_TRAINING_QUANTIZATION_ALIASES = {

@@ -290,7 +290,7 @@ for indexed layers before any dense variant. The op catalog
 
 ### N-gram table storage: retained source shards
 
-The 95.4 GiB BF16 n-gram table is never transcoded or copied. A
+Conversion never transcodes or copies the BF16 n-gram table. A
 `sourceTensors` rule of kind `retain` matches the 128 table tensors and pins
 each checkpoint file that holds them by the SHA-256 of its complete bytes (the
 Hugging Face LFS identity at the pinned revision). The rule must also name a
@@ -323,6 +323,14 @@ and no other table tensor exists. Integrity is per shard: the storage context
 verifies a shard's hash before its first range read when hash verification is
 on. Individual row reads are not separately authenticated
 (`rowBytesVerified: false`).
+
+`tools/quantize-ngram-table.js <artifact directory> <new directory> <new model ID>`
+makes a second artifact whose table is Q4_0, in the GGML reference rounding. It
+checks each table shard against its hash, writes one shard per table part, and hard-links
+every other shard. The new manifest has its own identity, records the source
+manifest's hash in `conversion.quantizedNgramTable`, and its model ID ends in
+`q40ple`. The rounding changes answers, so score the new artifact against its
+source before serving it.
 
 ## Paired Q/K head normalization steps
 

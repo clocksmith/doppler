@@ -12,8 +12,11 @@ function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(new URL(relativePath, import.meta.url), 'utf8'));
 }
 
+const qwen4 = readJson('../../src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json');
 const cases = [
-  { config: readJson('../../src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json'), headDim: 256 },
+  { config: qwen4, headDim: 256 },
+  // The same execution with its lookup table packed to 4 bits by tools/quantize-ngram-table.js.
+  { config: { ...qwen4, output: { ...qwen4.output, modelBaseId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple' } }, headDim: 256 },
   { config: readJson('../../src/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json'), headDim: 128 },
 ];
 const f16 = { activationDtype: 'f16', mathDtype: 'f16', accumDtype: 'f16', outputDtype: 'f16' };
