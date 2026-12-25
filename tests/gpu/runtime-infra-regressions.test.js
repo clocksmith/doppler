@@ -118,7 +118,6 @@ setRuntimeConfig({
     debug: {
       profiler: {
         queryCapacity: 4,
-        maxSamples: 4,
         maxDurationMs: 1000,
       },
     },

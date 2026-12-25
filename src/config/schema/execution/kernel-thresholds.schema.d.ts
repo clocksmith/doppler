@@ -80,13 +80,6 @@ export interface SampleThresholdsSchema {
    * @default 65536
    */
   argmaxReduceVocabThreshold: number;
-
-  /**
-   * Max topK for single-pass sampling.
-   * When topK <= threshold, use single-pass sampling.
-   * @default 100
-   */
-  singlePassTopKThreshold: number;
 }
 
 export declare const DEFAULT_SAMPLE_THRESHOLDS: SampleThresholdsSchema;
@@ -134,25 +127,6 @@ export interface AttentionThresholdsSchema {
    * @default 128
    */
   minHeadDimForChunked: number;
-
-  /**
-   * Head dimension thresholds for tier selection.
-   * tier3: headDim <= 64, tier2: headDim <= 128, tier1: headDim <= 256
-   */
-  tierHeadDimLimits: {
-    tier3: number;
-    tier2: number;
-    tier1: number;
-  };
-
-  /**
-   * Minimum shared memory requirements per tier (in bytes).
-   */
-  tierMinSharedMemory: {
-    tier3: number;
-    tier2: number;
-    tier1: number;
-  };
 
   /**
    * Maximum head dimension for large tiled attention.

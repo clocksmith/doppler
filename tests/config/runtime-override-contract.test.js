@@ -158,7 +158,6 @@ try {
     ['inference.generation.multimodalMaxTokens', runtimeConfig.inference.generation.multimodalMaxTokens],
     ['inference.kvcache.quantization.bitWidth', runtimeConfig.inference.kvcache.quantization.bitWidth],
     ['inference.kvcache.tiering.compression.bitWidth', runtimeConfig.inference.kvcache.tiering.compression.bitWidth],
-    ['shared.debug.profiler.maxHistoryLabels', runtimeConfig.shared.debug.profiler.maxHistoryLabels],
   ]) {
     assert.ok(
       Number.isInteger(value) && value > 0,

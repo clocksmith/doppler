@@ -27,9 +27,6 @@ export interface DistributionConfigSchema {
   /** Maximum delay between retries in milliseconds (exponential backoff cap) */
   maxRetryDelayMs: number;
 
-  /** Maximum chunk size for streaming downloads in bytes */
-  maxChunkSizeBytes: number;
-
   /** CDN base path override (null uses origin server) */
   cdnBasePath: string | null;
 

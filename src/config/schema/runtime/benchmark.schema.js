@@ -27,13 +27,10 @@ export const DEFAULT_BENCHMARK_RUN_CONFIG = {
   profile: false,
   executionObserver: {
     enabled: false,
-    includeDispatchGeometry: true,
-    estimateBytesMoved: false,
   },
   useChatTemplate: undefined,
   // Memory time series capture (VRAM over time)
   captureMemoryTimeSeries: false,
-  memoryTimeSeriesIntervalMs: 100,
 };
 
 // =============================================================================
@@ -46,7 +43,6 @@ export const DEFAULT_BENCHMARK_STATS_CONFIG = {
   outlierIqrMultiplier: 1.5,
   warmupStabilityPercent: 10,
   thermalSlowdownPercent: 10,
-  minSamplesForComparison: 3,
 };
 
 // =============================================================================
@@ -55,18 +51,6 @@ export const DEFAULT_BENCHMARK_STATS_CONFIG = {
 
 export const DEFAULT_BENCHMARK_COMPARISON_CONFIG = {
   regressionThresholdPercent: 10,
-  failOnRegression: true,
-};
-
-// =============================================================================
-// Benchmark Baseline Registry Config
-// =============================================================================
-
-export const DEFAULT_BENCHMARK_BASELINE_CONFIG = {
-  enabled: true,
-  file: 'tests/baselines.json',
-  failOnOutOfRange: true,
-  requireQualityOk: true,
 };
 
 // =============================================================================
@@ -78,5 +62,4 @@ export const DEFAULT_BENCHMARK_CONFIG = {
   run: DEFAULT_BENCHMARK_RUN_CONFIG,
   stats: DEFAULT_BENCHMARK_STATS_CONFIG,
   comparison: DEFAULT_BENCHMARK_COMPARISON_CONFIG,
-  baselines: DEFAULT_BENCHMARK_BASELINE_CONFIG,
 };

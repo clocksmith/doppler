@@ -21,19 +21,19 @@ resetKernelThresholds();
 {
   const before = getKernelThresholdSnapshot();
   assert.equal(getKernelThresholdSnapshot(), before);
-  assert.throws(() => { before.attention.tierHeadDimLimits.tier1 = 1; }, TypeError);
-  const attention = { tierHeadDimLimits: { tier1: 32, tier2: 16, tier3: 8 } };
+  assert.throws(() => { before.attention.chunkedMaxKVLen = 1; }, TypeError);
+  const attention = { chunkedMaxKVLen: 32 };
   setKernelThresholds({ attention });
-  attention.tierHeadDimLimits.tier1 = 999;
+  attention.chunkedMaxKVLen = 999;
   const after = getKernelThresholdSnapshot();
   assert.notEqual(after, before);
-  assert.equal(after.attention.tierHeadDimLimits.tier1, 32);
-  assert.equal(before.attention.tierHeadDimLimits.tier1, DEFAULT_KERNEL_THRESHOLDS.attention.tierHeadDimLimits.tier1);
+  assert.equal(after.attention.chunkedMaxKVLen, 32);
+  assert.equal(before.attention.chunkedMaxKVLen, DEFAULT_KERNEL_THRESHOLDS.attention.chunkedMaxKVLen);
   const copy = getKernelThresholds();
-  copy.attention.tierHeadDimLimits.tier1 = 777;
-  assert.equal(after.attention.tierHeadDimLimits.tier1, 32);
+  copy.attention.chunkedMaxKVLen = 777;
+  assert.equal(after.attention.chunkedMaxKVLen, 32);
   resetKernelThresholds();
-  assert.equal(after.attention.tierHeadDimLimits.tier1, 32);
+  assert.equal(after.attention.chunkedMaxKVLen, 32);
   assert.deepEqual(getKernelThresholdSnapshot(), DEFAULT_KERNEL_THRESHOLDS);
 }
 

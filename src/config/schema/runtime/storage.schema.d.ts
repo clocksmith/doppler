@@ -20,46 +20,10 @@ export interface QuotaConfigSchema {
 
   /** Threshold in bytes below which space is critical (block operations) */
   criticalSpaceThresholdBytes: number;
-
-  /** Interval in milliseconds between quota monitoring checks */
-  monitorIntervalMs: number;
 }
 
 /** Default quota configuration */
 export declare const DEFAULT_QUOTA_CONFIG: QuotaConfigSchema;
-
-/**
- * Configuration for VRAM estimation on different platforms.
- *
- * Used to estimate available GPU memory when WebGPU doesn't provide
- * accurate limits (especially on unified memory systems like Apple Silicon).
- */
-export interface VramEstimationConfigSchema {
-  /** Ratio of system RAM to use for VRAM estimation on unified memory systems (0-1) */
-  unifiedMemoryRatio: number;
-
-  /** Fallback VRAM size in bytes when estimation is not possible */
-  fallbackVramBytes: number;
-
-  /** Headroom to leave when VRAM is low, in bytes */
-  lowVramHeadroomBytes: number;
-}
-
-/** Default VRAM estimation configuration */
-export declare const DEFAULT_VRAM_ESTIMATION_CONFIG: VramEstimationConfigSchema;
-
-/**
- * Configuration for storage buffer alignment.
- *
- * Ensures buffers are aligned to optimal boundaries for GPU access.
- */
-export interface StorageAlignmentConfigSchema {
-  /** Alignment boundary in bytes for storage buffers */
-  bufferAlignmentBytes: number;
-}
-
-/** Default storage alignment configuration */
-export declare const DEFAULT_STORAGE_ALIGNMENT_CONFIG: StorageAlignmentConfigSchema;
 
 export type StorageBackendMode = 'auto' | 'opfs' | 'indexeddb' | 'memory';
 
@@ -91,8 +55,6 @@ export interface StorageStreamingConfigSchema {
   readChunkBytes: number;
   /** Maximum in-flight bytes across readers */
   maxInFlightBytes: number;
-  /** Use BYOB readers when supported */
-  useByob: boolean;
 }
 
 export interface StorageBackendConfigSchema {
@@ -110,12 +72,10 @@ export declare const DEFAULT_STORAGE_BACKEND_CONFIG: StorageBackendConfigSchema;
 /**
  * Complete storage configuration schema.
  *
- * Combines quota monitoring, VRAM estimation, and alignment settings.
+ * Combines quota monitoring and the storage backend.
  */
 export interface StorageFullConfigSchema {
   quota: QuotaConfigSchema;
-  vramEstimation: VramEstimationConfigSchema;
-  alignment: StorageAlignmentConfigSchema;
   backend: StorageBackendConfigSchema;
 }
 

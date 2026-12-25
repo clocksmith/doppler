@@ -3,7 +3,6 @@ export {
   // Types
   type PlatformDetectionPattern,
   type PlatformDetectionSchema,
-  type MemoryHintsSchema,
   type PlatformSchema,
   type RuntimeCapabilities,
   type ResolvedPlatformConfig,

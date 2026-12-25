@@ -30,14 +30,10 @@ export {
 export {
   // Types
   type QuotaConfigSchema,
-  type VramEstimationConfigSchema,
-  type StorageAlignmentConfigSchema,
   type StorageFullConfigSchema,
 
   // Defaults
   DEFAULT_QUOTA_CONFIG,
-  DEFAULT_VRAM_ESTIMATION_CONFIG,
-  DEFAULT_STORAGE_ALIGNMENT_CONFIG,
   DEFAULT_STORAGE_FULL_CONFIG,
 } from "./storage.schema.js";
 
@@ -95,7 +91,6 @@ export {
   DEFAULT_BENCHMARK_RUN_CONFIG,
   DEFAULT_BENCHMARK_STATS_CONFIG,
   DEFAULT_BENCHMARK_COMPARISON_CONFIG,
-  DEFAULT_BENCHMARK_BASELINE_CONFIG,
   DEFAULT_BENCHMARK_CONFIG,
 } from "./benchmark.schema.js";
 

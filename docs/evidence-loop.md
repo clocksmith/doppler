@@ -109,9 +109,7 @@ Enable the standard execution observer:
     "benchmark": {
       "run": {
         "executionObserver": {
-          "enabled": true,
-          "includeDispatchGeometry": true,
-          "estimateBytesMoved": false
+          "enabled": true
         }
       }
     }

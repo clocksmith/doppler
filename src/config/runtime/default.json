@@ -33,11 +33,6 @@
       }
     },
     "loading": {
-      "storage": {
-        "alignment": {
-          "bufferAlignmentBytes": 256
-        }
-      },
       "distribution": {
         "cdnBasePath": "https://huggingface.co",
         "progressUpdateIntervalMs": 100

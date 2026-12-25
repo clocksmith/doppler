@@ -200,14 +200,10 @@ export interface ProfilerConfigSchema {
   maxQueries: number;
   /** Fallback query capacity when device limit is unavailable */
   defaultQueryLimit: number;
-  /** Maximum samples retained per label */
-  maxSamples: number;
   /** GPU timing sanity limit before falling back to CPU */
   maxDurationMs: number;
   /** Log every N decode profile steps (<=1 logs all steps) */
   logEveryDecodeSteps: number;
-  /** Maximum number of distinct labels retained in history */
-  maxHistoryLabels: number;
 }
 
 /** Default profiler configuration */

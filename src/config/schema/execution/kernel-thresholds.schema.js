@@ -39,7 +39,6 @@ export const DEFAULT_FFN_THRESHOLDS = {
 
 export const DEFAULT_SAMPLE_THRESHOLDS = {
   argmaxReduceVocabThreshold: 65536,
-  singlePassTopKThreshold: 100,
 };
 
 // =============================================================================
@@ -59,16 +58,6 @@ export const DEFAULT_ROPE_DEFAULTS = {
 export const DEFAULT_ATTENTION_THRESHOLDS = {
   chunkedMaxKVLen: 2048,
   minHeadDimForChunked: 128,
-  tierHeadDimLimits: {
-    tier3: 64,
-    tier2: 128,
-    tier1: 256,
-  },
-  tierMinSharedMemory: {
-    tier3: 16384,  // 16KB for small models
-    tier2: 32768,  // 32KB for medium models
-    tier1: 65536,  // 64KB for large models
-  },
   largeMaxHeadDim: 64,
   smallMaxHeadDim: 256,
   subgroupMaxHeadDim: 256,

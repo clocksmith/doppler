@@ -1,4 +1,4 @@
-import { KB, MB, GB } from './units.schema.js';
+import { MB } from './units.schema.js';
 
 // =============================================================================
 // Quota Config
@@ -7,25 +7,6 @@ import { KB, MB, GB } from './units.schema.js';
 export const DEFAULT_QUOTA_CONFIG = {
   lowSpaceThresholdBytes: 500 * MB,
   criticalSpaceThresholdBytes: 100 * MB,
-  monitorIntervalMs: 30000, // 30 seconds
-};
-
-// =============================================================================
-// VRAM Estimation Config
-// =============================================================================
-
-export const DEFAULT_VRAM_ESTIMATION_CONFIG = {
-  unifiedMemoryRatio: 0.5, // 50% of system RAM
-  fallbackVramBytes: 4 * GB,
-  lowVramHeadroomBytes: 500 * MB,
-};
-
-// =============================================================================
-// Storage Alignment Config
-// =============================================================================
-
-export const DEFAULT_STORAGE_ALIGNMENT_CONFIG = {
-  bufferAlignmentBytes: 4 * KB, // typical page size
 };
 
 // =============================================================================
@@ -50,7 +31,6 @@ export const DEFAULT_STORAGE_BACKEND_CONFIG = {
   streaming: {
     readChunkBytes: 4 * MB,
     maxInFlightBytes: 64 * MB,
-    useByob: true,
   },
 };
 
@@ -60,7 +40,5 @@ export const DEFAULT_STORAGE_BACKEND_CONFIG = {
 
 export const DEFAULT_STORAGE_FULL_CONFIG = {
   quota: DEFAULT_QUOTA_CONFIG,
-  vramEstimation: DEFAULT_VRAM_ESTIMATION_CONFIG,
-  alignment: DEFAULT_STORAGE_ALIGNMENT_CONFIG,
   backend: DEFAULT_STORAGE_BACKEND_CONFIG,
 };

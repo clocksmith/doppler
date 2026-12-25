@@ -2,7 +2,7 @@
  * Platform Config Schema Definitions
  *
  * Defines the structure for device-family platform configurations.
- * Platforms provide detection metadata and memory hints for GPU families.
+ * Platforms provide detection metadata for GPU families.
  *
  * Note: GPU capabilities (hasSubgroups, hasF16, etc.) are detected at runtime,
  * not stored in config. Platforms assume those capabilities are available.
@@ -30,23 +30,6 @@ export interface PlatformDetectionSchema {
 }
 
 /**
- * Memory-related hints for this platform.
- */
-export interface MemoryHintsSchema {
-  /** Whether to prefer unified memory strategies (Apple Silicon) */
-  preferUnifiedMemory?: boolean;
-
-  /** Optimal buffer alignment in bytes */
-  bufferAlignment?: number;
-
-  /** Optimal shard size for this platform */
-  optimalShardSize?: number;
-
-  /** Maximum recommended buffer pool size */
-  maxBufferPoolSize?: number;
-}
-
-/**
  * Complete platform configuration for a GPU device family.
  */
 export interface PlatformSchema {
@@ -58,9 +41,6 @@ export interface PlatformSchema {
 
   /** Detection patterns to match this platform */
   detection: PlatformDetectionSchema;
-
-  /** Memory hints */
-  memoryHints?: MemoryHintsSchema;
 
   /** Whether this is a fallback/generic platform */
   isGeneric?: boolean;

@@ -310,7 +310,7 @@ export function createDopplerRuntimeService({
         headDim: resolvedArtifactSource.manifest.architecture?.headDim,
         weightDtype: resolvedArtifactSource.manifest.quantizationInfo?.weights ?? null,
         capabilities: gpu.capabilities ?? getKernelCapabilities(),
-        platform: gpu.platformConfig ?? getPlatformConfig(),
+        platform: (gpu.platformConfig ?? getPlatformConfig())?.platform ?? null,
         runtimeSession: options.runtimeConfig.inference.session,
         runtimeCompute: options.runtimeConfig.inference.compute,
         kernelPathPolicy: options.runtimeConfig.inference.kernelPathPolicy,
