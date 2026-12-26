@@ -338,7 +338,6 @@ export async function initializeInference(modelUrl, options = {}) {
       if (!verification.ok) {
         throw new Error(`Hot-swap manifest rejected: ${verification.reason}`);
       }
-      hotSwapRuntimeModule.setHotSwapManifest(hotSwapManifest);
       log(
         `Hot-swap manifest accepted: ${hotSwapManifest.bundleId} (${verification.reason}, rollout=${rolloutDecision.reason})`
       );

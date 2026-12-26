@@ -177,16 +177,6 @@ export declare class AdapterRegistry {
 }
 
 /**
- * Gets the default adapter registry instance.
- */
-export declare function getAdapterRegistry(): AdapterRegistry;
-
-/**
- * Resets the default adapter registry (useful for testing).
- */
-export declare function resetAdapterRegistry(): void;
-
-/**
  * Creates an in-memory registry for testing.
  */
 export declare function createMemoryRegistry(): AdapterRegistry;

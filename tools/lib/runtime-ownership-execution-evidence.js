@@ -2,7 +2,6 @@ import { canonicalizeLegacyEnumValue } from '../../src/config/legacy-enum-values
 import { isPlainObject } from '../../src/formats/plain-object.js';
 import { exactKeys, text as requiredText, instant as isoInstant } from './evidence-fields.js';
 import {
-  canonicalizeJson,
   computeCanonicalJsonSha256,
 } from './canonical-json.js';
 
@@ -31,10 +30,6 @@ function matchExpected(actual, expected, label, errors) {
   if (expected != null && actual != null && actual !== expected) {
     errors.push(`${label} ${actual} does not match expected ${expected}`);
   }
-}
-
-export function canonicalizeRuntimeOwnershipEvidence(value) {
-  return canonicalizeJson(value);
 }
 
 export function computeRuntimeOwnershipEvidenceId(receipt) {

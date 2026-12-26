@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { moduleSpecifiers } from '../../tools/lib/javascript-dependency-graph.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const harness = path.join(root, 'tests', 'harness.html');
@@ -14,8 +15,10 @@ const HOST_PROVIDED = new Set(['/proto/simulator/index.js']);
 
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\1/g;
 
-function specifiers(source) {
-  return [...source.matchAll(SPECIFIER)].map((match) => match[2]);
+// The page is HTML; everything it loads is parsed, so types named in comments do not count.
+function specifiers(file) {
+  const source = fs.readFileSync(file, 'utf8');
+  return file === harness ? [...source.matchAll(SPECIFIER)].map((match) => match[2]) : [...moduleSpecifiers(source, file)];
 }
 
 function resolve(specifier, fromFile) {
@@ -32,7 +35,7 @@ while (queue.length) {
   const file = queue.pop();
   if (seen.has(file)) continue;
   seen.add(file);
-  for (const specifier of specifiers(fs.readFileSync(file, 'utf8'))) {
+  for (const specifier of specifiers(file)) {
     if (HOST_PROVIDED.has(specifier)) {
       hostImports.add(specifier);
       continue;

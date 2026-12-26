@@ -483,6 +483,18 @@
       "inputs": [
         "src/experimental/training/workload-capsules/**"
       ]
+    },
+    "test:tools:peer": {
+      "inputs": [
+        "tools/pooled-equal-weights/**",
+        "tools/policies/test-coverage-policy.json"
+      ]
+    },
+    "test:tools:privacy": {
+      "inputs": [
+        "tools/privacy-protected/**",
+        "tools/secret-shared/**"
+      ]
     }
   },
   "derived": [

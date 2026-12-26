@@ -539,16 +539,6 @@ export declare function modelSupportsRerank(
   manifest: Partial<ManifestSchema> | null | undefined
 ): boolean;
 
-/** Check if a manifest supports audio transcription workloads. */
-export declare function modelSupportsTranscription(
-  manifest: Partial<ManifestSchema> | null | undefined
-): boolean;
-
-/** Check if a manifest supports vision workloads. */
-export declare function modelSupportsVision(
-  manifest: Partial<ManifestSchema> | null | undefined
-): boolean;
-
 /** Supported linear-attention gated-RMSNorm activations, in canonical spelling. */
 export declare const LINEAR_NORM_GATE_ACTIVATIONS: readonly LinearNormGateActivation[];
 

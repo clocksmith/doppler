@@ -156,30 +156,6 @@ export function getQ4KOutputSize(shape, layout) {
   return getQ4KSize(shape, layout ?? 'flat');
 }
 
-export function decodeTensorToFloat32(buffer, sourceDtype) {
-  const upper = String(sourceDtype || '').toUpperCase();
-  if (upper === 'F32') {
-    return new Float32Array(buffer);
-  }
-
-  const bytes = new Uint8Array(buffer);
-  if (upper === 'BF16') {
-    const values = new Float32Array(bytes.length / 2);
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    for (let i = 0; i < values.length; i++) {
-      values[i] = bf16ToFloat32(view.getUint16(i * 2, true));
-    }
-    return values;
-  }
-
-  const values = new Float32Array(bytes.length / 2);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  for (let i = 0; i < values.length; i++) {
-    values[i] = float16ToFloat32(view.getUint16(i * 2, true));
-  }
-  return values;
-}
-
 export async function* createQ4KChunkStream(chunks, sourceDtype, shape, layout, chunkSizeBytes) {
   if (layout === 'col') {
     const totalElements = shape.reduce((a, b) => a * b, 1);
@@ -321,8 +297,4 @@ export async function* createF16ChunkStream(chunks, sourceDtype) {
   if (carry.length > 0) {
     throw new Error('Unaligned tensor chunk for F16 conversion');
   }
-}
-
-export async function quantizeToQ4KColumnWise(data, shape) {
-  return quantizeToQ4KMColumnWise(data, shape);
 }

@@ -59,6 +59,8 @@
     "test:unit:webgpu": "node tools/run-node-tests.js --suite unit-webgpu",
     "test:unit:browser": "node tools/run-node-tests.js --suite unit-browser",
     "test:gpu": "node tools/run-node-tests.js --suite gpu",
+    "test:tools:peer": "node tools/run-node-tests.js --suite tools-peer",
+    "test:tools:privacy": "node tools/run-node-tests.js --suite tools-privacy",
     "test:coverage": "node tools/run-node-coverage.js",
     "test:coverage:report": "node tools/run-node-coverage.js --no-threshold",
     "test:gpu:browser": "node src/cli/doppler-cli.js verify --config '{\"request\":{\"workload\":\"kernels\"},\"run\":{\"surface\":\"browser\",\"browser\":{\"opfsCache\":false,\"headless\":true,\"channel\":\"chromium\",\"browserArgs\":[\"--use-angle=swiftshader\",\"--disable-vulkan-surface\"],\"console\":true}}}'",

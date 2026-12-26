@@ -318,10 +318,6 @@ export async function loadTrainerArtifactHandoffContract(contractPath) {
   return JSON.parse(await fs.readFile(resolvedPath, 'utf8'));
 }
 
-export function resolveTrainerArtifactHandoffDescriptor(contract) {
-  return resolveDescriptor(contract);
-}
-
 export async function verifyTrainerArtifactHandoff(options = {}) {
   const contract = options.contract ?? await loadTrainerArtifactHandoffContract(options.contractPath);
   const descriptor = resolveDescriptor(contract);

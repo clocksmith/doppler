@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { widenAttentionKvToF32 } from '../../src/converter/execution-graph-transforms.js';
-import { resolveCapabilityTransforms } from '../../src/converter/capability-transform-resolver.js';
+import { widenAttentionKvToF32 } from '../../src/config/transforms/execution-graph-transforms.js';
+import { resolveCapabilityTransforms } from '../../src/rules/capability-transform-resolver.js';
 import { loadRuntimeProfile } from '../../src/tooling/browser-harness/runtime-config.js';
 import { installNodeFileFetchShim } from '../../src/tooling/node-file-fetch.js';
 import { resolveRuntimeConfig } from '../../src/config/runtime.js';

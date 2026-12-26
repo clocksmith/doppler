@@ -27,7 +27,5 @@ export interface SessionController {
   close(): Promise<void>;
 }
 
-export { resolveGenerationOptions as requireGenerationOptions } from '../../config/generation-contract.js';
-
 export declare function sampleCapsuleLogits(logits: ArrayLike<number>, contextTokens: number[], options: GenerationRunOptions, tokenContract?: Record<string, unknown>): number;
 export declare function createSessionController(commandExecutor: CommandExecutor, resourceBinder: ResourceBinder, program: object): SessionController;

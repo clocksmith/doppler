@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:239aa09049bd5db7751d98bd6cce0bdaabd54a16d32830be9422b2bf01db52f2';
-export const CACHE_NAME = 'doppler-demo-shell-239aa09049bd5db7';
+export const SHELL_MANIFEST_DIGEST = 'sha256:e295368bec6c6cbdade821686d90f5bc2a5fbed6c2180405c9b1ce4ee13250a7';
+export const CACHE_NAME = 'doppler-demo-shell-e295368bec6c6cbd';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -47,6 +47,7 @@ export const APP_SHELL = Object.freeze([
   "/src/client/runtime/lora.js",
   "/src/client/runtime/model-rerank.js",
   "/src/client/runtime/model-source.js",
+  "/src/client/runtime/node-quickstart-cache.js",
   "/src/client/runtime/resolution-policy.js",
   "/src/client/runtime/resource-binder.js",
   "/src/client/runtime/scoped-session.js",
@@ -280,7 +281,6 @@ export const APP_SHELL = Object.freeze([
   "/src/gpu/device-bindings.js",
   "/src/gpu/device-state.js",
   "/src/gpu/device.js",
-  "/src/gpu/greedy-speculative-frame.js",
   "/src/gpu/kernel-selection-log.js",
   "/src/gpu/kernels/activation-static-qdq.js",
   "/src/gpu/kernels/attention.js",
@@ -391,7 +391,6 @@ export const APP_SHELL = Object.freeze([
   "/src/gpu/kernels/split_qg.js",
   "/src/gpu/kernels/split_qkv.js",
   "/src/gpu/kernels/turboquant-codebook.js",
-  "/src/gpu/kernels/types.js",
   "/src/gpu/kernels/uniform-encoding.js",
   "/src/gpu/kernels/uniform-utils.js",
   "/src/gpu/kernels/vision-average-pool.js",
@@ -811,11 +810,7 @@ export const APP_SHELL = Object.freeze([
   "/src/storage/shards/lifecycle.js",
   "/src/storage/source-artifact-store.js",
   "/src/storage/source-storage-context.js",
-  "/src/storage/verified-piece-direct.js",
-  "/src/storage/verified-piece-gather-lane.js",
-  "/src/storage/verified-piece-gather.js",
   "/src/storage/verified-piece-reader.js",
-  "/src/storage/verified-piece-state-cache.js",
   "/src/storage/verified-piece-timings.js",
   "/src/tooling-exports/runtime.js",
   "/src/tooling/browser-harness/runtime-config.js",

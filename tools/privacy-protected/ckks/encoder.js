@@ -224,18 +224,6 @@ export function encodeCompact(p, values, scale, level, logSlots = LOG_SLOTS) {
   return out;
 }
 
-// A full plaintext at `level` in the NTT domain: (level + 1) x N words, each limb its compact words repeated.
-export function expandCompact(p, compact, level, logSlots = LOG_SLOTS) {
-  const compactWords = 2 << logSlots;
-  const n = p.n;
-  const block = n / compactWords;
-  const out = new Uint32Array((level + 1) * n);
-  for (let i = 0; i <= level; i++) {
-    for (let b = 0; b < compactWords; b++) out.fill(compact[i * compactWords + b], i * n + b * block, i * n + (b + 1) * block);
-  }
-  return out;
-}
-
 // --- decoding (float64) ---
 
 const decodeRoots = new Map();

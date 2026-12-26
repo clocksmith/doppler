@@ -179,9 +179,8 @@ for resource lifetimes, compatibility scopes and the generated dependency views.
   input formatting, handles, and evidence construction. It may compose Capsule
   execution, but the Capsule core cannot import it. `model-evidence.js` constructs
   evidence from observations without invoking GPU or inference machinery.
-- `src/client/runtime/index.js` and `model-session.js`: compatibility forwarding
-  paths for the host service and model handle. Shared adapters still under
-  `runtime/` do not thereby become part of the injected core.
+- Shared adapters still under `src/client/runtime/` do not thereby become part of
+  the injected core.
 
 These import directions are enforced by the subsystem graphs in
 `tools/policies/source-architecture-policy.json`, in addition to top-level owner

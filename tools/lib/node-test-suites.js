@@ -1,9 +1,16 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 
-const { suites } = JSON.parse(readFileSync(
+const { suites, outsideSuites } = JSON.parse(readFileSync(
   new URL('../policies/test-coverage-policy.json', import.meta.url), 'utf8'
 ));
+
+// Test files that no suite runs and no `outsideSuites` entry explains.
+export function findUnlistedTests(files, policy = { suites, outsideSuites }) {
+  const listed = [...Object.values(policy.suites).flatMap((suite) => suite.roots), ...Object.keys(policy.outsideSuites)];
+  return files.filter((file) => file.endsWith('.test.js')
+    && !listed.some((entry) => file === entry || file.startsWith(`${entry}/`)));
+}
 
 export function resolveTestFiles(suiteName, directories = [], { includePending = false, root = process.cwd() } = {}) {
   if (!Object.hasOwn(suites, suiteName)) {

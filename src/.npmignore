@@ -37,9 +37,7 @@ client/runtime/capsule-piece-reader.d.ts
 client/runtime/capsule-program-adapter.d.ts
 client/runtime/capsule-release-authorization.d.ts
 client/runtime/capsule-session-execution.d.ts
-client/runtime/index.js
 client/runtime/model-rerank.d.ts
-client/runtime/model-session.js
 client/runtime/node-quickstart-cache.d.ts
 client/runtime/storage.d.ts
 client/runtime/target-selector.js
@@ -176,7 +174,6 @@ config/schema/capsule/program-bundle-json-schema.js
 config/schema/capsule/program-bundle.schema.json
 config/schema/capsule/target-plan-v2.schema.json
 config/schema/capsule/target-plan.schema.json
-config/schema/platform/platform.schema.js
 config/schema/policy-schema-registry.json
 config/schema/policy/capability-transform-policy.schema.json
 config/schema/policy/catscan-policy.schema.json
@@ -235,15 +232,11 @@ config/transforms/execution-graph/prefill-attention.d.ts
 config/transforms/execution-graph/validation.d.ts
 config/wgsl-language-contract.d.ts
 converter/artifact-identity.d.ts
-converter/capability-transform-resolver.d.ts
-converter/capability-transform-resolver.js
 converter/chronos-bolt-graph.d.ts
 converter/chronos-bolt-graph.js
 converter/conversion-plan.d.ts
 converter/execution-candidate-forge.d.ts
 converter/execution-candidate-forge.js
-converter/execution-graph-transforms.d.ts
-converter/execution-graph-transforms.js
 converter/forge-candidate-evaluation.d.ts
 converter/forge-qualification.d.ts
 converter/forge-stages.d.ts
@@ -353,7 +346,6 @@ experimental/embeddings/cpu-extraction.js
 experimental/energy/pipeline.js
 experimental/energy/quintel.d.ts
 experimental/energy/quintel.js
-experimental/energy/types.js
 experimental/hotswap/intent-bundle.d.ts
 experimental/hotswap/manifest.d.ts
 experimental/hotswap/runtime.d.ts
@@ -686,7 +678,6 @@ gpu/kernels/split_qkv.d.ts
 gpu/kernels/transpose.d.ts
 gpu/kernels/turboquant-codebook.d.ts
 gpu/kernels/types.d.ts
-gpu/kernels/types.js
 gpu/kernels/uniform-encoding.d.ts
 gpu/kernels/uniform-utils.d.ts
 gpu/kernels/upsample2d.d.ts
@@ -737,7 +728,6 @@ inference/pipelines/diffusion/sd3/plan.d.ts
 inference/pipelines/diffusion/sd3/plan.js
 inference/pipelines/diffusion/text-encoder.d.ts
 inference/pipelines/diffusion/text-encoder.js
-inference/pipelines/diffusion/types.js
 inference/pipelines/diffusion/vae/execution.d.ts
 inference/pipelines/diffusion/vae/execution.js
 inference/pipelines/diffusion/weight-contract.d.ts
@@ -780,7 +770,6 @@ inference/pipelines/text/config/model-geometry.d.ts
 inference/pipelines/text/config/normalization.d.ts
 inference/pipelines/text/config/vision-normalizers.d.ts
 inference/pipelines/text/contracts/abort-contract.d.ts
-inference/pipelines/text/contracts/buffer-types.js
 inference/pipelines/text/debug-utils/config.d.ts
 inference/pipelines/text/debug-utils/health-metrics.d.ts
 inference/pipelines/text/debug-utils/logging.d.ts
@@ -890,7 +879,6 @@ inference/pipelines/text/logits/plan.d.ts
 inference/pipelines/text/logits/precision-policy.d.ts
 inference/pipelines/text/logits/scale-policy.d.ts
 inference/pipelines/text/logits/selected-log-softmax.d.ts
-inference/pipelines/text/logits/types.js
 inference/pipelines/text/loop/loop-layer-executor.d.ts
 inference/pipelines/text/loop/loop-settings.d.ts
 inference/pipelines/text/loop/loop-transaction.d.ts
@@ -958,7 +946,6 @@ inference/tokenizers/bundled/merge.d.ts
 inference/tokenizers/bundled/normalizer.d.ts
 inference/tokenizers/bundled/registry.d.ts
 inference/tokenizers/sentencepiece.d.ts
-inference/tokenizers/types.js
 loader/dtype-utils.d.ts
 loader/embedding-limit-preflight.d.ts
 loader/embedding-loader.d.ts

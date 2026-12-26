@@ -29,7 +29,3 @@ export function getPipelineFactory(modelType) {
   if (!modelType || typeof modelType !== 'string') return null;
   return registry.get(normalizeModelType(modelType)) ?? null;
 }
-
-export function listPipelines() {
-  return Array.from(registry.keys());
-}

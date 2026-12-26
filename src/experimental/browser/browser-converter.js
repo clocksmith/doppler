@@ -1,8 +1,5 @@
-
-
 import { parseGGUFHeaderFromSource } from './gguf-parser-browser.js';
 import { isTensorSource, normalizeTensorSource } from './tensor-source-file.js';
-import { createRemoteTensorSource } from './tensor-source-download.js';
 import {
   parseSafetensorsFile,
   parseSafetensorsSharded,
@@ -75,10 +72,6 @@ export {
   ConvertStage,
 };
 
-export function isConversionSupported() {
-  return isOPFSAvailable() || isIndexedDBAvailable();
-}
-
 const LARGE_MODEL_THRESHOLD_BYTES = 8 * GB;
 const LARGE_MODEL_CHUNK_BYTES = 128 * MB;
 const LARGE_MODEL_SHARD_BYTES = 256 * MB;
@@ -108,35 +101,6 @@ function createStageTimer(label) {
       return elapsed;
     },
   };
-}
-
-function resolveRemoteOptions(options) {
-  const http = options?.converterConfig?.http || null;
-  return {
-    headers: options?.headers,
-    signal: options?.signal,
-    name: options?.name,
-    allowDownloadFallback: http?.allowDownloadFallback,
-    maxDownloadBytes: http?.maxDownloadBytes,
-  };
-}
-
-export async function createRemoteModelSources(urls, options = {}) {
-  if (!Array.isArray(urls) || urls.length === 0) {
-    throw new Error('Remote conversion requires at least one URL.');
-  }
-
-  const sources = [];
-  const remoteOptions = resolveRemoteOptions(options);
-  for (const url of urls) {
-    if (typeof url !== 'string' || url.length === 0) {
-      throw new Error('Remote conversion URLs must be non-empty strings.');
-    }
-    const result = await createRemoteTensorSource(url, remoteOptions);
-    sources.push(result.source);
-  }
-
-  return sources;
 }
 
 // ============================================================================

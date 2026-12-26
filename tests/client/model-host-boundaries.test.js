@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import * as legacyHost from '../../src/client/runtime/index.js';
 import * as host from '../../src/client/model-host/index.js';
-import * as legacySession from '../../src/client/runtime/model-session.js';
 import * as session from '../../src/client/model-host/model-session.js';
 
-for (const [legacy, current] of [[legacyHost, host], [legacySession, session]]) {
-  assert.deepEqual(Object.keys(legacy), Object.keys(current));
-  for (const key of Object.keys(current)) assert.equal(legacy[key], current[key]);
-}
 assert.throws(() => host.createDopplerRuntimeService({}), /ensureWebGPUAvailable/);
 const service = host.createDopplerRuntimeService({ ensureWebGPUAvailable: async () => {} });
 await assert.rejects(service.openCapsule('missing-resolver'), /no Capsule source resolver/);
@@ -42,6 +36,7 @@ assert.equal(setupCalls, 0, 'failed metadata and invalid policy must fail before
 
 const policy = JSON.parse(await fs.readFile('tools/policies/source-architecture-policy.json', 'utf8'));
 const runtime = policy.constitutionalImportGraphs.find(rule => rule.domain === 'runtime');
+// The last two paths no longer exist; the ban stops them from coming back.
 for (const forbidden of ['client/model-host/', 'client/runtime/index.js', 'client/runtime/model-session.js']) {
   assert.ok(runtime.forbiddenPathPrefixes.includes(forbidden), `Capsule core must exclude ${forbidden}`);
 }

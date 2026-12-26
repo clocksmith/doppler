@@ -43,10 +43,6 @@ export declare function loadTrainerArtifactHandoffContract(
   contractPath: string
 ): Promise<Record<string, unknown>>;
 
-export declare function resolveTrainerArtifactHandoffDescriptor(
-  contract: Record<string, unknown> | TrainerArtifactBridgeDescriptor
-): TrainerArtifactBridgeDescriptor;
-
 export declare function verifyTrainerArtifactHandoff(
   options: VerifyTrainerArtifactHandoffOptions
 ): Promise<VerifyTrainerArtifactHandoffResult>;

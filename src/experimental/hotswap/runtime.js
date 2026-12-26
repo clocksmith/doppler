@@ -1,6 +1,3 @@
-let activeManifest = null;
-let lastRolloutDecision = null;
-
 function normalizeRolloutPolicy(policy) {
   const rollout = policy?.rollout && typeof policy.rollout === 'object'
     ? policy.rollout
@@ -58,7 +55,7 @@ function hashBucket(value) {
 
 export function evaluateHotSwapRollout(policy = {}, context = {}) {
   if (policy?.enabled !== true) {
-    const disabled = {
+    return {
       allowed: false,
       mode: 'disabled',
       reason: 'hotswap-disabled',
@@ -66,8 +63,6 @@ export function evaluateHotSwapRollout(policy = {}, context = {}) {
       threshold: null,
       subjectId: null,
     };
-    lastRolloutDecision = disabled;
-    return disabled;
   }
 
   const rollout = normalizeRolloutPolicy(policy);
@@ -133,18 +128,5 @@ export function evaluateHotSwapRollout(policy = {}, context = {}) {
     };
   }
 
-  lastRolloutDecision = decision;
   return decision;
-}
-
-export function getHotSwapManifest() {
-  return activeManifest;
-}
-
-export function setHotSwapManifest(manifest) {
-  activeManifest = manifest;
-}
-
-export function getLastHotSwapRolloutDecision() {
-  return lastRolloutDecision;
 }

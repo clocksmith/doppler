@@ -1,4 +1,3 @@
-import type { HotSwapManifest } from './manifest.js';
 import type { HotSwapConfigSchema } from "../../config/schema/runtime/hotswap.schema.js";
 
 export interface HotSwapRolloutContext {
@@ -23,9 +22,3 @@ export declare function evaluateHotSwapRollout(
   policy: HotSwapConfigSchema | null | undefined,
   context?: HotSwapRolloutContext
 ): HotSwapRolloutDecision;
-
-export declare function getHotSwapManifest(): HotSwapManifest | null;
-
-export declare function setHotSwapManifest(manifest: HotSwapManifest | null): void;
-
-export declare function getLastHotSwapRolloutDecision(): HotSwapRolloutDecision | null;

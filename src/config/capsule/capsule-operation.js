@@ -4,8 +4,6 @@ import { freezeCapsuleV2 } from './capsule-v2.js';
 import { GENERATION_CONTRACT } from "../generation-contract.js";
 
 export const CAPSULE_OPERATION_REQUEST_SCHEMA = 'doppler.capsule-operation-request/v1';
-export const CAPSULE_OPERATION_RECEIPT_SCHEMA = 'doppler.capsule-operation-receipt/v1';
-export const CAPSULE_OPERATION_EVENT_SCHEMA = 'doppler.capsule-operation-event/v1';
 export const CAPSULE_OPERATION_STREAM_FORMATS = freezeCapsuleV2(catalog.streamFormats);
 export function resolveCapsuleStreamFormat(schema) {
   if (!Object.hasOwn(CAPSULE_OPERATION_STREAM_FORMATS, schema)) throw new Error('Unsupported Capsule operation request schema.');

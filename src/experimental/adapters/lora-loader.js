@@ -469,11 +469,6 @@ export async function loadLoRAFromUrl(url, options = {}) {
 }
 
 
-export function applyDeltaWeights(baseWeight, loraA, loraB, scale) {
-  log.warn('LoRA', 'Direct weight fusion not implemented - use runtime application');
-  return baseWeight;
-}
-
 export async function loadLoRAFromSafetensors(data, manifest, sourceDigest = null, options = {}) {
   const layout = resolveAdapterLayout(manifest, options);
   const buffer = asArrayBuffer(data);

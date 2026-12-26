@@ -6,10 +6,6 @@ export interface CapsuleTokenSelection {
   logitsDtype: 'f32';
   kernelModules: string[];
 }
-export declare const CAPSULE_TOKEN_SELECTION_CONTRACT: Readonly<{
-  schema: string; declarationSchema: string; generationContract: string;
-  logitsDtype: 'f32'; requiredKernels: readonly Readonly<{ operation: string; variant: string }>[];
-}>;
 export declare function validateCapsuleTokenSelection(plan: TargetPlan, modules?: {
   id: string; file: string; digest: string; sourceHash: string;
 }[]): CapsuleTokenSelection;

@@ -4,7 +4,7 @@ import { once, EventEmitter } from 'node:events';
 import { createCapsuleServeHandler } from '../../src/cli/serve/capsule-handler.js';
 import { writeCapsuleEvent } from '../../src/cli/serve/capsule-http.js';
 import { createDopplerRuntime } from '../../src/capsule-runtime.js';
-import { createModelHandle } from '../../src/client/runtime/model-session.js';
+import { createModelHandle } from '../../src/client/model-host/model-session.js';
 import { createCapsuleProgramAdapter } from '../../src/client/runtime/capsule-program-adapter.js';
 import { hashCapsuleObservation } from "../../src/config/capsule/capsule-operation.js";
 import { normalizeCapsuleServePolicy } from "../../src/config/capsule/capsule-serve.js";

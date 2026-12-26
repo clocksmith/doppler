@@ -5,7 +5,7 @@ export { TARGET_SEQUENCE_SCORING_CONTRACT, snapshotTargetSequenceScoringRequest,
 export type { ChoiceScoringRequest, ChoiceScoringResult } from '../config/choice-scoring.js';
 export type { TargetSequenceScoringRequest, TargetSequenceScoreResult, TargetSequenceScoringMessage } from '../config/target-sequence-scoring.js';
 export type { GenerationInput, GenerationOptions, ResolvedGenerationOptions, GenerationOutput, GenerationCompletion } from '../config/generation-contract.js';
-export type { DopplerCapsuleOpenOptions } from './runtime/index.js';
+export type { DopplerCapsuleOpenOptions } from './model-host/index.js';
 export type { DopplerRuntimeSession } from './runtime/composition-root.js';
 export { createCapsuleStreamAccumulator, capsuleOperationSnapshots } from './runtime/capsule-operation-stream.js';
 export { validateCapsule, verifyCapsule, getCapsuleIdentity } from "../config/capsule/capsule.js";

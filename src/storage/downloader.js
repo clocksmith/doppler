@@ -558,15 +558,6 @@ export async function downloadModel(
 }
 
 
-export function pauseDownload(modelId) {
-  const download = activeDownloads.get(modelId);
-  if (!download) return false;
-
-  download.abortController.abort();
-  return true;
-}
-
-
 export async function resumeDownload(
   modelId,
   onProgress,

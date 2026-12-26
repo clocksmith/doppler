@@ -249,12 +249,6 @@ export interface PartitionStats {
 // =============================================================================
 
 /**
- * Create an emulated VRAM store with auto-detected budgets
- * @param rootPath - Root path in OPFS
- */
-export declare function createEmulatedVramStore(rootPath: string): EmulatedVramStore;
-
-/**
  * Detect available local resources for tier budgets
  */
 export declare function detectLocalResources(): Promise<{

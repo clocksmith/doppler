@@ -414,12 +414,3 @@ export function sortTensorsByGroup(tensors, modelType) {
     return 0;
   });
 }
-
-
-export function estimateShardCount(tensors, shardSize) {
-  if (!shardSize || shardSize <= 0) {
-    throw new Error('Missing shard size for shard count estimate');
-  }
-  const totalSize = tensors.reduce((sum, t) => sum + t.size, 0);
-  return Math.ceil(totalSize / shardSize);
-}

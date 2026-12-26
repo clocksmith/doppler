@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseJavaScriptDependencies } from './lib/javascript-dependency-graph.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // What the one page (observatory/public/) loads from demo/, plus the retired
@@ -20,11 +21,6 @@ const ALLOWED_BARE = new Set([
   'dopplerx/tooling/runtime',
   'dopplerx/tooling/evidence',
 ]);
-const PATTERNS = [
-  /\bnew\s+Worker\(new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url\s*\)/g,
-  /\b(?:import|export)\s+(?:[^'"]*?\sfrom\s*)?['"]([^'"]+)['"]/g,
-  /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-];
 
 async function exists(filePath) {
   try {
@@ -67,26 +63,23 @@ async function main() {
     const file = pending.pop();
     if (!file || seen.has(file)) continue;
     seen.add(file);
+    if (!file.endsWith('.js')) continue;
     const source = await fs.readFile(path.join(ROOT, file), 'utf8');
     if (/(?:\.\.\/)+src\//.test(source)) {
       errors.push(`${file}: demo modules must not import private src paths`);
     }
-    for (const pattern of PATTERNS) {
-      pattern.lastIndex = 0;
-      for (const match of source.matchAll(pattern)) {
-        const specifier = match[1];
-        if (!specifier.startsWith('.')) {
-          if (!ALLOWED_BARE.has(specifier)) {
-            errors.push(`${file}: unsupported package import ${specifier}`);
-          }
-          continue;
+    for (const { specifier } of parseJavaScriptDependencies(source, file).edges) {
+      if (!specifier.startsWith('.')) {
+        if (!ALLOWED_BARE.has(specifier)) {
+          errors.push(`${file}: unsupported package import ${specifier}`);
         }
-        const resolved = await resolveLocal(file, specifier);
-        if (!resolved) {
-          errors.push(`${file}: unresolved local import ${specifier}`);
-        } else if (resolved.startsWith('demo/')) {
-          pending.push(resolved);
-        }
+        continue;
+      }
+      const resolved = await resolveLocal(file, specifier);
+      if (!resolved) {
+        errors.push(`${file}: unresolved local import ${specifier}`);
+      } else if (resolved.startsWith('demo/')) {
+        pending.push(resolved);
       }
     }
   }
@@ -98,7 +91,7 @@ async function main() {
   if (errors.length > 0) {
     throw new Error(errors.join('\n'));
   }
-  console.log(`demo reachability: ${seen.size} live modules, no duplicate implementation`);
+  console.log(`demo reachability: ${[...seen].filter((file) => file.endsWith('.js')).length} live modules, no duplicate implementation`);
 }
 
 await main();

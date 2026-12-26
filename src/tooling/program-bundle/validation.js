@@ -20,12 +20,3 @@ export function requireString(value, label) {
   }
   return value.trim();
 }
-
-export function assertSha256ShardHashAlgorithm(hashAlgorithm, filename) {
-  if (hashAlgorithm !== 'sha256') {
-    throw new Error(
-      `program bundle export: weight shard ${filename} requires manifest hashAlgorithm "sha256"; ` +
-      `got "${hashAlgorithm ?? 'missing'}".`
-    );
-  }
-}

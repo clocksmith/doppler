@@ -62,11 +62,6 @@ export declare function persistDownloadedShardIfNeeded(
 ): Promise<boolean>;
 
 /**
- * Pauses an active download
- */
-export declare function pauseDownload(modelId: string): boolean;
-
-/**
  * Resumes a paused download
  */
 export declare function resumeDownload(

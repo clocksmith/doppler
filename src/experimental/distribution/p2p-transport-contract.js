@@ -234,11 +234,6 @@ export function normalizeP2PTransportResult(value, label = 'p2p transport payloa
   return null;
 }
 
-export function normalizeP2PTransportPayload(value, label = 'p2p transport payload') {
-  const result = normalizeP2PTransportResult(value, label);
-  return result ? result.data : null;
-}
-
 export function normalizeP2PTransportError(error, context = {}) {
   if (error?.code && String(error.code).startsWith('DOPPLER_')) {
     if (RETRYABLE_CODES.has(error.code)) {

@@ -12,11 +12,9 @@
       "client/doppler-api.browser.js",
       "version.js"
     ],
-    "config/schema/platform/platform.schema.js": [],
     "config/execution-contract-check.js": [
       "rules/execution-contract.js"
     ],
-    "gpu/kernels/types.js": [],
     "gpu/kernels/turboquant-codebook.js": [
       "experimental/turboquant/codebook.js"
     ],
@@ -34,7 +32,6 @@
       "inference/pipelines/diffusion/init.js",
       "inference/pipelines/diffusion/weights.js"
     ],
-    "inference/pipelines/diffusion/types.js": [],
     "inference/pipelines/energy/index.js": [
       "experimental/energy/pipeline.js",
       "experimental/energy/quintel.js"
@@ -42,15 +39,12 @@
     "inference/pipelines/energy-head/row-head-pipeline.js": [
       "experimental/orchestration/energy-row-head-pipeline.js"
     ],
-    "inference/pipelines/text/contracts/buffer-types.js": [],
-    "inference/pipelines/text/logits/types.js": [],
     "inference/pipelines/text/logits/cpu.js": [
       "experimental/logits/cpu.js"
     ],
     "inference/pipelines/text/logits/cpu-output.js": [
       "experimental/logits/cpu-output.js"
     ],
-    "inference/tokenizers/types.js": [],
     "tooling-exports.js": [
       "tooling-exports.shared.js",
       "tooling/node-browser-command-runner.js",
@@ -418,20 +412,7 @@
       }
     }
   },
-  "movedPaths": {
-    "inference/pipelines/text/configuration/config-components.js": "inference/pipelines/text/config/config-components.js",
-    "inference/pipelines/text/configuration/config-components.d.ts": "inference/pipelines/text/config/config-components.d.ts",
-    "inference/pipelines/text/configuration/model-geometry.js": "inference/pipelines/text/config/model-geometry.js",
-    "inference/pipelines/text/configuration/model-geometry.d.ts": "inference/pipelines/text/config/model-geometry.d.ts",
-    "inference/pipelines/text/configuration/resolved-runtime-session.js": "inference/pipelines/text/config/resolved-runtime-session.js",
-    "inference/pipelines/text/configuration/resolved-runtime-session.d.ts": "inference/pipelines/text/config/resolved-runtime-session.d.ts",
-    "inference/pipelines/text/execution-v1/plan.js": "inference/pipelines/text/execution/execution-v1-overrides.js",
-    "inference/pipelines/text/execution-v1/plan.d.ts": "inference/pipelines/text/execution/execution-v1-overrides.d.ts",
-    "inference/pipelines/text/execution-v1/validation.js": "inference/pipelines/text/execution/execution-v1-patches.js",
-    "inference/pipelines/text/execution-v1/validation.d.ts": "inference/pipelines/text/execution/execution-v1-patches.d.ts",
-    "inference/pipelines/text/execution-v1/hybrid-projection-contract.js": "inference/pipelines/text/execution/hybrid-projection-contract.js",
-    "inference/pipelines/text/execution-v1/hybrid-projection-contract.d.ts": "inference/pipelines/text/execution/hybrid-projection-contract.d.ts"
-  },
+  "movedPaths": {},
   "constitutionalDomains": {
     "registry-contracts": [
       "rules/rule-registry.js",
@@ -611,21 +592,15 @@
   "facades": [
     "index.js",
     "index-browser.js",
-    "config/schema/platform/platform.schema.js",
     "config/execution-contract-check.js",
-    "gpu/kernels/types.js",
     "gpu/kernels/turboquant-codebook.js",
     "tooling/browser-harness-text-helpers.js",
     "inference/kv-cache/basis-decomposed-paged.js",
     "inference/pipelines/diffusion/index.js",
-    "inference/pipelines/diffusion/types.js",
     "inference/pipelines/energy/index.js",
     "inference/pipelines/energy-head/row-head-pipeline.js",
-    "inference/pipelines/text/contracts/buffer-types.js",
-    "inference/pipelines/text/logits/types.js",
     "inference/pipelines/text/logits/cpu.js",
     "inference/pipelines/text/logits/cpu-output.js",
-    "inference/tokenizers/types.js",
     "tooling-exports.js",
     "tooling-exports.browser.js",
     "tooling-exports.shared.js",

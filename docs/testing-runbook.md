@@ -30,7 +30,10 @@ Both Node runners use the `suites` in
 `unit` discovers every test directory except `tests/kernels` and the files listed
 in the `unit-webgpu` and `unit-browser` suites, which run separately through
 `npm run test:unit:webgpu` and `npm run test:unit:browser`. `gpu` selects
-`tests/kernels`, and `all` discovers the complete tree. These are selection groups,
+`tests/kernels`, and `all` discovers the complete tree. `tools-peer` and
+`tools-privacy` hold the tests kept beside their tools; `npm run check:changed` runs
+them when those tools change. The gate refuses a test file that no suite runs, unless
+`outsideSuites` in the same policy says what does run it. These are selection groups,
 not hardware evidence classes. Hardware-conditional tests report their own skips.
 Coverage-specific exclusions and thresholds remain separate policy fields.
 

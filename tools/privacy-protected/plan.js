@@ -253,14 +253,6 @@ export function newPlan(m) {
   return pl;
 }
 
-// Every float64 of the plan tables in a fixed order (for the golden digest).
-export function planTables(pl) {
-  const rows = [];
-  for (const t of [pl.x0, pl.q, pl.k, pl.v]) for (let p = 0; p < CONTEXT; p++) for (let v = 0; v < VOCAB; v++) rows.push(t[p][v]);
-  rows.push(pl.projB, ...pl.fc1W, pl.fc1B, ...pl.fc2W, pl.fc2B, ...pl.headW, pl.headB);
-  return rows;
-}
-
 // --- plaintext references ---
 
 export function exactLogits(m, toks) {

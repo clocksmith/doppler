@@ -11,8 +11,6 @@ export interface TrainingConfigOverrides {
   training?: Partial<TrainingSettingsSchema>;
 }
 
-export declare const DEFAULT_TRAINING_CONFIG: TrainingConfigSchema;
-
 export declare function createTrainingConfig(
   overrides?: TrainingConfigOverrides
 ): TrainingConfigSchema;

@@ -3,12 +3,13 @@
 // Repository check gate: always-on behavior checks plus input-triggered
 // mirror, drift and policy checks, and the generators of the files those checks
 // compare. Policy: tools/policies/check-gate-policy.json.
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { changedFilesSince } from './lib/changed-files.js';
 import { moduleSpecifiers } from './lib/javascript-dependency-graph.js';
+import { findUnlistedTests, resolveTestFiles } from './lib/node-test-suites.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const POLICY_PATH = 'tools/policies/check-gate-policy.json';
@@ -126,6 +127,7 @@ export function scriptEntryFiles(name, scripts, root = REPO_ROOT, seen = new Set
     }
     for (let i = 1; i < tokens.length; i += 1) {
       const token = tokens[i].replace(/^['"]|['"]$/g, '');
+      if (tokens[i - 1] === '--suite') entries.push(...resolveTestFiles(token, [], { root }).map((file) => toRepoPath(root, file)));
       if (tokens[0] === 'tsc' && tokens[i - 1] === '-p') entries.push(token);
       else if (/\.(?:js|json)$/.test(token) && !token.includes('*') && existsSync(path.join(root, token))) entries.push(token);
       else if (/^tests\//.test(token) && existsSync(path.join(root, token)) && statSync(path.join(root, token)).isFile()) entries.push(token);
@@ -236,6 +238,8 @@ function main() {
   const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, POLICY_PATH), 'utf8'));
   const errors = validatePolicy(policy, scripts);
   if (errors.length) throw new Error(`${POLICY_PATH} is invalid:\n- ${errors.join('\n- ')}`);
+  const unlisted = findUnlistedTests(execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*.test.js'], { cwd: REPO_ROOT, encoding: 'utf8' }).split('\n'));
+  if (unlisted.length) throw new Error(`tools/policies/test-coverage-policy.json: no suite runs these test files:\n- ${unlisted.join('\n- ')}`);
 
   if (options.sync) {
     const ran = syncDerived(policy, scripts, {

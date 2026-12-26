@@ -1,7 +1,7 @@
 import type { DopplerCapsule } from "../../config/capsule/capsule.js";
 import type { TargetPlan } from '../../config/target-plan.js';
 import type { InitialExecutionIdentity } from '../../config/initial-execution-identity.js';
-import type { DopplerModelHandle } from './model-session.js';
+import type { DopplerModelHandle } from '../model-host/model-session.js';
 import type { CapsuleRerankRequest } from './capsule-rerank.js';
 import type { LoRAWeightLayoutName } from '../../config/lora-layouts.js';
 

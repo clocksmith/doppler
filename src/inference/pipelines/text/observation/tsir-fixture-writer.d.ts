@@ -39,8 +39,6 @@ export interface TsirFixtureRecord {
   generationStep?: number | null;
 }
 
-export declare const TSIR_BOUNDARY_STAGES: string[];
-
 export declare function createTsirFixtureState(config: {
   dir: string;
   layerFilter?: number[] | null;

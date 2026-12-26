@@ -72,7 +72,15 @@
       "excludeSuites": ["unit-webgpu", "unit-browser"]
     },
     "gpu": { "roots": ["tests/kernels"], "excludeRoots": [] },
-    "all": { "roots": ["tests"], "excludeRoots": [] }
+    "all": { "roots": ["tests"], "excludeRoots": [] },
+    "tools-peer": { "roots": ["tools/lib", "tools/pooled-equal-weights"], "excludeRoots": [] },
+    "tools-privacy": { "roots": ["tools/privacy-protected/test", "tools/secret-shared/tests"], "excludeRoots": [] }
+  },
+  "outsideSuites": {
+    "observatory/test": "The Observatory package runs its own tests: npm --prefix observatory run check:workspace.",
+    "tools/privacy-demo": "The privacy demo has its own package and dependencies; the Smoke workflow installs it and runs npm test there.",
+    "artifacts": "Test files kept beside the receipts they produced; they describe the source of that date.",
+    ".codex-interval09-21dmejc8": "A retained before/after harness receipt; its tests describe the source of that date."
   },
   "excludeTests": [
     "tests/config/training-freeze-enforcement.test.js",

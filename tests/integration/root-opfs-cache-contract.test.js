@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { resolvePersistentBrowserLoadSource } from '../../src/client/runtime/index.js';
+import { resolvePersistentBrowserLoadSource } from '../../src/client/model-host/index.js';
 
 const manifest = {
   modelId: 'root-opfs-cache-contract',

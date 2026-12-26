@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {
   createDopplerRuntimeService,
   resolveCapsuleProgramLoadOptions,
-} from '../../src/client/runtime/index.js';
+} from '../../src/client/model-host/index.js';
 import { createInitialExecutionIdentityV2 } from '../../src/config/initial-execution-identity.js';
 
 let webGpuChecks = 0;

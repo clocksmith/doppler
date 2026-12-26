@@ -44,11 +44,6 @@ export declare function normalizeP2PTransportResult(
   label?: string
 ): P2PTransportResultEnvelope | null;
 
-export declare function normalizeP2PTransportPayload(
-  value: unknown,
-  label?: string
-): ArrayBuffer | null;
-
 export declare function normalizeP2PTransportError(
   error: unknown,
   context?: Record<string, unknown>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-import { createDopplerRuntimeService } from '../../src/client/runtime/index.js';
+import { createDopplerRuntimeService } from '../../src/client/model-host/index.js';
 import { setDevice } from '../../src/gpu/device.js';
 import { destroyBufferPool } from '../../src/memory/buffer-pool.js';
 import { resolveManifestGpuResidentEmbeddingLimitError } from '../../src/loader/embedding-limit-preflight.js';

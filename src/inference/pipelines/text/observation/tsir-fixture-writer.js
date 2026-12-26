@@ -76,8 +76,6 @@ const STAGE_TO_TSIR = {
   layer_out: 'post_ffn',
 };
 
-export const TSIR_BOUNDARY_STAGES = Object.keys(STAGE_TO_TSIR);
-
 export function createTsirFixtureState(config) {
   if (!config) return null;
   return {

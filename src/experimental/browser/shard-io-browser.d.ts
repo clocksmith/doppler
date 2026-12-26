@@ -50,8 +50,3 @@ export declare class BrowserShardIO implements ShardIO {
    */
   clear(): Promise<void>;
 }
-
-/**
- * Check if OPFS is supported in this browser.
- */
-export declare function isOPFSSupported(): boolean;

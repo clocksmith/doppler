@@ -7,7 +7,7 @@ import type {
   DopplerEmbeddingEvidence,
   DopplerModelHandle,
   DopplerModelInspectionReceipt,
-} from './model-session.js';
+} from '../model-host/model-session.js';
 import type { DopplerPersistentCacheReceipt } from './model-source.js';
 import type { ResolvedDopplerResolutionPolicy } from './resolution-policy.js';
 

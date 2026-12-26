@@ -20,16 +20,11 @@ import { encrypt, galoisKey, relinearizationKey } from './ckks/keys.js';
 import { lookupProfile, scaleOf } from './ckks/params.js';
 import { bigMod, galoisElement, modInvGaloisElement } from './ckks/ring.js';
 import {
-  MULTIFIELD_CONTEXT,
   MULTIFIELD_GENERATED,
   MULTIFIELD_PROMPT_LEN,
-  MULTIFIELD_TASK_ID,
   MULTIFIELD_WORDS,
-  multifieldCases,
-  multifieldTaskDigest,
 } from './multifield-triage-task.js';
 import {
-  loadMultifieldModel,
   multifieldActivations,
   trainMultifieldModel,
 } from './multifield-triage-model.js';
@@ -1025,40 +1020,6 @@ export class MultifieldEvaluator {
       outputScale: this.obliviousDecodeProg.outputScale,
     };
   }
-}
-
-export function multifieldTargetSummary() {
-  const { id, circuit, model } = loadMultifieldModel();
-  const profile = lookupProfile(MULTIFIELD_PROFILE);
-  const paramCount = model.keys.length
-    + model.values.length * model.width
-    + model.posBias.length * model.width
-    + model.hidden.weight.length * model.width + model.hidden.bias.length
-    + model.head.weight.length * model.width + model.head.bias.length;
-  return {
-    task: MULTIFIELD_TASK_ID,
-    taskDigest: multifieldTaskDigest(),
-    promptLen: MULTIFIELD_PROMPT_LEN,
-    generatedTokens: MULTIFIELD_GENERATED,
-    context: MULTIFIELD_CONTEXT,
-    vocab: VOCAB,
-    width: model.width,
-    parameters: paramCount,
-    splits: {
-      train: multifieldCases('train').length,
-      validation: multifieldCases('validation').length,
-      holdout: multifieldCases('holdout').length,
-    },
-    modelDigest: id,
-    circuitDigest: circuit,
-    profile: profile.id,
-    profileDigest: profile.digest,
-    profileNote: 'Unreviewed research parameter screen (N=16384, Q=7, P=3, logScale=31); NOT a cryptographic security review.',
-    ringN: profile.n,
-    qCount: profile.qCount,
-    pCount: profile.pCount,
-    logScale: profile.logScale,
-  };
 }
 
 export function sha256Hex(buf) {

@@ -74,8 +74,6 @@ export function createTrainingConfig(overrides = {}) {
   };
 }
 
-export const DEFAULT_TRAINING_CONFIG = createTrainingConfig();
-
 let trainingConfig = createTrainingConfig();
 
 export function getTrainingConfig() {

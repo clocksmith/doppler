@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { removeSubgroups, widenToF32Activations } from '../../src/config/transforms/execution-graph/validation.js';
-import { widenToF32CorrectnessFallback } from '../../src/converter/execution-graph-transforms.js';
+import { widenToF32CorrectnessFallback } from '../../src/config/transforms/execution-graph-transforms.js';
 import { validateAttentionVariant } from '../../src/gpu/kernels/attention/plan.js';
 
 for (const kernel of ['attention_decode_online_f16kv.wgsl', 'attention_decode_online_head256_f16kv.wgsl']) {

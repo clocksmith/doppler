@@ -5,13 +5,12 @@
 //   - multi-ct: batched multi-ciphertext verification in one round trip (logSlots = 6, M ciphertexts up/down)
 //   - simd-1ct: packed single-ciphertext SIMD causal verification (1 ciphertext up/down, 1 GPU pass)
 
-import { createHash } from 'node:crypto';
 import { BigFloat } from './ckks/bigfloat.js';
 import { encodeCompact } from './ckks/encoder.js';
 import { galoisKey, relinearizationKey } from './ckks/keys.js';
 import { lookupProfile, scaleOf } from './ckks/params.js';
 import { bigMod, galoisElement, modInvGaloisElement } from './ckks/ring.js';
-import { loadTriageModel, QUADRATIC_TERM, queryAt, activations, argmax } from './triage-model.js';
+import { QUADRATIC_TERM, queryAt, activations, argmax } from './triage-model.js';
 import { CONTEXT as TRIAGE_CONTEXT, taskCases, WORDS } from './triage-task.js';
 import { VOCAB } from './plan.js';
 import { prepareProgramBlob } from './webgpu/rns-tables.js';
@@ -880,24 +879,4 @@ export class SpeculativeTriageEvaluator {
       outputScale: lastScale,
     };
   }
-}
-
-export function targetDigestSummary() {
-  const { model, id, circuit } = loadTriageModel();
-  const p = lookupProfile(SPECULATIVE_PROFILE);
-  const logQP = [...p.q, ...p.p].reduce((sum, prime) => sum + Math.log2(prime), 0);
-  return {
-    modelId: id,
-    circuit,
-    width: model.width,
-    profile: p.id,
-    profileDigest: p.digest,
-    ringDimension: p.n,
-    qCount: p.qCount,
-    pCount: p.pCount,
-    logQP,
-    guidelineLimit128BitClassical: 438,
-    securityNote: 'Guideline table screen only (ePrint 2024/463 Table 4.2, unreviewed); no 10^-7 security claim.',
-    sha256ModelCheck: createHash('sha256').update(JSON.stringify(model)).digest('hex'),
-  };
 }

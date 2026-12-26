@@ -14,9 +14,6 @@ export const RAW_CT_MAGIC = 0x30434844; // "DHC0"
 export const RAW_KEY_MAGIC = 0x304b4844; // "DHK0"
 export const RAW_CT_HEADER = 32;
 export const RAW_KEY_HEADER = 32;
-export const KEY_KIND_RELIN = 0;
-export const KEY_KIND_GALOIS = 1;
-
 export function encodeCt(p, { deg, level, scale, body, logSlots = LOG_SLOTS }) {
   if (body.length !== (deg + 1) * (level + 1) * p.n) throw new Error('ciphertext body has the wrong length');
   const out = Buffer.alloc(RAW_CT_HEADER + 4 * body.length);

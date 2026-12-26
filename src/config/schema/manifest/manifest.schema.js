@@ -281,18 +281,3 @@ export function modelSupportsRerank(manifest) {
     && typeof manifest.inference.rerank === 'object'
     && !Array.isArray(manifest.inference.rerank);
 }
-
-// Returns true when the manifest declares audio-input capability. Pipelines
-// expose transcribeAudio + embedAudio when this is set. The de-facto runtime
-// gate (audio_token_id + audio encoder weights) still applies; this field is
-// the manifest-first declaration consumers can check before calling the
-// transcribe/embedAudio methods.
-export function modelSupportsTranscription(manifest) {
-  return manifest?.inference?.supportsTranscription === true;
-}
-
-// Returns true when the manifest declares vision-input capability. Pipelines
-// expose transcribeImage + transcribeVideo + embedImage when this is set.
-export function modelSupportsVision(manifest) {
-  return manifest?.inference?.supportsVision === true;
-}

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { moduleSpecifiers } from './lib/javascript-dependency-graph.js';
 import { assertPackageSourceClosure } from './package-source-closure.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -547,30 +548,12 @@ async function readText(relativePath) {
   return fs.readFile(path.join(ROOT_DIR, relativePath), 'utf8');
 }
 
-function collectLocalSpecifiers(source) {
-  const specifiers = new Set();
-  const patterns = [
-    /\bimport\s*(?:type\s*)?(?:[^'"]*?\sfrom\s*)?['"]([^'"]+)['"]/g,
-    /\bexport\s*(?:type\s*)?(?:[^'"]*?\sfrom\s*)?['"]([^'"]+)['"]/g,
-    /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-  ];
-  for (const pattern of patterns) {
-    pattern.lastIndex = 0;
-    for (;;) {
-      const match = pattern.exec(source);
-      if (!match) break;
-      specifiers.add(match[1]);
-    }
-  }
-  return specifiers;
-}
-
 function isRelativeSpecifier(specifier) {
   return specifier.startsWith('./') || specifier.startsWith('../');
 }
 
 function validateFile(relativePath, rule, source) {
-  const specifiers = collectLocalSpecifiers(source);
+  const specifiers = moduleSpecifiers(source, relativePath);
   for (const specifier of specifiers) {
     if (!isRelativeSpecifier(specifier)) {
       continue;

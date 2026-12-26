@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeCanonicalSha256, hashBytesSha256 } from '../src/formats/canonical-hash.js';
+import { parseJavaScriptDependencies } from './lib/javascript-dependency-graph.js';
 
 function parseOptions(args) {
   const options = {
@@ -84,10 +85,6 @@ const BARE_SPECIFIERS = new Map([
   ['dopplerx/tooling/runtime', 'src/tooling-exports/runtime.js'],
   ['dopplerx/tooling/evidence', 'src/tooling-exports/evidence.js'],
 ]);
-const SPECIFIER_PATTERNS = [
-  /\b(?:import|export)\s+(?:[^'"]*?\sfrom\s*)?['"]([^'"]+)['"]/g,
-  /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-];
 
 async function exists(filePath) {
   try {
@@ -113,13 +110,12 @@ async function resolveSpecifier(importer, specifier) {
   throw new Error(`${importer}: unresolved local module ${specifier}`);
 }
 
-function collectSpecifiers(source) {
-  const values = [];
-  for (const pattern of SPECIFIER_PATTERNS) {
-    pattern.lastIndex = 0;
-    for (const match of source.matchAll(pattern)) values.push(match[1]);
-  }
-  return values;
+// Imports and worker modules, but not the types that comments name.
+function collectSpecifiers(source, file) {
+  if (!file.endsWith('.js')) return [];
+  return parseJavaScriptDependencies(source, file).edges
+    .filter((edge) => edge.kind !== 'type' && (edge.kind !== 'resource' || edge.specifier.endsWith('.js')))
+    .map((edge) => edge.specifier);
 }
 
 async function collectModules() {
@@ -130,7 +126,7 @@ async function collectModules() {
     if (!file || seen.has(file)) continue;
     seen.add(file);
     const source = await fs.readFile(path.join(ROOT, file), 'utf8');
-    for (const specifier of collectSpecifiers(source)) {
+    for (const specifier of collectSpecifiers(source, file)) {
       const resolved = await resolveSpecifier(file, specifier);
       if (resolved && !seen.has(resolved)) pending.push(resolved);
     }

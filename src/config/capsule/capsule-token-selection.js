@@ -1,10 +1,6 @@
 import contract from "../capsule-token-selection.json" with { type: 'json' };
 import { getKernelConfig } from "../kernel-registry-contract.js";
 
-export const CAPSULE_TOKEN_SELECTION_CONTRACT = Object.freeze({
-  ...contract, requiredKernels: Object.freeze(contract.requiredKernels.map(row => Object.freeze({ ...row }))),
-});
-
 export function validateCapsuleTokenSelection(plan, modules) {
   const declaration = plan.tokenSelection;
   const require = (condition, message) => {

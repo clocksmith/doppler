@@ -53,8 +53,6 @@ export declare function resolveQ4KLayout(
 
 export declare function getQ4KOutputSize(shape: number[], layout: string | null): number;
 
-export declare function decodeTensorToFloat32(buffer: ArrayBuffer, sourceDtype: string): Float32Array;
-
 export declare function createQ4KChunkStream(
   chunks: AsyncIterable<Uint8Array>,
   sourceDtype: string,
@@ -67,8 +65,3 @@ export declare function createF16ChunkStream(
   chunks: AsyncIterable<Uint8Array>,
   sourceDtype: string
 ): AsyncGenerator<Uint8Array>;
-
-export declare function quantizeToQ4KColumnWise(
-  data: Float32Array,
-  shape: [number, number]
-): QuantizeResult & { transposedShape: [number, number] };

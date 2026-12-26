@@ -264,11 +264,6 @@ function pickDirectoryWithFileInput() {
 // ============================================================================
 
 
-export function canStreamFile(file) {
-  return typeof file.stream === 'function';
-}
-
-
 export function detectModelFormat(files) {
   for (const file of files) {
     const name = file.name.toLowerCase();

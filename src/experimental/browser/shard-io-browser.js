@@ -74,14 +74,6 @@ export class BrowserShardIO {
 }
 
 
-export function isOPFSSupported() {
-  return (
-    typeof navigator !== 'undefined' &&
-    'storage' in navigator &&
-    'getDirectory' in (navigator.storage)
-  );
-}
-
 function bytesToHex(bytes) {
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))

@@ -95,16 +95,6 @@ export declare function loadLoRAFromUrl(
 ): Promise<LoRAAdapter>;
 
 /**
- * Applies delta weights to base model weights at runtime.
- */
-export declare function applyDeltaWeights(
-  baseWeight: Float32Array,
-  loraA: Float32Array,
-  loraB: Float32Array,
-  scale: number
-): Float32Array;
-
-/**
  * Loads LoRA weights from safetensors format.
  */
 export declare function loadLoRAFromSafetensors(

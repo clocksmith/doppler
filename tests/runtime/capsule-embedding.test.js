@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { createDopplerRuntime } from '../../src/capsule-runtime.js';
 import { createCapsuleProgramAdapter } from '../../src/client/runtime/capsule-program-adapter.js';
-import { createModelHandle } from '../../src/client/runtime/model-session.js';
+import { createModelHandle } from '../../src/client/model-host/model-session.js';
 import { computeCanonicalSha256 } from '../../src/formats/canonical-hash.js';
 import { createSignedCapsuleFixture, TEST_CAPSULE_AUTHORITY, TEST_CAPSULE_PUBLIC_KEY } from '../helpers/capsule-v2-fixture.js';
 import { migrateCapsuleV2 } from "../../src/config/capsule/capsule-v3.js";

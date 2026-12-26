@@ -12,9 +12,8 @@ import {
   MULTIFIELD_TASK_ID,
   MULTIFIELD_WORDS,
   multifieldCases,
-  scoreMultifield,
 } from './multifield-triage-task.js';
-import { ACTIVATION_BOUND, KEY_BOUND, QUADRATIC_TERM, argmax } from './triage-model.js';
+import { ACTIVATION_BOUND, KEY_BOUND, QUADRATIC_TERM } from './triage-model.js';
 
 export const MULTIFIELD_MODEL_SCHEMA = 'doppler.protected-multifield-triage-model/v1';
 export const DEFAULT_MULTIFIELD_MODEL = new URL('./multifield-weights.json', import.meta.url);
@@ -40,37 +39,6 @@ export function multifieldActivations(model, prefix, approximate) {
     : 0.5 * x * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (x + 0.044715 * x ** 3)))));
   const logits = model.head.weight.map((row, i) => dot(row, activated) + model.head.bias[i]);
   return { field, weights, pooled, hidden, activated, logits };
-}
-
-export function evaluateMultifieldPlaintext(model, split) {
-  const rows = multifieldCases(split).map(({ prompt, tokens, expected }) => {
-    const run = (approximate) => {
-      const prefix = [...tokens];
-      const output = [];
-      const logits = [];
-      let maxAbsHidden = 0;
-      let rangeViolations = 0;
-      for (let step = 0; step < MULTIFIELD_GENERATED; step++) {
-        const tr = multifieldActivations(model, prefix, approximate);
-        for (const h of tr.hidden) {
-          maxAbsHidden = Math.max(maxAbsHidden, Math.abs(h));
-          if (!Number.isFinite(h) || Math.abs(h) > ACTIVATION_BOUND) rangeViolations++;
-        }
-        const tok = argmax(tr.logits);
-        output.push(tok);
-        logits.push(tr.logits);
-        prefix.push(tok);
-      }
-      return { output, logits, maxAbsHidden, rangeViolations };
-    };
-    return { prompt, tokens, expected, normal: run(false), approximate: run(true) };
-  });
-  const summarize = (key) => ({
-    ...scoreMultifield(rows.map((r) => ({ expected: r.expected, output: r[key].output }))),
-    maxAbsHidden: Math.max(...rows.map((r) => r[key].maxAbsHidden)),
-    rangeViolations: rows.reduce((s, r) => s + r[key].rangeViolations, 0),
-  });
-  return { task: MULTIFIELD_TASK_ID, split, normal: summarize('normal'), approximate: summarize('approximate'), rows };
 }
 
 function lcg(seed) {

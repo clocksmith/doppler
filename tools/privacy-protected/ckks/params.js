@@ -9,8 +9,6 @@ import { Modulus, isPrime } from './ring.js';
 import { BigFloat } from './bigfloat.js';
 
 export const ROTATIONS = [1, 2, 4, 8, 16, 32];
-export const WIRE_RAW_U32 = 'raw-u32/v0';
-
 const TABLE = JSON.parse(readFileSync(new URL('./profiles.json', import.meta.url), 'utf8'));
 
 export function profileIds() {

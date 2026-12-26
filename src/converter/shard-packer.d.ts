@@ -128,11 +128,3 @@ export declare function sortTensorsByGroup(
   tensors: TensorInfoSchema[],
   modelType: ModelType
 ): TensorInfoSchema[];
-
-/**
- * Estimate shard count for a set of tensors.
- */
-export declare function estimateShardCount(
-  tensors: TensorInfoSchema[],
-  shardSize: number
-): number;

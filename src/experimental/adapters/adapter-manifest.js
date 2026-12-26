@@ -1,10 +1,7 @@
-
-
 import {
   VALID_LORA_TARGET_MODULES,
   DEFAULT_ADAPTER_VALIDATION_CONFIG,
 } from '../../config/schema/index.js';
-import layoutPolicy from '../../config/lora-layouts.json' with { type: 'json' };
 import { resolveLoRAWeightLayout } from '../../config/lora-layouts.js';
 
 export const DEFAULT_ADAPTER_MANIFEST_DEFAULTS = {
@@ -18,144 +15,6 @@ export const DEFAULT_ADAPTER_MANIFEST_DEFAULTS = {
 // JSON Schema Definition (as TypeScript const for runtime validation)
 // ============================================================================
 
-
-export const ADAPTER_MANIFEST_SCHEMA = {
-  $schema: 'http://json-schema.org/draft-07/schema#',
-  $id: 'https://doppler.dev/schemas/adapter-manifest.json',
-  title: 'Adapter Manifest',
-  description: 'Schema for LoRA adapter manifests in Doppler',
-  type: 'object',
-  required: ['id', 'name', 'baseModel', 'rank', 'alpha', 'targetModules'],
-  properties: {
-    id: {
-      type: 'string',
-      description: 'Unique identifier for the adapter (UUID or slug)',
-      pattern: '^[a-zA-Z0-9_-]+$',
-    },
-    name: {
-      type: 'string',
-      description: 'Human-readable name for the adapter',
-      minLength: 1,
-      maxLength: DEFAULT_ADAPTER_VALIDATION_CONFIG.maxNameLength,
-    },
-    version: {
-      type: 'string',
-      description: 'Semantic version of the adapter',
-      pattern: '^\\d+\\.\\d+\\.\\d+(-[a-zA-Z0-9.]+)?$',
-      default: DEFAULT_ADAPTER_MANIFEST_DEFAULTS.version,
-    },
-    description: {
-      type: 'string',
-      description: 'Detailed description of the adapter purpose',
-      maxLength: DEFAULT_ADAPTER_VALIDATION_CONFIG.maxDescriptionLength,
-    },
-    baseModel: {
-      type: 'string',
-      description: 'Identifier of the base model this adapter is trained for',
-      examples: ['gemma-3-1b', 'llama-3-8b'],
-    },
-    rank: {
-      type: 'integer',
-      description: 'LoRA rank (dimensionality of the low-rank matrices)',
-      minimum: DEFAULT_ADAPTER_VALIDATION_CONFIG.minRank,
-      maximum: DEFAULT_ADAPTER_VALIDATION_CONFIG.maxRank,
-    },
-    alpha: {
-      type: 'number',
-      description: 'LoRA alpha scaling factor',
-      minimum: DEFAULT_ADAPTER_VALIDATION_CONFIG.minAlpha,
-    },
-    targetModules: {
-      type: 'array',
-      description: 'List of modules this adapter modifies',
-      items: {
-        type: 'string',
-        enum: VALID_LORA_TARGET_MODULES,
-      },
-      minItems: 1,
-      uniqueItems: true,
-    },
-    checksum: {
-      type: 'string',
-      description: 'SHA-256 or BLAKE3 hash of the weight file for integrity verification',
-      pattern: '^[a-fA-F0-9]{64}$',
-    },
-    checksumAlgorithm: {
-      type: 'string',
-      description: 'Algorithm used for checksum',
-      enum: ['sha256', 'blake3'],
-      default: DEFAULT_ADAPTER_MANIFEST_DEFAULTS.checksumAlgorithm,
-    },
-    weightsFormat: {
-      type: 'string',
-      description: 'Format of the weight tensors',
-      enum: ['safetensors', 'npz', 'json', 'binary'],
-      default: DEFAULT_ADAPTER_MANIFEST_DEFAULTS.weightsFormat,
-    },
-    weightsLayout: {
-      type: 'string',
-      description: 'Declared low-rank matrix storage orientation',
-      enum: Object.keys(layoutPolicy.layouts),
-    },
-    weightsPath: {
-      type: 'string',
-      description: 'Path or URL to the weights file (relative to manifest)',
-    },
-    weightsSize: {
-      type: 'integer',
-      description: 'Size of the weights file in bytes',
-      minimum: 0,
-    },
-    tensors: {
-      type: 'array',
-      description: 'Inline tensor specifications (for small adapters)',
-      items: {
-        type: 'object',
-        required: ['name', 'shape'],
-        properties: {
-          name: { type: 'string' },
-          shape: {
-            type: 'array',
-            items: { type: 'integer' },
-            minItems: 2,
-            maxItems: 2,
-          },
-          dtype: {
-            type: 'string',
-            enum: ['f32', 'f16', 'bf16'],
-            default: DEFAULT_ADAPTER_MANIFEST_DEFAULTS.tensorDtype,
-          },
-          data: {
-            type: 'array',
-            items: { type: 'number' },
-          },
-          base64: { type: 'string' },
-          opfsPath: { type: 'string' },
-          url: { type: 'string' },
-        },
-      },
-    },
-    metadata: {
-      type: 'object',
-      description: 'Additional metadata about the adapter',
-      properties: {
-        author: { type: 'string' },
-        license: { type: 'string' },
-        tags: {
-          type: 'array',
-          items: { type: 'string' },
-        },
-        trainedOn: { type: 'string' },
-        epochs: { type: 'number' },
-        learningRate: { type: 'number' },
-        createdAt: { type: 'string', format: 'date-time' },
-        updatedAt: { type: 'string', format: 'date-time' },
-      },
-      additionalProperties: true,
-    },
-  },
-  additionalProperties: false,
-};
 
 // ============================================================================
 // Validation Functions
@@ -323,9 +182,4 @@ export function createManifest(options) {
     weightsFormat: 'safetensors',
     ...options,
   };
-}
-
-
-export function computeLoRAScale(rank, alpha) {
-  return rank > 0 ? alpha / rank : 1;
 }

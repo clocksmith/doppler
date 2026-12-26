@@ -528,10 +528,6 @@ export class EmulatedVramStore {
 // Factory Functions
 // =============================================================================
 
-export function createEmulatedVramStore(rootPath) {
-  return new EmulatedVramStore(rootPath);
-}
-
 export async function detectLocalResources() {
   let vramBytes = DEFAULT_EMULATED_STORAGE_CONFIG.vramBudgetBytes;
   let ramBytes = DEFAULT_EMULATED_STORAGE_CONFIG.ramBudgetBytes;

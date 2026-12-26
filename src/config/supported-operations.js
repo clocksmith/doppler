@@ -11,7 +11,3 @@ if (catalog.schema !== SUPPORTED_OPERATIONS_SCHEMA_ID) {
 export const SUPPORTED_EXECUTION_V1_OPS = Object.freeze(
   new Set(Object.keys(catalog.executionV1Ops))
 );
-
-export const SUPPORTED_RUNTIME_OPS = Object.freeze(
-  new Set(catalog.runtimeOps.ops)
-);

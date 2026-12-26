@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 91,
-  "sourceBytes": 1176087,
+  "sourceBytes": 1175668,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -117,8 +117,8 @@
     },
     {
       "path": "src/client/runtime/session-controller.js",
-      "sizeBytes": 11024,
-      "hash": "sha256:4a98ba15315eaf6c8f3dc7970d47342e16f5a9a8559dade12cbca4ba1aa7eda7"
+      "sizeBytes": 10957,
+      "hash": "sha256:027017e9a56fb1bcf5423e2f9908d522cee00f3cbe3094efd784a279bad9fdcb"
     },
     {
       "path": "src/client/runtime/verified-capsule-artifact-store.js",
@@ -172,8 +172,8 @@
     },
     {
       "path": "src/config/capsule/capsule-operation.js",
-      "sizeBytes": 4367,
-      "hash": "sha256:90c096a4ca5c91f2180a15b7fd840f256e1f5d505be114c8d0359564b0272b42"
+      "sizeBytes": 4195,
+      "hash": "sha256:2e7354a15656e20d721f0599e4d83161b0dad8e0a7122d81c72e56ebf91095a9"
     },
     {
       "path": "src/config/capsule/capsule-release-contract.js",
@@ -197,8 +197,8 @@
     },
     {
       "path": "src/config/capsule/capsule-token-selection.js",
-      "sizeBytes": 2713,
-      "hash": "sha256:7776adf3c3593cb2156c426a9d5284646b410a2c3d2003714b4af708987663c1"
+      "sizeBytes": 2533,
+      "hash": "sha256:6f6e20427cf93ab7e835799a699efa792b1950570685e367fca85f9341ccacb1"
     },
     {
       "path": "src/config/capsule/capsule-v2.js",

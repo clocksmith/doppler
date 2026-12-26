@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { createModelHandle } from '../../src/client/runtime/model-session.js';
+import { createModelHandle } from '../../src/client/model-host/model-session.js';
 import { BundledTokenizer } from '../../src/inference/tokenizers/bundled.js';
 
 function canonicalize(value) {

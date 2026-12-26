@@ -85,7 +85,9 @@ test('diagnostic snapshots exclude local model caches and never alter the source
   for (const dir of ['src/tooling/browser-harness', 'demo', 'tests', 'tools', 'benchmarks', 'models/local', 'node_modules']) {
     await fs.mkdir(path.join(source, dir), { recursive: true });
   }
-  await fs.mkdir(path.join(source, 'src/inference/pipelines/text'), { recursive: true });
+  for (const dir of ['observation', 'generator']) {
+    await fs.mkdir(path.join(source, 'src/inference/pipelines/text', dir), { recursive: true });
+  }
   await fs.writeFile(path.join(source, "src/inference/pipelines/text/observation/probes.js"), 'export async function runProbes(stage, buffer, options) {}');
   await fs.writeFile(path.join(source, "src/inference/pipelines/text/generator/generator-steps.js"), '        logitsBuffer = logits.logitsBuffer;');
   const original = '  const loadTimings = resolvePipelineLoadTimings(harness.pipeline);';
@@ -119,7 +121,8 @@ test('vendor rounding control requires pinned source bytes and records every cha
 
 test('numerical observations capture raw finite logits before sampling masks', async t => {
   const f = await fixture(t), source = path.join(f.root, 'runtime'), output = path.join(f.root, 'snapshot');
-  for (const dir of ['src/tooling/browser-harness', 'src/inference/pipelines/text', 'demo', 'tests', 'tools', 'benchmarks', 'models', 'node_modules']) {
+  for (const dir of ['src/tooling/browser-harness', 'src/inference/pipelines/text/observation',
+    'src/inference/pipelines/text/generator/decode', 'demo', 'tests', 'tools', 'benchmarks', 'models', 'node_modules']) {
     await fs.mkdir(path.join(source, dir), { recursive: true });
   }
   await fs.writeFile(path.join(source, 'package.json'), '{"type":"module"}');
@@ -135,7 +138,6 @@ test('numerical observations capture raw finite logits before sampling masks', a
   }
 }`);
   await fs.writeFile(path.join(source, "src/inference/pipelines/text/generator/generator-steps.js"), '        logitsBuffer = logits.logitsBuffer;');
-  await fs.mkdir(path.join(source, 'src/inference/pipelines/text/generator'), { recursive: true });
   await fs.writeFile(path.join(source, "src/inference/pipelines/text/generator/decode/decode.js"), `
 export function recorded(resources, logitsBuffer) {
       resources.register(logitsBuffer, 'decode logits');

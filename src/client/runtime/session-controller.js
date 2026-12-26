@@ -8,8 +8,6 @@ import { createResidentOutputState } from '../../inference/resident-output-state
 import { createResidentTargetState } from '../../inference/resident-target-state.js';
 export { sampleCapsuleLogits } from '../../inference/generation-step.js';
 
-export const requireGenerationOptions = resolveGenerationOptions;
-
 export function createSessionController(commandExecutor, resourceBinder, program) {
   if (!commandExecutor || !resourceBinder || !program) {
     throw new Error('createSessionController requires commandExecutor, resourceBinder, and program.');

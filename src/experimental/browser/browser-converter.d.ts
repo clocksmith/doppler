@@ -35,17 +35,6 @@ export type {
   RDRRManifest,
 };
 
-/** Check if browser conversion is supported (OPFS or IndexedDB). */
-export declare function isConversionSupported(): boolean;
-
-/**
- * Create TensorSource entries for remote model files.
- */
-export declare function createRemoteModelSources(
-  urls: string[],
-  options?: HttpTensorSourceOptions & { converterConfig?: ConverterConfigSchema }
-): Promise<TensorSource[]>;
-
 /**
  * Browser conversion options (extends core with File[] input)
  */

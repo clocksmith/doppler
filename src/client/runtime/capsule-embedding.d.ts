@@ -1,5 +1,5 @@
 import type { CapsuleReleaseContract } from "../../config/capsule/capsule-release-contract.js";
-import type { DopplerEmbeddingEvidence } from './model-session.js';
+import type { DopplerEmbeddingEvidence } from '../model-host/model-session.js';
 import type { CapsuleReleaseAuthorization } from "../../config/capsule/capsule-release-events.js";
 
 export interface CapsuleEmbeddingRequest {

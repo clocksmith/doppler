@@ -1060,11 +1060,6 @@
       "reason": "The debug module decodes a captured tensor snapshot solely for inspection and cannot feed it back into model execution."
     },
     {
-      "id": "src/experimental/browser/quantization.js#decodeTensorToFloat32",
-      "category": "artifact-construction",
-      "reason": "The quarantined browser intake path decodes source artifact weights before Capsule/runtime model execution."
-    },
-    {
       "id": "src/experimental/diffusion/scheduler.js#buildScheduler",
       "category": "quarantined-experimental",
       "reason": "The diffusion scheduler prototype is isolated under src/experimental and excluded from Capsule Runtime support claims."

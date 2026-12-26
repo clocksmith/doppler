@@ -1,7 +1,6 @@
 import observationPolicyRegistry from '../config/inspection/observation-policies.json' with { type: 'json' };
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 
-export const OBSERVATION_POLICY_REGISTRY_SCHEMA = 'doppler.observation-policy-registry/v1';
 export const COMPARISON_FINGERPRINT_SCHEMA = 'doppler.comparison-fingerprint/v1';
 export const MODEL_INSPECTION_RECEIPT_SCHEMA = 'doppler.model-inspection-receipt/v1';
 export const WORD_SEGMENTATION_SCHEMA = 'doppler.word-segmentation/unicode-whitespace-v1';

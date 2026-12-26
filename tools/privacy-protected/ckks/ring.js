@@ -21,16 +21,6 @@ export function mulmodInv(a, b, q, iq) {
   return red(red(a * bh, q, iq) * 65536 + a * bl, q, iq);
 }
 
-export function addmod(a, b, q) {
-  const s = a + b;
-  return s >= q ? s - q : s;
-}
-
-export function submod(a, b, q) {
-  const s = a - b;
-  return s < 0 ? s + q : s;
-}
-
 export function powmod(x, e, q) {
   let r = 1;
   let base = x % q;

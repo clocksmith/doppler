@@ -446,27 +446,6 @@ export class AdapterRegistry {
   }
 }
 
-// ============================================================================
-// Default Instance
-// ============================================================================
-
-
-let defaultRegistry = null;
-
-
-export function getAdapterRegistry() {
-  if (!defaultRegistry) {
-    defaultRegistry = new AdapterRegistry();
-  }
-  return defaultRegistry;
-}
-
-
-export function resetAdapterRegistry() {
-  defaultRegistry = null;
-}
-
-
 export function createMemoryRegistry() {
   return new AdapterRegistry(new MemoryStorage());
 }

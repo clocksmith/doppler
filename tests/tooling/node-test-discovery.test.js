@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { resolveTestFiles } from '../../tools/lib/node-test-suites.js';
+import { findUnlistedTests, resolveTestFiles } from '../../tools/lib/node-test-suites.js';
 import { resolveTestFiles as coverageFiles } from '../../tools/run-node-coverage.js';
 import { runNodeTestScripts } from '../../tools/lib/node-test-command-chain.js';
 
@@ -27,6 +27,10 @@ try {
   await writeFile(join(root, 'tests/README.md'), '');
   assert.throws(() => resolveTestFiles('all', ['tests/README.md'], { root }), /must end with/);
   assert.deepEqual(coverageFiles('unit', []), resolveTestFiles('unit', []));
+  const policy = { suites: { unit: { roots: ['tests'] } }, outsideSuites: { 'packages/demo': 'runs its own tests' } };
+  assert.deepEqual(findUnlistedTests(['tests/a.test.js', 'packages/demo/b.test.js', 'tools/b.js'], policy), []);
+  assert.deepEqual(findUnlistedTests(['tools/x/c.test.js', 'tests-old/d.test.js'], policy), ['tools/x/c.test.js', 'tests-old/d.test.js'],
+    'a test file that nothing runs is reported');
   const listed = spawnSync(process.execPath, ['tools/run-node-tests.js', '--list', join(root, 'tests')], { encoding: 'utf8' });
   assert.equal(listed.status, 0, listed.stderr);
   assert.deepEqual(JSON.parse(listed.stdout), resolveTestFiles('all', ['tests'], { root }).map((file) => relative(process.cwd(), file)));

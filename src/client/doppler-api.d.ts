@@ -20,7 +20,7 @@ import type {
   DopplerScopedModelSession,
   DopplerCapsuleOpenOptions,
   LoRAManifest,
-} from './runtime/index.js';
+} from './model-host/index.js';
 import type { DopplerCapsule } from "../config/capsule/capsule.js";
 import type { DopplerRuntimeSession } from './runtime/composition-root.js';
 import type {
