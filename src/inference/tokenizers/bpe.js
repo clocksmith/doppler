@@ -27,6 +27,10 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {{ [s: string]: unknown; } | ArrayLike<unknown>} vocab
+   * @param {string | unknown[]} merges
+   */
   load(vocab, merges) {
     this.#resetState();
     // Build vocab maps
@@ -44,6 +48,9 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {string | unknown[]} word
+   */
   #getPairs(word) {
     
     const pairs = [];
@@ -54,6 +61,9 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {string} word
+   */
   #bpe(word) {
     let tokens = word.split('');
 
@@ -99,6 +109,9 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {string} text
+   */
   encode(text) {
     
     const ids = [];
@@ -152,6 +165,9 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {number[]} ids
+   */
   decode(ids, skipSpecialTokens = true, trim = true) {
     
     const tokens = [];

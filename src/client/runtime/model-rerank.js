@@ -1,5 +1,6 @@
 import { resolveRerankScoringConfig, scoreRerankDocument } from '../../inference/rerank.js';
 
+/** @type {typeof import('./model-rerank.js').collectModelRerankScores} */
 export async function collectModelRerankScores(pipeline, query, documents, options) {
   if (pipeline.manifest?.inference?.supportsRerank !== true) {
     throw new Error('Loaded Doppler manifest does not declare rerank support.');

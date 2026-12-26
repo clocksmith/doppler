@@ -15,16 +15,13 @@ export {
 } from "./manifest.schema.js";
 
 export {
-  ConversionStage,
-} from "./conversion.schema.js";
-
-export {
   CONVERSION_REPORT_SCHEMA_VERSION,
   DEFAULT_CONVERSION_REPORT,
   validateConversionReport,
 } from "./conversion-report.schema.js";
 
 export {
+  ConversionStage,
   DEFAULT_CONVERTER_QUANTIZATION_CONFIG,
   DEFAULT_CONVERTER_SHARDING_CONFIG,
   DEFAULT_CONVERTER_STREAMING_CONFIG,

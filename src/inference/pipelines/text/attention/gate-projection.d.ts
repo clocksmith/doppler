@@ -15,4 +15,4 @@ export function projectSeparateAttentionGate(options: {
   fusedNormWeight?: unknown;
   fusedNormEps?: number | null;
   fusedNormOffset?: boolean;
-}): Promise<Tensor | null>;
+}): Promise<Tensor> | null;

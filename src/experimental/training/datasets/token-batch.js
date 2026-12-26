@@ -2,6 +2,10 @@
 import { acquireBuffer, uploadData, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createTensor } from '../../../gpu/tensor.js';
 
+/**
+ * @param {Array<{ inputIds: ArrayLike<number>, targetIds: ArrayLike<number> }>} samples
+ * @param {'inputIds' | 'targetIds'} key
+ */
 function flattenTokenBatch(samples, key) {
   const offsets = [];
   let total = 0;
@@ -17,6 +21,7 @@ function flattenTokenBatch(samples, key) {
   return { flat, offsets };
 }
 
+/** @type {typeof import('./token-batch.js').buildTokenBatch} */
 export function buildTokenBatch(samples) {
   if (!samples.length) {
     throw new Error('buildTokenBatch requires at least one sample');
@@ -26,6 +31,7 @@ export function buildTokenBatch(samples) {
   return { inputFlat, targetFlat, offsets };
 }
 
+/** @type {typeof import('./token-batch.js').createTokenBatchTensors} */
 export function createTokenBatchTensors(batch) {
   let inputBuf = null;
   let targetBuf = null;

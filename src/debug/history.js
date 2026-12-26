@@ -19,12 +19,14 @@ function enforceHistoryLimit() {
   }
 }
 
+/** @type {typeof import('./history.js').getLogHistory} */
 export function getLogHistory(filter = {}) {
   enforceHistoryLimit();
   let history = [...logHistory];
 
-  if (filter.level) {
-    history = history.filter((h) => h.level === filter.level.toUpperCase());
+  const level = filter.level;
+  if (level) {
+    history = history.filter((h) => h.level === level.toUpperCase());
   }
 
   if (filter.module) {
@@ -43,6 +45,7 @@ export function clearLogHistory() {
   logHistory.length = 0;
 }
 
+/** @type {typeof import('./history.js').printLogSummary} */
 export function printLogSummary(count = 20) {
   const recent = logHistory.slice(-count);
   console.log('=== Recent Logs ===');
@@ -57,7 +60,7 @@ export function getDebugSnapshot() {
   return {
     timestamp: new Date().toISOString(),
     logLevel: Object.keys(LOG_LEVELS).find(
-      (k) => LOG_LEVELS[k] === currentLogLevel
+      (k) => /** @type {Record<string, number>} */ (/** @type {unknown} */ (LOG_LEVELS))[k] === currentLogLevel
     ),
     traceCategories: [...enabledTraceCategories],
     enabledModules: [...enabledModules],

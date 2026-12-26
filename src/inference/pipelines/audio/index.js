@@ -1,9 +1,10 @@
 
 import { log } from '../../../debug/index.js';
 
+/** @type {typeof import('./index.js').encodeAudio} */
 export async function encodeAudio(params) {
   const { audioConfig } = params;
-  const arch = audioConfig?.audioArchitecture ?? null;
+  const arch = /** @type {{ audioArchitecture?: string } | null} */ (audioConfig)?.audioArchitecture ?? null;
 
   log.debug('Audio', `encodeAudio: arch=${arch}`);
 

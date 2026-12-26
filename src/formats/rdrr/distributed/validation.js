@@ -1,5 +1,5 @@
 import { isPlainObject } from '../../plain-object.js';
-import { ERROR_CODES } from '../../../errors/doppler-error.js';
+import { createDopplerError, ERROR_CODES } from '../../../errors/doppler-error.js';
 
 /**
  * @param {string[]} errors
@@ -147,3 +147,23 @@ export function validateDistributedPlan(plan, options = {}) {
   };
 }
 
+/** @type {typeof import('./validation.js').parseDistributedPlan} */
+export function parseDistributedPlan(jsonString, options = {}) {
+  let plan;
+  try {
+    plan = JSON.parse(jsonString);
+  } catch (error) {
+    throw createDopplerError(
+      ERROR_CODES.DISTRIBUTED_PLAN_INVALID,
+      `Failed to parse distributed plan JSON: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  const validation = validateDistributedPlan(plan, options);
+  if (!validation.valid) {
+    throw createDopplerError(
+      validation.code ?? ERROR_CODES.DISTRIBUTED_PLAN_INVALID,
+      `Invalid distributed plan:\n  - ${validation.errors.join('\n  - ')}`
+    );
+  }
+  return plan;
+}

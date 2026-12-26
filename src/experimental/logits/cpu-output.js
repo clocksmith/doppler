@@ -2,6 +2,7 @@ import { runProbes } from "../../inference/pipelines/text/observation/probes.js"
 import { applySoftcapping } from './cpu.js';
 import { resolveLogitOutputScale } from '../../inference/pipelines/text/logits/scale-policy.js';
 
+/** @type {typeof import('./cpu-output.js').extractLastPositionLogits} */
 export function extractLastPositionLogits(logits, numTokens, vocabSize) {
   const lastPosLogits = new Float32Array(vocabSize);
   const lastPosOffset = (numTokens - 1) * vocabSize;
@@ -13,6 +14,7 @@ export function extractLastPositionLogits(logits, numTokens, vocabSize) {
   return lastPosLogits;
 }
 
+/** @type {typeof import('./cpu-output.js').writeChunkLogits} */
 export function writeChunkLogits(
   target,
   chunk,
@@ -28,6 +30,7 @@ export function writeChunkLogits(
   }
 }
 
+/** @type {typeof import('./cpu-output.js').finalizeLogits} */
 export async function finalizeLogits(
   rawLogits,
   numTokens,
@@ -66,7 +69,7 @@ export async function finalizeLogits(
     numTokens,
     hiddenSize: vocabSize,
     probes: debugProbes,
-    operatorDiagnostics,
+    operatorDiagnostics: /** @type {Record<string, unknown> | null | undefined} */ (operatorDiagnostics),
   });
 
   return logits;

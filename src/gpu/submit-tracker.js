@@ -7,6 +7,9 @@ let TRACK_SUBMITS = false;
 
 let submitCount = 0;
 
+/**
+ * @type {number[]}
+ */
 let submitTimes = [];
 let totalSubmitMs = 0;
 let maxSubmitMs = 0;
@@ -17,11 +20,13 @@ let submitSources = new Map();
 
 
 
+/** @type {string} */
 let currentPhase = 'other';
 
 const WRAPPED_QUEUE_SENTINEL = Symbol.for('doppler.submitTrackerWrapped');
 
 
+/** @type {Record<string, { count: number, times: number[], totalMs: number, maxMs: number, minMs: number, sources: Map<string, number> }>} */
 const phaseStats = {
   prefill: { count: 0, times: [], totalMs: 0, maxMs: 0, minMs: Infinity, sources: new Map() },
   decode: { count: 0, times: [], totalMs: 0, maxMs: 0, minMs: Infinity, sources: new Map() },
@@ -29,6 +34,7 @@ const phaseStats = {
 };
 
 
+/** @type {typeof import('./submit-tracker.js').setTrackSubmits} */
 export function setTrackSubmits(enabled) {
   TRACK_SUBMITS = enabled;
   if (enabled) {
@@ -55,6 +61,10 @@ export function resetSubmitStats() {
 }
 
 
+/**
+ * @param {number} durationMs
+ * @param {string} source
+ */
 function recordSubmit(durationMs, source) {
   if (!TRACK_SUBMITS) return;
 
@@ -94,6 +104,7 @@ export function getSubmitStats() {
 }
 
 
+/** @type {typeof import('./submit-tracker.js').logSubmitStats} */
 export function logSubmitStats(label = 'Forward pass') {
   const stats = getSubmitStats();
   trace.perf(
@@ -133,8 +144,9 @@ function extractSourceFromStack() {
 }
 
 
+/** @type {typeof import('./submit-tracker.js').wrapQueueForTracking} */
 export function wrapQueueForTracking(queue) {
-  if (!queue || queue[WRAPPED_QUEUE_SENTINEL] === true) {
+  if (!queue || /** @type {{ [WRAPPED_QUEUE_SENTINEL]?: boolean }} */ (queue)[WRAPPED_QUEUE_SENTINEL] === true) {
     return queue;
   }
 

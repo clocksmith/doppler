@@ -9,6 +9,7 @@ import { canonicalizeLegacyEnumValues } from './legacy-enum-values.js';
 // - plain objects: deep merge
 // - other values: override replaces base
 // - legacy snake_case enum values in the override are read as kebab-case
+/** @type {typeof import('./runtime-merge.js').mergeRuntimeValues} */
 export function mergeRuntimeValues(base, override, _path = '') {
   if (override === undefined) return base;
   if (_path === '') override = canonicalizeLegacyEnumValues(override);
@@ -23,11 +24,12 @@ export function mergeRuntimeValues(base, override, _path = '') {
     }
     return override;
   }
+  /** @type {Record<string, unknown>} */
   const merged = { ...base };
   for (const [key, value] of Object.entries(override)) {
     if (value === undefined) continue;
     const childPath = _path ? `${_path}.${key}` : key;
-    merged[key] = mergeRuntimeValues(base[key], value, childPath);
+    merged[key] = /** @type {(base: unknown, override: unknown, path: string) => unknown} */ (mergeRuntimeValues)(base[key], value, childPath);
   }
-  return merged;
+  return /** @type {any} */ (merged);
 }

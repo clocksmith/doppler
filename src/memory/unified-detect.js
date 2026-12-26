@@ -8,10 +8,22 @@ import { GB } from '../config/schema/index.js';
 // ============================================================================
 
 
+// Browsers dropped adapter.requestAdapterInfo() in favor of the synchronous adapter.info.
+/**
+ * @param {GPUAdapter} adapter
+ * @returns {Partial<GPUAdapterInfo>}
+ */
+function readAdapterInfo(adapter) {
+  return adapter.info ?? {};
+}
+
+/**
+ * @param {GPUAdapter} adapter
+ */
 async function detectAppleSilicon(adapter) {
   if (!adapter) return { isApple: false };
 
-  const info = await ( (adapter)).requestAdapterInfo?.() ||  ({});
+  const info = readAdapterInfo(adapter);
   const vendor = (info.vendor || '').toLowerCase();
   const device = (info.device || '').toLowerCase();
   const description = (info.description || '').toLowerCase();
@@ -35,14 +47,17 @@ async function detectAppleSilicon(adapter) {
 }
 
 
+/**
+ * @param {GPUAdapter} adapter
+ */
 async function detectAMDUnified(adapter) {
   if (!adapter) return { isAMDUnified: false };
 
-  const info = await ( (adapter)).requestAdapterInfo?.() ||  ({});
+  const info = readAdapterInfo(adapter);
   const vendor = (info.vendor || '').toLowerCase();
   const device = (info.device || '').toLowerCase();
   const description = (info.description || '').toLowerCase();
-  const architecture = (( (info)).architecture || '').toLowerCase();
+  const architecture = (info.architecture || '').toLowerCase();
 
   // Debug: log what we receive
   log.debug('UnifiedDetect', 'AMD check', { vendor, device, description, architecture });
@@ -84,6 +99,10 @@ async function detectAMDUnified(adapter) {
 }
 
 
+/**
+ * @param {GPUAdapter} _adapter
+ * @param {GPUDevice} device
+ */
 function checkUnifiedIndicators(
   _adapter,
   device

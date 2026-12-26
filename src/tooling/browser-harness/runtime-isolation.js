@@ -7,6 +7,7 @@ import {
 } from '../../config/kernel-path-loader.js';
 import { getRuntimeConfig, setRuntimeConfig } from '../../config/runtime.js';
 
+/** @type {typeof import('./runtime-isolation.js').cloneRuntimeConfig} */
 export function cloneRuntimeConfig(runtimeConfig) {
   return runtimeConfig ? cloneJsonValue(runtimeConfig) : null;
 }
@@ -20,11 +21,12 @@ export function snapshotRuntimeState() {
   };
 }
 
+/** @type {typeof import('./runtime-isolation.js').restoreRuntimeState} */
 export function restoreRuntimeState(snapshot) {
   if (!snapshot) {
     return;
   }
-  setRuntimeConfig(snapshot.runtimeConfig);
+  setRuntimeConfig(snapshot.runtimeConfig ?? undefined);
   setActiveKernelPath(
     snapshot.activeKernelPath,
     snapshot.activeKernelPathSource || 'none',
@@ -32,6 +34,7 @@ export function restoreRuntimeState(snapshot) {
   );
 }
 
+/** @type {typeof import('./runtime-isolation.js').runWithRuntimeIsolationForSuite} */
 export async function runWithRuntimeIsolationForSuite(run) {
   const snapshot = snapshotRuntimeState();
   try {

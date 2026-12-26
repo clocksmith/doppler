@@ -1,3 +1,4 @@
+/** @type {typeof import('./gate-projection.js').projectSeparateAttentionGate} */
 export function projectSeparateAttentionGate({
   runMatmul,
   projectionInput,

@@ -2,8 +2,9 @@ import { resolve } from 'node:path';
 
 import { runDistillationStage } from './stage-a.js';
 
+/** @type {typeof import('./stage-b.js').runDistillationStageB} */
 export async function runDistillationStageB(options) {
-  const priorStage = options.priorStageResult || null;
+  const priorStage = /** @type {{ legacyArtifact?: { manifestPath?: string, manifestHash?: string } } | null} */ (options.priorStageResult || null);
   const stageAArtifact = options.stageAArtifact
     || priorStage?.legacyArtifact?.manifestPath
     || null;

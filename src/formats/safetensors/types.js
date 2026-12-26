@@ -32,10 +32,12 @@ export const DTYPE_MAP = {
   BOOL: 'BOOL',
 };
 
+/** @type {typeof import('./types.js').parseSafetensorsIndexJsonText} */
 export function parseSafetensorsIndexJsonText(text) {
   return JSON.parse(text);
 }
 
+/** @type {typeof import('./types.js').parseSafetensorsHeader} */
 export function parseSafetensorsHeader(buffer) {
   const view = new DataView(buffer);
 
@@ -65,11 +67,11 @@ export function parseSafetensorsHeader(buffer) {
     const tensorInfo = info;
     const { dtype, shape, data_offsets } = tensorInfo;
     const [startOffset, endOffset] = data_offsets;
-    const elemSize = DTYPE_SIZE[dtype] || 1;
+    const elemSize = /** @type {Record<string, number>} */ (DTYPE_SIZE)[dtype] || 1;
 
     tensors.push({
       name,
-      dtype: DTYPE_MAP[dtype] || dtype,
+      dtype: /** @type {Record<string, string>} */ (DTYPE_MAP)[dtype] || dtype,
       dtypeOriginal: dtype,
       shape,
       offset: dataOffset + startOffset,
@@ -84,6 +86,7 @@ export function parseSafetensorsHeader(buffer) {
   return { headerSize, dataOffset, metadata, tensors };
 }
 
+/** @type {typeof import('./types.js').groupTensorsByLayer} */
 export function groupTensorsByLayer(parsed) {
   const layers = new Map();
 
@@ -101,6 +104,7 @@ export function groupTensorsByLayer(parsed) {
   return layers;
 }
 
+/** @type {typeof import('./types.js').calculateTotalSize} */
 export function calculateTotalSize(parsed) {
   return parsed.tensors.reduce((sum, tensor) => sum + tensor.size, 0);
 }

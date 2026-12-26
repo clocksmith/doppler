@@ -14,12 +14,21 @@ const HARDWARE_EXECUTION_CLASSES = new Set([
 ]);
 const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertDigest(value, label) {
   if (!DIGEST_PATTERN.test(String(value ?? ''))) {
     throw new Error(`${label} must be a sha256 digest.`);
   }
 }
 
+/**
+ * @param {{ [x: string]: unknown; catalogRendered?: boolean; modelSelected?: boolean; modelLoaded?: boolean; generationCompleted?: boolean; allPagesClosed?: boolean; networkDisabled?: boolean; persistentCacheRestored?: boolean; upgradeChecked?: boolean; partialCacheFailureChecked?: boolean; }} value
+ * @param {string[]} fields
+ * @param {string} label
+ */
 function assertBooleanFields(value, fields, label) {
   requirePlainObject(value, label);
   for (const field of fields) {
@@ -29,17 +38,22 @@ function assertBooleanFields(value, fields, label) {
   }
 }
 
+/**
+ * @param {{ outputText: unknown; tokenIds: unknown; transcriptHash: unknown; }} value
+ * @param {string} label
+ */
 function assertGeneration(value, label) {
   requirePlainObject(value, label);
   if (typeof value.outputText !== 'string') {
     throw new Error(`${label}.outputText must be a string.`);
   }
-  if (!Array.isArray(value.tokenIds) || value.tokenIds.some((id) => !Number.isInteger(id) || id < 0)) {
+  if (!Array.isArray(value.tokenIds) || value.tokenIds.some((/** @type {any} */ id) => !Number.isInteger(id) || id < 0)) {
     throw new Error(`${label}.tokenIds must contain non-negative integers.`);
   }
   assertDigest(value.transcriptHash, `${label}.transcriptHash`);
 }
 
+/** @type {typeof import('./demo-receipts.js').validateDemoContractReceipt} */
 export function validateDemoContractReceipt(receipt) {
   requirePlainObject(receipt, 'demo contract receipt');
   if (receipt.schema !== DEMO_CONTRACT_RECEIPT_SCHEMA) {
@@ -66,6 +80,7 @@ export function validateDemoContractReceipt(receipt) {
   return receipt;
 }
 
+/** @type {typeof import('./demo-receipts.js').validateDemoHardwareReceipt} */
 export function validateDemoHardwareReceipt(receipt) {
   requirePlainObject(receipt, 'demo hardware receipt');
   if (receipt.schema !== DEMO_HARDWARE_RECEIPT_SCHEMA) {

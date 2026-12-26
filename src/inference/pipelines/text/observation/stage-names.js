@@ -204,11 +204,13 @@ export const PROBE_TO_CANONICAL = Object.freeze({
 // Lookup Helpers
 // ============================================================================
 
+/** @type {typeof import('./stage-names.js').getOperatorClass} */
 export function getOperatorClass(stageName) {
-  return STAGE_TO_CLASS_MAP[stageName] ?? null;
+  return /** @type {Record<string, import('./stage-names.js').OperatorClass>} */ (STAGE_TO_CLASS_MAP)[stageName] ?? null;
 }
 
+/** @type {typeof import('./stage-names.js').canonicalizeProbeStage} */
 export function canonicalizeProbeStage(probeStageName) {
-  return PROBE_TO_CANONICAL[probeStageName] ?? null;
+  return /** @type {Record<string, string>} */ (PROBE_TO_CANONICAL)[probeStageName] ?? null;
 }
 

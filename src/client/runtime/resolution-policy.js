@@ -7,15 +7,23 @@ const UNRESTRICTED_POLICY = Object.freeze({
   allowedExecutionIds: null,
 });
 
+/**
+ * @param {unknown} value
+ * @param {unknown} field
+ */
 function normalizeIdentity(value, field) {
   const text = String(value ?? '').trim().toLowerCase();
   const identity = text.startsWith('sha256:') ? text : `sha256:${text}`;
   if (!/^sha256:[0-9a-f]{64}$/.test(identity)) {
     throw new Error(`Doppler resolutionPolicy.${field} requires SHA-256 identities.`);
   }
-  return identity;
+  return /** @type {`sha256:${string}`} */ (identity);
 }
 
+/**
+ * @param {unknown[] | readonly `sha256:${string}`[] | null | undefined} value
+ * @param {string} field
+ */
 function normalizeList(value, field) {
   if (value == null) return null;
   if (!Array.isArray(value)) {
@@ -24,6 +32,7 @@ function normalizeList(value, field) {
   return Object.freeze([...new Set(value.map((entry) => normalizeIdentity(entry, field)))]);
 }
 
+/** @type {typeof import('./resolution-policy.js').resolveResolutionPolicy} */
 export function resolveResolutionPolicy(value) {
   if (value == null) return UNRESTRICTED_POLICY;
   if (typeof value !== 'object' || Array.isArray(value)) {
@@ -40,6 +49,12 @@ export function resolveResolutionPolicy(value) {
   });
 }
 
+/**
+ * @param {readonly string[] | null} allowlist
+ * @param {string} value
+ * @param {string} field
+ * @param {string} label
+ */
 function assertAllowed(allowlist, value, field, label) {
   if (allowlist === null) return;
   const identity = normalizeIdentity(value, field);
@@ -50,6 +65,7 @@ function assertAllowed(allowlist, value, field, label) {
   }
 }
 
+/** @type {typeof import('./resolution-policy.js').assertArtifactVariantAllowed} */
 export function assertArtifactVariantAllowed(policy, manifestHash) {
   assertAllowed(
     policy[ARTIFACTS],
@@ -59,6 +75,7 @@ export function assertArtifactVariantAllowed(policy, manifestHash) {
   );
 }
 
+/** @type {typeof import('./resolution-policy.js').assertExecutionAllowed} */
 export function assertExecutionAllowed(policy, resolvedExecutionId) {
   assertAllowed(
     policy[EXECUTIONS],
@@ -68,12 +85,14 @@ export function assertExecutionAllowed(policy, resolvedExecutionId) {
   );
 }
 
+/** @type {typeof import('./resolution-policy.js').assertExecutionMayStart} */
 export function assertExecutionMayStart(policy) {
   if (policy.allowedExecutionIds?.length === 0) {
     throw new Error('Doppler resolutionPolicy.allowedExecutionIds rejects every execution.');
   }
 }
 
+/** @type {typeof import('./resolution-policy.js').assertUnreceiptedExecutionAllowed} */
 export function assertUnreceiptedExecutionAllowed(policy, apiName) {
   if (policy.allowedExecutionIds !== null) {
     throw new Error(

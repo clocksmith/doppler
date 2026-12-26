@@ -1,6 +1,7 @@
 import { isTraceEnabled, log, trace } from "../../../../../debug/index.js";
 import { runProbes } from "../../observation/probes.js";
 
+/** @type {typeof import('./prefill-observation.js').logPrefillCacheState} */
 export function logPrefillCacheState(state) {
   const hasGPUCache = state.kvCache?.hasGPUCache?.();
   if (hasGPUCache) {
@@ -10,6 +11,7 @@ export function logPrefillCacheState(state) {
   }
 }
 
+/** @type {typeof import('./prefill-observation.js').tracePrefillEmbeddingIds} */
 export function tracePrefillEmbeddingIds(embeddingInputIds, numTokens, embeddingOverride) {
   if (!isTraceEnabled('embed')) return;
   const overrideOffset = embeddingOverride?.offset ?? null;
@@ -25,14 +27,15 @@ export function tracePrefillEmbeddingIds(embeddingInputIds, numTokens, embedding
   );
 }
 
+/** @type {typeof import('./prefill-observation.js').probePrefillEmbedding} */
 export async function probePrefillEmbedding(stage, tensor, options) {
   const { numTokens, hiddenSize, state, recorder } = options;
   await runProbes(stage, tensor.buffer, {
     numTokens,
     hiddenSize,
-    probes: state.runtimeConfig.shared.debug.probes,
+    probes: /** @type {{ shared: { debug: { probes: import('../../../../../config/schema/index.js').ProbeConfigSchema[] } } }} */ (state.runtimeConfig).shared.debug.probes,
     recorder,
-    operatorDiagnostics: state.operatorDiagnostics,
+    operatorDiagnostics: /** @type {Record<string, unknown> | null | undefined} */ (state.operatorDiagnostics),
     dtype: tensor.dtype,
     precision: tensor.precision,
     components: tensor.components,
@@ -40,6 +43,7 @@ export async function probePrefillEmbedding(stage, tensor, options) {
   });
 }
 
+/** @type {typeof import('./prefill-observation.js').snapshotPrefillPhase} */
 export function snapshotPrefillPhase(stats, phase) {
   return {
     ...phase,

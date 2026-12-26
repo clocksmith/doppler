@@ -3,6 +3,20 @@ import { DEFAULT_QUANTIZATION_DEFAULTS } from './quantization-defaults.schema.js
 import { MB } from "../runtime/units.schema.js";
 
 // =============================================================================
+// Conversion Progress Schema
+// =============================================================================
+
+export const ConversionStage = {
+  DETECTING: 'detecting',
+  PARSING: 'parsing',
+  QUANTIZING: 'quantizing',
+  WRITING: 'writing',
+  MANIFEST: 'manifest',
+  COMPLETE: 'complete',
+  ERROR: 'error',
+};
+
+// =============================================================================
 // Converter Config
 // =============================================================================
 

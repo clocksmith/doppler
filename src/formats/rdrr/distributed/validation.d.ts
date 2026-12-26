@@ -23,3 +23,8 @@ export declare function validateDistributedPlan(
   plan: Record<string, unknown>,
   options?: DistributedPlanValidationOptions
 ): DistributedPlanValidationResult;
+
+export declare function parseDistributedPlan(
+  jsonString: string,
+  options?: DistributedPlanValidationOptions
+): Record<string, unknown>;

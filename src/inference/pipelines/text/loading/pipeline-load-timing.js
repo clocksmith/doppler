@@ -1,17 +1,22 @@
 import { roundLoadTimingMs } from '../../../../loader/load-timing.js';
 
+/** @type {typeof import('./pipeline-load-timing.js').destroyMoERouter} */
 export function destroyMoERouter(router) {
   if (router && typeof router.destroy === 'function') {
     router.destroy();
   }
 }
 
+/**
+ * @param {{ message: string; name: string; code: undefined; details: unknown; }} error
+ * @param {unknown} phase
+ */
 function createPipelineLoadPhaseError(error, phase, context = {}) {
   const message = error?.message || String(error);
-  const wrapped = new Error(
+  const wrapped = /** @type {Error & { code?: unknown, details?: unknown }} */ (new Error(
     `Pipeline load phase "${phase}" failed: ${message}`,
     error instanceof Error ? { cause: error } : undefined
-  );
+  ));
   wrapped.name = error?.name || 'Error';
   if (error?.code !== undefined) {
     wrapped.code = error.code;
@@ -24,6 +29,12 @@ function createPipelineLoadPhaseError(error, phase, context = {}) {
   return wrapped;
 }
 
+/**
+ * @template T
+ * @param {string} phase
+ * @param {{} | undefined} context
+ * @param {() => Promise<T> | T} run
+ */
 async function withPipelineLoadPhase(phase, context, run) {
   try {
     return await run();
@@ -35,6 +46,7 @@ async function withPipelineLoadPhase(phase, context, run) {
   }
 }
 
+/** @type {typeof import('./pipeline-load-timing.js').createPipelineLoadTiming} */
 export function createPipelineLoadTiming(modelId) {
   return {
     schemaVersion: 1,
@@ -57,6 +69,7 @@ export function createPipelineLoadTiming(modelId) {
   };
 }
 
+/** @type {typeof import('./pipeline-load-timing.js').finishPipelineLoadTimingPhase} */
 export function finishPipelineLoadTimingPhase(loadTiming, phase, startMs) {
   if (!loadTiming?.phasesMs || !phase) return;
   const elapsedMs = roundLoadTimingMs(performance.now() - startMs);
@@ -66,6 +79,7 @@ export function finishPipelineLoadTimingPhase(loadTiming, phase, startMs) {
     : elapsedMs;
 }
 
+/** @type {typeof import('./pipeline-load-timing.js').timedPipelineLoadPhase} */
 export async function timedPipelineLoadPhase(loadTiming, phase, context, run) {
   const startMs = performance.now();
   try {

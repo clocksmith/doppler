@@ -2,16 +2,23 @@ import { isCancellation } from '../../errors/doppler-error.js';
 
 
 
+/**
+ * @param {string | null} value
+ */
 function normalizeHeaderValue(value) {
   return value ? value.toLowerCase().trim() : '';
 }
 
+/**
+ * @param {string | null} value
+ */
 function parseContentLength(value) {
   if (!value) return null;
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** @type {typeof import('./tensor-source-http.js').inferNameFromUrl} */
 export function inferNameFromUrl(url) {
   try {
     const baseHref = typeof globalThis.location !== 'undefined' ? globalThis.location.href : undefined;
@@ -25,6 +32,7 @@ export function inferNameFromUrl(url) {
   }
 }
 
+/** @type {typeof import('./tensor-source-http.js').probeHttpRange} */
 export async function probeHttpRange(url, options = {}) {
   const { headers, signal } = options;
   try {
@@ -77,6 +85,7 @@ export async function probeHttpRange(url, options = {}) {
   }
 }
 
+/** @type {typeof import('./tensor-source-http.js').createHttpTensorSource} */
 export async function createHttpTensorSource(url, options = {}) {
   const { headers, signal, name: overrideName } = options;
   const probe = await probeHttpRange(url, { headers, signal });
@@ -121,7 +130,7 @@ export async function createHttpTensorSource(url, options = {}) {
       return response.arrayBuffer();
     },
     async readAll() {
-      return this.readRange(0, size);
+      return /** @type {import('./tensor-source-file.js').TensorSource} */ (this).readRange(0, size);
     },
     async close() {
       return;

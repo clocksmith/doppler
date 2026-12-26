@@ -8,6 +8,9 @@ import {
 import { releaseTensor, releaseTensorMap, releaseProjectionGradients } from './tensor-release.js';
 import { floorPositiveInteger } from '../../formats/require-value.js';
 
+/**
+ * @param {import("./qwen-decoder-mlp-training-module.js").QwenDecoderMlpOptions} options
+ */
 function resolveDimensions(options) {
   return {
     numTokens: floorPositiveInteger(options?.numTokens, 'numTokens'),
@@ -16,7 +19,8 @@ function resolveDimensions(options) {
   };
 }
 
-export async function runQwenDecoderMlpForward(inputs, options = {}) {
+/** @type {typeof import('./qwen-decoder-mlp-training-module.js').runQwenDecoderMlpForward} */
+export async function runQwenDecoderMlpForward(inputs, options = /** @type {import('./qwen-decoder-mlp-training-module.js').QwenDecoderMlpOptions} */ ({})) {
   const dims = resolveDimensions(options);
   let gate = null;
   let up = null;
@@ -85,9 +89,10 @@ export async function runQwenDecoderMlpForward(inputs, options = {}) {
   }
 }
 
-export async function runQwenDecoderMlpBackward(inputs, gradOutput, cache, options = {}) {
+/** @type {typeof import('./qwen-decoder-mlp-training-module.js').runQwenDecoderMlpBackward} */
+export async function runQwenDecoderMlpBackward(inputs, gradOutput, cache, options = /** @type {import('./qwen-decoder-mlp-training-module.js').QwenDecoderMlpOptions} */ ({})) {
   const dims = resolveDimensions(options);
-  for (const key of Object.keys(dims)) {
+  for (const key of /** @type {Array<keyof typeof dims>} */ (Object.keys(dims))) {
     if (cache?.dims?.[key] !== dims[key]) {
       throw new Error(`Qwen decoder MLP cache mismatch for ${key}.`);
     }
@@ -166,6 +171,7 @@ export async function runQwenDecoderMlpBackward(inputs, gradOutput, cache, optio
   }
 }
 
+/** @type {typeof import('./qwen-decoder-mlp-training-module.js').releaseQwenDecoderMlpCache} */
 export function releaseQwenDecoderMlpCache(cache) {
   releaseTensor(cache?.gate);
   releaseTensor(cache?.up);

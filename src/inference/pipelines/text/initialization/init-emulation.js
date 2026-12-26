@@ -1,5 +1,8 @@
 import { log } from "../../../../debug/index.js";
 
+/**
+ * @param {{ message: unknown; }} error
+ */
 function resolveErrorMessage(error) {
   if (error && typeof error === 'object' && typeof error.message === 'string') {
     return error.message;
@@ -14,6 +17,9 @@ function resolveErrorMessage(error) {
 // Emulation Setup
 // ============================================================================
 
+/**
+ * @param {{ emulation?: { enabled?: boolean, targetChip?: string } | null } | null | undefined} runtimeConfig
+ */
 export async function initEmulation(runtimeConfig) {
   const emulationConfig = runtimeConfig?.emulation;
 
@@ -29,7 +35,7 @@ export async function initEmulation(runtimeConfig) {
 
     // Dynamically import to avoid loading emulation code when disabled
     const { setSimulatorEnv } = await import(simulatorEnvSpecifier);
-    const { createEmulationConfig, formatBytes, formatBandwidth } = await import("../../../../config/schema/platform/emulation.schema.js");
+    const { createEmulationConfig, formatBytes } = await import("../../../../config/schema/platform/emulation.schema.js");
     const { EmulatedVramStore, detectLocalResources } = await import("../../../../storage/emulated-vram.js");
     const { getBufferPool } = await import("../../../../memory/buffer-pool.js");
     const { createEmulationContext, isEmulationSupported } = await import(simulatorIndexSpecifier);
@@ -39,9 +45,8 @@ export async function initEmulation(runtimeConfig) {
       bufferPool: getBufferPool,
       createEmulationConfig,
       formatBytes,
-      formatBandwidth,
       detectLocalResources,
-      createVramStore: (config, budgets) =>
+      createVramStore: (/** @type {{ opfsRootPath: string; }} */ config, /** @type {{ vramBudgetBytes: number; ramBudgetBytes: number; }} */ budgets) =>
         new EmulatedVramStore(config.opfsRootPath, budgets.vramBudgetBytes, budgets.ramBudgetBytes),
     });
 
@@ -64,6 +69,9 @@ export async function initEmulation(runtimeConfig) {
   }
 }
 
+/**
+ * @param {{ destroy: () => unknown; }} emulation
+ */
 export async function destroyEmulation(emulation) {
   if (emulation) {
     try {

@@ -2,7 +2,7 @@ import type { ParsedModelConfig } from '../config.js';
 import type { LoRAAdapter } from '../lora-types.js';
 import type { WeightBuffer, CpuWeightBuffer } from '../../../../gpu/weight-buffer.js';
 import type { ProbeConfigSchema, KernelPathSchema } from '../../../../config/schema/index.js';
-import type { ExpertLoader } from '../moe-impl.js';
+import type { ExpertLoader } from '../moe-gpu.js';
 import type { MoERouter } from '../../../moe-router.js';
 import type { DecodeBufferManager } from '../../../decode-buffers.js';
 import type { CommandRecorder } from '../../../../gpu/command-recorder.js';
@@ -105,6 +105,7 @@ export interface PipelineStats {
   prefillRecordMs?: number;
   prefillRecordOps?: number;
   prefillRecordPasses?: number;
+  prefillSubmitWaitMs?: number;
   prefillRecordOpLabels?: Record<string, number>;
   uniformCache?: UniformCacheStats | null;
   decodeSubmitWaitMs?: number;

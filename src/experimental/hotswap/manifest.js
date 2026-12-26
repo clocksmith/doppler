@@ -6,6 +6,7 @@ import { log } from '../../debug/index.js';
 // Fetch + Verification
 // =============================================================================
 
+/** @type {typeof import('./manifest.js').fetchHotSwapManifest} */
 export async function fetchHotSwapManifest(url) {
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) {
@@ -14,6 +15,9 @@ export async function fetchHotSwapManifest(url) {
   return response.json();
 }
 
+/**
+ * @param {{ kind?: "local" | "remote" | string | null; isLocal?: boolean | null; url?: string | null; } | null | undefined} source
+ */
 function isExplicitLocalSource(source) {
   if (!source || typeof source !== 'object') {
     return false;
@@ -24,6 +28,7 @@ function isExplicitLocalSource(source) {
   return source.kind === 'local';
 }
 
+/** @type {typeof import('./manifest.js').verifyHotSwapManifest} */
 export async function verifyHotSwapManifest(manifest, policy, context = {}) {
   if (!policy.enabled) {
     return { ok: false, reason: 'Hot-swap disabled' };
@@ -71,6 +76,7 @@ export async function verifyHotSwapManifest(manifest, policy, context = {}) {
   }
 }
 
+/** @type {typeof import('./manifest.js').serializeHotSwapManifest} */
 export function serializeHotSwapManifest(manifest) {
   const { signature, ...payload } = manifest;
   return stableStringify(payload);
@@ -80,6 +86,9 @@ export function serializeHotSwapManifest(manifest) {
 // Helpers
 // =============================================================================
 
+/**
+ * @param {import("../../config/schema/index.js").HotSwapSignerSchema} signer
+ */
 async function importSignerKey(signer) {
   return globalThis.crypto.subtle.importKey(
     'jwk',
@@ -90,6 +99,9 @@ async function importSignerKey(signer) {
   );
 }
 
+/**
+ * @param {string} value
+ */
 function decodeBase64ToArrayBuffer(value) {
   if (typeof atob === 'function') {
     const raw = atob(value);
@@ -108,6 +120,7 @@ function decodeBase64ToArrayBuffer(value) {
   throw new Error('No base64 decoder available');
 }
 
+/** @type {typeof import('./manifest.js').stableStringify} */
 export function stableStringify(value) {
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value);
@@ -117,7 +130,7 @@ export function stableStringify(value) {
     return `[${value.map((item) => stableStringify(item)).join(',')}]`;
   }
 
-  const record = value;
+  const record = /** @type {Record<string, unknown>} */ (value);
   const keys = Object.keys(record).sort();
   const entries = keys.map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`);
   return `{${entries.join(',')}}`;

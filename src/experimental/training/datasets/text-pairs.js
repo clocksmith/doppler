@@ -6,6 +6,10 @@ import { parseJsonl } from './jsonl.js';
 
 export const CAUSAL_LM_IGNORE_TARGET_ID = 0xffffffff;
 
+/**
+ * @param {number[]} values
+ * @param {string} label
+ */
 function normalizeTokenIds(values, label) {
   const tokens = Array.from(values || []);
   for (let index = 0; index < tokens.length; index += 1) {
@@ -17,6 +21,10 @@ function normalizeTokenIds(values, label) {
   return tokens;
 }
 
+/**
+ * @param {string | unknown[]} left
+ * @param {string | unknown[]} right
+ */
 function commonPrefixLength(left, right) {
   const limit = Math.min(left.length, right.length);
   let index = 0;
@@ -26,6 +34,10 @@ function commonPrefixLength(left, right) {
   return index;
 }
 
+/**
+ * @param {number[]} tokens
+ * @param {number} budget
+ */
 function truncatePromptTokens(tokens, budget) {
   if (tokens.length <= budget) {
     return tokens.slice();
@@ -38,6 +50,7 @@ function truncatePromptTokens(tokens, budget) {
   ];
 }
 
+/** @type {typeof import('./text-pairs.js').buildCausalPair} */
 export function buildCausalPair(tokens) {
   if (tokens.length < 2) {
     return { inputIds: [], targetIds: [] };
@@ -48,10 +61,16 @@ export function buildCausalPair(tokens) {
   };
 }
 
+/**
+ * @param {import("./text-pairs.js").TextPair} record
+ * @param {string[]} names
+ * @param {number} index
+ * @param {string} label
+ */
 function readStringField(record, names, index, label) {
   for (const name of names) {
     if (Object.prototype.hasOwnProperty.call(record, name)) {
-      const value = record[name];
+      const value = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record))[name];
       if (typeof value !== 'string') {
         throw new Error(`text pair row ${index + 1} field "${name}" for ${label} must be a string.`);
       }
@@ -61,6 +80,7 @@ function readStringField(record, names, index, label) {
   throw new Error(`text pair row ${index + 1} requires ${label}.`);
 }
 
+/** @type {typeof import('./text-pairs.js').normalizeTextPair} */
 export function normalizeTextPair(record, index = 0) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) {
     throw new Error(`text pair row ${index + 1} must be an object.`);
@@ -76,11 +96,13 @@ export function normalizeTextPair(record, index = 0) {
   };
 }
 
+/** @type {typeof import('./text-pairs.js').mapTextPairs} */
 export function mapTextPairs(records) {
   const rows = Array.isArray(records) ? records : [];
   return rows.map((record, index) => normalizeTextPair(record, index));
 }
 
+/** @type {typeof import('./text-pairs.js').parseTextPairsDataset} */
 export function parseTextPairsDataset(text, options = {}) {
   const sourceLabel = String(options.sourceLabel || 'dataset.jsonl');
   const parsed = sourceLabel.endsWith('.json')
@@ -97,6 +119,7 @@ export function parseTextPairsDataset(text, options = {}) {
   };
 }
 
+/** @type {typeof import('./text-pairs.js').loadTextPairsDataset} */
 export async function loadTextPairsDataset(datasetPath, options = {}) {
   const source = String(datasetPath || '');
   if (!source) {
@@ -114,6 +137,7 @@ export async function loadTextPairsDataset(datasetPath, options = {}) {
   };
 }
 
+/** @type {typeof import('./text-pairs.js').tokenizeTextPairs} */
 export async function tokenizeTextPairs(tokenizer, pairs, options = {}) {
   if (!tokenizer || typeof tokenizer.encode !== 'function') {
     throw new Error('tokenizeTextPairs requires a tokenizer with encode()');

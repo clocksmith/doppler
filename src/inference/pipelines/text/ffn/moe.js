@@ -56,7 +56,7 @@ export async function runMoEFFNGPU(
     throw new Error('MoE config is missing moeTopK.');
   }
 
-  const { moeFeedForwardGPU } = await (moeImplModule ??= import('../moe-impl.js'));
+  const { moeFeedForwardGPU } = await (moeImplModule ??= import('../moe-gpu.js'));
   if (typeof config.modelType !== 'string' || config.modelType.length === 0) {
     throw new Error('MoE config.modelType is required; re-convert the model with an explicit manifest modelType.');
   }

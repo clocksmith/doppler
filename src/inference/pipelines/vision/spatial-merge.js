@@ -3,14 +3,21 @@ import { runVisionSpatialMerge } from '../../../gpu/kernels/vision-spatial-merge
 import { releaseBuffer } from '../../../memory/buffer-pool.js';
 import { doGelu, doMatmul } from './ops.js';
 
+/**
+ * @param {import("./spatial-merge.js").VisionMergerWeights} weights
+ * @param {string} field
+ * @param {string} tensorName
+ */
 function getMergerWeight(weights, field, tensorName) {
-  const value = weights[field] ?? weights[tensorName];
+  const named = /** @type {Record<string, any>} */ (weights);
+  const value = named[field] ?? named[tensorName];
   if (!value) {
     throw new Error(`Vision spatial merger tensor "${tensorName}" is missing.`);
   }
   return value;
 }
 
+/** @type {typeof import('./spatial-merge.js').spatialMergeProject} */
 export async function spatialMergeProject(params) {
   const {
     input,
@@ -27,6 +34,7 @@ export async function spatialMergeProject(params) {
   const mergedCount = mergedHeight * mergedWidth;
   const concatDim = spatialMergeSize * spatialMergeSize * hiddenSize;
   const inputTensor = createTensor(input, 'f32', [numPatches, hiddenSize], 'vision_spatial_merge_input');
+  /** @type {import('../../../gpu/tensor.js').Tensor | null} */
   let concatenated = await runVisionSpatialMerge(inputTensor, {
     gridHeight,
     gridWidth,

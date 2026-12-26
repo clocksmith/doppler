@@ -4,13 +4,15 @@ import { validateBrowserSuiteMetrics } from "../config/schema/runtime/browser-su
 import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
 import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
 
+/** @type {typeof import('./browser-harness-contract-helpers.js').buildSuiteContractMetrics} */
 export function buildSuiteContractMetrics(suite, baseMetrics, manifest) {
-  const executionContractArtifact = buildExecutionContractArtifact(manifest);
+  const inference = /** @type {Record<string, unknown> | null} */ (manifest?.inference ?? null);
+  const executionContractArtifact = buildExecutionContractArtifact(/** @type {Record<string, unknown>} */ (manifest));
   const layerPatternContractArtifact = getInferenceLayerPatternContractArtifact();
   const requiredInferenceFieldsArtifact = manifest?.modelType === 'transformer'
-    && isPlainObject(manifest?.inference?.attention)
+    && isPlainObject(inference?.attention)
     ? buildManifestRequiredInferenceFieldsArtifact(
-      manifest?.inference ?? null,
+      inference,
       `${manifest?.modelId ?? 'unknown'}.inference`
     )
     : null;

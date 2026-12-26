@@ -8,6 +8,7 @@ import {
   TRAINING_STAGE_SET,
 } from './command-api-constants.js';
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalString} */
 export function asOptionalString(value, label) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string') {
@@ -17,6 +18,7 @@ export function asOptionalString(value, label) {
   return trimmed || null;
 }
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalBoolean} */
 export function asOptionalBoolean(value, label) {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'boolean') {
@@ -25,6 +27,7 @@ export function asOptionalBoolean(value, label) {
   return value;
 }
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalObject} */
 export function asOptionalObject(value, label) {
   if (value === undefined || value === null) return null;
   if (!isPlainObject(value)) {
@@ -33,6 +36,7 @@ export function asOptionalObject(value, label) {
   return value;
 }
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalStringArray} */
 export function asOptionalStringArray(value, label) {
   if (value === undefined || value === null) return null;
   if (!Array.isArray(value)) {
@@ -51,6 +55,7 @@ export function asOptionalStringArray(value, label) {
   return normalized.length > 0 ? normalized : null;
 }
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalPositiveInteger} */
 export function asOptionalPositiveInteger(value, label) {
   if (value === undefined || value === null || value === '') return null;
   const parsed = Number(value);
@@ -60,22 +65,25 @@ export function asOptionalPositiveInteger(value, label) {
   return parsed;
 }
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalTrainingStage} */
 export function asOptionalTrainingStage(value, label) {
   const rawStage = asOptionalString(value, label);
   if (!rawStage) return null;
-  const stage = canonicalizeLegacyEnumValue(rawStage);
+  const stage = /** @type {string} */ (canonicalizeLegacyEnumValue(rawStage));
   if (!TRAINING_STAGE_SET.includes(stage)) {
     throw new Error(`tooling command: ${label} must be one of ${TRAINING_STAGE_SET.join(', ')}.`);
   }
   return stage;
 }
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalForceResumeReason} */
 export function asOptionalForceResumeReason(value, label) {
   const reason = asOptionalString(value, label);
   if (!reason) return null;
   return reason;
 }
 
+/** @type {typeof import('./command-request-normalization.js').asOptionalAction} */
 export function asOptionalAction(value, label, allowed) {
   const action = asOptionalString(value, label);
   if (!action) return null;
@@ -85,6 +93,7 @@ export function asOptionalAction(value, label, allowed) {
   return action;
 }
 
+/** @type {typeof import('./command-request-normalization.js').assertCommand} */
 export function assertCommand(value) {
   const command = asOptionalString(value, 'command');
   if (!command) {
@@ -96,6 +105,7 @@ export function assertCommand(value) {
   return command;
 }
 
+/** @type {typeof import('./command-request-normalization.js').resolveCommandRuntimeContract} */
 export function resolveCommandRuntimeContract(command) {
   const runtimeContract = selectRuleValue('tooling', 'commandRuntime', 'runtimeContract', { command });
   if (!isPlainObject(runtimeContract)) {
@@ -122,6 +132,10 @@ export function resolveCommandRuntimeContract(command) {
   };
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function asOptionalCacheMode(value, label) {
   const cacheMode = asOptionalString(value, label);
   if (!cacheMode) return null;
@@ -131,6 +145,10 @@ function asOptionalCacheMode(value, label) {
   return cacheMode;
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function asOptionalLoadMode(value, label) {
   const loadMode = asOptionalString(value, label);
   if (!loadMode) return null;
@@ -140,6 +158,7 @@ function asOptionalLoadMode(value, label) {
   return loadMode;
 }
 
+/** @type {typeof import('./command-request-normalization.js').assertModelId} */
 export function assertModelId(value, command, workload) {
   const modelId = asOptionalString(value, 'modelId');
   if (!modelId) {
@@ -150,6 +169,7 @@ export function assertModelId(value, command, workload) {
   return modelId;
 }
 
+/** @type {typeof import('./command-request-normalization.js').assertForbiddenStringField} */
 export function assertForbiddenStringField(raw, fieldName, command) {
   const value = asOptionalString(raw[fieldName], fieldName);
   if (value) {
@@ -159,6 +179,7 @@ export function assertForbiddenStringField(raw, fieldName, command) {
   }
 }
 
+/** @type {typeof import('./command-request-normalization.js').assertForbiddenObjectField} */
 export function assertForbiddenObjectField(raw, fieldName, command) {
   const value = asOptionalObject(raw[fieldName], fieldName);
   if (value) {
@@ -168,6 +189,7 @@ export function assertForbiddenObjectField(raw, fieldName, command) {
   }
 }
 
+/** @type {typeof import('./command-request-normalization.js').assertForbiddenConfigChainField} */
 export function assertForbiddenConfigChainField(raw, command) {
   const value = asOptionalStringArray(raw.configChain, 'configChain');
   if (value) {
@@ -178,6 +200,7 @@ export function assertForbiddenConfigChainField(raw, command) {
   }
 }
 
+/** @type {typeof import('./command-request-normalization.js').resolveWorkloadForCommand} */
 export function resolveWorkloadForCommand(raw, command, runtimeContract) {
   const inputWorkload = asOptionalString(raw.workload, 'workload')
     ?? asOptionalString(raw.suite, 'suite');
@@ -200,6 +223,7 @@ export function resolveWorkloadForCommand(raw, command, runtimeContract) {
   return workload;
 }
 
+/** @type {typeof import('./command-request-normalization.js').createCommandRequestBase} */
 export function createCommandRequestBase(raw, command) {
   return {
     command,

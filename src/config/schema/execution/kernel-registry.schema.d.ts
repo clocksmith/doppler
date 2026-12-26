@@ -107,6 +107,9 @@ export interface KernelVariantSchema {
   /** Output data type for kernels that write F16 buffers */
   outputDtype?: string;
 
+  /** Weight data type the shader reads */
+  weightDtype?: string;
+
   /** Variant-specific metadata for dispatch planning */
   variantMetadata?: import("../../kernel-registry-contract.js").VariantMetadata;
 
@@ -188,6 +191,9 @@ export interface ResolvedKernelConfig {
 
   /** Output data type for kernels that write F16 buffers */
   outputDtype: string | null;
+
+  /** Weight data type the shader reads */
+  weightDtype: string | null;
 
   /** Variant-specific metadata for dispatch planning */
   variantMetadata: import("../../kernel-registry-contract.js").VariantMetadata | null;

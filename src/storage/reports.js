@@ -9,10 +9,16 @@ import { normalizeModelId as normalizeModelIdShared } from './normalize-model-id
 const REPORTS_DIR = 'reports';
 const REPORT_MODEL_PREFIX = 'reports:';
 
+/**
+ * @param {string} modelId
+ */
 function normalizeModelId(modelId) {
   return normalizeModelIdShared(modelId || 'unknown');
 }
 
+/**
+ * @param {string | Date | undefined} value
+ */
 function formatTimestamp(value) {
   if (value instanceof Date) {
     return value.toISOString().replace(/[:]/g, '-');
@@ -23,16 +29,25 @@ function formatTimestamp(value) {
   return new Date().toISOString().replace(/[:]/g, '-');
 }
 
+/**
+ * @param {string} specifier
+ */
 function nodeModule(specifier) {
   return `node:${specifier}`;
 }
 
+/**
+ * @param {{ message: string; name: string; code: undefined; details: unknown; }} error
+ * @param {string} backend
+ * @param {unknown} modelId
+ * @param {unknown} filename
+ */
 function createReportStorageError(error, backend, modelId, filename) {
   const message = error?.message || String(error);
-  const wrapped = new Error(
+  const wrapped = /** @type {Error & { code?: unknown, details?: unknown }} */ (new Error(
     `Report storage ${backend} write failed for ${modelId}/${filename}: ${message}`,
     error instanceof Error ? { cause: error } : undefined
-  );
+  ));
   wrapped.name = error?.name || 'Error';
   if (error?.code !== undefined) {
     wrapped.code = error.code;
@@ -46,6 +61,11 @@ function createReportStorageError(error, backend, modelId, filename) {
   return wrapped;
 }
 
+/**
+ * @param {string} modelId
+ * @param {string} filename
+ * @param {FileSystemWriteChunkType} payload
+ */
 async function saveReportToOpfs(modelId, filename, payload) {
   try {
     const runtime = getRuntimeConfig();
@@ -63,6 +83,11 @@ async function saveReportToOpfs(modelId, filename, payload) {
   }
 }
 
+/**
+ * @param {string} modelId
+ * @param {string} filename
+ * @param {string | undefined} payload
+ */
 async function saveReportToIdb(modelId, filename, payload) {
   const runtime = getRuntimeConfig();
   const idbConfig = runtime.loading.storage.backend.indexeddb;
@@ -74,6 +99,11 @@ async function saveReportToIdb(modelId, filename, payload) {
   return `reports/${modelId}/${filename}`;
 }
 
+/**
+ * @param {string} modelId
+ * @param {string} filename
+ * @param {string} payload
+ */
 async function saveReportToNodeFs(modelId, filename, payload) {
   const [{ mkdir, writeFile }, { dirname, join, relative, resolve, sep }] = await Promise.all([
     import(nodeModule('fs/promises')),
@@ -92,6 +122,7 @@ async function saveReportToNodeFs(modelId, filename, payload) {
   return outsideCwd ? filePath : relativePath.split(sep).join('/');
 }
 
+/** @type {typeof import('./reports.js').saveReport} */
 export async function saveReport(modelId, report, options = {}) {
   const normalized = normalizeModelId(modelId);
   const timestamp = formatTimestamp(options.timestamp);

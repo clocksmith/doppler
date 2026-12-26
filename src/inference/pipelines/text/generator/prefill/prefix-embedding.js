@@ -6,6 +6,9 @@ import { acquireBuffer, releaseBuffer, uploadData } from "../../../../../memory/
 import { f32ToF16Array } from "../../../../kv-cache/types.js";
 import { assertImplicitDtypeTransitionAllowed } from "../../policy/dtype-contract.js";
 
+/**
+ * @param {Record<string, unknown> | import("./prefix-embedding.js").PrefixEmbeddingOverrideExecutionOptions | null} options
+ */
 function normalizePrefixEmbeddingOverrideExecutionOptions(options) {
   if (
     options != null
@@ -18,7 +21,7 @@ function normalizePrefixEmbeddingOverrideExecutionOptions(options) {
   ) {
     return {
       executionPolicies: options.executionPolicies ?? null,
-      transitionDeclaredBy: options.transitionDeclaredBy ?? null,
+      transitionDeclaredBy: /** @type {import('./prefix-embedding.js').PrefixEmbeddingOverrideTransitionDeclaration} */ (options.transitionDeclaredBy ?? null),
     };
   }
   return {
@@ -27,13 +30,17 @@ function normalizePrefixEmbeddingOverrideExecutionOptions(options) {
   };
 }
 
+/**
+ * @param {string} value
+ */
 function normalizeExecutionDtype(value) {
   const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
   return normalized === 'f16' || normalized === 'f32' ? normalized : null;
 }
 
+/** @type {typeof import('./prefix-embedding.js').resolvePrefixEmbeddingOverrideTransitionDeclaredBy} */
 export function resolvePrefixEmbeddingOverrideTransitionDeclaredBy(executionV1State) {
-  const steps = executionV1State?.resolvedSteps?.all;
+  const steps = /** @type {{ resolvedSteps?: { all?: unknown } } | null | undefined} */ (executionV1State)?.resolvedSteps?.all;
   if (!Array.isArray(steps)) {
     return null;
   }
@@ -50,6 +57,7 @@ export function resolvePrefixEmbeddingOverrideTransitionDeclaredBy(executionV1St
   return null;
 }
 
+/** @type {typeof import('./prefix-embedding.js').normalizePrefixEmbeddingOverride} */
 export function normalizePrefixEmbeddingOverride(override, hiddenSize, numTokens, contextLabel) {
   if (override == null) {
     return null;
@@ -112,6 +120,7 @@ export function normalizePrefixEmbeddingOverride(override, hiddenSize, numTokens
   };
 }
 
+/** @type {typeof import('./prefix-embedding.js').resolvePrefillEmbeddingInputIds} */
 export function resolvePrefillEmbeddingInputIds(inputIds, embeddingInputSpan, contextLabel) {
   if (embeddingInputSpan == null) {
     return inputIds;
@@ -142,6 +151,7 @@ export function resolvePrefillEmbeddingInputIds(inputIds, embeddingInputSpan, co
   return replacedInputIds;
 }
 
+/** @type {typeof import('./prefix-embedding.js').resolvePrefillMultimodalBidirectionalSpan} */
 export function resolvePrefillMultimodalBidirectionalSpan(inputIds, bidirectionalSpan, contextLabel) {
   if (bidirectionalSpan == null) {
     return null;
@@ -166,6 +176,7 @@ export function resolvePrefillMultimodalBidirectionalSpan(inputIds, bidirectiona
   return { offset, length };
 }
 
+/** @type {typeof import('./prefix-embedding.js').applyPrefixEmbeddingOverride} */
 export async function applyPrefixEmbeddingOverride(
   baseTensor,
   override,

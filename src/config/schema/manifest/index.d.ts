@@ -58,26 +58,6 @@ export {
 } from "./manifest.schema.js";
 
 export {
-  // Types
-  type QuantizationType,
-  type ConversionStageType,
-
-  // Constants
-  ConversionStage,
-
-  // Schemas
-  type TensorInfoSchema,
-  type ParsedModelSchema,
-  type RawModelConfigSchema,
-  type ConversionOptionsSchema,
-  type ConversionProgressSchema,
-  type WriterOptionsSchema,
-  type TensorLocationSchema,
-  type WriteResultSchema,
-  type ConversionIOSchema,
-} from "./conversion.schema.js";
-
-export {
   type ConversionReportResultSchema,
   type ConversionReportManifestSchema,
   type ConversionReportSchema,
@@ -88,6 +68,18 @@ export {
 
 export {
   // Types
+  type QuantizationType,
+  type ConversionStageType,
+  ConversionStage,
+  type TensorInfoSchema,
+  type ParsedModelSchema,
+  type RawModelConfigSchema,
+  type ConversionOptionsSchema,
+  type ConversionProgressSchema,
+  type WriterOptionsSchema,
+  type TensorLocationSchema,
+  type WriteResultSchema,
+  type ConversionIOSchema,
   type ComputePrecision,
   type ConverterQuantizationConfigSchema,
   type ConverterShardingConfigSchema,

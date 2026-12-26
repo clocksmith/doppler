@@ -2,11 +2,13 @@ import { normalizeCapsuleLoadingPolicy } from "../../config/capsule/capsule-load
 
 const deadlineChecks = new WeakMap();
 
+/** @type {typeof import('./capsule-acquisition.js').assertCapsuleLoadActive} */
 export function assertCapsuleLoadActive(signal) {
   if (signal) deadlineChecks.get(signal)?.();
   if (signal?.aborted) throw signal.reason ?? new DOMException('Capsule loading cancelled.', 'AbortError');
 }
 
+/** @type {typeof import('./capsule-acquisition.js').createCapsuleLoadScope} */
 export function createCapsuleLoadScope(options = {}) {
   const policy = normalizeCapsuleLoadingPolicy(options);
   const parent = options.signal;
@@ -17,7 +19,7 @@ export function createCapsuleLoadScope(options = {}) {
   }
   assertCapsuleLoadActive(parent);
   const controller = new AbortController();
-  const cancel = () => controller.abort(parent.reason);
+  const cancel = () => controller.abort(parent?.reason);
   parent?.addEventListener('abort', cancel, { once: true });
   const expire = () => {
     controller.abort(new DOMException('Capsule loading deadline exceeded.', 'TimeoutError'));
@@ -40,9 +42,11 @@ export function createCapsuleLoadScope(options = {}) {
 }
 
 // Used only for byte acquisition, never to abandon a pending resource constructor.
+/** @type {typeof import('./capsule-acquisition.js').waitForCapsuleRead} */
 export async function waitForCapsuleRead(task, signal) {
   if (!signal) return task;
-  let cancel;
+  /** @type {() => void} */
+  let cancel = () => {};
   try {
     return await Promise.race([task, new Promise((_, reject) => {
       cancel = () => reject(signal.reason ?? new DOMException('Capsule loading cancelled.', 'AbortError'));
@@ -52,6 +56,7 @@ export async function waitForCapsuleRead(task, signal) {
   } finally { signal.removeEventListener('abort', cancel); }
 }
 
+/** @type {typeof import('./capsule-acquisition.js').fetchCapsuleBytes} */
 export async function fetchCapsuleBytes(url, { signal, onLoadProgress }, { phase, artifactId, sizeBytes, maxBytes }) {
   assertCapsuleLoadActive(signal);
   const response = await fetch(url, { signal });
@@ -95,6 +100,7 @@ export async function fetchCapsuleBytes(url, { signal, onLoadProgress }, { phase
   }
 }
 
+/** @type {typeof import('./capsule-acquisition.js').fetchCapsuleMetadata} */
 export async function fetchCapsuleMetadata(url, options) {
   const policy = normalizeCapsuleLoadingPolicy(options);
   const bytes = await fetchCapsuleBytes(url, options, { phase: 'metadata', artifactId: null,

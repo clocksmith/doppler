@@ -8,6 +8,7 @@ import { downloadDistributedShard } from '../distribution-transport.js';
 import { fetchWithRetry } from './retry.js';
 import { toPathKey } from '../../formats/source-runtime.js';
 
+/** @type {typeof import('./transport.js').joinArtifactUrl} */
 export function joinArtifactUrl(baseUrl, relativePath) {
   const root = String(baseUrl || '').trim();
   const rel = toPathKey(relativePath);
@@ -17,6 +18,7 @@ export function joinArtifactUrl(baseUrl, relativePath) {
   return new URL(rel, root.endsWith('/') ? root : `${root}/`).href;
 }
 
+/** @type {typeof import('./transport.js').downloadSourceAsset} */
 export async function downloadSourceAsset(url, asset, options = {}) {
   const response = await fetchWithRetry(url, { signal: options.signal });
   const expectedSize = Number.isFinite(asset?.size) ? Math.max(0, Math.floor(Number(asset.size))) : null;
@@ -25,7 +27,7 @@ export async function downloadSourceAsset(url, asset, options = {}) {
     ? asset.hashAlgorithm.trim().toLowerCase()
     : 'sha256';
   const writer = await (options.store?.createFileWriter ?? createFileWriter)(asset.path);
-  const hasher = expectedHash ? await createStreamingHasher(hashAlgorithm) : null;
+  const hasher = expectedHash ? await createStreamingHasher(/** @type {import('../../formats/rdrr/types.js').HashAlgorithm} */ (hashAlgorithm)) : null;
   let receivedBytes = 0;
   try {
     if (response.body && typeof response.body.getReader === 'function') {
@@ -86,14 +88,15 @@ export async function downloadSourceAsset(url, asset, options = {}) {
   }
 }
 
+/** @type {typeof import('./transport.js').downloadShard} */
 export async function downloadShard(
   baseUrl,
   shardIndex,
   shardInfo,
-  options = {}
+  options = /** @type {import('../distribution-transport.js').DownloadShardOptions} */ ({})
 ) {
   return downloadDistributedShard(baseUrl, shardIndex, shardInfo, {
     ...options,
-    distributionConfig: getDistributionConfig(),
+    distributionConfig: /** @type {import('../distribution-transport.js').DistributionConfigLike} */ (getDistributionConfig()),
   });
 }

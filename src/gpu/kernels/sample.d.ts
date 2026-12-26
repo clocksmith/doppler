@@ -8,7 +8,7 @@ import type { CommandRecorder } from '../command-recorder.js';
 
 export interface ArgmaxOptions {
   padTokenId: number | null;
-  logitSoftcap: number;
+  logitSoftcap: number | null;
   logitsDtype: 'f16' | 'f32';
   outputBuffer?: GPUBuffer | null;
   outputIndex: number;

@@ -1,12 +1,13 @@
 import type { TrainingConfigSchema } from '../../config/training-defaults.d.ts';
 import type { Tensor } from '../../gpu/tensor.js';
+import type { AutogradTape } from './autograd.js';
 
 export declare function recordAttentionForward(
   q: Tensor,
   k: Tensor,
   v: Tensor,
   config: TrainingConfigSchema,
-  tape: unknown,
+  tape: Pick<AutogradTape, 'record'>,
   options?: {
     seqLen?: number;
     numHeads?: number;

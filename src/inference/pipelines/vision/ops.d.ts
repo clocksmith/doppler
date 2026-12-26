@@ -1,4 +1,5 @@
 import type { Tensor } from '../../../gpu/tensor.js';
+import type { WeightBuffer } from '../../../gpu/weight-buffer.js';
 
 export interface VisionMatrixShape {
   M: number;
@@ -9,14 +10,14 @@ export interface VisionMatrixShape {
 
 export declare function doLayerNorm(
   input: GPUBuffer,
-  weight: Tensor,
-  bias: Tensor | null | undefined,
+  weight: GPUBuffer,
+  bias: GPUBuffer | null | undefined,
   opts: { seqLen: number; hiddenSize: number; eps: number }
 ): Promise<GPUBuffer>;
 
 export declare function doMatmul(
   input: GPUBuffer,
-  weight: Tensor,
+  weight: GPUBuffer | WeightBuffer,
   opts: VisionMatrixShape
 ): Promise<GPUBuffer>;
 

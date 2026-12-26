@@ -2,6 +2,7 @@
 // Helper Functions
 // =============================================================================
 
+/** @type {typeof import('./kernel-registry.schema.js').mergeBindings} */
 export function mergeBindings(
   base,
   override
@@ -23,6 +24,7 @@ export function mergeBindings(
   return result.sort((a, b) => a.index - b.index);
 }
 
+/** @type {typeof import('./kernel-registry.schema.js').resolveKernelConfig} */
 export function resolveKernelConfig(
   operation,
   variant,

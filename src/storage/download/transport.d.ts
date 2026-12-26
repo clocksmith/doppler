@@ -26,6 +26,6 @@ export declare function downloadSourceAsset(
 export declare function downloadShard(
   baseUrl: string,
   shardIndex: number,
-  shardInfo: Record<string, unknown>,
-  options?: Record<string, unknown>
-): Promise<Record<string, unknown>>;
+  shardInfo: import('../distribution-transport.js').DistributionShardInfo,
+  options?: import('../distribution-transport.js').DownloadShardOptions
+): Promise<import('../distribution-transport.js').DownloadShardResult>;

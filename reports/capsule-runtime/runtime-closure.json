@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 93,
-  "sourceBytes": 1173876,
+  "sourceBytes": 1175817,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -27,13 +27,13 @@
   "files": [
     {
       "path": "src/capsule-runtime.js",
-      "sizeBytes": 1771,
-      "hash": "sha256:9f423a3fef653096c6407adec321b1d3fddc87e40385fe94e16316922d3ef2ae"
+      "sizeBytes": 1946,
+      "hash": "sha256:bf38a6b5bbfba8f5b8d7f9bda25c8b072a5fbfd86405b1afd24992df37045e97"
     },
     {
       "path": "src/client/runtime/capsule-acquisition.js",
-      "sizeBytes": 4688,
-      "hash": "sha256:367c85887daf3cd1576ec772a70b8e177b1a451576e5d8940ec5bbf8c1650f30"
+      "sizeBytes": 5118,
+      "hash": "sha256:fad333090f093cfdc3f03b6e2e3bec811746ca06242a65923191709a19bc4a5d"
     },
     {
       "path": "src/client/runtime/capsule-adapter-execution.js",
@@ -82,8 +82,8 @@
     },
     {
       "path": "src/client/runtime/capsule-release-authorization.js",
-      "sizeBytes": 1107,
-      "hash": "sha256:37c94c7a5d8f5062dc4f33209a1baafef9b0cd6f1d378ae774a9e18774ec3cd1"
+      "sizeBytes": 1326,
+      "hash": "sha256:636c470c727a3c496f525841189c245caae076082878860ca08efc34ccad9df5"
     },
     {
       "path": "src/client/runtime/capsule-rerank.js",
@@ -187,8 +187,8 @@
     },
     {
       "path": "src/config/capsule/capsule-sequence-receipt.js",
-      "sizeBytes": 823,
-      "hash": "sha256:ad5bd9c28ab3c2e23b6aa7e6efba850cdd110a5094450edba2935d6cc3996ce1"
+      "sizeBytes": 1106,
+      "hash": "sha256:b1aae80562f98dcd9ebb005f00dcdac8fb69cf9b05c7812f4cbd1a8988b4e8a2"
     },
     {
       "path": "src/config/capsule/capsule-signature.js",
@@ -277,8 +277,8 @@
     },
     {
       "path": "src/config/lora-layouts.js",
-      "sizeBytes": 1110,
-      "hash": "sha256:872390bb11ec5d86072aede729b401594a2eb37cb761a9b5f58ba8333678fcc7"
+      "sizeBytes": 1468,
+      "hash": "sha256:2b94a0c108db27937c9d3552c16063c95f684f7deeaf9fdfcdcc561ee5e29d98"
     },
     {
       "path": "src/config/lora-layouts.json",
@@ -317,8 +317,8 @@
     },
     {
       "path": "src/config/schema/execution/kernel-registry.schema.js",
-      "sizeBytes": 2098,
-      "hash": "sha256:da2d1f7e8c884764b20194e2fdcd3dd4bd60d955b1343679fad1f792564a9bda"
+      "sizeBytes": 2252,
+      "hash": "sha256:7a0848dbe2b1eb7e2a9228ef7ce378be1b68244d4bd8bf0945fd8234cf0fb9c3"
     },
     {
       "path": "src/config/schema/runtime/debug.schema.js",
@@ -357,13 +357,13 @@
     },
     {
       "path": "src/debug/history.js",
-      "sizeBytes": 1966,
-      "hash": "sha256:357c5ffab86bc997474845710379603008f64a025572bebbff5212d7aba7422c"
+      "sizeBytes": 2167,
+      "hash": "sha256:747bd5f38664f05b7b46e2e1657991c1875298c39cf3926971062708a6f5326f"
     },
     {
       "path": "src/debug/index.js",
-      "sizeBytes": 4759,
-      "hash": "sha256:d6bb999afcc25fc437bffbfac63bc5653692478b280b04d837e6bf114e181800"
+      "sizeBytes": 4880,
+      "hash": "sha256:6038647a1de24ea170fa33a1dcfa8b6297491ad01299976d2fc41ab2b56c4738"
     },
     {
       "path": "src/debug/log.js",

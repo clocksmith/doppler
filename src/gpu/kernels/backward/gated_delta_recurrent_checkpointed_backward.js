@@ -3,6 +3,10 @@ import { runGatedDeltaRecurrentBackward } from './gated_delta_recurrent_backward
 import { runGatedDeltaRecurrentCheckpointForward } from './gated_delta_recurrent_checkpoint_forward.js';
 import { floorPositiveInteger } from '../../../formats/require-value.js';
 
+/**
+ * @param {{ [s: string]: unknown; } | ArrayLike<unknown> | import("./gated_delta_recurrent_checkpointed_backward.js").GatedDeltaCheckpointedBackwardInputs} inputs
+ * @param {import("./gated_delta_recurrent_checkpointed_backward.js").GatedDeltaCheckpointedBackwardOptions} options
+ */
 function validate(inputs, options) {
   const totalTokens = floorPositiveInteger(options?.totalTokens, 'totalTokens');
   const numHeads = floorPositiveInteger(options?.numHeads, 'numHeads');
@@ -24,7 +28,8 @@ function validate(inputs, options) {
   return { totalTokens, numHeads, keyDim, valueDim, checkpointInterval, queryScale };
 }
 
-export async function runGatedDeltaRecurrentCheckpointedBackward(inputs, options = {}) {
+/** @type {typeof import('./gated_delta_recurrent_checkpointed_backward.js').runGatedDeltaRecurrentCheckpointedBackward} */
+export async function runGatedDeltaRecurrentCheckpointedBackward(inputs, options = /** @type {import('./gated_delta_recurrent_checkpointed_backward.js').GatedDeltaCheckpointedBackwardOptions} */ ({})) {
   const dims = validate(inputs, options);
   const queryBytes = dims.totalTokens * dims.numHeads * dims.keyDim * 4;
   const valueBytes = dims.totalTokens * dims.numHeads * dims.valueDim * 4;
@@ -97,7 +102,7 @@ export async function runGatedDeltaRecurrentCheckpointedBackward(inputs, options
       }
     }
     completed = true;
-    return { ...result, blockCount, checkpointInterval: dims.checkpointInterval };
+    return /** @type {Awaited<ReturnType<typeof import('./gated_delta_recurrent_checkpointed_backward.js').runGatedDeltaRecurrentCheckpointedBackward>>} */ ({ ...result, blockCount, checkpointInterval: dims.checkpointInterval });
   } finally {
     releaseBuffer(recomputeStateBuffer);
     releaseBuffer(recomputeOutputBuffer);

@@ -1,9 +1,9 @@
 const SHARED_DEVICE_STATE_KEY = '__dopplerGpuDeviceState';
 
 export function getSharedDeviceState() {
-  const existing = globalThis[SHARED_DEVICE_STATE_KEY];
+  const existing = /** @type {{ [SHARED_DEVICE_STATE_KEY]?: import('./device-state.js').SharedDeviceState }} */ (globalThis)[SHARED_DEVICE_STATE_KEY];
   if (existing && typeof existing === 'object') {
-    if (!('deviceInitPromise' in existing)) {
+    if (existing.deviceInitPromise === undefined) {
       existing.deviceInitPromise = null;
     }
     return existing;

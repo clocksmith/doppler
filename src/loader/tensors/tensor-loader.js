@@ -10,7 +10,6 @@ import { f16ToF32, shouldDequantizeToF16, applyBufferLayout } from '../dtype-uti
 import { log, trace as debugTrace } from '../../debug/index.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { float32ToFloat16 } from '../../formats/float16.js';
-import { loadFunctionalDescriptor } from './functional-descriptor-loader.js';
 import { loadBF16 } from './bf16-loader.js';
 import { acquireAlignedBuffer, canUseFusedQ4KStorage, convertF16ToF32CPU, getQ4KCpuReferenceContext, getQ4KOutputDtype, getShapeElementCount, isEmbeddingRole, isGpuBufferInstance, isPackedQ4K, materializeFloatRequirements, loadFloat, loadQ4KDequant, loadQ4KMixed, loadQ6K, releaseOwnedGpuBuffer, resolveInputByteLength, shouldUseFusedQ4K, toUint16View, toUint8View, writeBufferAligned } from './load-executor.js';
 export { convertF16ToF32CPU, getQ4KOutputDtype, getWeightLayout, isPackedQ4K, loadFloat, loadQ4KDequant, loadQ6K, shouldUseFusedQ4K } from './load-executor.js';
@@ -505,9 +504,11 @@ const GPU_LOADER_DISPATCH = {
   q40_packed: loadQ40Packed,
   w8a8_packed: loadW8A8Packed,
   fp8_packed: loadFP8Packed,
-  functional_descriptor: (shardData, location, name, config) => {
+  functional_descriptor: async (_shardData, _location, name) => {
     debugTrace.loader(`Loading functional descriptor: ${name}`);
-    return loadFunctionalDescriptor(shardData, location, name, config);
+    throw new Error(
+      'FUNCTIONAL_DESCRIPTOR runtime reconstruction is experimental and cannot be used by a production Capsule.'
+    );
   },
   litert_int4_fused: (shardData, location, name, config) => {
     debugTrace.loader(`Loading LiteRT INT4 weight (fused): ${name} (size=${location.size})`);

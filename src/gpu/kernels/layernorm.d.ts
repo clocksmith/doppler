@@ -18,7 +18,7 @@ export declare function selectLayerNormKernel(options?: LayerNormOptions, isF16?
 export declare function runLayerNorm(
   input: Tensor,
   weight: GPUBuffer,
-  bias: GPUBuffer,
+  bias: GPUBuffer | null,
   eps: number,
   options: LayerNormOptions
 ): Promise<Tensor>;

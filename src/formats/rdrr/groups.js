@@ -2,7 +2,8 @@
 
 import { getManifest } from './parsing.js';
 
-export function getShardsForExpert(layerIdx, expertIdx, manifest = getManifest()) {
+/** @type {typeof import('./groups.js').getShardsForExpert} */
+export function getShardsForExpert(layerIdx, expertIdx, manifest = /** @type {import('./types.js').RDRRManifest | null} */ (getManifest())) {
   const groupId = `layer.${layerIdx}.expert.${expertIdx}`;
   const group = manifest?.groups?.[groupId];
   if (group) {
@@ -11,7 +12,8 @@ export function getShardsForExpert(layerIdx, expertIdx, manifest = getManifest()
   throw new Error(`Missing expert group mapping: ${groupId}`);
 }
 
-export function getTensorsForExpert(layerIdx, expertIdx, manifest = getManifest()) {
+/** @type {typeof import('./groups.js').getTensorsForExpert} */
+export function getTensorsForExpert(layerIdx, expertIdx, manifest = /** @type {import('./types.js').RDRRManifest | null} */ (getManifest())) {
   const groupId = `layer.${layerIdx}.expert.${expertIdx}`;
   const group = manifest?.groups?.[groupId];
   if (group) {
@@ -20,7 +22,8 @@ export function getTensorsForExpert(layerIdx, expertIdx, manifest = getManifest(
   throw new Error(`Missing expert group mapping: ${groupId}`);
 }
 
-export function getExpertBytes(manifest = getManifest()) {
+/** @type {typeof import('./groups.js').getExpertBytes} */
+export function getExpertBytes(manifest = /** @type {import('./types.js').RDRRManifest | null} */ (getManifest())) {
   const expertGroups = Object.entries(manifest?.groups || {})
     .filter(([id]) => id.includes('.expert.'));
 

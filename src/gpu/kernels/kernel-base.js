@@ -9,11 +9,18 @@ export class KernelBase {
   device;
 
 
+  /**
+   * @param {GPUDevice} device
+   */
   constructor(device) {
     this.device = device;
   }
 
 
+  /**
+   * @param {string} operation
+   * @param {string} variant
+   */
   async getPipelineFor(
     operation,
     variant,
@@ -24,6 +31,12 @@ export class KernelBase {
   }
 
 
+  /**
+   * @param {GPUComputePipeline} pipeline
+   * @param {GPUBindGroup} bindGroup
+   * @param {number | [number, number, number]} workgroups
+   * @param {string | undefined} label
+   */
   dispatchKernel(
     pipeline,
     bindGroup,
@@ -34,6 +47,13 @@ export class KernelBase {
   }
 
 
+  /**
+   * @param {import("../command-recorder.js").CommandRecorder} recorder
+   * @param {GPUComputePipeline} pipeline
+   * @param {GPUBindGroup} bindGroup
+   * @param {number | [number, number, number]} workgroups
+   * @param {string | undefined} label
+   */
   recordKernel(
     recorder,
     pipeline,

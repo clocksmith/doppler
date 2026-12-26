@@ -145,17 +145,19 @@ const DOPPLER_API = {
 };
 
 // Opt in from an application entrypoint, never from a reusable import.
+/** @type {typeof import('./index.js').installDebugGlobal} */
 export function installDebugGlobal(target = globalThis) {
   if (!target || (typeof target !== 'object' && typeof target !== 'function')) {
     throw new Error('installDebugGlobal requires a global object.');
   }
+  const scope = /** @type {{ DOPPLER?: object }} */ (target);
   const previous = Object.getOwnPropertyDescriptor(target, 'DOPPLER');
-  const api = Object.freeze({ ...target.DOPPLER, ...DOPPLER_API });
+  const api = Object.freeze({ ...scope.DOPPLER, ...DOPPLER_API });
   Object.defineProperty(target, 'DOPPLER', { value: api, configurable: true, writable: true, enumerable: true });
   return () => {
-    if (target.DOPPLER !== api) return;
+    if (scope.DOPPLER !== api) return;
     if (previous) Object.defineProperty(target, 'DOPPLER', previous);
-    else delete target.DOPPLER;
+    else delete scope.DOPPLER;
   };
 }
 

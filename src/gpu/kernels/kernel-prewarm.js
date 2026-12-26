@@ -5,6 +5,7 @@ import { clearShaderCaches } from './shader-cache.js';
 import { getKernelWgslRequirements, hasRequiredFeatures } from './feature-check.js';
 import { log } from '../../debug/index.js';
 
+/** @type {typeof import('./kernel-prewarm.js').listPrewarmKernels} */
 export function listPrewarmKernels(registry, capabilities) {
   return Object.entries(registry.configs)
     .sort(([left], [right]) => left.localeCompare(right))
@@ -18,6 +19,7 @@ export function listPrewarmKernels(registry, capabilities) {
     ]);
 }
 
+/** @type {typeof import('./kernel-prewarm.js').prewarmKernels} */
 export async function prewarmKernels(options = {}) {
   const capabilities = getKernelCapabilities();
   const mode = options.mode ?? 'parallel';

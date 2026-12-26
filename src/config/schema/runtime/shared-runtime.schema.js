@@ -8,7 +8,6 @@ import { DEFAULT_HOTSWAP_CONFIG } from './hotswap.schema.js';
 import { DEFAULT_BRIDGE_CONFIG } from './bridge.schema.js';
 import { DEFAULT_BENCHMARK_CONFIG } from './benchmark.schema.js';
 import { DEFAULT_HARNESS_CONFIG } from './harness.schema.js';
-import { DEFAULT_INTENT_BUNDLE_CONFIG } from './intent-bundle.schema.js';
 import { DEFAULT_TOOLING_CONFIG } from './tooling.schema.js';
 
 // =============================================================================
@@ -17,6 +16,19 @@ import { DEFAULT_TOOLING_CONFIG } from './tooling.schema.js';
 
 export const DEFAULT_KERNEL_REGISTRY_CONFIG = {
   url: null,
+};
+
+// =============================================================================
+// Intent Bundle Config
+// =============================================================================
+
+export const DEFAULT_INTENT_BUNDLE_CONFIG = {
+  enabled: false,
+  bundleUrl: null,
+  bundle: null,
+  requireBaseModelHash: true,
+  requireKernelRegistryVersion: true,
+  enforceDeterministicOutput: false,
 };
 
 // =============================================================================

@@ -10,10 +10,16 @@ import {
   writeWorkloadLock,
 } from '../operator-artifacts.js';
 
+/**
+ * @param {string} prefix
+ * @param {string} workloadId
+ * @param {string} suffix
+ */
 function toReportId(prefix, workloadId, suffix) {
   return `${prefix}_${workloadId}_${suffix}`;
 }
 
+/** @type {typeof import('./artifacts.js').createDistillationRunArtifacts} */
 export async function createDistillationRunArtifacts(options) {
   const loadedWorkload = options.loadedWorkload;
   const workload = loadedWorkload?.workload;
@@ -49,7 +55,7 @@ export async function createDistillationRunArtifacts(options) {
     configHash: workload.configHash,
     claimBoundary: workload.claimBoundary,
     kind: workload.kind,
-    stagePlan: workload.pipeline.stagePlan,
+    stagePlan: /** @type {import('../workloads.js').DistillWorkloadPipelineConfig} */ (workload.pipeline).stagePlan,
     datasetPath: workload.datasetPath,
     evalDatasets: workload.evalDatasets,
     surfaceSupport: workload.surfaceSupport,
@@ -64,22 +70,26 @@ export async function createDistillationRunArtifacts(options) {
   };
 }
 
+/** @type {typeof import('./artifacts.js').writeDistillStageManifest} */
 export async function writeDistillStageManifest(layout, payload) {
   const stageId = String(payload?.stageId || payload?.stage || 'stage').trim();
   const filePath = join(layout.checkpoints, stageId, 'distill_stage_manifest.json');
   return writeJsonArtifact(filePath, payload);
 }
 
+/** @type {typeof import('./artifacts.js').writeDistillCheckpointMetadata} */
 export async function writeDistillCheckpointMetadata(layout, stageId, checkpointId, payload) {
   const filePath = join(layout.checkpoints, stageId, checkpointId, 'checkpoint.json');
   return writeJsonArtifact(filePath, payload);
 }
 
+/** @type {typeof import('./artifacts.js').writeDistillCheckpointComplete} */
 export async function writeDistillCheckpointComplete(layout, stageId, checkpointId, payload) {
   const filePath = join(layout.checkpoints, stageId, checkpointId, 'checkpoint.complete.json');
   return writeJsonArtifact(filePath, payload);
 }
 
+/** @type {typeof import('./artifacts.js').writeDistillEvalReport} */
 export async function writeDistillEvalReport(layout, payload) {
   const stageId = String(payload?.stage || 'stage').trim();
   const checkpointId = String(payload?.checkpointId || 'checkpoint').trim();
@@ -88,14 +98,17 @@ export async function writeDistillEvalReport(layout, payload) {
   return writeJsonArtifact(filePath, payload);
 }
 
+/** @type {typeof import('./artifacts.js').writeDistillCompareReport} */
 export async function writeDistillCompareReport(layout, payload) {
   return writeJsonArtifact(join(layout.compare, 'compare.json'), payload);
 }
 
+/** @type {typeof import('./artifacts.js').writeDistillQualityGateReport} */
 export async function writeDistillQualityGateReport(layout, payload) {
   return writeJsonArtifact(join(layout.qualityGate, 'quality-gate.json'), payload);
 }
 
+/** @type {typeof import('./artifacts.js').buildDistillArtifactBase} */
 export function buildDistillArtifactBase(loadedWorkload, options) {
   const workload = loadedWorkload.workload;
   const checkpointStep = Number.isInteger(options.checkpointStep)

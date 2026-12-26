@@ -150,6 +150,12 @@ export interface DownloadShardOptions {
   writeToStore?: boolean;
   enableSourceCache?: boolean;
   p2pTransport?: P2PTransport | null;
+  peerDelivery?: (config: DistributionP2PConfig) => {
+    enabled: boolean;
+    transport: P2PTransport | null;
+    download(index: number, info: DistributionShardInfo, request: unknown): Promise<unknown>;
+    isMiss(error: unknown): boolean;
+  };
   expectedHash?: string | null;
   expectedSize?: number | null;
   expectedManifestVersionSet?: string | null;

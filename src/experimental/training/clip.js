@@ -4,6 +4,9 @@ import { tensorBytes } from '../../gpu/tensor.js';
 import { runScale } from '../../gpu/kernels/scale.js';
 import { f16ToF32Array } from '../../inference/kv-cache/types.js';
 
+/**
+ * @param {import("../../gpu/tensor.js").Tensor} grad
+ */
 async function readGradData(grad) {
   const buffer = await readBuffer(grad.buffer, tensorBytes(grad.shape, grad.dtype));
   if (grad.dtype === 'f16') {
@@ -12,6 +15,7 @@ async function readGradData(grad) {
   return new Float32Array(buffer);
 }
 
+/** @type {typeof import('./clip.js').clipGradients} */
 export async function clipGradients(grads, config) {
   const maxNorm = config?.training?.gradientClipping?.maxNorm
     ?? config?.training?.gradient?.maxNorm;

@@ -1,6 +1,9 @@
 const DIFFUSERS_PREFIX = 'transformer.model.diffusion_model';
 const CANONICAL_PREFIX = 'transformer';
 
+/**
+ * @param {unknown} value
+ */
 function normalizeFormat(value) {
   if (!value) return null;
   const normalized = String(value).toLowerCase();
@@ -9,6 +12,11 @@ function normalizeFormat(value) {
   return null;
 }
 
+/**
+ * @param {string} prefix
+ * @param {string} name
+ * @param {{ [x: string]: unknown; "linear_1.weight"?: string; "linear_1.bias"?: string; "linear_2.weight"?: string; "linear_2.bias"?: string; }} map
+ */
 function mapLinearName(prefix, name, map) {
   if (!name.startsWith(prefix)) return null;
   const suffix = name.slice(prefix.length);
@@ -17,6 +25,9 @@ function mapLinearName(prefix, name, map) {
   return slot;
 }
 
+/**
+ * @param {string} name
+ */
 function mapDiffusersCandidates(name) {
   if (name === 'pos_embed.pos_embed') return ['pos_embed'];
 
@@ -247,6 +258,7 @@ function mapDiffusersCandidates(name) {
   return [name];
 }
 
+/** @type {typeof import('./sd3-weights.js').createSD3WeightResolver} */
 export function createSD3WeightResolver(weightsEntry, modelConfig) {
   const weights = weightsEntry?.weights ?? new Map();
   const shapes = weightsEntry?.shapes ?? new Map();
@@ -257,7 +269,7 @@ export function createSD3WeightResolver(weightsEntry, modelConfig) {
   const hasDiffusers = weights.has(`${DIFFUSERS_PREFIX}.pos_embed`) || weights.has(`${DIFFUSERS_PREFIX}.x_embedder.proj.weight`);
   const format = explicitFormat || (hasDiffusers ? 'diffusers' : 'doppler');
 
-  const resolve = (name) => {
+  const resolve = (/** @type {string} */ name) => {
     const candidates = format === 'diffusers' ? mapDiffusersCandidates(name) : [name];
     if (!candidates.includes(name)) candidates.push(name);
     const prefixes = format === 'diffusers'
@@ -268,7 +280,7 @@ export function createSD3WeightResolver(weightsEntry, modelConfig) {
       for (const candidate of candidates) {
         const key = `${prefix}.${candidate}`;
         if (weights.has(key)) {
-          return { key, value: weights.get(key) };
+          return { key, value: weights.get(key) ?? null };
         }
       }
     }

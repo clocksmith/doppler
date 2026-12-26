@@ -7,8 +7,11 @@ import { formatChatMessages } from '../generator/request/chat-format.js';
 // Simple prompt templates for single-turn chat.
 // For multi-turn conversations, use formatChatMessages from chat-format.js.
 
+/**
+ * @param {import('../generator/request/chat-format.js').ChatTemplateType} templateType
+ */
 function formatSingleTurnTemplate(templateType) {
-  return (prompt, options) => formatChatMessages(
+  return (/** @type {string} */ prompt, /** @type {import("../generator/request/chat-format.js").ChatFormatOptions | undefined} */ options) => formatChatMessages(
     [{ role: 'user', content: prompt }],
     templateType,
     options
@@ -45,11 +48,12 @@ const PROMPT_TEMPLATES = {
   'inkling2': applyInkling2Template,
 };
 
+/** @type {typeof import('./init-chat-templates.js').applyChatTemplate} */
 export function applyChatTemplate(prompt, templateType, options = undefined) {
   if (templateType == null) {
     return prompt;
   }
-  const formatter = PROMPT_TEMPLATES[templateType];
+  const formatter = /** @type {Record<string, any>} */ (PROMPT_TEMPLATES)[templateType];
   if (formatter) {
     return formatter(prompt, options);
   }
@@ -64,6 +68,7 @@ export const applyGptOssChatTemplate = applyChannelBasedTemplate;
 export const applyQwenChatTemplate = applyQwenTemplate;
 
 
+/** @type {typeof import('./init-chat-templates.js').isStopToken} */
 export function isStopToken(token, stopTokenIds, eosTokenId) {
   if (stopTokenIds.includes(token)) return true;
   if (typeof eosTokenId === 'number' && token === eosTokenId) return true;

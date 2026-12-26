@@ -10,15 +10,16 @@ export { resolveEmbeddingBatchSemantics } from './config/embedding-contract.js';
 
 import { createDopplerRun } from './client/runtime/composition-root.js';
 
-export function openCapsule(capsuleOrId, options = {}) {
-  const required = ['device', 'artifactStore', 'trustedSigners', 'programFactory'];
+/** @type {typeof import('./capsule-runtime.js').openCapsule} */
+export function openCapsule(capsuleOrId, options = /** @type {Parameters<typeof import('./capsule-runtime.js').openCapsule>[1]} */ ({})) {
+  const required = /** @type {const} */ (['device', 'artifactStore', 'trustedSigners', 'programFactory']);
   const missing = required.filter((field) => options[field] == null);
   if (missing.length > 0) {
     throw new Error(`Capsule runtime openCapsule() requires explicit ports: ${missing.join(', ')}.`);
   }
   const runtime = createDopplerRun({
     device: options.device,
-    capsuleSource: options.capsuleSource ?? null,
+    capsuleSource: options.capsuleSource ?? undefined,
     artifactStore: options.artifactStore,
     trustedSigners: options.trustedSigners,
     programFactory: options.programFactory,

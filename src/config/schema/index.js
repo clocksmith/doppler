@@ -8,6 +8,6 @@ export * from './manifest/index.js';
 export * from './execution/index.js';
 export * from './runtime/index.js';
 export * from './capsule/index.js';
-export * from './policy/index.js';
+export * from './policy/support-tiers.schema.js';
 export * from './platform/index.js';
 export * from './training/index.js';

@@ -2,17 +2,27 @@ import { getRuntimeConfig } from '../config/runtime.js';
 import { selectStorageBackend } from './backend-selection.js';
 import { normalizeModelId } from './normalize-model-id.js';
 
+/**
+ * @param {FileSystemDirectoryHandle} handle
+ */
 function requireDirectoryHandle(handle) {
   if (!handle || typeof handle.getFileHandle !== 'function') {
     throw new Error('exportModelToDirectory requires a FileSystemDirectoryHandle destination');
   }
 }
 
+/**
+ * @param {string} name
+ */
 function sanitizeFilename(name) {
   // Conservative and cross-platform (avoid nested dirs / invalid chars).
   return String(name).replace(/[\\/:*?"<>|]/g, '_');
 }
 
+/**
+ * @param {import("../config/schema/index.js").RuntimeConfigSchema} runtime
+ * @param {number | undefined} chunkBytesOverride
+ */
 function resolveChunkBytes(runtime, chunkBytesOverride) {
   const value = chunkBytesOverride ?? runtime.loading.storage.backend.streaming.readChunkBytes;
   if (!Number.isInteger(value) || value <= 0) {
@@ -21,6 +31,7 @@ function resolveChunkBytes(runtime, chunkBytesOverride) {
   return value;
 }
 
+/** @type {typeof import('./export.js').exportModelToDirectory} */
 export async function exportModelToDirectory(modelId, destinationDir, options = {}) {
   if (!modelId || typeof modelId !== 'string') {
     throw new Error('exportModelToDirectory requires modelId');
@@ -68,8 +79,9 @@ export async function exportModelToDirectory(modelId, destinationDir, options = 
 
       let written = 0;
       try {
-        if (typeof store.readFileRangeStream === 'function') {
-          for await (const chunk of store.readFileRangeStream(srcName, 0, null, { chunkBytes })) {
+        const streaming = /** @type {{ readFileRangeStream?: (file: string, offset: number, length: number | null, options: { chunkBytes: number }) => AsyncIterable<Uint8Array<ArrayBuffer>> }} */ (store);
+        if (typeof streaming.readFileRangeStream === 'function') {
+          for await (const chunk of streaming.readFileRangeStream(srcName, 0, null, { chunkBytes })) {
             await writable.write(chunk);
             written += chunk.byteLength ?? chunk.length ?? 0;
             onProgress?.({ stage: 'file-progress', modelId, filename: srcName, writtenBytes: written });

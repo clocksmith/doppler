@@ -25,10 +25,12 @@ export { narrowToF16Activations, useQwen36F16Activations, useQwenF16PrimaryMatmu
 // Helpers
 // =============================================================================
 
+/** @type {typeof import('./execution-graph-transforms.js').getKernelFilePrecisionPatch} */
 export function getKernelFilePrecisionPatch(kernel) {
   return KERNEL_FILE_PRECISION_PATCHES.get(kernel) ?? null;
 }
 
+/** @type {typeof import('./execution-graph-transforms.js').resolveF16ToF32ActivationKernel} */
 export function resolveF16ToF32ActivationKernel(kernel) {
   return F16_TO_F32_ACTIVATION_MAP.get(kernel) ?? null;
 }
@@ -37,14 +39,17 @@ export function resolveF16ToF32ActivationKernel(kernel) {
 // Transform: useGemma4TextF16Activations
 // =============================================================================
 
+/** @type {typeof import('./execution-graph-transforms.js').useGemma4TextF16Activations} */
 export function useGemma4TextF16Activations(graph, ctx) {
   return useGemma4TextF16ActivationsForLane(graph, ctx, { stableTextBoundary: false });
 }
 
+/** @type {typeof import('./execution-graph-transforms.js').useGemma412BTextF16Activations} */
 export function useGemma412BTextF16Activations(graph, ctx) {
   return useGemma4TextF16ActivationsForLane(graph, ctx, { stableTextBoundary: true });
 }
 
+/** @type {typeof import('./execution-graph-transforms.js').useGemma431BTextF16Activations} */
 export function useGemma431BTextF16Activations(graph, ctx) {
   return useGemma4TextF16Activations(graph, ctx);
 }
@@ -60,6 +65,7 @@ export function useGemma431BTextF16Activations(graph, ctx) {
  * (not applicable), the graph passes through unchanged.
  *
  */
+/** @type {typeof import('./execution-graph-transforms.js').composeTransforms} */
 export function composeTransforms(...transforms) {
   return (graph, ctx) => {
     let current = graph;
@@ -94,6 +100,7 @@ export function useSubgroupLinearAttentionPrefill() {
  * lane-confusion door shut at the capability layer too.
  *
  */
+/** @type {typeof import('./execution-graph-transforms.js').failClosedLaneMismatch} */
 export function failClosedLaneMismatch(_graph, ctx) {
   const modelId = ctx?.modelId ?? 'unknown';
   const activationDtype = ctx?.activationDtype ?? 'unknown';

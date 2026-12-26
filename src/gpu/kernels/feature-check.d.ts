@@ -27,7 +27,7 @@ export interface FeatureCapabilities {
 export declare function getKernelWgslRequirements(config: { shaderFile: string; requiredWgslFeatures: readonly string[] }): readonly string[];
 
 export declare function hasRequiredFeatures(
-  required: string[],
+  required: readonly string[],
   capabilities: FeatureCapabilities,
   requiredWgslFeatures?: readonly string[]
 ): boolean;

@@ -7,6 +7,9 @@ import { runResidualAdd, recordResidualAdd } from '../../../gpu/kernels/residual
 import { runScale, recordScale } from '../../../gpu/kernels/scale.js';
 import { resolveLoRAWeightLayout } from '../../../config/lora-layouts.js';
 
+/**
+ * @param {unknown} weight
+ */
 function getKnownElementCount(weight) {
   if (weight instanceof Float32Array || weight instanceof Uint16Array) {
     return weight.length;
@@ -17,12 +20,18 @@ function getKnownElementCount(weight) {
   return null;
 }
 
+/**
+ * @param {string} label
+ * @param {import("./types.js").MaybeGPUBuffer} weight
+ * @param {number} expected
+ */
 function assertLoRAWeightElementCount(label, weight, expected) {
   const actual = getKnownElementCount(weight);
   if (actual === null || actual === expected) return;
   throw new Error(`LoRA ${label} element count mismatch: expected ${expected}, got ${actual}.`);
 }
 
+/** @type {typeof import('./lora-apply.js').applyLoRA} */
 export async function applyLoRA(input, baseOutput, lora, dims, getWeightBuffer, recorder, options = {}) {
   const { M, N, K } = dims;
   const rank = lora.rank;
@@ -33,7 +42,7 @@ export async function applyLoRA(input, baseOutput, lora, dims, getWeightBuffer, 
   assertLoRAWeightElementCount('A', lora.a, rank * K);
   assertLoRAWeightElementCount('B', lora.b, N * rank);
   const layout = resolveLoRAWeightLayout(lora.weightsLayout);
-  for (const [kind, projection, axis] of [['a', K, layout.aRankAxis], ['b', N, layout.bRankAxis]]) {
+  for (const [kind, projection, axis] of /** @type {const} */ ([['a', K, layout.aRankAxis], ['b', N, layout.bRankAxis]])) {
     const shape = lora[`${kind}Shape`];
     if (shape !== undefined && (shape[axis] !== rank || shape[1 - axis] !== projection)) {
       throw new Error(`LoRA ${kind.toUpperCase()} declared shape conflicts with projection geometry.`);

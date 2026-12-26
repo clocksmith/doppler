@@ -8,10 +8,16 @@ export {
   sanitizeLeanModuleName,
 };
 
+  /**
+   * @param {string} value
+   */
 function asLeanString(value) {
   return JSON.stringify(String(value));
 }
 
+/**
+ * @param {{ id: string; phase: unknown; opClass: unknown; }} step
+ */
 function renderExecutionStep(step) {
   return [
     '  {',
@@ -22,10 +28,15 @@ function renderExecutionStep(step) {
   ].join('\n');
 }
 
+/**
+ * @param {string} modelId
+ * @param {string} suffix
+ */
 function renderCheckName(modelId, suffix) {
   return `${modelId}.${suffix}`;
 }
 
+/** @type {typeof import('./lean-execution-contract.js').renderExecutionContractLeanModule} */
 export function renderExecutionContractLeanModule(facts, options = {}) {
   const moduleName = sanitizeLeanModuleName(options.moduleName ?? facts?.modelId ?? 'GeneratedExecutionContractCheck');
   const modelId = String(facts?.modelId ?? 'model').trim() || 'model';

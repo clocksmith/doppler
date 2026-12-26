@@ -7,6 +7,7 @@ import { GenerationError } from "../../../../../config/generation-contract.js";
 import { getDevice } from "../../../../../gpu/device.js";
 import { isDeviceLost } from "../../../../../memory/device-residency.js";
 
+/** @type {typeof import('./token-selection.js').assertTokenSelectionActive} */
 export function assertTokenSelectionActive(signal, device) {
   if (signal?.aborted) throw new GenerationError('aborted', 'Generation aborted during GPU token selection.', { cause: signal.reason });
   if (device && (getDevice() !== device || isDeviceLost(device))) {
@@ -14,6 +15,7 @@ export function assertTokenSelectionActive(signal, device) {
   }
 }
 
+/** @type {typeof import('./token-selection.js').selectTokenFromGpuLogits} */
 export async function selectTokenFromGpuLogits(result, contextTokens, options, tokenContract) {
   assertTokenSelectionActive(options.signal);
   if (!result?.logitsBuffer || result.logitsDtype !== 'f32'
@@ -52,7 +54,7 @@ export async function selectTokenFromGpuLogits(result, contextTokens, options, t
     return { tokenId, vocabSize: result.vocabSize };
   } finally {
     recorder.abort();
-    if (mapped) staging.unmap();
+    if (mapped) staging?.unmap();
     staging?.destroy();
     if (output) releaseBuffer(output);
   }

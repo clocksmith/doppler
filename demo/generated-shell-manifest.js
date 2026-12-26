@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:656654f17bfefe186fed59ddd7aa4b714c5db4a424796959e2794d6887cdc4b8';
-export const CACHE_NAME = 'doppler-demo-shell-656654f17bfefe18';
+export const SHELL_MANIFEST_DIGEST = 'sha256:a5b3ae669936c98341fe44e973f19769fb4e1e47855d8efdaaa24de079a5ff34';
+export const CACHE_NAME = 'doppler-demo-shell-a5b3ae669936c983';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -152,7 +152,6 @@ export const APP_SHELL = Object.freeze([
   "/src/config/schema/execution/speculative.schema.js",
   "/src/config/schema/index.js",
   "/src/config/schema/manifest/conversion-report.schema.js",
-  "/src/config/schema/manifest/conversion.schema.js",
   "/src/config/schema/manifest/converter.schema.js",
   "/src/config/schema/manifest/fp8.schema.js",
   "/src/config/schema/manifest/index.js",
@@ -165,7 +164,6 @@ export const APP_SHELL = Object.freeze([
   "/src/config/schema/platform/gpu-cache.schema.js",
   "/src/config/schema/platform/index.js",
   "/src/config/schema/platform/memory-limits.schema.js",
-  "/src/config/schema/policy/index.js",
   "/src/config/schema/policy/support-tiers.schema.js",
   "/src/config/schema/runtime/adapter.schema.js",
   "/src/config/schema/runtime/benchmark.schema.js",
@@ -178,7 +176,6 @@ export const APP_SHELL = Object.freeze([
   "/src/config/schema/runtime/harness.schema.js",
   "/src/config/schema/runtime/hotswap.schema.js",
   "/src/config/schema/runtime/index.js",
-  "/src/config/schema/runtime/intent-bundle.schema.js",
   "/src/config/schema/runtime/loading.schema.js",
   "/src/config/schema/runtime/runtime-profile.schema.js",
   "/src/config/schema/runtime/shared-runtime.schema.js",
@@ -253,8 +250,6 @@ export const APP_SHELL = Object.freeze([
   "/src/formats/plain-object.js",
   "/src/formats/q4k-dequant.js",
   "/src/formats/rdrr/classification.js",
-  "/src/formats/rdrr/distributed/index.js",
-  "/src/formats/rdrr/distributed/parsing.js",
   "/src/formats/rdrr/distributed/validation.js",
   "/src/formats/rdrr/fp8-contract.js",
   "/src/formats/rdrr/fp8-storage.js",
@@ -626,7 +621,6 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/modality-token-contract.js",
   "/src/inference/pipelines/text/moe-cache.js",
   "/src/inference/pipelines/text/moe-gpu.js",
-  "/src/inference/pipelines/text/moe-impl.js",
   "/src/inference/pipelines/text/moe-shape-validator.js",
   "/src/inference/pipelines/text/moe/expert-loading.js",
   "/src/inference/pipelines/text/moe/gpu-executor.js",
@@ -749,7 +743,6 @@ export const APP_SHELL = Object.freeze([
   "/src/loader/tensors/bf16-loader.js",
   "/src/loader/tensors/buffer-write.js",
   "/src/loader/tensors/fp8-loader.js",
-  "/src/loader/tensors/functional-descriptor-loader.js",
   "/src/loader/tensors/load-executor.js",
   "/src/loader/tensors/q4_0-loader.js",
   "/src/loader/tensors/range-backed-weights.js",

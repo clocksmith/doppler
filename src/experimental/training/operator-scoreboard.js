@@ -2,13 +2,17 @@ import { join } from 'node:path';
 
 import { writeJsonArtifact, writeNdjsonRow } from './operator-artifacts.js';
 
+/**
+ * @param {Record<string, unknown>} row
+ * @param {string} metric
+ */
 function resolveComparableMetric(row, metric) {
   if (!row || typeof row !== 'object') return null;
   const direct = row[metric];
   if (typeof direct === 'number' && Number.isFinite(direct)) {
     return direct;
   }
-  const metrics = row.metrics && typeof row.metrics === 'object' ? row.metrics : null;
+  const metrics = row.metrics && typeof row.metrics === 'object' ? /** @type {Record<string, unknown>} */ (row.metrics) : null;
   const nested = metrics?.[metric];
   if (typeof nested === 'number' && Number.isFinite(nested)) {
     return nested;
@@ -16,6 +20,7 @@ function resolveComparableMetric(row, metric) {
   return null;
 }
 
+/** @type {typeof import('./operator-scoreboard.js').appendScoreboardRow} */
 export async function appendScoreboardRow(scoreboardDir, row, options = {}) {
   const rowsPath = join(scoreboardDir, 'scoreboard.ndjson');
   await writeNdjsonRow(rowsPath, row);

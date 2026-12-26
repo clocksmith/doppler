@@ -3,8 +3,7 @@ import { createTrainingObjective } from './base.js';
 import { f32ToF16Array } from '../../../inference/kv-cache/types.js';
 import { createUploadedTensor, createLossGradient } from '../tensor-factory.js';
 import { finiteNumberOr } from '../../../formats/require-value.js';
-import { argmax, softmax } from '../logits-math.js';
-import { isTensorLike, readLogitsRows } from './logits-rows.js';
+import { argmax, softmax, isTensorLike, readLogitsRows } from '../logits-math.js';
 
 const EPS = 1e-8;
 // Stands in for a logit the student row does not have.

@@ -6,6 +6,10 @@ const RUNTIME_PROFILE_STABILITIES = Object.freeze([
   'deprecated',
 ]);
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertNonEmptyString(value, label) {
   if (typeof value !== 'string' || value.trim().length === 0) {
     throw new Error(`DopplerConfigError: ${label} must be a non-empty string.`);
@@ -13,13 +17,17 @@ function assertNonEmptyString(value, label) {
   return value.trim();
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function normalizeCompatibleIntents(value, label) {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error(`DopplerConfigError: ${label} must be a non-empty array.`);
   }
   const compatibleIntents = value.map((intent, index) => {
     const normalized = assertNonEmptyString(intent, `${label}[${index}]`);
-    if (!TOOLING_INTENTS.includes(normalized)) {
+    if (!/** @type {readonly string[]} */ (TOOLING_INTENTS).includes(normalized)) {
       throw new Error(
         `DopplerConfigError: ${label}[${index}] must be one of ${TOOLING_INTENTS.join(', ')}.`
       );
@@ -32,6 +40,7 @@ function normalizeCompatibleIntents(value, label) {
   return compatibleIntents;
 }
 
+/** @type {typeof import('./runtime-profile.schema.js').validateRuntimeProfileMetadata} */
 export function validateRuntimeProfileMetadata(profile, label = 'runtime profile') {
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     throw new Error(`DopplerConfigError: ${label} must be an object.`);
@@ -39,7 +48,7 @@ export function validateRuntimeProfileMetadata(profile, label = 'runtime profile
   const id = assertNonEmptyString(profile.id, `${label}.id`);
   const name = assertNonEmptyString(profile.name, `${label}.name`);
   const intent = assertNonEmptyString(profile.intent, `${label}.intent`);
-  if (!TOOLING_INTENTS.includes(intent)) {
+  if (!/** @type {readonly string[]} */ (TOOLING_INTENTS).includes(intent)) {
     throw new Error(
       `DopplerConfigError: ${label}.intent must be one of ${TOOLING_INTENTS.join(', ')}.`
     );
@@ -64,7 +73,7 @@ export function validateRuntimeProfileMetadata(profile, label = 'runtime profile
   if (Number.isNaN(Date.parse(createdAtUtc))) {
     throw new Error(`DopplerConfigError: ${label}.createdAtUtc must be an ISO-8601 timestamp.`);
   }
-  return Object.freeze({
+  return /** @type {ReturnType<typeof import('./runtime-profile.schema.js').validateRuntimeProfileMetadata>} */ (Object.freeze({
     id,
     name,
     intent,
@@ -72,9 +81,10 @@ export function validateRuntimeProfileMetadata(profile, label = 'runtime profile
     stability,
     owner,
     createdAtUtc,
-  });
+  }));
 }
 
+/** @type {typeof import('./runtime-profile.schema.js').assertRuntimeProfileIntentCompatibility} */
 export function assertRuntimeProfileIntentCompatibility(profile, requestIntent, label = 'runtime profile') {
   const metadata = validateRuntimeProfileMetadata(profile, label);
   if (requestIntent === null || requestIntent === undefined) {

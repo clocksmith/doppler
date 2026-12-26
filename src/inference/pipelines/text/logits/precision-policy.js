@@ -4,12 +4,18 @@ import {
 } from '../../../../config/transforms/execution-graph-transforms.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 
+/**
+ * @param {boolean} condition
+ * @param {string} label
+ * @param {string | number | boolean | Pick<import("./types.js").LogitsConfig, "hiddenSize" | "rmsNormWeightOffset" | "finalLogitSoftcapping"> | null | undefined} value
+ */
 function requireLogitsConfigValue(condition, label, value) {
   if (!condition) {
     throw new Error(`[Logits] stable F32 policy requires ${label}, got ${String(value)}.`);
   }
 }
 
+/** @type {typeof import('./precision-policy.js').shouldForceStableF32Logits} */
 export function shouldForceStableF32Logits(config, inputDtype) {
   requireLogitsConfigValue(inputDtype === 'f16' || inputDtype === 'f32', 'input dtype "f16" or "f32"', inputDtype);
   requireLogitsConfigValue(config && typeof config === 'object', 'a logits config object', config);
@@ -37,6 +43,7 @@ export function shouldForceStableF32Logits(config, inputDtype) {
   });
 }
 
+/** @type {typeof import('./precision-policy.js').createStableF32LogitsKernelPath} */
 export function createStableF32LogitsKernelPath(kernelPath) {
   if (!kernelPath?.postLayer) {
     return kernelPath;
@@ -98,6 +105,6 @@ export function createStableF32LogitsKernelPath(kernelPath) {
   }
   return {
     ...kernelPath,
-    postLayer,
+    postLayer: /** @type {typeof kernelPath.postLayer} */ (postLayer),
   };
 }

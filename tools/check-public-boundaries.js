@@ -111,7 +111,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // createOpfsRangeReaders is public in dopplerx/tooling/storage, so its declaration ships: measured 2137 entries.
   // tooling/manifest-gpu-needs.js and its declaration, public in dopplerx/tooling/manifest: measured 2139 entries.
   // config/schema/runtime/ecosystem.schema.js and an unused test helper removed: measured 2136 entries.
-  maxEntryCount: 2136,
+  // Shared helpers split out of duplicated code, then six single-use or pass-through modules folded
+  // into their owners: measured 2135 entries.
+  maxEntryCount: 2135,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.

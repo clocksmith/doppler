@@ -39,30 +39,50 @@ export const DEFAULT_DISTILL_TRAINING_CONFIG = Object.freeze({
   freeze: DEFAULT_DISTILL_FREEZE_GROUPS,
 });
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertFiniteNumber(value, label) {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new Error(`Distill config: ${label} must be a finite number.`);
   }
 }
 
+/**
+ * @param {boolean} value
+ * @param {string} label
+ */
 function assertBoolean(value, label) {
   if (typeof value !== 'boolean') {
     throw new Error(`Distill config: ${label} must be a boolean.`);
   }
 }
 
+/**
+ * @param {string | null} value
+ * @param {string} label
+ */
 function assertNullableString(value, label) {
   if (value === null) return;
   if (typeof value === 'string' && value.trim().length > 0) return;
   throw new Error(`Distill config: ${label} must be a non-empty string or null.`);
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertNullablePositiveInteger(value, label) {
   if (value === null) return;
-  if (Number.isInteger(value) && value >= 1) return;
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1) return;
   throw new Error(`Distill config: ${label} must be a positive integer or null.`);
 }
 
+/**
+ * @param {any} value
+ * @param {string} label
+ */
 function assertNullableStringArray(value, label) {
   if (value === null) return;
   if (!Array.isArray(value)) {
@@ -75,6 +95,7 @@ function assertNullableStringArray(value, label) {
   }
 }
 
+/** @type {typeof import('./distill-training.schema.js').validateDistillTrainingConfig} */
 export function validateDistillTrainingConfig(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new Error('Distill config: expected an object.');

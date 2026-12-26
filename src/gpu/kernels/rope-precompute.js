@@ -8,6 +8,7 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 
 export { planRoPEPrecomputeDispatch } from './kernel-geometry.js';
 
+/** @type {typeof import('./rope-precompute.js').buildRoPEPrecomputeAuxiliaryData} */
 export function buildRoPEPrecomputeAuxiliaryData(options, halfDim) {
   if (options.positionPlan != null || options.mropeSection != null) {
     if (options.positionPlan == null || options.mropeSection == null) {
@@ -55,7 +56,7 @@ export function buildRoPEPrecomputeAuxiliaryData(options, halfDim) {
     };
   }
   if (type === 'yarn') {
-    const scaling = options.scaling;
+    const scaling = options.scaling ?? {};
     for (const field of ['factor', 'beta_fast', 'beta_slow', 'original_max_position_embeddings']) {
       if (!Number.isFinite(Number(scaling?.[field]))) {
         throw new Error(`[RoPE] yarn scaling requires finite ${field}.`);
@@ -91,6 +92,7 @@ export function buildRoPEPrecomputeAuxiliaryData(options, halfDim) {
   throw new Error(`[RoPE] unsupported scaling type "${type}".`);
 }
 
+/** @type {typeof import('./rope-precompute.js').runRoPEPrecompute} */
 export async function runRoPEPrecompute(options) {
   if (options.intermediatePrecision === 'two-f32') return runPairedRoPEPrecompute(options);
   if (options.intermediatePrecision != null && options.intermediatePrecision !== 'f32') throw new Error('[RoPE] Unsupported intermediate precision.');

@@ -1,6 +1,5 @@
 import { cancelRoutedExpertTrace } from './experts/routed-expert-trace.js';
 import { getMemoryCapabilities } from '../memory/capability.js';
-import { detectUnifiedMemory } from '../memory/unified-detect.js';
 import { getHeapManager } from '../memory/heap-manager.js';
 import {
   initStorage,
@@ -311,8 +310,7 @@ export class DopplerLoader {
     log.info('Loader', 'Initializing...');
 
     this.memoryCapabilities = await getMemoryCapabilities();
-    const unifiedInfo = await detectUnifiedMemory();
-    this.isUnifiedMemory = unifiedInfo.isUnified;
+    this.isUnifiedMemory = this.memoryCapabilities.isUnifiedMemory;
 
     const device = await initDevice();
     if (!device) {

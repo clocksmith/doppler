@@ -37,14 +37,16 @@ const COMMAND_NORMALIZERS = Object.freeze({
   diagnose: normalizeSuiteCommand,
 });
 
+/** @type {typeof import('./command-api.js').normalizeToolingCommandRequest} */
 export function normalizeToolingCommandRequest(input) {
   if (!isPlainObject(input)) {
     throw new Error('tooling command: request must be an object.');
   }
   const command = assertCommand(input.command);
-  return COMMAND_NORMALIZERS[command](input, command);
+  return /** @type {Record<string, (raw: Record<string, unknown>, command: any) => any>} */ (COMMAND_NORMALIZERS)[command](input, command);
 }
 
+/** @type {typeof import('./command-api.js').ensureCommandSupportedOnSurface} */
 export function ensureCommandSupportedOnSurface(commandRequest, surface) {
   const request = normalizeToolingCommandRequest(commandRequest);
   const normalizedSurface = asOptionalString(surface, 'surface');
@@ -61,6 +63,6 @@ export function ensureCommandSupportedOnSurface(commandRequest, surface) {
 
   return {
     request,
-    surface: normalizedSurface,
+    surface: /** @type {import('./command-api.js').ToolingSurface} */ (normalizedSurface),
   };
 }

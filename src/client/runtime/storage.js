@@ -1,6 +1,6 @@
 import { initStorage } from '../../storage/shard-manager.js';
 
-const normalizeOPFSPath = (path) => String(path || '').replace(/^\/+/, '');
+const normalizeOPFSPath = (/** @type {unknown} */ path) => String(path || '').replace(/^\/+/, '');
 
 async function getOPFSRoot() {
   await initStorage();
@@ -10,6 +10,10 @@ async function getOPFSRoot() {
   return globalThis.navigator.storage.getDirectory();
 }
 
+/**
+ * @param {string} path
+ * @param {boolean} createDirs
+ */
 async function resolveOPFSPath(path, createDirs) {
   const normalized = normalizeOPFSPath(path);
   const parts = normalized.split('/').filter(Boolean);
@@ -17,7 +21,7 @@ async function resolveOPFSPath(path, createDirs) {
     throw new Error('Invalid OPFS path');
   }
 
-  const filename = parts.pop();
+  const filename = /** @type {string} */ (parts.pop());
   let dir = await getOPFSRoot();
 
   for (const part of parts) {
@@ -27,6 +31,7 @@ async function resolveOPFSPath(path, createDirs) {
   return { dir, filename };
 }
 
+/** @type {typeof import('./storage.js').readOPFSFile} */
 export async function readOPFSFile(path) {
   const { dir, filename } = await resolveOPFSPath(path, false);
   const handle = await dir.getFileHandle(filename);
@@ -34,6 +39,7 @@ export async function readOPFSFile(path) {
   return file.arrayBuffer();
 }
 
+/** @type {typeof import('./storage.js').writeOPFSFile} */
 export async function writeOPFSFile(path, data) {
   const { dir, filename } = await resolveOPFSPath(path, true);
   const handle = await dir.getFileHandle(filename, { create: true });
@@ -42,6 +48,7 @@ export async function writeOPFSFile(path, data) {
   await writable.close();
 }
 
+/** @type {typeof import('./storage.js').fetchArrayBuffer} */
 export async function fetchArrayBuffer(url) {
   const response = await fetch(url);
   if (!response.ok) {

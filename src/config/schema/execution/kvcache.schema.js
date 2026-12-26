@@ -43,8 +43,9 @@ export const DEFAULT_KVCACHE_CONFIG = {
 export const PAGED_LAYOUT_SEQ_LEN_THRESHOLD = 8192;
 
 // Returns the declared session KV limit or fails with the places that may declare it.
+/** @type {typeof import('./kvcache.schema.js').requireDeclaredKVMaxSeqLen} */
 export function requireDeclaredKVMaxSeqLen(value) {
-  if (!Number.isSafeInteger(value) || value <= 0) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
     throw new Error(
       `KV cache maxSeqLen is not declared (got ${String(value)}). Declare ` +
       'inference.session.kvcache.maxSeqLen in the conversion config (stamped into the manifest), ' +

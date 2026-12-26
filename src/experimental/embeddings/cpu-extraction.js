@@ -1,5 +1,6 @@
 import { layerNormCPU, matmulCPU, rmsNormCPU } from '../logits/cpu.js';
 
+/** @type {typeof import('./cpu-extraction.js').extractTokenEmbeddingsFromHidden} */
 export function extractTokenEmbeddingsFromHidden(
   hiddenStates,
   numTokens,
@@ -35,13 +36,14 @@ export function extractTokenEmbeddingsFromHidden(
     const offset = tokenIndex * hiddenSize;
     const tokenHidden = hiddenStates.subarray(offset, offset + hiddenSize);
     const normalized = config.normalizationType === 'layernorm'
-      ? layerNormCPU(tokenHidden, finalNormWeights, effectiveLayerNormBias, config.rmsNormEps)
+      ? layerNormCPU(tokenHidden, finalNormWeights, /** @type {Float32Array} */ (effectiveLayerNormBias), config.rmsNormEps)
       : rmsNormCPU(tokenHidden, finalNormWeights, config.rmsNormEps, config.rmsNormWeightOffset);
     tokenEmbeddings.set(normalized, offset);
   }
   return tokenEmbeddings;
 }
 
+/** @type {typeof import('./cpu-extraction.js').extractEmbeddingFromHidden} */
 export function extractEmbeddingFromHidden(
   hiddenStates,
   numTokens,
@@ -90,6 +92,7 @@ export function extractEmbeddingFromHidden(
   if (!embeddingPostprocessor) {
     throw new Error('[Pipeline] Embedding postprocessor weights are missing for this manifest.');
   }
+  /** @type {Float32Array} */
   let current = pooled;
   for (let index = 0; index < embeddingPostprocessor.projections.length; index += 1) {
     const projection = embeddingPostprocessor.projections[index];

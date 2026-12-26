@@ -1,3 +1,6 @@
+/**
+ * @param {unknown} layerTypes
+ */
 function normalizeLayerTypes(layerTypes) {
   if (!Array.isArray(layerTypes)) {
     return [];
@@ -5,6 +8,10 @@ function normalizeLayerTypes(layerTypes) {
   return layerTypes.map((value) => String(value ?? '').trim().toLowerCase());
 }
 
+/**
+ * @param {string | unknown[]} layerTypes
+ * @param {string} target
+ */
 function findLayerIndexes(layerTypes, target) {
   const indexes = [];
   for (let index = 0; index < layerTypes.length; index += 1) {
@@ -15,16 +22,17 @@ function findLayerIndexes(layerTypes, target) {
   return indexes;
 }
 
+/** @type {typeof import('./custom-runtime-facts.js').buildCustomRuntimeFacts} */
 export function buildCustomRuntimeFacts(options = {}) {
   const modelId = String(options.modelId ?? 'model').trim() || 'model';
   const manifestInference = options.manifestInference && typeof options.manifestInference === 'object'
     ? options.manifestInference
     : {};
   const execution = manifestInference.execution && typeof manifestInference.execution === 'object'
-    ? manifestInference.execution
+    ? /** @type {Record<string, unknown>} */ (manifestInference.execution)
     : {};
   const layerPattern = manifestInference.layerPattern && typeof manifestInference.layerPattern === 'object'
-    ? manifestInference.layerPattern
+    ? /** @type {Record<string, unknown>} */ (manifestInference.layerPattern)
     : {};
   const layerTypes = normalizeLayerTypes(layerPattern.layerTypes);
   const facts = [];

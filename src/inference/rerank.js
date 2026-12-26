@@ -2,6 +2,10 @@ import { isPlainObject } from '../formats/plain-object.js';
 
 const SCORE_POLICIES = new Set(['logit-difference', 'true-logit']);
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function requireTokenId(value, label) {
   const tokenId = Number(value);
   if (!Number.isInteger(tokenId) || tokenId < 0) {
@@ -10,6 +14,10 @@ function requireTokenId(value, label) {
   return tokenId;
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function requireText(value, label, preserve = false) {
   if (typeof value !== 'string' || !value.trim()) {
     throw new Error(`Manifest rerank config requires non-empty ${label}.`);
@@ -17,6 +25,7 @@ function requireText(value, label, preserve = false) {
   return preserve ? value : value.trim();
 }
 
+/** @type {typeof import('./rerank.js').resolveRerankScoringConfig} */
 export function resolveRerankScoringConfig(pipeline) {
   const config = pipeline?.manifest?.inference?.rerank;
   if (!isPlainObject(config)) {
@@ -54,6 +63,10 @@ export function resolveRerankScoringConfig(pipeline) {
   };
 }
 
+/**
+ * @param {string} template
+ * @param {{ [s: string]: unknown; } | ArrayLike<unknown>} values
+ */
 function replaceTemplate(template, values) {
   let output = template;
   for (const [key, value] of Object.entries(values)) {
@@ -61,11 +74,12 @@ function replaceTemplate(template, values) {
     if (!output.includes(placeholder)) {
       throw new Error(`Manifest rerank inputTemplate is missing ${placeholder}.`);
     }
-    output = output.split(placeholder).join(value);
+    output = output.split(placeholder).join(String(value));
   }
   return output;
 }
 
+/** @type {typeof import('./rerank.js').formatRerankPrompt} */
 export function formatRerankPrompt(query, document, scoringConfig) {
   const instruction = requireText(scoringConfig?.instruction, 'instruction');
   const input = replaceTemplate(
@@ -79,12 +93,18 @@ export function formatRerankPrompt(query, document, scoringConfig) {
   return `${requireText(scoringConfig?.prefix, 'prefix', true)}${input}${requireText(scoringConfig?.suffix, 'suffix', true)}`;
 }
 
+/**
+ * @param {{ score: string; }} scoringConfig
+ * @param {number} trueLogit
+ * @param {number} falseLogit
+ */
 function computeScore(scoringConfig, trueLogit, falseLogit) {
   if (scoringConfig.score === 'logit-difference') return trueLogit - falseLogit;
   if (scoringConfig.score === 'true-logit') return trueLogit;
   throw new Error(`Unsupported rerank score policy "${scoringConfig.score}".`);
 }
 
+/** @type {typeof import('./rerank.js').assertRerankLogitsVector} */
 export function assertRerankLogitsVector(value) {
   if (!ArrayBuffer.isView(value) && !Array.isArray(value)) {
     throw new Error('Rerank prefillWithLogits result must include a logits vector.');
@@ -92,6 +112,7 @@ export function assertRerankLogitsVector(value) {
   return value;
 }
 
+/** @type {typeof import('./rerank.js').buildRerankScoreRecord} */
 export function buildRerankScoreRecord(
   query,
   document,
@@ -125,6 +146,7 @@ export function buildRerankScoreRecord(
   };
 }
 
+/** @type {typeof import('./rerank.js').scoreRerankDocument} */
 export async function scoreRerankDocument(
   pipeline,
   query,
@@ -160,7 +182,7 @@ export async function scoreRerankDocument(
     });
   try {
     options.signal?.throwIfAborted();
-    const logits = assertRerankLogitsVector(result?.logits);
+    const logits = /** @type {ArrayLike<number>} */ (/** @type {unknown} */ (assertRerankLogitsVector(result?.logits)));
     const trueLogit = Number(logits[selected ? 0 : config.trueTokenId]);
     const falseLogit = Number(logits[selected ? 1 : config.falseTokenId]);
     const scored = buildRerankScoreRecord(

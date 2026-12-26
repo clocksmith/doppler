@@ -5,5 +5,7 @@ import type { ClipMetrics } from './trainer.d.ts';
 
 export declare function clipGradients(
   grads: Map<Tensor, Tensor>,
-  config: TrainingConfigSchema
+  config: Omit<TrainingConfigSchema, 'training'> & {
+    training: TrainingConfigSchema['training'] & { gradientClipping?: { maxNorm?: number } };
+  }
 ): Promise<ClipMetrics>;

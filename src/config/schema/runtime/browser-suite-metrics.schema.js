@@ -1,15 +1,27 @@
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertPlainObject(value, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`browser suite metrics: ${label} must be an object.`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertString(value, label) {
   if (typeof value !== 'string' || !value.trim()) {
     throw new Error(`browser suite metrics: ${label} must be a non-empty string.`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertNullablePlainObject(value, label) {
   if (value == null) return;
   assertPlainObject(value, label);
@@ -28,6 +40,7 @@ export const DEFAULT_BROWSER_SUITE_METRICS = Object.freeze({
   modelCheckpoints: null,
 });
 
+/** @type {typeof import('./browser-suite-metrics.schema.js').validateBrowserSuiteMetrics} */
 export function validateBrowserSuiteMetrics(metrics) {
   assertPlainObject(metrics, 'metrics');
   if (metrics.schemaVersion !== BROWSER_SUITE_METRICS_SCHEMA_VERSION) {
@@ -44,5 +57,5 @@ export function validateBrowserSuiteMetrics(metrics) {
   assertNullablePlainObject(metrics.requiredInferenceFieldsArtifact, 'requiredInferenceFieldsArtifact');
   assertNullablePlainObject(metrics.referenceTranscript, 'referenceTranscript');
   assertNullablePlainObject(metrics.modelCheckpoints, 'modelCheckpoints');
-  return metrics;
+  return /** @type {import('./browser-suite-metrics.schema.js').BrowserSuiteMetricsSchema} */ (/** @type {unknown} */ (metrics));
 }

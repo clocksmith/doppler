@@ -392,7 +392,6 @@ experimental/training/lora/recovery.d.ts
 experimental/training/objectives/cross_entropy.d.ts
 experimental/training/objectives/distill_kd.d.ts
 experimental/training/objectives/distill_triplet.d.ts
-experimental/training/objectives/logits-rows.d.ts
 experimental/training/objectives/ul_stage1_joint.d.ts
 experimental/training/objectives/ul_stage2_base.d.ts
 experimental/training/operator-agent-eval.d.ts
@@ -510,8 +509,6 @@ formats/paged-source-reader.d.ts
 formats/plain-object.d.ts
 formats/q4k-dequant.d.ts
 formats/qwen4-exp-source-contracts.d.ts
-formats/rdrr/distributed/parsing.d.ts
-formats/rdrr/distributed/validation.d.ts
 formats/rdrr/fp8-contract.d.ts
 formats/rdrr/fp8-storage.d.ts
 formats/rdrr/q4_0-storage.d.ts
@@ -893,7 +890,6 @@ inference/pipelines/text/loop/loop-transaction.d.ts
 inference/pipelines/text/lora-apply.d.ts
 inference/pipelines/text/modality-token-contract.d.ts
 inference/pipelines/text/moe-cache.d.ts
-inference/pipelines/text/moe-gpu.d.ts
 inference/pipelines/text/moe-shape-validator.d.ts
 inference/pipelines/text/moe/expert-loading.d.ts
 inference/pipelines/text/moe/gpu-executor.d.ts
@@ -979,7 +975,6 @@ loader/tensor-load-error.d.ts
 loader/tensors/bf16-loader.d.ts
 loader/tensors/buffer-write.d.ts
 loader/tensors/fp8-loader.d.ts
-loader/tensors/functional-descriptor-loader.d.ts
 loader/tensors/load-executor.d.ts
 loader/tensors/q4_0-loader.d.ts
 loader/tensors/range-backed-weights.d.ts

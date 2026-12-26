@@ -9,11 +9,16 @@ import { floorPositiveInteger } from '../../../formats/require-value.js';
 
 const WORKGROUP_SIZE = 128;
 
+/**
+ * @param {import('../../tensor.js').Tensor | undefined} tensor
+ * @param {number} expected
+ * @param {string} label
+ */
 function requireElements(tensor, expected, label) {
   if (tensor?.dtype !== 'f32') {
     throw new Error(`Qwen linear-attention prepare backward requires f32 ${label}.`);
   }
-  const actual = tensor.shape?.reduce((product, value) => product * value, 1);
+  const actual = tensor.shape?.reduce((/** @type {number} */ product, /** @type {number} */ value) => product * value, 1);
   if (actual !== expected) {
     throw new Error(
       `Qwen linear-attention prepare backward requires ${label} to have ${expected} elements.`
@@ -21,6 +26,10 @@ function requireElements(tensor, expected, label) {
   }
 }
 
+/**
+ * @param {import("./qwen_linear_attention_prepare_backward.js").QwenLinearAttentionPrepareBackwardInputs} inputs
+ * @param {import("../qwen_linear_attention_prepare.js").QwenLinearAttentionPrepareOptions} options
+ */
 function resolveDimensions(inputs, options) {
   const numTokens = floorPositiveInteger(options?.numTokens, 'numTokens');
   const numKeyHeads = floorPositiveInteger(options?.numKeyHeads, 'numKeyHeads');
@@ -41,7 +50,8 @@ function resolveDimensions(inputs, options) {
   const queryElements = numTokens * numValueHeads * keyDim;
   const valueElements = numTokens * valueSize;
   const scalarElements = numTokens * numValueHeads;
-  for (const [label, expected] of [
+  /** @type {Array<[keyof typeof inputs, number]>} */
+  const requirements = [
     ['mixed', numTokens * convSize],
     ['a', scalarElements],
     ['b', scalarElements],
@@ -52,7 +62,8 @@ function resolveDimensions(inputs, options) {
     ['gradValue', valueElements],
     ['gradLogDecay', scalarElements],
     ['gradBeta', scalarElements],
-  ]) {
+  ];
+  for (const [label, expected] of requirements) {
     requireElements(inputs[label], expected, label);
   }
   return {
@@ -73,7 +84,8 @@ function resolveDimensions(inputs, options) {
   };
 }
 
-export async function runQwenLinearAttentionPrepareBackward(inputs, options = {}) {
+/** @type {typeof import('./qwen_linear_attention_prepare_backward.js').runQwenLinearAttentionPrepareBackward} */
+export async function runQwenLinearAttentionPrepareBackward(inputs, options = /** @type {import('../qwen_linear_attention_prepare.js').QwenLinearAttentionPrepareOptions} */ ({})) {
   const dims = resolveDimensions(inputs, options);
   const device = getDevice();
   if (!device) {

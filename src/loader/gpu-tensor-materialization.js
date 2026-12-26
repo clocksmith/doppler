@@ -1,8 +1,9 @@
 import { createTensor } from '../gpu/tensor.js';
 import { getBuffer, getWeightDtype, isGpuBufferInstance } from '../gpu/weight-buffer.js';
 
+/** @type {typeof import('./gpu-tensor-materialization.js').loadGpuTensor} */
 export async function loadGpuTensor(loader, name, silent = false) {
-  const loaded = await loader._loadTensor(name, true, silent);
+  const loaded = /** @type {import('../gpu/weight-buffer.js').WeightBuffer | GPUBuffer | null} */ (await loader._loadTensor(name, true, silent));
   if (!loaded) return null;
   const location = loader.tensorLocations.get(name);
   if (!location || !Array.isArray(location.shape)) {

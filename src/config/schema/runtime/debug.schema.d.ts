@@ -296,6 +296,16 @@ export interface ProbeConfigSchema {
  *
  * Combines log output, log history, log level, and trace settings.
  */
+/** Step-by-step kernel tracing. */
+export interface KernelTraceConfigSchema {
+  enabled: boolean;
+  layers: number[];
+  breakOnAnomaly: boolean;
+  explosionThreshold: number;
+  collapseThreshold: number;
+  maxSteps: number;
+}
+
 export interface DebugConfigSchema {
   logOutput: LogOutputConfigSchema;
   logHistory: LogHistoryConfigSchema;
@@ -305,6 +315,7 @@ export interface DebugConfigSchema {
   loader: LoaderDebugConfigSchema;
   matmul: MatmulDebugConfigSchema;
   probes: ProbeConfigSchema[];
+  kernelTrace: KernelTraceConfigSchema;
   profiler: ProfilerConfigSchema;
   perfGuards: PerfGuardsConfigSchema;
 }

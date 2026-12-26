@@ -1,10 +1,11 @@
 import { requirePositiveInteger } from '../../../formats/require-value.js';
 
+/** @type {typeof import('./modality-token-contract.js').resolveSingleSpecialTokenId} */
 export function resolveSingleSpecialTokenId(tokenizer, tokenText, label) {
   const rawTokenIds = tokenizer?.encode?.(tokenText);
   const tokenIds = Array.isArray(rawTokenIds)
     ? rawTokenIds
-    : (ArrayBuffer.isView(rawTokenIds) ? Array.from(rawTokenIds) : null);
+    : (ArrayBuffer.isView(rawTokenIds) ? Array.from(/** @type {ArrayLike<number>} */ (/** @type {unknown} */ (rawTokenIds))) : null);
   if (!Array.isArray(tokenIds) || tokenIds.length !== 1) {
     throw new Error(
       `[Pipeline] transcribeImage: tokenizer must encode ${label} "${tokenText}" as exactly one token.`
@@ -19,6 +20,7 @@ export function resolveSingleSpecialTokenId(tokenizer, tokenText, label) {
   return tokenId;
 }
 
+/** @type {typeof import('./modality-token-contract.js').expandImagePlaceholderTokenIds} */
 export function expandImagePlaceholderTokenIds(tokenIds, imageTokenId, numImageTokens, options = {}) {
   const normalizedTokenIds = Array.isArray(tokenIds)
     ? Int32Array.from(tokenIds)
@@ -68,7 +70,8 @@ export function expandImagePlaceholderTokenIds(tokenIds, imageTokenId, numImageT
   return { inputIds: expanded, imageStartOffset };
 }
 
-export function buildConservativeMultimodalGenerationOptions(options = {}) {
+/** @type {typeof import('./modality-token-contract.js').buildConservativeMultimodalGenerationOptions} */
+export function buildConservativeMultimodalGenerationOptions(options = /** @type {any} */ ({})) {
   return {
     ...options,
     disableCommandBatching: true,
@@ -77,6 +80,7 @@ export function buildConservativeMultimodalGenerationOptions(options = {}) {
   };
 }
 
+/** @type {typeof import('./modality-token-contract.js').resolveMultimodalMaxTokens} */
 export function resolveMultimodalMaxTokens(runtimeConfig, requestedMaxTokens) {
   if (requestedMaxTokens !== undefined) {
     return requirePositiveInteger(requestedMaxTokens, 'maxTokens');
@@ -87,6 +91,7 @@ export function resolveMultimodalMaxTokens(runtimeConfig, requestedMaxTokens) {
   );
 }
 
+/** @type {typeof import('./modality-token-contract.js').assertMultimodalSequenceCapacity} */
 export function assertMultimodalSequenceCapacity({ inputTokenCount, maxTokens, maxSeqLen } = {}) {
   const resolvedInputTokenCount = requirePositiveInteger(
     inputTokenCount,

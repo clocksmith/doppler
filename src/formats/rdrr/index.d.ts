@@ -32,4 +32,4 @@ export * from './slice-compiler.js';
 export * from './functional-descriptor.js';
 
 // Distributed plans
-export * from './distributed/index.js';
+export * from './distributed/validation.js';

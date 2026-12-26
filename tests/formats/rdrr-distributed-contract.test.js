@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { parseDistributedPlan } from '../../src/formats/rdrr/distributed/parsing.js';
+import { parseDistributedPlan } from '../../src/formats/rdrr/distributed/validation.js';
 
 function buildPlan() {
   return {

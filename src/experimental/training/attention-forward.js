@@ -2,6 +2,7 @@ import { runAttention } from '../../gpu/kernels/attention.js';
 import { buildAttentionSoftmaxCache } from './attention-backward.js';
 import { OpType } from './autograd.js';
 
+/** @type {typeof import('./attention-forward.js').recordAttentionForward} */
 export async function recordAttentionForward(
   q,
   k,
@@ -58,7 +59,7 @@ export async function recordAttentionForward(
 
   const output = await tape.record(
     OpType.ATTENTION,
-    (inputQ, inputK, inputV) => runAttention(
+    (/** @type {import("../../gpu/tensor.js").Tensor} */ inputQ, /** @type {import("../../gpu/tensor.js").Tensor} */ inputK, /** @type {import("../../gpu/tensor.js").Tensor} */ inputV) => runAttention(
       inputQ,
       inputK,
       inputV,
@@ -67,7 +68,7 @@ export async function recordAttentionForward(
       headDim,
       attentionOptions
     ),
-    [q, k, v, softmax],
+    /** @type {import("../../gpu/tensor.js").Tensor[]} */ ([q, k, v, softmax]),
     {
       seqLen,
       numHeads,

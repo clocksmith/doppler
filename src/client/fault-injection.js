@@ -1,3 +1,4 @@
+/** @type {typeof import('./fault-injection.js').createFaultInjector} */
 export function createFaultInjector(config) {
   const fi = config?.diagnostics?.faultInjection;
   const enabled = fi?.enabled === true;
@@ -5,6 +6,9 @@ export function createFaultInjector(config) {
   const failureCode = String(fi?.failureCode || 'DOPPLER_GPU_OOM');
   const stage = String(fi?.stage || 'generate');
 
+  /**
+   * @param {string} currentStage
+   */
   function shouldInject(currentStage) {
     if (!enabled) return false;
     if (stage !== '*' && stage !== currentStage) return false;
@@ -12,7 +16,7 @@ export function createFaultInjector(config) {
   }
 
   function createInjectedError() {
-    const error = new Error(`[fault-injection] Simulated failure: ${failureCode}`);
+    const error = /** @type {Error & { __dopplerFaultInjected?: boolean, code?: string }} */ (new Error(`[fault-injection] Simulated failure: ${failureCode}`));
     error.__dopplerFaultInjected = true;
     error.code = failureCode;
     return error;

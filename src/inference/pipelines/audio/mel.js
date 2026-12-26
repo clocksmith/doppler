@@ -12,12 +12,16 @@
 // (resolveAudioFeatureExtractor). There are no runtime defaults: the encoder's
 // first convolution is trained for exactly one mel geometry.
 
+/** @type {Array<keyof import('../text/config.js').AudioFeatureExtractorConfig>} */
 const REQUIRED_FIELDS = [
   'featureSize', 'samplingRate', 'frameLength', 'hopLength', 'fftLength',
   'minFrequency', 'maxFrequency', 'preemphasis', 'preemphasisHtkFlavor',
   'melFloor', 'inputScaleFactor',
 ];
 
+/**
+ * @param {import("../text/config.js").AudioFeatureExtractorConfig} featureExtractor
+ */
 function requireFeatureExtractor(featureExtractor) {
   if (!featureExtractor || typeof featureExtractor !== 'object') {
     throw new Error('[Audio] extractLogMelSpectrogram requires the manifest audio_config.feature_extractor parameters.');
@@ -35,6 +39,9 @@ function requireFeatureExtractor(featureExtractor) {
 }
 
 // Periodic Hann window (divides by N), as the reference does.
+/**
+ * @param {number} length
+ */
 function periodicHannWindow(length) {
   const window = new Float32Array(length);
   for (let i = 0; i < length; i++) {
@@ -45,6 +52,10 @@ function periodicHannWindow(length) {
 
 // In-place radix-2 FFT of the real frame; returns magnitudes of the first
 // fftLength/2 + 1 bins.
+/**
+ * @param {Float64Array} frame
+ * @param {number} fftLength
+ */
 function magnitudeSpectrum(frame, fftLength) {
   const real = new Float64Array(fftLength);
   const imag = new Float64Array(fftLength);
@@ -85,11 +96,12 @@ function magnitudeSpectrum(frame, fftLength) {
   return magnitude;
 }
 
-const hertzToMel = (hz) => 2595 * Math.log10(1 + hz / 700);
-const melToHertz = (mel) => 700 * (10 ** (mel / 2595) - 1);
+const hertzToMel = (/** @type {number} */ hz) => 2595 * Math.log10(1 + hz / 700);
+const melToHertz = (/** @type {number} */ mel) => 700 * (10 ** (mel / 2595) - 1);
 
 // HTK-mel triangular filters built in frequency space, norm=None; returns
 // filters[mel * numBins + bin] so each mel row is contiguous.
+/** @type {typeof import('./mel.js').buildMelFilterBank} */
 export function buildMelFilterBank({ featureSize, fftLength, samplingRate, minFrequency, maxFrequency }) {
   const numBins = fftLength / 2 + 1;
   const fftFreqs = new Float64Array(numBins);
@@ -116,6 +128,7 @@ export function buildMelFilterBank({ featureSize, fftLength, samplingRate, minFr
   return { filters, numBins };
 }
 
+/** @type {typeof import('./mel.js').extractLogMelSpectrogram} */
 export function extractLogMelSpectrogram(audio, featureExtractor) {
   const fe = requireFeatureExtractor(featureExtractor);
   if (!(audio instanceof Float32Array) || audio.length === 0) {
@@ -137,7 +150,7 @@ export function extractLogMelSpectrogram(audio, featureExtractor) {
   const features = new Float32Array(numFrames * featureSize);
   const frame = new Float64Array(frameLength);
   const raw = new Float64Array(frameLength + 1);
-  const sampleAt = (index) => (index < padLeft || index - padLeft >= audio.length ? 0 : audio[index - padLeft] * fe.inputScaleFactor);
+  const sampleAt = (/** @type {number} */ index) => (index < padLeft || index - padLeft >= audio.length ? 0 : audio[index - padLeft] * fe.inputScaleFactor);
 
   for (let t = 0; t < numFrames; t++) {
     const start = t * hopLength;

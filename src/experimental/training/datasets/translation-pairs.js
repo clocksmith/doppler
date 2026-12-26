@@ -1,3 +1,8 @@
+/**
+ * @param {any} record
+ * @param {string} sourceKey
+ * @param {string} targetKey
+ */
 function normalizePair(record, sourceKey, targetKey) {
   if (!record || typeof record !== 'object') return null;
   const source = String(record[sourceKey] ?? '').trim();
@@ -6,6 +11,7 @@ function normalizePair(record, sourceKey, targetKey) {
   return { source, target };
 }
 
+/** @type {typeof import('./translation-pairs.js').mapTranslationPairs} */
 export function mapTranslationPairs(records, options = {}) {
   const sourceKey = String(options.sourceKey || 'source');
   const targetKey = String(options.targetKey || 'target');
@@ -18,12 +24,13 @@ export function mapTranslationPairs(records, options = {}) {
   return pairs;
 }
 
+/** @type {typeof import('./translation-pairs.js').tokenizeTranslationPairs} */
 export async function tokenizeTranslationPairs(tokenizer, pairs, options = {}) {
   if (!tokenizer || typeof tokenizer.encode !== 'function') {
     throw new Error('tokenizeTranslationPairs requires a tokenizer with encode()');
   }
   const maxLength = Number.isFinite(options.maxLength)
-    ? Math.max(2, Math.floor(options.maxLength))
+    ? Math.max(2, Math.floor(Number(options.maxLength)))
     : null;
   const promptPrefix = String(options.promptPrefix || 'Translate to target: ');
   const separator = String(options.separator || '\n');

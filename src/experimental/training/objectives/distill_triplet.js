@@ -3,7 +3,7 @@ import { createTrainingObjective } from './base.js';
 import { finiteNumberOr } from '../../../formats/require-value.js';
 import { createGradientTensor, allowHintFallback } from './distill_kd.js';
 import { createLossGradient } from '../tensor-factory.js';
-import { isTensorLike, readLogitsRows } from './logits-rows.js';
+import { isTensorLike, readLogitsRows } from '../logits-math.js';
 
 function resolveDistillConfig(config) {
   return config?.training?.distill || {};

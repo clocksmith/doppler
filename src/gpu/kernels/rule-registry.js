@@ -14,9 +14,16 @@
 import { getRuleSet as getBaseRuleSet, selectRuleValue as selectBaseRuleValue } from '../../rules/rule-registry.js';
 import { getDeviceEpoch, getKernelCapabilities, getPlatformConfig } from '../device.js';
 
+/**
+ * @type {Readonly<{ hasSubgroups: boolean; hasSubgroupsF16: boolean; hasF16: boolean; platformId: string; platformVendor: import("../../config/schema/index.js").PlatformDetectionPattern | null; platformArchitecture: import("../../config/schema/index.js").PlatformDetectionPattern | null; platformDevice: import("../../config/schema/index.js").PlatformDetectionPattern | null; }> | null}
+ */
 let cachedKernelRuleContextBase = null;
+/**
+ * @type {number | null}
+ */
 let cachedKernelRuleContextEpoch = null;
 
+/** @type {typeof import('./rule-registry.js').getRuleSet} */
 export function getRuleSet(group, name) {
   return getBaseRuleSet('kernels', group, name);
 }
@@ -75,20 +82,25 @@ function getKernelRuleContextBase() {
   return base;
 }
 
+/**
+ * @param {{ [s: string]: unknown; } | ArrayLike<unknown>} context
+ */
 function enrichKernelRuleContext(context) {
   const base = getKernelRuleContextBase();
+  /** @type {typeof base & Record<string, unknown>} */
   const next = { ...base };
   if (!context || typeof context !== 'object') {
     return next;
   }
   for (const [key, value] of Object.entries(context)) {
     if (value !== undefined || !(key in base)) {
-      next[key] = value;
+      /** @type {Record<string, unknown>} */ (next)[key] = value;
     }
   }
   return next;
 }
 
+/** @type {typeof import('./rule-registry.js').selectRuleValue} */
 export function selectRuleValue(group, name, context) {
   return selectBaseRuleValue('kernels', group, name, enrichKernelRuleContext(context));
 }

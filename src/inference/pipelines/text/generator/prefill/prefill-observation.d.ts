@@ -1,5 +1,6 @@
 import type { Tensor } from "../../../../../gpu/tensor.js";
 import type { CommandRecorder } from "../../../../../gpu/command-recorder.js";
+import type { ProbeStage } from "../../observation/probes.js";
 import type { PipelineStats } from "../../types.js";
 
 export interface PrefillCacheObservation {
@@ -24,7 +25,7 @@ export declare function tracePrefillEmbeddingIds(
 ): void;
 
 export declare function probePrefillEmbedding(
-  stage: string,
+  stage: ProbeStage,
   tensor: Tensor,
   options: {
     numTokens: number;
