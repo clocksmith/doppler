@@ -60,8 +60,8 @@ function alignTo4(value) {
   return Math.ceil(value / 4) * 4;
 }
 
-function resolveMatrixStorageStrideBytes(buffer, rows, cols, label) {
-  const dtype = inferBufferDtype(buffer, rows * cols, label);
+function resolveMatrixStorageStrideBytes(buffer, rows, cols) {
+  const dtype = inferBufferDtype(buffer, rows * cols);
   if (dtype === 'q4_0' || dtype === 'q4_1' || dtype === 'q8_0' || dtype === 'q6k') return ggufBlockBytes([rows,cols],dtype);
   if (dtype === 'q4k') {
     return alignTo4(rows * Math.ceil(cols / QK_K) * Q4K_BLOCK_BYTES);
@@ -371,15 +371,13 @@ export async function runGemma4Expert({
   const gateUpStrideBytes = resolveMatrixStorageStrideBytes(
     weights.gateUp,
     gateUpOutDim,
-    hiddenSize,
-    'Gemma gate_up_proj'
+    hiddenSize
   );
   const gateUpOffset = expertIdx * gateUpStrideBytes;
   const downStrideBytes = resolveMatrixStorageStrideBytes(
     weights.down,
     hiddenSize,
-    intermediateSize,
-    'Gemma down_proj'
+    intermediateSize
   );
   const downOffset = expertIdx * downStrideBytes;
 

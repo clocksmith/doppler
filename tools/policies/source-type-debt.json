@@ -718,7 +718,7 @@
     "src/tooling/command-validation.d.ts": 2,
     "src/tooling/kernel-path-builder/validation.d.ts": 21,
     "src/tooling/litert/package.d.ts": 13,
-    "src/tooling/node-converter/input.d.ts": 8,
+    "src/tooling/node-converter/input.d.ts": 7,
     "src/tooling/node-converter/output.d.ts": 5,
     "src/tooling/program-bundle/embedding-reference.d.ts": 3,
     "src/tooling/program-bundle/rerank-reference.d.ts": 3,

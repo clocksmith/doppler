@@ -285,7 +285,7 @@ export function resolveFusedGateUpWeights(layerWeights, options = {}) {
   const gate = layerWeights?.gate ?? null;
   const up = layerWeights?.up ?? null;
   const hiddenSize = Number.isFinite(options.hiddenSize) ? options.hiddenSize : 0;
-  const q4kAllowed = !isFusedQ4KDisabled({ kernelPath: options.kernelPath ?? null });
+  const q4kAllowed = !isFusedQ4KDisabled();
   const hasMixedQ4KMaterialization = hasQ4KMaterialization(gate) && hasQ4KMaterialization(up);
   const preferQ4KMaterialization = hiddenSize > 0
     && hiddenSize % 32 === 0

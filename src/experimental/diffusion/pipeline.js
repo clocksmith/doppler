@@ -77,13 +77,8 @@ function resolveDiffusionLayout(modelConfig) {
   return modelConfig?.layout ?? 'sd3';
 }
 
-function getTextEncoderKeysForLayout() {
-  return SD3_TEXT_ENCODER_KEYS;
-}
-
 function assertLayoutTextEncoderContract(layout, modelConfig, tokenizers) {
-  const requiredKeys = getTextEncoderKeysForLayout(layout);
-  for (const key of requiredKeys) {
+  for (const key of SD3_TEXT_ENCODER_KEYS) {
     if (!modelConfig?.components?.[key]) {
       throw new Error(`Diffusion GPU pipeline requires component "${key}" for layout "${layout}".`);
     }
@@ -343,10 +338,8 @@ export class DiffusionPipeline {
       });
     }
 
-    const layout = resolveDiffusionLayout(this.diffusionState?.modelConfig);
-    const requiredKeys = getTextEncoderKeysForLayout(layout);
     const weights = {};
-    for (const key of requiredKeys) {
+    for (const key of SD3_TEXT_ENCODER_KEYS) {
       weights[key] = await this.weightLoader.loadComponentWeights(key);
     }
 

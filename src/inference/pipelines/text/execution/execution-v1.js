@@ -225,15 +225,7 @@ function buildFinitenessFallbackKernelPath({
     return null;
   }
 
-  const fallback = resolveFinitenessFallbackTransform({
-    activationDtype,
-    mathDtype,
-    accumDtype,
-    kvDtype,
-    headDim,
-    modelId,
-    layerTypes,
-  });
+  const fallback = resolveFinitenessFallbackTransform({ activationDtype, headDim });
   if (!fallback) {
     return null;
   }

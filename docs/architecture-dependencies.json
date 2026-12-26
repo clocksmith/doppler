@@ -6961,6 +6961,7 @@
         "tests/storage/export-lifecycle.test.js",
         "tests/storage/idb-store-range.test.js",
         "tests/storage/model-read-session.test.js",
+        "tests/storage/node-file-large-read.test.js",
         "tests/storage/node-file-range-ownership.test.js",
         "tests/storage/opfs-range-readers.test.js",
         "tests/storage/regular-file-open.test.js",

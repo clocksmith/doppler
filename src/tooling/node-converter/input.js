@@ -26,7 +26,8 @@ export function normalizeWorkerTransformResult(result, tensor) {
   };
 }
 
-export const MAX_NODE_CONVERT_BUFFER_BYTES = Math.min(Buffer.kMaxLength, 0x7fff_ffff);
+// The largest tensor or row chunk held in one buffer, the same limit as src/converter/core.js.
+export const MAX_NODE_CONVERT_BUFFER_BYTES = 0x7fff_ffff;
 
 export function resolveRowChunkTransformPlan(input) {
   const tensor = input?.tensor;
@@ -439,12 +440,7 @@ export function createNodeLargeTensorTransformer(options) {
       );
     }
     const maxRowsPerRead = Math.floor(MAX_NODE_CONVERT_BUFFER_BYTES / chunkPlan.rowSourceBytes);
-    if (maxRowsPerRead < 1) {
-      throw new Error(
-        `node convert: tensor "${tensor.name}" cannot be row-chunked under the current single-buffer limit.`
-      );
-    }
-    if (chunkPlan.rowChunkRows > maxRowsPerRead) {
+    if (Math.min(chunkPlan.rowChunkRows, chunkPlan.rows) > maxRowsPerRead) {
       throw new Error(
         `node convert: execution.rowChunkRows=${chunkPlan.rowChunkRows} is too large for tensor "${tensor.name}". ` +
         `Use ${maxRowsPerRead} rows or fewer for streamed conversion.`

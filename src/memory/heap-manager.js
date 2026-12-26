@@ -71,7 +71,7 @@ export class HeapManager {
       );
       this.#strategy = 'SEGMENTED';
       const { fallbackSegmentSizeBytes } = getRuntimeConfig().shared.memory.segmentAllocation;
-      await this.#initSegmented({ maxSegmentSize: fallbackSegmentSizeBytes, recommendedSegments: 8 });
+      await this.#initSegmented({ maxSegmentSize: fallbackSegmentSizeBytes });
     }
   }
 

@@ -49,11 +49,6 @@ export declare function resolveCapabilityTransforms(
 export declare function resolveFinitenessFallbackTransform(
   graphContext: {
     activationDtype: string;
-    mathDtype?: string | null;
-    accumDtype?: string | null;
-    kvDtype: string;
     headDim?: number | null;
-    modelId?: string;
-    layerTypes?: string[] | null;
   }
 ): { transform: ExecutionGraphTransform; name: string; fallbackKvDtype: 'f16' | 'f32' } | null;

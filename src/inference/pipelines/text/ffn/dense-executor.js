@@ -532,7 +532,7 @@ export async function runDenseFFNWithFusedPostNormGPU(
     const hasLoRAGate = Boolean(getLoRAModule(lora, layerIdx, 'gate_proj'));
     const hasLoRAUp = Boolean(getLoRAModule(lora, layerIdx, 'up_proj'));
     const dtypeMatches = gateDtype != null && upDtype != null && gateDtype === upDtype;
-    const q4kFusedAllowed = gateDtype !== 'q4k' || !isFusedQ4KDisabled({ kernelPath });
+    const q4kFusedAllowed = gateDtype !== 'q4k' || !isFusedQ4KDisabled();
     const dtypeSupported = gateDtype === 'f16' || gateDtype === 'f32' || (gateDtype === 'q4k' && q4kFusedAllowed);
     const canUseFusedGateUpByRule = selectRuleValue('inference', 'ffn', 'useFusedGateUp', {
       hasGate: true,

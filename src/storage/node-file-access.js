@@ -1,5 +1,8 @@
 import { importNodeModule } from './runtime-env.js';
 
+// Node stops the whole process, instead of throwing, when one read asks for more than this.
+const MAX_SINGLE_READ_BYTES = 0x7fff_ffff;
+
 // A storage context owns one reusable reader per file and closes every opened handle.
 /** @param {string | URL} fileRef */
 function getNodeFileCacheKey(fileRef) {
@@ -70,7 +73,8 @@ export function createNodeFileAccess() {
         const out = Buffer.allocUnsafe(end - start);
         let position = 0;
         while (position < out.length) {
-          const { bytesRead } = await handle.read(out, position, out.length - position, start + position);
+          const { bytesRead } = await handle.read(out, position,
+            Math.min(out.length - position, MAX_SINGLE_READ_BYTES), start + position);
           if (bytesRead === 0) {
             break;
           }

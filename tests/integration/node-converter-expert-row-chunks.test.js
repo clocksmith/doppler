@@ -33,5 +33,14 @@ try {
   }
   assert.equal(resolveRowChunkTransformPlan({ ...helpers, tensor, tensorByteLength: bytes.byteLength,
     transformContext: { ...transformContext, q4kLayout: 'col' } }), null);
+
+  // One buffer holds at most 2 GiB - 1 bytes, so a longer row or chunk is refused before any read.
+  const reached = new Error('read reached');
+  const limited = createNodeLargeTensorTransformer({ ...helpers, pool, readRange: async () => { throw reached; } });
+  const wide = (rows, cols) => limited({ transformContext, writeChunk: async () => {},
+    tensor: { name: 'model.layers.0.mlp.wide', role: 'matmul', dtype: 'F32', shape: [rows, cols], size: rows * cols * 4, offset: 0, sourcePath: 'fixture' } });
+  await assert.rejects(wide(2, 2 ** 30), /above the single-buffer limit 2147483647/);
+  await assert.rejects(wide(2, 400_000_000), /rowChunkRows=2 is too large .* Use 1 rows or fewer/);
+  await assert.rejects(wide(1, 400_000_000), reached, 'a tensor shorter than one chunk is judged by its own rows');
 } finally { await pool.close(); }
 console.log('node-converter-expert-row-chunks.test: ok');

@@ -1,4 +1,4 @@
-export declare const MAX_NODE_CONVERT_BUFFER_BYTES: any;
+export declare const MAX_NODE_CONVERT_BUFFER_BYTES: number;
 export declare const createNodeGpuTensorTransformer: any;
 export declare const createNodeLargeTensorTransformer: any;
 export declare const createNodeTensorTransformer: any;

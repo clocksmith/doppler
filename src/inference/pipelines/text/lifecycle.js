@@ -169,7 +169,6 @@ export async function loadModel(manifest, options = {}) {
         numLayers: Number(manifest.architecture?.numLayers ?? 0),
         capabilities,
         platform,
-        useGPU: this.useGPU === true,
       });
       if (executionV1Runtime.executionV1State) {
         this.runtimeConfig = executionV1Runtime.runtimeConfig;

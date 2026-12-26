@@ -495,12 +495,8 @@ export async function _loadFinalWeights(_onProgress) {
       this.inklingLoopGlobals = await loadInkling2GlobalWeights({
         tensorLocations: this.tensorLocations,
         loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
-        assembleShardData: (location, name) => _assembleShardData.call(this, location, name),
-        streamShardToGpuBuffer: (location, name) => _assembleShardDataToGpuBuffer.call(this, location, name),
-        canStreamRanges: this.shardCache.canStreamRanges,
         gpuBuffers: this.gpuBuffers,
         executionSchedule: this.manifest.inference.executionSchedule,
-        layerTypes: this.manifest.inference.layerPattern?.layerTypes ?? null,
         hiddenSize: this.manifest?.architecture?.hiddenSize ?? null,
       });
     } else {
