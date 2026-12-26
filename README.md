@@ -1,55 +1,86 @@
-# Doppler
+# Doppler (dopplerx)
 
-Doppler is a JavaScript library that runs open LLMs such as Gemma and Qwen locally on your GPU with WebGPU, in the browser or in Node, like WebLLM and Transformers.js. Install it from npm as [`dopplerx`](https://www.npmjs.com/package/dopplerx). Doppler generates text, computes embeddings, reranks results, and scores choices on supported models and devices.
+Doppler prepares, optimizes and runs AI models locally with WebGPU in
+browsers and Node. Its JavaScript and WGSL runtime has no required npm
+dependencies. Use Doppler directly, choose Doe as a Node WebGPU provider
+through `doe-gpu`, or run models for Reploid through `@reploid/engine-doppler`.
 
-**[Ask a model in your browser and see how its answer forms](https://d4da.com/doppler)** · [Run locally](#get-started)
+[Try the token inspector](https://d4da.com/doppler/demo/index.html) · [Intent](INTENT.md) · [Goals](GOALS.md) · [Release notes](CHANGELOG.md)
 
-<a href="assets/readme/doppler-demo-hero.mp4"><img src="assets/readme/doppler-demo-hero.gif" width="100%" alt="A recorded Qwen answer appears token by token. Selecting a token reveals its alternatives and their probabilities." /></a>
+<a href="assets/readme/doppler-demo-hero.mp4"><img src="assets/readme/doppler-demo-hero.gif" width="100%" alt="Recorded Qwen generation. Selecting a token reveals the alternatives and their probabilities." /></a>
 
-The page opens with a recorded answer. Pick a word to see what else the model almost said, or ask your own question to run a model on your device. [Watch the full-quality recording](assets/readme/doppler-demo-hero.mp4)
+## Quickstart: CLI and Signed Run API
 
-<picture>
-  <source media="(max-width: 640px)" srcset="assets/readme/application-mobile.svg" />
-  <img src="assets/readme/application.svg" alt="Rig prepares a signed Capsule. An app reuses one Doppler session and gets text from its local GPU." />
-</picture>
-
-## Get started
-
-`dopplerx` is the current npm package. `doppler-gpu`, its former name, is
-deprecated: version 0.8.0 only forwards to `dopplerx` with a warning, and 0.7.8 and
-earlier are the old runtime. Replace `doppler-gpu` with `dopplerx` in your
-dependencies and imports; see the [0.2 migration guide](docs/api/migration-0.2.md)
-for compatibility changes.
+Use Node 22 with a working WebGPU provider. The first run downloads the
+model. For devices limited to 128 MiB per storage buffer, try `gemma3-270m`.
 
 ```sh
-npx --package dopplerx@latest dopplerx --model qwen3-0.8b-text --prompt "Describe WebGPU briefly"
+npx --package dopplerx@latest dopplerx --model qwen3-0.8b-text --prompt "How does a solar cell work?"
 ```
 
-Use Node 22 (what CI and qualified runs use) and a WebGPU provider; the first run downloads the model. [Getting started](docs/getting-started.md) covers host requirements and embedding; the [Signed Run API](docs/api/root.md) covers Capsule sessions.
+To embed text with a signed Capsule, supply trusted publisher keys, accepted
+plan digests and the release's application identity.
 
-[Published versions](https://www.npmjs.com/package/dopplerx) · [Source changelog](CHANGELOG.md) · [Documentation](docs/INDEX.md)
+```sh
+npm install dopplerx
+```
 
-## Benchmarks
+```js
+import { openCapsule } from 'dopplerx/host';
 
-<picture>
-  <source media="(max-width: 640px)" srcset="assets/readme/retrieval-benchmarks-mobile.svg" />
-  <img src="assets/readme/retrieval-benchmarks.svg" alt="Doppler delivers 5.1x Qwen3 Embedding 0.6B and 1.7x Qwen3 Reranker 0.6B throughput versus Transformers.js in recorded Radeon 8060S WebGPU benchmarks, July 2026. 15 warm runs, loading excluded." />
-</picture>
+export async function embed(release, text) {
+  const session = await openCapsule(release.capsuleUrl, {
+    trustedSigners: release.trustedSigners,
+    acceptedTargetPlanDigests: release.acceptedTargetPlanDigests,
+  });
+  try {
+    return await session.embed({ text, application: release.application });
+  } finally {
+    await session.close();
+  }
+}
+```
 
-[Setup and receipts](docs/model-competition-scoreboard.md)
+Use `createDopplerRun` from `dopplerx` to supply your own ports.
+The `dr` interface in `dopplerx/compat` supports migration from older loaders.
 
-## Technical architecture
+[Getting started](docs/getting-started.md) · [Signed Run API](docs/api/root.md) · [Run source](src/capsule-runtime.js) · [Migration guide](docs/api/migration-0.2.md)
 
-<picture>
-  <source media="(max-width: 640px)" srcset="assets/readme/technical-architecture-mobile.svg" />
-  <img src="assets/readme/technical-architecture.svg" alt="The host opens a verified session. Each operation leases the loaded model, submits WebGPU commands, then releases the lease." />
-</picture>
+## Architecture: Rig → Capsule → Run
 
-Rig prepares a signed Capsule and its execution plans. Run verifies the artifacts and selects a plan. A session reuses the loaded weights and GPU programs across requests. The application supplies trust and host access.
+<a id="technical-architecture"></a>
 
-[Architecture and source owners](docs/architecture.md) · [Resident partition lifetimes](docs/architecture.md#resident-partitions-and-resource-lifetime)
+**Rig** converts checkpoints offline, quantizes weights and builds execution
+plans. A signed **Capsule** binds the tokenizer, weight shards and execution
+contract to their digests.
 
-## Evidence
+**Run** verifies the signature, selects an accepted plan for the device and
+checks the artifacts and shaders. Verification failure stops loading.
+Pipelines dispatch WGSL kernels through WebGPU. The WebGPU provider compiles
+the shaders for the target backend. Keep a session open to reuse resident
+GPU buffers across requests.
+
+```mermaid
+flowchart TB
+    accTitle: Rig to Capsule to Run lifecycle
+    R["Offline Rig<br/>Checkpoint converter and plan forge"]
+    C["Signed Capsule<br/>Quantized shards · Tokenizer · Execution contract"]
+    R -->|Sign| C
+    subgraph H["Host Run"]
+        V["Composition root<br/>Verify trust, plan and digests"]
+        V --> P["Modality pipelines"] --> K["WebGPU · WGSL kernels"]
+        K -->|Reuse resident buffers| P
+    end
+    C -->|Digest-pinned artifacts| V
+    A["Standalone app or Reploid adapter"] --> V
+    K --> B["Browser or Node provider<br/>Optional doe-gpu in Node"]
+```
+
+[Architecture](docs/architecture.md) · [Conversion contract](docs/conversion-runtime-contract.md) · [Pipeline contract](docs/pipeline-contract.md) · [RDRR format](docs/rdrr-format.md)
+
+[Converter](src/converter/) · [Rig](tools/rig-model-capsule.js) · [Forge](tools/forge-model-capsule.js) · [Composition root](src/client/runtime/composition-root.js) · [Pipelines](src/inference/pipelines/) · [Kernels](src/gpu/)
+
+## Supported Operations vs. Experimental Surfaces
 
 <!-- model-type-clusters:start -->
 
@@ -59,21 +90,22 @@ from verified execution and links the lifecycle evidence for each model.
 
 <!-- model-type-clusters:end -->
 
-The [comparison scoreboard](docs/model-competition-scoreboard.md) reports
-throughput and loading separately against declared controls. Runtime correctness,
-task quality, memory, and lifecycle acceptance remain separate checks.
-W8A8 remains experimental.
+**Supported paths.** Qualified sessions can generate text, embed documents,
+rerank results and score choices. Raw choice scores require explicit
+calibration with `dopplerx/structured` before interpretation as probabilities.
+The compatibility API adds target sequence scoring and token or layer
+inspection. KV cache reuse depends on the model.
 
-Raw choice scores are uncalibrated next-token logits unless an explicit calibration record (`dopplerx/structured`) is fitted and applied. Unsupported paths fail closed. The [0.1.5 physical qualification bundle](reports/dopplerx-0.1.5-qualification/README.md), bound to an unshipped archive (`ecb2a13e…`) and not qualifying the published 0.1.7 or the 0.2.x releases, retains cross-vendor F16 kernel and fail-closed precision receipts, standalone `doppler-serve` hybrid KV and recurrent prefix reuse, and Node/Browser capability lifecycle receipts. The retained
-[search starter](examples/document-search/README.md) needs renewed signed
-eligibility before fresh-install use; see [installation limits](docs/getting-started.md#retained-search-starter).
+**Experimental features** include supervised fine-tuning and LoRA through
+`dopplerx/training` and W8A8 quantization. Hardware results cover only the tested
+release, device and host.
 
-## Read next
+[Compatibility API](docs/api/compat.md) · [Choices](docs/api/choice-scoring.md) · [Sequences](docs/api/target-sequence-scoring.md) · [Release policy](docs/model-release-platform.md)
 
-- [API index](docs/api/index.md) — operations and public entrypoints.
-- [Architecture](docs/architecture.md) — preparation and execution boundaries.
-- [Goals](GOALS.md) · [Contributing](docs/contributing.md) — priorities and development.
+## Workbench and Documentation
 
-## License
+Select a token in the recorded answer to inspect alternatives, then run
+your own prompt locally. Use the benchmark suite to compare runs and the
+Lean specifications to check execution assumptions.
 
-[MIT](LICENSE). See [NOTICE](NOTICE) for attribution.
+[Demo source](demo/index.html) · [Observatory](observatory/) · [Lean specifications](lean/README.md) · [API index](docs/api/index.md) · [Generated exports](docs/api/reference/exports.md) · [Contributing](AGENTS.md) · [MIT license](LICENSE) · [Notice](NOTICE)
