@@ -49,7 +49,8 @@ pending file still runs it.
 ## Repository gate
 
 [`tools/policies/check-gate-policy.json`](../tools/policies/check-gate-policy.json)
-splits the read-only gate checks into two sets, run by `tools/run-check-gate.js`:
+lists every check and every generated file. `tools/run-check-gate.js` runs two
+sets of read-only checks:
 
 - `behavior`: unit tests (including GPU-capable suites), declaration types, the browser import graph, package
   export parity, and the command surface contract. These run whenever `check:green` or `check:behavior` is invoked (releases, hardware work, or changes that justify a full-suite run), not on every routine push.
@@ -57,6 +58,13 @@ splits the read-only gate checks into two sets, run by `tools/run-check-gate.js`
   a changed file matches its inputs: the declared globs, repository paths named
   inside its `referencedBy` JSON files, or the local import closure of the tools
   and tests its npm script runs.
+
+Two more lists keep the policy complete. `derived` names the generators, each
+after the ones whose output it reads, with the check that compares their files.
+`outside` names each check that the gate does not run and says why: it needs a
+GPU, a browser, the network or files a checkout does not hold, or CI already runs
+it. A script named as a check or generator that is on no list fails the gate, so
+a check cannot go stale unseen.
 
 Changed files are the commits since the merge base with `origin/main` plus
 staged, unstaged and untracked files. Pass `--base <ref>` to compare against
@@ -68,6 +76,7 @@ another ref; an unknown ref fails instead of selecting nothing.
 | `npm run check:behavior` | behavior checks only |
 | `npm run check:changed` | triggered checks for the current change only |
 | `npm run check:all` | every behavior and triggered check |
+| `npm run sync:changed` | writes the generated files that the current change affects, in dependency order |
 
 Add `--list` to `node tools/run-check-gate.js` to print the selection and the
 matching file for each triggered check without running anything. Editing the

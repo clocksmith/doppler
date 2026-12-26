@@ -12,6 +12,7 @@ import {
   referencedPaths,
   scriptEntryFiles,
   selectTriggeredChecks,
+  syncDerived,
   validatePolicy,
 } from '../../tools/run-check-gate.js';
 
@@ -31,14 +32,42 @@ assert.equal(globToRegExp('src/*.d.ts').test('src/gpu/device.d.ts'), false);
 assert.equal(globToRegExp('src/rules/**').test('src/rulesx/a.json'), false);
 
 // Malformed policies fail before any check runs.
-assert.match(validatePolicy({ schemaVersion: 1, behavior: ['missing:script'], triggered: {} }, scripts).join('\n'),
-  /missing:script" is not declared/);
-assert.match(validatePolicy({ schemaVersion: 1, behavior: ['test:unit'], triggered: { 'test:unit': { inputs: ['x'] } } }, scripts).join('\n'),
-  /both behavior and triggered/);
-assert.match(validatePolicy({ schemaVersion: 1, behavior: ['test:unit'], triggered: { 'catscan:check': { inputs: [] } } }, scripts).join('\n'),
-  /non-empty array/);
-assert.match(validatePolicy({ schemaVersion: 1, behavior: ['test:unit'], triggered: { 'catscan:check': { inputs: ['x'], extra: 1 } } }, scripts).join('\n'),
-  /unknown fields extra/);
+const invalid = (change, declared = scripts) => validatePolicy({ ...policy, ...change }, declared).join('\n');
+assert.match(invalid({ behavior: ['missing:script'] }), /missing:script" is not declared/);
+assert.match(invalid({ triggered: { ...policy.triggered, 'test:unit': { inputs: ['x'] } } }), /both behavior and triggered/);
+assert.match(invalid({ triggered: { ...policy.triggered, 'catscan:check': { inputs: [] } } }), /non-empty array/);
+assert.match(invalid({ triggered: { ...policy.triggered, 'catscan:check': { inputs: ['x'], extra: 1 } } }), /unknown fields extra/);
+assert.match(invalid({ schemaVersion: 1 }), /schemaVersion must be 2/);
+assert.match(invalid({ derived: undefined }), /derived must be an array/);
+assert.match(invalid({ outside: [] }), /outside must be an object/);
+
+// A check or generator that nothing runs is refused until the policy places it.
+assert.match(invalid({}, { ...scripts, 'new:check': 'node tools/new.js' }), /new:check: add it to triggered, derived or outside/);
+assert.match(invalid({}, { ...scripts, 'new:sync': 'node tools/new.js' }), /new:sync: add it to triggered, derived or outside/);
+assert.equal(invalid({}, { ...scripts, 'both:check': 'npm run catscan:check && npm run api:docs:check' }), '',
+  'a script that only runs placed checks needs no place of its own');
+assert.match(invalid({ outside: { ...policy.outside, 'catscan:check': 'a reason' } }), /catscan:check: listed outside, but the gate already runs it/);
+assert.match(invalid({ outside: { ...policy.outside, 'lean:check': ' ' } }), /lean:check: outside needs a reason/);
+assert.match(invalid({ outside: { ...policy.outside, 'gone:check': 'a reason' } }), /outside script "gone:check" is not declared/);
+assert.match(invalid({ derived: [...policy.derived, policy.derived[0]] }), /listed twice in derived/);
+assert.match(invalid({ derived: [{ sync: 'catscan:sync', check: 'lean:check' }] }), /check "lean:check" must be a triggered check/);
+
+// Generators run in policy order, and one's output reaches the next in the same pass.
+{
+  const changed = new Set(['src/rules/kernels/matmul.rules.json']);
+  const ran = syncDerived(policy, scripts, {
+    changedFiles: () => new Set(changed),
+    run: (name) => { if (name === 'runtime:closure:sync') changed.add('reports/capsule-runtime/runtime-closure.json'); },
+  });
+  const order = policy.derived.map((item) => item.sync);
+  assert.deepEqual(ran, order.filter((name) => ran.includes(name)));
+  for (const name of ['rules:bundle:sync', 'runtime:closure:sync', 'artifact:retention:sync']) assert.ok(ran.includes(name), name);
+  assert.equal(ran.includes('catscan:sync'), false, 'an unaffected generator does not run');
+  assert.deepEqual(syncDerived(policy, scripts, { changedFiles: () => new Set(['LICENSE']), run: assert.fail }), []);
+  assert.throws(() => syncDerived(policy, scripts, {
+    changedFiles: () => changed, run: () => { throw new Error('generator failed'); },
+  }), /generator failed/, 'a failed generator stops the pass');
+}
 
 // A script's entry files include nested npm scripts and listed test files.
 const releaseEntries = scriptEntryFiles('model-release:check', scripts);
@@ -88,7 +117,7 @@ assert.deepEqual(selected(['tools/run-check-gate.js']).sort(), Object.keys(polic
 }
 
 // The CLI rejects ambiguous or empty selections.
-for (const args of [[], ['--all', '--changed'], ['--base'], ['--unknown']]) {
+for (const args of [[], ['--all', '--changed'], ['--sync', '--changed'], ['--base'], ['--unknown']]) {
   const result = spawnSync(process.execPath, ['tools/run-check-gate.js', ...args], { encoding: 'utf8' });
   assert.notEqual(result.status, 0, `run-check-gate ${args.join(' ')} must fail`);
 }

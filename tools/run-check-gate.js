@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 
 // Repository check gate: always-on behavior checks plus input-triggered
-// mirror, drift and policy checks. Policy: tools/policies/check-gate-policy.json.
+// mirror, drift and policy checks, and the generators of the files those checks
+// compare. Policy: tools/policies/check-gate-policy.json.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { changedFilesSince } from './lib/changed-files.js';
 import { moduleSpecifiers } from './lib/javascript-dependency-graph.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const POLICY_PATH = 'tools/policies/check-gate-policy.json';
 const GATE_FILES = [POLICY_PATH, 'tools/run-check-gate.js'];
-const USAGE = 'Usage: node tools/run-check-gate.js [--behavior] [--changed [--base <ref>]] [--all] [--list]';
+const USAGE = 'Usage: node tools/run-check-gate.js [--behavior] [--changed [--base <ref>]] [--all] [--list] | --sync [--base <ref>] [--list]';
 
 export function globToRegExp(glob) {
   let pattern = '';
@@ -28,9 +30,46 @@ export function globToRegExp(glob) {
   return new RegExp(`^${pattern}$`);
 }
 
+const CHECK_SCRIPT = /(?:^|:)(?:check|verify|validate|test)(?::|$)/;
+const GENERATOR_SCRIPT = /:(?:sync|generate)(?::|$)/;
+
+// The scripts that a script runs through "npm run", itself included.
+function scriptClosure(name, scripts, seen = new Set()) {
+  if (seen.has(name) || !Object.hasOwn(scripts, name)) return seen;
+  seen.add(name);
+  for (const [, nested] of String(scripts[name]).matchAll(/(?:^|&&\s*)npm run (?:-s )?([\w:.-]+)/g)) scriptClosure(nested, scripts, seen);
+  return seen;
+}
+
+// A script made only of "npm run" steps adds no check of its own.
+function composes(command) {
+  return command.split(/\s*&&\s*/).every((step) => /^npm run (?:-s )?[\w:.-]+$/.test(step.trim()));
+}
+
+// Every check and every generator has one place in the policy, so none can go
+// stale unseen: the gate runs it, or `outside` says why the gate does not.
+function validateCoverage(policy, scripts) {
+  const errors = [];
+  const reached = (names) => new Set(names.flatMap((name) => [...scriptClosure(name, scripts)]));
+  const gated = reached([...policy.behavior, ...Object.keys(policy.triggered)]);
+  const generated = reached(policy.derived.map((item) => item.sync));
+  for (const [name, command] of Object.entries(scripts)) {
+    if (composes(command) || command.startsWith('node tools/run-check-gate.js ')) continue;
+    const runs = gated.has(name) || generated.has(name);
+    const outside = Object.hasOwn(policy.outside, name);
+    if (runs && outside) errors.push(`${name}: listed outside, but the gate already runs it`);
+    if (!runs && !outside && (CHECK_SCRIPT.test(name) || GENERATOR_SCRIPT.test(name))) {
+      errors.push(`${name}: add it to triggered, derived or outside; nothing runs it now`);
+    }
+  }
+  return errors;
+}
+
 export function validatePolicy(policy, scripts) {
   const errors = [];
-  if (policy?.schemaVersion !== 1) errors.push('schemaVersion must be 1');
+  if (policy?.schemaVersion !== 2) errors.push('schemaVersion must be 2');
+  if (!Array.isArray(policy?.derived)) errors.push('derived must be an array');
+  if (!policy?.outside || typeof policy.outside !== 'object' || Array.isArray(policy.outside)) errors.push('outside must be an object');
   if (!Array.isArray(policy?.behavior) || policy.behavior.length === 0) errors.push('behavior must be a non-empty array');
   if (!policy?.triggered || typeof policy.triggered !== 'object' || Array.isArray(policy.triggered)) {
     errors.push('triggered must be an object');
@@ -53,7 +92,20 @@ export function validatePolicy(policy, scripts) {
       errors.push(`${name}: referencedBy must be an array of repo-relative JSON paths`);
     }
   }
-  return errors;
+  const generators = new Set();
+  for (const item of policy.derived) {
+    const { sync, check, ...unknown } = item ?? {};
+    if (!Object.hasOwn(scripts, sync)) errors.push(`derived script "${sync}" is not declared in package.json`);
+    if (!Object.hasOwn(policy.triggered, check)) errors.push(`${sync}: check "${check}" must be a triggered check`);
+    if (Object.keys(unknown).length) errors.push(`${sync}: unknown fields ${Object.keys(unknown).join(', ')}`);
+    if (generators.has(sync)) errors.push(`${sync}: listed twice in derived`);
+    generators.add(sync);
+  }
+  for (const [name, reason] of Object.entries(policy.outside)) {
+    if (!Object.hasOwn(scripts, name)) errors.push(`outside script "${name}" is not declared in package.json`);
+    if (typeof reason !== 'string' || !reason.trim()) errors.push(`${name}: outside needs a reason`);
+  }
+  return errors.length ? errors : validateCoverage(policy, scripts);
 }
 
 function toRepoPath(root, absolute) {
@@ -143,30 +195,14 @@ export function selectTriggeredChecks(policy, scripts, changedFiles, root = REPO
   return selected;
 }
 
-function git(args, root) {
-  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
-  if (result.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${result.stderr.trim()}`);
-  return result.stdout.split('\n').map((line) => line.trim()).filter(Boolean);
-}
-
-// Committed changes since the merge base, plus staged, unstaged and untracked files.
-export function changedFilesSince(base, root = REPO_ROOT) {
-  const [mergeBase] = git(['merge-base', base, 'HEAD'], root);
-  if (!mergeBase) throw new Error(`No merge base between ${base} and HEAD`);
-  return new Set([
-    ...git(['diff', '--name-only', mergeBase, 'HEAD'], root),
-    ...git(['diff', '--name-only', 'HEAD'], root),
-    ...git(['ls-files', '--others', '--exclude-standard'], root),
-  ]);
-}
-
 function parseArgs(argv) {
-  const options = { behavior: false, changed: false, all: false, list: false, base: 'origin/main' };
+  const options = { behavior: false, changed: false, all: false, sync: false, list: false, base: 'origin/main' };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--behavior') options.behavior = true;
     else if (arg === '--changed') options.changed = true;
     else if (arg === '--all') options.all = true;
+    else if (arg === '--sync') options.sync = true;
     else if (arg === '--list') options.list = true;
     else if (arg === '--base') {
       options.base = argv[i + 1];
@@ -174,9 +210,24 @@ function parseArgs(argv) {
       i += 1;
     } else throw new Error(`Unknown argument: ${arg}\n${USAGE}`);
   }
-  if (!options.behavior && !options.changed && !options.all) throw new Error(USAGE);
+  const checks = options.behavior || options.changed || options.all;
+  if (checks === options.sync) throw new Error(USAGE);
   if (options.all && options.changed) throw new Error('--all already includes every triggered check; omit --changed');
   return options;
+}
+
+// Runs each generator whose check the current change selects. The policy lists
+// generators after the ones whose output they read, and the change is read again
+// before each, so a generated input reaches every file made from it in one pass.
+export function syncDerived(policy, scripts, { changedFiles, run, root = REPO_ROOT }) {
+  const ran = [];
+  for (const { sync, check } of policy.derived) {
+    const only = { triggered: { [check]: policy.triggered[check] } };
+    if (!selectTriggeredChecks(only, scripts, changedFiles(), root).length) continue;
+    run(sync);
+    ran.push(sync);
+  }
+  return ran;
 }
 
 function main() {
@@ -185,6 +236,21 @@ function main() {
   const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, POLICY_PATH), 'utf8'));
   const errors = validatePolicy(policy, scripts);
   if (errors.length) throw new Error(`${POLICY_PATH} is invalid:\n- ${errors.join('\n- ')}`);
+
+  if (options.sync) {
+    const ran = syncDerived(policy, scripts, {
+      changedFiles: () => changedFilesSince(options.base, REPO_ROOT),
+      run(name) {
+        if (options.list) return;
+        console.log(`[check-gate] ${name}`);
+        const result = spawnSync('npm', ['run', '-s', name], { cwd: REPO_ROOT, stdio: 'inherit' });
+        if (result.error || result.status !== 0) throw result.error ?? new Error(`${name} failed`);
+      },
+    });
+    if (options.list) console.log(JSON.stringify({ base: options.base, derived: ran }, null, 2));
+    else if (!ran.length) console.log('[check-gate] no generated file is affected');
+    return;
+  }
 
   let triggered = [];
   if (options.all) triggered = Object.keys(policy.triggered).map((name) => ({ name, reason: '--all' }));

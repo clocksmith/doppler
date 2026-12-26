@@ -68,6 +68,8 @@ contents and incoming references, use `git add -f <receipt-files>`, then run:
 node tools/check-artifact-retention.js --inventory reports/<campaign>
 ```
 
+The one generated receipt, the runtime closure, is recorded again by
+`npm run artifact:retention:sync`, which refuses changes to any other receipt.
 Review the proposed inventory and update the campaign's policy entry and
 retention class. Run `npm run check:fast` before committing. Unregistered,
 modified, missing, expired and stale records fail. Removing a campaign requires

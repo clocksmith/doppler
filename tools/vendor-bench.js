@@ -7,6 +7,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { canonicalizeLegacyEnumValue } from '../src/config/legacy-enum-values.js';
 import {
   DEFAULT_RESOURCE_TELEMETRY_INTERVAL_MS,
   createResourceTelemetrySampler,
@@ -3400,12 +3401,10 @@ async function hashCompareArtifactSource(sourcePath) {
 }
 
 function normalizeCompareLaneForArtifact(value) {
-  if (isJsonObject(value)) {
-    return asNonEmptyStringValue(value.declared)
-      || asNonEmptyStringValue(value.lane)
-      || null;
-  }
-  return asNonEmptyStringValue(value);
+  const lane = isJsonObject(value)
+    ? asNonEmptyStringValue(value.declared) || asNonEmptyStringValue(value.lane)
+    : asNonEmptyStringValue(value);
+  return lane ? canonicalizeLegacyEnumValue(lane) : null;
 }
 
 async function assertCompatibleCompareConfigDrift(report, compareResultPath, currentSha256, expectedSha256) {

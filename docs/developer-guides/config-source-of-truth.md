@@ -75,18 +75,15 @@ Derived kernel assets:
 
 Kernel management checks:
 
-- `npm run kernels:codegen:check`
-- `npm run kernels:registry:check`
-- `npm run kernels:digests:check`
-- `npm run kernels:package-digests:check`
+- `npm run kernels:check`
 - `npm run kernels:supported-manifests:report`
 
-`kernels:package-digests:check` validates the generated digest registry and all
-shipped conversion/source-package recipes. The default green chain runs it,
-and `package:smoke` checks recipes again in the installed archive. Neither gate
-reads or rewrites retained `models/local` manifests. Repair source recipes with
-`npm run kernels:conversion-digests:sync -- --source-only`, then rebuild the
-package. Check an existing installation without modifying it with
+`kernels:check` compares every generated kernel file: shared shader sections,
+uniform interfaces, shader variants, the registry, the digest registry and the
+digests in all shipped conversion/source-package recipes. `npm run kernels:sync`
+writes them again in that order. `package:smoke` checks the recipes once more in
+the installed archive. Neither command reads or rewrites retained `models/local`
+manifests: a converted manifest keeps the digests it was made with. Check an existing installation without modifying it with
 `node tools/sync-conversion-kernel-digests.js --check --package-root <directory>`.
 This checks registered kernel digests; it does not qualify pending kernels or
 models.

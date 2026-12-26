@@ -77,8 +77,6 @@ affected operator and installed-model tests cover the subsequent execution.
 ## Verification
 
 - `npm run kernels:check`
-- `npm run kernels:registry:check`
-- `npm run kernels:digests:check`
 - `npm run kernels:supported-manifests:report` when removing or retiring a
   kernel file or entry point
 - `npm run test:gpu`

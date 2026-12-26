@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { readTrackedArtifactInventory, summarizeArtifactInventory, validateArtifactRetention } from '../../tools/check-artifact-retention.js';
+import {
+  readTrackedArtifactInventory, refreshGeneratedInventories, summarizeArtifactInventory, validateArtifactRetention,
+} from '../../tools/check-artifact-retention.js';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'doppler-retention-test-'));
 try {
@@ -34,6 +36,25 @@ try {
   const unowned = structuredClone(policy);
   delete unowned.retentionClasses.frozen.owner;
   assert.match(validateArtifactRetention(unowned, inventory).join(';'), /requires owner/);
+
+  // Only a generated receipt may be recorded again; a frozen one is refused.
+  const changedInventory = readTrackedArtifactInventory(root);
+  const changedFiles = ['reports/run/result.log'];
+  const generated = structuredClone(policy);
+  generated.retentionClasses.frozen.generatedFiles = changedFiles;
+  assert.deepEqual(refreshGeneratedInventories(generated, changedInventory, changedFiles), ['reports/run']);
+  assert.deepEqual(validateArtifactRetention(generated, changedInventory), []);
+  assert.deepEqual(refreshGeneratedInventories(generated, changedInventory, changedFiles), [], 'a second run changes nothing');
+  const untouched = structuredClone(policy);
+  assert.deepEqual(refreshGeneratedInventories(untouched, changedInventory, changedFiles), [], 'a frozen campaign is never rewritten');
+  assert.deepEqual(untouched, policy);
+  const mixed = structuredClone(policy);
+  mixed.retentionClasses.frozen.generatedFiles = ['reports/run/other.json'];
+  assert.throws(() => refreshGeneratedInventories(mixed, changedInventory, changedFiles), /review reports\/run\/result\.log/);
+  const grown = [...changedInventory, { path: 'reports/run/extra.json', objectId: 'extra', bytes: 5 }];
+  const grownPolicy = structuredClone(policy);
+  grownPolicy.retentionClasses.frozen.generatedFiles = changedFiles;
+  assert.throws(() => refreshGeneratedInventories(grownPolicy, grown, changedFiles), /added or removed receipts/);
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }

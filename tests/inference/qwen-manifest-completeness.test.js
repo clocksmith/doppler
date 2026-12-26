@@ -126,8 +126,8 @@ for (const { manifest, config } of localManifests) {
   assert.doesNotThrow(() => validateRequiredInferenceFields(inference, label));
   assertExecutionGraphResolves(inference.execution, `${label} manifest`);
 
-  // Manifest content is derived from the conversion config. Kernel digests are
-  // checked by kernels:conversion-digests:check, not here.
+  // Manifest content is derived from the conversion config. Its kernel digests
+  // record the shaders it was converted with, which may be older than today's.
   const materialized = resolveMaterializedManifestFromConversionConfig(config, manifest).inference;
   assert.deepEqual(kernelIdentity(inference.execution.kernels), kernelIdentity(materialized.execution.kernels), `${label}: kernel identities`);
   for (const section of ['preLayer', 'decode', 'prefill', 'postLayer']) {

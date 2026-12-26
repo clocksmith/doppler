@@ -42,7 +42,6 @@ parallel kernel-path registry.
 
 - `npm run onboarding:check`
 - `npm run kernels:check`
-- `npm run kernels:conversion-digests:check`
 - `npm run kernels:supported-manifests:report` when the graph change may make
   a registered kernel unused
 - `npm run config:single-source:check`

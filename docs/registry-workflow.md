@@ -37,7 +37,6 @@ npm run ci:catalog:check
 ```
 
 This runs:
-- `npm run registry:sync:scripts:check`
 - `npm run support:matrix:check`
 - `npm run support:inventory:check`
 - `npm run registry:hf:check`
@@ -52,9 +51,6 @@ Model IDs and aliases are arguments to the single registry-driven command:
 ```bash
 npm run verify -- qwen3-0.8b
 ```
-
-`registry:sync:scripts:check` ensures `package.json` keeps that canonical command
-and does not regrow one npm script per catalog model or alias.
 
 To run only the hosted registry validation:
 

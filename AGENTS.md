@@ -27,6 +27,7 @@ Match the check to the risk. Times are from one laptop; CI runs on Linux.
 | When | Run | Time |
 | --- | --- | --- |
 | Editing, once the behavior is ready to verify | The test file for the loader, pipeline or kernel you changed: `node tools/run-node-tests.js <file>` | under 2 s a file |
+| After changing a file that others are generated from | `npm run sync:changed`: writes the affected generated files in dependency order | seconds |
 | Before every push | `npm run check:fast` (source style, architecture, changed-file style rules, artifact retention, kebab-case enums, JavaScript-only); `npm run typecheck:source` when declarations or exports changed | 22 s; 7 s |
 | Before pushing to `main` | The contract tests for the behavior you changed (below) and `npm run check:changed`, which runs only the policy checks your files select | seconds |
 | Every push to `main` | CI `Smoke` (`.github/workflows/check-green.yml`): contract tests, declaration types, `check:fast`, style guides, the installed-package smoke. No GPU, browser or model download | 2.5 min |

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { changedFilesSince } from './lib/changed-files.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOTS = ['artifacts', 'reports'];
@@ -63,6 +64,25 @@ export function validateArtifactRetention(policy, inventory, today = new Date().
   return errors;
 }
 
+// Refreshes the inventory of campaigns that hold a generated receipt. Frozen
+// receipts keep their recorded identity: a change to one is refused, not recorded.
+export function refreshGeneratedInventories(policy, inventory, changedFiles) {
+  const actual = summarizeArtifactInventory(inventory);
+  const refreshed = [];
+  for (const [campaign, record] of Object.entries(policy.campaigns)) {
+    const generated = policy.retentionClasses[record.retentionClass]?.generatedFiles;
+    const summary = actual[campaign];
+    if (!generated || !summary || record.inventoryHash === summary.inventoryHash) continue;
+    const frozen = changedFiles.filter((file) => file.startsWith(`${campaign}/`) && !generated.includes(file));
+    if (frozen.length || record.files !== summary.files) {
+      throw new Error(`${campaign}: only ${generated.join(', ')} is generated; review ${frozen.join(', ') || 'the added or removed receipts'}`);
+    }
+    Object.assign(record, summary);
+    refreshed.push(campaign);
+  }
+  return refreshed;
+}
+
 export function readTrackedArtifactInventory(root = ROOT) {
   const git = (args, options = {}) => execFileSync('git', args, {
     cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...options,
@@ -98,8 +118,13 @@ function main() {
     console.log(JSON.stringify(summarizeArtifactInventory(inventory.filter(item => item.path.startsWith(prefix))), null, 2));
     return;
   }
-  if (process.argv.length > 2) throw new Error('Usage: node tools/check-artifact-retention.js [--inventory [prefix]]');
+  const write = process.argv[2] === '--write';
+  if (process.argv.length > (write ? 3 : 2)) throw new Error('Usage: node tools/check-artifact-retention.js [--write | --inventory [prefix]]');
   const policy = JSON.parse(fs.readFileSync(path.join(ROOT, POLICY), 'utf8'));
+  if (write) {
+    const refreshed = refreshGeneratedInventories(policy, inventory, [...changedFilesSince('origin/main', ROOT)]);
+    if (refreshed.length) fs.writeFileSync(path.join(ROOT, POLICY), `${JSON.stringify(policy, null, 2)}\n`);
+  }
   const errors = validateArtifactRetention(policy, inventory);
   if (errors.length) throw new Error(errors.join('\n'));
   console.log(`artifact retention: ${inventory.length} tracked receipts in ${Object.keys(policy.campaigns).length} exact campaign inventories`);

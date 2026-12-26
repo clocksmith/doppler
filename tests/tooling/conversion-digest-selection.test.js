@@ -49,7 +49,7 @@ try {
   assert.notEqual(rejectedPackage.status, 0);
   assert.match(rejectedPackage.stderr, /recipe\.json.*fused_matmul_q4\.wgsl#main_gemv/);
   assert.equal(await fs.readFile(recipe, 'utf8'), original, 'package validation cannot repair installed bytes');
-  const repair = spawnSync(process.execPath, ['tools/sync-conversion-kernel-digests.js', '--source-only'], {
+  const repair = spawnSync(process.execPath, ['tools/sync-conversion-kernel-digests.js'], {
     cwd: packageRoot, encoding: 'utf8',
   });
   assert.equal(repair.status, 0, repair.stderr);
@@ -64,7 +64,7 @@ try {
   for (const args of [
     ['--package-root'], ['--package-root', packageRoot],
     ['--package-root', packageRoot, '--file', recipe, '--check'],
-    ['--source-only', '--file', recipe],
+    ['--source-only'],
   ]) assert.notEqual(run(...args).status, 0, JSON.stringify(args));
   await fs.writeFile(recipe, '{');
   assert.notEqual(run('--package-root', packageRoot, '--check').status, 0, 'malformed packaged config must fail');

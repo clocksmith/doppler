@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "description": "Repository check gate. behavior checks run on every change. Each triggered check runs only when a changed file matches its inputs: the listed globs, repository paths named inside its referencedBy JSON files, or the local import closure of the tools and tests its npm script runs. Changes to this policy or the gate tool select every check.",
+  "schemaVersion": 2,
+  "description": "Every repository check and every generated file. behavior checks run on every change. Each triggered check runs only when a changed file matches its inputs: the listed globs, repository paths named inside its referencedBy JSON files, or the local import closure of the tools and tests its npm script runs. derived lists the generators, each after the ones whose output it reads, with the check that compares their files; npm run sync:changed runs the affected ones in this order. outside names each check or generator that this gate does not run, and says why. Changes to this policy or the gate tool select every check.",
   "behavior": [
     "commands:surface:check",
     "exports:parity:check",
@@ -151,22 +151,14 @@
         "src/*.d.ts"
       ]
     },
-    "kernels:registry:check": {
+    "kernels:check": {
       "inputs": [
         "src/gpu/kernels/**",
         "src/config/kernels/**",
         "src/config/conversion/**",
+        "src/config/source-packages/**",
         "src/rules/kernels/**",
-        "tools/policies/directly-loaded-kernels.json",
-        "tools/sync-kernel-reachability.js"
-      ]
-    },
-    "kernels:package-digests:check": {
-      "inputs": [
-        "src/gpu/kernels/**",
-        "src/config/kernels/**",
-        "src/config/conversion/**",
-        "src/config/source-packages/**"
+        "tools/policies/directly-loaded-kernels.json"
       ]
     },
     "package:smoke": {
@@ -381,6 +373,223 @@
         "benchmarks/**",
         "reports/**"
       ]
+    },
+    "artifact:retention:check": {
+      "inputs": [
+        "artifacts/**",
+        "reports/**",
+        "tools/policies/artifact-retention.json"
+      ]
+    },
+    "bench:local-gpu:challengers:check": {
+      "inputs": [
+        "models/catalog.json",
+        "benchmarks/vendors/local-gpu-challenger-matrix.json",
+        "benchmarks/vendors/schema/**"
+      ]
+    },
+    "bun:qualification:check": {
+      "inputs": [
+        "tools/policies/bun-product-qualification.json",
+        "src/config/support-tiers/**",
+        "benchmarks/vendors/registry.json",
+        "benchmarks/vendors/release-matrix.json"
+      ],
+      "referencedBy": [
+        "tools/policies/bun-product-qualification.json"
+      ]
+    },
+    "contracts:check": {
+      "inputs": [
+        "src/config/conversion/**",
+        "src/config/schema/**",
+        "src/rules/**",
+        "models/local/**/manifest.json",
+        "tests/fixtures/lean-execution-contract-fixtures.json"
+      ]
+    },
+    "demo:reachability:check": {
+      "inputs": [
+        "demo/**"
+      ]
+    },
+    "demo:shell:check": {
+      "inputs": [
+        "src/**",
+        "demo/**"
+      ]
+    },
+    "forward:doppler-gpu:check": {
+      "inputs": [
+        "package.json",
+        "packages/doppler-gpu/**"
+      ]
+    },
+    "model-lanes:check": {
+      "inputs": [
+        "models/catalog.json",
+        "models/model-type-taxonomy.json"
+      ]
+    },
+    "onboarding:check": {
+      "inputs": [
+        "src/config/**",
+        "src/gpu/kernels/**",
+        "src/rules/kernels/**",
+        "examples/program-bundles/**",
+        "benchmarks/vendors/**",
+        "models/catalog.json",
+        "tools/policies/onboarding-tooling-policy.json"
+      ]
+    },
+    "package:closure:check": {
+      "inputs": [
+        "package.json",
+        "src/**",
+        "tools/policies/package-resource-policy.json"
+      ]
+    },
+    "quickstart:check": {
+      "inputs": [
+        "models/catalog.json",
+        "models/model-type-taxonomy.json",
+        "src/config/quickstart-registry.json",
+        "src/config/revocation-registry.json"
+      ]
+    },
+    "readme:evidence:check": {
+      "inputs": [
+        "assets/**",
+        "benchmarks/vendors/results/**",
+        "benchmarks/vendors/generate-readme-evidence-svg.js"
+      ]
+    },
+    "support:competition:check": {
+      "inputs": [
+        "models/catalog.json",
+        "docs/model-competition-scoreboard.md",
+        "benchmarks/vendors/**"
+      ]
+    },
+    "support:inventory:check": {
+      "inputs": [
+        "models/**",
+        "src/config/conversion/**",
+        "docs/model-support-inventory.md",
+        "benchmarks/vendors/**"
+      ]
+    },
+    "training:workloads:verify": {
+      "inputs": [
+        "src/experimental/training/workload-capsules/**"
+      ]
     }
+  },
+  "derived": [
+    {
+      "sync": "rules:bundle:sync",
+      "check": "rules:bundle:check"
+    },
+    {
+      "sync": "conversion:profiles:sync",
+      "check": "conversion:profiles:check"
+    },
+    {
+      "sync": "program-bundle:schema:sync",
+      "check": "program-bundle:schema:check"
+    },
+    {
+      "sync": "generation:contract:sync",
+      "check": "config:single-source:check"
+    },
+    {
+      "sync": "kernels:sync",
+      "check": "kernels:check"
+    },
+    {
+      "sync": "quickstart:sync",
+      "check": "quickstart:check"
+    },
+    {
+      "sync": "support:matrix:sync",
+      "check": "support:matrix:check"
+    },
+    {
+      "sync": "support:inventory:sync",
+      "check": "support:inventory:check"
+    },
+    {
+      "sync": "support:competition:sync",
+      "check": "support:competition:check"
+    },
+    {
+      "sync": "support:subsystems:sync",
+      "check": "support:subsystems:check"
+    },
+    {
+      "sync": "readme:evidence:sync",
+      "check": "readme:evidence:check"
+    },
+    {
+      "sync": "forward:doppler-gpu:sync",
+      "check": "forward:doppler-gpu:check"
+    },
+    {
+      "sync": "catscan:sync",
+      "check": "catscan:check"
+    },
+    {
+      "sync": "api:docs:sync",
+      "check": "api:docs:check"
+    },
+    {
+      "sync": "runtime:closure:sync",
+      "check": "runtime:closure:check"
+    },
+    {
+      "sync": "source:dependencies:sync",
+      "check": "source:dependencies:check"
+    },
+    {
+      "sync": "package:closure:sync",
+      "check": "package:closure:check"
+    },
+    {
+      "sync": "demo:shell:generate",
+      "check": "demo:shell:check"
+    },
+    {
+      "sync": "artifact:retention:sync",
+      "check": "artifact:retention:check"
+    }
+  ],
+  "outside": {
+    "adapter-artifacts:verify-local": "Reads adapter weights that only the computer that made them holds.",
+    "artifact-identity:check": "Compares model weights on a disk or volume; a checkout holds only their manifests.",
+    "bench:vendors:validate": "Fails since 2026-10-15: two Qwen 3.5 lanes in local-inference-claim-matrix.json still cite comparisons with the ONNX packages that compare-engines.config.json replaced. They need new measurements, or their results withdrawn.",
+    "capsule:check": "A named part of the unit suite, for running those tests alone.",
+    "check:fast": "Runs before every push and in CI.",
+    "ci:contracts:check": "Needs the Lean toolchain and a converted manifest for every conversion config.",
+    "js-only:check": "check:fast runs it.",
+    "lean:check": "Needs the Lean toolchain.",
+    "onboarding:check:strict": "onboarding:check with its warnings as errors, for onboarding a model.",
+    "package:bundle-assets:check": "CI runs it on every push; it needs the optional bundler packages.",
+    "package:bundlers:check": "The installed-consumers workflow runs it.",
+    "registry:hf:check": "Reads the hosted model registry over the network.",
+    "runtime:identity:check": "A named part of the unit suite, for running those tests alone.",
+    "source:style:sync": "Removes JSDoc blocks from authored source; it generates no file.",
+    "style:guides:check": "CI runs it on every push; check:fast runs its changed-file part.",
+    "style:guides:test": "CI runs it on every push.",
+    "test:coverage": "Runs every suite again with coverage, on request.",
+    "test:coverage:report": "Runs every suite again with coverage, on request.",
+    "test:demo:contract": "Runs the page in a browser.",
+    "test:demo:hardware": "Runs the page in a browser with a GPU.",
+    "test:gpu": "Opens a GPU device.",
+    "test:gpu:browser": "Runs kernels in a browser.",
+    "test:unit:browser": "Runs tests in a browser.",
+    "test:unit:webgpu": "Opens a GPU device.",
+    "trainer-handoff:verify": "Compares files with a Gamma checkout next to this one.",
+    "verify": "Runs models from the registry on a GPU.",
+    "verify:model": "Runs one model on a GPU."
   }
 }

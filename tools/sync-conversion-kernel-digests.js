@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Keeps conversion configs, source-packages, and compiled manifests in sync with
+// Keeps conversion configs and source-packages in sync with
 // src/config/kernels/kernel-ref-digests.js. Run with --check to fail on drift.
+// A converted manifest keeps the digests it was made with, so models/ is not read.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,15 +11,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 let checkOnly = false;
-let sourceOnly = false;
 let packageRootArgument = null;
 const selectedFiles = [];
-const usage = 'Usage: sync-conversion-kernel-digests.js [--check] [--source-only] '
+const usage = 'Usage: sync-conversion-kernel-digests.js [--check] '
   + '[--file <candidate-recipe.json>] [--package-root <installed-package-directory>]';
 for (let index = 2; index < process.argv.length; index += 1) {
   const argument = process.argv[index];
   if (argument === '--check') checkOnly = true;
-  else if (argument === '--source-only') sourceOnly = true;
   else if (['--file', '--package-root'].includes(argument)
     && process.argv[index + 1] && !process.argv[index + 1].startsWith('--')) {
     const value = path.resolve(process.argv[++index]);
@@ -31,10 +30,6 @@ if (packageRootArgument && (!checkOnly || selectedFiles.length > 0)) {
   throw new Error('--package-root requires an installed package directory and --check; it cannot select --file.');
 }
 const scanRoot = packageRootArgument ?? ROOT;
-sourceOnly = sourceOnly || packageRootArgument !== null;
-if (sourceOnly && selectedFiles.length > 0) {
-  throw new Error('--source-only cannot select --file.');
-}
 
 const refPath = path.join(scanRoot, 'src/config/kernels/kernel-ref-digests.js');
 const canonical = new Map();
@@ -57,12 +52,10 @@ if (packageRootArgument) {
 const ROOTS = [
   'src/config/conversion',
   'src/config/source-packages',
-  'models/local',
 ];
 if (canonical.size === 0) throw new Error(`No canonical kernel digests found in ${refPath}.`);
-const scanDirectories = sourceOnly ? ROOTS.filter((value) => value !== 'models/local') : ROOTS;
-if (sourceOnly) {
-  for (const directory of scanDirectories) {
+if (selectedFiles.length === 0) {
+  for (const directory of ROOTS) {
     if (!fs.statSync(path.join(scanRoot, directory)).isDirectory()) {
       throw new Error(`Missing package configuration directory: ${directory}`);
     }
@@ -80,17 +73,13 @@ function walk(dir, acc = []) {
   return acc;
 }
 
-const files = selectedFiles.length > 0 ? [...new Set(selectedFiles)] : scanDirectories.flatMap((directory) => walk(directory));
+const files = selectedFiles.length > 0 ? [...new Set(selectedFiles)] : ROOTS.flatMap((directory) => walk(directory));
 
 let drifted = 0;
 const changedFiles = new Set();
 
 for (const file of files) {
-  let data;
-  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) {
-    if (selectedFiles.length > 0 || sourceOnly) throw error;
-    continue;
-  }
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   let changed = false;
   (function walkNode(node) {
     if (!node || typeof node !== 'object') return;
@@ -119,10 +108,8 @@ for (const file of files) {
 
 if (checkOnly) {
   if (drifted > 0) {
-    const repair = sourceOnly
-      ? 'Repair source with npm run kernels:conversion-digests:sync -- --source-only, then rebuild the package.'
-      : 'Run: npm run kernels:conversion-digests:sync';
-    console.error(`[kernels:conversion-digests:check] ${drifted} digest(s) drift from kernel-ref-digests.js. ${repair}`);
+    console.error(`[kernels:conversion-digests:check] ${drifted} digest(s) drift from kernel-ref-digests.js. `
+      + 'Run: npm run kernels:conversion-digests:sync (then rebuild an installed package).');
     process.exit(1);
   }
   console.log(`[kernels:conversion-digests:check] registered kernel digests match in ${files.length} configuration files`);

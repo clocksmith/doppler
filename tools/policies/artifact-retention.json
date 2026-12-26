@@ -3,6 +3,9 @@
   "retentionClasses": {
     "runtime-source-inventory": {
       "owner": "doppler.repository-tooling",
+      "generatedFiles": [
+        "reports/capsule-runtime/runtime-closure.json"
+      ],
       "reason": "runtime-closure.json is the current generated source inventory, refreshed only with runtime:closure:sync and verified with runtime:closure:check; the other receipts in this campaign retain their committed historical identities.",
       "removalCondition": "Retire the generated inventory when the isolated runtime closure check is retired; preserve historical companion receipts until their references are retired."
     },
