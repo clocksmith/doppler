@@ -1026,6 +1026,34 @@
                   },
                   "additionalProperties": false
                 }
+              },
+              "supersededCompareResults": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Comparisons kept as history: they measured a competitor artifact that compare-engines.config.json has since replaced, so they support no current claim.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "backendId",
+                    "workloadId",
+                    "compareResult"
+                  ],
+                  "properties": {
+                    "backendId": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$"
+                    },
+                    "workloadId": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$"
+                    },
+                    "compareResult": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
               }
             },
             "additionalProperties": false

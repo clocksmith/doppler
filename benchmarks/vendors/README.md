@@ -407,6 +407,7 @@ When `--compare-result` is provided, matrix generation also captures host/browse
   cross-surface, overridden-comparator, failed, or throughput-gate-only lanes
   remain diagnostic.
 - Compare artifacts pin harness + metric-contract hashes; stale compare JSON is dropped from `vendor-bench matrix` unless you refresh it.
+- When a competitor's artifact is replaced, move the lane's old results to `evidence.supersededCompareResults`: they stay on the scoreboard as history and count toward no claim.
 - Doppler surface is now explicit in compare runs: `--doppler-surface auto|node|browser|bun` (default from `compare-engines.config.json` per model profile via `defaultDopplerSurface`, fallback `auto`). The `bun` surface executes the Doppler CLI through Bun while preserving the same compare-managed runtime payload; it remains a cross-surface diagnostic against browser-based Transformers.js unless a matching TJS Bun lane is added.
 
 ## Qwen baseline audit (2026-10-15)

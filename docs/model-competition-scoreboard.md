@@ -3,7 +3,7 @@
 Generated from the catalog, support inventory, release matrix, embedding/rerank compare configs, and saved compare receipts.
 This is an evidence ledger, not an implementation queue. It records scoped verification, publication metadata, comparable measurements, and missing acceptance. [GOALS.md](../GOALS.md#current-priorities) owns work selection.
 
-Source evidence timestamp: 2026-11-09T00:00:00.000Z
+Source evidence timestamp: 2026-12-26T11:46:48.620Z
 
 ## Current Qwen comparison
 

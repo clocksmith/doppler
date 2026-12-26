@@ -471,6 +471,14 @@
         "benchmarks/vendors/**"
       ]
     },
+    "bench:vendors:validate": {
+      "inputs": [
+        "benchmarks/vendors/**",
+        "models/catalog.json",
+        "assets/**",
+        "tools/vendor-bench.js"
+      ]
+    },
     "support:inventory:check": {
       "inputs": [
         "models/**",
@@ -527,6 +535,10 @@
       "check": "support:matrix:check"
     },
     {
+      "sync": "bench:vendors:matrix",
+      "check": "bench:vendors:validate"
+    },
+    {
       "sync": "support:inventory:sync",
       "check": "support:inventory:check"
     },
@@ -578,7 +590,6 @@
   "outside": {
     "adapter-artifacts:verify-local": "Reads adapter weights that only the computer that made them holds.",
     "artifact-identity:check": "Compares model weights on a disk or volume; a checkout holds only their manifests.",
-    "bench:vendors:validate": "Fails since 2026-10-15: two Qwen 3.5 lanes in local-inference-claim-matrix.json still cite comparisons with the ONNX packages that compare-engines.config.json replaced. They need new measurements, or their results withdrawn.",
     "capsule:check": "A named part of the unit suite, for running those tests alone.",
     "check:fast": "Runs before every push and in CI.",
     "ci:contracts:check": "Needs the Lean toolchain and a converted manifest for every conversion config.",

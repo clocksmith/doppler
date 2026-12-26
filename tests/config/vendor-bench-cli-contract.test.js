@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { assertCompareArtifactContracts, selectReleaseCompareResults } from '../../tools/vendor-bench.js';
+import { assertCompareArtifactContracts, assertSupersededCompareResults, selectReleaseCompareResults } from '../../tools/vendor-bench.js';
 
 function runVendorBench(args) {
   return spawnSync(process.execPath, ['tools/vendor-bench.js', ...args], {
@@ -51,6 +51,12 @@ function runVendorBench(args) {
       harnesses: { doppler: { ...identity }, transformersjs: { ...identity } },
     };
     await assertCompareArtifactContracts(report, 'unit-receipt');
+    // History keeps the digests it was measured with, though the files have moved on.
+    const history = structuredClone(report);
+    history.compareConfig.sourceSha256 = '0'.repeat(64);
+    await assertCompareArtifactContracts(history, 'unit-receipt', { superseded: true });
+    delete history.compareConfig.sourceSha256;
+    await assert.rejects(assertCompareArtifactContracts(history, 'unit-receipt', { superseded: true }), /missing compareConfig.sourceSha256/);
     for (const field of ['source', 'sourceSha256']) {
       const missing = structuredClone(report);
       delete missing.metricContract[field];
@@ -65,6 +71,22 @@ function runVendorBench(args) {
     await assert.rejects(assertCompareArtifactContracts(stale, 'unit-receipt'), /compare artifact source is missing/);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+{
+  const matrix = JSON.parse(await fs.readFile('benchmarks/vendors/local-inference-claim-matrix.json', 'utf8'));
+  const lanes = matrix.lanes.filter((lane) => lane.evidence.supersededCompareResults);
+  assert.ok(lanes.length > 0, 'without a superseded result this contract checks nothing');
+  for (const lane of lanes) {
+    await assertSupersededCompareResults(lane, lane.id);
+    const measured = JSON.parse(await fs.readFile(lane.evidence.supersededCompareResults[0].compareResult, 'utf8')).tjsModelId;
+    const current = structuredClone(lane);
+    current.compare.competitors[0].modelId = measured;
+    await assert.rejects(assertSupersededCompareResults(current, lane.id), /measured the current competitor/);
+    const otherWorkload = structuredClone(lane);
+    otherWorkload.evidence.supersededCompareResults[0].workloadId = 'unit-workload';
+    await assert.rejects(assertSupersededCompareResults(otherWorkload, lane.id), /workload.id must be unit-workload/);
   }
 }
 

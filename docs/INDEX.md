@@ -24,7 +24,7 @@ host qualification, and external adoption are separate.
 - [Model support inventory](model-support-inventory.md) — evidence gaps.
 - [Subsystem support](subsystem-support-matrix.md) — public, experimental, and internal-only status.
 - [Model competition scoreboard](model-competition-scoreboard.md) — comparison receipts.
-- [Release matrix](release-matrix.md) — historical 2026-09-07 model/platform snapshot.
+- [Release matrix](release-matrix.md) — engines, models and local comparison lanes, generated from the benchmark registry.
 
 ## Model preparation
 

@@ -758,7 +758,7 @@
       "tier": "small",
       "minSizeBytes": 445553099,
       "minSizeLabel": "0.41 GiB",
-      "status": "benchmark-receipts-incomplete",
+      "status": "benchmark-comparison-needed",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "qwen-3-5-0-8b-text-q4k-af32",
@@ -1017,8 +1017,8 @@
           "evidence": {
             "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-q4k-ehaf16/2026-05-10T02-22-04.891Z.json",
             "runtimeReportExists": true,
-            "compareResult": "benchmarks/vendors/results/compare_20260705T161224.json",
-            "compareResultExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": "qwen-3-5-0-8b-q4k-rdrr"
@@ -1061,9 +1061,10 @@
             "primaryNextCommand": "node tools/compare-engines.js --model-id qwen-3-5-0-8b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
           },
           "missing": [
+            "compare-result",
             "summary-svg"
           ],
-          "nextGate": "summary-svg"
+          "nextGate": "compare-result"
         }
       ],
       "nextAction": "Add a compare profile for qwen-3-5-0-8b-text-q4k-af32.",
@@ -2195,7 +2196,7 @@
       "tier": "small",
       "minSizeBytes": 2087405138,
       "minSizeLabel": "1.94 GiB",
-      "status": "benchmark-receipts-incomplete",
+      "status": "benchmark-comparison-needed",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "qwen-3-5-2b-q4k-ef16-af32",
@@ -2369,8 +2370,8 @@
           "evidence": {
             "runtimeReport": "reports/release-claims/qwen-3-5-2b-q4k-ehaf16/2026-05-03T02-33-21.397Z.json",
             "runtimeReportExists": true,
-            "compareResult": "benchmarks/vendors/results/compare_20260707T161623.json",
-            "compareResultExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": "qwen-3-5-2b-q4k-rdrr"
@@ -2413,9 +2414,10 @@
             "primaryNextCommand": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
           },
           "missing": [
+            "compare-result",
             "summary-svg"
           ],
-          "nextGate": "summary-svg"
+          "nextGate": "compare-result"
         }
       ],
       "nextAction": "Publish or refresh the Hugging Face manifest/weights for qwen-3-5-2b-q4k-ef16-af32.",

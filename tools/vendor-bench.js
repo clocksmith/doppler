@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import process from 'node:process';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -2013,7 +2014,24 @@ async function assertClaimSurfaceCompareResult(
   }
 }
 
+// Kept as history: each file must exist, belong to the lane's model, and have measured a
+// competitor that the lane no longer names. One that measured the current competitor is
+// evidence, and belongs in workloadCompareResults, where every claim check applies to it.
+export async function assertSupersededCompareResults(lane, label) {
+  const currentCompetitors = new Set((lane.compare?.competitors || []).map((competitor) => competitor.modelId));
+  for (const entry of lane.evidence?.supersededCompareResults || []) {
+    const entryLabel = `${label}.evidence.supersededCompareResults.${entry.backendId}:${entry.workloadId}`;
+    const report = await readJson(await assertRepoPathExists(entry.compareResult, `${entryLabel}.compareResult`));
+    assertClaimCompareScalar(report.dopplerModelId, lane.model.dopplerModelId, `${entryLabel} dopplerModelId`);
+    assertClaimCompareScalar(report.workload?.id, entry.workloadId, `${entryLabel} workload.id`);
+    if (!asNonEmptyStringValue(report.tjsModelId) || currentCompetitors.has(report.tjsModelId)) {
+      throw new Error(`${entryLabel} measured the current competitor ${report.tjsModelId || 'missing'}; only replaced competitors belong here`);
+    }
+  }
+}
+
 async function assertClaimMatrixEvidence(lane, matrix, workloads, label, compareMetricIds, requiredMeasurements) {
+  await assertSupersededCompareResults(lane, label);
   const evidence = lane?.evidence || {};
   if (evidence.localExecutionReport != null) {
     await assertRepoPathExists(evidence.localExecutionReport, `${label}.evidence.localExecutionReport`);
@@ -2932,7 +2950,8 @@ function summarizeCompareEngineEnvironment(payload, engineId) {
 async function maybeLoadCompareResultSummary(
   compareResultPath,
   compareMetricIds = null,
-  compareMetricDefinitions = null
+  compareMetricDefinitions = null,
+  contractOptions = {}
 ) {
   if (!compareResultPath) return null;
   const resolved = path.resolve(compareResultPath);
@@ -2942,7 +2961,7 @@ async function maybeLoadCompareResultSummary(
     throw new Error(`compare result not found: ${compareResultPath}`);
   }
   const report = await readJson(resolved);
-  await assertCompareArtifactContracts(report, resolved);
+  await assertCompareArtifactContracts(report, resolved, contractOptions);
   const runtimeFallback = inferRuntimeFallbackFromArtifactPath(repoPath);
   const section = resolveCompareSection(report);
   const dopplerPayload = resolveCompareEnginePayload(section?.payload, 'doppler');
@@ -3453,7 +3472,9 @@ async function assertCompatibleCompareConfigDrift(report, compareResultPath, cur
   }
 }
 
-export async function assertCompareArtifactContracts(report, compareResultPath) {
+// A superseded result must still record what it was measured with, but is not held to
+// today's files: it is shown as history and supports no claim.
+export async function assertCompareArtifactContracts(report, compareResultPath, { superseded = false } = {}) {
   const checks = [
     {
       label: 'benchmarkPolicy',
@@ -3488,6 +3509,7 @@ export async function assertCompareArtifactContracts(report, compareResultPath) 
     if (typeof check.sourceSha256 !== 'string' || check.sourceSha256.trim() === '') {
       throw new Error(`compare artifact ${compareResultPath} is missing ${check.label}.sourceSha256`);
     }
+    if (superseded) continue;
     const current = await hashCompareArtifactSource(check.source);
     if (current.sha256 !== check.sourceSha256) {
       if (check.label === 'compareConfig') {
@@ -3877,54 +3899,62 @@ async function buildLocalClaimLaneSummaries(localInferenceClaimMatrix, compareMe
               summarySvg: evidence.summarySvg ?? null,
             }]
           : []);
-    const surfaces = [];
-    for (const [surfaceIndex, surfaceEvidence] of surfaceEntries.entries()) {
-      const evidenceCollection = surfaceEvidence.workloadId ? 'workloadCompareResults' : 'surfaceCompareResults';
-      const evidenceLabel = `${laneLabel}.evidence.${evidenceCollection}[${surfaceIndex}]`;
-      const compareResultPath = await assertRepoPathExists(
-        surfaceEvidence.compareResult,
-        `${evidenceLabel}.compareResult`
-      );
-      if (surfaceEvidence.summarySvg != null) {
-        await assertRepoPathExists(surfaceEvidence.summarySvg, `${evidenceLabel}.summarySvg`);
+    const summarizeSurfaces = async (entries, evidenceCollection) => {
+      const surfaces = [];
+      for (const [surfaceIndex, surfaceEvidence] of entries.entries()) {
+        const evidenceLabel = `${laneLabel}.evidence.${evidenceCollection}[${surfaceIndex}]`;
+        const compareResultPath = await assertRepoPathExists(
+          surfaceEvidence.compareResult,
+          `${evidenceLabel}.compareResult`
+        );
+        if (surfaceEvidence.summarySvg != null) {
+          await assertRepoPathExists(surfaceEvidence.summarySvg, `${evidenceLabel}.summarySvg`);
+        }
+        const summary = await maybeLoadCompareResultSummary(
+          compareResultPath,
+          metricIds,
+          metricDefinitions,
+          { superseded: evidenceCollection === 'supersededCompareResults' }
+        );
+        const backendId = asNonEmptyString(surfaceEvidence.backendId);
+        const requiredBackend = backendId ? requiredBackendById.get(backendId) || null : null;
+        const decodeMetric = summary?.metrics?.decodeTokensPerSec || {};
+        const promptMetric = summary?.metrics?.promptTokensPerSecToFirstToken || {};
+        surfaces.push({
+          backendId,
+          surface: asNonEmptyString(requiredBackend?.surface) || asNonEmptyString(summary?.dopplerSurface),
+          compareResult: summary?.path || toPosixRelative(compareResultPath),
+          summarySvg: asNonEmptyString(surfaceEvidence.summarySvg),
+          workloadId: asNonEmptyString(surfaceEvidence.workloadId) || asNonEmptyString(summary?.workloadId),
+          decodeProfile: asNonEmptyString(summary?.decodeProfile),
+          correctness: formatCorrectnessLabel(summary),
+          dopplerDecodeTokensPerSec: asFiniteNumber(decodeMetric.doppler),
+          transformersjsDecodeTokensPerSec: asFiniteNumber(decodeMetric.transformersjs),
+          decodeLeader: compareMetricLeader(summary?.metrics, 'decodeTokensPerSec', true),
+          dopplerPromptTokensPerSecToFirstToken: asFiniteNumber(promptMetric.doppler),
+          transformersjsPromptTokensPerSecToFirstToken: asFiniteNumber(promptMetric.transformersjs),
+          promptLeader: compareMetricLeader(summary?.metrics, 'promptTokensPerSecToFirstToken', true),
+          bottleneck: summarizeBottleneckLabel(summary?.dopplerBottleneck),
+          bottleneckClass: asNonEmptyString(summary?.dopplerBottleneck?.bottleneckClass),
+          computeSectionIds: Array.isArray(summary?.computeSectionIds) ? summary.computeSectionIds : [],
+        });
       }
-      const summary = await maybeLoadCompareResultSummary(
-        compareResultPath,
-        metricIds,
-        metricDefinitions
-      );
-      const backendId = asNonEmptyString(surfaceEvidence.backendId);
-      const requiredBackend = backendId ? requiredBackendById.get(backendId) || null : null;
-      const decodeMetric = summary?.metrics?.decodeTokensPerSec || {};
-      const promptMetric = summary?.metrics?.promptTokensPerSecToFirstToken || {};
-      surfaces.push({
-        backendId,
-        surface: asNonEmptyString(requiredBackend?.surface) || asNonEmptyString(summary?.dopplerSurface),
-        compareResult: summary?.path || toPosixRelative(compareResultPath),
-        summarySvg: asNonEmptyString(surfaceEvidence.summarySvg),
-        workloadId: asNonEmptyString(surfaceEvidence.workloadId) || asNonEmptyString(summary?.workloadId),
-        decodeProfile: asNonEmptyString(summary?.decodeProfile),
-        correctness: formatCorrectnessLabel(summary),
-        dopplerDecodeTokensPerSec: asFiniteNumber(decodeMetric.doppler),
-        transformersjsDecodeTokensPerSec: asFiniteNumber(decodeMetric.transformersjs),
-        decodeLeader: compareMetricLeader(summary?.metrics, 'decodeTokensPerSec', true),
-        dopplerPromptTokensPerSecToFirstToken: asFiniteNumber(promptMetric.doppler),
-        transformersjsPromptTokensPerSecToFirstToken: asFiniteNumber(promptMetric.transformersjs),
-        promptLeader: compareMetricLeader(summary?.metrics, 'promptTokensPerSecToFirstToken', true),
-        bottleneck: summarizeBottleneckLabel(summary?.dopplerBottleneck),
-        bottleneckClass: asNonEmptyString(summary?.dopplerBottleneck?.bottleneckClass),
-        computeSectionIds: Array.isArray(summary?.computeSectionIds) ? summary.computeSectionIds : [],
+      surfaces.sort((left, right) => {
+        const leftKey = asNonEmptyString(left.backendId) || asNonEmptyString(left.surface) || '';
+        const rightKey = asNonEmptyString(right.backendId) || asNonEmptyString(right.surface) || '';
+        const byBackend = leftKey.localeCompare(rightKey);
+        if (byBackend !== 0) return byBackend;
+        const leftWorkload = asNonEmptyString(left.workloadId) || '';
+        const rightWorkload = asNonEmptyString(right.workloadId) || '';
+        return leftWorkload.localeCompare(rightWorkload);
       });
-    }
-    surfaces.sort((left, right) => {
-      const leftKey = asNonEmptyString(left.backendId) || asNonEmptyString(left.surface) || '';
-      const rightKey = asNonEmptyString(right.backendId) || asNonEmptyString(right.surface) || '';
-      const byBackend = leftKey.localeCompare(rightKey);
-      if (byBackend !== 0) return byBackend;
-      const leftWorkload = asNonEmptyString(left.workloadId) || '';
-      const rightWorkload = asNonEmptyString(right.workloadId) || '';
-      return leftWorkload.localeCompare(rightWorkload);
-    });
+      return surfaces;
+    };
+    const surfaces = await summarizeSurfaces(
+      surfaceEntries,
+      surfaceEntries[0]?.workloadId ? 'workloadCompareResults' : 'surfaceCompareResults'
+    );
+    const supersededSurfaces = await summarizeSurfaces(evidence.supersededCompareResults || [], 'supersededCompareResults');
     const laneRequiredBackendIds = new Set(getLaneRequiredBackendIds(lane, localInferenceClaimMatrix));
     const claimGaps = summarizeClaimLaneGaps(lane, surfaces, laneRequiredBackendIds);
     out.push({
@@ -3939,6 +3969,7 @@ async function buildLocalClaimLaneSummaries(localInferenceClaimMatrix, compareMe
       dopplerModelId: asNonEmptyString(lane?.model?.dopplerModelId) || null,
       modelLabel: asNonEmptyString(lane?.model?.label) || null,
       surfaces,
+      supersededSurfaces,
     });
   }
   return out.sort((left, right) => left.laneId.localeCompare(right.laneId));
@@ -4362,6 +4393,15 @@ async function doMatrix(flags, timestamp = null) {
   const markdownPath = flags['markdown-output']
     ? path.resolve(flags['markdown-output'])
     : DEFAULT_RELEASE_MATRIX_MARKDOWN_PATH;
+  // The time and commit alone are not news: without this, every run would rewrite both files.
+  const written = await fileExists(outputPath) ? await readJson(outputPath) : null;
+  if (written && isDeepStrictEqual(
+    { ...written, generatedAt: null, release: null },
+    { ...JSON.parse(JSON.stringify(matrix)), generatedAt: null, release: null }
+  )) {
+    matrix.generatedAt = written.generatedAt;
+    matrix.release = written.release;
+  }
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.writeFile(outputPath, `${JSON.stringify(matrix, null, 2)}\n`, 'utf8');
   await fs.mkdir(path.dirname(markdownPath), { recursive: true });

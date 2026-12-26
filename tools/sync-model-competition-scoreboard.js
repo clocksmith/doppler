@@ -509,7 +509,7 @@ async function buildGenerationRows(variantsByModelId, coverageByModelId, lanesBy
       }));
       continue;
     }
-    const surfaces = Array.isArray(lane?.surfaces) ? lane.surfaces : [];
+    const surfaces = [...(lane?.surfaces ?? []), ...(lane?.supersededSurfaces ?? [])];
     if (surfaces.length === 0) {
       rows.push(baseRow(variant, coverage, {
         rowId: `${modelId}:generation:pending`,

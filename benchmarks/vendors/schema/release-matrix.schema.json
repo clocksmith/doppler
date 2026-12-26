@@ -415,7 +415,8 @@
           "missingSurfaceWorkloads",
           "dopplerModelId",
           "modelLabel",
-          "surfaces"
+          "surfaces",
+          "supersededSurfaces"
         ],
         "properties": {
           "laneId": {
@@ -589,6 +590,128 @@
               },
               "additionalProperties": false
             }
+          },
+          "supersededSurfaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "backendId",
+                "surface",
+                "compareResult",
+                "summarySvg",
+                "workloadId",
+                "decodeProfile",
+                "correctness",
+                "dopplerDecodeTokensPerSec",
+                "transformersjsDecodeTokensPerSec",
+                "decodeLeader",
+                "dopplerPromptTokensPerSecToFirstToken",
+                "transformersjsPromptTokensPerSecToFirstToken",
+                "promptLeader",
+                "bottleneck",
+                "bottleneckClass",
+                "computeSectionIds"
+              ],
+              "properties": {
+                "backendId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "surface": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "compareResult": {
+                  "type": "string"
+                },
+                "summarySvg": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "workloadId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "decodeProfile": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "correctness": {
+                  "type": "string"
+                },
+                "dopplerDecodeTokensPerSec": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "transformersjsDecodeTokensPerSec": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "decodeLeader": {
+                  "enum": [
+                    "doppler",
+                    "transformersjs",
+                    "tie",
+                    null
+                  ]
+                },
+                "dopplerPromptTokensPerSecToFirstToken": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "transformersjsPromptTokensPerSecToFirstToken": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "promptLeader": {
+                  "enum": [
+                    "doppler",
+                    "transformersjs",
+                    "tie",
+                    null
+                  ]
+                },
+                "bottleneck": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "bottleneckClass": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "computeSectionIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Measurements against a competitor artifact that has since been replaced; they count toward no claim."
           }
         },
         "additionalProperties": false
