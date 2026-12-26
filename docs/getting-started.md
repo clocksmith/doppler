@@ -29,8 +29,8 @@ The model needs a GPU that allows a 143,032,320-byte storage buffer binding. On 
 device limited to 128 MiB, use `--model gemma3-270m`.
 
 The package's registry pins model revision
-`d18e62cafc7309efe93022b9bcb8a04e5c1cd35e`. The seven hosted weight shards total
-436,311,040 bytes, plus tokenizer, manifest, package, and cache overhead.
+`0a53002b31dde8448f5632f3986971c3bfcbffb8`. The seven hosted weight shards total
+424,790,720 bytes, plus tokenizer, manifest, package, and cache overhead.
 This guide makes no fresh physical inference, minimum-memory, or
 offline-reopening qualification claim. See the [model evidence](model-support-matrix.md) for exact support
 scope. First execution downloads model assets. Retain required assets before

@@ -4,6 +4,5 @@
   "sourceFormat": "safetensors",
   "sourceRevision": "2fc06364715b967f1860aea9cf38778875588b17",
   "variant": "text-q4k-af32",
-  "repackedFrom": "qwen-3-5-0-8b-q4k-ehaf16",
-  "convertedAt": "2026-12-23T05:26:09.631Z"
+  "convertedAt": "2026-12-26T19:20:07.989Z"
 }

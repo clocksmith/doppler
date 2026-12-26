@@ -436,15 +436,15 @@
         "node"
       ],
       "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-12-23",
+      "lastVerifiedAt": "2026-12-26",
       "artifactFormat": "rdrr",
       "evidence": {
         "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json"
+        "reportPath": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-26T19-49-02.000Z.browser.json"
       },
       "performanceEvidence": {
         "kind": "runtime-report",
-        "reportPath": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json",
+        "reportPath": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-26T19-49-02.000Z.browser.json",
         "metricPath": "metrics.decodeTokensPerSec",
         "minValue": 0,
         "unit": "tokens/sec"

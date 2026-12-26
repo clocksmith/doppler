@@ -756,15 +756,15 @@
         "label": "Text generators"
       },
       "tier": "small",
-      "minSizeBytes": 445553099,
-      "minSizeLabel": "0.41 GiB",
+      "minSizeBytes": 434027744,
+      "minSizeLabel": "0.40 GiB",
       "status": "benchmark-comparison-needed",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "qwen-3-5-0-8b-text-q4k-af32",
         "architecture": "RDRR, q4k weights, q4k embeddings, q4k LM head, f32 compute, row Q4K layout",
         "evidence": {
-          "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json",
+          "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-26T19-49-02.000Z.browser.json",
           "compareResult": null,
           "summarySvg": null
         }
@@ -794,12 +794,12 @@
           "modes": [
             "text"
           ],
-          "sizeBytes": 445553099,
-          "sizeLabel": "0.41 GiB",
+          "sizeBytes": 434027744,
+          "sizeLabel": "0.40 GiB",
           "tier": "small",
           "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
-          "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-a9090c971893",
-          "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-7f93dc4da877",
+          "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-31e29ccbc6ad",
+          "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-b66ca90dface",
           "artifactCompleteness": "complete",
           "runtimePromotionState": "manifest-owned",
           "conversionConfig": "src/config/conversion/qwen3/qwen-3-5-0-8b-text-q4k-af32.json",
@@ -817,7 +817,7 @@
             "conversion": "ready",
             "tested": "verified",
             "result": "pass",
-            "lastVerifiedAt": "2026-12-23",
+            "lastVerifiedAt": "2026-12-26",
             "surfaces": [
               "browser",
               "node"
@@ -826,7 +826,7 @@
           "hf": {
             "published": true,
             "repoId": "clocksmith/rdrr",
-            "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
+            "revision": "0a53002b31dde8448f5632f3986971c3bfcbffb8",
             "path": "models/qwen-3-5-0-8b-text-q4k-af32"
           },
           "quickstart": true,
@@ -836,7 +836,7 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json",
+            "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-26T19-49-02.000Z.browser.json",
             "runtimeReportExists": true,
             "compareResult": null,
             "compareResultExists": false,

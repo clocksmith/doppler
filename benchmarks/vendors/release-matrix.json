@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T11:46:48.620Z",
+  "generatedAt": "2026-12-26T19:51:45.122Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "8055fc111537833d7302571f3278443e9cf11261",
+    "commitSha": "a39197964df17fdf01b7d8c9313c6c387d1e1cfa",
     "dirty": true
   },
   "sources": {
@@ -52,8 +52,8 @@
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "797b8d208d4b5d3b01634d735dabcd74c608dcc783aee2051af677116e98d326",
-      "bytes": 65324,
+      "sha256": "6b999bc06d66e690452736e82450de7eeb9a381f584556897c0e7c84cd21821d",
+      "bytes": 65393,
       "updated": "2026-11-09"
     },
     "harness:doppler": {
@@ -1568,7 +1568,7 @@
         "translate"
       ],
       "catalogBaseUrl": null,
-      "catalogSizeBytes": 445553099
+      "catalogSizeBytes": 434027744
     },
     {
       "dopplerModelId": "qwen-3-5-2b-q4k-ef16-af32",

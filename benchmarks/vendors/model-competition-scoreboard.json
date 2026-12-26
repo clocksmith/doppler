@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T11:46:48.620Z",
+  "updatedAt": "2026-12-26T19:51:45.122Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -2027,12 +2027,12 @@
       "artifact": {
         "format": "rdrr",
         "architecture": "RDRR, q4k weights, q4k embeddings, q4k LM head, f32 compute, row Q4K layout",
-        "sizeBytes": 445553099,
-        "sizeLabel": "0.41 GiB",
+        "sizeBytes": 434027744,
+        "sizeLabel": "0.40 GiB",
         "hf": {
           "published": true,
           "repoId": "clocksmith/rdrr",
-          "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
+          "revision": "0a53002b31dde8448f5632f3986971c3bfcbffb8",
           "path": "models/qwen-3-5-0-8b-text-q4k-af32"
         }
       },
@@ -2052,7 +2052,7 @@
       "claimStatus": "verified-no-compare",
       "claimReason": "Add a compare profile for qwen-3-5-0-8b-text-q4k-af32.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json",
+        "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-26T19-49-02.000Z.browser.json",
         "compareResult": null,
         "summarySvg": null,
         "localClaimLaneId": null

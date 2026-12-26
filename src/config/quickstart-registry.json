@@ -385,8 +385,8 @@
       "modelId": "qwen-3-5-0-8b-text-q4k-af32",
       "label": "Qwen 3.5 0.8B text (Q4K)",
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
-      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-a9090c971893",
-      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-7f93dc4da877",
+      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-31e29ccbc6ad",
+      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-b66ca90dface",
       "artifactCompleteness": "complete",
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false,
@@ -415,10 +415,10 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
+        "revision": "0a53002b31dde8448f5632f3986971c3bfcbffb8",
         "path": "models/qwen-3-5-0-8b-text-q4k-af32"
       },
-      "sizeBytes": 445553099,
+      "sizeBytes": 434027744,
       "quickstartRequirements": {
         "vramRequiredBytes": 1610612736,
         "paramCount": "0.8B",
