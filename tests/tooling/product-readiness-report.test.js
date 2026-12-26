@@ -17,7 +17,12 @@ assert.equal(report.ok, true);
 const expiredWindowReport = await buildProductReadinessReport({
   now: new Date('2026-11-17T00:00:00.000Z'),
 });
-assert.equal(expiredWindowReport.ok, false, 'expired application integration window must fail closed');
+assert.equal(expiredWindowReport.ok, true, expiredWindowReport.errors.join('\n'));
+assert.equal(
+  expiredWindowReport.contracts.productIntegrations.gateSatisfied,
+  false,
+  'withdrawn application integrations must not satisfy the gate'
+);
 assert.equal(report.readiness.contractValid, true);
 assert.equal(report.schema, 'doppler.product-readiness/v2');
 assert.equal(report.readiness.portfolioGatesSatisfied, false);
@@ -34,7 +39,7 @@ assert.ok(report.readiness.support.declarations.every((entry) => entry.owner && 
 for (const field of ['productReady', 'localHardwareProven', 'standaloneProven', 'technicalAcceptance']) {
   assert.equal(Object.hasOwn(report.readiness, field), false, `ambiguous ${field} removed in report v2`);
 }
-assert.equal(report.contracts.productIntegrations.gateSatisfied, true);
+assert.equal(report.contracts.productIntegrations.gateSatisfied, false);
 assert.equal(report.contracts.providerConformance.ok, true);
 assert.equal(report.contracts.providerConformance.gateSatisfied, false);
 
@@ -132,7 +137,7 @@ assert.equal(
   report.supportingActions.find((action) => action.code === 'signed-live-revocation-authority-missing')?.completionClass,
   'production-authority'
 );
-assert.equal(report.contracts.productIntegrations.qualified, 3);
+assert.equal(report.contracts.productIntegrations.qualified, 0);
 assert.equal(report.contracts.productPortfolioCoherence.ok, true);
 assert.equal(report.contracts.productPortfolioCoherence.workloads.length, 3);
 assert.equal(report.contracts.productPortfolioCoherence.requiredGates.length, 4);

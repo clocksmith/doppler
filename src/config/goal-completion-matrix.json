@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "doppler",
-  "updatedAtUtc": "2026-10-15T17:04:57.732Z",
+  "updatedAtUtc": "2026-12-26T16:48:41.000Z",
   "goals": [
     {
       "id": "open-execution-network",
@@ -222,12 +222,12 @@
           "id": "maintained-application-integrations",
           "label": "Internally controlled reference integrations proving application-integration mechanics",
           "tier": "tier1",
-          "status": "covered",
-          "claimAllowed": true,
+          "status": "partial",
+          "claimAllowed": false,
           "supportSubsystemId": null,
           "packageBin": null,
           "packageExport": null,
-          "smokeCommand": "npm run product:integrations:check",
+          "smokeCommand": null,
           "evidencePaths": [
             "GOALS.md",
             "docs/product-integration-qualification.md",
@@ -236,7 +236,9 @@
             "tests/config/product-integration-qualification.test.js",
             "artifacts/document-search-maintenance-2026-09-26/README.md"
           ],
-          "blockers": []
+          "blockers": [
+            "application-integration-qualification-expired"
+          ]
         },
         {
           "id": "electron-fleet-qualification",
@@ -1195,6 +1197,20 @@
         "src/client/electron/ipc-contract.js",
         "tests/client/electron-release-adapter.test.js",
         "tools/policies/model-release-platform.json"
+      ]
+    },
+    {
+      "code": "application-integration-qualification-expired",
+      "priority": 13,
+      "owner": "doppler-product",
+      "completionClass": "application",
+      "statusCommand": "npm run product:integrations:check",
+      "description": "The Reploid, Dream, and Columbo qualifications expired on 2026-11-15. Their product claims were withdrawn on 2026-12-26 until the applications are measured again.",
+      "exitCriteria": "For each application, retain newly measured receipts that bind one current application revision, harness revision, and environment, then a human promotion that restores claimAllowed.",
+      "evidencePaths": [
+        "docs/product-integration-qualification.md",
+        "tools/policies/product-integration-qualification.json",
+        "tools/check-product-integration-qualification.js"
       ]
     }
   ]

@@ -254,13 +254,37 @@ const policy = JSON.parse(await fs.readFile(POLICY_PATH, 'utf8'));
     now: NOW,
   });
   assert.equal(report.ok, true, report.errors.join('\n'));
-  assert.equal(report.gateSatisfied, true);
-  assert.equal(report.qualifiedIntegrations, 3);
+  assert.equal(report.gateSatisfied, false);
+  assert.equal(report.qualifiedIntegrations, 0);
   assert.equal(report.candidateIntegrations, 0);
   assert.deepEqual(report.candidateWorkloads, []);
-  assert.equal(report.integrations[0].qualified, true);
-  assert.equal(report.integrations[1].qualified, true);
-  assert.equal(report.integrations[2].qualified, true);
+  for (const integration of report.integrations) {
+    assert.equal(integration.lifecycle, 'active');
+    assert.equal(integration.claimAllowed, false);
+    assert.deepEqual(integration.missingEvidence, []);
+    assert.deepEqual(integration.qualificationReasons, ['blockers-present']);
+  }
+}
+
+{
+  const expired = clone(policy);
+  const record = await preparedIntegration('expired-chat', 'Expired Chat', 'generation');
+  record.ownerConfirmedAtUtc = '2026-08-01T00:00:00.000Z';
+  expired.integrations = [record];
+  const report = await validateProductIntegrationQualification(expired, {
+    repoRoot: TEST_ROOT,
+    now: new Date('2026-10-01T00:00:00.000Z'),
+  });
+  assert.ok(
+    report.errors.includes(
+      'expired-chat: claimAllowed integration does not satisfy product qualification'
+    ),
+    report.errors.join('\n')
+  );
+  assert.ok(
+    report.integrations[0].qualificationReasons.includes('qualification-expired-or-missing')
+  );
+  assert.equal(report.gateSatisfied, false);
 }
 
 {

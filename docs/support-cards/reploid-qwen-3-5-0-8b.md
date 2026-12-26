@@ -11,7 +11,7 @@
 | **Logical Model** | `qwen-3-5-0-8b-q4k-ehaf16` |
 | **Artifact Variant ID** | `sha256:b0e11d284d95b1e5f3f6819f978bc4b9a353a73f18054d137aaacf6c4de7cd56` |
 | **Execution ID** | `sha256:59eaedb61ffd0089c2f4e0c933d9ad2be74a6eceff2c03695b1fb5183933bef1` |
-| **Qualification Status** | **Expired** (was Product-Supported; lapsed at `expiresAtUtc` in `promotion.json` and not requalified) |
+| **Qualification Status** | **Expired** (was Product-Supported; lapsed at `expiresAtUtc` in `promotion.json`; claim withdrawn 2026-12-26 until requalified) |
 | **Qualified At** | `2026-08-15T12:00:00.000Z` |
 | **Expires At** | `2026-11-15T12:00:00.000Z` |
 

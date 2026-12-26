@@ -88,6 +88,15 @@ eleven pre-promotion evidence references. The promotion decision must be
 promotion invalid; manually flipping lifecycle, qualification level, blockers,
 or `claimAllowed` cannot create product support.
 
+## Current status
+
+No integration is claimable. The Reploid, Dream, and Columbo qualifications
+expired on 2026-11-15, and their claims were withdrawn on 2026-12-26 until the
+applications are measured again. The records keep the level they last reached,
+stay `active` because the applications are still maintained, and list
+`qualification-expired` as their blocker. The August receipts are retained as
+history.
+
 ## Product gate
 
 A claimable integration must be `product-supported`, active, owned by a current

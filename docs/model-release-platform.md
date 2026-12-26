@@ -60,9 +60,10 @@ Reploid generation, Dream embedding retrieval, and Columbo reranking are:
 > Internally controlled reference integrations proving application-integration
 > mechanics.
 
-Their qualification expired on 2026-11-15 and has not been measured again, so
-`npm run product:integrations:check` fails. While it was current it established
-neither external adoption nor commercial demand. Standalone application adoption requires a measured improvement, voluntary
+Their qualification expired on 2026-11-15 and has not been measured again. The
+product claims were withdrawn on 2026-12-26; the applications remain active.
+While it was current the qualification established neither external adoption nor
+commercial demand. Standalone application adoption requires a measured improvement, voluntary
 maintainer acceptance, retained use, and a second revision with less release
 effort. The policy's `standaloneAdoptionGate` lists the required evidence; the
 application's owner controls adoption and rollback.

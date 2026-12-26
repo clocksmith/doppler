@@ -19,7 +19,7 @@
       "ownerConfirmedAtUtc": "2026-08-15T12:00:00.000Z",
       "qualificationLevel": "product-supported",
       "lifecycle": "active",
-      "claimAllowed": true,
+      "claimAllowed": false,
       "logicalModelId": "qwen-3-5-0-8b-q4k-ehaf16",
       "resolvedArtifactVariantId": "sha256:b0e11d284d95b1e5f3f6819f978bc4b9a353a73f18054d137aaacf6c4de7cd56",
       "resolvedExecutionId": "sha256:59eaedb61ffd0089c2f4e0c933d9ad2be74a6eceff2c03695b1fb5183933bef1",
@@ -78,7 +78,7 @@
           "digest": "sha256:da5c045305e5e746c25130835c60462359f8b5515d7a0dcb4f3728401c51d772"
         }
       },
-      "blockers": []
+      "blockers": ["qualification-expired"]
     },
     {
       "id": "dream-local-embedding-retrieval",
@@ -88,7 +88,7 @@
       "ownerConfirmedAtUtc": "2026-08-15T12:00:00.000Z",
       "qualificationLevel": "product-supported",
       "lifecycle": "active",
-      "claimAllowed": true,
+      "claimAllowed": false,
       "logicalModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
       "resolvedArtifactVariantId": "sha256:d97fea2e82eadb1bee5851e970cf4102f9118fff467592770d90f6160fa95c6a",
       "resolvedExecutionId": "sha256:c40bfd945a3b1b82da73200df8761e459d747f08ddc694415d7b2a8e4a48ee7d",
@@ -147,7 +147,7 @@
           "digest": "sha256:0fbd9d835b6af30434e7d4de59e1620809afd2bb74e417326a46a0f2e88dd12e"
         }
       },
-      "blockers": []
+      "blockers": ["qualification-expired"]
     },
     {
       "id": "columbo-local-reranking",
@@ -157,7 +157,7 @@
       "ownerConfirmedAtUtc": "2026-08-15T12:00:00.000Z",
       "qualificationLevel": "product-supported",
       "lifecycle": "active",
-      "claimAllowed": true,
+      "claimAllowed": false,
       "logicalModelId": "qwen-3-reranker-0-6b-q4k-ehf16-af32",
       "resolvedArtifactVariantId": "sha256:c4f8e48b43911307a576cc0bb34bb4c5df17d22f733fc448082daf955043a415",
       "resolvedExecutionId": "sha256:dc34fae45fe604ee33bf83727fc9414dd350b87c2cb490fd2ba6d1f47841beb2",
@@ -216,7 +216,7 @@
           "digest": "sha256:0b7e62e268fe1cc9f1374f3bab946a0ad4bc5a6d981625aad98ed3b2d4b6b3d5"
         }
       },
-      "blockers": []
+      "blockers": ["qualification-expired"]
     }
   ]
 }
