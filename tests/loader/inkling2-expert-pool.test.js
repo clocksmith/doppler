@@ -4,22 +4,28 @@ import assert from 'node:assert/strict';
 
 globalThis.GPUBufferUsage ??= { MAP_READ: 1, MAP_WRITE: 2, COPY_SRC: 4, COPY_DST: 8, INDEX: 16, VERTEX: 32, UNIFORM: 64, STORAGE: 128, INDIRECT: 256, QUERY_RESOLVE: 512 };
 const { setDevice } = await import('../../src/gpu/device.js');
-const { Inkling2ExpertPool, planInkling2ExpertPool, readTensorRange } = await import('../../src/loader/experts/inkling2-expert-pool.js');
+const { createLayerClock, Inkling2ExpertPool, planInkling2ExpertPool, readTensorRange } = await import('../../src/loader/experts/inkling2-expert-pool.js');
 const { DEFAULT_EXPERT_CACHE_CONFIG, validateInkling2PoolConfig } = await import('../../src/config/schema/runtime/loading.schema.js');
+
+globalThis.GPUMapMode ??= { READ: 1, WRITE: 2 };
 
 const contents = new Map();
 const device = {
   features: new Set(), limits: { maxStorageBufferBindingSize: 1 << 28, maxBufferSize: 1 << 28 },
   queue: {
-    submit() {}, onSubmittedWorkDone: () => Promise.resolve(),
+    submit(commands) { for (const copies of commands) for (const [source, from, target, to, size] of copies) { assert.ok(!source.mapped, 'an upload is unmapped before it is submitted'); contents.get(target).set(contents.get(source).subarray(from, from + size), to); } },
+    onSubmittedWorkDone: () => Promise.resolve(),
     writeBuffer(buffer, offset, data, dataOffset = 0, size = undefined) {
       const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data, dataOffset, size);
       contents.get(buffer).set(bytes, offset);
     },
   },
   createBindGroup: () => ({}),
-  createBuffer({ size, usage, label }) {
-    const buffer = { size, usage, label, destroy() {} };
+  createCommandEncoder() { const copies = []; return { copyBufferToBuffer: (...copy) => { copies.push(copy); }, finish: () => copies }; },
+  createBuffer({ size, usage, label, mappedAtCreation = false }) {
+    const buffer = { size, usage, label, mapped: mappedAtCreation, destroyed: false, destroy() { this.destroyed = true; this.mapped = false; },
+      getMappedRange() { assert.ok(this.mapped, 'only a mapped buffer is written'); return contents.get(this).buffer; }, unmap() { this.mapped = false; },
+      async mapAsync() { await new Promise(resolve => setTimeout(resolve, 1)); if (this.destroyed) throw new Error('destroyed'); this.mapped = true; } };
     contents.set(buffer, new Uint8Array(size));
     return buffer;
   },
@@ -66,7 +72,7 @@ const EXPERT_BYTES = 32, amaxOf = layer => [0, 1].map(side => Float32Array.from(
 }
 
 const gpuBuffers = new Set();
-const pool = new Inkling2ExpertPool({ device, tensorLocations: locations, readRange, gpuBuffers, config: { enabled: true, cacheBytes: 18 * EXPERT_BYTES, readConcurrency: 3 } });
+const pool = new Inkling2ExpertPool({ device, layerOrder: [0, 1, 2, 3, 4, 5], tensorLocations: locations, readRange, gpuBuffers, config: { enabled: true, cacheBytes: 18 * EXPERT_BYTES, readConcurrency: 3 } });
 const layers = [0, 1, 2, 3].map(layer => pool.openLayer(layer, 'U8', amaxOf(layer)));
 layers.push(pool.openLayer(4, 'F8_E4M3', []), pool.openLayer(5, 'F8_E4M3', []));
 assert.equal(gpuBuffers.size, 10, 'four planes per format and two outer scales');
@@ -111,6 +117,40 @@ assert.equal(stats.bytesRead, stats.misses * EXPERT_BYTES);
   for (let round = 0; round < 6; round++) await check(round % 3, [5, 4, 3, 2, 1, 0]);
 }
 await assert.rejects(layers[0].place(Uint32Array.from([EXPERTS])), /routed to expert 6 of 6/);
+{ // One upload buffer per reading lane serves every read, and closing the pool frees them.
+  const uploads = () => [...contents.keys()].filter(({ label, destroyed }) => label === 'inkling2_expert_upload' && !destroyed);
+  assert.equal(uploads().length, 3);
+  pool.close();
+  assert.equal(uploads().length, 0);
+}
+
+{ // A prompt that needs every expert of looped layers keeps some of them between passes; evicting the oldest keeps none.
+  const every = Uint32Array.from({ length: EXPERTS }, (_, expert) => expert), order = [0, 1, 2, 3, 1, 2, 3, 1, 2, 3];
+  const looped = new Inkling2ExpertPool({ device, tensorLocations: locations, readRange, gpuBuffers: new Set(), layerOrder: order,
+    config: { enabled: true, cacheBytes: 18 * EXPERT_BYTES, readConcurrency: 3 } });
+  const opened = [0, 1, 2, 3].map(layer => looped.openLayer(layer, 'U8', amaxOf(layer)));
+  for (const layer of order) await opened[layer].place(every);
+  const { slots } = looped.getStats().groups[0];
+  assert.equal(slots, 12, 'two of the four layers fit');
+  assert.equal(looped.getStats().hits, 3 * EXPERTS, 'half of the six later visits find their layer still resident');
+}
+{ // An expert its layer no longer routes to is given up before an older one that is still in use.
+  const small = new Inkling2ExpertPool({ device, tensorLocations: locations, readRange, gpuBuffers: new Set(), layerOrder: [0, 1, 2, 1, 2, 3],
+    config: { enabled: true, cacheBytes: 18 * EXPERT_BYTES, readConcurrency: 1 } });
+  const opened = [0, 1, 2, 3].map(layer => small.openLayer(layer, 'U8', amaxOf(layer)));
+  const step = (layer, ...experts) => opened[layer].place(Uint32Array.from(experts));
+  await step(0, 0, 1, 2, 3); await step(1, 0, 1, 2, 3); await step(2, 0, 1); await step(1, 4, 5); await step(2, 2, 3); await step(3, 0, 1);
+  assert.equal(small.getStats().evictions, 4);
+  await step(0, 0, 1, 2, 3);
+  assert.equal(small.getStats().hits, 4, 'layer 0 still holds what it used for the previous token');
+}
+{
+  const clock = createLayerClock([0, 1, 2, 1, 2, 3]);
+  clock.enter(0); assert.deepEqual([1, 2, 3, 0].map(clock.stepsUntil), [1, 2, 5, 6]);
+  clock.enter(1); clock.enter(2); clock.enter(1); assert.deepEqual([1, 2, 3, 0].map(clock.stepsUntil), [4, 1, 2, 3]);
+  assert.deepEqual([1, 2, 3].map(clock.visit), [2, 1, 0]);
+  assert.throws(() => clock.enter(7), /not in the execution order/);
+}
 assert.throws(() => pool.openLayer(4, 'U8', []), /no U8 experts/);
 assert.equal(validateInkling2PoolConfig(DEFAULT_EXPERT_CACHE_CONFIG.inkling2Pool).enabled, false, 'off unless asked for');
 assert.throws(() => validateInkling2PoolConfig({ enabled: true, cacheBytes: 0, readConcurrency: 1 }), /cacheBytes/);

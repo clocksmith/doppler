@@ -1285,6 +1285,11 @@
       "reason": "Uploads authenticated packed expert bytes unchanged into their slot and records the slot in a Map. Each outer scale is copied as stored; no value is decoded, scaled or accumulated on the CPU."
     },
     {
+      "id": "src/loader/experts/inkling2-expert-pool.js#send",
+      "category": "gpu-orchestration",
+      "reason": "Copies the four packed planes of one expert, one after another, into a mapped upload buffer and submits their copies to the expert's slot. The bytes are unchanged; no value is decoded, scaled or accumulated on the CPU."
+    },
+    {
       "id": "src/loader/experts/compact-expert-cache.js#CompactExpertCache.#pool",
       "category": "gpu-orchestration",
       "reason": "Allocates compact GPU planes using explicit packed source extents and records owned buffers in a Map; Map.set does not transform tensor values."

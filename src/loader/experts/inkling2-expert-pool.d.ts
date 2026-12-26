@@ -20,8 +20,25 @@ export interface Inkling2ExpertPoolOptions {
   tensorLocations: Map<string, TensorLocation>;
   readRange: ReadShardRange;
   config: Inkling2PoolConfig;
+  /** The weight layer of every execution step of one token, in order. A looped layer appears once for each pass. */
+  layerOrder: readonly number[];
   /** The loader's buffer set, which releases the pool when the model unloads. */
   gpuBuffers: { add(buffer: GPUBuffer): unknown };
+}
+
+export interface ResidentExpert {
+  slot: number;
+  layer: number;
+  /** The visit of its layer that last used it. */
+  visit: number;
+}
+
+/** Where execution stands in the layer order, and how often each layer has run. */
+export interface LayerClock {
+  enter(layer: number): void;
+  visit(layer: number): number;
+  /** Steps until the layer runs again; the order repeats for every token or prompt chunk. */
+  stepsUntil(layer: number): number;
 }
 
 export interface Inkling2ExpertLayer {
@@ -35,9 +52,9 @@ export interface Inkling2ExpertLayer {
 
 export interface Inkling2ExpertPoolStats {
   steps: number; requested: number; hits: number; misses: number; evictions: number; bytesRead: number; waitMs: number;
-  /** Summed over ranges that overlap in time. */
+  /** Summed over experts that are read at the same time. */
   readMs: number;
-  /** Time the calling thread spent handing bytes to the GPU queue. */
+  /** Time to hand an expert's bytes to the GPU queue, waiting for its upload buffer included. Summed the same way. */
   uploadMs: number;
   groups: { id: string; slots: number; resident: number; total: number; bytes: number }[];
 }
@@ -47,8 +64,19 @@ export declare function planInkling2ExpertPool(
   tensorLocations: Map<string, TensorLocation>, limits: { cacheBytes: number; maxBindingBytes: number }
 ): ExpertGroupPlan[];
 
+/** One reused upload buffer, in place of the fresh memory that each queue.writeBuffer call takes. */
+export interface ExpertUpload {
+  send(parts: readonly { data: Uint8Array; buffer: GPUBuffer; offset: number }[]): Promise<void>;
+  close(): void;
+}
+
+export declare function createExpertUpload(device: GPUDevice, size: number): ExpertUpload;
+export declare function createLayerClock(layerOrder: readonly number[]): LayerClock;
+
 export declare class Inkling2ExpertPool {
   constructor(options: Inkling2ExpertPoolOptions);
   openLayer(layer: number, id: string, amax: readonly Float32Array[]): Inkling2ExpertLayer;
   getStats(): Inkling2ExpertPoolStats;
+  /** Frees the upload buffers; the loader's buffer set frees the rest. */
+  close(): void;
 }

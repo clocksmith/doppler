@@ -649,6 +649,7 @@ export class DopplerLoader {
     }
     releaseSplitCandidate(this.lmHead);
     this.gpuBuffers.clear();
+    this.inkling2ExpertPool?.close();
     this.inkling2ExpertPool = null;
 
     if (this.expertCache) {

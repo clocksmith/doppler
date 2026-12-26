@@ -23,6 +23,7 @@ import {
 } from './inkling2-loop-loader.js';
 import { Inkling2ExpertPool } from './experts/inkling2-expert-pool.js';
 import { validateInkling2PoolConfig } from '../config/schema/runtime/loading.schema.js';
+import { deriveFixedLoopScheduleSteps } from '../config/schema/execution/execution-schedule.schema.js';
 import { annotateTensorLoadError } from './tensor-load-error.js';
 import { loadEmbeddings } from './embedding-loader.js';
 import { resolveEmbeddingKernel } from './embedding-limit-preflight.js';
@@ -391,6 +392,7 @@ export async function _loadLayer(layerIdx, _onProgress) {
       if (poolConfig.enabled && !this.inkling2ExpertPool) {
         this.inkling2ExpertPool = new Inkling2ExpertPool({
           device: getDevice(), tensorLocations: this.tensorLocations, config: poolConfig, gpuBuffers: this.gpuBuffers,
+          layerOrder: deriveFixedLoopScheduleSteps(this.manifest.inference.executionSchedule).map(step => step.weightLayerId),
           readRange: (index, offset, length) => this.shardCache.loadRange(index, offset, length),
         });
       }

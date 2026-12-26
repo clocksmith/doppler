@@ -73,15 +73,37 @@ export function planInkling2ExpertPool(tensorLocations, { cacheBytes, maxBinding
   return plans;
 }
 
+/** @type {typeof import('./inkling2-expert-pool.js').createLayerClock} */
+export function createLayerClock(layerOrder) {
+  /** @type {Map<number, number>} */
+  const visits = new Map();
+  let at = -1;
+  /** @param {number} layer */
+  const stepsUntil = layer => {
+    for (let ahead = 1; ahead <= layerOrder.length; ahead += 1) if (layerOrder[(at + ahead) % layerOrder.length] === layer) return ahead;
+    return fail(`layer ${layer} is not in the execution order.`);
+  };
+  return {
+    stepsUntil,
+    enter(layer) {
+      at = (at + stepsUntil(layer)) % layerOrder.length;
+      visits.set(layer, (visits.get(layer) ?? 0) + 1);
+    },
+    visit: layer => visits.get(layer) ?? 0,
+  };
+}
+
 class ExpertGroup {
-  /** @type {Map<string, number>} */
+  /** Least recently used first. @type {Map<string, import('./inkling2-expert-pool.js').ResidentExpert>} */
   #slots = new Map();
   /** @type {number[]} */
   #free;
 
-  /** @param {import('./inkling2-expert-pool.js').ExpertGroupPlan} plan @param {(size: number, label: string) => GPUBuffer} allocate */
-  constructor(plan, allocate) {
+  /** @param {import('./inkling2-expert-pool.js').ExpertGroupPlan} plan @param {(size: number, label: string) => GPUBuffer} allocate
+   * @param {import('./inkling2-expert-pool.js').LayerClock} clock */
+  constructor(plan, allocate, clock) {
     this.plan = plan;
+    this.clock = clock;
     this.planes = plan.planeBytes.map((size, index) => allocate(size * plan.slots, `inkling2_pool_${plan.id}${PLANE_SUFFIXES[index]}`));
     this.amax = plan.id === 'U8' ? AMAX.map(name => allocate(plan.slots * 4, `inkling2_pool_${plan.id}_${name}`)) : [];
     this.#free = Array.from({ length: plan.slots }, (_, index) => plan.slots - 1 - index);
@@ -91,35 +113,71 @@ class ExpertGroup {
 
   /** Slot of a resident expert, now the most recently used. @param {string} key */
   touch(key) {
-    const slot = this.#slots.get(key);
-    if (slot === undefined) return undefined;
-    this.#slots.delete(key); this.#slots.set(key, slot);
-    return slot;
+    const held = this.#slots.get(key);
+    if (held === undefined) return undefined;
+    this.#slots.delete(key); this.publish(key, held.layer, held.slot);
+    return held.slot;
   }
 
-  /** An empty slot, evicting the least recently used expert the current step does not need. @param {Set<string>} needed */
-  claim(needed) {
-    const free = this.#free.pop();
-    if (free !== undefined) return { slot: free, evicted: false };
-    for (const [key, slot] of this.#slots) {
-      if (needed.has(key)) continue;
-      this.#slots.delete(key);
-      return { slot, evicted: true };
-    }
-    return fail('no slot can be evicted for this step.');
+  /**
+   * Slots for `count` experts, evicting only experts the current step does not need. An expert its layer skipped on
+   * its latest visit goes first, least recently used first. After those go the experts of the layer that runs again
+   * last: a prompt sweeps every layer in order, so the least recently used layer is the one it reaches next.
+   * @param {number} count @param {Set<string>} needed
+   */
+  claim(count, needed) {
+    const slots = this.#free.splice(Math.max(0, this.#free.length - count)).reverse();
+    const short = count - slots.length;
+    if (short === 0) return { slots, evicted: 0 };
+    const { clock } = this;
+    const candidates = [...this.#slots].filter(([key]) => !needed.has(key))
+      .map(([key, held]) => ({ key, slot: held.slot, wait: held.visit < clock.visit(held.layer) ? Infinity : clock.stepsUntil(held.layer) }))
+      .sort((a, b) => a.wait === b.wait ? 0 : b.wait - a.wait);
+    if (candidates.length < short) return fail('no slot can be evicted for this step.');
+    for (const { key, slot } of candidates.slice(0, short)) { this.#slots.delete(key); slots.push(slot); }
+    return { slots, evicted: short };
   }
 
-  /** @param {string} key @param {number} slot */
-  publish(key, slot) { this.#slots.set(key, slot); }
+  /** @param {string} key @param {number} layer @param {number} slot */
+  publish(key, layer, slot) { this.#slots.set(key, { slot, layer, visit: this.clock.visit(layer) }); }
   /** @param {number} slot */
   release(slot) { this.#free.push(slot); }
+}
+
+/** @type {typeof import('./inkling2-expert-pool.js').createExpertUpload} */
+export function createExpertUpload(device, size) {
+  const staging = device.createBuffer({ size, usage: GPUBufferUsage.MAP_WRITE | GPUBufferUsage.COPY_SRC, mappedAtCreation: true, label: 'inkling2_expert_upload' });
+  /** @type {Promise<unknown>} */
+  let mapped = Promise.resolve();
+  return {
+    async send(parts) {
+      await mapped;
+      const view = new Uint8Array(staging.getMappedRange()), encoder = device.createCommandEncoder({ label: 'inkling2_expert_upload' });
+      let at = 0;
+      for (const { data, buffer, offset } of parts) {
+        view.set(data, at);
+        encoder.copyBufferToBuffer(staging, at, buffer, offset, data.byteLength);
+        at += data.byteLength;
+      }
+      staging.unmap();
+      device.queue.submit([encoder.finish()]);
+      mapped = staging.mapAsync(GPUMapMode.WRITE);
+      mapped.catch(() => {}); // The next send reports it.
+    },
+    close: () => staging.destroy(),
+  };
 }
 
 export class Inkling2ExpertPool {
   /** @type {Inkling2ExpertPoolOptions} */
   #options;
+  #uploadBytes = 0;
   /** @type {Map<string, ExpertGroup>} */
   #groups = new Map();
+  /** @type {import('./inkling2-expert-pool.js').LayerClock} */
+  #clock;
+  /** One per reading lane, made when first needed. @type {import('./inkling2-expert-pool.js').ExpertUpload[]} */
+  #uploads = [];
   /** @type {Promise<unknown>} */
   #tail = Promise.resolve();
   #stats = { steps: 0, requested: 0, hits: 0, misses: 0, evictions: 0, bytesRead: 0, waitMs: 0, readMs: 0, uploadMs: 0 };
@@ -128,16 +186,18 @@ export class Inkling2ExpertPool {
   constructor(options) {
     this.#options = options;
     const { device, tensorLocations, config, gpuBuffers } = options;
+    this.#clock = createLayerClock(options.layerOrder);
     const plans = planInkling2ExpertPool(tensorLocations, {
       cacheBytes: config.cacheBytes,
       maxBindingBytes: Math.min(device.limits.maxStorageBufferBindingSize, device.limits.maxBufferSize),
     });
+    this.#uploadBytes = Math.max(...plans.map(plan => plan.expertBytes));
     for (const plan of plans) {
       this.#groups.set(plan.id, new ExpertGroup(plan, (size, label) => {
         const buffer = acquireBuffer(size, undefined, label);
         gpuBuffers.add(buffer);
         return buffer;
-      }));
+      }, this.#clock));
     }
   }
 
@@ -165,6 +225,7 @@ export class Inkling2ExpertPool {
   async #place(layer, group, planes, amax, indices) {
     const started = performance.now(), { device, readRange, config } = this.#options;
     const experts = [...new Set(indices)], needed = new Set(experts.map(expert => `${layer}:${expert}`));
+    this.#clock.enter(layer);
     /** @type {Map<number, number>} */
     const slots = new Map();
     /** @type {{ expert: number, slot: number }[]} */
@@ -175,28 +236,27 @@ export class Inkling2ExpertPool {
       if (slot !== undefined) slots.set(expert, slot);
       else missing.push({ expert, slot: -1 });
     }
-    for (const row of missing) {
-      const claimed = group.claim(needed);
-      row.slot = claimed.slot;
-      if (claimed.evicted) this.#stats.evictions += 1;
-    }
+    const claimed = group.claim(missing.length, needed);
+    missing.forEach((row, index) => { row.slot = claimed.slots[index]; });
+    this.#stats.evictions += claimed.evicted;
     let next = 0;
     /** @type {unknown} */
     let failure = null;
-    const lane = async () => {
+    /** @param {unknown} _ @param {number} index */
+    const lane = async (_, index) => {
+      const upload = this.#uploads[index] ??= createExpertUpload(device, this.#uploadBytes);
       while (next < missing.length) {
         const { expert, slot } = missing[next]; next += 1;
         try {
           if (failure) throw failure;
-          await Promise.all(planes.map(async ({ location, bytes, buffer }) => {
-            const asked = performance.now();
-            const data = await readTensorRange(readRange, location, expert * bytes, bytes);
-            const arrived = performance.now();
-            device.queue.writeBuffer(buffer, slot * bytes, data.buffer, data.byteOffset, data.byteLength);
-            this.#stats.readMs += arrived - asked; this.#stats.uploadMs += performance.now() - arrived;
-          }));
+          const asked = performance.now();
+          const parts = await Promise.all(planes.map(async ({ location, bytes, buffer }) =>
+            ({ data: await readTensorRange(readRange, location, expert * bytes, bytes), buffer, offset: slot * bytes })));
+          const arrived = performance.now();
+          await upload.send(parts);
+          this.#stats.readMs += arrived - asked; this.#stats.uploadMs += performance.now() - arrived;
           amax.forEach((values, index) => device.queue.writeBuffer(group.amax[index], slot * 4, new Float32Array([values[expert]])));
-          group.publish(`${layer}:${expert}`, slot);
+          group.publish(`${layer}:${expert}`, layer, slot);
           slots.set(expert, slot);
         } catch (cause) { failure ??= cause; group.release(slot); }
       }
@@ -208,6 +268,8 @@ export class Inkling2ExpertPool {
     this.#stats.bytesRead += missing.length * group.plan.expertBytes; this.#stats.waitMs += performance.now() - started;
     return indices.map(expert => /** @type {number} */ (slots.get(expert)));
   }
+
+  close() { for (const upload of this.#uploads.splice(0)) upload.close(); }
 
   getStats() {
     return { ...this.#stats, groups: [...this.#groups.values()].map(({ plan, resident }) => ({ id: plan.id, slots: plan.slots, resident,

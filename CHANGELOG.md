@@ -4,6 +4,12 @@ The package was published as `doppler-gpu` through 0.7.8 and renamed to `doppler
 to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `package-changelog-*` files in
 `docs/status/archive/`, outside the runtime archive.
 
+## Unreleased
+
+- When Inkling 2 runs with only part of its experts on the GPU, it drops the experts it will need last,
+  not the ones it used first. Its looped layers read about a quarter less from storage for each prompt.
+- Those experts reach the GPU through reused upload buffers.
+
 ## DopplerX 0.2.17 (2026-12-25)
 
 - Inkling 2 can run with only part of its experts on the GPU: `loading.expertCache.inkling2Pool` keeps
