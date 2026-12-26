@@ -14,3 +14,7 @@ export interface DistillKdObjectiveOptions {
 export declare function createDistillKdObjective(
   options?: DistillKdObjectiveOptions
 ): TrainingObjective;
+
+export declare function createGradientTensor(values: ArrayLike<number>, shape: number[], dtype: string, label: string): Tensor;
+
+export declare function allowHintFallback(config: unknown, batch: unknown): boolean;

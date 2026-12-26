@@ -54,3 +54,5 @@ export function gatedDeltaRecurrentCheckpointedBackward(inputs: any, gradOutput:
     beta: Float32Array<any>;
     initialState: null;
 };
+
+export declare function requireArrayLength(value: unknown, expected: number, label: string): Float32Array;

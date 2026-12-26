@@ -1,16 +1,17 @@
 
 
-import { getDevice, getDeviceEpoch } from '../device.js';
+import { getDeviceEpoch } from '../device.js';
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor } from '../tensor.js';
 import { WORKGROUP_SIZES, GPU_LIMITS } from './constants.js';
 import { dispatch, recordDispatch } from './dispatch.js';
 import { createPipeline } from './pipeline-cache.js';
-import { createUniformBufferWithView } from './uniform-utils.js';
 import { createBindGroupWithValidation } from './bind-group-validation.js';
 import { trace } from '../../debug/index.js';
 import { selectRuleValue as selectKernelRuleValue } from './rule-registry.js';
 import { selectRuleValue as selectSharedRuleValue } from '../../rules/rule-registry.js';
+import { resolveExecution, destroyImmediateUniformBuffer } from './kernel-execution.js';
+import { createExecutionUniformBuffer } from './uniform-utils.js';
 
 
 function calculate2DDispatch(totalWorkgroups) {
@@ -32,35 +33,12 @@ function calculate2DDispatch(totalWorkgroups) {
   };
 }
 
-function resolveExecution(recorder) {
-  return {
-    recorder: recorder || null,
-    device: recorder?.device || getDevice(),
-  };
-}
-
-function createMoEUniformBuffer(execution, label, size, writeUniforms) {
-  return createUniformBufferWithView(
-    label,
-    size,
-    writeUniforms,
-    execution.recorder,
-    execution.device
-  );
-}
-
 function dispatchTopK(execution, pipeline, bindGroup, numTokens) {
   if (execution.recorder) {
     recordDispatch(execution.recorder, pipeline, bindGroup, numTokens, 'topk');
     return;
   }
   dispatch(execution.device, pipeline, bindGroup, numTokens, 'topk');
-}
-
-function releaseUniformBuffer(execution, uniformBuffer) {
-  if (!execution.recorder) {
-    uniformBuffer.destroy();
-  }
 }
 
 function releaseTemporaryBuffer(execution, buffer) {
@@ -83,7 +61,7 @@ async function executeTopK(recorder, probs, numTokens, numExperts, topK, options
   const indices = acquireBuffer(indicesSize, undefined, 'topk_indices');
   const weights = acquireBuffer(weightsSize, undefined, 'topk_weights');
 
-  const uniformBuffer = createMoEUniformBuffer(execution, 'topk_uniforms', 16, (view) => {
+  const uniformBuffer = createExecutionUniformBuffer(execution, 'topk_uniforms', 16, (view) => {
     view.setUint32(0, numTokens, true);
     view.setUint32(4, numExperts, true);
     view.setUint32(8, topK, true);
@@ -108,7 +86,7 @@ async function executeTopK(recorder, probs, numTokens, numExperts, topK, options
     releaseTemporaryBuffer(execution, weights);
     throw error;
   } finally {
-    releaseUniformBuffer(execution, uniformBuffer);
+    destroyImmediateUniformBuffer(execution, uniformBuffer);
   }
 }
 
@@ -246,7 +224,7 @@ async function executeMoEGather(recorder, hiddenStates, expertIndices, numTokens
   const tokenCounts = acquireBuffer(tokenCountsSize, undefined, 'moe_token_counts');
   const tokenMap = acquireBuffer(tokenMapSize, undefined, 'moe_token_map');
 
-  const uniformBuffer = createMoEUniformBuffer(execution, 'moe_gather_uniforms', 32, (view) => {
+  const uniformBuffer = createExecutionUniformBuffer(execution, 'moe_gather_uniforms', 32, (view) => {
     view.setUint32(0, numTokens, true);
     view.setUint32(4, hiddenSize, true);
     view.setUint32(8, numExperts, true);
@@ -321,7 +299,7 @@ async function executeMoEGather(recorder, hiddenStates, expertIndices, numTokens
     releaseTemporaryBuffer(execution, tokenMap);
     throw error;
   } finally {
-    releaseUniformBuffer(execution, uniformBuffer);
+    destroyImmediateUniformBuffer(execution, uniformBuffer);
   }
 }
 
@@ -341,7 +319,7 @@ async function executeScatterAdd(recorder, expertOutputs, indices, weights, numT
   const outputSize = numTokens * hiddenSize * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'scatter_add_output');
 
-  const uniformBuffer = createMoEUniformBuffer(execution, 'scatter_add_uniforms', 16, (view) => {
+  const uniformBuffer = createExecutionUniformBuffer(execution, 'scatter_add_uniforms', 16, (view) => {
     view.setUint32(0, numTokens, true);
     view.setUint32(4, hiddenSize, true);
     view.setUint32(8, topK, true);
@@ -389,7 +367,7 @@ async function executeScatterAdd(recorder, expertOutputs, indices, weights, numT
     }
     throw error;
   } finally {
-    releaseUniformBuffer(execution, uniformBuffer);
+    destroyImmediateUniformBuffer(execution, uniformBuffer);
   }
 }
 
@@ -409,7 +387,7 @@ async function executeMoEBuildTokenOffsets(recorder, tokenCounts, tokenMap, numT
   const tokenOffsetsSize = numTokens * topK * 4;
   const tokenOffsets = outputBuffer || acquireBuffer(tokenOffsetsSize, undefined, 'moe_token_offsets');
 
-  const uniformBuffer = createMoEUniformBuffer(execution, 'moe_offsets_uniforms', 32, (view) => {
+  const uniformBuffer = createExecutionUniformBuffer(execution, 'moe_offsets_uniforms', 32, (view) => {
     view.setUint32(0, numTokens, true);
     view.setUint32(4, numExperts, true);
     view.setUint32(8, topK, true);
@@ -458,7 +436,7 @@ async function executeMoEBuildTokenOffsets(recorder, tokenCounts, tokenMap, numT
     }
     throw error;
   } finally {
-    releaseUniformBuffer(execution, uniformBuffer);
+    destroyImmediateUniformBuffer(execution, uniformBuffer);
   }
 }
 
@@ -496,7 +474,7 @@ async function executeScatterAddDynamic(recorder, expertOutputs, indices, weight
   const outputSize = numTokens * hiddenSize * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'scatter_add_dynamic_output');
 
-  const uniformBuffer = createMoEUniformBuffer(execution, 'scatter_add_dynamic_uniforms', 16, (view) => {
+  const uniformBuffer = createExecutionUniformBuffer(execution, 'scatter_add_dynamic_uniforms', 16, (view) => {
     view.setUint32(0, numTokens, true);
     view.setUint32(4, hiddenSize, true);
     view.setUint32(8, topK, true);
@@ -551,7 +529,7 @@ async function executeScatterAddDynamic(recorder, expertOutputs, indices, weight
     }
     throw error;
   } finally {
-    releaseUniformBuffer(execution, uniformBuffer);
+    destroyImmediateUniformBuffer(execution, uniformBuffer);
   }
 }
 

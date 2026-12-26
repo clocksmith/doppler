@@ -1,8 +1,7 @@
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 import { hashLayerPartitionPlan, validateOrderedLayerPartitionPlan } from './layer-partition-plan.js';
+import { isSha256Digest } from '../formats/contract-validation.js';
 
-/** @param {unknown} value */
-const digest = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 /** @param {unknown} condition @param {string} message */
 const requireValue = (condition, message) => { if (!condition) throw new Error(`Ordered resident qualification: ${message}.`); };
 
@@ -12,7 +11,7 @@ export function assertOrderedResidentContract(value) {
   const contract = /** @type {import('./ordered-resident-qualification.js').OrderedResidentQualificationContract} */ (value);
   requireValue(contract?.schema === 'doppler.resident-qualification-contract/v2', 'versioned contract required');
   requireValue([contract.manifestIdentity, contract.executionGraphHash, contract.partitionPlanHash,
-    contract.referenceHash, contract.evaluatorHash].every(digest), 'exact model, graph, plan and reference identities required');
+    contract.referenceHash, contract.evaluatorHash].every(isSha256Digest), 'exact model, graph, plan and reference identities required');
   requireValue(Number.isFinite(contract.tolerance) && contract.tolerance > 0
     && Number.isSafeInteger(contract.comparedSteps) && contract.comparedSteps > 0, 'comparison bounds required');
   const plan = contract.partitionPlan;
@@ -23,7 +22,7 @@ export function assertOrderedResidentContract(value) {
   requireValue(Array.isArray(contract.stages) && contract.stages.length === plan.stageCount,
     'one frozen provider placement per ordered stage required');
   requireValue(contract.stages.every((stage, index) => stage.index === index
-    && ['browser-webgpu', 'node-webgpu'].includes(stage.surface) && digest(stage.providerIdentityHash)),
+    && ['browser-webgpu', 'node-webgpu'].includes(stage.surface) && isSha256Digest(stage.providerIdentityHash)),
   'ordered stage index, physical surface and provider identity required');
   return contract;
 }

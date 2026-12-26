@@ -1,21 +1,14 @@
 import { runResidualAdd } from '../../gpu/kernels/residual.js';
 import { runScale } from '../../gpu/kernels/scale.js';
 import { releaseTensor } from './tensor-release.js';
-
-function positiveInteger(value, label) {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { parsePositiveInteger } from '../../formats/require-value.js';
 
 function elementCount(tensor) {
   if (!Array.isArray(tensor?.shape) || tensor.shape.length < 1) {
     throw new Error('Qwen gradient accumulator requires tensor shapes.');
   }
   return tensor.shape.reduce(
-    (product, value) => product * positiveInteger(value, 'gradient dimension'),
+    (product, value) => product * parsePositiveInteger(value, 'gradient dimension'),
     1
   );
 }
@@ -61,7 +54,7 @@ function validateEntries(entries) {
 
 export class QwenGradientAccumulator {
   constructor(options = {}) {
-    this.accumSteps = positiveInteger(options.accumSteps, 'accumSteps');
+    this.accumSteps = parsePositiveInteger(options.accumSteps, 'accumSteps');
     this.microstepCount = 0;
     this.entries = [];
   }

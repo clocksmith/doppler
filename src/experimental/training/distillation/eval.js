@@ -16,6 +16,7 @@ import { restoreTrainingCheckpointState } from '../runner.js';
 import { loadCanonicalTranslationDataset } from './dataset.js';
 import { buildDistillArtifactBase, writeDistillEvalReport } from './artifacts.js';
 import { buildDistillationTrainingConfigFromWorkload, resolveInternalDistillStage } from './runtime.js';
+import { argmax } from '../argmax.js';
 
 function toFloat32Array(raw, dtype = 'f32') {
   if (dtype === 'f16') {
@@ -30,19 +31,6 @@ function resolveEvalDatasets(workload, requestedEvalDatasetId = null) {
     return evalDatasets;
   }
   return evalDatasets.filter((entry) => entry.id === requestedEvalDatasetId);
-}
-
-function argmax(values) {
-  let bestIndex = 0;
-  let bestValue = Number.NEGATIVE_INFINITY;
-  for (let index = 0; index < values.length; index += 1) {
-    const value = Number.isFinite(values[index]) ? values[index] : Number.NEGATIVE_INFINITY;
-    if (value > bestValue) {
-      bestValue = value;
-      bestIndex = index;
-    }
-  }
-  return bestIndex;
 }
 
 function releaseTensorLike(value, released) {

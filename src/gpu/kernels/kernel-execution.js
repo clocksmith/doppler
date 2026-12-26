@@ -212,3 +212,28 @@ export async function withKernelOutputs(target, specs, execute) {
 export async function withKernelOutput(target, supplied, bytes, label, execute) {
   return withKernelOutputs(target, { output: { supplied, bytes, label } }, ({ output }) => execute(output));
 }
+
+export function resolveExecution(recorder) {
+  return { recorder: recorder || null, device: recorder?.device || getDevice() };
+}
+
+export function destroyImmediateUniformBuffer(execution, uniformBuffer) {
+  if (!execution.recorder) uniformBuffer.destroy();
+}
+
+export function releaseRunResources(uniformBuffer, ownedBuffers) {
+  uniformBuffer?.destroy();
+  for (const buffer of ownedBuffers) if (buffer) releaseBuffer(buffer);
+}
+
+export function retireOrReleaseBuffer(recorder, buffer) {
+  if (!buffer) return;
+  if (recorder) recorder.retireBuffer(buffer);
+  else releaseBuffer(buffer);
+}
+
+export function destroyAfterSubmit(device, buffer) {
+  if (!buffer) return;
+  const destroy = () => buffer.destroy();
+  device.queue.onSubmittedWorkDone().then(destroy).catch(destroy);
+}

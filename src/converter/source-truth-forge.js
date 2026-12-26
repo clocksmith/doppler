@@ -1,7 +1,6 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
-import { hashSortedJson as canonicalDigest } from '../formats/sorted-json.js';
+import { hashSortedJson as canonicalDigest, sortedJsonEqual } from '../formats/sorted-json.js';
 import { createModelIRV2, validateModelIRV2 } from '../config/model-ir-v2.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
 
 export const SOURCE_TRUTH_FORGE_SCHEMA_ID = 'doppler.source-truth-forge/v2';
 export const SOURCE_TRUTH_FORGE_VERSION = '2.0.0';
@@ -23,16 +22,12 @@ function resolveJsonPointer(root, pointer) {
   }, root);
 }
 
-function valuesEqual(left, right) {
-  return JSON.stringify(stableSortObject(left)) === JSON.stringify(stableSortObject(right));
-}
-
 function validateDirectEvidence(fact, evidence, sources) {
   const source = sources[evidence.artifactId];
   if (!source) throw new Error(`Fact "${fact.id}" references unavailable artifact "${evidence.artifactId}".`);
   if (evidence.kind === 'json-pointer') {
     const observed = resolveJsonPointer(sourceContent(source), evidence.pointer);
-    if (!valuesEqual(observed, fact.value)) {
+    if (!sortedJsonEqual(observed, fact.value)) {
       throw new Error(`Fact "${fact.id}" does not match ${evidence.file}${evidence.pointer}.`);
     }
     return;
@@ -40,10 +35,10 @@ function validateDirectEvidence(fact, evidence, sources) {
   if (evidence.kind === 'tensor-header') {
     const observed = sourceContent(source)?.tensors?.[evidence.tensorName];
     if (!observed) throw new Error(`Fact "${fact.id}" tensor "${evidence.tensorName}" is absent.`);
-    if (!valuesEqual(observed.shape, evidence.shape) || observed.dtype !== evidence.dtype) {
+    if (!sortedJsonEqual(observed.shape, evidence.shape) || observed.dtype !== evidence.dtype) {
       throw new Error(`Fact "${fact.id}" tensor-header evidence does not match its source.`);
     }
-    if (!valuesEqual(fact.value, { shape: observed.shape, dtype: observed.dtype })) {
+    if (!sortedJsonEqual(fact.value, { shape: observed.shape, dtype: observed.dtype })) {
       throw new Error(`Fact "${fact.id}" value does not match its tensor header.`);
     }
     return;
@@ -138,7 +133,7 @@ function validateFact(fact, factsById, sources) {
     fact.evidence.forEach((evidence) => validateDirectEvidence(fact, evidence, sources));
   } else {
     const observed = resolveDerivedValue(fact, factsById);
-    if (!valuesEqual(observed, fact.value)) throw new Error(`Derived fact "${fact.id}" failed recomputation.`);
+    if (!sortedJsonEqual(observed, fact.value)) throw new Error(`Derived fact "${fact.id}" failed recomputation.`);
   }
   const validationCore = {
     id: fact.id,

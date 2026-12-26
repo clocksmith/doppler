@@ -8,13 +8,11 @@ import { trainStep } from '../trainer.js';
 import { crossEntropyLoss } from '../loss.js';
 import { clipGradients } from '../clip.js';
 import { sha256Hex } from '../../../formats/sha256.js';
-import {
-  normalizeDistillDatasetPath,
-  normalizeOptionalString,
-  resolveDistillDataScope,
-} from '../distillation/suite-data.js';
+import { normalizeDistillDatasetPath, resolveDistillDataScope } from '../distillation/suite-data.js';
 import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
-import { DISTILL_ADAPTER_TOP_K, UL_STAGE_SET, buildDistillTrainingOverrides, clampDistillTopK, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, normalizeTrainingConfigOverride, normalizeTrainingStage } from './plan.js';
+import { DISTILL_ADAPTER_TOP_K, UL_STAGE_SET, buildDistillTrainingOverrides, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, normalizeTrainingConfigOverride, normalizeTrainingStage } from './plan.js';
+import { stringifiedTextOrNull } from '../../../formats/text-value.js';
+import { clampDistillTopK } from '../distillation/student-fixture/model.js';
 
 export const LEGACY_BROWSER_TESTS = Object.freeze([
   'loss-forward',
@@ -299,8 +297,8 @@ export async function runUlStageTest(stage, options = {}) {
         }
       },
     };
-    const ulArtifactDir = normalizeOptionalString(options.ulArtifactDir)
-      || normalizeOptionalString(fixture.config.training?.ul?.artifactDir)
+    const ulArtifactDir = stringifiedTextOrNull(options.ulArtifactDir)
+      || stringifiedTextOrNull(fixture.config.training?.ul?.artifactDir)
       || 'reports/training/ul';
     const metrics = await runner.run(fixture.model, dataset, {
       epochs: 1,
@@ -477,8 +475,8 @@ export async function runDistillStageTest(stage, options = {}) {
       distillRuntime,
     });
     const distillRunStartMs = performance.now();
-    const distillArtifactDir = normalizeOptionalString(options.distillArtifactDir)
-      || normalizeOptionalString(fixture.config.training?.distill?.artifactDir)
+    const distillArtifactDir = stringifiedTextOrNull(options.distillArtifactDir)
+      || stringifiedTextOrNull(fixture.config.training?.distill?.artifactDir)
       || 'reports/training/distill';
     const metrics = await runner.run(fixture.model, dataset, {
       epochs: 1,

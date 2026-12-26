@@ -4,7 +4,7 @@ import { getDeviceLimits, getKernelCapabilities } from '../../device.js';
 import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createTensor } from '../../tensor.js';
 import { KernelBase } from '../kernel-base.js';
-import { withKernelOutput } from '../kernel-execution.js';
+import { withKernelOutput, resolveExecution } from '../kernel-execution.js';
 import { padToQ4KBlock } from '../../../config/schema/index.js';
 import { createKernelUniformBuffer } from '../uniform-utils.js';
 import { getKernelConfig, getKernelValidator } from '../kernel-configs.js';
@@ -22,7 +22,6 @@ import {
   AttentionBDPAKernel,
   attentionSeqLenWord,
   createAttentionUniformBuffer,
-  resolveAttentionExecution,
   assertAttentionBindGroupBuffer,
   releaseAttentionUniform,
   dispatchAttentionKernel,
@@ -40,7 +39,6 @@ export {
   AttentionKernel,
   AttentionBDPAKernel,
   createAttentionUniformBuffer,
-  resolveAttentionExecution,
   assertAttentionBindGroupBuffer,
   releaseAttentionUniform,
   dispatchAttentionKernel,
@@ -60,7 +58,7 @@ export async function executeAttentionBDPA(
   headDim,
   options = {}
 ) {
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     kvLen = seqLen,
@@ -195,7 +193,7 @@ export async function executeAttention(
   if (Q.precision !== undefined || Q.components !== undefined || Q.elementStrideBytes !== undefined) {
     return executePairedAttention(recorder, Q, K, V, mask, numHeads, headDim, options);
   }
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     kvLen = seqLen,
@@ -554,7 +552,7 @@ export async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, 
   if (headDim !== FLASH_HEAD_DIM) {
     throw new Error(`[FlashAttention] headDim must be ${FLASH_HEAD_DIM}, got ${headDim}.`);
   }
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     kvLen = seqLen,

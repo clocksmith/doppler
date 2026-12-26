@@ -12,23 +12,16 @@ import {
 } from '../../gpu/kernels/backward/index.js';
 import { runMatmulBackwardDx } from '../../gpu/kernels/backward/matmul.js';
 import { releaseTensor, releaseTensorMap } from './tensor-release.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../formats/require-value.js';
 
 function resolveDimensions(options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const numKeyHeads = positiveInteger(options?.numKeyHeads, 'numKeyHeads');
-  const numValueHeads = positiveInteger(options?.numValueHeads, 'numValueHeads');
-  const keyDim = positiveInteger(options?.keyDim, 'keyDim');
-  const valueDim = positiveInteger(options?.valueDim, 'valueDim');
-  const kernelSize = positiveInteger(options?.kernelSize, 'kernelSize');
-  const checkpointInterval = positiveInteger(options?.checkpointInterval, 'checkpointInterval');
+  const numTokens = floorPositiveInteger(options?.numTokens, 'numTokens');
+  const numKeyHeads = floorPositiveInteger(options?.numKeyHeads, 'numKeyHeads');
+  const numValueHeads = floorPositiveInteger(options?.numValueHeads, 'numValueHeads');
+  const keyDim = floorPositiveInteger(options?.keyDim, 'keyDim');
+  const valueDim = floorPositiveInteger(options?.valueDim, 'valueDim');
+  const kernelSize = floorPositiveInteger(options?.kernelSize, 'kernelSize');
+  const checkpointInterval = floorPositiveInteger(options?.checkpointInterval, 'checkpointInterval');
   const queryScale = Number(options?.queryScale);
   const l2Eps = Number(options?.l2Eps);
   const rmsEps = Number(options?.rmsEps);
@@ -236,7 +229,7 @@ export function releaseQwenLinearAttentionTrainingCoreCache(cache) {
 
 function resolveModuleDimensions(options) {
   const core = resolveDimensions(options);
-  return { ...core, hiddenSize: positiveInteger(options?.hiddenSize, 'hiddenSize') };
+  return { ...core, hiddenSize: floorPositiveInteger(options?.hiddenSize, 'hiddenSize') };
 }
 
 export async function runQwenLinearAttentionTrainingModuleForward(inputs, options = {}) {

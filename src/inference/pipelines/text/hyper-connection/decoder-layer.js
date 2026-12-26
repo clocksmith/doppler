@@ -5,6 +5,7 @@ import {
   recordHyperConnectionReplicate, runHyperConnectionActivation, runHyperConnectionBranch, runHyperConnectionInject,
   runHyperConnectionNorm, runHyperConnectionReplicate, runHyperConnectionMixBranch,
 } from '../../../../gpu/kernels/hyper-connection.js';
+import { isCommandRecorder } from '../../../../gpu/command-recorder.js';
 
 // qwen4_exp decoder-layer composition (Qwen4ExpTextDecoderLayer.forward):
 //   streams = streams + PLE(streams)                      (PLE layers only)
@@ -16,21 +17,16 @@ import {
 // replaces the final norm. Branch arithmetic and projections are supplied by
 // the caller so their kernels stay declared by the execution plan.
 
-/** @param {unknown} target @returns {target is import('../../../../gpu/command-recorder.js').CommandRecorder} */
-function isRecorder(target) {
-  return target !== null && typeof (/** @type {any} */ (target))?.beginComputePass === 'function';
-}
-
 /** @param {import('../../../../gpu/command-recorder.js').CommandRecorder | null} target @param {import('../../../../gpu/tensor.js').Tensor | null} tensor */
 function release(target, tensor) {
   if (!tensor) return;
-  if (isRecorder(target)) target.trackTemporaryBuffer(tensor.buffer);
+  if (isCommandRecorder(target)) target.trackTemporaryBuffer(tensor.buffer);
   else releaseBuffer(tensor.buffer);
 }
 
 /** @param {import('../../../../gpu/command-recorder.js').CommandRecorder | null} target */
 function operators(target) {
-  if (isRecorder(target)) {
+  if (isCommandRecorder(target)) {
     return {
       norm: recordHyperConnectionNorm.bind(null, target),
       activate: recordHyperConnectionActivation.bind(null, target),
@@ -49,7 +45,7 @@ function operators(target) {
 
 /** @type {typeof import('./decoder-layer.js').replicateEmbeddings} */
 export function replicateEmbeddings(target, embeds, { hyper, numTokens }) {
-  const workspace = numTokens === 1 && isRecorder(target) ? target.decodeWorkspace : null;
+  const workspace = numTokens === 1 && isCommandRecorder(target) ? target.decodeWorkspace : null;
   const outputBuffer = workspace
     ? workspace.getBuffer('hc:replicate:streams', hyper.streamCount * hyper.streamWidth * 4)
     : null;
@@ -70,11 +66,11 @@ export async function runGatedResidual(target, { streams, weights, hyper, numTok
   const { streamCount, streamWidth, projectionRank, normEps } = hyper;
   const width = streamCount * streamWidth;
   const geometry = { numTokens, streamCount, streamWidth };
-  if ((mixBranch || upMixBranch) && numTokens === 1 && isRecorder(target) && target.decodeWorkspace
+  if ((mixBranch || upMixBranch) && numTokens === 1 && isCommandRecorder(target) && target.decodeWorkspace
       && (!Number.isSafeInteger(layerIdx) || /** @type {number} */ (layerIdx) < 0)) {
     throw new Error('[HyperConnection] Prepared mix-branch output requires an explicit layer index.');
   }
-  const workspace = numTokens === 1 && isRecorder(target) && Number.isSafeInteger(layerIdx) && /** @type {number} */ (layerIdx) >= 0
+  const workspace = numTokens === 1 && isCommandRecorder(target) && Number.isSafeInteger(layerIdx) && /** @type {number} */ (layerIdx) >= 0
     ? target.decodeWorkspace : null;
   /** @type {import('../../../../gpu/tensor.js').Tensor[]} */
   const temporaries = [];
@@ -99,7 +95,7 @@ export async function runGatedResidual(target, { streams, weights, hyper, numTok
       : geometry;
     let branchInput;
     if (upMixBranch) {
-      const upBranch = isRecorder(target)
+      const upBranch = isCommandRecorder(target)
         ? recordHyperConnectionUpMixBranch.bind(null, target) : runHyperConnectionUpMixBranch;
       branchInput = await upBranch(lowRank, weights.up, normed, { ...branchOptions, projectionRank });
     } else {
@@ -149,7 +145,7 @@ async function runBranchStep(target, { streams, ownsStreams, weights, hyper, num
   try {
     if (!gate) throw new Error(`[HyperConnection] ${role} requires injection weights.`);
     output = await branch(branchInput);
-    const workspace = numTokens === 1 && isRecorder(target) && Number.isSafeInteger(layerIdx) && /** @type {number} */ (layerIdx) >= 0
+    const workspace = numTokens === 1 && isCommandRecorder(target) && Number.isSafeInteger(layerIdx) && /** @type {number} */ (layerIdx) >= 0
       ? target.decodeWorkspace : null;
     const injected = await operators(target).inject(streams, output, gate, {
       numTokens,

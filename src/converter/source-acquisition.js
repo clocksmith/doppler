@@ -1,12 +1,8 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
 import { hashSortedJson as digest } from '../formats/sorted-json.js';
+import { requireNonEmptyString } from '../formats/require-value.js';
 
 export const SOURCE_ACQUISITION_SCHEMA_ID = 'doppler.source-acquisition/v1';
-
-function requireString(value, label) {
-  if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} must be a non-empty string.`);
-  return value;
-}
 
 function requireAuthor(author) {
   if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
@@ -16,7 +12,7 @@ function requireAuthor(author) {
 }
 
 function requireRelativeFile(value, label) {
-  const file = requireString(value, label);
+  const file = requireNonEmptyString(value, label);
   if (file.startsWith('/') || file.includes('\\') || file.split('/').includes('..')) {
     throw new Error(`${label} must be a safe relative path.`);
   }
@@ -24,7 +20,7 @@ function requireRelativeFile(value, label) {
 }
 
 function requireSha256(value, label) {
-  const digestValue = requireString(value, label).replace(/^sha256:/, '');
+  const digestValue = requireNonEmptyString(value, label).replace(/^sha256:/, '');
   if (!/^[0-9a-f]{64}$/.test(digestValue)) throw new Error(`${label} must be a SHA-256 digest.`);
   return digestValue;
 }
@@ -48,7 +44,7 @@ export async function createSourceAcquisitionReceipt(policy, adapters) {
       path: requireRelativeFile(rawFile.path, `files[${index}].path`),
       size,
       sha256: requireSha256(rawFile.sha256, `files[${index}].sha256`),
-      role: requireString(rawFile.role, `files[${index}].role`),
+      role: requireNonEmptyString(rawFile.role, `files[${index}].role`),
     };
   }).sort((left, right) => left.path.localeCompare(right.path));
   if (new Set(expected.map((file) => file.path)).size !== expected.length) {
@@ -84,9 +80,9 @@ export async function createSourceAcquisitionReceipt(policy, adapters) {
 
   const core = {
     schema: 'doppler.source-acquisition-receipt/v1',
-    checkpointId: requireString(policy.checkpointId, 'checkpointId'),
-    repository: requireString(policy.repository, 'repository'),
-    revision: requireString(policy.revision, 'revision'),
+    checkpointId: requireNonEmptyString(policy.checkpointId, 'checkpointId'),
+    repository: requireNonEmptyString(policy.repository, 'repository'),
+    revision: requireNonEmptyString(policy.revision, 'revision'),
     author: structuredClone(policy.author),
     upstreamEvidence: isObject(policy.upstreamEvidence) ? structuredClone(policy.upstreamEvidence) : null,
     files,

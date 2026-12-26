@@ -1,3 +1,5 @@
+import { requirePositiveInteger } from '../../../formats/require-value.js';
+
 export function resolveSingleSpecialTokenId(tokenizer, tokenText, label) {
   const rawTokenIds = tokenizer?.encode?.(tokenText);
   const tokenIds = Array.isArray(rawTokenIds)
@@ -73,13 +75,6 @@ export function buildConservativeMultimodalGenerationOptions(options = {}) {
     disableMultiTokenDecode: true,
     stopCheckMode: 'per-token',
   };
-}
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
 }
 
 export function resolveMultimodalMaxTokens(runtimeConfig, requestedMaxTokens) {

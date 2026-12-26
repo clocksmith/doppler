@@ -1,6 +1,6 @@
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
-import { isPlainObject } from '../formats/plain-object.js';
+import { assertObject, assertExactKeys, assertString, assertIntegerRange } from './runtime-optimization/assertions.js';
 
 const CHANGE_CLASSES = new Set([
   'scheduling-allocation-cache',
@@ -10,38 +10,6 @@ const CHANGE_CLASSES = new Set([
   'adapter',
   'provider-integration',
 ]);
-
-function assertObject(value, label) {
-  if (!isPlainObject(value)) {
-    throw new Error(`runtime optimization: ${label} must be an object.`);
-  }
-  return value;
-}
-
-function assertExactKeys(value, keys, label) {
-  const allowed = new Set(keys);
-  for (const key of Object.keys(value)) {
-    if (!allowed.has(key)) {
-      throw new Error(`runtime optimization: ${label}.${key} is not supported.`);
-    }
-  }
-}
-
-function assertString(value, label) {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`runtime optimization: ${label} must be a non-empty string.`);
-  }
-  return value.trim();
-}
-
-function assertIntegerRange(value, label, minimum, maximum) {
-  if (!Number.isInteger(value) || value < minimum || value > maximum) {
-    throw new Error(
-      `runtime optimization: ${label} must be an integer in [${minimum}, ${maximum}].`
-    );
-  }
-  return value;
-}
 
 function requiredCommandRuns(contract) {
   const primaryRuns = 2 + (2 * contract.measurement.pairCount);

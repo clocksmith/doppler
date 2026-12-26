@@ -1,4 +1,6 @@
 import { canonicalizeLegacyEnumValue } from '../../config/legacy-enum-values.js';
+import { trimmedText } from '../../formats/text-value.js';
+import { isPlainObject } from '../../formats/plain-object.js';
 const FILE_REF_PATTERN = /(?:^|[\s`"'([])([A-Za-z0-9_./-]+\.(?:d\.ts|js|json|jsonl|wgsl|md|html|css|py|zig|toml|yaml|yml|sh))(?:$|[\s`"',):;\]])/g;
 
 const KNOWN_TOOL_NAMES = Object.freeze([
@@ -18,26 +20,18 @@ const KNOWN_TOOL_NAMES = Object.freeze([
   'curl',
 ]);
 
-function isObjectRecord(value) {
-  return value && typeof value === 'object' && !Array.isArray(value);
-}
-
-function normalizeString(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 function normalizeLower(value) {
-  return normalizeString(value).toLowerCase();
+  return trimmedText(value).toLowerCase();
 }
 
 function normalizeStringArray(value) {
   return Array.isArray(value)
-    ? value.map((entry) => normalizeString(entry)).filter(Boolean)
+    ? value.map((entry) => trimmedText(entry)).filter(Boolean)
     : [];
 }
 
 function normalizePathReference(value) {
-  let text = normalizeString(value)
+  let text = trimmedText(value)
     .replace(/^[`"'(]+/, '')
     .replace(/[)`"',:;]+$/, '');
   while (text.startsWith('./')) {
@@ -50,7 +44,7 @@ function normalizePathReference(value) {
 }
 
 function resolveRowId(row, index) {
-  const id = normalizeString(row?.id) || normalizeString(row?.rowId);
+  const id = trimmedText(row?.id) || trimmedText(row?.rowId);
   return id || `row-${index + 1}`;
 }
 
@@ -60,7 +54,7 @@ function readCompletion(row) {
     if (typeof value === 'string') {
       return value;
     }
-    if (isObjectRecord(value) && typeof value.content === 'string') {
+    if (isPlainObject(value) && typeof value.content === 'string') {
       return value.content;
     }
   }
@@ -72,7 +66,7 @@ function buildCandidateMap(candidates) {
   const rows = Array.isArray(candidates) ? candidates : [];
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index];
-    if (!isObjectRecord(row)) continue;
+    if (!isPlainObject(row)) continue;
     byId.set(resolveRowId(row, index), row);
   }
   return byId;
@@ -110,7 +104,7 @@ function mergePolicyArray(row, policy, field) {
 }
 
 function resolveRowPolicy(row, policy = {}) {
-  const rowPolicy = isObjectRecord(row?.agentEval) ? row.agentEval : {};
+  const rowPolicy = isPlainObject(row?.agentEval) ? row.agentEval : {};
   return {
     categories: normalizeCategories(rowPolicy.categories).length
       ? normalizeCategories(rowPolicy.categories)
@@ -186,7 +180,7 @@ function evaluateToolChecks(text, rowPolicy) {
 
 function evaluatePatchCheck(rowId, rowPolicy, patchStatuses) {
   if (rowPolicy.requirePatchApplies !== true) return [];
-  const status = isObjectRecord(patchStatuses?.[rowId]) ? patchStatuses[rowId] : null;
+  const status = isPlainObject(patchStatuses?.[rowId]) ? patchStatuses[rowId] : null;
   const ok = status?.applies === true;
   return [{
     name: 'patch-applies',
@@ -229,9 +223,9 @@ function buildCategorySummary(rows, requiredCategories) {
 }
 
 export function evaluateAgentHeldoutRows(datasetRows, candidateRows, options = {}) {
-  const policy = isObjectRecord(options.policy) ? options.policy : {};
+  const policy = isPlainObject(options.policy) ? options.policy : {};
   const candidatesById = buildCandidateMap(candidateRows);
-  const patchStatuses = isObjectRecord(options.patchStatuses) ? options.patchStatuses : {};
+  const patchStatuses = isPlainObject(options.patchStatuses) ? options.patchStatuses : {};
   const minPassRate = Number.isFinite(Number(policy.minPassRate)) ? Number(policy.minPassRate) : 1;
   const rows = [];
   const sourceRows = Array.isArray(datasetRows) ? datasetRows : [];
@@ -274,7 +268,7 @@ export function evaluateAgentHeldoutRows(datasetRows, candidateRows, options = {
   const missingCategories = requiredCategories.filter((category) => !categorySummary[category]?.total);
   return {
     schemaVersion: 1,
-    suiteId: normalizeString(policy.suiteId) || null,
+    suiteId: trimmedText(policy.suiteId) || null,
     totalRows: sourceRows.length,
     passedRows: passedCount,
     failedRows: sourceRows.length - passedCount,
@@ -289,11 +283,11 @@ export function evaluateAgentHeldoutRows(datasetRows, candidateRows, options = {
 }
 
 function readAgentEvalReceipt(report) {
-  if (!isObjectRecord(report)) return null;
-  if (isObjectRecord(report.agentEval)) return report.agentEval;
-  if (isObjectRecord(report.heldoutGate)) return report.heldoutGate;
+  if (!isPlainObject(report)) return null;
+  if (isPlainObject(report.agentEval)) return report.agentEval;
+  if (isPlainObject(report.heldoutGate)) return report.heldoutGate;
   const metric = report.metrics?.agent_heldout_gate;
-  return isObjectRecord(metric) ? metric : null;
+  return isPlainObject(metric) ? metric : null;
 }
 
 function reportPassesAgentEval(report, config) {
@@ -309,7 +303,7 @@ function reportPassesAgentEval(report, config) {
 
 export function summarizeAgentEvalReportRequirements(workload, reports) {
   const evalDatasets = Array.isArray(workload?.evalDatasets) ? workload.evalDatasets : [];
-  const required = evalDatasets.filter((entry) => isObjectRecord(entry?.agentEval));
+  const required = evalDatasets.filter((entry) => isPlainObject(entry?.agentEval));
   const reportRows = Array.isArray(reports) ? reports : [];
   const requirements = required.map((evalDataset) => {
     const matchingReports = reportRows.filter((report) => report?.evalDatasetId === evalDataset.id);

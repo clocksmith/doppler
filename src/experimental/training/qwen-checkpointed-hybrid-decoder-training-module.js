@@ -5,14 +5,7 @@ import {
   runQwenHybridDecoderForward,
 } from './qwen-hybrid-decoder-training-module.js';
 import { releaseTensor } from './tensor-release.js';
-
-function positiveInteger(value, label) {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { parsePositiveInteger } from '../../formats/require-value.js';
 
 function releaseTensorsOnce(tensors) {
   const buffers = new Set();
@@ -46,7 +39,7 @@ export async function runQwenCheckpointedHybridDecoderForward(inputs, options = 
   if (!Array.isArray(inputs?.layers) || inputs.layers.length < 1) {
     throw new Error('Qwen checkpointed hybrid decoder requires at least one layer.');
   }
-  const interval = positiveInteger(options.checkpointInterval, 'checkpointInterval');
+  const interval = parsePositiveInteger(options.checkpointInterval, 'checkpointInterval');
   const checkpoints = [];
   const segmentTypes = [];
   let hidden = inputs.hidden;

@@ -9,7 +9,6 @@ export declare const inferEmbeddingOutputConfig: any;
 export declare const isExpertTensorName: any;
 export declare const modelHasMoETensors: any;
 export declare const normalizeMoEConfig: any;
-export declare const normalizeTensorShape: any;
 export declare const readDiffusionGemmaEntropyBound: any;
 export declare const readDiffusionGemmaEosTokenIds: any;
 export declare const readDiffusionGemmaNonNegativeNumber: any;

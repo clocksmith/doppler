@@ -277,3 +277,5 @@ export function createProfilingRecorder(
 ): CommandRecorder;
 
 export default CommandRecorder;
+
+export declare function isCommandRecorder(target: unknown): target is CommandRecorder;

@@ -7,6 +7,7 @@ import {
   resolveTensorRole,
   sortGroupIds,
 } from '../formats/rdrr/index.js';
+import { bytesToHex } from '../formats/hex.js';
 
 
 export class ShardPacker {
@@ -391,12 +392,6 @@ export class ShardPacker {
   }
 }
 
-
-function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
 
 
 export function sortTensorsByGroup(tensors, modelType) {

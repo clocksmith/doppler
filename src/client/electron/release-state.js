@@ -2,21 +2,15 @@ import {
   hashProductionReleaseEvidence,
   validateReleaseDecision,
 } from '../../config/production-release-evidence.js';
+import { requirePlainObject } from '../../formats/require-value.js';
 
 export const ELECTRON_RELEASE_STATE_SCHEMA = 'doppler.electron-release-state/v1';
 export const ELECTRON_REVOCATION_SNAPSHOT_SCHEMA = 'doppler.electron-revocation-snapshot/v1';
 
 const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/u;
 
-function object(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
-
 function exact(value, fields, label) {
-  object(value, label);
+  requirePlainObject(value, label);
   const allowed = new Set(fields);
   for (const field of Object.keys(value)) {
     if (!allowed.has(field)) throw new Error(`${label}.${field} is not supported.`);
@@ -27,7 +21,7 @@ function exact(value, fields, label) {
 }
 
 function exactWithOptional(value, required, optional, label) {
-  object(value, label);
+  requirePlainObject(value, label);
   const allowed = new Set([...required, ...optional]);
   for (const field of Object.keys(value)) {
     if (!allowed.has(field)) throw new Error(`${label}.${field} is not supported.`);
@@ -229,7 +223,7 @@ function initialState() {
 }
 
 export function createElectronReleaseStateCoordinator(options) {
-  const stateStore = object(options?.stateStore, 'electron release stateStore');
+  const stateStore = requirePlainObject(options?.stateStore, 'electron release stateStore');
   if (typeof stateStore.load !== 'function' || typeof stateStore.compareAndSwap !== 'function') {
     throw new Error('electron release stateStore requires load() and compareAndSwap().');
   }

@@ -1,8 +1,9 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
-import { requireObject, requireExactKeys, requireString, requireDigest } from '../formats/contract-validation.js';
+import { requireObject, requireExactKeys, requireString, requireDigest, requireId, requireInstant, requireIdentity } from '../formats/contract-validation.js';
 import { sha256Hex } from '../formats/sha256.js';
 import { stableSortObject } from '../formats/stable-sort-object.js';
 import { hashCapsuleV2PublicKey } from "./capsule/capsule-v2.js";
+import { bytesToHex } from '../formats/hex.js';
 
 export const APPLICATION_GATE_RECEIPT_SCHEMA = 'doppler.application-gate-receipt/v1';
 export const ELECTRON_FLEET_RECEIPT_SCHEMA = 'doppler.electron-fleet-receipt/v1';
@@ -26,26 +27,6 @@ const REJECTION_CODE_SET = new Set([
 
 function canonicalJson(value) {
   return JSON.stringify(stableSortObject(value));
-}
-
-function requireId(value, label, errors) {
-  if (!ID_PATTERN.test(value || '')) errors.push(`${label} must be a kebab-case identifier.`);
-}
-
-function requireInstant(value, label, errors) {
-  requireString(value, label, errors);
-  if (typeof value !== 'string') return;
-  const time = new Date(value).getTime();
-  if (!Number.isFinite(time) || new Date(time).toISOString() !== value) {
-    errors.push(`${label} must be an ISO instant.`);
-  }
-}
-
-function validateIdentity(value, label, errors) {
-  if (!requireObject(value, label, errors)) return;
-  requireExactKeys(value, new Set(['id', 'digest']), label, errors);
-  requireId(value.id, `${label}.id`, errors);
-  requireDigest(value.digest, `${label}.digest`, errors);
 }
 
 function validateSignature(value, label, expectedDigest, errors) {
@@ -152,8 +133,8 @@ export function validateApplicationGateReceipt(receipt) {
   requireId(receipt.receiptId, 'application gate receipt.receiptId', errors);
   requireString(receipt.releaseId, 'application gate receipt.releaseId', errors);
   requireDigest(receipt.applicationRevisionDigest, 'application gate receipt.applicationRevisionDigest', errors);
-  validateIdentity(receipt.workload, 'application gate receipt.workload', errors);
-  validateIdentity(receipt.oracle, 'application gate receipt.oracle', errors);
+  requireIdentity(receipt.workload, 'application gate receipt.workload', errors);
+  requireIdentity(receipt.oracle, 'application gate receipt.oracle', errors);
   requireDigest(receipt.capsuleSemanticRoot, 'application gate receipt.capsuleSemanticRoot', errors);
   requireId(receipt.targetPlanId, 'application gate receipt.targetPlanId', errors);
   requireDigest(receipt.resolvedExecutionId, 'application gate receipt.resolvedExecutionId', errors);
@@ -248,8 +229,8 @@ export function validateElectronFleetReceipt(receipt) {
   requireId(receipt.targetId, 'fleet receipt.targetId', errors);
   requireDigest(receipt.capsuleSemanticRoot, 'fleet receipt.capsuleSemanticRoot', errors);
   requireDigest(receipt.applicationRevisionDigest, 'fleet receipt.applicationRevisionDigest', errors);
-  validateIdentity(receipt.workload, 'fleet receipt.workload', errors);
-  validateIdentity(receipt.oracle, 'fleet receipt.oracle', errors);
+  requireIdentity(receipt.workload, 'fleet receipt.workload', errors);
+  requireIdentity(receipt.oracle, 'fleet receipt.oracle', errors);
   if (receipt.status === 'passed') {
     requireId(receipt.targetPlanId, 'fleet receipt.targetPlanId', errors);
     requireDigest(receipt.resolvedExecutionId, 'fleet receipt.resolvedExecutionId', errors);
@@ -338,10 +319,6 @@ export function validateReleaseDecision(decision) {
 
 function hexToBytes(value) {
   return Uint8Array.from(value.match(/.{2}/g) || [], (entry) => Number.parseInt(entry, 16));
-}
-
-function bytesToHex(value) {
-  return Array.from(value, (entry) => entry.toString(16).padStart(2, '0')).join('');
 }
 
 export async function signProductionReleaseEvidence(value, signer) {

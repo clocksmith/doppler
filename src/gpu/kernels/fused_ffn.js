@@ -1,6 +1,6 @@
 import { getDevice, getKernelCapabilities } from '../device.js';
 import { getShaderScopeCacheKey } from './shader-source-scope.js';
-import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
+import { acquireBuffer } from '../../memory/buffer-pool.js';
 import { createTensor } from '../tensor.js';
 import { KernelBase } from './kernel-base.js';
 import { FFN_DISPATCH } from './constants.js';
@@ -16,6 +16,8 @@ import { resolveNormWeightDtype } from './rmsnorm.js';
 import { getShaderModule } from './shader-cache.js';
 import { getKernelConfig } from './kernel-configs.js';
 import { assertSubgroupPartition, requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
+import { releaseRunResources } from './kernel-execution.js';
+import { resolveSwigluLimit } from './silu.js';
 
 class FusedFFNKernel extends KernelBase {
 
@@ -163,14 +165,6 @@ async function getFusedNormedFFNPipeline(device, constants = null) {
   return pipeline;
 }
 
-function resolveSwigluLimit(value, context) {
-  if (value === undefined) {
-    throw new Error(`${context} requires an explicit swigluLimit (null or number).`);
-  }
-  if (value == null) return 0;
-  return value;
-}
-
 const assertPositiveIntegerConstant = (value, name, context) => kernelPositiveInteger(value, name, context);
 
 function normalizeQ4KPipelineConstants(constants, context) {
@@ -263,17 +257,6 @@ function resolveFusedFFNPipelineConstants(variant, hiddenSize, pipelineConstants
     : null;
 }
 
-
-function releaseRunResources(uniformBuffer, ownedBuffers) {
-  if (uniformBuffer) {
-    uniformBuffer.destroy();
-  }
-  for (const buffer of ownedBuffers) {
-    if (buffer) {
-      releaseBuffer(buffer);
-    }
-  }
-}
 
 
 async function executeFusedFFN(

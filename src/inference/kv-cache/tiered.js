@@ -1,16 +1,13 @@
 
 import { getDevice } from '../../gpu/device.js';
-import { runKVQuantize, recordKVQuantize } from '../../gpu/kernels/kv-quantize.js';
+import { runKVQuantize, recordKVQuantize, isTurboQuantMode } from '../../gpu/kernels/kv-quantize.js';
 import { KVCache } from './base.js';
 import { SlidingWindowKVCache } from './sliding-window.js';
 import {
   computePackedStride,
   retainTurboQuantSharedBuffers,
 } from '../../gpu/kernels/turboquant-codebook.js';
-
-function isTurboQuantMode(mode) {
-  return mode === 'turboquant' || mode === 'turboquant-prod';
-}
+import { requirePositiveInteger, requireText } from '../../formats/require-value.js';
 
 function assertSupportedTurboQuantMode(mode, label) {
   if (mode === 'turboquant-prod') {
@@ -59,14 +56,14 @@ export class TieredKVCache {
     this.maxSeqLen = config.maxSeqLen;
     this.useGPU = config.useGPU;
     this.layout = 'tiered';
-    this.kvDtype = requireNonEmptyString(config.kvDtype, 'TieredKVCache config.kvDtype');
+    this.kvDtype = requireText(config.kvDtype, 'TieredKVCache config.kvDtype');
     this.bytesPerElem = this.kvDtype === 'f16' ? 2 : 4;
     this.kvSize = this.numHeads * this.headDim;
 
     this.hotWindow = tiering.hotWindow;
     this.coldPageSize = tiering.coldPageSize;
-    this.coldDtype = requireNonEmptyString(tiering.coldDtype, 'TieredKVCache tiering.coldDtype');
-    this.tieringMode = requireNonEmptyString(tiering.mode, 'TieredKVCache tiering.mode');
+    this.coldDtype = requireText(tiering.coldDtype, 'TieredKVCache tiering.coldDtype');
+    this.tieringMode = requireText(tiering.mode, 'TieredKVCache tiering.mode');
 
     this.compression = requirePlainObject(
       tiering.compression,
@@ -94,7 +91,7 @@ export class TieredKVCache {
 
     assertSupportedTurboQuantMode(this.tieringMode, 'tiering.mode');
     assertSupportedTurboQuantMode(
-      requireNonEmptyString(this.compression.mode, 'TieredKVCache tiering.compression.mode'),
+      requireText(this.compression.mode, 'TieredKVCache tiering.compression.mode'),
       'tiering.compression.mode'
     );
     this.coldQuantMode = this._resolveCompressionMode(this.compression, this.gating);
@@ -190,11 +187,11 @@ export class TieredKVCache {
   }
 
   _resolveCompressionMode(compression, gating) {
-    const requested = requireNonEmptyString(
+    const requested = requireText(
       compression?.mode,
       'TieredKVCache tiering.compression.mode'
     );
-    const gatingMode = requireNonEmptyString(
+    const gatingMode = requireText(
       gating?.mode,
       'TieredKVCache tiering.gating.mode'
     );
@@ -736,16 +733,3 @@ function requirePlainObject(value, label) {
   return value;
 }
 
-function requireNonEmptyString(value, label) {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(`${label} is required.`);
-  }
-  return value.trim();
-}
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
-}

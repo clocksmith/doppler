@@ -3,6 +3,8 @@ import {
   createP2PTransportError,
   normalizeP2PTransportError,
 } from './p2p-transport-contract.js';
+import { stringifiedTextOrNull } from '../../formats/text-value.js';
+import { optionalNonNegativeInteger } from './p2p-control-plane.js';
 
 export const P2P_WEBRTC_DATA_PLANE_CONTRACT_VERSION = 1;
 const P2P_WEBRTC_MESSAGE_SCHEMA_VERSION = 1;
@@ -15,14 +17,6 @@ function asNonNegativeInteger(value, fallback) {
     return fallback;
   }
   return parsed;
-}
-
-function asOptionalString(value) {
-  if (value === undefined || value === null) {
-    return null;
-  }
-  const normalized = String(value).trim();
-  return normalized || null;
 }
 
 function toArrayBuffer(value, label) {
@@ -91,21 +85,6 @@ function safeParseJsonMessage(value) {
   }
 }
 
-function normalizeOptionalEnvelopeInteger(value, label) {
-  if (value === undefined || value === null) {
-    return null;
-  }
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 0) {
-    throw createP2PTransportError(
-      P2P_TRANSPORT_ERROR_CODES.payloadInvalid,
-      `${label} must be a non-negative integer when provided.`,
-      { label }
-    );
-  }
-  return parsed;
-}
-
 function normalizeResponsePayload(message, requestId, maxPayloadBytes) {
   const parsed = typeof message === 'string'
     ? safeParseJsonMessage(message)
@@ -115,7 +94,7 @@ function normalizeResponsePayload(message, requestId, maxPayloadBytes) {
     return null;
   }
 
-  const responseRequestId = asOptionalString(parsed.requestId);
+  const responseRequestId = stringifiedTextOrNull(parsed.requestId);
   if (responseRequestId && responseRequestId !== requestId) {
     return null;
   }
@@ -149,7 +128,7 @@ function normalizeResponsePayload(message, requestId, maxPayloadBytes) {
     });
   }
 
-  const payloadBase64 = asOptionalString(parsed.payloadBase64);
+  const payloadBase64 = stringifiedTextOrNull(parsed.payloadBase64);
   const payloadData = payloadBase64
     ? decodeBase64Bytes(payloadBase64, 'p2p.webrtc.payloadBase64')
     : toArrayBuffer(parsed.data ?? parsed.payload, 'p2p.webrtc.data');
@@ -166,9 +145,9 @@ function normalizeResponsePayload(message, requestId, maxPayloadBytes) {
 
   return {
     data: payloadData,
-    manifestVersionSet: asOptionalString(parsed.manifestVersionSet),
-    rangeStart: normalizeOptionalEnvelopeInteger(parsed.rangeStart, 'p2p.webrtc.rangeStart'),
-    totalSize: normalizeOptionalEnvelopeInteger(parsed.totalSize, 'p2p.webrtc.totalSize'),
+    manifestVersionSet: stringifiedTextOrNull(parsed.manifestVersionSet),
+    rangeStart: optionalNonNegativeInteger(parsed.rangeStart, 'p2p.webrtc.rangeStart'),
+    totalSize: optionalNonNegativeInteger(parsed.totalSize, 'p2p.webrtc.totalSize'),
   };
 }
 
@@ -332,7 +311,7 @@ function waitForShardResponse(channel, requestId, signal, timeoutMs, maxPayloadB
 
 function normalizePeerSelectionResult(value) {
   if (typeof value === 'string') {
-    const peerId = asOptionalString(value);
+    const peerId = stringifiedTextOrNull(value);
     return {
       peerId,
       metadata: null,
@@ -346,7 +325,7 @@ function normalizePeerSelectionResult(value) {
     };
   }
 
-  const peerId = asOptionalString(value.peerId);
+  const peerId = stringifiedTextOrNull(value.peerId);
   const metadata = value.metadata && typeof value.metadata === 'object'
     ? value.metadata
     : null;
@@ -382,7 +361,7 @@ export function createBrowserWebRTCDataPlaneTransport(config = {}) {
   const selectPeer = typeof config.selectPeer === 'function'
     ? config.selectPeer
     : null;
-  const staticPeerId = asOptionalString(config.peerId);
+  const staticPeerId = stringifiedTextOrNull(config.peerId);
   const requestTimeoutMs = Math.max(1, asNonNegativeInteger(config.requestTimeoutMs, DEFAULT_REQUEST_TIMEOUT_MS));
   const maxPayloadBytes = Math.max(1, asNonNegativeInteger(config.maxPayloadBytes, DEFAULT_MAX_PAYLOAD_BYTES));
 

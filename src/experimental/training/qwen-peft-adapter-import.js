@@ -1,5 +1,6 @@
 import { parseSafetensorsHeader } from '../../formats/safetensors/types.js';
 import { uploadData } from '../../memory/buffer-pool.js';
+import { parsePositiveInteger, parseFiniteNumber } from '../../formats/require-value.js';
 
 export const QWEN_PEFT_ATTENTION_PROJECTIONS = Object.freeze([
   'q_proj',
@@ -27,22 +28,6 @@ function asArrayBuffer(data) {
     return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
   }
   throw new Error('Qwen PEFT adapter import requires ArrayBuffer or typed-array weights.');
-}
-
-function positiveInteger(value, label) {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
-
-function finiteNumber(value, label) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) {
-    throw new Error(`${label} must be finite.`);
-  }
-  return parsed;
 }
 
 export function normalizeQwenPeftLayerTypes(value) {
@@ -203,8 +188,8 @@ function validateTopology(tensors, config) {
 export function parseQwenPeftAdapterSafetensors(data, options) {
   const buffer = asArrayBuffer(data);
   const config = {
-    rank: positiveInteger(options?.rank ?? options?.r, 'Qwen PEFT rank'),
-    alpha: finiteNumber(options?.alpha ?? options?.lora_alpha, 'Qwen PEFT alpha'),
+    rank: parsePositiveInteger(options?.rank ?? options?.r, 'Qwen PEFT rank'),
+    alpha: parseFiniteNumber(options?.alpha ?? options?.lora_alpha, 'Qwen PEFT alpha'),
     targetModules: normalizeQwenPeftTargetModules(
       options?.targetModules ?? options?.target_modules
     ),
@@ -273,7 +258,7 @@ function targetAdapterPair(layer, tensor) {
   return layer.inputs?.mlp?.lora?.[shortName];
 }
 
-function sameShape(left, right) {
+export function sameShape(left, right) {
   return Array.isArray(left)
     && Array.isArray(right)
     && left.length === right.length

@@ -1,18 +1,9 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
-import { createTensor } from '../tensor.js';
+import { createTensor, resolveLastDimension } from '../tensor.js';
 import { padToQ4KBlock } from '../../config/schema/index.js';
 import { selectRuleValue } from './rule-registry.js';
 import { getBuffer, getWeightDtype } from '../weight-buffer.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
-
-function inferHiddenSize(input, hiddenSize) {
-  if (hiddenSize != null) return hiddenSize;
-  const shape = input?.shape;
-  if (Array.isArray(shape) && shape.length > 0) {
-    return shape[shape.length - 1];
-  }
-  return null;
-}
 
 export function selectLayerNormKernel(options = {}, isF16 = false) {
   return selectRuleValue('layernorm', 'variant', { isF16 });
@@ -59,7 +50,7 @@ async function executeLayerNorm(
   const { batchSize = 1, hiddenSize = null, outputBuffer = null } = options;
   const isF16 = input.dtype === 'f16';
   const variant = selectLayerNormKernel(options, isF16);
-  const inferredHiddenSize = inferHiddenSize(input, hiddenSize);
+  const inferredHiddenSize = resolveLastDimension(input, hiddenSize);
   const paramDtype = resolveLayerNormParamDtype(
     weight,
     bias,

@@ -11,8 +11,9 @@ import {
   writeWorkloadLock,
 } from '../operator-artifacts.js';
 import { LORA_MODULE_ALIASES } from '../../../inference/pipelines/text/lora.js';
-import { getPipelineConfig, isObjectRecord, normalizeLoraTargetModules, normalizeProviderEvalReport, preflightCausalLmLoraWorkload } from './plan.js';
+import { getPipelineConfig, normalizeLoraTargetModules, normalizeProviderEvalReport, preflightCausalLmLoraWorkload } from './plan.js';
 import { buildArtifact, exportProviderCausalLmLoraModel, resolveDatasetPathForLoadedWorkload } from './checkpoint.js';
+import { isPlainObject } from '../../../formats/plain-object.js';
 
 export function buildRunContract(loadedWorkload) {
   return {
@@ -78,7 +79,7 @@ export function normalizeTensorShape(value, label) {
 }
 
 export function normalizeTrainerTensor(entry, index) {
-  if (!isObjectRecord(entry)) {
+  if (!isPlainObject(entry)) {
     throw new Error(`Causal-LM trainer tensor ${index + 1} must be an object.`);
   }
   const name = String(entry.name || '').trim();
@@ -155,7 +156,7 @@ export function assertCausalLmTensorCoverage(tensors, adapter) {
 }
 
 export function normalizeCausalLmTrainerOutput(output, workload) {
-  if (!isObjectRecord(output)) {
+  if (!isPlainObject(output)) {
     throw new Error('Causal-LM trainer must return an object.');
   }
   const rawTensors = Array.isArray(output.tensors)
@@ -180,7 +181,7 @@ export function normalizeCausalLmTrainerOutput(output, workload) {
     adapterName: String(output.adapterName || '').trim() || null,
     trainerId: String(output.trainerId || '').trim() || null,
     runnerId: String(output.runnerId || '').trim() || null,
-    metrics: isObjectRecord(output.metrics) ? output.metrics : {},
+    metrics: isPlainObject(output.metrics) ? output.metrics : {},
     receipts: Array.isArray(output.receipts) ? output.receipts.slice() : [],
     evalReports: Array.isArray(output.evalReports) ? output.evalReports.slice() : [],
     tensors,

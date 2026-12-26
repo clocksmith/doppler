@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:38377e343ba8c325b9088c595a9195cc0a7abe2d609a22174eecd25d0052e850';
-export const CACHE_NAME = 'doppler-demo-shell-38377e343ba8c325';
+export const SHELL_MANIFEST_DIGEST = 'sha256:fadf00f103099006216096b251b9151fae270f588f4b2e0b58eb1c055979f22f';
+export const CACHE_NAME = 'doppler-demo-shell-fadf00f103099006';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -241,11 +241,13 @@ export const APP_SHELL = Object.freeze([
   "/src/formats/canonical-hash.js",
   "/src/formats/clone-json.js",
   "/src/formats/contract-validation.js",
+  "/src/formats/deep-freeze.js",
   "/src/formats/encode-utf8.js",
   "/src/formats/float16.js",
   "/src/formats/float8.js",
   "/src/formats/gguf/block-storage.js",
   "/src/formats/gguf/quantized-formats.json",
+  "/src/formats/hex.js",
   "/src/formats/load-json.js",
   "/src/formats/plain-object.js",
   "/src/formats/q4k-dequant.js",
@@ -270,12 +272,15 @@ export const APP_SHELL = Object.freeze([
   "/src/formats/rdrr/types.js",
   "/src/formats/rdrr/validation.js",
   "/src/formats/rdrr/w8a8-storage.js",
+  "/src/formats/require-value.js",
   "/src/formats/sha256.js",
   "/src/formats/sorted-json.js",
   "/src/formats/source-runtime.js",
   "/src/formats/stable-sort-object.js",
+  "/src/formats/text-value.js",
   "/src/gpu/bind-group-cache.js",
   "/src/gpu/buffer-identity.js",
+  "/src/gpu/chunked-upload.js",
   "/src/gpu/command-recorder.js",
   "/src/gpu/constant-buffer.js",
   "/src/gpu/device-bindings.js",
@@ -432,6 +437,7 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/context.js",
   "/src/inference/pipelines/factory.js",
   "/src/inference/pipelines/registry.js",
+  "/src/inference/pipelines/rng.js",
   "/src/inference/pipelines/shader-scoped-pipeline.js",
   "/src/inference/pipelines/shared/clipped-linear.js",
   "/src/inference/pipelines/text.js",
@@ -817,6 +823,7 @@ export const APP_SHELL = Object.freeze([
   "/src/tooling/browser-harness/runtime-isolation.js",
   "/src/tooling/command-api-constants.js",
   "/src/tooling/command-request-normalization.js",
+  "/src/tooling/distribution-shard-transport.js",
   "/src/tooling/runtime-input-composition.js",
   "/src/tooling/runtime-intent.js",
   "/src/tooling/test-harness.js",

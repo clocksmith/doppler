@@ -18,7 +18,7 @@ function resolveQuantizeVariant(mode) {
   return selectKernelRuleValue('kv_quantize', 'variant', { mode });
 }
 
-function isTurboQuantMode(mode) {
+export function isTurboQuantMode(mode) {
   return mode === 'turboquant' || mode === 'turboquant-prod';
 }
 

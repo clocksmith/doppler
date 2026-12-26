@@ -109,3 +109,9 @@ export function planRoPEPrecomputeDispatch(device, count) {
     workgroups: [x, y, 1],
   };
 }
+
+/** @type {typeof import('./kernel-geometry.js').spreadWorkgroups} */
+export function spreadWorkgroups(workgroups) {
+  const limit = GPU_LIMITS.MAX_WORKGROUPS;
+  return workgroups <= limit ? [workgroups, 1, 1] : [limit, Math.ceil(workgroups / limit), 1];
+}

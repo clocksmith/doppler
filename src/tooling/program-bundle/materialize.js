@@ -2,19 +2,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PROGRAM_BUNDLE_REFERENCE_TRANSCRIPT_SCHEMA_ID } from "../../config/schema/capsule/program-bundle.schema.js";
 import { sha256Hex } from '../../formats/sha256.js';
-import { stableSortObject } from '../../formats/stable-sort-object.js';
 import { normalizeDigest, requirePlainObject } from './validation.js';
 import { buildSequenceReferenceTranscript } from './sequence-reference.js';
 import { buildRerankReferenceTranscript } from './rerank-reference.js';
 import { buildEmbeddingReferenceTranscript } from './embedding-reference.js';
 import { buildChoiceScoringReferenceTranscript } from './choice-scoring-reference.js';
-
-function stableJson(value) {
-  return JSON.stringify(stableSortObject(value)) ?? 'null';
-}
+import { sortedJson } from '../../formats/sorted-json.js';
 
 export function hashStableJson(value) {
-  return `sha256:${sha256Hex(stableJson(value))}`;
+  return `sha256:${sha256Hex(sortedJson(value))}`;
 }
 
 export function normalizeSlash(value) {

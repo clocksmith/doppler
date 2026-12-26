@@ -14,10 +14,11 @@ import {
   writeJsonArtifact,
 } from '../operator-artifacts.js';
 import { loadLoRAFromManifest } from '../../adapters/lora-loader.js';
-import { createUploadedTensor } from '../tensor-factory.js';
+import { createUploadedTensor, createF32Tensor } from '../tensor-factory.js';
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
 import { finiteMetric, getPipelineConfig, normalizeLoraTargetModules } from './plan.js';
 import { releaseTensor } from '../tensor-release.js';
+import { argmax } from '../argmax.js';
 
 export { releaseTensor };
 
@@ -55,11 +56,6 @@ export async function resolveDatasetPathForLoadedWorkload(datasetPath, loadedWor
     }
   }
   return resolve(source);
-}
-
-export function makeTensorFromFloat32(values, shape, label) {
-  const data = values instanceof Float32Array ? values : new Float32Array(values);
-  return createUploadedTensor(data, 'f32', shape, label);
 }
 
 export function makeTensorFromUint32(values, shape, label) {
@@ -232,19 +228,6 @@ export function disposeTapeOutputs(tape, protectedBuffers = new Set()) {
   }
 }
 
-export function argmax(values) {
-  let bestIndex = 0;
-  let bestValue = Number.NEGATIVE_INFINITY;
-  for (let index = 0; index < values.length; index += 1) {
-    const value = Number.isFinite(values[index]) ? values[index] : Number.NEGATIVE_INFINITY;
-    if (value > bestValue) {
-      bestValue = value;
-      bestIndex = index;
-    }
-  }
-  return bestIndex;
-}
-
 export async function evaluateToyLoraModel(workload, model, dataset, layout = null, checkpointMeta = {}) {
   const protectedBuffers = collectProtectedBuffers(model);
   const evalReports = [];
@@ -261,7 +244,7 @@ export async function evaluateToyLoraModel(workload, model, dataset, layout = nu
     const labels = [];
     for (const row of rows) {
       const tape = new AutogradTape(loadBackwardRegistry());
-      const inputTensor = makeTensorFromFloat32(row.input, [1, 3], 'lora_eval_input');
+      const inputTensor = createF32Tensor(row.input, [1, 3], 'lora_eval_input');
       let logits = null;
       try {
         logits = await model.forward(inputTensor, tape);

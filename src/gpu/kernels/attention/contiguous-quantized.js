@@ -9,7 +9,8 @@ import { getPipelineBindGroupLayout } from "../pipeline-cache.js";
 import { hasRequiredFeatures } from "../feature-check.js";
 import { selectRuleValue as selectKernelRuleValue } from "../rule-registry.js";
 import { getRequiredVariantMaxKVLen } from "./plan.js";
-import { assertAttentionBindGroupBuffer, dispatchAttentionKernel, releaseAttentionUniform, resolveAttentionExecution } from "./executors.js";
+import { assertAttentionBindGroupBuffer, dispatchAttentionKernel, releaseAttentionUniform } from "./executors.js";
+import { resolveExecution } from '../kernel-execution.js';
 
 function getContiguousQuantMaxKVLen() {
   return getRequiredVariantMaxKVLen(
@@ -60,7 +61,7 @@ async function executeAttentionContiguousQuant(
   headDim,
   options = {}
 ) {
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     kvLen = 0,

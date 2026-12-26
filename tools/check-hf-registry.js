@@ -8,8 +8,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DEFAULT_HF_REGISTRY_URL, buildManifestUrl, buildEntryRemoteBaseUrl, getEntryHfSpec, resolveDemoRegistryEntryBaseUrl, shouldDemoSurfaceRemoteRegistryEntry } from '../src/tooling/hf-registry/registry-urls.js';
 import { buildHostedRegistryPayload, validateLocalHfEntryShape } from '../src/tooling/hf-registry/publish-shaping.js';
-import { collectDuplicateModelIds, ensureCatalogPayload, findCatalogEntry, loadJsonFile, normalizeText } from '../src/tooling/hf-registry/catalog-io.js';
+import { collectDuplicateModelIds, ensureCatalogPayload, findCatalogEntry, loadJsonFile } from '../src/tooling/hf-registry/catalog-io.js';
 import { fetchJson, probeUrl } from '../src/tooling/hf-registry/network-probes.js';
+import { trimmedText } from '../src/formats/text-value.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_CATALOG_FILE = path.join(REPO_ROOT, 'models', 'catalog.json');
@@ -51,21 +52,21 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--catalog-file') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --catalog-file');
       out.catalogFile = path.resolve(REPO_ROOT, value);
       i += 1;
       continue;
     }
     if (arg === '--remote-drift-allowlist') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --remote-drift-allowlist');
       out.remoteDriftAllowlistFile = path.resolve(REPO_ROOT, value);
       i += 1;
       continue;
     }
     if (arg === '--registry-url') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --registry-url');
       out.registryUrl = value;
       i += 1;
@@ -104,11 +105,11 @@ function buildRemoteDriftAllowlist(payload) {
   }
   const modelIds = new Set();
   for (const entry of payload.entries) {
-    const modelId = normalizeText(entry?.modelId);
+    const modelId = trimmedText(entry?.modelId);
     if (!modelId) {
       throw new Error('remote drift allowlist entries require modelId');
     }
-    if (!normalizeText(entry?.reason)) {
+    if (!trimmedText(entry?.reason)) {
       throw new Error(`${modelId}: remote drift allowlist entries require reason`);
     }
     modelIds.add(modelId);
@@ -119,9 +120,9 @@ function buildRemoteDriftAllowlist(payload) {
 function verifyManifestIdentity(modelId, manifest, entry) {
   const identity = manifest?.artifactIdentity;
   const expected = {
-    sourceCheckpointId: normalizeText(entry?.sourceCheckpointId),
-    weightCapsuleId: normalizeText(entry?.weightCapsuleId),
-    manifestVariantId: normalizeText(entry?.manifestVariantId),
+    sourceCheckpointId: trimmedText(entry?.sourceCheckpointId),
+    weightCapsuleId: trimmedText(entry?.weightCapsuleId),
+    manifestVariantId: trimmedText(entry?.manifestVariantId),
   };
   if (!expected.sourceCheckpointId && !expected.weightCapsuleId && !expected.manifestVariantId) {
     return;
@@ -131,7 +132,7 @@ function verifyManifestIdentity(modelId, manifest, entry) {
   }
   for (const [field, expectedValue] of Object.entries(expected)) {
     if (!expectedValue) continue;
-    const actualValue = normalizeText(identity?.[field]);
+    const actualValue = trimmedText(identity?.[field]);
     if (actualValue !== expectedValue) {
       throw new Error(
         `${modelId}: manifest artifactIdentity.${field} "${actualValue}" does not match catalog "${expectedValue}"`
@@ -141,8 +142,8 @@ function verifyManifestIdentity(modelId, manifest, entry) {
 }
 
 function buildArtifactUrl(baseUrl, filename) {
-  const normalizedBaseUrl = normalizeText(baseUrl).replace(/\/+$/, '');
-  const normalizedFilename = normalizeText(filename).replace(/^\/+/, '');
+  const normalizedBaseUrl = trimmedText(baseUrl).replace(/\/+$/, '');
+  const normalizedFilename = trimmedText(filename).replace(/^\/+/, '');
   if (!normalizedBaseUrl || !normalizedFilename) {
     return '';
   }
@@ -152,7 +153,7 @@ function buildArtifactUrl(baseUrl, filename) {
 function collectRequiredArtifactFiles(manifest) {
   const files = [];
   const add = (value) => {
-    const normalized = normalizeText(value).replace(/^\/+/, '');
+    const normalized = trimmedText(value).replace(/^\/+/, '');
     if (normalized && !files.includes(normalized)) {
       files.push(normalized);
     }
@@ -175,14 +176,14 @@ function collectRequiredArtifactFiles(manifest) {
 function collectRequiredArtifactSidecars(manifest) {
   const shardFilenames = new Set(
     (Array.isArray(manifest?.shards) ? manifest.shards : [])
-      .map((shard) => normalizeText(shard?.filename).replace(/^\/+/, ''))
+      .map((shard) => trimmedText(shard?.filename).replace(/^\/+/, ''))
       .filter(Boolean)
   );
   return collectRequiredArtifactFiles(manifest).filter((file) => !shardFilenames.has(file));
 }
 
 function normalizeDigest(value) {
-  const normalized = normalizeText(value).toLowerCase();
+  const normalized = trimmedText(value).toLowerCase();
   if (!normalized) return '';
   return normalized.startsWith('sha256:') ? normalized.slice('sha256:'.length) : normalized;
 }
@@ -192,11 +193,11 @@ function sha256Text(value) {
 }
 
 function resolveWeightsRefBaseUrl(baseUrl, artifactRoot) {
-  const root = normalizeText(artifactRoot);
+  const root = trimmedText(artifactRoot);
   if (!root) {
     throw new Error('weightsRef.artifactRoot is required');
   }
-  const base = normalizeText(baseUrl).replace(/\/+$/, '');
+  const base = trimmedText(baseUrl).replace(/\/+$/, '');
   if (!base) {
     throw new Error('weightsRef.artifactRoot requires a manifest base URL');
   }
@@ -224,27 +225,27 @@ async function readJsonFile(filePath) {
 }
 
 function assertWeightsRefIdentity(modelId, variantManifest, weightsManifest, weightsRef, storageBaseUrl) {
-  const expectedWeightCapsuleId = normalizeText(weightsRef?.weightCapsuleId);
+  const expectedWeightCapsuleId = trimmedText(weightsRef?.weightCapsuleId);
   if (!expectedWeightCapsuleId) {
     throw new Error(`${modelId}: weightsRef.weightCapsuleId is required`);
   }
-  const variantWeightCapsuleId = normalizeText(variantManifest?.artifactIdentity?.weightCapsuleId);
+  const variantWeightCapsuleId = trimmedText(variantManifest?.artifactIdentity?.weightCapsuleId);
   if (variantWeightCapsuleId && variantWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
       `${modelId}: weightsRef.weightCapsuleId "${expectedWeightCapsuleId}" does not match ` +
       `manifest artifactIdentity.weightCapsuleId "${variantWeightCapsuleId}"`
     );
   }
-  const targetWeightCapsuleId = normalizeText(weightsManifest?.artifactIdentity?.weightCapsuleId);
+  const targetWeightCapsuleId = trimmedText(weightsManifest?.artifactIdentity?.weightCapsuleId);
   if (targetWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
       `${modelId}: weightsRef target ${storageBaseUrl} has artifactIdentity.weightCapsuleId ` +
       `"${targetWeightCapsuleId}", expected "${expectedWeightCapsuleId}"`
     );
   }
-  const expectedShardSetHash = normalizeText(weightsRef?.shardSetHash);
+  const expectedShardSetHash = trimmedText(weightsRef?.shardSetHash);
   if (expectedShardSetHash) {
-    const actualShardSetHash = normalizeText(weightsManifest?.artifactIdentity?.shardSetHash);
+    const actualShardSetHash = trimmedText(weightsManifest?.artifactIdentity?.shardSetHash);
     if (actualShardSetHash !== expectedShardSetHash) {
       throw new Error(
         `${modelId}: weightsRef.shardSetHash "${expectedShardSetHash}" does not match ` +
@@ -295,7 +296,7 @@ async function verifyArtifactFiles(modelId, baseUrl, manifest) {
     throw new Error(`${modelId}: resolved artifact manifest does not declare shards`);
   }
   for (const [index, shard] of shards.entries()) {
-    if (!normalizeText(shard?.filename)) {
+    if (!trimmedText(shard?.filename)) {
       throw new Error(`${modelId}: shard ${index} is missing filename`);
     }
     if (!Number.isFinite(shard?.size) || shard.size <= 0) {
@@ -331,7 +332,7 @@ async function verifyArtifactFiles(modelId, baseUrl, manifest) {
 function buildMetadataSummary(entry) {
   return {
     modelId: entry.modelId,
-    manifestModelId: normalizeText(entry.modelId),
+    manifestModelId: trimmedText(entry.modelId),
     shardCount: null,
   };
 }
@@ -377,11 +378,11 @@ async function verifyManifestAndShards(modelId, baseUrl, entry = null) {
   }
   const manifestPayload = await fetchManifestPayload(manifestUrl);
   const manifest = manifestPayload.manifest;
-  const manifestModelId = normalizeText(manifest?.modelId);
+  const manifestModelId = trimmedText(manifest?.modelId);
   if (!manifestModelId) {
     throw new Error(`${modelId}: manifest at ${manifestUrl} is missing modelId`);
   }
-  if (manifestModelId !== normalizeText(modelId)) {
+  if (manifestModelId !== trimmedText(modelId)) {
     throw new Error(
       `${modelId}: manifest modelId "${manifestModelId}" does not match the approved support entry modelId`
     );
@@ -445,7 +446,7 @@ export async function validateRemoteRegistry(payload, registryUrl, localCatalog 
   const allowedDrifts = [];
   const expectedRegistry = localCatalog ? buildHostedRegistryPayload(localCatalog) : null;
   const expectedModels = Array.isArray(expectedRegistry?.models) ? expectedRegistry.models : [];
-  const expectedModelIds = new Set(expectedModels.map((entry) => normalizeText(entry?.modelId)));
+  const expectedModelIds = new Set(expectedModels.map((entry) => trimmedText(entry?.modelId)));
   const duplicates = collectDuplicateModelIds(registry.models);
   if (duplicates.length > 0) {
     errors.push(`Duplicate remote registry modelIds: ${duplicates.join(', ')}`);
@@ -453,7 +454,7 @@ export async function validateRemoteRegistry(payload, registryUrl, localCatalog 
 
   const entriesToVerify = registry.models.filter((entry) => {
     if (!shouldDemoSurfaceRemoteRegistryEntry(entry, registryUrl)) return false;
-    const modelId = normalizeText(entry?.modelId);
+    const modelId = trimmedText(entry?.modelId);
     return !localCatalog || expectedModelIds.has(modelId) || !remoteDriftAllowlist.has(modelId);
   });
   let summaries = entriesToVerify.map(buildMetadataSummary);
@@ -483,8 +484,8 @@ export async function validateRemoteRegistry(payload, registryUrl, localCatalog 
         );
       }
       for (const field of ['sourceCheckpointId', 'weightCapsuleId', 'manifestVariantId']) {
-        const localValue = normalizeText(localEntry?.[field]);
-        const remoteValue = normalizeText(remoteEntry?.[field]);
+        const localValue = trimmedText(localEntry?.[field]);
+        const remoteValue = trimmedText(remoteEntry?.[field]);
         if (localValue !== remoteValue) {
           errors.push(`${localEntry.modelId}: local ${field} "${localValue}" does not match remote registry "${remoteValue}"`);
         }
@@ -499,7 +500,7 @@ export async function validateRemoteRegistry(payload, registryUrl, localCatalog 
       }
     }
     for (const remoteEntry of registry.models) {
-      const modelId = normalizeText(remoteEntry?.modelId);
+      const modelId = trimmedText(remoteEntry?.modelId);
       if (!modelId || expectedModelIds.has(modelId)) continue;
       if (remoteDriftAllowlist.has(modelId)) {
         allowedDrifts.push(modelId);

@@ -1,5 +1,6 @@
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 import { createOrderedLayerPartitionPlanFromManifest } from './layer-partition-plan.js';
+import { isSha256Digest } from '../formats/contract-validation.js';
 
 /** @param {number} value */
 const finiteNonnegative = value => Number.isFinite(value) && value >= 0;
@@ -7,8 +8,6 @@ const finiteNonnegative = value => Number.isFinite(value) && value >= 0;
 const bytes = value => Number.isSafeInteger(value) && value >= 0;
 /** @param {import('./hardware-partition-plan.js').PartitionHardwareProfile['layers'][number]} layer */
 const validLayer = layer => layer && bytes(layer.residentBytes) && bytes(layer.scratchBytes) && finiteNonnegative(layer.elapsedMs);
-/** @param {string} value */
-const digest = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 
 /** Prefix costs and suffix scratch maxima keep candidate enumeration linear, not quadratic.
  * @param {import('./hardware-partition-plan.js').PartitionHardwareProfile} profile */
@@ -30,7 +29,7 @@ function costs(profile) {
  * @type {import('./hardware-partition-plan.js').proposeHardwarePartitionPlan} */
 export function proposeHardwarePartitionPlan(manifest, request) {
   if (!request || !bytes(request.maxLayers) || request.maxLayers < 2
-    || !bytes(request.nowMs) || !bytes(request.maxProfileAgeMs) || !digest(request.workloadIdentity)
+    || !bytes(request.nowMs) || !bytes(request.maxProfileAgeMs) || !isSha256Digest(request.workloadIdentity)
     || !Array.isArray(request.profiles) || request.profiles.length !== 2) {
     throw new Error('Hardware partition request requires two profiles and explicit workload, freshness and layer bounds.');
   }

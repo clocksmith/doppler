@@ -1,5 +1,5 @@
 import { isPlainObject as isObject } from "../../formats/plain-object.js";
-import { requireString, requireDigest, requireExactKeys } from "../../formats/contract-validation.js";
+import { requireString, requireDigest, requireExactKeys, requireInstant } from "../../formats/contract-validation.js";
 
 import { hashModelIR, validateModelIR } from "../model-ir.js";
 import { validateCapsuleReleaseContract } from './capsule-release-contract.js';
@@ -7,6 +7,7 @@ import { validateTargetPlan } from "../target-plan.js";
 import { validateCapsuleTokenSelection } from './capsule-token-selection.js';
 import { sha256Hex } from "../../formats/sha256.js";
 import { stableSortObject } from "../../formats/stable-sort-object.js";
+import { bytesToHex } from '../../formats/hex.js';
 
 export const CAPSULE_V2_SCHEMA_ID = 'doppler.capsule/v2';
 export const CAPSULE_V2_SCHEMA_VERSION = 2;
@@ -31,19 +32,6 @@ const ARTIFACT_ROLES = new Set([
 
 function canonicalJson(value) {
   return JSON.stringify(stableSortObject(value));
-}
-
-function requireInstant(value, label, errors) {
-  requireString(value, label, errors);
-  if (typeof value !== 'string') return;
-  const time = new Date(value).getTime();
-  if (!Number.isFinite(time) || new Date(time).toISOString() !== value) {
-    errors.push(`${label} must be an ISO instant.`);
-  }
-}
-
-function bytesToHex(bytes) {
-  return Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
 }
 
 function hexToBytes(value) {

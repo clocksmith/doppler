@@ -1,11 +1,6 @@
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
-}
+import { requirePositiveInteger } from '../../formats/require-value.js';
 
-function requireArrayLength(value, expected, label) {
+export function requireArrayLength(value, expected, label) {
   if (!(value instanceof Float32Array) || value.length !== expected) {
     throw new Error(`${label} must be Float32Array(${expected}).`);
   }

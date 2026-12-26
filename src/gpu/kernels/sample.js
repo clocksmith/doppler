@@ -2,7 +2,7 @@ import { getKernelBindGroupLayout, createKernelBindingEntries } from './kernel-b
 
 
 import { getDevice, getKernelCapabilities } from '../device.js';
-import { acquireBuffer, readBufferSlice, releaseBuffer } from '../../memory/buffer-pool.js';
+import { acquireBuffer, readBufferSlice } from '../../memory/buffer-pool.js';
 import { WORKGROUP_SIZES } from './constants.js';
 import {
   createPipeline,
@@ -16,6 +16,7 @@ import { getKernelThresholdSnapshot } from '../../config/schema/index.js';
 import { recordDispatch } from './dispatch.js';
 import { validateGenerationField } from '../../config/generation-contract.js';
 import { isGreedySampling } from '../../rules/greedy-sampling.js';
+import { releaseRunResources } from './kernel-execution.js';
 
 
 function getSampleBindGroupLayout(device, variant) {
@@ -181,17 +182,6 @@ function resolveSampleGeometry(vocabSize, requestedTopK) {
   return { topK, numWorkgroups, scratchBytes: (numWorkgroups + 1) * topK * Uint32Array.BYTES_PER_ELEMENT };
 }
 
-function cleanupRunResources(uniformBuffer, ownedBuffers) {
-  if (uniformBuffer) {
-    uniformBuffer.destroy();
-  }
-  for (const buffer of ownedBuffers) {
-    if (buffer) {
-      releaseBuffer(buffer);
-    }
-  }
-}
-
 async function executeArgmax(recorder, logits, vocabSize, options) {
   if (!recorder && !allowReadback('sample.runArgmax')) {
     throw new Error('[Sample] GPU readback disabled for argmax');
@@ -285,7 +275,7 @@ async function executeArgmax(recorder, logits, vocabSize, options) {
     return await readTokenFromOutput(outputBuffer, outputIndex);
   } finally {
     if (!recorder || !completed) {
-      cleanupRunResources(
+      releaseRunResources(
         recorder ? null : uniformBuffer,
         [tempLogits, tempIndices, ownsOutputBuffer ? outputBuffer : null]
       );
@@ -419,7 +409,7 @@ async function executeGPUSample(
     return await readTokenFromOutput(outputBuffer, outputIndex);
   } finally {
     if (!recorder || !completed) {
-      cleanupRunResources(
+      releaseRunResources(
         recorder ? null : uniformBuffer,
         [topkLogits, topkIndices, ownsOutputBuffer ? outputBuffer : null]
       );

@@ -1,5 +1,6 @@
 import { isTensorLike, resolveModelParamGroups, selectTrainableParamGroups } from '../parameter-groups.js';
 import { uploadData } from '../../../memory/buffer-pool.js';
+import { stringifiedTextOrNull } from '../../../formats/text-value.js';
 
 export function buildProgressSnapshot(step, elapsedMs, context) {
   const shardIndex = context?.shardIndex ?? 1;
@@ -86,12 +87,6 @@ export function evaluateTelemetryAlerts(entry, telemetry) {
   return alerts;
 }
 
-export function normalizeOptionalString(value) {
-  if (value === undefined || value === null) return null;
-  const trimmed = String(value).trim();
-  return trimmed || null;
-}
-
 export function fromBase64(base64) {
   if (typeof Buffer !== 'undefined') {
     const buffer = Buffer.from(base64, 'base64');
@@ -108,7 +103,7 @@ export function fromBase64(base64) {
 export async function restoreTensorSnapshot(tensor, snapshot) {
   if (!isTensorLike(tensor)) return false;
   if (!snapshot || typeof snapshot !== 'object') return false;
-  const encoded = normalizeOptionalString(snapshot.dataBase64);
+  const encoded = stringifiedTextOrNull(snapshot.dataBase64);
   if (!encoded) return false;
   const decoded = fromBase64(encoded);
   uploadData(tensor.buffer, decoded);

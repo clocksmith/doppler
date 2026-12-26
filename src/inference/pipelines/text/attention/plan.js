@@ -1,20 +1,10 @@
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { hashRefactorReceiptValue } from '../../../refactor-receipt.js';
+import { deepFreeze } from '../../../../formats/deep-freeze.js';
 
 export const ATTENTION_PLAN_SCHEMA = 'doppler.attention-plan/v1';
 // An enabled output gate is sigmoid(gate), including HF `output_gate_type=swish`.
 export const ATTENTION_OUTPUT_GATE_ACTIVATION = 'sigmoid';
-
-function deepFreeze(value) {
-  if (!value || typeof value !== 'object' || Object.isFrozen(value)) {
-    return value;
-  }
-  Object.freeze(value);
-  for (const entry of Object.values(value)) {
-    deepFreeze(entry);
-  }
-  return value;
-}
 
 function requirePositiveInteger(value, label) {
   if (!Number.isInteger(value) || value < 1) {

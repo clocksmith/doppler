@@ -1,6 +1,5 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
-import { hashSortedJson as hashValue } from '../formats/sorted-json.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
+import { hashSortedJson as hashValue, sortedJsonEqual } from '../formats/sorted-json.js';
 
 export const INITIAL_EXECUTION_IDENTITY_SCHEMA_ID = 'doppler.initial-execution-identity/v1';
 export const INITIAL_EXECUTION_IDENTITY_V2_SCHEMA_ID = 'doppler.initial-execution-identity/v2';
@@ -321,11 +320,8 @@ export function assertInitialExecutionIdentity(expected, observed) {
     ...Object.keys(coreIdentity(expected)),
     ...Object.keys(coreIdentity(comparableObserved)),
   ])].filter((field) => (
-    !valuesEqual(expected[field], comparableObserved[field])
+    !sortedJsonEqual(expected[field], comparableObserved[field])
   ));
   throw new Error(`Loaded execution identity does not match TargetPlan: ${fields.join(', ')}.`);
 }
 
-function valuesEqual(left, right) {
-  return JSON.stringify(stableSortObject(left)) === JSON.stringify(stableSortObject(right));
-}

@@ -7,12 +7,10 @@ import { expandExecutionV1 } from '../../config/schema/index.js';
 import { compileExecutionV1, hasExecutionV1 } from "../../inference/pipelines/text/execution/execution-v1.js";
 import { buildInlineKernelPath } from "../../inference/pipelines/text/execution/execution-runtime-builders.js";
 import { buildCustomRuntimeFacts } from './custom-runtime-facts.js';
-import {
-  aggregateTopDecodeTimers,
-  buildKernelPathBuilderRuntimeOverlay,
-} from './runtime-overlay.js';
+import { aggregateTopDecodeTimers, buildKernelPathBuilderRuntimeOverlay } from './runtime-overlay.js';
 import { isPlainObject } from '../../formats/plain-object.js';
-import { buildComparableKernelPathFromResolvedSteps, cloneJsonLike, compareField, diffKernelPathShape, normalizeInteger, normalizeKernelPathShape, normalizeLayers, normalizeText, stableStringify, stableValue, verifyKernelPathProposal } from './validation.js';
+import { buildComparableKernelPathFromResolvedSteps, cloneJsonLike, compareField, diffKernelPathShape, normalizeInteger, normalizeKernelPathShape, normalizeLayers, stableStringify, stableValue, verifyKernelPathProposal } from './validation.js';
+import { trimmedText } from '../../formats/text-value.js';
 
 function normalizeObject(value) {
   return isPlainObject(value) ? value : {};
@@ -34,16 +32,16 @@ function cloneSteps(steps) {
 
 function normalizeResolvedStep(step, index) {
   const normalized = {
-    id: normalizeText(step?.id) || `step_${index}`,
-    section: normalizeText(step?.section),
-    phase: normalizeText(step?.phase),
-    op: normalizeText(step?.op),
-    kernel: normalizeText(step?.kernel),
-    entry: normalizeText(step?.entry || 'main') || 'main',
-    digest: normalizeText(step?.kernelRef?.digest ?? step?.digest),
+    id: trimmedText(step?.id) || `step_${index}`,
+    section: trimmedText(step?.section),
+    phase: trimmedText(step?.phase),
+    op: trimmedText(step?.op),
+    kernel: trimmedText(step?.kernel),
+    entry: trimmedText(step?.entry || 'main') || 'main',
+    digest: trimmedText(step?.kernelRef?.digest ?? step?.digest),
     layers: normalizeLayers(step?.layers),
   };
-  const weights = normalizeText(step?.weights);
+  const weights = trimmedText(step?.weights);
   if (weights) {
     normalized.weights = weights;
   }
@@ -78,9 +76,9 @@ function materializeKernelPathFromShape(modelId, shape, meta = {}) {
     return null;
   }
   return {
-    id: normalizeText(meta.id) || `${modelId || 'model'}-execution-inline`,
-    name: normalizeText(meta.name) || `Derived kernel path for ${modelId}`,
-    description: normalizeText(meta.description) || `Generated from ${modelId} execution-v1 graph.`,
+    id: trimmedText(meta.id) || `${modelId || 'model'}-execution-inline`,
+    name: trimmedText(meta.name) || `Derived kernel path for ${modelId}`,
+    description: trimmedText(meta.description) || `Generated from ${modelId} execution-v1 graph.`,
     activationDtype: shape.activationDtype,
     ...(shape.outputDtype ? { outputDtype: shape.outputDtype } : {}),
     ...(shape.kvDtype ? { kvDtype: shape.kvDtype } : {}),
@@ -118,7 +116,7 @@ function countLayerTypes(layerTypes) {
     return counts;
   }
   for (const layerType of layerTypes) {
-    const key = normalizeText(layerType).toLowerCase();
+    const key = trimmedText(layerType).toLowerCase();
     if (!key) continue;
     counts[key] = (counts[key] ?? 0) + 1;
   }
@@ -189,7 +187,7 @@ function buildExecutionGraphSignaturePayload(modelRecord) {
 }
 
 function buildKernelRefKey(step) {
-  return `${normalizeText(step.kernel)}#${normalizeText(step.entry || 'main')}#${normalizeText(step.digest)}`;
+  return `${trimmedText(step.kernel)}#${trimmedText(step.entry || 'main')}#${trimmedText(step.digest)}`;
 }
 
 function buildKernelRefList(resolvedSteps) {
@@ -201,33 +199,33 @@ function buildKernelRefList(resolvedSteps) {
     seen.add(key);
     refs.push({
       key,
-      kernel: normalizeText(step.kernel),
-      entry: normalizeText(step.entry || 'main') || 'main',
-      digest: normalizeText(step.digest),
+      kernel: trimmedText(step.kernel),
+      entry: trimmedText(step.entry || 'main') || 'main',
+      digest: trimmedText(step.digest),
     });
   }
   return refs;
 }
 
 function normalizeQuantizationTag(rawConfig) {
-  const weights = normalizeText(rawConfig?.quantization?.weights).toLowerCase();
+  const weights = trimmedText(rawConfig?.quantization?.weights).toLowerCase();
   if (!weights) return 'weights';
   if (weights === 'q4k') return 'q4k-dequant';
   return weights;
 }
 
 function resolveFamily(configPath, manifest) {
-  const modelType = normalizeText(manifest?.modelType).toLowerCase();
+  const modelType = trimmedText(manifest?.modelType).toLowerCase();
   const segments = String(configPath ?? '').split('/');
   if (segments.length >= 2) {
-    return normalizeText(segments[segments.length - 2]).toLowerCase() || modelType || 'model';
+    return trimmedText(segments[segments.length - 2]).toLowerCase() || modelType || 'model';
   }
   return modelType || 'model';
 }
 
 function getRegistryAffinity(entry, modelRecord) {
-  const id = normalizeText(entry?.id).toLowerCase();
-  const family = normalizeText(modelRecord?.family).toLowerCase();
+  const id = trimmedText(entry?.id).toLowerCase();
+  const family = trimmedText(modelRecord?.family).toLowerCase();
   const quantTag = normalizeQuantizationTag(modelRecord?.rawConfig);
   return {
     familyMatch: family ? id.startsWith(family) : false,
@@ -276,7 +274,7 @@ function deriveAttentionTag(candidateShape) {
   const attentionStep = candidateShape?.decode?.find((step) => step.op === 'attention')
     || candidateShape?.prefill?.find((step) => step.op === 'attention')
     || null;
-  const kernel = normalizeText(attentionStep?.kernel).toLowerCase();
+  const kernel = trimmedText(attentionStep?.kernel).toLowerCase();
   if (kernel.includes('online')) return 'online';
   if (kernel.includes('stream')) return 'streaming';
   if (kernel.includes('small')) return 'small';
@@ -287,7 +285,7 @@ function deriveAttentionTag(candidateShape) {
 function buildSuggestedKernelPathId(modelRecord, candidateShape) {
   const family = resolveFamily(modelRecord.configPath, { modelType: modelRecord.modelType });
   const quantTag = normalizeQuantizationTag(modelRecord.rawConfig);
-  const activation = normalizeText(candidateShape?.activationDtype || modelRecord.session.compute.activationDtype || 'f32').toLowerCase();
+  const activation = trimmedText(candidateShape?.activationDtype || modelRecord.session.compute.activationDtype || 'f32').toLowerCase();
   const attentionTag = deriveAttentionTag(candidateShape);
   return [family, quantTag, `${activation}a`, attentionTag]
     .map((part) => part.replace(/[^a-z0-9-]+/g, '-'))
@@ -321,12 +319,12 @@ function buildFallbackExecutionContractSessionFacts(manifest) {
   return {
     source: 'session',
     facts: {
-      layout: normalizeText(session?.kvcache?.layout) || null,
+      layout: trimmedText(session?.kvcache?.layout) || null,
       disableCommandBatching: decodeLoop.disableCommandBatching ?? null,
       decodeBatchSize: normalizeInteger(decodeLoop.batchSize),
       headDim: normalizeInteger(manifest?.architecture?.headDim),
       kvLen: normalizeInteger(manifest?.architecture?.maxSeqLen ?? session?.kvcache?.maxSeqLen),
-      coldQuantMode: normalizeText(session?.kvcache?.tiering?.mode) || null,
+      coldQuantMode: trimmedText(session?.kvcache?.tiering?.mode) || null,
     },
     error: null,
   };
@@ -416,7 +414,7 @@ function pickPrimaryMaterialization(materializations) {
 
 function buildMaterializationFromConfigEntry(configEntry) {
   const rawConfig = normalizeObject(configEntry?.rawConfig);
-  const configPath = normalizeText(configEntry?.configPath);
+  const configPath = trimmedText(configEntry?.configPath);
   const modelId = inferConversionConfigModelId(configPath, rawConfig);
   const stubManifest = {
     modelId,
@@ -441,10 +439,10 @@ function buildMaterializationFromConfigEntry(configEntry) {
 
 function buildMaterializationFromManifestEntry(manifestEntry) {
   const manifest = normalizeObject(manifestEntry?.manifest);
-  const manifestPath = normalizeText(manifestEntry?.manifestPath);
-  const modelId = normalizeText(manifest?.modelId)
-    || normalizeText(manifestEntry?.modelId)
-    || normalizeText(manifestPath.split('/').slice(-2, -1)[0])
+  const manifestPath = trimmedText(manifestEntry?.manifestPath);
+  const modelId = trimmedText(manifest?.modelId)
+    || trimmedText(manifestEntry?.modelId)
+    || trimmedText(manifestPath.split('/').slice(-2, -1)[0])
     || 'model';
   return {
     modelId,
@@ -466,14 +464,14 @@ function buildModelRecord(materializations, registryEntries) {
   if (
     manifest?.modelType === 'diffusion'
     || manifest?.modelType === 'energy'
-    || normalizeText(manifestInference?.pipeline).toLowerCase() === 'diffusion'
-    || normalizeText(manifestInference?.pipeline).toLowerCase() === 'energy'
+    || trimmedText(manifestInference?.pipeline).toLowerCase() === 'diffusion'
+    || trimmedText(manifestInference?.pipeline).toLowerCase() === 'energy'
   ) {
     return {
       skipped: true,
       modelId: primary.modelId,
       configPath: primary.configPath,
-      reason: `unsupported pipeline scope "${normalizeText(manifestInference?.pipeline) || manifest?.modelType}" for kernel-path builder`,
+      reason: `unsupported pipeline scope "${trimmedText(manifestInference?.pipeline) || manifest?.modelType}" for kernel-path builder`,
       sources: buildModelSources(materializations),
     };
   }
@@ -562,13 +560,13 @@ function buildModelRecord(materializations, registryEntries) {
     sourceConsistency,
     session: {
       compute: {
-        activationDtype: normalizeText(computeDefaults.activationDtype) || null,
-        mathDtype: normalizeText(computeDefaults.mathDtype) || null,
-        accumDtype: normalizeText(computeDefaults.accumDtype) || null,
-        outputDtype: normalizeText(computeDefaults.outputDtype) || null,
+        activationDtype: trimmedText(computeDefaults.activationDtype) || null,
+        mathDtype: trimmedText(computeDefaults.mathDtype) || null,
+        accumDtype: trimmedText(computeDefaults.accumDtype) || null,
+        outputDtype: trimmedText(computeDefaults.outputDtype) || null,
       },
-      kvDtype: normalizeText(session?.kvcache?.kvDtype) || null,
-      kvLayout: normalizeText(contractSession.facts?.layout) || null,
+      kvDtype: trimmedText(session?.kvcache?.kvDtype) || null,
+      kvLayout: trimmedText(contractSession.facts?.layout) || null,
       decodeLoop: stableValue(normalizeObject(session.decodeLoop)),
       batching: {
         disableCommandBatching: contractSession.facts?.disableCommandBatching ?? null,
@@ -577,7 +575,7 @@ function buildModelRecord(materializations, registryEntries) {
         ringTokens: session?.decodeLoop?.ringTokens ?? null,
         ringStop: session?.decodeLoop?.ringStop ?? null,
         ringStaging: session?.decodeLoop?.ringStaging ?? null,
-        stopCheckMode: normalizeText(session?.decodeLoop?.stopCheckMode) || null,
+        stopCheckMode: trimmedText(session?.decodeLoop?.stopCheckMode) || null,
       },
       executionContract: {
         source: contractSession.source,
@@ -586,11 +584,11 @@ function buildModelRecord(materializations, registryEntries) {
       },
       loading: {
         sourceKind: primary.sourceKind,
-        sourceRuntimeMode: normalizeText(manifest?.metadata?.sourceRuntime?.mode) || null,
+        sourceRuntimeMode: trimmedText(manifest?.metadata?.sourceRuntime?.mode) || null,
       },
     },
     layerPattern: {
-      type: normalizeText(manifestInference?.layerPattern?.type) || null,
+      type: trimmedText(manifestInference?.layerPattern?.type) || null,
       layerCount,
       layerTypes,
       layerTypeCounts: countLayerTypes(layerTypes),
@@ -606,7 +604,7 @@ function buildModelRecord(materializations, registryEntries) {
       compileError: runtimeCompileError,
     },
     execution: {
-      schema: normalizeText(manifestInference?.schema) || null,
+      schema: trimmedText(manifestInference?.schema) || null,
       sections: splitResolvedStepsBySection(resolvedSteps),
       kernelRefs: buildKernelRefList(resolvedSteps),
     },
@@ -704,10 +702,10 @@ export function buildKernelPathBuilderIndex(options = {}) {
   const registryEntries = Array.isArray(options.registryEntries)
     ? options.registryEntries
       .map((entry) => ({
-        id: normalizeText(entry?.id),
-        status: normalizeText(entry?.status) || 'canonical',
-        statusReason: normalizeText(entry?.statusReason) || '',
-        notes: normalizeText(entry?.notes) || '',
+        id: trimmedText(entry?.id),
+        status: trimmedText(entry?.status) || 'canonical',
+        statusReason: trimmedText(entry?.statusReason) || '',
+        notes: trimmedText(entry?.notes) || '',
         path: entry?.path ?? null,
         pathShape: normalizeKernelPathShape(entry?.path),
       }))

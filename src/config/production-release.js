@@ -1,11 +1,10 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
-import { requireObject, requireString, requireDigest, requireExactKeys } from '../formats/contract-validation.js';
+import { requireObject, requireString, requireDigest, requireExactKeys, requireId } from '../formats/contract-validation.js';
 import { sha256Hex } from '../formats/sha256.js';
 import { stableSortObject } from '../formats/stable-sort-object.js';
 
 export const PRODUCTION_RELEASE_SCHEMA_ID = 'doppler.production-release/v1';
 export const PRODUCTION_RELEASE_SCHEMA_VERSION = 1;
-const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 const RELEASE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*-release-[0-9a-f]{16}$/;
 const EVIDENCE_CLASSES = new Set(['reference-fixture', 'external-candidate', 'external-production']);
 const OPERATING_SYSTEMS = new Set(['windows', 'macos']);
@@ -14,10 +13,6 @@ const GPU_VENDORS = new Set(['amd', 'apple', 'intel', 'nvidia']);
 
 function canonicalJson(value) {
   return JSON.stringify(stableSortObject(value));
-}
-
-function requireId(value, label, errors) {
-  if (!ID_PATTERN.test(value || '')) errors.push(`${label} must be a kebab-case identifier.`);
 }
 
 function requireRepoPath(value, label, errors) {

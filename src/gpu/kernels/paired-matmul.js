@@ -1,13 +1,10 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
-import { createTensor } from '../tensor.js';
+import { createTensor, PAIRED_F32 } from '../tensor.js';
 import { getBuffer, getWeightDtype, getLayout } from '../weight-buffer.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 import { selectRuleValue } from './rule-registry.js';
 import { getDevice } from '../device.js';
 import { getKernelConfig } from './kernel-configs.js';
-
-/** @type {Readonly<import('../tensor.js').TensorRepresentation>} */
-const REPRESENTATION = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
 
 /** @type {typeof import('./paired-matmul.js').resolvePairedMatmulPipeline} */
 export function resolvePairedMatmulPipeline(weight, options) {
@@ -76,7 +73,7 @@ export async function executePairedMatmul(recorder, input, weight, M, N, K, opti
     await unifiedKernelWrapper(pipeline.operation, recorder, pipeline.variant, [input, buffer, output], {
       M, N, K, grid_width: gridWidth, alpha_hi: Math.fround(alpha), alpha_lo: Math.fround(alpha - Math.fround(alpha)),
     }, [gridWidth, Math.ceil(M * N / gridWidth), 1], pipeline.constants);
-    return createTensor(output, 'f32', [M, N], 'matmul_paired', scalarOutput ? undefined : REPRESENTATION);
+    return createTensor(output, 'f32', [M, N], 'matmul_paired', scalarOutput ? undefined : PAIRED_F32);
   } catch (error) {
     if (!supplied) {
       if (recorder) recorder.trackTemporaryBuffer(output); else releaseBuffer(output);

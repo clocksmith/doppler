@@ -1,9 +1,8 @@
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 import { resolveLayerPartition, hashLayerPartitionPlan, ORDERED_LAYER_PARTITION_SCHEMA } from '../config/layer-partition-plan.js';
 import { assertOrderedResidentContract } from '../config/ordered-resident-qualification.js';
+import { isSha256Digest } from '../formats/contract-validation.js';
 
-/** @param {unknown} value */
-const digest = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 /** @param {unknown} condition @param {string} message */
 const requireValue = (condition, message) => { if (!condition) throw new Error(`Rig resident qualification: ${message}.`); };
 
@@ -36,7 +35,7 @@ export function assertResidentQualification(report, { manifest, manifestIdentity
       && stage.providerIdentityHash === computeCanonicalSha256(report.providerIdentity), 'observed provider differs from frozen stage');
   }
   requireValue((ordered || contract.schema === 'doppler.resident-qualification-contract/v1')
-    && [contract.referenceHash, contract.evaluatorHash].every(digest)
+    && [contract.referenceHash, contract.evaluatorHash].every(isSha256Digest)
     && Number.isFinite(contract.tolerance) && contract.tolerance > 0
     && Number.isSafeInteger(contract.comparedSteps) && contract.comparedSteps > 0, 'frozen qualification contract required');
   const comparison = report.comparison;
@@ -44,7 +43,7 @@ export function assertResidentQualification(report, { manifest, manifestIdentity
     && comparison.referenceHash === contract.referenceHash && comparison.evaluatorHash === contract.evaluatorHash
     && comparison.tolerance === contract.tolerance && comparison.steps?.length === contract.comparedSteps,
     'comparison differs from frozen reference, evaluator, tolerance or step count');
-  requireValue(comparison?.complete === true && [comparison.referenceHash, comparison.captureHash, comparison.evaluatorHash].every(digest),
+  requireValue(comparison?.complete === true && [comparison.referenceHash, comparison.captureHash, comparison.evaluatorHash].every(isSha256Digest),
     'complete comparison and independent reference, capture and evaluator identities required');
   requireValue(Number.isFinite(comparison.tolerance) && comparison.tolerance > 0
     && Array.isArray(comparison.steps) && comparison.steps.length > 0, 'comparison bounds and steps required');

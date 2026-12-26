@@ -17,3 +17,6 @@ export function supportsNumberedSubgroups(capabilities: {
 } | null | undefined, lanes: number): boolean;
 export declare function planSplitQKVDispatch(totalElements: number): [number, number, 1];
 export declare function planRoPEPrecomputeDispatch(device: Pick<GPUDevice, 'limits'> | null | undefined, count: number): RoPEPrecomputeDispatchPlan;
+
+/** Continue a dispatch in the second dimension once the first is full. */
+export declare function spreadWorkgroups(workgroups: number): [number, number, 1];

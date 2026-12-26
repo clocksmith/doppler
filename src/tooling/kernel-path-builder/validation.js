@@ -11,10 +11,7 @@ import {
   stepHasLayer,
 } from "../../inference/pipelines/text/execution/execution-runtime-builders.js";
 import { isPlainObject } from '../../formats/plain-object.js';
-
-export function normalizeText(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
+import { trimmedText } from '../../formats/text-value.js';
 
 export function normalizeInteger(value) {
   const numeric = Number(value);
@@ -62,11 +59,11 @@ export function normalizeLayers(layers) {
 
 export function normalizeStep(step) {
   const normalized = {
-    op: normalizeText(step?.op),
-    kernel: normalizeText(step?.kernel),
-    entry: normalizeText(step?.entry || 'main') || 'main',
+    op: trimmedText(step?.op),
+    kernel: trimmedText(step?.kernel),
+    entry: trimmedText(step?.entry || 'main') || 'main',
   };
-  const weights = normalizeText(step?.weights);
+  const weights = trimmedText(step?.weights);
   if (weights) {
     normalized.weights = weights;
   }
@@ -77,8 +74,8 @@ export function normalizeStep(step) {
 }
 
 export function isSamplingStep(step) {
-  const op = normalizeText(step?.op).toLowerCase();
-  const kernel = normalizeText(step?.kernel).toLowerCase();
+  const op = trimmedText(step?.op).toLowerCase();
+  const kernel = trimmedText(step?.kernel).toLowerCase();
   return op === 'sample' || kernel.startsWith('sample');
 }
 
@@ -106,9 +103,9 @@ export function normalizeKernelPathShape(path) {
     ...normalizedSampling,
   ]);
   return stableValue({
-    activationDtype: normalizeText(path.activationDtype) || null,
-    kvDtype: normalizeText(path.kvDtype || path.activationDtype) || null,
-    outputDtype: normalizeText(path.outputDtype) || null,
+    activationDtype: trimmedText(path.activationDtype) || null,
+    kvDtype: trimmedText(path.kvDtype || path.activationDtype) || null,
+    outputDtype: trimmedText(path.outputDtype) || null,
     preLayer: Array.isArray(path.preLayer) ? path.preLayer.map(normalizeStep) : [],
     decode: Array.isArray(path?.decode?.steps) ? path.decode.steps.map(normalizeStep) : [],
     prefill: Array.isArray(path?.prefill?.steps) ? path.prefill.steps.map(normalizeStep) : [],
@@ -236,13 +233,13 @@ export function kernelCapabilityFingerprint(steps) {
   const normalizedSteps = Array.isArray(steps) ? steps : [];
   return stableValue({
     usesSubgroups: normalizedSteps.some((step) => {
-      const kernel = normalizeText(step?.kernel).toLowerCase();
-      const entry = normalizeText(step?.entry).toLowerCase();
+      const kernel = trimmedText(step?.kernel).toLowerCase();
+      const entry = trimmedText(step?.entry).toLowerCase();
       return kernel.includes('subgroup') || entry.includes('vec4') || entry.includes('multicol');
     }),
     attentionKinds: normalizedSteps
-      .filter((step) => normalizeText(step?.op).toLowerCase() === 'attention')
-      .map((step) => normalizeText(step?.kernel).toLowerCase())
+      .filter((step) => trimmedText(step?.op).toLowerCase() === 'attention')
+      .map((step) => trimmedText(step?.kernel).toLowerCase())
       .sort((left, right) => left.localeCompare(right)),
   });
 }

@@ -4,6 +4,7 @@ import { isPlainObject } from '../../formats/plain-object.js';
 import {
   validateRuntimeOptimizationCampaign,
 } from '../runtime-optimization-campaign.js';
+import { assertObject, assertExactKeys, assertString, assertIntegerRange } from './assertions.js';
 
 export const RUNTIME_OPTIMIZATION_CONTRACT_SCHEMA = 'doppler.runtime-optimization-contract/v1';
 
@@ -64,42 +65,10 @@ export const SAFE_METRIC_PATHS = new Set([
   'result.timing.totalRunMs',
 ]);
 
-export function assertObject(value, label) {
-  if (!isPlainObject(value)) {
-    throw new Error(`runtime optimization: ${label} must be an object.`);
-  }
-  return value;
-}
-
-export function assertExactKeys(value, keys, label) {
-  const allowed = new Set(keys);
-  for (const key of Object.keys(value)) {
-    if (!allowed.has(key)) {
-      throw new Error(`runtime optimization: ${label}.${key} is not supported.`);
-    }
-  }
-}
-
-export function assertString(value, label) {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`runtime optimization: ${label} must be a non-empty string.`);
-  }
-  return value.trim();
-}
-
 export function assertDigestOrNull(value, label) {
   if (value === null) return null;
   if (typeof value !== 'string' || !DIGEST_PATTERN.test(value)) {
     throw new Error(`runtime optimization: ${label} must be sha256:<64 lowercase hex> or null.`);
-  }
-  return value;
-}
-
-export function assertIntegerRange(value, label, minimum, maximum) {
-  if (!Number.isInteger(value) || value < minimum || value > maximum) {
-    throw new Error(
-      `runtime optimization: ${label} must be an integer in [${minimum}, ${maximum}].`
-    );
   }
   return value;
 }

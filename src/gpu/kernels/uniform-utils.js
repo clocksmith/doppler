@@ -115,3 +115,7 @@ export function createUniformBufferWithView(
   writer(view);
   return createUniformBufferFromData(label, data, recorder, deviceOverride);
 }
+
+export function createExecutionUniformBuffer(execution, label, size, writeUniforms) {
+  return createUniformBufferWithView(label, size, writeUniforms, execution.recorder, execution.device);
+}

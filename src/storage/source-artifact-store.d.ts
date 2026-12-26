@@ -36,8 +36,6 @@ export interface StoredSourceArtifactManifestSynthesisResult {
   changed: boolean;
 }
 
-export declare function normalizeSourceArtifactPath(value: unknown): string;
-
 export declare function resolveSourceArtifact(
   manifest: RDRRManifest
 ): StoredSourceArtifactDescriptor | null;

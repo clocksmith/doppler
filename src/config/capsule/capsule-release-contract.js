@@ -1,8 +1,7 @@
 import { isPlainObject as isObject } from "../../formats/plain-object.js";
-import { requireObject, requireExactKeys, requireString, requireDigest } from "../../formats/contract-validation.js";
+import { requireObject, requireExactKeys, requireString, requireDigest, requireId, requireIdentity } from "../../formats/contract-validation.js";
 export const CAPSULE_RELEASE_SCHEMA_ID = 'doppler.capsule-release/v1';
 export const CAPSULE_STATE_SNAPSHOT_SCHEMA_ID = 'doppler.capsule-state-snapshot/v1';
-const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 const SEMVER_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const REJECTION_TYPES = new Set([
   'acceptance-failed',
@@ -13,17 +12,6 @@ const REJECTION_TYPES = new Set([
   'revoked',
   'unsupported-device',
 ]);
-
-function requireId(value, label, errors) {
-  if (!ID_PATTERN.test(value || '')) errors.push(`${label} must be a kebab-case identifier.`);
-}
-
-function validateIdentity(value, label, errors) {
-  if (!requireObject(value, label, errors)) return;
-  requireExactKeys(value, new Set(['id', 'digest']), label, errors);
-  requireId(value.id, `${label}.id`, errors);
-  requireDigest(value.digest, `${label}.digest`, errors);
-}
 
 function validateSource(source, errors) {
   if (!requireObject(source, 'release.source', errors)) return;
@@ -49,8 +37,8 @@ function validateApplication(application, errors) {
   requireId(application.applicationId, 'release.application.applicationId', errors);
   requireString(application.applicationRevision, 'release.application.applicationRevision', errors);
   requireDigest(application.applicationRevisionDigest, 'release.application.applicationRevisionDigest', errors);
-  validateIdentity(application.workload, 'release.application.workload', errors);
-  validateIdentity(application.oracle, 'release.application.oracle', errors);
+  requireIdentity(application.workload, 'release.application.workload', errors);
+  requireIdentity(application.oracle, 'release.application.oracle', errors);
 }
 
 function validateExclusions(exclusions, errors) {

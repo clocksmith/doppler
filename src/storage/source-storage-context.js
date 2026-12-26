@@ -1,18 +1,14 @@
 import { computeHash, createStreamingHasher } from './shard-manager.js';
-import { bytesToHex } from './shards/integrity.js';
-import { toArrayBuffer } from '../formats/array-buffer.js';
+import { toArrayBuffer, toUint8Array } from '../formats/array-buffer.js';
 import { encodeUtf8 } from '../formats/encode-utf8.js';
 import {
   getSourceRuntimeMetadata,
   normalizeHashString,
   normalizePositiveInteger,
 } from '../formats/source-runtime.js';
+import { bytesToHex } from '../formats/hex.js';
 
 const SOURCE_VERIFY_CHUNK_BYTES = 4 * 1024 * 1024;
-
-function toUint8Chunk(value, label) {
-  return value instanceof Uint8Array ? value : new Uint8Array(toArrayBuffer(value, label));
-}
 
 function resolveSourceEntry(index, manifest, shardSources) {
   const shard = manifest?.shards?.[index];
@@ -99,14 +95,14 @@ export function createSourceStorageContext(options = {}) {
             totalBytes,
             { chunkBytes: SOURCE_VERIFY_CHUNK_BYTES }
           )) {
-            hasher.update(toUint8Chunk(chunk, `streamRange(${sourcePath})`));
+            hasher.update(toUint8Array(chunk, `streamRange(${sourcePath})`));
           }
         } else {
           let produced = 0;
           while (produced < totalBytes) {
             const nextLength = Math.min(SOURCE_VERIFY_CHUNK_BYTES, totalBytes - produced);
             const payload = await readRange(sourcePath, produced, nextLength);
-            const bytes = toUint8Chunk(payload, `readRange(${sourcePath})`);
+            const bytes = toUint8Array(payload, `readRange(${sourcePath})`);
             if (bytes.byteLength <= 0) {
               break;
             }
@@ -185,7 +181,7 @@ export function createSourceStorageContext(options = {}) {
 
     if (streamRange) {
       for await (const chunk of streamRange(sourcePath, start, requested, streamOptions)) {
-        yield toUint8Chunk(chunk, `streamRange(${sourcePath})`);
+        yield toUint8Array(chunk, `streamRange(${sourcePath})`);
       }
       return;
     }
@@ -198,7 +194,7 @@ export function createSourceStorageContext(options = {}) {
     while (produced < requested) {
       const nextLength = Math.min(chunkBytes, requested - produced);
       const payload = await readRange(sourcePath, start + produced, nextLength);
-      const bytes = toUint8Chunk(payload, `readRange(${sourcePath})`);
+      const bytes = toUint8Array(payload, `readRange(${sourcePath})`);
       if (bytes.byteLength <= 0) {
         break;
       }

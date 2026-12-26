@@ -6,10 +6,11 @@ import {
 import { castF16ToF32, castF32ToF16, recordCastF16ToF32, recordCastF32ToF16 } from '../../../../gpu/kernels/cast.js';
 import { recordActivationStaticQdq, runActivationStaticQdq } from '../../../../gpu/kernels/activation-static-qdq.js';
 import { releaseOrTrack } from "../execution/ops.js";
-import { isRangeBackedCpuEmbeddingSource, normalizeRangeBytes, decodeRangeChunkIntoOutput } from "../embedding/embed.js";
+import { normalizeRangeBytes, decodeRangeChunkIntoOutput } from "../embedding/embed.js";
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { getPleHotCachePolicy, getPleRangeRowLoadConfig } from './materialize.js';
+import { isRangeBackedCpuWeightSource } from '../logits/plan.js';
 
 export const pleRangeRowCache = new WeakMap();
 
@@ -18,7 +19,7 @@ export const PLE_ACTIVATION_STATIC_QMIN = -128;
 export const PLE_ACTIVATION_STATIC_QMAX = 127;
 
 export function isRangeBackedPleProjectionSource(value) {
-  return isRangeBackedCpuEmbeddingSource(value);
+  return isRangeBackedCpuWeightSource(value);
 }
 
 export function getPleProjectionWeightDtype(weight) {
@@ -317,7 +318,7 @@ export async function loadRangeBackedPleRow(
     return null;
   }
   const cpuData = embedTokensPerLayer.data;
-  if (!isRangeBackedCpuEmbeddingSource(cpuData)) {
+  if (!isRangeBackedCpuWeightSource(cpuData)) {
     return null;
   }
 

@@ -268,7 +268,7 @@ export function updateStabilityState(previousArgmaxCanvas, argmaxCanvas, previou
   };
 }
 
-function releaseSelfConditioningState(state) {
+export function releaseSelfConditioningState(state) {
   if (state && !ArrayBuffer.isView(state) && typeof state.release === 'function') {
     state.release();
   }

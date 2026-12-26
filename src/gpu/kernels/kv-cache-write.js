@@ -1,6 +1,6 @@
 import { getDevice, getKernelCapabilities } from '../device.js';
 import { dispatch, recordDispatch } from './dispatch.js';
-import { GPU_LIMITS, WORKGROUP_SIZES } from './constants.js';
+import { WORKGROUP_SIZES } from './constants.js';
 import {
   createPipeline,
   getCachedPipeline,
@@ -9,14 +9,7 @@ import {
 import { createUniformBufferWithView } from './uniform-utils.js';
 import { getKernelConfig } from './kernel-configs.js';
 import { hasRequiredFeatures } from './feature-check.js';
-import { requireNonNegativeInteger as kernelNonNegativeInteger } from './kernel-geometry.js';
-
-function calculate2DDispatch(workgroups) {
-  const maxWorkgroupsPerDim = GPU_LIMITS.MAX_WORKGROUPS;
-  return workgroups <= maxWorkgroupsPerDim
-    ? [workgroups, 1, 1]
-    : [maxWorkgroupsPerDim, Math.ceil(workgroups / maxWorkgroupsPerDim), 1];
-}
+import { requireNonNegativeInteger as kernelNonNegativeInteger, spreadWorkgroups } from './kernel-geometry.js';
 
 const assertNonNegativeInteger = (value, label) => kernelNonNegativeInteger(value, label, 'KV cache write');
 
@@ -90,7 +83,7 @@ async function executeKVCacheWriteF32ToF16(
   });
 
   const workgroups = Math.ceil(elementCount / WORKGROUP_SIZES.DEFAULT);
-  const dispatchSize = calculate2DDispatch(workgroups);
+  const dispatchSize = spreadWorkgroups(workgroups);
   if (recorder) {
     recordDispatch(recorder, pipeline, bindGroup, dispatchSize, 'kv_cache_write:f32_to_f16');
   } else {

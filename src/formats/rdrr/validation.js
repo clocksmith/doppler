@@ -18,7 +18,7 @@ const ARTIFACT_COMPLETENESS_VALUES = new Set([
   'incomplete',
 ]);
 
-const LOWERING_EXACTNESS_CLASSES = new Set([
+export const LOWERING_EXACTNESS_CLASSES = new Set([
   'bit-exact-solo',
   'algorithm-exact',
   'tolerance-bounded',

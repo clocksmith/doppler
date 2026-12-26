@@ -1,7 +1,7 @@
 
 import { log } from '../../debug/index.js';
 import { getDevice } from '../../gpu/device.js';
-import { createTensor } from '../../gpu/tensor.js';
+import { createTensor, reshapeTensor } from '../../gpu/tensor.js';
 import { runMatmul } from '../../gpu/kernels/matmul.js';
 import { runRMSNorm } from '../../gpu/kernels/rmsnorm.js';
 import { runResidualAdd } from '../../gpu/kernels/residual.js';
@@ -10,10 +10,6 @@ import { runConv2D } from '../../gpu/kernels/conv2d.js';
 import { runDepthwiseConv1D } from '../../gpu/kernels/depthwise_conv1d.js';
 import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../../memory/buffer-pool.js';
 import { runClippableLinear } from '../../inference/pipelines/shared/clipped-linear.js';
-
-function reshapeTensor(tensor, shape, label) {
-  return createTensor(tensor.buffer, tensor.dtype, shape, label ?? tensor.label);
-}
 
 // Host arrays reach the GPU through an acquired buffer; uploadData writes into a
 // buffer and never allocates one. Exported for the regression test.

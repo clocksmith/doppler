@@ -4,7 +4,7 @@ import { recordScale, runScale } from "../../../../gpu/kernels/scale.js";
 import { getNormWeightBuffer, getWeightBuffer } from "../loading/weights.js";
 import { doCast, doMatmul, doRMSNorm, releaseOrTrack } from "../execution/ops.js";
 import { runProbes } from "../observation/probes.js";
-import { embed, isRangeBackedCpuEmbeddingSource } from "../embedding/embed.js";
+import { embed } from "../embedding/embed.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { getDevice } from "../../../../gpu/device.js";
 import { acquireBuffer, releaseBuffer } from "../../../../memory/buffer-pool.js";
@@ -12,6 +12,7 @@ import { ensurePleScaledProjectionNormWeight, getPerLayerInputWeights, getPleHot
 import { applyPleActivationStaticQdq, getPleProjectionWeightDtype, getPreparedTokenEntry, isRangeBackedPleProjectionSource, loadRangeBackedPleProjectionSliceBytes, loadRangeBackedPleRow, storePreparedTokenEntry } from "./plan.js";
 import { getPleHotVocabularyRuntime, getEmbeddingDtype, getEmbeddingSource, getEmbeddingTranspose, releasePleSliceBuffer } from "./runtime-cache.js";
 import { resolvePleActivationStaticQdqConfig, resolveDensePleProjectionWeight } from "./projection-contract.js";
+import { isRangeBackedCpuWeightSource } from '../logits/plan.js';
 
 export async function preparePerLayerInputs(tokenIds, inputEmbedsTensor, context, options = {}) {
   const { config, weightConfig, debugFlags, recorder, decodeBuffers } = context;
@@ -158,7 +159,7 @@ export async function preparePerLayerInputs(tokenIds, inputEmbedsTensor, context
   let preloadedCpuRow = null;
   if (canFuseDecodeOps && !perLayerTokenIds) {
     const embedCpuData = !hasSplitEmbeddingTables && isCpuWeightBuffer(embedSource) ? embedSource.data : null;
-    if (embedCpuData && isRangeBackedCpuEmbeddingSource(embedCpuData)) {
+    if (embedCpuData && isRangeBackedCpuWeightSource(embedCpuData)) {
       if (tokenIdsAreGpuBuffer) {
         throw new Error(
           'Gemma 4 per-layer input decode with range-backed CPU embeddings requires CPU token IDs. ' +
@@ -186,7 +187,7 @@ export async function preparePerLayerInputs(tokenIds, inputEmbedsTensor, context
   let prefillBatchedRows = null;
   if (!canFuseDecodeOps && numTokens > 1 && !perLayerTokenIds && !getEmbeddingTranspose(embedTokensPerLayer)) {
     const embedCpuData = !hasSplitEmbeddingTables && isCpuWeightBuffer(embedSource) ? embedSource.data : null;
-    if (embedCpuData && isRangeBackedCpuEmbeddingSource(embedCpuData)) {
+    if (embedCpuData && isRangeBackedCpuWeightSource(embedCpuData)) {
       const tokenIdArray = Array.isArray(tokenIds) ? tokenIds : Array.from(tokenIds);
       prefillBatchedRows = new Float32Array(numTokens * totalPerLayerHiddenSize);
       for (let t = 0; t < numTokens; t++) {

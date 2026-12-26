@@ -25,14 +25,7 @@ import {
   runQwenCheckpointedHybridDecoderForward,
 } from './qwen-checkpointed-hybrid-decoder-training-module.js';
 import { releaseTensor, releaseLoraGradients } from './tensor-release.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../formats/require-value.js';
 
 function makeLossScaleTensor(numTokens, activeTokenCount) {
   const values = new Float32Array(numTokens).fill(1 / activeTokenCount);
@@ -91,10 +84,10 @@ async function captureGradientSnapshots(entries) {
 }
 
 export async function runQwenHybridSftMicrostep(inputs, options = {}) {
-  const numTokens = positiveInteger(options.numTokens, 'numTokens');
-  const hiddenSize = positiveInteger(options.hiddenSize, 'hiddenSize');
-  const vocabSize = positiveInteger(options.vocabSize, 'vocabSize');
-  const activeTokenCount = positiveInteger(options.activeTokenCount, 'activeTokenCount');
+  const numTokens = floorPositiveInteger(options.numTokens, 'numTokens');
+  const hiddenSize = floorPositiveInteger(options.hiddenSize, 'hiddenSize');
+  const vocabSize = floorPositiveInteger(options.vocabSize, 'vocabSize');
+  const activeTokenCount = floorPositiveInteger(options.activeTokenCount, 'activeTokenCount');
   if (activeTokenCount > numTokens) {
     throw new Error('activeTokenCount cannot exceed numTokens.');
   }
@@ -102,7 +95,7 @@ export async function runQwenHybridSftMicrostep(inputs, options = {}) {
   const gradientAccumulator = options.gradientAccumulator ?? null;
   const checkpointInterval = options.layerCheckpointInterval == null
     ? null
-    : positiveInteger(options.layerCheckpointInterval, 'layerCheckpointInterval');
+    : floorPositiveInteger(options.layerCheckpointInterval, 'layerCheckpointInterval');
   if (applyOptimizer && (!options.optimizer || typeof options.optimizer.step !== 'function')) {
     throw new Error('Qwen SFT microstep requires an optimizer.');
   }

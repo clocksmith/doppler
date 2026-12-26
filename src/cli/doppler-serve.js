@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 
 import http from 'node:http';
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { DOPPLER_VERSION, doppler } from '../index.js';
 import { getCachedModel } from '../client/doppler-api.js';
 import { listQuickstartModels, resolveQuickstartModel } from '../client/doppler-registry.js';
@@ -19,6 +18,7 @@ import {
   createServePrefixCache,
   deriveServePrefixKey,
 } from './serve/prefix-cache.js';
+import { isMainModule } from './main-module.js';
 
 export { buildServeFailureReceipt, buildServeReceipt } from './serve/receipt.js';
 export {
@@ -710,15 +710,6 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   await startServer(settings);
-}
-
-function isMainModule(metaUrl) {
-  const entryPath = process.argv[1];
-  if (!entryPath) {
-    return false;
-  }
-  // npm starts bins through a symbolic link, so compare real paths.
-  return realpathSync(path.resolve(fileURLToPath(metaUrl))) === realpathSync(path.resolve(entryPath));
 }
 
 if (isMainModule(import.meta.url)) {

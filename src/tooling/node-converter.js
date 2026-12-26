@@ -19,6 +19,8 @@ import { log, trace } from '../debug/index.js';
 import { saveReport } from '../storage/reports.js';
 import { sortTensorsByDeterministicLocality, createNodeGpuTensorTransformer, createNodeLargeTensorTransformer, createNodeTensorTransformer } from './node-converter/input.js';
 import { buildConvertReport, createFileRangeReader, createNodeConvertIO, normalizeExecutionConfig } from './node-converter/output.js';
+import { trimmedTextOrNull } from '../formats/text-value.js';
+import { isGgufPath } from './source-runtime/node-loader.js';
 
 function resolveHostParallelism() {
   if (typeof os.availableParallelism === 'function') {
@@ -118,14 +120,8 @@ function assertPath(value, label) {
   return path.resolve(value);
 }
 
-function readOptionalNonEmptyString(value) {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
 function toRepoRelativePath(filePath) {
-  const normalized = readOptionalNonEmptyString(filePath);
+  const normalized = trimmedTextOrNull(filePath);
   if (!normalized) return null;
   const relative = path.relative(process.cwd(), path.resolve(normalized)).replace(/\\/g, '/');
   return relative && !relative.startsWith('..') ? relative : path.resolve(normalized);
@@ -133,23 +129,23 @@ function toRepoRelativePath(filePath) {
 
 function resolveConfiguredModelId(explicitModelId, converterConfig) {
   return (
-    readOptionalNonEmptyString(explicitModelId)
-    ?? readOptionalNonEmptyString(converterConfig?.output?.modelBaseId)
+    trimmedTextOrNull(explicitModelId)
+    ?? trimmedTextOrNull(converterConfig?.output?.modelBaseId)
   );
 }
 
 function resolveOutputDir(outputDirOverride, converterConfig, modelId) {
-  const override = readOptionalNonEmptyString(outputDirOverride);
+  const override = trimmedTextOrNull(outputDirOverride);
   if (override) {
     return path.resolve(override);
   }
 
-  const configuredDir = readOptionalNonEmptyString(converterConfig?.output?.dir);
+  const configuredDir = trimmedTextOrNull(converterConfig?.output?.dir);
   if (configuredDir) {
     return path.resolve(configuredDir);
   }
 
-  const configuredBaseDir = readOptionalNonEmptyString(converterConfig?.output?.baseDir);
+  const configuredBaseDir = trimmedTextOrNull(converterConfig?.output?.baseDir);
   if (configuredBaseDir) {
     if (!modelId) {
       throw new Error(
@@ -172,10 +168,6 @@ function normalizeConverterConfigOverride(value) {
     throw new Error('node convert: converterConfig must be an object when provided.');
   }
   return value;
-}
-
-function isGgufPath(filePath) {
-  return String(filePath || '').toLowerCase().endsWith('.gguf');
 }
 
 async function getPathStats(targetPath, label) {
@@ -309,7 +301,7 @@ function normalizeTokenizerManifest(manifest) {
 export async function convertSafetensorsDirectory(options) {
   const conversionRunTiming = createConversionRunTiming();
   const inputDir = assertPath(options?.inputDir, 'inputDir');
-  const outputDirOverride = readOptionalNonEmptyString(options?.outputDir);
+  const outputDirOverride = trimmedTextOrNull(options?.outputDir);
   const converterConfigOverride = normalizeConverterConfigOverride(options?.converterConfig);
   const onProgress = typeof options?.onProgress === 'function' ? options.onProgress : null;
   const inputStats = await getPathStats(inputDir, 'inputDir');

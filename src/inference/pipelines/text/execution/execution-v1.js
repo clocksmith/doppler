@@ -11,6 +11,8 @@ import { resolveRangeAwareSelectiveWideningConfig } from "../policy/finiteness-p
 import { applyExecutionPatch } from "./execution-v1-patches.js";
 import { preserveConfiguredKernelPath, preserveRuntimeDecodeLoop, resolveRuntimeInferenceOverrideSection } from "./execution-v1-overrides.js";
 import { assertHybridLinearProjectionIsolation } from "./hybrid-projection-contract.js";
+import { DENSE_Q4_PREFILL_FILES } from '../../../../config/transforms/execution-graph/validation.js';
+import { LAYER_PROJECTION_OPS } from '../../../../config/transforms/execution-graph/fusion.js';
 
 const SESSION_CAPABILITY_TRANSFORMS = new Set([
   'disableRetainQ4KMaterialization',
@@ -88,18 +90,6 @@ function hasOwnProperty(value, key) {
   return value != null && Object.prototype.hasOwnProperty.call(value, key);
 }
 
-const EXECUTION_V1_PROJECTION_OPS = new Set([
-  'q_proj', 'k_proj', 'v_proj', 'o_proj',
-  'gate_proj', 'up_proj', 'down_proj',
-]);
-
-const EXECUTION_V1_DENSE_Q4_PREFILL_FILES = new Set([
-  'matmul_f16w_f32a.wgsl',
-  'matmul_f16w_f32a_tiled.wgsl',
-  'matmul_f16.wgsl',
-  'matmul_f16_tiled.wgsl',
-]);
-
 const EXECUTION_V1_F32_ACTIVATION_NARROWING_FILES = new Set([
   'rmsnorm.wgsl',
   'rope.wgsl',
@@ -135,7 +125,7 @@ function summarizeExecutionGraphContext(execution) {
 
   for (const [phase, steps] of phases) {
     for (const step of steps) {
-      if (!EXECUTION_V1_PROJECTION_OPS.has(step[0])) {
+      if (!LAYER_PROJECTION_OPS.has(step[0])) {
         continue;
       }
       const kernelEntry = execution?.kernels?.[step[1]];
@@ -145,7 +135,7 @@ function summarizeExecutionGraphContext(execution) {
       if (phase === 'decode' && kernelEntry.kernel === 'fused_matmul_q4.wgsl') {
         summary.hasQ4DecodeProjectionKernel = true;
       }
-      if (phase === 'prefill' && EXECUTION_V1_DENSE_Q4_PREFILL_FILES.has(kernelEntry.kernel)) {
+      if (phase === 'prefill' && DENSE_Q4_PREFILL_FILES.has(kernelEntry.kernel)) {
         summary.hasDensePrefillProjectionKernel = true;
       }
       if (phase === 'prefill' && kernelEntry.kernel.startsWith('fused_matmul_q4')) {

@@ -8,16 +8,11 @@ import { createHttpArtifactStorageContext } from '../storage/artifact-storage-co
 import { resolveManifestArtifactSource, sha256ManifestText } from '../client/runtime/model-source.js';
 import { log as debugLog } from '../debug/index.js';
 import { getRuntimeConfig, setRuntimeConfig } from '../config/runtime.js';
+import { loadDistributionModule } from './distribution-shard-transport.js';
 
-let distributionModulePromise = null;
 let hotSwapManifestModulePromise = null;
 let hotSwapRuntimeModulePromise = null;
 let intentBundleModulePromise = null;
-
-async function loadDistributionModule() {
-  distributionModulePromise ??= import('../experimental/distribution/shard-delivery.js');
-  return distributionModulePromise;
-}
 
 async function loadHotSwapManifestModule() {
   hotSwapManifestModulePromise ??= import('../experimental/hotswap/manifest.js');

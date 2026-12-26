@@ -2,6 +2,7 @@ import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { recordHyperConnectionNorm, runHyperConnectionNorm } from '../../../../gpu/kernels/hyper-connection.js';
 import { recordPleConv, recordPleGate, recordPleRowDecode, runPleConv, runPleGate, runPleRowDecode } from '../../../../gpu/kernels/ple.js';
+import { isCommandRecorder } from '../../../../gpu/command-recorder.js';
 
 // qwen4_exp PLE layer (Qwen4ExpTextPLELayer) on the GPU, added to the residual
 // streams before the layer's attention hyper-connection:
@@ -13,11 +14,6 @@ import { recordPleConv, recordPleGate, recordPleRowDecode, runPleConv, runPleGat
 /** @param {string} message @returns {never} */
 function fail(message) {
   throw new Error(`[PleLayer] ${message}`);
-}
-
-/** @param {unknown} target @returns {target is import('../../../../gpu/command-recorder.js').CommandRecorder} */
-function isRecorder(target) {
-  return target !== null && typeof (/** @type {any} */ (target))?.beginComputePass === 'function';
 }
 
 /** Owner of one sequence's PLE short-convolution state ([stateLength, channels] f32, oldest first). */
@@ -66,7 +62,7 @@ export async function runPleLayer(target, { streams, rows, weights, state, ngram
   const channels = hyper.streamCount * hyper.streamWidth;
   if (state.channels !== channels || state.stateLength !== ngram.convStateLength) fail('state geometry does not match the contracts.');
   const epoch = state.epoch;
-  const recorded = isRecorder(target);
+  const recorded = isCommandRecorder(target);
   /** @type {import('../../../../gpu/tensor.js').Tensor[]} */
   const temporaries = [];
   const keep = (/** @type {import('../../../../gpu/tensor.js').Tensor} */ tensor) => {

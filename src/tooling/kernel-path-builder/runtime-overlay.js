@@ -1,22 +1,19 @@
 import { isPlainObject } from '../../formats/plain-object.js';
-
-function normalizeText(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
+import { trimmedText } from '../../formats/text-value.js';
 
 function normalizeTimingLabel(value) {
-  return normalizeText(value).toLowerCase();
+  return trimmedText(value).toLowerCase();
 }
 
 function buildTimingTokens(step) {
-  const kernel = normalizeText(step?.kernel).toLowerCase();
-  const entry = normalizeText(step?.entry).toLowerCase();
-  const op = normalizeText(step?.op).toLowerCase();
-  const phase = normalizeText(step?.phase).toLowerCase();
-  const section = normalizeText(step?.section).toLowerCase();
+  const kernel = trimmedText(step?.kernel).toLowerCase();
+  const entry = trimmedText(step?.entry).toLowerCase();
+  const op = trimmedText(step?.op).toLowerCase();
+  const phase = trimmedText(step?.phase).toLowerCase();
+  const section = trimmedText(step?.section).toLowerCase();
   const kernelBase = kernel.replace(/\.wgsl$/u, '');
   return [
-    normalizeText(step?.id).toLowerCase(),
+    trimmedText(step?.id).toLowerCase(),
     op,
     kernel,
     kernelBase,
@@ -53,7 +50,7 @@ function buildAllExecutionSteps(model) {
       steps.push({
         ...step,
         section,
-        phase: normalizeText(step?.phase),
+        phase: trimmedText(step?.phase),
       });
     }
   }
@@ -125,10 +122,10 @@ export function buildKernelPathBuilderRuntimeOverlay(model, report) {
 
   return {
     source: 'report',
-    modelId: normalizeText(report.modelId) || null,
-    matchesSelectedModel: normalizeText(report.modelId) === normalizeText(model.modelId),
-    timestamp: normalizeText(report.timestamp) || null,
-    runtimeProfile: normalizeText(report.runtimeProfile) || null,
+    modelId: trimmedText(report.modelId) || null,
+    matchesSelectedModel: trimmedText(report.modelId) === trimmedText(model.modelId),
+    timestamp: trimmedText(report.timestamp) || null,
+    runtimeProfile: trimmedText(report.runtimeProfile) || null,
     modelLoadMs: metrics.modelLoadMs ?? null,
     firstTokenMs: metrics.firstTokenMs ?? null,
     prefillTokensPerSec: metrics.prefillTokensPerSecTtft ?? metrics.prefillTokensPerSec ?? null,
@@ -138,8 +135,8 @@ export function buildKernelPathBuilderRuntimeOverlay(model, report) {
     decodeProfileSteps,
     topDecodeTimers: aggregateTopDecodeTimers(decodeProfileSteps),
     executionPlan: isPlainObject(metrics.executionPlan) ? metrics.executionPlan : null,
-    kernelPathId: normalizeText(metrics.kernelPathId) || null,
-    kernelPathSource: normalizeText(metrics.kernelPathSource) || null,
+    kernelPathId: trimmedText(metrics.kernelPathId) || null,
+    kernelPathSource: trimmedText(metrics.kernelPathSource) || null,
     stepTimings: Object.values(stepTimingsById).sort((left, right) => right.totalMs - left.totalMs),
     stepTimingsById,
     unmatchedTimingLabels,

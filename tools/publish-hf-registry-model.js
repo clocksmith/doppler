@@ -10,8 +10,9 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildHostedRegistryPayload, isHostedRegistryApprovedEntry } from '../src/tooling/hf-registry/publish-shaping.js';
 import { DEFAULT_HF_REGISTRY_PATH, DEFAULT_HF_REGISTRY_URL, buildHfResolveUrl, buildManifestUrl, extractCommitShaFromUrl, getEntryHfSpec } from '../src/tooling/hf-registry/registry-urls.js';
-import { findCatalogEntry, loadJsonFile, normalizeText, resolveExternalModelsRoot, writeJsonFile } from '../src/tooling/hf-registry/catalog-io.js';
+import { findCatalogEntry, loadJsonFile, resolveExternalModelsRoot, writeJsonFile } from '../src/tooling/hf-registry/catalog-io.js';
 import { fetchRepoHeadSha, fetchJson, probeUrl } from '../src/tooling/hf-registry/network-probes.js';
+import { trimmedText } from '../src/formats/text-value.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_CATALOG_FILE = path.join(REPO_ROOT, 'models', 'catalog.json');
@@ -36,7 +37,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--model-id') {
-      out.modelId = normalizeText(argv[i + 1]);
+      out.modelId = trimmedText(argv[i + 1]);
       i += 1;
       continue;
     }
@@ -45,56 +46,56 @@ export function parseArgs(argv) {
       continue;
     }
     if (arg === '--catalog-file') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --catalog-file');
       out.catalogFile = path.resolve(REPO_ROOT, value);
       i += 1;
       continue;
     }
     if (arg === '--local-dir') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --local-dir');
       out.localDir = path.resolve(REPO_ROOT, value);
       i += 1;
       continue;
     }
     if (arg === '--shard-dir') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --shard-dir');
       out.shardDir = path.resolve(REPO_ROOT, value);
       i += 1;
       continue;
     }
     if (arg === '--local-root') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --local-root');
       out.localRoot = path.resolve(REPO_ROOT, value);
       i += 1;
       continue;
     }
     if (arg === '--shard-root') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --shard-root');
       out.shardRoot = path.resolve(REPO_ROOT, value);
       i += 1;
       continue;
     }
     if (arg === '--registry-url') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --registry-url');
       out.registryUrl = value;
       i += 1;
       continue;
     }
     if (arg === '--registry-path') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --registry-path');
       out.registryPath = value;
       i += 1;
       continue;
     }
     if (arg === '--repo-id') {
-      const value = normalizeText(argv[i + 1]);
+      const value = trimmedText(argv[i + 1]);
       if (!value) throw new Error('Missing value for --repo-id');
       out.repoId = value;
       i += 1;
@@ -167,10 +168,10 @@ function spawnCommand(command, args, options = {}) {
 }
 
 export function buildArtifactUploadPlan(entry, options = {}) {
-  const modelId = normalizeText(entry?.modelId);
+  const modelId = trimmedText(entry?.modelId);
   if (!modelId) throw new Error('Catalog entry is missing modelId.');
   const hfSpec = getEntryHfSpec(entry);
-  const repoId = normalizeText(options.repoId) || hfSpec.repoId;
+  const repoId = trimmedText(options.repoId) || hfSpec.repoId;
   const targetPath = hfSpec.path;
 
   // Manifest source of truth: models/local/<modelId>/
@@ -191,9 +192,9 @@ export function buildArtifactUploadPlan(entry, options = {}) {
   }
   return {
     modelId,
-    sourceCheckpointId: normalizeText(entry?.sourceCheckpointId),
-    weightCapsuleId: normalizeText(entry?.weightCapsuleId),
-    manifestVariantId: normalizeText(entry?.manifestVariantId),
+    sourceCheckpointId: trimmedText(entry?.sourceCheckpointId),
+    weightCapsuleId: trimmedText(entry?.weightCapsuleId),
+    manifestVariantId: trimmedText(entry?.manifestVariantId),
     weightsRefAllowed: entry?.weightsRefAllowed === true,
     repoId,
     sourceRevision: hfSpec.revision,
@@ -222,7 +223,7 @@ function buildDryRunPayload(uploadPlan, args, manifest) {
 }
 
 function normalizeArtifactPath(value, label) {
-  const normalized = normalizeText(value);
+  const normalized = trimmedText(value);
   if (!normalized) return '';
   if (path.isAbsolute(normalized) || normalized.split(/[\\/]+/).includes('..')) {
     throw new Error(`${label} must be an artifact-relative path: ${normalized}`);
@@ -256,7 +257,7 @@ function collectRequiredManifestFiles(manifest) {
 }
 
 function buildArtifactFileUrl(baseUrl, filename) {
-  const normalizedBaseUrl = normalizeText(baseUrl).replace(/\/+$/, '');
+  const normalizedBaseUrl = trimmedText(baseUrl).replace(/\/+$/, '');
   const normalizedFilename = normalizeArtifactPath(filename, 'published artifact file');
   if (!normalizedBaseUrl || !normalizedFilename) {
     throw new Error('Published artifact file URL requires baseUrl and filename.');
@@ -265,7 +266,7 @@ function buildArtifactFileUrl(baseUrl, filename) {
 }
 
 function normalizeDigest(value) {
-  const normalized = normalizeText(value).toLowerCase();
+  const normalized = trimmedText(value).toLowerCase();
   if (!normalized) return '';
   return normalized.startsWith('sha256:') ? normalized.slice('sha256:'.length) : normalized;
 }
@@ -275,11 +276,11 @@ function sha256Text(value) {
 }
 
 function resolveWeightsRefBaseUrl(baseUrl, artifactRoot) {
-  const root = normalizeText(artifactRoot);
+  const root = trimmedText(artifactRoot);
   if (!root) {
     throw new Error('weightsRef.artifactRoot is required.');
   }
-  const base = normalizeText(baseUrl).replace(/\/+$/, '');
+  const base = trimmedText(baseUrl).replace(/\/+$/, '');
   if (!base) {
     throw new Error('weightsRef.artifactRoot requires a manifest base URL.');
   }
@@ -303,27 +304,27 @@ async function fetchManifestText(manifestUrl) {
 }
 
 function assertWeightsRefIdentity(modelId, variantManifest, weightsManifest, weightsRef, storageBaseUrl) {
-  const expectedWeightCapsuleId = normalizeText(weightsRef?.weightCapsuleId);
+  const expectedWeightCapsuleId = trimmedText(weightsRef?.weightCapsuleId);
   if (!expectedWeightCapsuleId) {
     throw new Error(`${modelId}: weightsRef.weightCapsuleId is required.`);
   }
-  const variantWeightCapsuleId = normalizeText(variantManifest?.artifactIdentity?.weightCapsuleId);
+  const variantWeightCapsuleId = trimmedText(variantManifest?.artifactIdentity?.weightCapsuleId);
   if (variantWeightCapsuleId && variantWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
       `${modelId}: weightsRef.weightCapsuleId "${expectedWeightCapsuleId}" does not match ` +
       `manifest artifactIdentity.weightCapsuleId "${variantWeightCapsuleId}".`
     );
   }
-  const targetWeightCapsuleId = normalizeText(weightsManifest?.artifactIdentity?.weightCapsuleId);
+  const targetWeightCapsuleId = trimmedText(weightsManifest?.artifactIdentity?.weightCapsuleId);
   if (targetWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
       `${modelId}: weightsRef target ${storageBaseUrl} has artifactIdentity.weightCapsuleId ` +
       `"${targetWeightCapsuleId}", expected "${expectedWeightCapsuleId}".`
     );
   }
-  const expectedShardSetHash = normalizeText(weightsRef?.shardSetHash);
+  const expectedShardSetHash = trimmedText(weightsRef?.shardSetHash);
   if (expectedShardSetHash) {
-    const actualShardSetHash = normalizeText(weightsManifest?.artifactIdentity?.shardSetHash);
+    const actualShardSetHash = trimmedText(weightsManifest?.artifactIdentity?.shardSetHash);
     if (actualShardSetHash !== expectedShardSetHash) {
       throw new Error(
         `${modelId}: weightsRef.shardSetHash "${expectedShardSetHash}" does not match ` +
@@ -334,7 +335,7 @@ function assertWeightsRefIdentity(modelId, variantManifest, weightsManifest, wei
 }
 
 async function resolveWeightsRefArtifactManifest(baseUrl, manifest) {
-  const modelId = normalizeText(manifest?.modelId) || 'unknown-model';
+  const modelId = trimmedText(manifest?.modelId) || 'unknown-model';
   const weightsRef = manifest?.weightsRef;
   if (weightsRef == null) {
     return {
@@ -386,8 +387,8 @@ async function assertCompleteUploadArtifact(uploadPlan, options = {}) {
     throw new Error(`${modelId}: manifest artifactIdentity is required before publication.`);
   }
   for (const field of ['sourceCheckpointId', 'weightCapsuleId', 'manifestVariantId']) {
-    const expected = normalizeText(uploadPlan?.[field]);
-    const actual = normalizeText(identity?.[field]);
+    const expected = trimmedText(uploadPlan?.[field]);
+    const actual = trimmedText(identity?.[field]);
     if (!expected || actual !== expected) {
       throw new Error(
         `${modelId}: manifest artifactIdentity.${field} "${actual}" does not match catalog "${expected}".`
@@ -451,7 +452,7 @@ async function assertCompleteUploadArtifact(uploadPlan, options = {}) {
 }
 
 async function verifyPublishedArtifactFiles(baseUrl, manifest) {
-  const modelId = normalizeText(manifest?.modelId) || 'unknown-model';
+  const modelId = trimmedText(manifest?.modelId) || 'unknown-model';
   const artifact = await resolveWeightsRefArtifactManifest(baseUrl, manifest);
   const requiredFiles = collectRequiredManifestFiles(artifact.manifest);
   const shards = Array.isArray(artifact.manifest?.shards) ? artifact.manifest.shards : [];
@@ -507,7 +508,7 @@ export async function buildStagingDir(uploadPlan, options = {}) {
 
 export function assertPromotionReady(entry, options = {}) {
   const { bootstrap = false, manifestOnly = false } = options;
-  const modelId = normalizeText(entry?.modelId) || 'unknown-model';
+  const modelId = trimmedText(entry?.modelId) || 'unknown-model';
   const lifecycle = entry?.lifecycle && typeof entry.lifecycle === 'object'
     ? entry.lifecycle
     : {};
@@ -527,7 +528,7 @@ export function assertPromotionReady(entry, options = {}) {
     'manifestVariantId',
   ];
   for (const field of requiredIdentityFields) {
-    if (!normalizeText(entry?.[field])) {
+    if (!trimmedText(entry?.[field])) {
       throw new Error(`${modelId}: ${field} is required before publication.`);
     }
   }
@@ -574,19 +575,19 @@ export function assertPromotionReady(entry, options = {}) {
  */
 export async function writeBackLocalCatalog(catalogFile, modelId, revision, options = {}) {
   const { bootstrap = false } = options;
-  const normalizedModelId = normalizeText(modelId);
-  const normalizedRevision = normalizeText(revision);
+  const normalizedModelId = trimmedText(modelId);
+  const normalizedRevision = trimmedText(revision);
   if (!normalizedModelId) throw new Error('writeBackLocalCatalog requires a modelId.');
   if (!normalizedRevision) throw new Error(`writeBackLocalCatalog requires a non-empty revision for ${normalizedModelId}.`);
   const raw = await readFile(catalogFile, 'utf8');
   const catalog = JSON.parse(raw);
   const entry = Array.isArray(catalog.models)
-    ? catalog.models.find((m) => normalizeText(m?.modelId) === normalizedModelId)
+    ? catalog.models.find((m) => trimmedText(m?.modelId) === normalizedModelId)
     : null;
   if (!entry) {
     throw new Error(`Model "${normalizedModelId}" not found in ${catalogFile} during catalog writeback.`);
   }
-  if (!entry.hf || !normalizeText(entry.hf.repoId) || !normalizeText(entry.hf.path)) {
+  if (!entry.hf || !trimmedText(entry.hf.repoId) || !trimmedText(entry.hf.path)) {
     throw new Error(`Model "${normalizedModelId}" missing hf.repoId or hf.path in ${catalogFile}; cannot write back revision.`);
   }
   entry.hf = { ...entry.hf, revision: normalizedRevision };
@@ -605,14 +606,14 @@ export async function writeBackLocalCatalog(catalogFile, modelId, revision, opti
 }
 
 export function selectManifestOnlyValidationRevision(uploadPlan, repoHeadSha) {
-  return normalizeText(repoHeadSha) || normalizeText(uploadPlan?.sourceRevision) || 'main';
+  return trimmedText(repoHeadSha) || trimmedText(uploadPlan?.sourceRevision) || 'main';
 }
 
 function getApprovedModelIds(catalog) {
   const entries = Array.isArray(catalog?.models) ? catalog.models : [];
   return entries
     .filter((entry) => isHostedRegistryApprovedEntry(entry))
-    .map((entry) => normalizeText(entry?.modelId))
+    .map((entry) => trimmedText(entry?.modelId))
     .filter(Boolean);
 }
 

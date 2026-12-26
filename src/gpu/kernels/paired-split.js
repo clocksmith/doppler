@@ -1,10 +1,8 @@
-import { createTensor } from '../tensor.js';
+import { createTensor, PAIRED_F32 } from '../tensor.js';
 import { unifiedKernelWrapper, withKernelOutput } from './kernel-execution.js';
 import { planSplitQKVDispatch } from './kernel-geometry.js';
 import { selectRuleValue } from './rule-registry.js';
 
-/** @type {Readonly<import('../tensor.js').TensorRepresentation>} */
-const PAIR = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
 /** @param {number} value */
 function positive(value) {
   if (!Number.isSafeInteger(value) || value <= 0 || value > 0xffffffff) throw new Error('[PairedSplit] Geometry must be positive U32.');
@@ -34,7 +32,7 @@ const SPLIT_OPERATIONS = Object.freeze({ qg: Object.freeze({ operation: 'split_q
 /** @type {typeof import('./paired-split.js').resolvePairedSplitPipeline} */
 export function resolvePairedSplitPipeline(split) {
   const { operation, rule } = SPLIT_OPERATIONS[split];
-  return { operation, variant: selectRuleValue(rule, 'variant', { precision: PAIR.precision, outputDtype: 'f32' }), constants: null };
+  return { operation, variant: selectRuleValue(rule, 'variant', { precision: PAIRED_F32.precision, outputDtype: 'f32' }), constants: null };
 }
 /** @type {typeof import('./paired-split.js').executePairedSplitQG} */
 export async function executePairedSplitQG(target, input, options) {
@@ -50,8 +48,8 @@ export async function executePairedSplitQG(target, input, options) {
       await unifiedKernelWrapper(pipeline.operation, target, pipeline.variant, [input, q, g], {
         num_tokens: numTokens, num_heads: numHeads, head_dim: headDim,
       }, planSplitQKVDispatch(numTokens * width), pipeline.constants);
-      return { Q: qTensor ?? createTensor(q, 'f32', [numTokens, width], 'Q', PAIR),
-        G: gTensor ?? createTensor(g, 'f32', [numTokens, width], 'Q_gate', PAIR) };
+      return { Q: qTensor ?? createTensor(q, 'f32', [numTokens, width], 'Q', PAIRED_F32),
+        G: gTensor ?? createTensor(g, 'f32', [numTokens, width], 'Q_gate', PAIRED_F32) };
     }));
 }
 /** @type {typeof import('./paired-split.js').executePairedSplitQKV} */
@@ -67,8 +65,8 @@ export async function executePairedSplitQKV(target, input, options) {
         await unifiedKernelWrapper(pipeline.operation, target, pipeline.variant, [input, q, k, v], {
           numTokens, qSize, kSize, vSize,
         }, planSplitQKVDispatch(numTokens * (qSize + kSize + vSize)), pipeline.constants);
-        return { Q: qTensor ?? createTensor(q, 'f32', [numTokens, qSize], 'Q', PAIR),
-          K: kTensor ?? createTensor(k, 'f32', [numTokens, kSize], 'K', PAIR),
-          V: vTensor ?? createTensor(v, 'f32', [numTokens, vSize], 'V', PAIR) };
+        return { Q: qTensor ?? createTensor(q, 'f32', [numTokens, qSize], 'Q', PAIRED_F32),
+          K: kTensor ?? createTensor(k, 'f32', [numTokens, kSize], 'K', PAIRED_F32),
+          V: vTensor ?? createTensor(v, 'f32', [numTokens, vSize], 'V', PAIRED_F32) };
       })));
 }

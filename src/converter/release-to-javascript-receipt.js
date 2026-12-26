@@ -16,7 +16,7 @@ function timestamp(value, label, errors) {
   return Date.parse(value);
 }
 
-function receiptCore(receipt) {
+export function receiptCore(receipt) {
   const { receiptDigest: ignored, ...core } = receipt;
   void ignored;
   return core;

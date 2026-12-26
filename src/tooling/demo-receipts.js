@@ -1,3 +1,5 @@
+import { requirePlainObject } from '../formats/require-value.js';
+
 export const DEMO_CONTRACT_RECEIPT_SCHEMA = 'doppler.demo-contract-receipt/v1';
 export const DEMO_HARDWARE_RECEIPT_SCHEMA = 'doppler.demo-hardware-receipt/v1';
 
@@ -12,12 +14,6 @@ const HARDWARE_EXECUTION_CLASSES = new Set([
 ]);
 const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
-function assertObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-}
-
 function assertDigest(value, label) {
   if (!DIGEST_PATTERN.test(String(value ?? ''))) {
     throw new Error(`${label} must be a sha256 digest.`);
@@ -25,7 +21,7 @@ function assertDigest(value, label) {
 }
 
 function assertBooleanFields(value, fields, label) {
-  assertObject(value, label);
+  requirePlainObject(value, label);
   for (const field of fields) {
     if (typeof value[field] !== 'boolean') {
       throw new Error(`${label}.${field} must be boolean.`);
@@ -34,7 +30,7 @@ function assertBooleanFields(value, fields, label) {
 }
 
 function assertGeneration(value, label) {
-  assertObject(value, label);
+  requirePlainObject(value, label);
   if (typeof value.outputText !== 'string') {
     throw new Error(`${label}.outputText must be a string.`);
   }
@@ -45,7 +41,7 @@ function assertGeneration(value, label) {
 }
 
 export function validateDemoContractReceipt(receipt) {
-  assertObject(receipt, 'demo contract receipt');
+  requirePlainObject(receipt, 'demo contract receipt');
   if (receipt.schema !== DEMO_CONTRACT_RECEIPT_SCHEMA) {
     throw new Error(`Demo contract receipt schema must be ${DEMO_CONTRACT_RECEIPT_SCHEMA}.`);
   }
@@ -71,7 +67,7 @@ export function validateDemoContractReceipt(receipt) {
 }
 
 export function validateDemoHardwareReceipt(receipt) {
-  assertObject(receipt, 'demo hardware receipt');
+  requirePlainObject(receipt, 'demo hardware receipt');
   if (receipt.schema !== DEMO_HARDWARE_RECEIPT_SCHEMA) {
     throw new Error(`Demo hardware receipt schema must be ${DEMO_HARDWARE_RECEIPT_SCHEMA}.`);
   }
@@ -81,9 +77,9 @@ export function validateDemoHardwareReceipt(receipt) {
   if (!HARDWARE_EXECUTION_CLASSES.has(receipt.executionClass)) {
     throw new Error('Demo hardware receipt cannot claim a mocked execution class.');
   }
-  assertObject(receipt.browser, 'demo hardware receipt browser');
-  assertObject(receipt.adapter, 'demo hardware receipt adapter');
-  assertObject(receipt.artifact, 'demo hardware receipt artifact');
+  requirePlainObject(receipt.browser, 'demo hardware receipt browser');
+  requirePlainObject(receipt.adapter, 'demo hardware receipt adapter');
+  requirePlainObject(receipt.artifact, 'demo hardware receipt artifact');
   assertDigest(receipt.artifact.manifestHash, 'demo hardware receipt artifact.manifestHash');
   assertGeneration(receipt.online, 'demo hardware receipt online');
   assertGeneration(receipt.offline, 'demo hardware receipt offline');
@@ -98,7 +94,7 @@ export function validateDemoHardwareReceipt(receipt) {
     ],
     'demo hardware receipt lifecycle'
   );
-  assertObject(receipt.fingerprint, 'demo hardware receipt fingerprint');
+  requirePlainObject(receipt.fingerprint, 'demo hardware receipt fingerprint');
   if (receipt.status === 'passed') {
     for (const [field, value] of Object.entries(receipt.lifecycle)) {
       if (value !== true) {

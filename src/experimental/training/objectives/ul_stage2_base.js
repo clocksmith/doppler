@@ -1,15 +1,10 @@
 import { crossEntropyLoss as defaultCrossEntropyLoss } from '../loss.js';
 import { createTrainingObjective } from './base.js';
-import { createUploadedTensor } from '../tensor-factory.js';
+import { createUploadedTensor, createF32Tensor } from '../tensor-factory.js';
 import { releaseTensor } from '../tensor-release.js';
 
 function sigmoid(value) {
   return 1 / (1 + Math.exp(-value));
-}
-
-function createF32Tensor(values, shape, label) {
-  const data = values instanceof Float32Array ? values : new Float32Array(values);
-  return createUploadedTensor(data, 'f32', shape, label);
 }
 
 function createU32TokenTensor(values, shape, label) {

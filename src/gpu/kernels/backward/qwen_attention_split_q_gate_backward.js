@@ -6,19 +6,12 @@ import { dispatch } from '../dispatch.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../../formats/require-value.js';
 
 export async function runQwenAttentionSplitQGateBackward(gradQuery, gradGate, options = {}) {
-  const numTokens = positiveInteger(options.numTokens, 'numTokens');
-  const numHeads = positiveInteger(options.numHeads, 'numHeads');
-  const headDim = positiveInteger(options.headDim, 'headDim');
+  const numTokens = floorPositiveInteger(options.numTokens, 'numTokens');
+  const numHeads = floorPositiveInteger(options.numHeads, 'numHeads');
+  const headDim = floorPositiveInteger(options.headDim, 'headDim');
   const elementCount = numTokens * numHeads * headDim;
   for (const [label, tensor] of [['gradQuery', gradQuery], ['gradGate', gradGate]]) {
     if (tensor?.dtype !== 'f32'

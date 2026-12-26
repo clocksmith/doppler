@@ -1,4 +1,5 @@
-import { normalizeText } from './catalog-io.js';
+import { trimmedText } from '../../formats/text-value.js';
+
 
 export async function probeUrl(url, options = {}) {
   const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : 30000;
@@ -57,7 +58,7 @@ export async function fetchJson(url, options = {}) {
 }
 
 export async function fetchRepoHeadSha(repoId, options = {}) {
-  const normalizedRepoId = normalizeText(repoId);
+  const normalizedRepoId = trimmedText(repoId);
   if (!normalizedRepoId) {
     throw new Error('repoId is required to fetch Hugging Face repo head SHA.');
   }
@@ -65,7 +66,7 @@ export async function fetchRepoHeadSha(repoId, options = {}) {
     `https://huggingface.co/api/models/${normalizedRepoId}`,
     options
   );
-  const sha = normalizeText(payload?.sha).toLowerCase();
+  const sha = trimmedText(payload?.sha).toLowerCase();
   if (!/^[a-f0-9]{40}$/.test(sha)) {
     throw new Error(`Could not resolve HEAD commit SHA for Hugging Face repo "${normalizedRepoId}".`);
   }

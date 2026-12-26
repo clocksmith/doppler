@@ -4,15 +4,10 @@ import { dirname, join, resolve } from 'node:path';
 import { parseJsonl } from '../datasets/jsonl.js';
 import { sha256Hex } from '../../../formats/sha256.js';
 import { stableSortObject } from '../../../formats/stable-sort-object.js';
+import { stringifiedTextOrNull } from '../../../formats/text-value.js';
 
 function stableJson(value) {
   return JSON.stringify(stableSortObject(value));
-}
-
-function asOptionalString(value) {
-  if (value === undefined || value === null) return null;
-  const trimmed = String(value).trim();
-  return trimmed || null;
 }
 
 function asOptionalStringArray(value) {
@@ -24,13 +19,13 @@ function asOptionalStringArray(value) {
     return null;
   }
   const normalized = input
-    .map((entry) => asOptionalString(entry))
+    .map((entry) => stringifiedTextOrNull(entry))
     .filter(Boolean);
   return normalized.length > 0 ? normalized : null;
 }
 
 function normalizeLangCode(value) {
-  const normalized = asOptionalString(value);
+  const normalized = stringifiedTextOrNull(value);
   if (!normalized) return null;
   const compact = normalized.toLowerCase().replace(/_/g, '-');
   if (compact.startsWith('en')) return 'en';
@@ -39,7 +34,7 @@ function normalizeLangCode(value) {
 }
 
 export function normalizeDistillationPair(value, srcLang = null, tgtLang = null) {
-  const pair = asOptionalString(value);
+  const pair = stringifiedTextOrNull(value);
   if (!pair) {
     if (!srcLang || !tgtLang) return null;
     return `${srcLang}->${tgtLang}`;
@@ -55,14 +50,14 @@ export function normalizeDistillationPair(value, srcLang = null, tgtLang = null)
 
 function resolveStringCandidate(record, keys) {
   for (const key of keys) {
-    const value = asOptionalString(record?.[key]);
+    const value = stringifiedTextOrNull(record?.[key]);
     if (value) return value;
   }
   return null;
 }
 
 function resolveStableRowId(record, index, canonical) {
-  const explicit = asOptionalString(record?.row_id ?? record?.rowId);
+  const explicit = stringifiedTextOrNull(record?.row_id ?? record?.rowId);
   if (explicit) return explicit;
   return sha256Hex(stableJson({
     index,
@@ -147,13 +142,13 @@ function normalizeSubsetSpec(value) {
   const size = Number.isInteger(sizeRaw) && sizeRaw > 0 ? sizeRaw : null;
   const seedRaw = Number(value.seed ?? 1337);
   const seed = Number.isInteger(seedRaw) ? seedRaw : 1337;
-  const balanceBy = asOptionalString(value.balanceBy ?? value.allocationMode ?? value.stratifyBy);
+  const balanceBy = stringifiedTextOrNull(value.balanceBy ?? value.allocationMode ?? value.stratifyBy);
   return {
-    id: asOptionalString(value.id ?? value.name) || null,
+    id: stringifiedTextOrNull(value.id ?? value.name) || null,
     size,
     seed,
     balanceBy,
-    parentSubsetManifest: asOptionalString(
+    parentSubsetManifest: stringifiedTextOrNull(
       value.parentSubsetManifest
       ?? value.parentSubset
       ?? value.parentManifest

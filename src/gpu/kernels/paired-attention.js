@@ -1,11 +1,9 @@
-import { createTensor } from '../tensor.js';
+import { createTensor, PAIRED_F32 } from '../tensor.js';
 import { getDevice } from '../device.js';
 import { unifiedKernelWrapper, withKernelOutput } from './kernel-execution.js';
 import { getKernelPathAttentionVariant } from '../../config/kernel-path-loader.js';
 import { getKernelConfig } from './kernel-configs.js';
 
-/** @type {Readonly<import('../tensor.js').TensorRepresentation>} */
-const PAIR = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
 /** Program used when no execution path pins one (direct kernel calls). */
 const UNPINNED_PAIRED_ATTENTION_VARIANT = 'paired';
 /** @type {typeof import('./paired-attention.js').resolvePairedAttentionPipeline} */
@@ -80,6 +78,6 @@ export async function executePairedAttention(recorder, Q, K, V, mask, numHeads, 
       head_dim: headDim, start_pos: startPos, kv_start: kvStart, sliding_window: slidingWindow,
       scale_hi: Math.fround(scale), scale_lo: Math.fround(scale - Math.fround(scale)), causal: causal ? 1 : 0,
     }, [numHeads, seqLen, 1], pipeline.constants);
-    return createTensor(output, 'f32', [seqLen, numHeads, headDim], 'paired_attention_output', PAIR);
+    return createTensor(output, 'f32', [seqLen, numHeads, headDim], 'paired_attention_output', PAIRED_F32);
   });
 }

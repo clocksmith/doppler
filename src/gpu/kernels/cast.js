@@ -6,21 +6,15 @@ import { createTensor } from '../tensor.js';
 import { dispatch, recordDispatch } from './dispatch.js';
 import { createPipeline } from './pipeline-cache.js';
 import { createUniformBufferWithView } from './uniform-utils.js';
-import { GPU_LIMITS, WORKGROUP_SIZES } from './constants.js';
+import { WORKGROUP_SIZES } from './constants.js';
 import { trace } from '../../debug/index.js';
 import { DTYPE_SIZES } from '../../config/schema/index.js';
+import { spreadWorkgroups } from './kernel-geometry.js';
 
 // =============================================================================
 // Dispatch Helpers
 // =============================================================================
 
-
-function calculate2DDispatch(workgroups) {
-  const maxWorkgroupsPerDim = GPU_LIMITS.MAX_WORKGROUPS;
-  return workgroups <= maxWorkgroupsPerDim
-    ? [workgroups, 1, 1]
-    : [maxWorkgroupsPerDim, Math.ceil(workgroups / maxWorkgroupsPerDim), 1];
-}
 
 
 function lcm(a, b) {
@@ -74,7 +68,7 @@ async function executeCast(recorder, input, fromDtype, toDtype, options = {}) {
     });
 
     const workgroups = Math.ceil(numElements / WORKGROUP_SIZES.DEFAULT);
-    const dispatchSize = calculate2DDispatch(workgroups);
+    const dispatchSize = spreadWorkgroups(workgroups);
 
     if (recorder) {
       recordDispatch(recorder, pipeline, bindGroup, dispatchSize, `cast_${variant}`);
@@ -180,7 +174,7 @@ export async function runBF16ToF32(
     // Then divide by 256 for workgroup count
     const numPairs = Math.ceil(numElements / 2);
     const workgroups = Math.ceil(numPairs / WORKGROUP_SIZES.DEFAULT);
-    const dispatchSize = calculate2DDispatch(workgroups);
+    const dispatchSize = spreadWorkgroups(workgroups);
 
     trace.kernels(`BF16ToF32: Dispatching ${dispatchSize[0]}x${dispatchSize[1]} workgroups for ${numPairs} pairs (${numElements} elements)`);
     dispatch(device, pipeline, bindGroup, dispatchSize, 'bf16_to_f32');
@@ -249,7 +243,7 @@ export async function runBF16ToF16(
 
     const numPairs = Math.ceil(numElements / 2);
     const workgroups = Math.ceil(numPairs / WORKGROUP_SIZES.DEFAULT);
-    const dispatchSize = calculate2DDispatch(workgroups);
+    const dispatchSize = spreadWorkgroups(workgroups);
 
     dispatch(device, pipeline, bindGroup, dispatchSize, 'bf16_to_f16');
     const tensor = createTensor(output, 'f16', [...shape], name);
@@ -331,7 +325,7 @@ async function runBF16ToF32Chunked(
 
         const numPairs = Math.ceil(chunkSize / 2);
         const workgroups = Math.ceil(numPairs / WORKGROUP_SIZES.DEFAULT);
-        const dispatchSize = calculate2DDispatch(workgroups);
+        const dispatchSize = spreadWorkgroups(workgroups);
 
         dispatch(device, pipeline, bindGroup, dispatchSize, `bf16_to_f32_chunk${chunkIdx}`);
       } finally {

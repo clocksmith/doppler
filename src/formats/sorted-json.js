@@ -7,3 +7,13 @@ import { sha256Hex } from './sha256.js';
 export function hashSortedJson(value) {
   return `sha256:${sha256Hex(JSON.stringify(stableSortObject(value)))}`;
 }
+
+/** @type {typeof import('./sorted-json.js').sortedJson} */
+export function sortedJson(value) {
+  return JSON.stringify(stableSortObject(value)) ?? 'null';
+}
+
+/** @type {typeof import('./sorted-json.js').sortedJsonEqual} */
+export function sortedJsonEqual(left, right) {
+  return JSON.stringify(stableSortObject(left)) === JSON.stringify(stableSortObject(right));
+}

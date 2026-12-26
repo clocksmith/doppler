@@ -40,6 +40,7 @@ import {
   resolveMatmulStepDtype,
   resolvePostLayerStepDtype,
 } from './gpu-executor.js';
+import { writeBufferInChunks } from '../../../../gpu/chunked-upload.js';
 
 export {
   extractLmHeadChunk,
@@ -52,18 +53,10 @@ export {
   recordLogitsGPU,
 } from './gpu-executor.js';
 
-const SPLIT_UPLOAD_CHUNK_BYTES = 64 * 1024 * 1024;
 
 
 function alignByteLength(byteLength) {
   return Math.ceil(byteLength / 4) * 4;
-}
-
-function writeBufferInChunks(queue, buffer, bytes) {
-  for (let offset = 0; offset < bytes.byteLength; offset += SPLIT_UPLOAD_CHUNK_BYTES) {
-    const end = Math.min(offset + SPLIT_UPLOAD_CHUNK_BYTES, bytes.byteLength);
-    queue.writeBuffer(buffer, offset, bytes, offset, end - offset);
-  }
 }
 
 export function resolveLmHeadChunkRows(

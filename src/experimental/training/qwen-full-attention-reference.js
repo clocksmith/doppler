@@ -2,20 +2,8 @@ import {
   computeAttentionBackwardData,
   computeAttentionSoftmaxData,
 } from './attention-backward.js';
-
-function positiveInteger(value, label) {
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
-}
-
-function requireLength(value, expected, label) {
-  if (!(value instanceof Float32Array) || value.length !== expected) {
-    throw new Error(`${label} must be Float32Array(${expected}).`);
-  }
-  return value;
-}
+import { requirePositiveInteger } from '../../formats/require-value.js';
+import { requireArrayLength } from './qwen-gated-delta-reference.js';
 
 function stableSigmoid(value) {
   if (value >= 0) {
@@ -27,15 +15,15 @@ function stableSigmoid(value) {
 }
 
 function resolveSplitDimensions(options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const numHeads = positiveInteger(options?.numHeads, 'numHeads');
-  const headDim = positiveInteger(options?.headDim, 'headDim');
+  const numTokens = requirePositiveInteger(options?.numTokens, 'numTokens');
+  const numHeads = requirePositiveInteger(options?.numHeads, 'numHeads');
+  const headDim = requirePositiveInteger(options?.headDim, 'headDim');
   return { numTokens, numHeads, headDim, elements: numTokens * numHeads * headDim };
 }
 
 export function qwenAttentionSplitQGateForward(input, options) {
   const dims = resolveSplitDimensions(options);
-  requireLength(input, dims.elements * 2, 'input');
+  requireArrayLength(input, dims.elements * 2, 'input');
   const query = new Float32Array(dims.elements);
   const gate = new Float32Array(dims.elements);
   for (let token = 0; token < dims.numTokens; token += 1) {
@@ -54,8 +42,8 @@ export function qwenAttentionSplitQGateForward(input, options) {
 
 export function qwenAttentionSplitQGateBackward(gradQuery, gradGate, options) {
   const dims = resolveSplitDimensions(options);
-  requireLength(gradQuery, dims.elements, 'gradQuery');
-  requireLength(gradGate, dims.elements, 'gradGate');
+  requireArrayLength(gradQuery, dims.elements, 'gradQuery');
+  requireArrayLength(gradGate, dims.elements, 'gradGate');
   const input = new Float32Array(dims.elements * 2);
   for (let token = 0; token < dims.numTokens; token += 1) {
     for (let head = 0; head < dims.numHeads; head += 1) {
@@ -94,11 +82,11 @@ export function sigmoidGateBackward(input, gate, gradOutput) {
 }
 
 function resolveRopeDimensions(options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const numHeads = positiveInteger(options?.numHeads, 'numHeads');
-  const headDim = positiveInteger(options?.headDim, 'headDim');
-  const rotaryDim = positiveInteger(options?.rotaryDim, 'rotaryDim');
-  const pairSpanDim = positiveInteger(options?.pairSpanDim, 'pairSpanDim');
+  const numTokens = requirePositiveInteger(options?.numTokens, 'numTokens');
+  const numHeads = requirePositiveInteger(options?.numHeads, 'numHeads');
+  const headDim = requirePositiveInteger(options?.headDim, 'headDim');
+  const rotaryDim = requirePositiveInteger(options?.rotaryDim, 'rotaryDim');
+  const pairSpanDim = requirePositiveInteger(options?.pairSpanDim, 'pairSpanDim');
   const startPos = Math.floor(Number(options?.startPos ?? 0));
   if (headDim % 2 !== 0 || rotaryDim % 2 !== 0 || pairSpanDim % 2 !== 0
     || rotaryDim > headDim || pairSpanDim < rotaryDim || pairSpanDim > headDim
@@ -119,7 +107,7 @@ function resolveRopeDimensions(options) {
 
 function ropeTransform(input, freqsCos, freqsSin, options, inverse) {
   const dims = resolveRopeDimensions(options);
-  requireLength(input, dims.numTokens * dims.numHeads * dims.headDim, 'input');
+  requireArrayLength(input, dims.numTokens * dims.numHeads * dims.headDim, 'input');
   const frequencyElements = (dims.startPos + dims.numTokens) * dims.halfRotary;
   if (freqsCos.length < frequencyElements || freqsSin.length < frequencyElements) {
     throw new Error('partial RoPE frequency tables are too short.');
@@ -158,8 +146,8 @@ export function partialRopeBackward(gradOutput, freqsCos, freqsSin, options) {
 }
 
 function matmulRightTransposed(input, weight, rows, inputSize, outputSize) {
-  requireLength(input, rows * inputSize, 'matmul input');
-  requireLength(weight, outputSize * inputSize, 'matmul weight');
+  requireArrayLength(input, rows * inputSize, 'matmul input');
+  requireArrayLength(weight, outputSize * inputSize, 'matmul weight');
   const output = new Float32Array(rows * outputSize);
   for (let row = 0; row < rows; row += 1) {
     for (let outputIndex = 0; outputIndex < outputSize; outputIndex += 1) {
@@ -175,7 +163,7 @@ function matmulRightTransposed(input, weight, rows, inputSize, outputSize) {
 }
 
 function matmulInputGradient(gradOutput, weight, rows, inputSize, outputSize) {
-  requireLength(gradOutput, rows * outputSize, 'matmul gradOutput');
+  requireArrayLength(gradOutput, rows * outputSize, 'matmul gradOutput');
   const output = new Float32Array(rows * inputSize);
   for (let row = 0; row < rows; row += 1) {
     for (let inputIndex = 0; inputIndex < inputSize; inputIndex += 1) {
@@ -191,8 +179,8 @@ function matmulInputGradient(gradOutput, weight, rows, inputSize, outputSize) {
 }
 
 function matmulStandard(input, weight, rows, inputSize, outputSize) {
-  requireLength(input, rows * inputSize, 'matmul standard input');
-  requireLength(weight, inputSize * outputSize, 'matmul standard weight');
+  requireArrayLength(input, rows * inputSize, 'matmul standard input');
+  requireArrayLength(weight, inputSize * outputSize, 'matmul standard weight');
   const output = new Float32Array(rows * outputSize);
   for (let row = 0; row < rows; row += 1) {
     for (let outputIndex = 0; outputIndex < outputSize; outputIndex += 1) {
@@ -208,12 +196,12 @@ function matmulStandard(input, weight, rows, inputSize, outputSize) {
 function projectionForward(input, weight, rows, inputSize, outputSize, adapter) {
   const base = matmulRightTransposed(input, weight, rows, inputSize, outputSize);
   if (!adapter) return { output: base, cache: null };
-  const rank = positiveInteger(adapter.rank, 'LoRA rank');
+  const rank = requirePositiveInteger(adapter.rank, 'LoRA rank');
   const alpha = Number(adapter.alpha);
   if (!Number.isFinite(alpha)) throw new Error('LoRA alpha must be finite.');
   const scale = alpha / rank;
-  requireLength(adapter.A, inputSize * rank, 'LoRA A');
-  requireLength(adapter.B, rank * outputSize, 'LoRA B');
+  requireArrayLength(adapter.A, inputSize * rank, 'LoRA A');
+  requireArrayLength(adapter.B, rank * outputSize, 'LoRA B');
   const down = matmulStandard(input, adapter.A, rows, inputSize, rank);
   const delta = matmulStandard(down, adapter.B, rows, rank, outputSize);
   for (let index = 0; index < base.length; index += 1) base[index] += delta[index] * scale;
@@ -274,8 +262,8 @@ function projectionBackward(
 }
 
 function rmsNormOffsetForward(input, weight, rows, width, eps) {
-  requireLength(input, rows * width, 'RMSNorm input');
-  requireLength(weight, width, 'RMSNorm weight');
+  requireArrayLength(input, rows * width, 'RMSNorm input');
+  requireArrayLength(weight, width, 'RMSNorm weight');
   const output = new Float32Array(input.length);
   const inverseRms = new Float32Array(rows);
   for (let row = 0; row < rows; row += 1) {
@@ -334,11 +322,11 @@ function attentionOutput(query, key, value, options) {
 }
 
 function resolveModuleDimensions(options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const hiddenSize = positiveInteger(options?.hiddenSize, 'hiddenSize');
-  const numHeads = positiveInteger(options?.numHeads, 'numHeads');
-  const numKVHeads = positiveInteger(options?.numKVHeads, 'numKVHeads');
-  const headDim = positiveInteger(options?.headDim, 'headDim');
+  const numTokens = requirePositiveInteger(options?.numTokens, 'numTokens');
+  const hiddenSize = requirePositiveInteger(options?.hiddenSize, 'hiddenSize');
+  const numHeads = requirePositiveInteger(options?.numHeads, 'numHeads');
+  const numKVHeads = requirePositiveInteger(options?.numKVHeads, 'numKVHeads');
+  const headDim = requirePositiveInteger(options?.headDim, 'headDim');
   const rmsEps = Number(options?.rmsEps);
   if (numHeads % numKVHeads !== 0 || !Number.isFinite(rmsEps) || rmsEps <= 0) {
     throw new Error('invalid Qwen full-attention module geometry.');

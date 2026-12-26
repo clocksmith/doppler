@@ -1,9 +1,4 @@
-function assertPlainObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
+import { requirePlainObject } from '../formats/require-value.js';
 
 function requireToken(value, label) {
   if (typeof value !== 'string' || value.length === 0) {
@@ -42,11 +37,11 @@ function parseVocab(text) {
 
 export function validateSourceTokenizerPolicy(policy) {
   if (policy == null) return null;
-  const value = assertPlainObject(policy, 'sourceTokenizer');
+  const value = requirePlainObject(policy, 'sourceTokenizer');
   if (value.kind !== 'character_vocab' && value.kind !== 'greedy_vocab') {
     throw new Error(`Unsupported sourceTokenizer.kind "${String(value.kind)}".`);
   }
-  const specialTokens = assertPlainObject(value.specialTokens, 'sourceTokenizer.specialTokens');
+  const specialTokens = requirePlainObject(value.specialTokens, 'sourceTokenizer.specialTokens');
   const normalized = {
     kind: value.kind,
     vocabFile: validateRelativeFile(value.vocabFile),

@@ -1,16 +1,17 @@
-import { isPlainObject, normalizeText } from './catalog-io.js';
+import { isPlainObject } from './catalog-io.js';
+import { trimmedText } from '../../formats/text-value.js';
 
 const DEFAULT_HF_REPO_ID = 'clocksmith/rdrr';
 export const DEFAULT_HF_REGISTRY_PATH = 'registry/catalog.json';
 export const DEFAULT_HF_REGISTRY_URL = `https://huggingface.co/${DEFAULT_HF_REPO_ID}/resolve/main/${DEFAULT_HF_REGISTRY_PATH}`;
 
 function normalizeRepoPath(value) {
-  return normalizeText(value).replace(/^\/+/, '');
+  return trimmedText(value).replace(/^\/+/, '');
 }
 
 export function buildHfResolveUrl(repoId, revision, repoPath) {
-  const normalizedRepoId = normalizeText(repoId);
-  const normalizedRevision = normalizeText(revision);
+  const normalizedRepoId = trimmedText(repoId);
+  const normalizedRevision = trimmedText(revision);
   const normalizedRepoPath = normalizeRepoPath(repoPath);
   if (!normalizedRepoId || !normalizedRevision || !normalizedRepoPath) {
     return '';
@@ -20,8 +21,8 @@ export function buildHfResolveUrl(repoId, revision, repoPath) {
 
 export function getEntryHfSpec(entry) {
   const hf = isPlainObject(entry?.hf) ? entry.hf : {};
-  const repoId = normalizeText(hf.repoId);
-  const revision = normalizeText(hf.revision);
+  const repoId = trimmedText(hf.repoId);
+  const revision = trimmedText(hf.revision);
   const path = normalizeRepoPath(hf.path);
   return {
     repoId,
@@ -36,7 +37,7 @@ export function buildEntryRemoteBaseUrl(entry) {
   if (hfSpec.complete) {
     return buildHfResolveUrl(hfSpec.repoId, hfSpec.revision, hfSpec.path).replace(/\/+$/, '');
   }
-  const baseUrl = normalizeText(entry?.baseUrl);
+  const baseUrl = trimmedText(entry?.baseUrl);
   if (!baseUrl) return '';
   try {
     return new URL(baseUrl).toString().replace(/\/+$/, '');
@@ -50,7 +51,7 @@ export function resolveDemoRegistryEntryBaseUrl(entry, catalogSourceUrl) {
   if (hfSpec.complete) {
     return buildHfResolveUrl(hfSpec.repoId, hfSpec.revision, hfSpec.path).replace(/\/+$/, '');
   }
-  const baseUrl = normalizeText(entry?.baseUrl);
+  const baseUrl = trimmedText(entry?.baseUrl);
   if (!baseUrl) return '';
   try {
     return new URL(baseUrl, catalogSourceUrl).toString().replace(/\/+$/, '');
@@ -64,20 +65,20 @@ export function shouldDemoSurfaceRemoteRegistryEntry(entry, catalogSourceUrl) {
 }
 
 export function buildManifestUrl(baseUrl) {
-  const normalizedBaseUrl = normalizeText(baseUrl).replace(/\/+$/, '');
+  const normalizedBaseUrl = trimmedText(baseUrl).replace(/\/+$/, '');
   if (!normalizedBaseUrl) return '';
   return `${normalizedBaseUrl}/manifest.json`;
 }
 
 export function buildShardUrl(baseUrl, shard) {
-  const normalizedBaseUrl = normalizeText(baseUrl).replace(/\/+$/, '');
-  const filename = normalizeText(shard?.filename);
+  const normalizedBaseUrl = trimmedText(baseUrl).replace(/\/+$/, '');
+  const filename = trimmedText(shard?.filename);
   if (!normalizedBaseUrl || !filename) return '';
   return `${normalizedBaseUrl}/${filename}`;
 }
 
 export function extractCommitShaFromUrl(value) {
-  const raw = normalizeText(value);
+  const raw = trimmedText(value);
   if (!raw) return '';
   const directMatch = raw.match(/\b([a-f0-9]{40})\b/i);
   return directMatch ? directMatch[1].toLowerCase() : '';

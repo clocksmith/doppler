@@ -20,6 +20,7 @@ import {
   runInklingAttention,
   runInklingMoE,
 } from '../../../../gpu/kernels/inkling-ops.js';
+import { retireOrReleaseBuffer } from '../../../../gpu/kernels/kernel-execution.js';
 
 /** @typedef {import('../../../../gpu/command-recorder.js').CommandRecorder} CommandRecorder */
 /** @typedef {import('../../../../gpu/weight-buffer.js').WeightBuffer} WeightBuffer */
@@ -64,16 +65,6 @@ import {
  * }} InklingLayerWeights
  */
 
-/** @param {CommandRecorder | null | undefined} recorder @param {GPUBuffer | null | undefined} buffer */
-function releaseTemp(recorder, buffer) {
-  if (!buffer) return;
-  if (recorder) {
-    recorder.retireBuffer(buffer);
-  } else {
-    releaseBuffer(buffer);
-  }
-}
-
 /** @param {CommandRecorder | null | undefined} recorder @param {GPUBuffer} inputBuf @param {WeightBuffer | GPUBuffer} weight @param {number} M @param {number} N @param {number} K @param {string} role @param {import('../lora-types.js').LoRAModuleWeights | null} [adapter] */
 async function doMatmul(recorder, inputBuf, weight, M, N, K, role, adapter = null) {
   const inputTensor = createTensor(inputBuf, 'f32', [M, K], role);
@@ -94,7 +85,7 @@ async function doMatmul(recorder, inputBuf, weight, M, N, K, role, adapter = nul
     return combined;
   } finally {
     if (combined?.buffer !== projected.buffer) {
-      releaseTemp(recorder, projected.buffer);
+      retireOrReleaseBuffer(recorder, projected.buffer);
     }
   }
 }
@@ -513,12 +504,12 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
     const layerOut = (await doAddF32(recorder, residualBuf, postMlp, numTokens * hiddenSize)).buffer;
 
     for (const buf of temps) {
-      releaseTemp(recorder, buf);
+      retireOrReleaseBuffer(recorder, buf);
     }
     return layerOut;
   } catch (error) {
     for (const buf of temps) {
-      releaseTemp(recorder, buf);
+      retireOrReleaseBuffer(recorder, buf);
     }
     throw error;
   }

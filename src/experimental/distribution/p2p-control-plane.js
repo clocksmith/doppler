@@ -38,7 +38,7 @@ function asOptionalTimestamp(value, label) {
   return Math.floor(parsed);
 }
 
-function asOptionalNonNegativeInteger(value, label) {
+export function optionalNonNegativeInteger(value, label) {
   if (value === undefined || value === null) {
     return null;
   }
@@ -217,7 +217,7 @@ export function normalizeP2PControlPlaneConfig(config = {}) {
     contractVersion: assertSupportedP2PControlPlaneContract(
       raw.contractVersion ?? P2P_CONTROL_PLANE_CONTRACT_VERSION
     ),
-    tokenRefreshSkewMs: asOptionalNonNegativeInteger(
+    tokenRefreshSkewMs: optionalNonNegativeInteger(
       raw.tokenRefreshSkewMs,
       'p2p.controlPlane.tokenRefreshSkewMs'
     ) ?? DEFAULT_TOKEN_REFRESH_SKEW_MS,

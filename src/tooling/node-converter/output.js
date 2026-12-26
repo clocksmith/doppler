@@ -8,6 +8,7 @@ import {
   CONVERSION_REPORT_SCHEMA_VERSION,
   validateConversionReport,
 } from "../../config/schema/manifest/conversion-report.schema.js";
+import { generateShardFilename } from '../../formats/rdrr/manifest.js';
 
 export function asPositiveInteger(value, label) {
   if (!Number.isInteger(value) || value < 1) {
@@ -74,10 +75,6 @@ export function normalizeExecutionConfig(value, defaults) {
     gpuCastMinTensorBytes,
     retainedSourceFiles,
   };
-}
-
-export function generateShardFilename(index) {
-  return `shard_${String(index).padStart(5, '0')}.bin`;
 }
 
 export function createFileRangeReader() {

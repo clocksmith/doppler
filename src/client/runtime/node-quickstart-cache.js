@@ -5,6 +5,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createStreamingHasher } from '../../storage/shard-manager.js';
 import { isNodeRuntime } from '../../storage/runtime-env.js';
+import { bytesToHex } from '../../formats/hex.js';
+import { trimmedText } from '../../formats/text-value.js';
 
 const CACHE_DISABLE_VALUES = new Set(['0', 'false', 'off', 'no']);
 const DEFAULT_CACHE_ROOT = path.join(os.homedir(), '.cache', 'dopplerx', 'models');
@@ -12,10 +14,6 @@ const DEFAULT_CACHE_ROOT = path.join(os.homedir(), '.cache', 'dopplerx', 'models
 // model found here is moved to the current root so it is not downloaded again.
 const LEGACY_CACHE_ROOT = path.join(os.homedir(), '.cache', 'doppler-gpu', 'models');
 const MANIFEST_FILENAME = 'manifest.json';
-
-function normalizeText(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function isQuickstartRegistrySource(resolved) {
   return Array.isArray(resolved?.trace)
@@ -26,12 +24,12 @@ function isQuickstartRegistrySource(resolved) {
 }
 
 function isCacheDisabled() {
-  const value = normalizeText(process.env.DOPPLER_QUICKSTART_CACHE);
+  const value = trimmedText(process.env.DOPPLER_QUICKSTART_CACHE);
   return CACHE_DISABLE_VALUES.has(value.toLowerCase());
 }
 
 function sanitizeModelId(modelId) {
-  const normalized = normalizeText(modelId);
+  const normalized = trimmedText(modelId);
   if (!normalized) {
     throw new Error('Node quickstart cache requires modelId.');
   }
@@ -39,7 +37,7 @@ function sanitizeModelId(modelId) {
 }
 
 function resolveCacheRootOverride() {
-  return normalizeText(process.env.DOPPLER_QUICKSTART_CACHE_DIR) || null;
+  return trimmedText(process.env.DOPPLER_QUICKSTART_CACHE_DIR) || null;
 }
 
 function resolveCacheRoot() {
@@ -47,11 +45,11 @@ function resolveCacheRoot() {
 }
 
 function resolveLegacyCacheRoot() {
-  return normalizeText(process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR) || LEGACY_CACHE_ROOT;
+  return trimmedText(process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR) || LEGACY_CACHE_ROOT;
 }
 
 async function adoptLegacyCacheDir(cacheDir, modelDirName, manifest) {
-  if (resolveCacheRootOverride() && !normalizeText(process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR)) {
+  if (resolveCacheRootOverride() && !trimmedText(process.env.DOPPLER_QUICKSTART_LEGACY_CACHE_DIR)) {
     return null;
   }
   const legacyDir = path.join(resolveLegacyCacheRoot(), modelDirName);
@@ -69,7 +67,7 @@ async function adoptLegacyCacheDir(cacheDir, modelDirName, manifest) {
 }
 
 function normalizeArtifactPath(value) {
-  const normalized = normalizeText(value).replace(/\\/g, '/').replace(/^\/+/, '');
+  const normalized = trimmedText(value).replace(/\\/g, '/').replace(/^\/+/, '');
   if (!normalized || normalized.split('/').some((part) => part === '.' || part === '..')) {
     throw new Error(`Invalid quickstart cache artifact path "${value}".`);
   }
@@ -77,19 +75,13 @@ function normalizeArtifactPath(value) {
 }
 
 function normalizeHashAlgorithm(value, fallback = 'sha256') {
-  const normalized = normalizeText(value).toLowerCase();
+  const normalized = trimmedText(value).toLowerCase();
   return normalized || fallback;
 }
 
 function normalizeExpectedHash(value) {
-  const normalized = normalizeText(value).toLowerCase();
+  const normalized = trimmedText(value).toLowerCase();
   return normalized || null;
-}
-
-function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map((value) => value.toString(16).padStart(2, '0'))
-    .join('');
 }
 
 function getShardEntries(manifest) {
@@ -119,7 +111,7 @@ function getTokenizerEntries(manifest) {
   const entries = [];
   if (
     (tokenizer.type === 'bundled' || tokenizer.type === 'huggingface')
-    && normalizeText(tokenizer.file)
+    && trimmedText(tokenizer.file)
   ) {
     entries.push({
       kind: 'tokenizer',
@@ -129,7 +121,7 @@ function getTokenizerEntries(manifest) {
       hashAlgorithm: null,
     });
   }
-  if (normalizeText(tokenizer.sentencepieceModel)) {
+  if (trimmedText(tokenizer.sentencepieceModel)) {
     entries.push({
       kind: 'tokenizer',
       relativePath: normalizeArtifactPath(tokenizer.sentencepieceModel),
@@ -142,7 +134,7 @@ function getTokenizerEntries(manifest) {
 }
 
 function getArtifactEntries(manifest) {
-  const tensorsFile = normalizeText(manifest?.tensorsFile);
+  const tensorsFile = trimmedText(manifest?.tensorsFile);
   return [
     ...(tensorsFile
       ? [{
@@ -360,7 +352,7 @@ export async function resolveNodeQuickstartCachedSource(resolved, manifestPayloa
   if (!isNodeRuntime() || isCacheDisabled() || !isQuickstartRegistrySource(resolved)) {
     return null;
   }
-  const baseUrl = normalizeText(resolved?.baseUrl);
+  const baseUrl = trimmedText(resolved?.baseUrl);
   if (!baseUrl || baseUrl.startsWith('file://')) {
     return null;
   }
@@ -370,7 +362,7 @@ export async function resolveNodeQuickstartCachedSource(resolved, manifestPayloa
     return null;
   }
 
-  const modelId = normalizeText(resolved?.modelId) || normalizeText(manifest.modelId);
+  const modelId = trimmedText(resolved?.modelId) || trimmedText(manifest.modelId);
   const modelDirName = sanitizeModelId(modelId);
   let cacheDir = path.join(resolveCacheRoot(), modelDirName);
   let complete = await cacheIsComplete(cacheDir, manifest);

@@ -3,15 +3,12 @@ import { hashSortedJson as digest } from '../formats/sorted-json.js';
 import { validateConversionReport } from "../config/schema/manifest/conversion-report.schema.js";
 import { createConverterConfig } from "../config/schema/manifest/converter.schema.js";
 import { sanitizeModelId } from './core.js';
+import { requirePlainObject } from '../formats/require-value.js';
+import { receiptCore } from './release-to-javascript-receipt.js';
 
 export const MANIFEST_CONVERSION_POSTFLIGHT_SCHEMA_ID = 'doppler.manifest-conversion-postflight/v1';
 
 const SHA256_DIGEST = /^sha256:[0-9a-f]{64}$/;
-
-function requireObject(value, label) {
-  if (!isObject(value)) throw new Error(`${label} must be an object.`);
-  return value;
-}
 
 function requireString(value, label) {
   if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} must be a non-empty string.`);
@@ -43,26 +40,20 @@ function requirePassedArtifact(value, label) {
   }
 }
 
-function receiptCore(receipt) {
-  const { receiptDigest: ignored, ...core } = receipt;
-  void ignored;
-  return core;
-}
-
 export function validateManifestConversionPostflightReceipt(receipt) {
   const errors = [];
   try {
-    requireObject(receipt, 'Manifest conversion postflight receipt');
+    requirePlainObject(receipt, 'Manifest conversion postflight receipt');
     if (receipt.schema !== 'doppler.manifest-conversion-postflight-receipt/v1') {
       throw new Error('Manifest conversion postflight receipt schema is invalid.');
     }
     requireString(receipt.modelId, 'receipt.modelId');
     requireString(receipt.entryPointId, 'receipt.entryPointId');
     requireAuthor(receipt.author);
-    requireObject(receipt.preflightEvidence, 'receipt.preflightEvidence');
+    requirePlainObject(receipt.preflightEvidence, 'receipt.preflightEvidence');
     requireDigest(receipt.preflightEvidence.receiptDigest, 'receipt.preflightEvidence.receiptDigest');
     requireDigest(receipt.preflightEvidence.conversionConfigDigest, 'receipt.preflightEvidence.conversionConfigDigest');
-    requireObject(receipt.conversionEvidence, 'receipt.conversionEvidence');
+    requirePlainObject(receipt.conversionEvidence, 'receipt.conversionEvidence');
     requireDigest(receipt.conversionEvidence.reportDigest, 'receipt.conversionEvidence.reportDigest');
     if (!Number.isFinite(Date.parse(receipt.conversionEvidence.startedAtUtc))
       || !Number.isFinite(Date.parse(receipt.conversionEvidence.completedAtUtc))
@@ -71,12 +62,12 @@ export function validateManifestConversionPostflightReceipt(receipt) {
       || receipt.conversionEvidence.durationMs < 0) {
       throw new Error('receipt.conversionEvidence physical timing is invalid.');
     }
-    requireObject(receipt.manifestEvidence, 'receipt.manifestEvidence');
+    requirePlainObject(receipt.manifestEvidence, 'receipt.manifestEvidence');
     for (const field of ['digest', 'inferenceDigest', 'executionDigest']) {
       requireDigest(receipt.manifestEvidence[field], `receipt.manifestEvidence.${field}`);
     }
-    requireObject(receipt.manifestEvidence.artifactIdentity, 'receipt.manifestEvidence.artifactIdentity');
-    requireObject(receipt.physicalClosure, 'receipt.physicalClosure');
+    requirePlainObject(receipt.manifestEvidence.artifactIdentity, 'receipt.manifestEvidence.artifactIdentity');
+    requirePlainObject(receipt.physicalClosure, 'receipt.physicalClosure');
     requireDigest(receipt.physicalClosure.digest, 'receipt.physicalClosure.digest');
     if (!Number.isInteger(receipt.physicalClosure.shardCount) || receipt.physicalClosure.shardCount < 1
       || !Number.isInteger(receipt.physicalClosure.shardBytes) || receipt.physicalClosure.shardBytes < 1
@@ -123,7 +114,7 @@ function validateShardClosure(manifest, observations) {
   const shards = manifest.shards.map(normalizeManifestShard);
   let totalBytes = 0;
   for (const [index, shard] of shards.entries()) {
-    const observed = requireObject(observations[index], `shardObservations[${index}]`);
+    const observed = requirePlainObject(observations[index], `shardObservations[${index}]`);
     requireEqual(observed.index, shard.index, `Shard ${index} index`);
     requireEqual(observed.filename, shard.filename, `Shard ${index} filename`);
     requireEqual(observed.size, shard.size, `Shard ${index} size`);
@@ -139,7 +130,7 @@ function validateArtifactClosure(manifest, observations) {
     throw new Error('Manifest conversion postflight requires non-shard artifact observations.');
   }
   const artifacts = observations.map((entry, index) => {
-    requireObject(entry, `artifactObservations[${index}]`);
+    requirePlainObject(entry, `artifactObservations[${index}]`);
     if (!Number.isInteger(entry.size) || entry.size < 0) {
       throw new Error(`artifactObservations[${index}].size must be a non-negative integer.`);
     }
@@ -163,7 +154,7 @@ function validateArtifactClosure(manifest, observations) {
 }
 
 function validateArtifactIdentity(manifest, conversionConfig, preflight) {
-  const identity = requireObject(manifest.artifactIdentity, 'manifest.artifactIdentity');
+  const identity = requirePlainObject(manifest.artifactIdentity, 'manifest.artifactIdentity');
   const resolvedConfig = createConverterConfig(conversionConfig);
   const explicitIdentity = isObject(resolvedConfig.manifest.artifactIdentity)
     ? resolvedConfig.manifest.artifactIdentity
@@ -221,14 +212,14 @@ export function createManifestConversionPostflightReceipt({
   artifactObservations,
   policy,
 }) {
-  requireObject(policy, 'Manifest conversion postflight policy');
+  requirePlainObject(policy, 'Manifest conversion postflight policy');
   if (policy.schema !== MANIFEST_CONVERSION_POSTFLIGHT_SCHEMA_ID) {
     throw new Error(`Manifest conversion postflight requires policy "${MANIFEST_CONVERSION_POSTFLIGHT_SCHEMA_ID}".`);
   }
   requireAuthor(policy.author);
-  requireObject(conversionConfig, 'Conversion config');
-  requireObject(manifest, 'Converted manifest');
-  requireObject(preflightReceipt, 'Manifest conversion preflight receipt');
+  requirePlainObject(conversionConfig, 'Conversion config');
+  requirePlainObject(manifest, 'Converted manifest');
+  requirePlainObject(preflightReceipt, 'Manifest conversion preflight receipt');
   if (preflightReceipt.schema !== 'doppler.manifest-conversion-preflight-receipt/v1'
     || preflightReceipt.dispositions?.headerPreflightPassed !== true
     || preflightReceipt.dispositions?.conversionExecuted !== false) {

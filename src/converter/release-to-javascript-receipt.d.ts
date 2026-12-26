@@ -33,3 +33,5 @@ export declare function createReleaseToJavaScriptReceipt(fields: Omit<
   ReleaseToJavaScriptReceipt,
   'schema' | 'elapsed' | 'humanAuthoredSemanticDecisions' | 'receiptDigest'
 >): Readonly<ReleaseToJavaScriptReceipt>;
+
+export declare function receiptCore<T extends { receiptDigest?: unknown }>(receipt: T): Omit<T, 'receiptDigest'>;

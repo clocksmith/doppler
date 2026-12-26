@@ -1,4 +1,3 @@
-export declare const argmax: any;
 export declare const buildArtifact: any;
 export declare const buildLossQualityClaim: any;
 export declare const collectProtectedBuffers: any;
@@ -12,7 +11,6 @@ export declare const exportProviderCausalLmLoraModel: any;
 export declare const exportToyLoraModel: any;
 export declare const loadCausalLmTextPairSamples: any;
 export declare const loadToyLoraDataset: any;
-export declare const makeTensorFromFloat32: any;
 export declare const makeTensorFromUint32: any;
 export declare const normalizeToyRow: any;
 export declare const pathIsReadable: any;

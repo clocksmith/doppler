@@ -11,29 +11,14 @@ import { trace } from "../../../../debug/index.js";
 import { decodeReadback } from "../debug-utils/readback-decoding.js";
 import { createTensor } from "../../../../gpu/tensor.js";
 import { isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer } from "../../../../gpu/weight-buffer.js";
-import { f16ToF32 } from "../../../../loader/dtype-utils.js";
+import { f16ToF32, bf16ToF32 } from "../../../../loader/dtype-utils.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { resolveEmbeddingNormalization } from './embedding-contract.js';
 import { finalizeEmbeddingOutput } from './embedding-normalization.js';
 import { f32ToF16Array } from "../../../kv-cache/types.js";
 import { runProbes } from "../observation/probes.js";
+import { isRangeBackedCpuWeightSource } from '../logits/plan.js';
 
-const bf16ScratchU32 = new Uint32Array(1);
-const bf16ScratchF32 = new Float32Array(bf16ScratchU32.buffer);
-
-function bf16ToF32(value) {
-  bf16ScratchU32[0] = (value & 0xffff) << 16;
-  return bf16ScratchF32[0];
-}
-
-export function isRangeBackedCpuEmbeddingSource(value) {
-  return (
-    typeof value === 'object'
-    && value !== null
-    && value.kind === 'tensor_range_source'
-    && typeof value.loadRange === 'function'
-  );
-}
 
 export function normalizeRangeBytes(value, label) {
   if (value instanceof Uint8Array) return value;
@@ -286,7 +271,7 @@ export async function embed(tokenIds, embedBuffer, config) {
   };
   let gatherOutput;
   if (preloadedCpuValues) {
-    if (!isCpuWeightBuffer(embedBuffer) || !isRangeBackedCpuEmbeddingSource(embedBuffer.data)) {
+    if (!isCpuWeightBuffer(embedBuffer) || !isRangeBackedCpuWeightSource(embedBuffer.data)) {
       throw new Error('[Embed] preloaded CPU rows require a range-backed CpuWeightBuffer source.');
     }
     if (tokenBufferInput) {

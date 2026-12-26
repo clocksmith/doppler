@@ -77,7 +77,6 @@ export declare function attentionSeqLenWord(config: KernelConfig, seqLen: number
 export declare function createAttentionUniformBuffer(
   device: GPUDevice | null, recorder: CommandRecorder | null, config: KernelConfig, values: AttentionUniformValues
 ): GPUBuffer;
-export declare function resolveAttentionExecution(recorder: CommandRecorder | null | undefined): AttentionExecution;
 /** Throws unless `buffer` is a GPUBuffer, naming the kernel, variant and binding. */
 export declare function assertAttentionBindGroupBuffer(
   kernelName: string, variant: string, bindingIndex: number, bindingLabel: string, buffer: unknown,

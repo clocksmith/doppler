@@ -1,5 +1,5 @@
 import { getDevice } from '../../../gpu/device.js';
-import { createTensor, dtypeBytes } from '../../../gpu/tensor.js';
+import { createTensor, dtypeBytes, reshapeTensor } from '../../../gpu/tensor.js';
 import { getBuffer } from '../../../gpu/weight-buffer.js';
 import { acquireBuffer } from '../../../memory/buffer-pool.js';
 import { runConv2D, recordConv2D } from '../../../gpu/kernels/conv2d.js';
@@ -25,10 +25,6 @@ import {
 } from './sd3/plan.js';
 import { executeSD3Transformer } from './sd3/execution.js';
 
-
-function reshapeTensor(tensor, shape, label) {
-  return createTensor(tensor.buffer, tensor.dtype, shape, label);
-}
 
 function createKernelOps(recorder) {
   if (!recorder) {

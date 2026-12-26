@@ -12,20 +12,13 @@ import {
   runQwenDecoderMlpForward,
 } from './qwen-decoder-mlp-training-module.js';
 import { releaseTensor, releaseLoraGradients } from './tensor-release.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../formats/require-value.js';
 
 function resolveDimensions(options) {
   return {
-    seqLen: positiveInteger(options?.seqLen, 'seqLen'),
-    hiddenSize: positiveInteger(options?.hiddenSize, 'hiddenSize'),
-    intermediateSize: positiveInteger(options?.intermediateSize, 'intermediateSize'),
+    seqLen: floorPositiveInteger(options?.seqLen, 'seqLen'),
+    hiddenSize: floorPositiveInteger(options?.hiddenSize, 'hiddenSize'),
+    intermediateSize: floorPositiveInteger(options?.intermediateSize, 'intermediateSize'),
   };
 }
 

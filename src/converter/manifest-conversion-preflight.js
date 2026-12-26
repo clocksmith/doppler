@@ -6,13 +6,9 @@ import { normalizeQuantTag } from './quantization-info.js';
 import { resolveConversionPlan } from './conversion-plan.js';
 import { validateSafetensorsIndexEvidence } from './safetensors-header-evidence.js';
 import { createTensorRoleClosureReceipt } from './tensor-role-closure.js';
+import { requirePlainObject } from '../formats/require-value.js';
 
 export const MANIFEST_CONVERSION_PREFLIGHT_SCHEMA_ID = 'doppler.manifest-conversion-preflight/v1';
-
-function requireObject(value, label) {
-  if (!isObject(value)) throw new Error(`${label} must be an object.`);
-  return value;
-}
 
 function requireAuthor(author) {
   if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
@@ -49,7 +45,7 @@ function jsonClone(value) {
 }
 
 function validateSourceAcquisition(receipt, headers) {
-  requireObject(receipt, 'Source acquisition receipt');
+  requirePlainObject(receipt, 'Source acquisition receipt');
   if (receipt.schema !== 'doppler.source-acquisition-receipt/v1' || receipt.complete !== true) {
     throw new Error('Manifest conversion preflight requires complete source acquisition evidence.');
   }
@@ -84,12 +80,12 @@ export function createManifestConversionPreflightReceipt({
   sourceAcquisitionReceipt,
   policy,
 }) {
-  requireObject(policy, 'Manifest conversion preflight policy');
+  requirePlainObject(policy, 'Manifest conversion preflight policy');
   if (policy.schema !== MANIFEST_CONVERSION_PREFLIGHT_SCHEMA_ID) {
     throw new Error(`Manifest conversion preflight requires policy "${MANIFEST_CONVERSION_PREFLIGHT_SCHEMA_ID}".`);
   }
   requireAuthor(policy.author);
-  requireObject(semanticReceipt, 'Semantic lowering receipt');
+  requirePlainObject(semanticReceipt, 'Semantic lowering receipt');
   if (semanticReceipt.schema !== 'doppler.semantic-manifest-lowering-receipt/v1') {
     throw new Error('Manifest conversion preflight requires a semantic lowering receipt.');
   }

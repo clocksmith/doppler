@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { spreadWorkgroups } from '../../src/gpu/kernels/kernel-geometry.js';
 
 const [castSource, shaderSource] = await Promise.all([
   readFile(new URL('../../src/gpu/kernels/cast.js', import.meta.url), 'utf8'),
   readFile(new URL('../../src/gpu/kernels/cast_f16_to_f32.wgsl', import.meta.url), 'utf8'),
 ]);
 
-assert.match(
-  castSource,
-  /\[maxWorkgroupsPerDim, Math\.ceil\(workgroups \/ maxWorkgroupsPerDim\), 1\]/,
-  'large casts must use a two-dimensional dispatch'
-);
+assert.match(castSource, /spreadWorkgroups\(workgroups\)/, 'large casts must use a two-dimensional dispatch');
+assert.deepEqual(spreadWorkgroups(65535), [65535, 1, 1]);
+assert.deepEqual(spreadWorkgroups(65536), [65535, 2, 1]);
 assert.match(
   shaderSource,
   /@builtin\(num_workgroups\)\s+num_wg:\s*vec3<u32>/,

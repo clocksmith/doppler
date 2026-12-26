@@ -5,14 +5,7 @@ import { WORKGROUP_SIZES } from '../constants.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../../formats/require-value.js';
 
 function requireElements(tensor, expected, label) {
   if (tensor?.dtype !== 'f32'
@@ -22,10 +15,10 @@ function requireElements(tensor, expected, label) {
 }
 
 export async function runQwenGqaAttentionBackward(query, key, value, gradOutput, options = {}) {
-  const seqLen = positiveInteger(options.seqLen, 'seqLen');
-  const numHeads = positiveInteger(options.numHeads, 'numHeads');
-  const numKVHeads = positiveInteger(options.numKVHeads, 'numKVHeads');
-  const headDim = positiveInteger(options.headDim, 'headDim');
+  const seqLen = floorPositiveInteger(options.seqLen, 'seqLen');
+  const numHeads = floorPositiveInteger(options.numHeads, 'numHeads');
+  const numKVHeads = floorPositiveInteger(options.numKVHeads, 'numKVHeads');
+  const headDim = floorPositiveInteger(options.headDim, 'headDim');
   const scale = Number(options.scale);
   if (numHeads % numKVHeads !== 0 || !Number.isFinite(scale)) {
     throw new Error('Qwen GQA backward requires divisible head counts and finite scale.');

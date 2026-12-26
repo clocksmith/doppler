@@ -5,17 +5,7 @@ import { createHttpArtifactStorageContext, createNodeFileArtifactStorageContext 
 import { resolveShardHashVerification } from "./load-policy.js";
 import { rewriteWeightLoadError } from "./load-errors.js";
 import { resolveWeightLoadingConfig } from "./weight-loading-config.js";
-import { toArrayBuffer } from "../../../../formats/array-buffer.js";
-
-function toUint8Array(value, label) {
-  if (value instanceof Uint8Array) {
-    return value;
-  }
-  if (value instanceof ArrayBuffer) {
-    return new Uint8Array(value);
-  }
-  throw new Error(`${label} must return ArrayBuffer or Uint8Array.`);
-}
+import { toArrayBuffer, toUint8Array } from "../../../../formats/array-buffer.js";
 
 function createStorageContextLoadError(error, operation, index, context = {}) {
   const message = error?.message || String(error);

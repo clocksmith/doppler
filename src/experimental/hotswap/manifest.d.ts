@@ -40,3 +40,5 @@ export declare function verifyHotSwapManifest(
 ): Promise<HotSwapVerificationResult>;
 
 export declare function serializeHotSwapManifest(manifest: HotSwapManifest): string;
+
+export declare function stableStringify(value: unknown): string;

@@ -1,3 +1,5 @@
+import { deepFreeze } from '../formats/deep-freeze.js';
+
 export const OBSERVATION_CONTEXT_SCHEMA = 'doppler.observation-context/v1';
 
 function cloneJsonValue(value) {
@@ -5,17 +7,6 @@ function cloneJsonValue(value) {
     return value;
   }
   return JSON.parse(JSON.stringify(value));
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== 'object' || Object.isFrozen(value)) {
-    return value;
-  }
-  Object.freeze(value);
-  for (const entry of Object.values(value)) {
-    deepFreeze(entry);
-  }
-  return value;
 }
 
 export function createObservationContext(options = {}) {

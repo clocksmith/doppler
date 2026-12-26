@@ -9,19 +9,7 @@ import { dispatch, recordDispatch } from './dispatch.js';
 import { getPipelineFast, getPipelineBindGroupLayout } from './pipeline-cache.js';
 import { createUniformBufferWithView } from './uniform-utils.js';
 import { selectRuleValue } from './rule-registry.js';
-
-function destroyAfterSubmit(device, buffer) {
-  if (!buffer) {
-    return;
-  }
-  device.queue.onSubmittedWorkDone()
-    .then(() => {
-      buffer.destroy();
-    })
-    .catch(() => {
-      buffer.destroy();
-    });
-}
+import { destroyAfterSubmit } from './kernel-execution.js';
 
 function canUseF16(input) {
   return input.dtype === 'f16';
@@ -43,7 +31,7 @@ function selectSwiGLURowsplitBiasVariant(isF16) {
   return selectRuleValue('silu', 'swigluRowsplitBiasVariant', { isF16 });
 }
 
-function resolveSwigluLimit(value, context) {
+export function resolveSwigluLimit(value, context) {
   if (value === undefined) {
     throw new Error(`${context} requires an explicit swigluLimit (null or number).`);
   }

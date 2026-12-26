@@ -17,6 +17,7 @@ import { requireDeclaredKVMaxSeqLen } from "../../../../config/schema/execution/
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { hasLinearAttentionLayers } from "../linear-attention/linear-attention.js";
 import { assertScheduleSlotGeometry, isConvLayerType, isSlidingLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
+import { requirePositiveInteger, requireText } from '../../../../formats/require-value.js';
 
 function isRuntimeInferenceConfigInput(value) {
   if (!isPlainObject(value)) {
@@ -152,7 +153,7 @@ function resolveTieredRequestedQuantMode(runtimeKV) {
     runtimeKV?.tiering,
     'runtime.inference.session.kvcache.tiering'
   );
-  const tieringMode = requireNonEmptyString(
+  const tieringMode = requireText(
     tiering.mode,
     'runtime.inference.session.kvcache.tiering.mode'
   ).toLowerCase();
@@ -161,7 +162,7 @@ function resolveTieredRequestedQuantMode(runtimeKV) {
     tiering.compression,
     'runtime.inference.session.kvcache.tiering.compression'
   );
-  const compressionMode = requireNonEmptyString(
+  const compressionMode = requireText(
     compression.mode,
     'runtime.inference.session.kvcache.tiering.compression.mode'
   ).toLowerCase();
@@ -173,7 +174,7 @@ function resolveTieredRequestedQuantMode(runtimeKV) {
     tiering.gating,
     'runtime.inference.session.kvcache.tiering.gating'
   );
-  const gatingMode = requireNonEmptyString(
+  const gatingMode = requireText(
     gating.mode,
     'runtime.inference.session.kvcache.tiering.gating.mode'
   ).toLowerCase();
@@ -192,7 +193,7 @@ function resolveContiguousRequestedQuantMode(runtimeKV) {
     runtimeKV?.quantization,
     'runtime.inference.session.kvcache.quantization'
   );
-  const quantMode = requireNonEmptyString(
+  const quantMode = requireText(
     quantization.mode,
     'runtime.inference.session.kvcache.quantization.mode'
   ).toLowerCase();
@@ -585,16 +586,3 @@ function requirePlainObject(value, label) {
   return value;
 }
 
-function requireNonEmptyString(value, label) {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(`${label} is required.`);
-  }
-  return value.trim();
-}
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
-}

@@ -7,7 +7,6 @@ import { clipGradients } from './clip.js';
 import { AdamOptimizer } from './optimizer.js';
 import { DynamicLossScaler, detectOverflow } from './loss-scaling.js';
 import { readBuffer } from '../../memory/buffer-pool.js';
-import { f16ToF32Array } from '../../inference/kv-cache/types.js';
 import { DataLoader } from './dataloader.js';
 import { createCrossEntropyObjective } from './objectives/cross_entropy.js';
 import { createDistillKdObjective } from './objectives/distill_kd.js';
@@ -26,21 +25,17 @@ import { loadCheckpoint, saveCheckpoint } from './checkpoint.js';
 import { validateTrainingMetricsEntry } from "../../config/schema/training/training-metrics.schema.js";
 import { sha256Hex } from '../../formats/sha256.js';
 import { stableSortObject } from '../../formats/stable-sort-object.js';
-import { buildProgressSnapshot, buildTrainableParamRefs, evaluateTelemetryAlerts, normalizeOptionalString, resolveModelParamGroups, restoreTrainingCheckpointState, selectTrainableParamGroups } from './runner/lifecycle.js';
+import { buildProgressSnapshot, buildTrainableParamRefs, evaluateTelemetryAlerts, resolveModelParamGroups, restoreTrainingCheckpointState, selectTrainableParamGroups } from './runner/lifecycle.js';
 import { resolveTelemetrySettings } from './runner/evaluation.js';
+import { stringifiedTextOrNull } from '../../formats/text-value.js';
+import { flattenUniqueParams } from './parameter-groups.js';
+import { decodeFloatBuffer } from './tensor-factory.js';
 export { restoreTrainingCheckpointState } from './runner/lifecycle.js';
-
-function toFloat32(buffer, dtype) {
-  if (dtype === 'f16') {
-    return f16ToF32Array(new Uint16Array(buffer));
-  }
-  return new Float32Array(buffer);
-}
 
 async function computeLossMean(loss, elementCount = null) {
   const lossElementCount = loss.shape.reduce((product, value) => product * value, 1);
   const bytesPerElement = loss.dtype === 'f16' ? 2 : 4;
-  const data = toFloat32(
+  const data = decodeFloatBuffer(
     await readBuffer(loss.buffer, lossElementCount * bytesPerElement),
     loss.dtype
   );
@@ -209,23 +204,10 @@ function collectObjectiveMetrics(entry, objectiveMetrics) {
   }
 }
 
-function flattenUniqueParams(paramGroups) {
-  const unique = new Set();
-  const output = [];
-  for (const params of Object.values(paramGroups)) {
-    for (const tensor of params) {
-      if (!tensor || unique.has(tensor)) continue;
-      unique.add(tensor);
-      output.push(tensor);
-    }
-  }
-  return output;
-}
-
 function normalizeOptionalStringArray(value) {
   if (!Array.isArray(value)) return null;
   const normalized = value
-    .map((entry) => normalizeOptionalString(entry))
+    .map((entry) => stringifiedTextOrNull(entry))
     .filter(Boolean);
   if (normalized.length === 0) return null;
   normalized.sort((left, right) => left.localeCompare(right));
@@ -289,8 +271,8 @@ function resolveRuntimeEnvironmentMetadata(runOptions = {}) {
   const environment = {
     runtime: isNodeRuntime() ? 'node' : 'browser',
   };
-  const command = normalizeOptionalString(runOptions.command);
-  const surface = normalizeOptionalString(runOptions.surface);
+  const command = stringifiedTextOrNull(runOptions.command);
+  const surface = stringifiedTextOrNull(runOptions.surface);
   if (command) {
     environment.command = command;
   }
@@ -303,7 +285,7 @@ function resolveRuntimeEnvironmentMetadata(runOptions = {}) {
     environment.arch = process.arch;
   }
   if (typeof navigator !== 'undefined') {
-    environment.userAgent = normalizeOptionalString(navigator.userAgent);
+    environment.userAgent = stringifiedTextOrNull(navigator.userAgent);
     environment.hardwareConcurrency = Number.isFinite(navigator.hardwareConcurrency)
       ? navigator.hardwareConcurrency
       : null;
@@ -345,7 +327,7 @@ function resolveBuildProvenance(runOptions = {}) {
     ? runOptions.buildProvenance
     : {};
   const env = (typeof process !== 'undefined' && process.env) ? process.env : {};
-  const commitHash = normalizeOptionalString(
+  const commitHash = stringifiedTextOrNull(
     optionsProvenance.commitHash
     || runOptions.buildCommitHash
     || env.DOPPLER_BUILD_COMMIT
@@ -354,7 +336,7 @@ function resolveBuildProvenance(runOptions = {}) {
     || env.SOURCE_VERSION
     || env.VERCEL_GIT_COMMIT_SHA
   );
-  const buildId = normalizeOptionalString(
+  const buildId = stringifiedTextOrNull(
     optionsProvenance.buildId
     || runOptions.buildId
     || env.DOPPLER_BUILD_ID
@@ -406,26 +388,26 @@ function resolveRuntimeMemoryStats() {
 }
 
 function resolveCheckpointMetadataContext(config, runOptions = {}) {
-  const runtimeProfileId = normalizeOptionalString(
+  const runtimeProfileId = stringifiedTextOrNull(
     runOptions.runtimeProfile
   );
-  const kernelPathId = normalizeOptionalString(
+  const kernelPathId = stringifiedTextOrNull(
     runOptions.kernelPathId
     || config?.runtime?.inference?.kernelPath
   );
   const datasetIdentity = {
-    modelId: normalizeOptionalString(runOptions.modelId),
-    modelUrl: normalizeOptionalString(runOptions.modelUrl),
-    distillDatasetId: normalizeOptionalString(runOptions.distillDatasetId),
-    distillDatasetPath: normalizeOptionalString(runOptions.distillDatasetPath),
-    distillLanguagePair: normalizeOptionalString(runOptions.distillLanguagePair),
+    modelId: stringifiedTextOrNull(runOptions.modelId),
+    modelUrl: stringifiedTextOrNull(runOptions.modelUrl),
+    distillDatasetId: stringifiedTextOrNull(runOptions.distillDatasetId),
+    distillDatasetPath: stringifiedTextOrNull(runOptions.distillDatasetPath),
+    distillLanguagePair: stringifiedTextOrNull(runOptions.distillLanguagePair),
     distillSourceLangs: normalizeOptionalStringArray(runOptions.distillSourceLangs),
     distillTargetLangs: normalizeOptionalStringArray(runOptions.distillTargetLangs),
     distillPairAllowlist: normalizeOptionalStringArray(runOptions.distillPairAllowlist),
     strictPairContract: runOptions.strictPairContract === true,
     distillShardIndex: Number.isInteger(runOptions.distillShardIndex) ? runOptions.distillShardIndex : null,
     distillShardCount: Number.isInteger(runOptions.distillShardCount) ? runOptions.distillShardCount : null,
-    trainingStage: normalizeOptionalString(
+    trainingStage: stringifiedTextOrNull(
       runOptions.trainingStage
       || config?.training?.distill?.stage
       || config?.training?.ul?.stage
@@ -433,7 +415,7 @@ function resolveCheckpointMetadataContext(config, runOptions = {}) {
   };
   const configHash = hashStableJson(config?.training || {});
   const datasetHash = hashStableJson(datasetIdentity);
-  const tokenizerHash = normalizeOptionalString(runOptions.tokenizerHash);
+  const tokenizerHash = stringifiedTextOrNull(runOptions.tokenizerHash);
   const optimizerHash = hashStableJson({
     optimizerConfig: config?.training?.optimizer || null,
     stepCount: Number.isInteger(runOptions.optimizerStepCount) ? runOptions.optimizerStepCount : null,
@@ -468,7 +450,7 @@ function buildExpectedCheckpointMetadata(metadata) {
 }
 
 function resolveForceResumeSource(runOptions = {}) {
-  return normalizeOptionalString(
+  return stringifiedTextOrNull(
     runOptions.forceResumeSource
     || (
       runOptions.command && runOptions.surface
@@ -536,7 +518,7 @@ export async function createTrainingCheckpointPayload(model, optimizer, context)
 }
 
 async function resolveDefaultCheckpointKey(runOptions, distillContract, ulContract) {
-  const artifactDir = normalizeOptionalString(
+  const artifactDir = stringifiedTextOrNull(
     runOptions.distillArtifactDir
     || runOptions.ulArtifactDir
     || distillContract?.artifactDir
@@ -553,11 +535,11 @@ async function resolveDefaultCheckpointKey(runOptions, distillContract, ulContra
 }
 
 async function resolveCheckpointKey(runOptions, distillContract, ulContract) {
-  const explicit = normalizeOptionalString(runOptions.resumeFrom);
+  const explicit = stringifiedTextOrNull(runOptions.resumeFrom);
   if (explicit) {
     return { explicit, fallback: await resolveDefaultCheckpointKey(runOptions, distillContract, ulContract) };
   }
-  const checkpointKey = normalizeOptionalString(runOptions.checkpointKey);
+  const checkpointKey = stringifiedTextOrNull(runOptions.checkpointKey);
   if (checkpointKey) {
     return { explicit: null, fallback: checkpointKey };
   }
@@ -616,25 +598,25 @@ export class TrainingRunner {
       optimizerStepCount: this.optimizer?.stepCount,
     });
     const trainingSeed = resolveTrainingSeed(this.config, options);
-    const trainingModelId = normalizeOptionalString(
+    const trainingModelId = stringifiedTextOrNull(
       options.modelId || options.studentModelId
     ) || 'training';
-    const runtimeProfile = normalizeOptionalString(
+    const runtimeProfile = stringifiedTextOrNull(
       options.runtimeProfile
     );
-    const kernelPath = normalizeOptionalString(checkpointMetadata.kernelPathId);
+    const kernelPath = stringifiedTextOrNull(checkpointMetadata.kernelPathId);
     const environmentMetadata = checkpointMetadata.environmentMetadata || resolveRuntimeEnvironmentMetadata();
     const buildProvenance = checkpointMetadata.buildProvenance || null;
     const expectedCheckpointMetadata = buildExpectedCheckpointMetadata(checkpointMetadata);
     const forceResumeEnabled = options.forceResume === true;
-    const forceResumeReason = normalizeOptionalString(options.forceResumeReason);
+    const forceResumeReason = stringifiedTextOrNull(options.forceResumeReason);
     const checkpointLoadOptions = {
       ...checkpointMetadata,
       ...(expectedCheckpointMetadata ? { expectedMetadata: expectedCheckpointMetadata } : {}),
       forceResume: forceResumeEnabled,
       forceResumeReason: forceResumeReason || undefined,
       forceResumeSource: resolveForceResumeSource(options),
-      forceResumeOperator: normalizeOptionalString(options.checkpointOperator),
+      forceResumeOperator: stringifiedTextOrNull(options.checkpointOperator),
     };
     const checkpointKeys = await resolveCheckpointKey(options, distillContract, ulContract);
     let checkpointKey = checkpointKeys.fallback;

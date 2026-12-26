@@ -1,14 +1,6 @@
 import { acquireBuffer, uploadData, readBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor, tensorBytes } from '../../gpu/tensor.js';
-import { f16ToF32Array } from '../../inference/kv-cache/types.js';
-import { createUploadedTensor } from './tensor-factory.js';
-
-function toFloat32(buffer, dtype) {
-  if (dtype === 'f16') {
-    return f16ToF32Array(new Uint16Array(buffer));
-  }
-  return new Float32Array(buffer);
-}
+import { createUploadedTensor, decodeFloatBuffer } from './tensor-factory.js';
 
 function resolveAttentionGeometry(options) {
   const seqLen = Math.floor(Number(options.seqLen));
@@ -100,8 +92,8 @@ export function computeAttentionSoftmaxData(qData, kData, options) {
 
 export async function buildAttentionSoftmaxCache(q, k, options) {
   const [qBuf, kBuf] = await Promise.all([readBuffer(q.buffer), readBuffer(k.buffer)]);
-  const qData = toFloat32(qBuf, q.dtype);
-  const kData = toFloat32(kBuf, k.dtype);
+  const qData = decodeFloatBuffer(qBuf, q.dtype);
+  const kData = decodeFloatBuffer(kBuf, k.dtype);
   const sData = computeAttentionSoftmaxData(qData, kData, options);
   const { seqLen, numHeads } = options;
   return createUploadedTensor(sData, 'f32', [numHeads, seqLen, seqLen], 'attn_softmax_cache');
@@ -132,13 +124,13 @@ export async function attentionBackwardCpu(
   const sBuf = softmax ? results[3] : null;
   const dBuf = softmax ? results[4] : results[3];
 
-  const qData = toFloat32(qBuf, q.dtype);
-  const kData = toFloat32(kBuf, k.dtype);
-  const vData = toFloat32(vBuf, v.dtype);
+  const qData = decodeFloatBuffer(qBuf, q.dtype);
+  const kData = decodeFloatBuffer(kBuf, k.dtype);
+  const vData = decodeFloatBuffer(vBuf, v.dtype);
   const sData = softmax
-    ? toFloat32(sBuf, softmax.dtype)
+    ? decodeFloatBuffer(sBuf, softmax.dtype)
     : computeAttentionSoftmaxData(qData, kData, options);
-  const dData = toFloat32(dBuf, gradOutput.dtype);
+  const dData = decodeFloatBuffer(dBuf, gradOutput.dtype);
 
   const { dQ, dK, dV, geometry } = computeAttentionBackwardData(
     qData,

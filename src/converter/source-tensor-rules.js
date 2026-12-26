@@ -1,9 +1,4 @@
-function requirePlainObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
+import { requirePlainObject } from '../formats/require-value.js';
 
 function requireString(value, label) {
   if (typeof value !== 'string' || value.length === 0) {

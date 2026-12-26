@@ -1,3 +1,5 @@
+import { toUint8Array } from './array-buffer.js';
+
 // One paged, cached binary reader for byte-range sources. Pages are fetched
 // once and kept; a page requested while its fetch is in flight reuses that
 // request instead of issuing another readRange. Bounds and short reads fail
@@ -6,21 +8,6 @@
 /**
  * @typedef {{ name?: string, size: number, readRange(offset: number, length: number): Promise<ArrayBuffer | Uint8Array> | ArrayBuffer | Uint8Array }} ByteRangeSource
  */
-
-/**
- * @param {ArrayBuffer | Uint8Array | unknown} value
- * @param {string} label
- * @returns {Uint8Array}
- */
-function toUint8Array(value, label) {
-  if (value instanceof Uint8Array) {
-    return value;
-  }
-  if (value instanceof ArrayBuffer) {
-    return new Uint8Array(value);
-  }
-  throw new Error(`${label} must return ArrayBuffer or Uint8Array.`);
-}
 
 /**
  * The label a source goes by in messages: its trimmed name, or the parser's default.

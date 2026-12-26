@@ -7,11 +7,12 @@ import {
 } from '../../../../gpu/weight-buffer.js';
 import { createTensor } from '../../../../gpu/tensor.js';
 import { runScale } from '../../../../gpu/kernels/scale.js';
-import { isRangeBackedCpuEmbeddingSource, normalizeRangeBytes } from "../embedding/embed.js";
+import { normalizeRangeBytes } from "../embedding/embed.js";
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { f16ToF32 } from '../../../../loader/dtype-utils.js';
+import { isRangeBackedCpuWeightSource } from '../logits/plan.js';
 
 export const pleRuntimeCache = new WeakMap();
 
@@ -362,7 +363,7 @@ export async function ensurePleGpuSplitTablesRuntime(context) {
   }
 
   const embedTokensPerLayer = perLayerInputWeights.embedTokensPerLayer;
-  if (!isCpuWeightBuffer(embedTokensPerLayer) || !isRangeBackedCpuEmbeddingSource(embedTokensPerLayer.data)) {
+  if (!isCpuWeightBuffer(embedTokensPerLayer) || !isRangeBackedCpuWeightSource(embedTokensPerLayer.data)) {
     throw new Error('Gemma 4 gpu-split-tables materialization requires a range-backed CPU embedTokensPerLayer source.');
   }
 
@@ -582,7 +583,7 @@ export async function ensurePleGpuHotVocabularyRuntime(context) {
   destroyPleHotVocabularyRuntime(perLayerInputWeights);
 
   const embedTokensPerLayer = perLayerInputWeights.embedTokensPerLayer;
-  if (!isCpuWeightBuffer(embedTokensPerLayer) || !isRangeBackedCpuEmbeddingSource(embedTokensPerLayer.data)) {
+  if (!isCpuWeightBuffer(embedTokensPerLayer) || !isRangeBackedCpuWeightSource(embedTokensPerLayer.data)) {
     return null;
   }
 

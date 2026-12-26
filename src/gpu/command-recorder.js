@@ -739,3 +739,7 @@ export function createProfilingRecorder(label = 'profiled_recorder', device = nu
 }
 
 export default CommandRecorder;
+
+export function isCommandRecorder(target) {
+  return typeof target?.beginComputePass === 'function';
+}

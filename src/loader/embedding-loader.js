@@ -32,6 +32,7 @@ import {
   getSplitGpuEmbeddingRequiredStorageBuffers,
   resolveAutoSplitSectionCap,
 } from './embedding-limit-preflight.js';
+import { writeBufferInChunks } from '../gpu/chunked-upload.js';
 
 // ============================================================================
 // Constants
@@ -40,7 +41,6 @@ import {
 
 const EMBEDDING_ROLE = 'embedding';
 const EMBEDDING_GROUP = 'embed';
-const SPLIT_UPLOAD_CHUNK_BYTES = 64 * 1024 * 1024;
 
 function isPerLayerEmbeddingTensor(name) {
   return String(name ?? '').toLowerCase().includes('embed_tokens_per_layer.weight');
@@ -139,13 +139,6 @@ async function createLiteRTInt4GpuEmbeddingWeightBuffer(ctx, name, location) {
 
 function alignByteLength(byteLength) {
   return Math.ceil(byteLength / 4) * 4;
-}
-
-function writeBufferInChunks(queue, buffer, bytes) {
-  for (let offset = 0; offset < bytes.byteLength; offset += SPLIT_UPLOAD_CHUNK_BYTES) {
-    const end = Math.min(offset + SPLIT_UPLOAD_CHUNK_BYTES, bytes.byteLength);
-    queue.writeBuffer(buffer, offset, bytes, offset, end - offset);
-  }
 }
 
 function isPackedQ4KPlan(plan) {

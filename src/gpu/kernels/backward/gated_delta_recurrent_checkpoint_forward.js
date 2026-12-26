@@ -5,31 +5,20 @@ import { dispatch } from '../dispatch.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
-
-/**
- * @param {unknown} value
- * @param {string} label
- */
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../../formats/require-value.js';
 
 /**
  * @param {import('./gated_delta_recurrent_checkpoint_forward.js').GatedDeltaCheckpointForwardInputs} inputs
  * @param {import('./gated_delta_recurrent_checkpoint_forward.js').GatedDeltaCheckpointForwardOptions} options
  */
 function validate(inputs, options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const totalTokens = positiveInteger(options?.totalTokens, 'totalTokens');
+  const numTokens = floorPositiveInteger(options?.numTokens, 'numTokens');
+  const totalTokens = floorPositiveInteger(options?.totalTokens, 'totalTokens');
   const tokenOffset = Math.floor(Number(options?.tokenOffset));
-  const numHeads = positiveInteger(options?.numHeads, 'numHeads');
-  const keyDim = positiveInteger(options?.keyDim, 'keyDim');
-  const valueDim = positiveInteger(options?.valueDim, 'valueDim');
-  const checkpointInterval = positiveInteger(options?.checkpointInterval, 'checkpointInterval');
+  const numHeads = floorPositiveInteger(options?.numHeads, 'numHeads');
+  const keyDim = floorPositiveInteger(options?.keyDim, 'keyDim');
+  const valueDim = floorPositiveInteger(options?.valueDim, 'valueDim');
+  const checkpointInterval = floorPositiveInteger(options?.checkpointInterval, 'checkpointInterval');
   const initialStateOffsetElements = Math.floor(Number(options?.initialStateOffsetElements));
   const queryScale = Number(options?.queryScale);
   if (!Number.isInteger(tokenOffset) || tokenOffset < 0 || tokenOffset + numTokens > totalTokens) {

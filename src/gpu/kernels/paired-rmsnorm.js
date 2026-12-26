@@ -1,12 +1,9 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
-import { createTensor } from '../tensor.js';
+import { createTensor, PAIRED_F32 } from '../tensor.js';
 import { getBuffer, getWeightDtype } from '../weight-buffer.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 import { getKernelConfig } from './kernel-configs.js';
 import { getKernelPathQKNormSpec } from '../../config/kernel-path-loader.js';
-
-/** @type {Readonly<import('../tensor.js').TensorRepresentation>} */
-const REPRESENTATION = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
 
 /** @param {import('../tensor.js').Tensor} input @param {number} bytes @param {string} label */
 function assertPair(input, bytes, label) {
@@ -113,7 +110,7 @@ export async function executePairedRMSNorm(recorder, input, weight, eps, options
         eps_hi: Math.fround(eps), eps_lo: Math.fround(eps - Math.fround(eps)),
         token_stride: tokenStride, scale_hi: Math.fround(scale), scale_lo: Math.fround(scale - Math.fround(scale)),
       }, [tokenStride, Math.ceil(batchSize / tokenStride), slices], pipeline.constants);
-    return createTensor(output, 'f32', [batchSize, hiddenSize], 'rmsnorm_paired', REPRESENTATION);
+    return createTensor(output, 'f32', [batchSize, hiddenSize], 'rmsnorm_paired', PAIRED_F32);
   } catch (error) {
     if (output && !outputBuffer) {
       if (recorder) recorder.trackTemporaryBuffer(output); else releaseBuffer(output);

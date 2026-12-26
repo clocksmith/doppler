@@ -60,3 +60,27 @@ export function tensorBytes(shape, dtype, representation) {
 export function inferOutputDtype(a, b) {
   return selectRuleValue('shared', 'dtype', 'bothF16', { aDtype: a.dtype, bDtype: b.dtype });
 }
+
+// One value kept as two f32 numbers for extra precision.
+export const PAIRED_F32 = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
+
+/** @type {typeof import('./tensor.js').resolveElementCount} */
+export function resolveElementCount(tensor, countOverride) {
+  if (typeof countOverride === 'number' && Number.isFinite(countOverride) && countOverride > 0) return Math.floor(countOverride);
+  if (Array.isArray(tensor.shape) && tensor.shape.length > 0) {
+    return tensor.shape.reduce((acc, value) => acc * value, 1);
+  }
+  return Math.floor(tensor.buffer.size / dtypeBytes(tensor.dtype));
+}
+
+/** @type {typeof import('./tensor.js').resolveLastDimension} */
+export function resolveLastDimension(input, size) {
+  if (size != null) return size;
+  const shape = input?.shape;
+  return Array.isArray(shape) && shape.length > 0 ? shape[shape.length - 1] : null;
+}
+
+/** @type {typeof import('./tensor.js').reshapeTensor} */
+export function reshapeTensor(tensor, shape, label) {
+  return createTensor(tensor.buffer, tensor.dtype, shape, label ?? tensor.label);
+}

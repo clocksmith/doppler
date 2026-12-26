@@ -1,4 +1,4 @@
-function requirePositiveInteger(value, label) {
+export function requireGlmOcrPositiveInteger(value, label) {
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`[Vision] GLM-OCR requires ${label} to be a positive integer, got ${value}.`);
   }
@@ -138,8 +138,8 @@ function applyVerticalUint8Resize(input, width, inputHeight, outputHeight) {
 
 export function resizeGlmOcrImageBicubic(pixels, width, height, targetWidth, targetHeight) {
   const sourceChannels = resolveSourceChannels(pixels, width, height);
-  requirePositiveInteger(targetWidth, 'targetWidth');
-  requirePositiveInteger(targetHeight, 'targetHeight');
+  requireGlmOcrPositiveInteger(targetWidth, 'targetWidth');
+  requireGlmOcrPositiveInteger(targetHeight, 'targetHeight');
   const source = new Uint8Array(width * height * 3);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -166,14 +166,14 @@ function roundHalfEven(value) {
 }
 
 export function resolveGlmOcrImageSize(width, height, visionConfig) {
-  const patchSize = requirePositiveInteger(Number(visionConfig.patchSize), 'patchSize');
-  const mergeSize = requirePositiveInteger(Number(visionConfig.spatialMergeSize), 'spatialMergeSize');
-  const temporalPatchSize = requirePositiveInteger(
+  const patchSize = requireGlmOcrPositiveInteger(Number(visionConfig.patchSize), 'patchSize');
+  const mergeSize = requireGlmOcrPositiveInteger(Number(visionConfig.spatialMergeSize), 'spatialMergeSize');
+  const temporalPatchSize = requireGlmOcrPositiveInteger(
     Number(visionConfig.temporalPatchSize),
     'temporalPatchSize'
   );
-  const minPixels = requirePositiveInteger(Number(visionConfig.minPixels), 'minPixels');
-  const maxPixels = requirePositiveInteger(Number(visionConfig.maxPixels), 'maxPixels');
+  const minPixels = requireGlmOcrPositiveInteger(Number(visionConfig.minPixels), 'minPixels');
+  const maxPixels = requireGlmOcrPositiveInteger(Number(visionConfig.maxPixels), 'maxPixels');
   const factor = patchSize * mergeSize;
   let resizedHeight = height;
   let resizedWidth = width;
@@ -203,13 +203,13 @@ export function resolveGlmOcrImageSize(width, height, visionConfig) {
 }
 
 export function preprocessGlmOcrImage(pixels, width, height, visionConfig) {
-  const patchSize = requirePositiveInteger(Number(visionConfig.patchSize), 'patchSize');
-  const mergeSize = requirePositiveInteger(Number(visionConfig.spatialMergeSize), 'spatialMergeSize');
-  const temporalPatchSize = requirePositiveInteger(
+  const patchSize = requireGlmOcrPositiveInteger(Number(visionConfig.patchSize), 'patchSize');
+  const mergeSize = requireGlmOcrPositiveInteger(Number(visionConfig.spatialMergeSize), 'spatialMergeSize');
+  const temporalPatchSize = requireGlmOcrPositiveInteger(
     Number(visionConfig.temporalPatchSize),
     'temporalPatchSize'
   );
-  const inChannels = requirePositiveInteger(Number(visionConfig.inChannels), 'inChannels');
+  const inChannels = requireGlmOcrPositiveInteger(Number(visionConfig.inChannels), 'inChannels');
   if (inChannels !== 3) {
     throw new Error(`[Vision] GLM-OCR browser preprocessing requires inChannels=3, got ${inChannels}.`);
   }

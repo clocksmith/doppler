@@ -20,3 +20,5 @@ export declare function preprocessGlmOcrImage(
   height: number,
   visionConfig: GlmOcrVisionConfig
 ): GlmOcrPreprocessResult;
+
+export declare function requireGlmOcrPositiveInteger(value: unknown, label: string): number;

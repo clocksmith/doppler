@@ -54,3 +54,15 @@ export function tensorElementBytes(dtype: TensorDtype, representation?: TensorRe
  * F16 only if both inputs are F16.
  */
 export function inferOutputDtype(a: Tensor, b: Tensor): TensorDtype;
+
+/** One value kept as two f32 numbers for extra precision. */
+export declare const PAIRED_F32: Readonly<{ precision: 'two-f32'; components: 2; elementStrideBytes: 8 }>;
+
+/** The override when positive, else the shape's element count, else what the buffer holds. */
+export declare function resolveElementCount(tensor: Pick<Tensor, 'buffer' | 'dtype' | 'shape'>, countOverride?: number | null): number;
+
+/** The given size, else the tensor's last dimension, else null. */
+export declare function resolveLastDimension(input: Pick<Tensor, 'shape'> | null | undefined, size?: number | null): number | null;
+
+/** The same buffer seen with another shape; a paired representation is not carried over. */
+export declare function reshapeTensor(tensor: Tensor, shape: readonly number[], label?: string): Tensor;

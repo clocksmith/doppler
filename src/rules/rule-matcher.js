@@ -1,3 +1,5 @@
+import { isPlainObject } from '../formats/plain-object.js';
+
 const frozenMatchEntries = new WeakMap();
 
 function matchEntries(match) {
@@ -62,17 +64,13 @@ const SUBSTRING_OPERATORS = Object.freeze(['contains', 'startsWith', 'endsWith']
 const MATCH_OPERATORS = Object.freeze([...SCALAR_OPERATORS, ...NUMERIC_OPERATORS, 'in', ...SUBSTRING_OPERATORS]);
 const MODEL_IDENTITY_KEYS = Object.freeze(['modelId', 'manifestModelType']);
 
-function isRulePlainObject(value) {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isScalar(value) {
   return value === null || ['string', 'number', 'boolean'].includes(typeof value);
 }
 
 function validateMatchCondition(key, condition, where) {
   if (isScalar(condition)) return [];
-  if (!isRulePlainObject(condition)) {
+  if (!isPlainObject(condition)) {
     return [`${where}.match.${key} must be a scalar or an operator object.`];
   }
   const operators = Object.keys(condition);
@@ -103,13 +101,13 @@ export function validateRuleGroupStructure(rules, spec, label) {
   const errors = [];
   rules.forEach((rule, index) => {
     const where = `${label}[${index}]`;
-    if (!isRulePlainObject(rule)) {
+    if (!isPlainObject(rule)) {
       errors.push(`${where} must be an object.`);
       return;
     }
     const extraKeys = Object.keys(rule).filter((key) => key !== 'match' && key !== 'value');
     if (extraKeys.length > 0) errors.push(`${where} has unknown keys: ${extraKeys.join(', ')}.`);
-    if (!isRulePlainObject(rule.match)) {
+    if (!isPlainObject(rule.match)) {
       errors.push(`${where}.match must be an object.`);
     } else {
       for (const [key, condition] of Object.entries(rule.match)) {
@@ -129,7 +127,7 @@ export function validateRuleGroupStructure(rules, spec, label) {
     }
   });
   const last = rules[rules.length - 1];
-  if (spec.catchAll && !(isRulePlainObject(last?.match) && Object.keys(last.match).length === 0)) {
+  if (spec.catchAll && !(isPlainObject(last?.match) && Object.keys(last.match).length === 0)) {
     errors.push(`${label} must end with a catch-all rule ({ "match": {} }).`);
   }
   return errors;
@@ -141,7 +139,7 @@ export function buildRuleFileStructureArtifact(ruleFile, specs, { idPrefix, labe
   const errors = [];
   const checks = [];
   const stats = {};
-  if (!isRulePlainObject(ruleFile)) {
+  if (!isPlainObject(ruleFile)) {
     errors.push(`[${label}] rule file must be an object.`);
   } else {
     const unknownGroups = Object.keys(ruleFile).filter((name) => !Object.hasOwn(specs, name));

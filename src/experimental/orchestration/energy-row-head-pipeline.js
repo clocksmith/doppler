@@ -8,6 +8,7 @@ import { registerPipeline } from '../../inference/pipelines/registry.js';
 import { applyPipelineContexts, restorePipelineContexts } from '../../inference/pipelines/context.js';
 import { createInitializedPipeline } from '../../inference/pipelines/factory.js';
 import { canonicalizeLegacyEnumValue } from '../../config/legacy-enum-values.js';
+import { isPlainObject } from '../../formats/plain-object.js';
 
 // Legacy snake_case spellings (energy_row_head, dream_energy_head) are read
 // through the legacy enum table.
@@ -27,10 +28,6 @@ const DEFAULT_INFER_CONFIG = Object.freeze({
   gradientScale: 1,
   energyScale: 1,
 });
-
-function isObj(value) {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 
 function toFinite(value, fallback = 0) {
   const n = Number(value);
@@ -139,7 +136,7 @@ function alignFeatureVector(row, head) {
     }
     return new Float32Array(row.features.map((value) => toFinite(value, 0)));
   }
-  if (isObj(row?.features)) {
+  if (isPlainObject(row?.features)) {
     return new Float32Array(
       head.featureIds.map((id) => toFinite(row.features[id], 0))
     );

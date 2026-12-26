@@ -6,20 +6,13 @@ import {
   runFrozenLoraProjectionForward,
 } from './qwen-full-attention-training-module.js';
 import { releaseTensor, releaseTensorMap, releaseProjectionGradients } from './tensor-release.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../formats/require-value.js';
 
 function resolveDimensions(options) {
   return {
-    numTokens: positiveInteger(options?.numTokens, 'numTokens'),
-    hiddenSize: positiveInteger(options?.hiddenSize, 'hiddenSize'),
-    intermediateSize: positiveInteger(options?.intermediateSize, 'intermediateSize'),
+    numTokens: floorPositiveInteger(options?.numTokens, 'numTokens'),
+    hiddenSize: floorPositiveInteger(options?.hiddenSize, 'hiddenSize'),
+    intermediateSize: floorPositiveInteger(options?.intermediateSize, 'intermediateSize'),
   };
 }
 

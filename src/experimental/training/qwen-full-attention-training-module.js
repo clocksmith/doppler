@@ -16,23 +16,16 @@ import {
 } from '../../gpu/kernels/backward/index.js';
 import { runMatmulBackwardDx } from '../../gpu/kernels/backward/matmul.js';
 import { releaseTensor, releaseTensorMap, releaseProjectionGradients } from './tensor-release.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../formats/require-value.js';
 
 function resolveDimensions(options) {
-  const seqLen = positiveInteger(options?.seqLen, 'seqLen');
-  const hiddenSize = positiveInteger(options?.hiddenSize, 'hiddenSize');
-  const numHeads = positiveInteger(options?.numHeads, 'numHeads');
-  const numKVHeads = positiveInteger(options?.numKVHeads, 'numKVHeads');
-  const headDim = positiveInteger(options?.headDim, 'headDim');
-  const rotaryDim = positiveInteger(options?.rotaryDim, 'rotaryDim');
-  const pairSpanDim = positiveInteger(options?.pairSpanDim, 'pairSpanDim');
+  const seqLen = floorPositiveInteger(options?.seqLen, 'seqLen');
+  const hiddenSize = floorPositiveInteger(options?.hiddenSize, 'hiddenSize');
+  const numHeads = floorPositiveInteger(options?.numHeads, 'numHeads');
+  const numKVHeads = floorPositiveInteger(options?.numKVHeads, 'numKVHeads');
+  const headDim = floorPositiveInteger(options?.headDim, 'headDim');
+  const rotaryDim = floorPositiveInteger(options?.rotaryDim, 'rotaryDim');
+  const pairSpanDim = floorPositiveInteger(options?.pairSpanDim, 'pairSpanDim');
   const rmsEps = Number(options?.rmsEps);
   if (numHeads % numKVHeads !== 0 || rotaryDim > headDim
     || pairSpanDim < rotaryDim || pairSpanDim > headDim
@@ -65,7 +58,7 @@ function requireMatrixShape(tensor, rows, columns, label) {
 
 function resolveAdapter(adapter, inputSize, outputSize, label) {
   if (!adapter) return null;
-  const rank = positiveInteger(adapter.rank, `${label} LoRA rank`);
+  const rank = floorPositiveInteger(adapter.rank, `${label} LoRA rank`);
   const alpha = Number(adapter.alpha);
   if (!Number.isFinite(alpha)) {
     throw new Error(`${label} LoRA alpha must be finite.`);

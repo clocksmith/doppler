@@ -38,3 +38,5 @@ export declare function applyBufferLayout(
   _location: TensorLocation,
   outputDtype?: string | null
 ): GPUBuffer;
+
+export declare function bf16ToF32(value: number): number;

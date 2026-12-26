@@ -4,15 +4,7 @@ import {
   qwenRmsNormOffsetBackward,
   qwenRmsNormOffsetForward,
 } from './qwen-full-attention-reference.js';
-
-/** @param {unknown} value @param {string} label */
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../formats/require-value.js';
 
 /** @param {ArrayLike<number>} left @param {ArrayLike<number>} right @param {string} label */
 function add(left, right, label) {
@@ -50,9 +42,9 @@ function siluGatedBackward(gate, up, gradOutput) {
 
 /** @param {import('./qwen-decoder-reference.js').DecoderOptions} options */
 function resolveDimensions(options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const hiddenSize = positiveInteger(options?.hiddenSize, 'hiddenSize');
-  const intermediateSize = positiveInteger(options?.intermediateSize, 'intermediateSize');
+  const numTokens = floorPositiveInteger(options?.numTokens, 'numTokens');
+  const hiddenSize = floorPositiveInteger(options?.hiddenSize, 'hiddenSize');
+  const intermediateSize = floorPositiveInteger(options?.intermediateSize, 'intermediateSize');
   return { numTokens, hiddenSize, intermediateSize };
 }
 

@@ -1,15 +1,11 @@
-export function normalizeOptionalString(value) {
-  if (value === undefined || value === null) return null;
-  const trimmed = String(value).trim();
-  return trimmed || null;
-}
+import { stringifiedTextOrNull } from '../../../formats/text-value.js';
 
 export function normalizeDistillDatasetPath(value) {
-  return normalizeOptionalString(value);
+  return stringifiedTextOrNull(value);
 }
 
 function normalizeLangCode(value) {
-  const normalized = normalizeOptionalString(value);
+  const normalized = stringifiedTextOrNull(value);
   if (!normalized) return null;
   const compact = normalized.toLowerCase().replace(/_/g, '-');
   if (compact.startsWith('en')) return 'en';
@@ -18,7 +14,7 @@ function normalizeLangCode(value) {
 }
 
 function normalizePairDirection(value) {
-  const pair = normalizeOptionalString(value);
+  const pair = stringifiedTextOrNull(value);
   if (!pair) return null;
   const normalized = pair.toLowerCase().replace(/_/g, '-').replace(/\s+/g, '');
   const parts = normalized.includes('->')
@@ -35,7 +31,7 @@ function normalizeOptionalStringArray(value) {
     : (typeof value === 'string' ? value.split(',') : null);
   if (!Array.isArray(list)) return null;
   const normalized = list
-    .map((entry) => normalizeOptionalString(entry))
+    .map((entry) => stringifiedTextOrNull(entry))
     .filter(Boolean);
   return normalized.length > 0 ? normalized : null;
 }
@@ -99,7 +95,7 @@ function resolveDistillDirection(record) {
 
 function resolveStringCandidate(record, keys) {
   for (const key of keys) {
-    const value = normalizeOptionalString(record?.[key]);
+    const value = stringifiedTextOrNull(record?.[key]);
     if (value) return value;
   }
   return null;

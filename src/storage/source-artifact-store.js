@@ -4,6 +4,7 @@ import {
   DIRECT_SOURCE_RUNTIME_SCHEMA,
   DIRECT_SOURCE_RUNTIME_SCHEMA_VERSION,
   getSourceRuntimeMetadata,
+  toPathKey,
 } from '../formats/source-runtime.js';
 import { createSourceStorageContext } from './source-storage-context.js';
 import {
@@ -12,10 +13,6 @@ import {
 } from './shard-manager.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { encodeUtf8 } from '../formats/encode-utf8.js';
-
-export function normalizeSourceArtifactPath(value) {
-  return String(value || '').trim().replace(/\\/g, '/');
-}
 
 function normalizeStoredHash(value) {
   if (typeof value !== 'string') {
@@ -89,7 +86,7 @@ export function synthesizeStoredSourceArtifactManifest(manifest) {
   const sourceFiles = [];
   for (let index = 0; index < shards.length; index += 1) {
     const shard = shards[index];
-    const filename = normalizeSourceArtifactPath(shard?.filename);
+    const filename = toPathKey(shard?.filename);
     if (!filename || !Number.isFinite(shard?.size)) {
       return {
         manifest,
@@ -141,7 +138,7 @@ export function synthesizeStoredSourceArtifactManifest(manifest) {
 }
 
 function normalizeArtifactFile(entry, kind) {
-  const path = normalizeSourceArtifactPath(entry?.path);
+  const path = toPathKey(entry?.path);
   if (!path) {
     return null;
   }
@@ -196,14 +193,14 @@ function collectSourceArtifactFiles(sourceRuntime) {
 
   const tokenizer = sourceRuntime.tokenizer ?? {};
   const auxiliaryByPath = new Map(
-    sourceRuntime.auxiliaryFiles.map((entry) => [normalizeSourceArtifactPath(entry?.path), entry])
+    sourceRuntime.auxiliaryFiles.map((entry) => [toPathKey(entry?.path), entry])
   );
   for (const [path, kind] of [
     [tokenizer.jsonPath, 'tokenizer_json'],
     [tokenizer.configPath, 'tokenizer_config'],
     [tokenizer.modelPath, 'tokenizer_model'],
   ]) {
-    const normalizedPath = normalizeSourceArtifactPath(path);
+    const normalizedPath = toPathKey(path);
     if (!normalizedPath) {
       continue;
     }

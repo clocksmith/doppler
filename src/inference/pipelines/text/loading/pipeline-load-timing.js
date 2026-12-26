@@ -1,3 +1,5 @@
+import { roundLoadTimingMs } from '../../../../loader/load-timing.js';
+
 export function destroyMoERouter(router) {
   if (router && typeof router.destroy === 'function') {
     router.destroy();
@@ -33,10 +35,6 @@ async function withPipelineLoadPhase(phase, context, run) {
   }
 }
 
-export function roundPipelineTimingMs(value) {
-  return Number.isFinite(value) ? Number(value.toFixed(3)) : null;
-}
-
 export function createPipelineLoadTiming(modelId) {
   return {
     schemaVersion: 1,
@@ -61,10 +59,10 @@ export function createPipelineLoadTiming(modelId) {
 
 export function finishPipelineLoadTimingPhase(loadTiming, phase, startMs) {
   if (!loadTiming?.phasesMs || !phase) return;
-  const elapsedMs = roundPipelineTimingMs(performance.now() - startMs);
+  const elapsedMs = roundLoadTimingMs(performance.now() - startMs);
   const currentMs = loadTiming.phasesMs[phase];
   loadTiming.phasesMs[phase] = Number.isFinite(currentMs)
-    ? roundPipelineTimingMs(currentMs + elapsedMs)
+    ? roundLoadTimingMs(currentMs + elapsedMs)
     : elapsedMs;
 }
 

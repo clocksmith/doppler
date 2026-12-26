@@ -13,7 +13,6 @@ export declare const normalizeInteger: any;
 export declare const normalizeKernelPathShape: any;
 export declare const normalizeLayers: any;
 export declare const normalizeStep: any;
-export declare const normalizeText: any;
 export declare const splitKernelPathSampling: any;
 export declare const stableStringify: any;
 export declare const stableValue: any;

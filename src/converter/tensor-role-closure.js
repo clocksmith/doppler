@@ -1,23 +1,9 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
 import { hashSortedJson as digest } from '../formats/sorted-json.js';
 import { validateModelIR } from '../config/model-ir.js';
+import { requirePlainObject, requireNonEmptyString, requirePositiveInteger } from '../formats/require-value.js';
 
 export const TENSOR_ROLE_CLOSURE_SCHEMA_ID = 'doppler.tensor-role-closure/v1';
-
-function requireObject(value, label) {
-  if (!isObject(value)) throw new Error(`${label} must be an object.`);
-  return value;
-}
-
-function requireString(value, label) {
-  if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} must be a non-empty string.`);
-  return value;
-}
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) throw new Error(`${label} must be a positive integer.`);
-  return value;
-}
 
 function requireAuthor(author) {
   if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
@@ -26,7 +12,7 @@ function requireAuthor(author) {
   }
 }
 
-function requireNode(nodes, predicate, label) {
+export function requireModelIrNode(nodes, predicate, label) {
   const node = nodes.find(predicate);
   if (!node) throw new Error(`ModelIR is missing ${label}.`);
   return node;
@@ -55,7 +41,7 @@ function buildDimensionSymbols(component, blockClasses) {
 
 function resolveDimension(expression, symbols, label) {
   if (Number.isInteger(expression) && expression > 0) return expression;
-  const factors = requireString(expression, label).split('*');
+  const factors = requireNonEmptyString(expression, label).split('*');
   if (factors.some((factor) => !Object.hasOwn(symbols, factor))) {
     throw new Error(`${label} references an unsupported dimension expression "${expression}".`);
   }
@@ -80,7 +66,7 @@ function requireDescriptor(headers, tensorName, expectedDtype, expectedShape) {
       `Tensor "${tensorName}" shape mismatch: expected ${JSON.stringify(expectedShape)}, got ${JSON.stringify(descriptor.shape)}.`
     );
   }
-  requireString(descriptor.sourceFile, `Tensor "${tensorName}" sourceFile`);
+  requireNonEmptyString(descriptor.sourceFile, `Tensor "${tensorName}" sourceFile`);
   return { tensorName, ...descriptor };
 }
 
@@ -88,7 +74,7 @@ function bindingEvidence({ binding, names, headers, symbols, expectedDtype }) {
   const expectedShape = resolveShape(binding.shape, symbols, `binding "${binding.role}" shape`);
   const descriptors = names.map((name) => requireDescriptor(headers, name, expectedDtype, expectedShape));
   return {
-    role: requireString(binding.role, 'tensor role'),
+    role: requireNonEmptyString(binding.role, 'tensor role'),
     expectedDtype,
     expectedShape,
     matchedTensors: descriptors.length,
@@ -102,23 +88,23 @@ export function createTensorRoleClosureReceipt({ modelIR, headers, policy }) {
   if (!validation.ok || modelIR?.schema !== 'doppler.model-ir/v2') {
     throw new Error(`Tensor-role closure requires ModelIR v2: ${validation.errors.join('; ')}`);
   }
-  requireObject(headers, 'SafeTensors header evidence');
+  requirePlainObject(headers, 'SafeTensors header evidence');
   if (headers.schema !== 'doppler.safetensors-header-evidence/v1') {
     throw new Error('Tensor-role closure requires complete SafeTensors header evidence.');
   }
-  requireObject(headers.tensors, 'SafeTensors tensors');
-  requireObject(policy, 'Tensor-role closure policy');
+  requirePlainObject(headers.tensors, 'SafeTensors tensors');
+  requirePlainObject(policy, 'Tensor-role closure policy');
   if (policy.schema !== TENSOR_ROLE_CLOSURE_SCHEMA_ID) {
     throw new Error(`Tensor-role closure requires policy "${TENSOR_ROLE_CLOSURE_SCHEMA_ID}".`);
   }
   requireAuthor(policy.author);
-  const entryPoint = requireNode(
+  const entryPoint = requireModelIrNode(
     modelIR.entryPoints,
     (candidate) => candidate.id === policy.entryPointId,
     `entry point "${policy.entryPointId}"`
   );
   if (entryPoint.status !== 'lowered') throw new Error(`Entry point "${entryPoint.id}" is not lowered.`);
-  const component = requireNode(
+  const component = requireModelIrNode(
     modelIR.components,
     (candidate) => candidate.id === entryPoint.componentId,
     `component "${entryPoint.componentId}"`
@@ -126,7 +112,7 @@ export function createTensorRoleClosureReceipt({ modelIR, headers, policy }) {
   if (component.type !== policy.componentType) {
     throw new Error(`Entry-point component type "${component.type}" does not match policy "${policy.componentType}".`);
   }
-  const schedule = requireNode(
+  const schedule = requireModelIrNode(
     modelIR.blockSchedules,
     (candidate) => candidate.componentId === component.id,
     `block schedule for "${component.id}"`
@@ -141,7 +127,7 @@ export function createTensorRoleClosureReceipt({ modelIR, headers, policy }) {
     throw new Error('Tensor-role closure schedule references an absent block class.');
   }
   const symbols = buildDimensionSymbols(component, blockClasses);
-  const expectedDtype = requireString(policy.expectedDtype, 'expectedDtype');
+  const expectedDtype = requireNonEmptyString(policy.expectedDtype, 'expectedDtype');
   const expectedNames = new Set();
   const bindings = [];
 
@@ -149,8 +135,8 @@ export function createTensorRoleClosureReceipt({ modelIR, headers, policy }) {
     throw new Error('Tensor-role closure requires rootBindings.');
   }
   for (const binding of policy.rootBindings) {
-    requireObject(binding, 'root binding');
-    const name = requireString(binding.name, `root binding "${binding.role}" name`);
+    requirePlainObject(binding, 'root binding');
+    const name = requireNonEmptyString(binding.name, `root binding "${binding.role}" name`);
     if (expectedNames.has(name)) throw new Error(`Tensor-role closure duplicates expected tensor "${name}".`);
     expectedNames.add(name);
     bindings.push({
@@ -162,11 +148,11 @@ export function createTensorRoleClosureReceipt({ modelIR, headers, policy }) {
   if (!Array.isArray(policy.layerBindings) || policy.layerBindings.length === 0) {
     throw new Error('Tensor-role closure requires layerBindings.');
   }
-  const layerPrefix = requireString(policy.layerPrefix, 'layerPrefix');
+  const layerPrefix = requireNonEmptyString(policy.layerPrefix, 'layerPrefix');
   if (!layerPrefix.includes('{L}')) throw new Error('layerPrefix must contain {L}.');
   for (const binding of policy.layerBindings) {
-    requireObject(binding, 'layer binding');
-    const suffix = requireString(binding.suffix, `layer binding "${binding.role}" suffix`);
+    requirePlainObject(binding, 'layer binding');
+    const suffix = requireNonEmptyString(binding.suffix, `layer binding "${binding.role}" suffix`);
     const names = schedule.blocks.map((block) => `${layerPrefix.replace('{L}', String(block.index))}.${suffix}`);
     for (const name of names) {
       if (expectedNames.has(name)) throw new Error(`Tensor-role closure duplicates expected tensor "${name}".`);
@@ -181,7 +167,7 @@ export function createTensorRoleClosureReceipt({ modelIR, headers, policy }) {
   if (!Array.isArray(policy.scopePrefixes) || policy.scopePrefixes.length === 0) {
     throw new Error('Tensor-role closure requires scopePrefixes.');
   }
-  const scopePrefixes = policy.scopePrefixes.map((prefix, index) => requireString(prefix, `scopePrefixes[${index}]`));
+  const scopePrefixes = policy.scopePrefixes.map((prefix, index) => requireNonEmptyString(prefix, `scopePrefixes[${index}]`));
   const rootNames = new Set(policy.rootBindings.map((binding) => binding.name));
   const observedNames = Object.keys(headers.tensors)
     .filter((name) => rootNames.has(name) || scopePrefixes.some((prefix) => name.startsWith(prefix)))

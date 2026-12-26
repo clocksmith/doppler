@@ -131,11 +131,10 @@
     "experimental/distribution": {
       "decision": "retain",
       "consumerEvidence": [
-        "tooling/distribution-shard-transport.js and tooling/test-harness.js load shard delivery"
+        "tooling/distribution-shard-transport.js loads shard delivery; tooling/test-harness.js uses it from there"
       ],
       "migration": "Keep optional transport outside storage and inference. Reploid supplies transport policy; no core peer-discovery dependency is introduced.",
       "consumers": [
-        "tooling/test-harness.js",
         "tooling/distribution-shard-transport.js"
       ],
       "removalCondition": "Retire experimental/distribution or register an explicit standalone contract when its last declared external consumer is removed; any consumer-set change requires review."
@@ -775,18 +774,6 @@
       "reviewedBy": "codex-da5723",
       "reviewScope": "Inherited size debt and named extraction boundary; numerical qualification is separate.",
       "removalCondition": "Extract the named responsibility into inference/kv-cache/contiguous-update.js with affected consumer tests passing; remove this review when the original module is at most 750 lines."
-    },
-    "inference/kv-cache/tiered.js": {
-      "reviewedLines": 756,
-      "reason": "Tiered cache coordinates hot storage and ring advancement; extract ring bookkeeping while preserving context positions and deferred buffer ownership.",
-      "extractTo": [
-        "inference/kv-cache/tiered-ring.js"
-      ],
-      "owner": "inference",
-      "reviewedAt": "2026-11-15",
-      "reviewedBy": "codex-da5723",
-      "reviewScope": "Inherited size debt and named extraction boundary; numerical qualification is separate.",
-      "removalCondition": "Extract the named responsibility into inference/kv-cache/tiered-ring.js with affected consumer tests passing; remove this review when the original module is at most 750 lines."
     },
     "inference/pipelines/diffusion/sd3/execution.js": {
       "reviewedLines": 805,

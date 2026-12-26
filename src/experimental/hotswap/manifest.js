@@ -108,7 +108,7 @@ function decodeBase64ToArrayBuffer(value) {
   throw new Error('No base64 decoder available');
 }
 
-function stableStringify(value) {
+export function stableStringify(value) {
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value);
   }

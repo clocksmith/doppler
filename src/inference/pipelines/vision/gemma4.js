@@ -1,5 +1,5 @@
 import { log } from '../../../debug/index.js';
-import { createTensor } from '../../../gpu/tensor.js';
+import { createTensor, reshapeTensor } from '../../../gpu/tensor.js';
 import { runVisionAveragePool } from '../../../gpu/kernels/vision-average-pool.js';
 import { runVisionPositionEmbedding } from '../../../gpu/kernels/vision-position-embedding.js';
 import { runVisionRope2D } from '../../../gpu/kernels/vision-rope-2d.js';
@@ -15,10 +15,6 @@ import { runClippableLinear } from '../shared/clipped-linear.js';
 
 function createTensorFromBuffer(buffer, shape, label) {
   return createTensor(buffer, 'f32', shape, label);
-}
-
-function reshapeTensor(tensor, shape, label) {
-  return createTensor(tensor.buffer, tensor.dtype, shape, label);
 }
 
 function createVisionResourceScope() {

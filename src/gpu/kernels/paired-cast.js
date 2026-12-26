@@ -1,10 +1,7 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
-import { createTensor } from '../tensor.js';
+import { createTensor, PAIRED_F32 } from '../tensor.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 import { GPU_LIMITS, WORKGROUP_SIZES } from './constants.js';
-
-/** @type {Readonly<import('../tensor.js').TensorRepresentation>} */
-const PAIRED = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
 
 /** @param {import('../tensor.js').Tensor} input */
 function logicalCount(input) {
@@ -56,7 +53,7 @@ async function execute(target, input, options, pairedOutput) {
     await unifiedKernelWrapper(pipeline.operation, target, pipeline.variant, [input, output], { size: count },
       [x, Math.ceil(workgroups / x), 1], pipeline.constants);
     return pairedOutput
-      ? createTensor(output, 'f32', [...input.shape], 'paired_activation', PAIRED)
+      ? createTensor(output, 'f32', [...input.shape], 'paired_activation', PAIRED_F32)
       : createTensor(output, 'f16', [...input.shape], 'paired_direct_half');
   } catch (error) {
     if (!supplied) releaseBuffer(output);

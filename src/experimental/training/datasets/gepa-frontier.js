@@ -1,14 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-
-function isObjectRecord(value) {
-  return value && typeof value === 'object' && !Array.isArray(value);
-}
-
-function normalizeOptionalString(value) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  return text || null;
-}
+import { trimmedTextOrNull } from '../../../formats/text-value.js';
+import { isPlainObject } from '../../../formats/plain-object.js';
 
 function normalizeOptionalStringArray(value, label) {
   if (value === undefined || value === null) return null;
@@ -24,7 +17,7 @@ function normalizeOptionalStringArray(value, label) {
 }
 
 function normalizeScores(value) {
-  if (!isObjectRecord(value)) return {};
+  if (!isPlainObject(value)) return {};
   const scores = {};
   for (const [key, raw] of Object.entries(value)) {
     const score = Number(raw);
@@ -37,7 +30,7 @@ function normalizeScores(value) {
 
 function collectCandidateRecords(payload) {
   if (Array.isArray(payload)) return payload;
-  if (!isObjectRecord(payload)) {
+  if (!isPlainObject(payload)) {
     throw new Error('GEPA frontier payload must be an array or object.');
   }
   if (Array.isArray(payload.frontier)) return payload.frontier;
@@ -48,37 +41,37 @@ function collectCandidateRecords(payload) {
 }
 
 function readCandidateContent(record, index) {
-  const direct = normalizeOptionalString(record.content)
-    || normalizeOptionalString(record.prompt)
-    || normalizeOptionalString(record.policy)
-    || normalizeOptionalString(record.policyText)
-    || normalizeOptionalString(record.systemPrompt);
+  const direct = trimmedTextOrNull(record.content)
+    || trimmedTextOrNull(record.prompt)
+    || trimmedTextOrNull(record.policy)
+    || trimmedTextOrNull(record.policyText)
+    || trimmedTextOrNull(record.systemPrompt);
   if (direct) return direct;
   throw new Error(`GEPA candidate ${index + 1} requires content/prompt/policy text.`);
 }
 
 export function normalizeGepaCandidate(record, index = 0, options = {}) {
-  const source = isObjectRecord(record?.candidate) ? record.candidate : record;
-  if (!isObjectRecord(source)) {
+  const source = isPlainObject(record?.candidate) ? record.candidate : record;
+  if (!isPlainObject(source)) {
     throw new Error(`GEPA candidate ${index + 1} must be an object.`);
   }
-  const id = normalizeOptionalString(source.id)
-    || normalizeOptionalString(source.candidateId)
+  const id = trimmedTextOrNull(source.id)
+    || trimmedTextOrNull(source.candidateId)
     || `gepa-candidate-${index + 1}`;
   return {
     id,
     content: readCandidateContent(source, index),
     scores: normalizeScores(source.scores ?? record.scores),
-    metrics: isObjectRecord(source.metrics ?? record.metrics) ? { ...(source.metrics ?? record.metrics) } : {},
+    metrics: isPlainObject(source.metrics ?? record.metrics) ? { ...(source.metrics ?? record.metrics) } : {},
     traces: Array.isArray(source.traces ?? record.traces) ? [...(source.traces ?? record.traces)] : [],
     generation: Number.isFinite(Number(source.generation)) ? Number(source.generation) : null,
     rank: Number.isFinite(Number(source.rank)) ? Number(source.rank) : null,
     dominatedBy: Number.isFinite(Number(source.dominatedBy)) ? Number(source.dominatedBy) : null,
     crowdingDistance: Number.isFinite(Number(source.crowdingDistance)) ? Number(source.crowdingDistance) : null,
-    targetType: normalizeOptionalString(source.targetType) || normalizeOptionalString(options.targetType),
-    sourcePolicyId: normalizeOptionalString(source.sourcePolicyId)
-      || normalizeOptionalString(record.sourcePolicyId)
-      || normalizeOptionalString(options.sourcePolicyId)
+    targetType: trimmedTextOrNull(source.targetType) || trimmedTextOrNull(options.targetType),
+    sourcePolicyId: trimmedTextOrNull(source.sourcePolicyId)
+      || trimmedTextOrNull(record.sourcePolicyId)
+      || trimmedTextOrNull(options.sourcePolicyId)
       || `gepa:${id}`,
   };
 }
@@ -109,9 +102,9 @@ export async function loadGepaFrontier(frontierPath, options = {}) {
 }
 
 function normalizeTraceInput(trace, traceIndex, candidateId) {
-  const input = normalizeOptionalString(trace.input)
-    || normalizeOptionalString(trace.prompt)
-    || normalizeOptionalString(trace.task?.input);
+  const input = trimmedTextOrNull(trace.input)
+    || trimmedTextOrNull(trace.prompt)
+    || trimmedTextOrNull(trace.task?.input);
   if (!input) {
     throw new Error(`GEPA candidate ${candidateId} trace ${traceIndex + 1} requires input.`);
   }
@@ -119,10 +112,10 @@ function normalizeTraceInput(trace, traceIndex, candidateId) {
 }
 
 function normalizeTraceOutput(trace, traceIndex, candidateId) {
-  const output = normalizeOptionalString(trace.actualOutput)
-    || normalizeOptionalString(trace.output)
-    || normalizeOptionalString(trace.completion)
-    || normalizeOptionalString(trace.response);
+  const output = trimmedTextOrNull(trace.actualOutput)
+    || trimmedTextOrNull(trace.output)
+    || trimmedTextOrNull(trace.completion)
+    || trimmedTextOrNull(trace.response);
   if (!output) {
     throw new Error(`GEPA candidate ${candidateId} trace ${traceIndex + 1} requires output/actualOutput.`);
   }
@@ -130,7 +123,7 @@ function normalizeTraceOutput(trace, traceIndex, candidateId) {
 }
 
 export function buildTeacherTracesFromGepaFrontier(candidates, options = {}) {
-  const teacherModelId = normalizeOptionalString(options.teacherModelId);
+  const teacherModelId = trimmedTextOrNull(options.teacherModelId);
   if (!teacherModelId) {
     throw new Error('buildTeacherTracesFromGepaFrontier requires teacherModelId.');
   }
@@ -140,7 +133,7 @@ export function buildTeacherTracesFromGepaFrontier(candidates, options = {}) {
     const traces = Array.isArray(candidate.traces) ? candidate.traces : [];
     for (let traceIndex = 0; traceIndex < traces.length; traceIndex += 1) {
       const trace = traces[traceIndex];
-      if (!isObjectRecord(trace)) {
+      if (!isPlainObject(trace)) {
         throw new Error(`GEPA candidate ${candidate.id} trace ${traceIndex + 1} must be an object.`);
       }
       if (trace.success === false && !includeFailures) {
@@ -155,17 +148,17 @@ export function buildTeacherTracesFromGepaFrontier(candidates, options = {}) {
         id: `${candidate.id}-trace-${traceIndex + 1}`,
         teacherModel: teacherModelId,
         teacherModelId,
-        studentBaseModelId: normalizeOptionalString(options.studentBaseModelId),
-        domain: normalizeOptionalString(options.domain),
-        taskKind: normalizeOptionalString(options.taskKind) || normalizeOptionalString(trace.taskKind),
+        studentBaseModelId: trimmedTextOrNull(options.studentBaseModelId),
+        domain: trimmedTextOrNull(options.domain),
+        taskKind: trimmedTextOrNull(options.taskKind) || trimmedTextOrNull(trace.taskKind),
         policyId: candidate.sourcePolicyId,
         sourcePolicyId: candidate.sourcePolicyId,
         gepaCandidateId: candidate.id,
         sourceFiles: normalizeOptionalStringArray(trace.sourceFiles ?? trace.source_files ?? options.sourceFiles, 'GEPA trace sourceFiles'),
-        generationParams: isObjectRecord(trace.generationParams ?? trace.generation_params)
+        generationParams: isPlainObject(trace.generationParams ?? trace.generation_params)
           ? { ...(trace.generationParams ?? trace.generation_params) }
           : null,
-        license: normalizeOptionalString(trace.license) || normalizeOptionalString(options.license),
+        license: trimmedTextOrNull(trace.license) || trimmedTextOrNull(options.license),
         prompt: `${candidate.content}\n\nTask:\n${taskInput}`,
         completion,
         provenance: {

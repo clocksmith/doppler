@@ -1,14 +1,7 @@
-import { f16ToF32 } from '../../../../loader/dtype-utils.js';
+import { f16ToF32, bf16ToF32 } from '../../../../loader/dtype-utils.js';
 
 export { writeChunkLogits } from './cpu-output.js';
 
-const bf16ScratchU32 = new Uint32Array(1);
-const bf16ScratchF32 = new Float32Array(bf16ScratchU32.buffer);
-
-function bf16ToF32(value) {
-  bf16ScratchU32[0] = (value & 0xffff) << 16;
-  return bf16ScratchF32[0];
-}
 
 export function isRangeBackedCpuWeightSource(value) {
   return (

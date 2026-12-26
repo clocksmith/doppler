@@ -2,19 +2,12 @@
 import { readBuffer } from '../../memory/buffer-pool.js';
 import { tensorBytes } from '../../gpu/tensor.js';
 import { runScale } from '../../gpu/kernels/scale.js';
-import { f16ToF32Array } from '../../inference/kv-cache/types.js';
-
-function toFloat32(buffer, dtype) {
-  if (dtype === 'f16') {
-    return f16ToF32Array(new Uint16Array(buffer));
-  }
-  return new Float32Array(buffer);
-}
+import { decodeFloatBuffer } from './tensor-factory.js';
 
 export async function detectOverflow(grads) {
   for (const grad of grads.values()) {
     const bytes = tensorBytes(grad.shape, grad.dtype);
-    const data = toFloat32(await readBuffer(grad.buffer, bytes), grad.dtype);
+    const data = decodeFloatBuffer(await readBuffer(grad.buffer, bytes), grad.dtype);
     for (let i = 0; i < data.length; i += 1) {
       const value = data[i];
       if (!Number.isFinite(value)) {

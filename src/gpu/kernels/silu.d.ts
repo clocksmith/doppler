@@ -75,3 +75,5 @@ export declare function recordSiLU(
   input: Tensor,
   options?: SiLUOptions
 ): Promise<Tensor>;
+
+export declare function resolveSwigluLimit(value: number | null | undefined, context: string): number;

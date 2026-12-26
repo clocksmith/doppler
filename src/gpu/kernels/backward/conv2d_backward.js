@@ -4,19 +4,7 @@ import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { dispatch, recordDispatch } from '../dispatch.js';
 import { getDevice } from '../../device.js';
-
-function destroyAfterSubmit(device, buffer) {
-  if (!buffer) {
-    return;
-  }
-  device.queue.onSubmittedWorkDone()
-    .then(() => {
-      buffer.destroy();
-    })
-    .catch(() => {
-      buffer.destroy();
-    });
-}
+import { destroyAfterSubmit } from '../kernel-execution.js';
 
 export async function runConv2DBackward(input, weight, gradOutput, options = {}) {
   const { inChannels, outChannels, height, width, outHeight, outWidth, kernelH, kernelW, stride, pad, computeGradInput = true, computeGradWeight = true } = options;

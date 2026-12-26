@@ -1,5 +1,6 @@
 import { isPlainObject as isObject } from '../../formats/plain-object.js';
 import { sha256Hex } from '../../formats/sha256.js';
+import { parseFiniteNumber } from '../../formats/require-value.js';
 
 export const WGSL_REPAIR_TASK_CONTRACT = 'replacement-only-wgsl-span-v1';
 
@@ -55,14 +56,6 @@ function requireInteger(value, label, minimum = 0) {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < minimum) {
     throw new Error(`${label} must be an integer >= ${minimum}.`);
-  }
-  return parsed;
-}
-
-function requireFinite(value, label) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) {
-    throw new Error(`${label} must be finite.`);
   }
   return parsed;
 }
@@ -435,9 +428,9 @@ export function buildWgslRewardVector(input) {
 
 export function computeGroupRelativeAdvantages(rewards, epsilon = 1e-6) {
   const values = requireArray(rewards, 'rewards', 2).map((value, index) => (
-    requireFinite(value, `rewards[${index}]`)
+    parseFiniteNumber(value, `rewards[${index}]`)
   ));
-  const denominatorFloor = requireFinite(epsilon, 'epsilon');
+  const denominatorFloor = parseFiniteNumber(epsilon, 'epsilon');
   if (denominatorFloor <= 0) throw new Error('epsilon must be > 0.');
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   const variance = values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length;
@@ -463,7 +456,7 @@ export function buildTrainingRolloutGroup(input) {
   const rewards = samples.map((sample, index) => {
     requireObject(sample, `rollout group input.samples[${index}]`);
     validateRewardVector(sample.rewardVector);
-    return requireFinite(
+    return parseFiniteNumber(
       sample.rewardVector.reduction.scalarReward,
       `rollout group input.samples[${index}].rewardVector.reduction.scalarReward`
     );
@@ -542,7 +535,7 @@ export function selectRejectionSamples(groups) {
 }
 
 export function deriveDpoPreferencePairs(groups, options = {}) {
-  const minimumRewardGap = requireFinite(options.minimumRewardGap ?? 0, 'minimumRewardGap');
+  const minimumRewardGap = parseFiniteNumber(options.minimumRewardGap ?? 0, 'minimumRewardGap');
   const pairs = [];
   for (const group of requireArray(groups, 'groups', 1)) {
     validateRolloutGroup(group);
@@ -612,7 +605,7 @@ export function deriveReferenceAnchoredDpoPairs(groups, tasks) {
       const entry = modes.get(completion) || { completion, samples: [], logprobSum: 0, tokens: 0 };
       entry.samples.push(sample);
       for (const value of sample.policyTokenLogprobs) {
-        entry.logprobSum += requireFinite(value, 'policy token log-probability');
+        entry.logprobSum += parseFiniteNumber(value, 'policy token log-probability');
         entry.tokens += 1;
       }
       modes.set(completion, entry);
@@ -725,7 +718,7 @@ function validateRolloutGroup(artifact) {
       }
     }
     requireObject(sample.rewardVector, `training_rollout_group.samples[${index}].rewardVector`);
-    requireFinite(sample.advantage, `training_rollout_group.samples[${index}].advantage`);
+    parseFiniteNumber(sample.advantage, `training_rollout_group.samples[${index}].advantage`);
   }
   requireObject(artifact.groupStatistics, 'training_rollout_group.groupStatistics');
 }
@@ -749,7 +742,7 @@ function validateRewardVector(artifact) {
     if (!ids.has(id)) throw new Error(`training-reward-vector is missing ${id}.`);
   }
   requireObject(artifact.reduction, 'training_reward_vector.reduction');
-  requireFinite(artifact.reduction.scalarReward, 'training_reward_vector.reduction.scalarReward');
+  parseFiniteNumber(artifact.reduction.scalarReward, 'training_reward_vector.reduction.scalarReward');
   requireString(artifact.claimBoundary, 'training_reward_vector.claimBoundary');
 }
 
@@ -762,7 +755,7 @@ function validatePolicyUpdate(artifact) {
     .forEach((hash, index) => requireHash(hash, `training_policy_update.parentRolloutHashes[${index}]`));
   requireObject(artifact.objective, 'training_policy_update.objective');
   requireString(artifact.objective.id, 'training_policy_update.objective.id');
-  requireFinite(artifact.metrics?.loss, 'training_policy_update.metrics.loss');
+  parseFiniteNumber(artifact.metrics?.loss, 'training_policy_update.metrics.loss');
 }
 
 function validateVerifierReport(artifact) {

@@ -4,13 +4,13 @@ import {
   deleteFileFromStore,
 } from '../shard-manager.js';
 import { getDistributionConfig } from '../download-types.js';
-import { normalizeSourceArtifactPath } from '../source-artifact-store.js';
 import { downloadDistributedShard } from '../distribution-transport.js';
 import { fetchWithRetry } from './retry.js';
+import { toPathKey } from '../../formats/source-runtime.js';
 
 export function joinArtifactUrl(baseUrl, relativePath) {
   const root = String(baseUrl || '').trim();
-  const rel = normalizeSourceArtifactPath(relativePath);
+  const rel = toPathKey(relativePath);
   if (!root || !rel) {
     throw new Error('joinArtifactUrl requires baseUrl and relativePath.');
   }

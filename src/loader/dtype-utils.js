@@ -48,3 +48,12 @@ export function applyBufferLayout(buffer, location, outputDtype = null) {
   }
   return buffer;
 }
+
+const bf16ScratchU32 = new Uint32Array(1);
+const bf16ScratchF32 = new Float32Array(bf16ScratchU32.buffer);
+
+/** @type {typeof import('./dtype-utils.js').bf16ToF32} */
+export function bf16ToF32(value) {
+  bf16ScratchU32[0] = (value & 0xffff) << 16;
+  return bf16ScratchF32[0];
+}

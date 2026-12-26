@@ -2,8 +2,8 @@
   "schema": "doppler.capsule-runtime-closure/v1",
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
-  "fileCount": 91,
-  "sourceBytes": 1176095,
+  "fileCount": 92,
+  "sourceBytes": 1176977,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -37,8 +37,8 @@
     },
     {
       "path": "src/client/runtime/capsule-adapter-execution.js",
-      "sizeBytes": 3982,
-      "hash": "sha256:1d56a82109df48272c26fbdb6aac67f1e20e16e3a2ec6a409bd79a7aa2b6bbb2"
+      "sizeBytes": 4072,
+      "hash": "sha256:24f975ecf0459032bdf8ff15629dd3c441f59a2a00cf8d0369fb4e3bbb39b89d"
     },
     {
       "path": "src/client/runtime/capsule-embedding.js",
@@ -157,13 +157,13 @@
     },
     {
       "path": "src/config/capsule/capsule-adapter-policy.js",
-      "sizeBytes": 2523,
-      "hash": "sha256:1ec0243dcfbd8b4765d2c78985a633333e250aa13bc4854c16ca616ec2c3a87e"
+      "sizeBytes": 2685,
+      "hash": "sha256:962aaeef2bd3d1cadf9e320145904cc111977f109b240860190b88b3b40ab7ef"
     },
     {
       "path": "src/config/capsule/capsule-adapters.js",
-      "sizeBytes": 3308,
-      "hash": "sha256:325554fad48e9f536a3d2a7cc535b7afac6076769f29813a6b23129c86ef6367"
+      "sizeBytes": 3390,
+      "hash": "sha256:bb5e8c5b37e8821f386256bbe2efde29424a6aaf4850563042d4ab4effccbf5a"
     },
     {
       "path": "src/config/capsule/capsule-loading.js",
@@ -177,8 +177,8 @@
     },
     {
       "path": "src/config/capsule/capsule-release-contract.js",
-      "sizeBytes": 10064,
-      "hash": "sha256:b95fee17387720487661633b3e05bcd9d9966f6b5140c62cc47d09944a208ab6"
+      "sizeBytes": 9631,
+      "hash": "sha256:a2763d41057c67c40de6f14e1d7771d8e7af07937f7085e3e5ed21956c2d9121"
     },
     {
       "path": "src/config/capsule/capsule-release-events.js",
@@ -202,8 +202,8 @@
     },
     {
       "path": "src/config/capsule/capsule-v2.js",
-      "sizeBytes": 20048,
-      "hash": "sha256:b0b8c2a44b128ff806620e67cbd5fe6f472ddb9f9829a1d6ccab1be6444ab2cd"
+      "sizeBytes": 19694,
+      "hash": "sha256:28e84bf5750569c6cb128e3d9051d6f36fe704b56c57314bfff6d2db4ec5129d"
     },
     {
       "path": "src/config/capsule/capsule-v3.js",
@@ -252,8 +252,8 @@
     },
     {
       "path": "src/config/initial-execution-identity.js",
-      "sizeBytes": 14838,
-      "hash": "sha256:a3725508febc6eea6e6d41166a2b74e42d6e4ae3c69e583e12acea84d82294e0"
+      "sizeBytes": 14659,
+      "hash": "sha256:3a989613dbb55bc46b4a3b4473168ab1856a2797b8395149b71300a8c12fe1ec"
     },
     {
       "path": "src/config/kernel-registry-contract.js",
@@ -297,13 +297,13 @@
     },
     {
       "path": "src/config/ordered-resident-qualification.js",
-      "sizeBytes": 4041,
-      "hash": "sha256:480f142d51ab52e9cfea5f86f0bbcbc7baac4476cd69ad59ee741c9ea63168bf"
+      "sizeBytes": 4005,
+      "hash": "sha256:e4212dee8ce0e4c20468bb5745f918a8eb4e7e268bda9741bcc49ff8663ced5c"
     },
     {
       "path": "src/config/revocation-policy.js",
-      "sizeBytes": 10864,
-      "hash": "sha256:351966d15e0c37690cf748b1317eb8f7fef39bd7f74fe7bcb9776d7a505b6ae6"
+      "sizeBytes": 10927,
+      "hash": "sha256:1b853dbad75e10e22129c35bf0ad899b76fafd9e2c0089269ca4e776dcbf65a7"
     },
     {
       "path": "src/config/revocation-registry.json",
@@ -387,8 +387,8 @@
     },
     {
       "path": "src/debug/trace.js",
-      "sizeBytes": 5458,
-      "hash": "sha256:410f87a4d37892e28a7e153b072250dfd558c988bcc9a2226f183a1cf2b276ee"
+      "sizeBytes": 5099,
+      "hash": "sha256:fef235bcef1ebeb668016b25855f1e9a1eb13b439c8cab433342aa2503e491dc"
     },
     {
       "path": "src/errors/doppler-error.js",
@@ -402,13 +402,18 @@
     },
     {
       "path": "src/formats/contract-validation.js",
-      "sizeBytes": 1068,
-      "hash": "sha256:43057cb85a7191cac16067c4a884114aa0ac001079b37161196f649e68669154"
+      "sizeBytes": 2372,
+      "hash": "sha256:a3fb8f0404452f57cab11b8a8cefe366e599ec1411215064c6c2e127307b82a8"
     },
     {
       "path": "src/formats/float16.js",
       "sizeBytes": 2225,
       "hash": "sha256:b3faf423ee67d7ee592205cecbdeecaf1d028eb928a431d4eb1411b10c578c2d"
+    },
+    {
+      "path": "src/formats/hex.js",
+      "sizeBytes": 175,
+      "hash": "sha256:70f3af1f3b97282de916495161132e20551b4f62a5f93701f66baaef8259c99b"
     },
     {
       "path": "src/formats/plain-object.js",
@@ -422,8 +427,8 @@
     },
     {
       "path": "src/formats/sorted-json.js",
-      "sizeBytes": 432,
-      "hash": "sha256:33174ec71afabefd198adac030272fae7ee9ba18170364fc9004356fcf64e26b"
+      "sizeBytes": 799,
+      "hash": "sha256:cde0777730c87789af523adcfa2f9cfb7843379870fe2186818d4934845604d0"
     },
     {
       "path": "src/formats/stable-sort-object.js",

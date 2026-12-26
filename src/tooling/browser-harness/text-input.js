@@ -5,6 +5,7 @@ import { loadJson } from '../../formats/load-json.js';
 import { isPlainObject } from '../../formats/plain-object.js';
 import { cloneJsonValue } from '../../formats/clone-json.js';
 import { sha256BytesHex } from '../../formats/sha256.js';
+import { trimmedTextOrNull } from '../../formats/text-value.js';
 
 export const DEFAULT_IMAGE_TRANSCRIPTION_PROMPT = 'Describe the image in one short sentence.';
 export const DEFAULT_IMAGE_TRANSCRIPTION_SOFT_TOKEN_BUDGET = 70;
@@ -21,12 +22,6 @@ const rerankSemanticFixtureAsset = await loadJson(
   'Failed to load rerank semantic fixtures'
 );
 
-function asText(value) {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
 function normalizeRetrievalFixtures(cases) {
   if (!Array.isArray(cases)) return null;
   const normalized = [];
@@ -34,14 +29,14 @@ function normalizeRetrievalFixtures(cases) {
     const entry = cases[i];
     if (!entry || typeof entry !== 'object') continue;
 
-    const query = asText(entry.query);
-    const docs = Array.isArray(entry.docs) ? entry.docs.map(asText).filter(Boolean) : [];
+    const query = trimmedTextOrNull(entry.query);
+    const docs = Array.isArray(entry.docs) ? entry.docs.map(trimmedTextOrNull).filter(Boolean) : [];
     if (!query || docs.length === 0 || !Number.isFinite(entry.expectedDoc)) {
       continue;
     }
     const expectedDoc = Math.floor(entry.expectedDoc);
     normalized.push({
-      id: asText(entry.id) ?? `case-${i + 1}`,
+      id: trimmedTextOrNull(entry.id) ?? `case-${i + 1}`,
       query,
       docs,
       expectedDoc: Math.max(0, Math.min(expectedDoc, docs.length - 1)),
@@ -57,14 +52,14 @@ function normalizePairFixtures(cases) {
     const entry = cases[i];
     if (!entry || typeof entry !== 'object') continue;
 
-    const anchor = asText(entry.anchor);
-    const positive = asText(entry.positive);
-    const negative = asText(entry.negative);
+    const anchor = trimmedTextOrNull(entry.anchor);
+    const positive = trimmedTextOrNull(entry.positive);
+    const negative = trimmedTextOrNull(entry.negative);
     if (!anchor || !positive || !negative) {
       continue;
     }
     normalized.push({
-      id: asText(entry.id) ?? `pair-${i + 1}`,
+      id: trimmedTextOrNull(entry.id) ?? `pair-${i + 1}`,
       anchor,
       positive,
       negative,
@@ -79,12 +74,12 @@ function normalizeLengthStabilityCases(cases) {
   for (let i = 0; i < cases.length; i++) {
     const entry = cases[i];
     if (!entry || typeof entry !== 'object') continue;
-    const short_ = asText(entry.short);
-    const medium = asText(entry.medium);
-    const long_ = asText(entry.long);
+    const short_ = trimmedTextOrNull(entry.short);
+    const medium = trimmedTextOrNull(entry.medium);
+    const long_ = trimmedTextOrNull(entry.long);
     if (!short_ || !medium || !long_) continue;
     normalized.push({
-      id: asText(entry.id) ?? `length-${i + 1}`,
+      id: trimmedTextOrNull(entry.id) ?? `length-${i + 1}`,
       short: short_,
       medium,
       long: long_,
@@ -96,7 +91,7 @@ function normalizeLengthStabilityCases(cases) {
 
 function normalizeThroughputCorpus(corpus) {
   if (!Array.isArray(corpus)) return null;
-  const normalized = corpus.map(asText).filter(Boolean);
+  const normalized = corpus.map(trimmedTextOrNull).filter(Boolean);
   return normalized.length > 0 ? normalized : null;
 }
 
@@ -107,14 +102,14 @@ function normalizeRerankCases(cases) {
     const entry = cases[i];
     if (!entry || typeof entry !== 'object') continue;
 
-    const query = asText(entry.query);
-    const positive = asText(entry.positive);
-    const negative = asText(entry.negative);
+    const query = trimmedTextOrNull(entry.query);
+    const positive = trimmedTextOrNull(entry.positive);
+    const negative = trimmedTextOrNull(entry.negative);
     if (!query || !positive || !negative) {
       continue;
     }
     normalized.push({
-      id: asText(entry.id) ?? `rerank-${i + 1}`,
+      id: trimmedTextOrNull(entry.id) ?? `rerank-${i + 1}`,
       query,
       positive,
       negative,
@@ -283,12 +278,12 @@ export function resolveRerankInput(runtimeConfig, runOverrides = null) {
   if (!isPlainObject(source)) {
     throw new Error('Harness rerank requires explicit runtime.inference.rerank.');
   }
-  const query = asText(source.query);
+  const query = trimmedTextOrNull(source.query);
   if (!query) {
     throw new Error('Harness rerank requires non-empty runtime.inference.rerank.query.');
   }
   const documents = Array.isArray(source.documents)
-    ? source.documents.map(asText).filter(Boolean)
+    ? source.documents.map(trimmedTextOrNull).filter(Boolean)
     : [];
   if (documents.length === 0) {
     throw new Error('Harness rerank requires non-empty runtime.inference.rerank.documents.');
@@ -332,15 +327,15 @@ function clonePromptInput(promptInput) {
 }
 
 function resolvePromptTemplateType(source) {
-  const sourceTemplateType = asText(source?.chatTemplateType);
+  const sourceTemplateType = trimmedTextOrNull(source?.chatTemplateType);
   if (sourceTemplateType) {
     return sourceTemplateType;
   }
-  const modelConfigTemplateType = asText(source?.modelConfig?.chatTemplateType);
+  const modelConfigTemplateType = trimmedTextOrNull(source?.modelConfig?.chatTemplateType);
   if (modelConfigTemplateType) {
     return modelConfigTemplateType;
   }
-  return asText(source?.manifest?.inference?.chatTemplate?.type);
+  return trimmedTextOrNull(source?.manifest?.inference?.chatTemplate?.type);
 }
 
 function assertPromptContract(runtimePrompt, templateType, source = 'runtime.inference.prompt') {
@@ -371,7 +366,7 @@ export function describePromptInput(promptInput) {
   if (isPlainObject(promptInput?.image) && typeof promptInput?.prompt === 'string') {
     const width = Number.isFinite(promptInput.image.width) ? promptInput.image.width : '?';
     const height = Number.isFinite(promptInput.image.height) ? promptInput.image.height : '?';
-    const source = asText(promptInput.image.source) ?? 'image';
+    const source = trimmedTextOrNull(promptInput.image.source) ?? 'image';
     return `${source} ${width}x${height}: ${promptInput.prompt}`;
   }
   const firstMessage = Array.isArray(promptInput?.messages)
@@ -380,15 +375,15 @@ export function describePromptInput(promptInput) {
   const firstContent = Array.isArray(firstMessage?.content)
     ? firstMessage.content[0]
     : null;
-  const sourceLang = asText(firstContent?.source_lang_code);
-  const targetLang = asText(firstContent?.target_lang_code);
-  const text = asText(firstContent?.text);
+  const sourceLang = trimmedTextOrNull(firstContent?.source_lang_code);
+  const targetLang = trimmedTextOrNull(firstContent?.target_lang_code);
+  const text = trimmedTextOrNull(firstContent?.text);
   if (sourceLang && targetLang) {
     return `${sourceLang} -> ${targetLang}: ${text || '[non-text request]'}`;
   }
-  const stringContent = asText(firstMessage?.content);
+  const stringContent = trimmedTextOrNull(firstMessage?.content);
   if (stringContent) {
-    const role = asText(firstMessage?.role) || 'user';
+    const role = trimmedTextOrNull(firstMessage?.role) || 'user';
     return `${role}: ${stringContent}`;
   }
   try {
@@ -399,7 +394,7 @@ export function describePromptInput(promptInput) {
 }
 
 function decodeBase64ToBytes(base64, label) {
-  const normalized = asText(base64);
+  const normalized = trimmedTextOrNull(base64);
   if (!normalized) {
     throw new Error(`${label} must be a non-empty base64 string.`);
   }

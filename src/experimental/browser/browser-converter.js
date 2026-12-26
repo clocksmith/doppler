@@ -66,6 +66,7 @@ import { parseGGUFModel as parseSharedGGUFModel } from '../../converter/parsers/
 import { createConverterConfig } from '../../config/schema/index.js';
 import { MB, GB } from "../../config/schema/runtime/units.schema.js";
 import { log, trace } from '../../debug/index.js';
+import { attachRelativePath } from './file-picker.js';
 
 // Re-export types for consumers
 export {
@@ -122,18 +123,6 @@ function getFilePath(file) {
 
 function normalizePath(path) {
   return String(path || '').replace(/\\/g, '/');
-}
-
-function attachRelativePath(file, relativePath) {
-  if (!file || !relativePath) return;
-  try {
-    Object.defineProperty(file, 'relativePath', {
-      value: relativePath,
-      configurable: true,
-    });
-  } catch {
-    // Ignore if File is non-extensible in this environment.
-  }
 }
 
 function getBaseName(path) {

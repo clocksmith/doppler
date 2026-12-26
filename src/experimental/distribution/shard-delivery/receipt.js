@@ -12,7 +12,7 @@ import {
   resolveP2PSessionToken,
   evaluateP2PPolicyDecision,
 } from '../p2p-control-plane.js';
-import { DEFAULT_P2P_MAX_CONSECUTIVE_FAILURES, DEFAULT_P2P_QUARANTINE_MS, DISTRIBUTION_SOURCE_P2P, assertP2PPayloadBoundary, createP2PPolicyDeniedError, createShardSizeMismatchError, enforceP2PSecurityAndAbusePolicy, normalizeOptionalTimestamp, normalizeOptionalToken } from './retry.js';
+import { DEFAULT_P2P_MAX_CONSECUTIVE_FAILURES, DEFAULT_P2P_QUARANTINE_MS, DISTRIBUTION_SOURCE_P2P, assertP2PPayloadBoundary, createP2PPolicyDeniedError, createShardSizeMismatchError, enforceP2PSecurityAndAbusePolicy, normalizeOptionalTimestamp } from './retry.js';
 import { isCancellation, waitUnlessAborted } from '../../../errors/doppler-error.js';
 import { appendHttpTransferChunk, clearPersistedShardState, createHttpTransferState, finalizeHttpTransferState, persistHttpTransferState, resetHttpTransferState, resolvePersistedResumeOffset } from '../../../storage/download/http-transport.js';
 
@@ -94,7 +94,7 @@ export function applyControlPlaneSessionUpdate(p2pConfig, sessionUpdate) {
     return;
   }
   if (sessionUpdate.hasSessionToken === true) {
-    p2pConfig.security.sessionToken = normalizeOptionalToken(sessionUpdate.sessionToken);
+    p2pConfig.security.sessionToken = stringifiedTextOrNull(sessionUpdate.sessionToken);
   }
   if (sessionUpdate.hasTokenExpiresAtMs === true) {
     p2pConfig.security.tokenExpiresAtMs = normalizeOptionalTimestamp(sessionUpdate.tokenExpiresAtMs);
@@ -514,4 +514,5 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
   throw lastError;
 }
 import { normalizeManifestVersionSet, assertExpectedHash, assertExpectedSize, assertExpectedManifestVersionSet, createAbortError } from '../../../storage/download/http-contract.js';
+import { stringifiedTextOrNull } from '../../../formats/text-value.js';
 export { normalizeManifestVersionSet, assertExpectedHash, assertExpectedSize, assertExpectedManifestVersionSet, createAbortError };

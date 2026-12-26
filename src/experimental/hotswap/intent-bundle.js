@@ -1,4 +1,6 @@
 import { getRegistry } from '../../config/kernels/registry.js';
+import { bytesToHex } from '../../formats/hex.js';
+import { stableStringify } from './manifest.js';
 
 export async function fetchIntentBundle(url) {
   const response = await fetch(url, { cache: 'no-store' });
@@ -108,21 +110,3 @@ async function computeSha256Hex(value) {
   throw new Error('WebCrypto/SHA-256 unavailable (secure context required)');
 }
 
-function bytesToHex(bytes) {
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function stableStringify(value) {
-  if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value);
-  }
-
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => stableStringify(item)).join(',')}]`;
-  }
-
-  const record = value;
-  const keys = Object.keys(record).sort();
-  const entries = keys.map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`);
-  return `{${entries.join(',')}}`;
-}

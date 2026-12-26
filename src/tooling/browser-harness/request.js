@@ -1,6 +1,6 @@
 import { isPlainObject } from '../../formats/plain-object.js';
 import { sha256Hex } from '../../formats/sha256.js';
-import { stableSortObject } from '../../formats/stable-sort-object.js';
+import { sortedJson } from '../../formats/sorted-json.js';
 
 export const BROWSER_WORKLOAD_SET = Object.freeze([
   'kernels',
@@ -247,12 +247,8 @@ export function resolveDispatchSuite(mode, workload) {
   return workload;
 }
 
-export function stableJson(value) {
-  return JSON.stringify(stableSortObject(value)) ?? 'null';
-}
-
 export function hashStableJson(value) {
-  return `sha256:${sha256Hex(stableJson(value))}`;
+  return `sha256:${sha256Hex(sortedJson(value))}`;
 }
 
 export function resolveExecutionGraphHash(manifest) {

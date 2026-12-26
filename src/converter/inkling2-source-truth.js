@@ -1,17 +1,11 @@
 import { createSourceTruthPacket, forgeModelIRV2 } from './source-truth-forge.js';
-import { sha256Hex } from '../formats/sha256.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
 import {
   resolveInkling2LoopSchedule,
   resolveInkling2LoopLayer,
   resolveInkling2LayerAttentionTypes,
   validateInkling2SourceHeader,
 } from './inkling2-loop-source.js';
-
-/** @param {unknown} value @returns {string} */
-function canonicalSha256Digest(value) {
-  return `sha256:${sha256Hex(JSON.stringify(stableSortObject(value)))}`;
-}
+import { hashSortedJson } from '../formats/sorted-json.js';
 
 /** @type {typeof import("./inkling2-source-truth.js").forgeInkling2SourceTruth} */
 export function forgeInkling2SourceTruth(rawConfig, headerTensors, options = {}) {
@@ -22,9 +16,9 @@ export function forgeInkling2SourceTruth(rawConfig, headerTensors, options = {})
     throw new Error('forgeInkling2SourceTruth requires a valid Inkling 2 loop config.');
   }
 
-  const configHash = options.configHash ?? canonicalSha256Digest(rawConfig);
+  const configHash = options.configHash ?? hashSortedJson(rawConfig);
   const headersArtifact = { tensors: headerTensors };
-  const headersHash = options.headersHash ?? canonicalSha256Digest(headersArtifact);
+  const headersHash = options.headersHash ?? hashSortedJson(headersArtifact);
   const modelId = options.modelId ?? 'inkling-2-mini-text-nvfp4-mxfp8';
   const checkpointId = options.checkpointId ?? 'thinkingmachines/Inkling-2-Mini';
   const repository = options.repository ?? 'thinkingmachines/Inkling-2-Mini';

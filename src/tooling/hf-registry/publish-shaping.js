@@ -1,6 +1,7 @@
-import { ensureCatalogPayload, isPlainObject, normalizeText } from './catalog-io.js';
+import { ensureCatalogPayload, isPlainObject } from './catalog-io.js';
 
 import { getEntryHfSpec } from './registry-urls.js';
+import { trimmedText } from '../../formats/text-value.js';
 
 function sortCatalogEntries(models) {
   models.sort((left, right) => {
@@ -9,8 +10,8 @@ function sortCatalogEntries(models) {
     if (leftSort !== rightSort) {
       return leftSort - rightSort;
     }
-    return normalizeText(left?.label || left?.modelId).localeCompare(
-      normalizeText(right?.label || right?.modelId)
+    return trimmedText(left?.label || left?.modelId).localeCompare(
+      trimmedText(right?.label || right?.modelId)
     );
   });
   return models;
@@ -18,13 +19,13 @@ function sortCatalogEntries(models) {
 
 export function isHostedRegistryApprovedEntry(entry) {
   return entry?.lifecycle?.availability?.hf === true
-    && normalizeText(entry?.lifecycle?.status?.runtime) === 'active'
-    && normalizeText(entry?.lifecycle?.status?.tested) === 'verified';
+    && trimmedText(entry?.lifecycle?.status?.runtime) === 'active'
+    && trimmedText(entry?.lifecycle?.status?.tested) === 'verified';
 }
 
 
 export function buildPublishedRegistryEntry(localEntry, revision) {
-  const modelId = normalizeText(localEntry?.modelId);
+  const modelId = trimmedText(localEntry?.modelId);
   if (!modelId) {
     throw new Error('Published registry entry requires a non-empty modelId.');
   }
@@ -48,7 +49,7 @@ export function buildPublishedRegistryEntry(localEntry, revision) {
   next.hf = {
     ...hf,
     repoId,
-    revision: normalizeText(revision),
+    revision: trimmedText(revision),
     path: repoPath,
   };
   next.lifecycle = {
@@ -77,8 +78,8 @@ export function buildHostedRegistryPayload(payload, revisionOverrides = new Map(
     if (shapeErrors.length > 0) {
       throw new Error(shapeErrors.join('\n'));
     }
-    const modelId = normalizeText(entry?.modelId);
-    const revisionOverride = normalizeText(normalizedOverrides.get(modelId));
+    const modelId = trimmedText(entry?.modelId);
+    const revisionOverride = trimmedText(normalizedOverrides.get(modelId));
     if (revisionOverride) {
       return buildPublishedRegistryEntry(entry, revisionOverride);
     }
@@ -90,16 +91,16 @@ export function buildHostedRegistryPayload(payload, revisionOverrides = new Map(
     lifecycleSchemaVersion: Number.isFinite(Number(source.lifecycleSchemaVersion))
       ? Number(source.lifecycleSchemaVersion)
       : 1,
-    updatedAt: normalizeText(source.updatedAt) || new Date().toISOString().slice(0, 10),
+    updatedAt: trimmedText(source.updatedAt) || new Date().toISOString().slice(0, 10),
     models,
   };
 }
 
 function validateRegistryEntryArtifactIdentity(entry, suffix, options = {}) {
   const errors = [];
-  const modelId = normalizeText(entry?.modelId) || 'unknown-model';
+  const modelId = trimmedText(entry?.modelId) || 'unknown-model';
   for (const field of ['sourceCheckpointId', 'weightCapsuleId', 'manifestVariantId']) {
-    if (!normalizeText(entry?.[field])) {
+    if (!trimmedText(entry?.[field])) {
       errors.push(`${modelId}: ${field} is required ${suffix}`);
     }
   }
@@ -128,7 +129,7 @@ function validateRegistryEntryArtifactIdentity(entry, suffix, options = {}) {
     }
     const primaryWeightCapsuleIds = options.primaryWeightCapsuleIds;
     if (primaryWeightCapsuleIds instanceof Set) {
-      const weightCapsuleId = normalizeText(entry?.weightCapsuleId);
+      const weightCapsuleId = trimmedText(entry?.weightCapsuleId);
       if (weightCapsuleId && !primaryWeightCapsuleIds.has(weightCapsuleId)) {
         errors.push(
           `${modelId}: artifactCompleteness="weights-ref" requires a primary lane ` +
@@ -152,7 +153,7 @@ function collectPrimaryWeightCapsuleIds(entries) {
   if (!Array.isArray(entries)) return ids;
   for (const entry of entries) {
     if (entry?.artifactCompleteness === 'complete' && entry?.weightsRefAllowed === false) {
-      const weightCapsuleId = normalizeText(entry?.weightCapsuleId);
+      const weightCapsuleId = trimmedText(entry?.weightCapsuleId);
       if (weightCapsuleId) {
         ids.add(weightCapsuleId);
       }
@@ -163,7 +164,7 @@ function collectPrimaryWeightCapsuleIds(entries) {
 
 export function validateLocalHfEntryShape(entry) {
   const errors = [];
-  const modelId = normalizeText(entry?.modelId) || 'unknown-model';
+  const modelId = trimmedText(entry?.modelId) || 'unknown-model';
   const hfSpec = getEntryHfSpec(entry);
   if (!hfSpec.repoId) {
     errors.push(`${modelId}: hf.repoId is required when lifecycle.availability.hf=true`);

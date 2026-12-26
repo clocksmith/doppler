@@ -2,6 +2,7 @@ import { InferencePipeline } from '../text/pipeline.js';
 import { registerPipeline } from '../registry.js';
 import { createInitializedPipeline } from '../factory.js';
 import { canonicalizeLegacyEnumValue } from '../../../config/legacy-enum-values.js';
+import { isPlainObject } from '../../../formats/plain-object.js';
 
 // Legacy snake_case spellings (structured_json_head, dream_*) are read through
 // the legacy enum table by the pipeline registry and the type check below.
@@ -13,10 +14,6 @@ const STRUCTURED_JSON_HEAD_MODEL_TYPES = Object.freeze([
   'dream-synthesis',
   'dream-energy-compose',
 ]);
-
-function isObj(value) {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 
 function toHex(bytes) {
   let out = '';
@@ -80,13 +77,13 @@ function parseStructuredJSONObject(rawText) {
 }
 
 function resolveStructuredRuntime(manifest, runtimeConfig) {
-  const modelCfg = isObj(manifest?.inference?.structuredJsonHead)
+  const modelCfg = isPlainObject(manifest?.inference?.structuredJsonHead)
     ? manifest.inference.structuredJsonHead
     : null;
   if (!modelCfg) {
     throw new Error('StructuredJsonHeadPipeline: manifest.inference.structuredJsonHead is required.');
   }
-  const runtimeCfg = isObj(runtimeConfig?.inference?.structuredJsonHead)
+  const runtimeCfg = isPlainObject(runtimeConfig?.inference?.structuredJsonHead)
     ? runtimeConfig.inference.structuredJsonHead
     : {};
   const resolvedMaxTokens = Number.isFinite(runtimeCfg.maxTokens)
@@ -136,7 +133,7 @@ export class StructuredJsonHeadPipeline extends InferencePipeline {
       this.reset();
     }
 
-    const options = isObj(request?.options) ? { ...request.options } : {};
+    const options = isPlainObject(request?.options) ? { ...request.options } : {};
     options.maxTokens = maxTokens;
     options.temperature = temperature;
 
@@ -149,7 +146,7 @@ export class StructuredJsonHeadPipeline extends InferencePipeline {
     }
 
     const output = parseStructuredJSONObject(rawText);
-    if (!isObj(output)) {
+    if (!isPlainObject(output)) {
       throw new Error('StructuredJsonHeadPipeline.inferJSON: output must be a JSON object.');
     }
 

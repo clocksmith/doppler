@@ -2,15 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import { parseJsonl } from './jsonl.js';
-
-function isObjectRecord(value) {
-  return value && typeof value === 'object' && !Array.isArray(value);
-}
-
-function normalizeOptionalString(value) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  return text || null;
-}
+import { trimmedTextOrNull } from '../../../formats/text-value.js';
+import { isPlainObject } from '../../../formats/plain-object.js';
 
 function normalizeOptionalStringArray(value, index, label) {
   if (value === undefined || value === null) {
@@ -35,7 +28,7 @@ function normalizeOptionalObject(value, index, label) {
   if (value === undefined || value === null) {
     return null;
   }
-  if (!isObjectRecord(value)) {
+  if (!isPlainObject(value)) {
     throw new Error(`teacher trace row ${index + 1} ${label} must be an object.`);
   }
   return value;
@@ -65,11 +58,11 @@ function renderMessages(messages, index) {
   const lines = [];
   for (let messageIndex = 0; messageIndex < messages.length; messageIndex += 1) {
     const message = messages[messageIndex];
-    if (!isObjectRecord(message)) {
+    if (!isPlainObject(message)) {
       throw new Error(`teacher trace row ${index + 1} message ${messageIndex + 1} must be an object.`);
     }
-    const role = normalizeOptionalString(message.role);
-    const content = normalizeOptionalString(message.content);
+    const role = trimmedTextOrNull(message.role);
+    const content = trimmedTextOrNull(message.content);
     if (!role || !content) {
       throw new Error(`teacher trace row ${index + 1} message ${messageIndex + 1} requires role and content.`);
     }
@@ -79,15 +72,15 @@ function renderMessages(messages, index) {
 }
 
 function resolveTeacherModelId(record, options, index) {
-  const teacher = isObjectRecord(record.teacher) ? record.teacher : null;
-  const value = normalizeOptionalString(record.teacherModelId)
-    || normalizeOptionalString(record.teacher_model_id)
-    || normalizeOptionalString(record.teacherModel)
-    || normalizeOptionalString(record.teacher_model)
-    || normalizeOptionalString(record.model)
-    || normalizeOptionalString(teacher?.modelId)
-    || normalizeOptionalString(teacher?.model)
-    || normalizeOptionalString(options.teacherModelId);
+  const teacher = isPlainObject(record.teacher) ? record.teacher : null;
+  const value = trimmedTextOrNull(record.teacherModelId)
+    || trimmedTextOrNull(record.teacher_model_id)
+    || trimmedTextOrNull(record.teacherModel)
+    || trimmedTextOrNull(record.teacher_model)
+    || trimmedTextOrNull(record.model)
+    || trimmedTextOrNull(teacher?.modelId)
+    || trimmedTextOrNull(teacher?.model)
+    || trimmedTextOrNull(options.teacherModelId);
   if (!value) {
     throw new Error(`teacher trace row ${index + 1} requires teacherModelId.`);
   }
@@ -107,8 +100,8 @@ function resolvePrompt(record, index) {
 function resolveCompletion(record, index) {
   const direct = readStringField(record, ['completion', 'target', 'output', 'response'], index, 'completion/target/output');
   if (direct) return direct;
-  const assistant = isObjectRecord(record.assistant) ? record.assistant : null;
-  const assistantContent = normalizeOptionalString(assistant?.content);
+  const assistant = isPlainObject(record.assistant) ? record.assistant : null;
+  const assistantContent = trimmedTextOrNull(assistant?.content);
   if (assistantContent) {
     return { field: 'assistant.content', value: assistantContent };
   }
@@ -116,21 +109,21 @@ function resolveCompletion(record, index) {
 }
 
 export function normalizeTeacherTrace(record, index = 0, options = {}) {
-  if (!isObjectRecord(record)) {
+  if (!isPlainObject(record)) {
     throw new Error(`teacher trace row ${index + 1} must be an object.`);
   }
   const prompt = resolvePrompt(record, index);
   const completion = resolveCompletion(record, index);
   const teacherModelId = resolveTeacherModelId(record, options, index);
-  const policyId = normalizeOptionalString(record.policyId)
-    || normalizeOptionalString(record.policy_id)
-    || normalizeOptionalString(record.sourcePolicyId)
-    || normalizeOptionalString(record.source_policy_id)
-    || normalizeOptionalString(options.policyId)
-    || normalizeOptionalString(options.sourcePolicyId);
-  const traceId = normalizeOptionalString(record.id)
-    || normalizeOptionalString(record.traceId)
-    || normalizeOptionalString(record.trace_id)
+  const policyId = trimmedTextOrNull(record.policyId)
+    || trimmedTextOrNull(record.policy_id)
+    || trimmedTextOrNull(record.sourcePolicyId)
+    || trimmedTextOrNull(record.source_policy_id)
+    || trimmedTextOrNull(options.policyId)
+    || trimmedTextOrNull(options.sourcePolicyId);
+  const traceId = trimmedTextOrNull(record.id)
+    || trimmedTextOrNull(record.traceId)
+    || trimmedTextOrNull(record.trace_id)
     || `teacher-trace-${index + 1}`;
   return {
     id: traceId,
@@ -139,21 +132,21 @@ export function normalizeTeacherTrace(record, index = 0, options = {}) {
     promptField: prompt.field,
     completionField: completion.field,
     teacherModelId,
-    studentBaseModelId: normalizeOptionalString(record.studentBaseModelId)
-      || normalizeOptionalString(record.student_base_model_id)
-      || normalizeOptionalString(options.studentBaseModelId),
-    domain: normalizeOptionalString(record.domain) || normalizeOptionalString(options.domain),
-    taskKind: normalizeOptionalString(record.taskKind)
-      || normalizeOptionalString(record.task_kind)
-      || normalizeOptionalString(options.taskKind),
+    studentBaseModelId: trimmedTextOrNull(record.studentBaseModelId)
+      || trimmedTextOrNull(record.student_base_model_id)
+      || trimmedTextOrNull(options.studentBaseModelId),
+    domain: trimmedTextOrNull(record.domain) || trimmedTextOrNull(options.domain),
+    taskKind: trimmedTextOrNull(record.taskKind)
+      || trimmedTextOrNull(record.task_kind)
+      || trimmedTextOrNull(options.taskKind),
     policyId,
     sourcePolicyId: policyId,
-    gepaCandidateId: normalizeOptionalString(record.gepaCandidateId)
-      || normalizeOptionalString(record.gepa_candidate_id)
-      || normalizeOptionalString(options.gepaCandidateId),
+    gepaCandidateId: trimmedTextOrNull(record.gepaCandidateId)
+      || trimmedTextOrNull(record.gepa_candidate_id)
+      || trimmedTextOrNull(options.gepaCandidateId),
     sourceFiles: normalizeOptionalStringArray(record.sourceFiles ?? record.source_files ?? options.sourceFiles, index, 'sourceFiles'),
     generationParams: normalizeOptionalObject(record.generationParams ?? record.generation_params ?? options.generationParams, index, 'generationParams'),
-    license: normalizeOptionalString(record.license) || normalizeOptionalString(options.license),
+    license: trimmedTextOrNull(record.license) || trimmedTextOrNull(options.license),
     provenance: normalizeOptionalObject(record.provenance ?? options.provenance, index, 'provenance'),
   };
 }

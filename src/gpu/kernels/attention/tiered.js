@@ -9,7 +9,8 @@ import { getPipelineBindGroupLayout } from "../pipeline-cache.js";
 import { hasRequiredFeatures } from "../feature-check.js";
 import { selectRuleValue as selectKernelRuleValue } from "../rule-registry.js";
 import { getRequiredVariantMaxKVLen } from "./plan.js";
-import { assertAttentionBindGroupBuffer, dispatchAttentionKernel, getPageTableFallbackBuffer, releaseAttentionUniform, resolveAttentionExecution } from "./executors.js";
+import { assertAttentionBindGroupBuffer, dispatchAttentionKernel, getPageTableFallbackBuffer, releaseAttentionUniform } from "./executors.js";
+import { resolveExecution } from '../kernel-execution.js';
 
 // Track if we've logged the attention tier selection (avoid spam)
 
@@ -66,7 +67,7 @@ async function executeAttentionTiered(
   headDim,
   options = {}
 ) {
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     coldLen = 0,

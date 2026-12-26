@@ -1,4 +1,5 @@
 import { canonicalizeLegacyEnumValue } from '../../../config/legacy-enum-values.js';
+import { requirePlainObject } from '../../../formats/require-value.js';
 
 const REQUIRED_POSITIVE_INTEGER_FIELDS = [
   'canvasLength',
@@ -11,13 +12,6 @@ const REQUIRED_NON_NEGATIVE_NUMBER_FIELDS = [
   'tMin',
   'tMax',
 ];
-
-function requireObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
 
 function readPositiveInteger(source, field, label) {
   const value = source[field];
@@ -82,7 +76,7 @@ function readEosTokenIds(source, label) {
 }
 
 function readRouterContract(source, label) {
-  const router = requireObject(source.router, `${label}.router`);
+  const router = requirePlainObject(source.router, `${label}.router`);
   for (const field of ['scaleHiddenStates', 'normalizeTopK', 'perExpertScale']) {
     if (typeof router[field] !== 'boolean') {
       throw new Error(`${label}.router.${field} must be boolean.`);
@@ -104,7 +98,7 @@ export function parseDiffusionGemmaConfig(manifest) {
     throw new Error(`Manifest "${modelId}" must declare modelType="diffusion_gemma".`);
   }
 
-  const contract = requireObject(
+  const contract = requirePlainObject(
     manifest?.inference?.diffusionGemma,
     `Manifest "${modelId}" inference.diffusionGemma`
   );

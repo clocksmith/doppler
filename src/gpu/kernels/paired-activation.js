@@ -1,11 +1,9 @@
-import { createTensor } from '../tensor.js';
+import { createTensor, PAIRED_F32 } from '../tensor.js';
 import { getDevice } from '../device.js';
 import { unifiedKernelWrapper, withKernelOutput } from './kernel-execution.js';
 import { WORKGROUP_SIZES } from './constants.js';
 import { selectRuleValue } from './rule-registry.js';
 
-/** @type {Readonly<import('../tensor.js').TensorRepresentation>} */
-const PAIR = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
 /** @param {import('../tensor.js').Tensor} value @param {number} count */
 function validate(value, count) {
   if (!Number.isSafeInteger(count) || count <= 0 || count > 0xffffffff) throw new Error('[PairedActivation] Positive U32 count required.');
@@ -56,7 +54,7 @@ async function execute(target, a, b, count, operation, options, scale, gatedInpu
     await unifiedKernelWrapper(pipeline.operation, target, pipeline.variant, inplace ? [output] : (operation === 'scale' || operation === 'silu_unary' ? [a, output] : [a, b, output]), {
       size: count, scale_hi: Math.fround(scale), scale_lo: Math.fround(scale - Math.fround(scale)),
     }, [x, Math.ceil(workgroups / x), 1], pipeline.constants);
-    return createTensor(output, 'f32', outputShape, 'paired_pointwise', PAIR);
+    return createTensor(output, 'f32', outputShape, 'paired_pointwise', PAIRED_F32);
   });
 }
 /** @type {typeof import('./paired-activation.js').executePairedAdd} */

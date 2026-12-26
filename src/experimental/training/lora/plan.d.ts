@@ -7,7 +7,6 @@ export declare const getLoraRunnerCompatibility: any;
 export declare const getPipelineConfig: any;
 export declare const getRunnerKey: any;
 export declare const isCausalLmLoraWorkload: any;
-export declare const isObjectRecord: any;
 export declare const normalizeLoraTargetModules: any;
 export declare const normalizeProviderEvalReport: any;
 export declare const preflightCausalLmLoraWorkload: any;

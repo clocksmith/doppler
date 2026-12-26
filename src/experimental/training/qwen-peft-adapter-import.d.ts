@@ -89,3 +89,5 @@ export declare function uploadQwenPeftAdapterToLayers(
   layers: QwenHybridLayer[],
   adapter: QwenPeftAdapterImport
 ): { tensorCount: number; elementCount: number; canonicalNames: string[] };
+
+export declare function sameShape(left: unknown, right: unknown): boolean;

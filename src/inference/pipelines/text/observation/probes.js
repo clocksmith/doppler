@@ -9,7 +9,7 @@ import { getDevice } from "../../../../gpu/device.js";
 import { allowReadback } from "../../../../debug/perf-guards.js";
 import { f16ToF32 } from "../../../../loader/dtype-utils.js";
 import { readBufferSlice } from "../../../../memory/buffer-pool.js";
-import { PROBE_TO_CANONICAL, getOperatorClass } from './stage-names.js';
+import { getOperatorClass, canonicalizeProbeStage } from './stage-names.js';
 import { buildOpId } from "../execution/operator-identity.js";
 
 import { getDriftPolicyId } from "../policy/drift-policy.js";
@@ -260,7 +260,7 @@ export async function runProbes(stage, buffer, options) {
       recordList.push(tsirRecord);
     }
   }
-  const canonicalStage = getCanonicalStageName(stage);
+  const canonicalStage = canonicalizeProbeStage(stage);
   if (diagnostics?.enabled && diagnostics.emitter && canonicalStage) {
     const opId = buildOpId(canonicalStage, layerIdx);
     const operatorClass = getOperatorClass(canonicalStage);
@@ -357,10 +357,6 @@ export async function runProbes(stage, buffer, options) {
   }
 }
 
-
-function getCanonicalStageName(probeStageName) {
-  return PROBE_TO_CANONICAL[probeStageName] ?? null;
-}
 
 async function buildDiagnosticCapture(level, buffer, options) {
   if (level === 'none') return null;

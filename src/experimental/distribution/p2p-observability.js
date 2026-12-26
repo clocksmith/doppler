@@ -1,3 +1,5 @@
+import { stringifiedTextOrNull } from '../../formats/text-value.js';
+
 export const P2P_OBSERVABILITY_SCHEMA_VERSION = 1;
 
 const DEFAULT_SLO_TARGETS = Object.freeze({
@@ -28,14 +30,6 @@ function asNonNegativeInteger(value, fallback = 0) {
   return parsed;
 }
 
-function asStringOrNull(value) {
-  if (value === undefined || value === null) {
-    return null;
-  }
-  const normalized = String(value).trim();
-  return normalized || null;
-}
-
 function sumFailureCodes(failureCodes) {
   if (!failureCodes || typeof failureCodes !== 'object') {
     return 0;
@@ -52,7 +46,7 @@ function mergeFailureCodes(into, failureCodes) {
     return;
   }
   for (const [code, rawCount] of Object.entries(failureCodes)) {
-    const key = asStringOrNull(code) ?? 'unknown';
+    const key = stringifiedTextOrNull(code) ?? 'unknown';
     const count = asNonNegativeInteger(rawCount, 0);
     into[key] = (into[key] ?? 0) + count;
   }
@@ -138,7 +132,7 @@ export function createP2PDeliveryObservabilityRecord(input, context = {}) {
   const p2pAttempts = asNonNegativeInteger(sourceAttempts.p2p, 0);
   const httpAttempts = asNonNegativeInteger(sourceAttempts.http, 0);
   const cacheAttempts = asNonNegativeInteger(sourceAttempts.cache, 0);
-  const successSource = asStringOrNull(metrics.successSource);
+  const successSource = stringifiedTextOrNull(metrics.successSource);
   const attemptCount = asNonNegativeInteger(metrics.attemptCount, p2pAttempts + httpAttempts + cacheAttempts);
   const totalDurationMs = asFiniteNumber(metrics.totalDurationMs, 0);
   const p2pRttAvgMs = Number.isFinite(metrics?.p2pRttMs?.avg) ? metrics.p2pRttMs.avg : null;
@@ -147,7 +141,7 @@ export function createP2PDeliveryObservabilityRecord(input, context = {}) {
   return {
     schemaVersion: P2P_OBSERVABILITY_SCHEMA_VERSION,
     timestampMs: asNonNegativeInteger(context.timestampMs ?? Date.now(), Date.now()),
-    modelId: asStringOrNull(context.modelId),
+    modelId: stringifiedTextOrNull(context.modelId),
     shardIndex: Number.isInteger(context.shardIndex) ? context.shardIndex : null,
     successSource,
     attemptCount,
@@ -265,7 +259,7 @@ export function buildP2PAlertsFromSummary(summary, options = {}) {
     'latency-p95-breach': 'warning',
   };
   const escalatedBreaches = new Set(Array.isArray(options.escalateBreaches)
-    ? options.escalateBreaches.map((entry) => asStringOrNull(entry)).filter(Boolean)
+    ? options.escalateBreaches.map((entry) => stringifiedTextOrNull(entry)).filter(Boolean)
     : []);
 
   const breaches = Array.isArray(summary?.slo?.breaches)
@@ -273,7 +267,7 @@ export function buildP2PAlertsFromSummary(summary, options = {}) {
     : [];
 
   return breaches.map((breach) => {
-    const id = asStringOrNull(breach.id) ?? 'unknown-breach';
+    const id = stringifiedTextOrNull(breach.id) ?? 'unknown-breach';
     const baseSeverity = severityByBreach[id] ?? 'warning';
     const severity = escalatedBreaches.has(id)
       ? 'critical'

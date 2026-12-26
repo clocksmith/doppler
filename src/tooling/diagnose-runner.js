@@ -9,29 +9,22 @@ import { findFirstDivergence } from "../inference/pipelines/text/observation/ope
 import { getDriftTolerance } from "../inference/pipelines/text/policy/drift-policy.js";
 import { destroyDevice, resetDeviceState, getKernelCapabilities } from '../gpu/device.js';
 import { isPlainObject } from '../formats/plain-object.js';
-
-function cloneValue(value) {
-  if (value == null) return value;
-  if (typeof structuredClone === 'function') {
-    return structuredClone(value);
-  }
-  return JSON.parse(JSON.stringify(value));
-}
+import { cloneJsonValue } from '../formats/clone-json.js';
 
 function mergeRecords(base, patch) {
   if (!isPlainObject(base)) {
-    return cloneValue(patch);
+    return cloneJsonValue(patch);
   }
   if (!isPlainObject(patch)) {
-    return cloneValue(base);
+    return cloneJsonValue(base);
   }
-  const merged = { ...cloneValue(base) };
+  const merged = { ...cloneJsonValue(base) };
   for (const [key, value] of Object.entries(patch)) {
     if (isPlainObject(value) && isPlainObject(merged[key])) {
       merged[key] = mergeRecords(merged[key], value);
       continue;
     }
-    merged[key] = cloneValue(value);
+    merged[key] = cloneJsonValue(value);
   }
   return merged;
 }
@@ -54,8 +47,8 @@ function buildRunSummary(label, provider, response) {
     provider,
     modelId: response?.modelId ?? null,
     output: typeof response?.output === 'string' ? response.output : null,
-    timing: cloneValue(response?.timing ?? null),
-    deviceInfo: cloneValue(response?.deviceInfo ?? null),
+    timing: cloneJsonValue(response?.timing ?? null),
+    deviceInfo: cloneJsonValue(response?.deviceInfo ?? null),
     metrics: {
       totalRunMs: metrics.totalRunMs ?? null,
       firstTokenMs: metrics.firstTokenMs ?? null,
@@ -66,8 +59,8 @@ function buildRunSummary(label, provider, response) {
       kernelPathId: metrics.kernelPathId ?? null,
       kernelPathSource: metrics.kernelPathSource ?? null,
     },
-    operatorDiagnostics: cloneValue(metrics.operatorDiagnostics ?? null),
-    reportInfo: cloneValue(response?.reportInfo ?? null),
+    operatorDiagnostics: cloneJsonValue(metrics.operatorDiagnostics ?? null),
+    reportInfo: cloneJsonValue(response?.reportInfo ?? null),
     artifacts: null,
   };
 }
@@ -106,7 +99,7 @@ function summarizeDivergence(difference) {
 
   return {
     found: true,
-    ...cloneValue(difference),
+    ...cloneJsonValue(difference),
   };
 }
 
@@ -126,7 +119,7 @@ async function resolveProviderInfo(providerModule) {
     return null;
   }
   try {
-    return cloneValue(await providerInfoFn());
+    return cloneJsonValue(await providerInfoFn());
   } catch {
     return null;
   }
@@ -168,9 +161,9 @@ function buildSemanticBundleSummary(summary) {
     provider: summary.provider,
     modelId: summary.modelId,
     output: summary.output,
-    timing: cloneValue(summary.timing),
-    deviceInfo: cloneValue(summary.deviceInfo),
-    metrics: cloneValue(summary.metrics),
+    timing: cloneJsonValue(summary.timing),
+    deviceInfo: cloneJsonValue(summary.deviceInfo),
+    metrics: cloneJsonValue(summary.metrics),
   };
 }
 
@@ -194,10 +187,10 @@ async function materializeSemanticBundle(summary, providerModule, divergence) {
       anchorPath,
       outPath: anchorPath ? null : defaultSemanticBundleOutPath(summary),
       timeline,
-      divergence: cloneValue(divergence ?? null),
+      divergence: cloneJsonValue(divergence ?? null),
       provider: summary.provider,
       providerInfo,
-      reportInfo: cloneValue(summary.reportInfo ?? null),
+      reportInfo: cloneJsonValue(summary.reportInfo ?? null),
       summary: buildSemanticBundleSummary(summary),
       mode: 'operator-diff',
     });
@@ -239,7 +232,7 @@ async function runSingleDiagnostic(request, provider, label, options) {
     );
     enriched.cause = error;
     enriched.deviceCapabilities = capabilities
-      ? cloneValue(capabilities)
+      ? cloneJsonValue(capabilities)
       : null;
     throw enriched;
   } finally {

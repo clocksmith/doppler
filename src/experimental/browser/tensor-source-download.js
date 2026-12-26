@@ -5,7 +5,7 @@ import { isCancellation } from '../../errors/doppler-error.js';
 import { isIndexedDBAvailable, isOPFSAvailable } from '../../storage/quota.js';
 import { createIdbStore } from '../../storage/backends/idb-store.js';
 import { createFileTensorSource } from './tensor-source-file.js';
-import { createHttpTensorSource } from './tensor-source-http.js';
+import { createHttpTensorSource, inferNameFromUrl } from './tensor-source-http.js';
 
 const TEMP_DIR = 'temp-downloads';
 const TEMP_MODEL_PREFIX = '__temp_download__';
@@ -26,19 +26,6 @@ function resolveMaxDownloadBytes(options) {
   if (!Number.isFinite(raw)) return null;
   const normalized = Math.max(0, Math.floor(raw));
   return normalized > 0 ? normalized : null;
-}
-
-function inferNameFromUrl(url) {
-  try {
-    const baseHref = typeof globalThis.location !== 'undefined' ? globalThis.location.href : undefined;
-    const parsed = new URL(url, baseHref);
-    const pathname = parsed.pathname || '';
-    const part = pathname.split('/').filter(Boolean).pop();
-    return part || 'remote';
-  } catch {
-    const parts = String(url).split('/');
-    return parts[parts.length - 1] || 'remote';
-  }
 }
 
 function sanitizeFilename(name) {

@@ -2,7 +2,7 @@ import { acquireBuffer, readBuffer, releaseBuffer } from '../../memory/buffer-po
 import { getDevice } from '../device.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { createTensor } from '../tensor.js';
-import { unifiedKernelWrapper } from './kernel-execution.js';
+import { unifiedKernelWrapper, retireOrReleaseBuffer } from './kernel-execution.js';
 import { runMatmul, recordMatmul } from './matmul.js';
 import { WORKGROUP_SIZES } from './constants.js';
 
@@ -15,16 +15,6 @@ const MAX_PACKED_EXPERT_INPUT = 4096;
 /** @typedef {import('./inkling-ops.js').InklingExpertWeight} InklingExpertWeight */
 /** @typedef {import('./inkling-ops.js').InklingNVFP4ExpertWeight} InklingNVFP4ExpertWeight */
 /** @typedef {import('./inkling-ops.js').InklingMXFP8ExpertWeight} InklingMXFP8ExpertWeight */
-
-/** @param {CommandRecorder | null} recorder @param {GPUBuffer | null | undefined} buffer */
-function releaseTemp(recorder, buffer) {
-  if (!buffer) return;
-  if (recorder) {
-    recorder.retireBuffer(buffer);
-  } else {
-    releaseBuffer(buffer);
-  }
-}
 
 /** @param {BufferLike} tensorOrBuf @returns {GPUBuffer} */
 function asBuffer(tensorOrBuf) {
@@ -128,10 +118,10 @@ export async function runInklingDepthMixer(target, stateBuffers, queryBuffer, op
       },
       numTokens * numQueries
     );
-    releaseTemp(recorder, stackedBuf);
+    retireOrReleaseBuffer(recorder, stackedBuf);
     return createTensor(outBuf, 'f32', [numTokens, numQueries, hiddenSize], 'inkling_depth_out');
   } catch (error) {
-    releaseTemp(recorder, stackedBuf);
+    retireOrReleaseBuffer(recorder, stackedBuf);
     if (ownsOut && outBuf) releaseBuffer(outBuf);
     throw error;
   }
@@ -193,16 +183,16 @@ export async function runInklingMessageGate(target, hiddenBuf, messageBuf, weigh
       { count: numTokens * hiddenSize },
       Math.ceil((numTokens * hiddenSize) / WORKGROUP_SIZES.DEFAULT)
     );
-    releaseTemp(recorder, concatBuf);
-    releaseTemp(recorder, downTensor.buffer);
-    releaseTemp(recorder, forgetTensor.buffer);
-    releaseTemp(recorder, msgTensor.buffer);
+    retireOrReleaseBuffer(recorder, concatBuf);
+    retireOrReleaseBuffer(recorder, downTensor.buffer);
+    retireOrReleaseBuffer(recorder, forgetTensor.buffer);
+    retireOrReleaseBuffer(recorder, msgTensor.buffer);
     return createTensor(outBuf, 'f32', [numTokens, hiddenSize], 'inkling_mg_out');
   } catch (error) {
-    releaseTemp(recorder, concatBuf);
-    releaseTemp(recorder, downTensor?.buffer);
-    releaseTemp(recorder, forgetTensor?.buffer);
-    releaseTemp(recorder, msgTensor?.buffer);
+    retireOrReleaseBuffer(recorder, concatBuf);
+    retireOrReleaseBuffer(recorder, downTensor?.buffer);
+    retireOrReleaseBuffer(recorder, forgetTensor?.buffer);
+    retireOrReleaseBuffer(recorder, msgTensor?.buffer);
     if (outBuf) releaseBuffer(outBuf);
     throw error;
   }
@@ -414,17 +404,17 @@ export async function runInklingAttention(target, buffers, options) {
       partialAccBuf = acquireBuffer(numHeads * numSplits * headDim * 4, undefined, 'inkling_attn_partial_acc');
       await unifiedKernelWrapper('inkling_attention_split_k', target, variant, [...sharedInputs, partialMBuf, partialLBuf, partialAccBuf], { ...uniforms, num_splits: numSplits }, numHeads * numSplits);
       await unifiedKernelWrapper('inkling_attention_split_k_reduce', target, 'f32', [partialMBuf, partialLBuf, partialAccBuf, asBuffer(sinks), outBuf], { num_heads: numHeads, head_dim: headDim, num_splits: numSplits }, numHeads);
-      releaseTemp(recorder, partialMBuf);
-      releaseTemp(recorder, partialLBuf);
-      releaseTemp(recorder, partialAccBuf);
+      retireOrReleaseBuffer(recorder, partialMBuf);
+      retireOrReleaseBuffer(recorder, partialLBuf);
+      retireOrReleaseBuffer(recorder, partialAccBuf);
     } else {
       await unifiedKernelWrapper('inkling_attention', target, variant, [...sharedInputs, asBuffer(sinks), outBuf], uniforms, numTokens * numHeads);
     }
     return createTensor(outBuf, 'f32', [numTokens, numHeads * headDim], 'inkling_attn_out');
   } catch (error) {
-    releaseTemp(recorder, partialMBuf);
-    releaseTemp(recorder, partialLBuf);
-    releaseTemp(recorder, partialAccBuf);
+    retireOrReleaseBuffer(recorder, partialMBuf);
+    retireOrReleaseBuffer(recorder, partialLBuf);
+    retireOrReleaseBuffer(recorder, partialAccBuf);
     if (ownsOut) releaseBuffer(outBuf);
     throw error;
   }
@@ -677,22 +667,22 @@ export async function runInklingMoE(target, inputBuf, moeWeights, options) {
       Math.ceil((numTokens * hiddenSize) / WORKGROUP_SIZES.DEFAULT)
     );
 
-    releaseTemp(recorder, routerLogits.buffer);
-    releaseTemp(recorder, indicesBuf);
-    releaseTemp(recorder, weightsBuf);
-    releaseTemp(recorder, slotsBuf);
-    releaseTemp(recorder, gateUpBuf);
-    releaseTemp(recorder, actBuf);
-    releaseTemp(recorder, downBuf);
+    retireOrReleaseBuffer(recorder, routerLogits.buffer);
+    retireOrReleaseBuffer(recorder, indicesBuf);
+    retireOrReleaseBuffer(recorder, weightsBuf);
+    retireOrReleaseBuffer(recorder, slotsBuf);
+    retireOrReleaseBuffer(recorder, gateUpBuf);
+    retireOrReleaseBuffer(recorder, actBuf);
+    retireOrReleaseBuffer(recorder, downBuf);
     return createTensor(outBuf, 'f32', [numTokens, hiddenSize], 'inkling_moe_out');
   } catch (error) {
-    releaseTemp(recorder, routerLogits?.buffer);
-    releaseTemp(recorder, indicesBuf);
-    releaseTemp(recorder, weightsBuf);
-    releaseTemp(recorder, slotsBuf);
-    releaseTemp(recorder, gateUpBuf);
-    releaseTemp(recorder, actBuf);
-    releaseTemp(recorder, downBuf);
+    retireOrReleaseBuffer(recorder, routerLogits?.buffer);
+    retireOrReleaseBuffer(recorder, indicesBuf);
+    retireOrReleaseBuffer(recorder, weightsBuf);
+    retireOrReleaseBuffer(recorder, slotsBuf);
+    retireOrReleaseBuffer(recorder, gateUpBuf);
+    retireOrReleaseBuffer(recorder, actBuf);
+    retireOrReleaseBuffer(recorder, downBuf);
     if (ownsOut && outBuf) releaseBuffer(outBuf);
     throw error;
   }

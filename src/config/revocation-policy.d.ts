@@ -63,3 +63,5 @@ export declare function installLiveRevocationRegistry(
 export declare function assertKnownResolutionNotRevoked(identity: DopplerRevocationIdentity | null | undefined): void;
 export declare function authorizeBundledAdapter<T extends object>(adapter: T): Promise<T>;
 export declare function assertBundledAdapterAuthorized(adapter: object | null | undefined): void;
+
+export declare function requireRevocationText(value: unknown, label: string): string;

@@ -18,8 +18,6 @@ export interface DistillSample {
   targetNeg?: string | null;
 }
 
-export declare function normalizeOptionalString(value: unknown): string | null;
-
 export declare function normalizeDistillDatasetPath(value: unknown): string | null;
 
 export declare function resolveDistillDataScope(

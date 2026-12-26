@@ -4,19 +4,14 @@ import path from 'node:path';
 
 import { buildIntegrityExtensions } from '../formats/rdrr/integrity.js';
 import { parseManifest, parseTensorMap } from '../formats/rdrr/parsing.js';
+import { requirePlainObject } from '../formats/require-value.js';
+import { LOWERING_EXACTNESS_CLASSES } from '../formats/rdrr/validation.js';
 
 function hashBytesSha256Node(bytes) {
   const view = bytes instanceof Uint8Array
     ? bytes
     : new Uint8Array(bytes);
   return `sha256:${createHash('sha256').update(view).digest('hex')}`;
-}
-
-function asObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
 }
 
 function asNonEmptyString(value, label) {
@@ -41,14 +36,8 @@ function cloneMetadataWithIntegrityRefresh(metadata, blockSize) {
 async function readJsonObject(filePath, label) {
   const raw = await fs.readFile(filePath, 'utf8');
   const parsed = JSON.parse(raw);
-  return asObject(parsed, label);
+  return requirePlainObject(parsed, label);
 }
-
-const EXACTNESS_CLASS_CANONICAL = new Set([
-  'bit-exact-solo',
-  'algorithm-exact',
-  'tolerance-bounded',
-]);
 
 const EXACTNESS_CLASS_LEGACY_HYPHENATED = {
   'bit-exact-solo': 'bit-exact-solo',
@@ -88,7 +77,7 @@ function normalizeExactness(value, label) {
   }
   const text = asNonEmptyString(rawClass, `${label}.class`);
   const canonical = EXACTNESS_CLASS_LEGACY_HYPHENATED[text] ?? text;
-  if (!EXACTNESS_CLASS_CANONICAL.has(canonical)) {
+  if (!LOWERING_EXACTNESS_CLASSES.has(canonical)) {
     throw new Error(
       `${label}.class must be bit-exact-solo, algorithm-exact, tolerance-bounded, `
       + `or the Doppler-legacy hyphenated equivalent.`,
@@ -112,7 +101,7 @@ function normalizeRejectionReasons(value, label) {
 }
 
 export function normalizeManifestLoweringEntry(entry, label = 'loweringEntry') {
-  const doc = asObject(entry, label);
+  const doc = requirePlainObject(entry, label);
   const rejectionReasons = normalizeRejectionReasons(doc.rejectionReasons, `${label}.rejectionReasons`);
   const rejected = rejectionReasons.length > 0;
   const targetDescriptor = doc.targetDescriptorCorrectnessHash ?? doc.targetDescriptorHash;
@@ -193,7 +182,7 @@ function buildShardIndexMap(manifest) {
 }
 
 export async function buildManifestIntegrityFromModelDir(manifest, options = {}) {
-  const normalizedManifest = asObject(manifest, 'manifest');
+  const normalizedManifest = requirePlainObject(manifest, 'manifest');
   const modelDir = path.resolve(asNonEmptyString(options?.modelDir, 'modelDir'));
   const tensorMap = options?.tensorMap ?? await loadTensorMap(normalizedManifest, modelDir);
   const readRange = typeof options?.readRange === 'function'

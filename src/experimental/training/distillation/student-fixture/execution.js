@@ -3,7 +3,7 @@ import { createTensor } from '../../../../gpu/tensor.js';
 import { acquireBuffer, uploadData } from '../../../../memory/buffer-pool.js';
 import { OpType } from '../../autograd.js';
 import { LoraAdapter } from '../../lora.js';
-import { normalizeOptionalString } from '../suite-data.js';
+import { stringifiedTextOrNull } from '../../../../formats/text-value.js';
 
 export const DISTILL_STUDENT_GRAPH_PROJECTION = 'projection-head';
 
@@ -33,7 +33,7 @@ export async function recordTensorView(tape, input, shape, label) {
 }
 
 export function normalizeDistillStudentGraphMode(value) {
-  const normalized = normalizeOptionalString(value);
+  const normalized = stringifiedTextOrNull(value);
   if (!normalized) return DISTILL_STUDENT_GRAPH_FULL;
   const compact = normalized.toLowerCase().replace(/[-\s]/g, '_');
   if (compact === 'projection-head' || compact === 'projection') {

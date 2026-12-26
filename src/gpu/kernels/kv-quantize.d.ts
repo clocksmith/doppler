@@ -35,3 +35,5 @@ export declare function recordKVQuantize(
   scalesV: GPUBuffer,
   options: KVQuantizeOptions
 ): Promise<void>;
+
+export declare function isTurboQuantMode(mode: unknown): boolean;

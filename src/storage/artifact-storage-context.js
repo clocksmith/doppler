@@ -3,31 +3,29 @@ import { createNodeFileAccess } from './node-file-access.js';
 import { createNodeStatVerification } from './node-stat-verification.js';
 import {
   DIRECT_SOURCE_RUNTIME_MODE,
+  normalizePositiveInteger,
 } from '../formats/source-runtime.js';
 import { createSourceStorageContext } from './source-storage-context.js';
 import { computeHash, createStreamingHasher } from './shard-manager.js';
-import { bytesToHex } from './shards/integrity.js';
 import { createOpfsStore } from './backends/opfs-store.js';
 import { normalizeModelId } from './normalize-model-id.js';
 import { isNodeRuntime, importNodeModule } from '../storage/runtime-env.js';
-import { toArrayBuffer } from '../formats/array-buffer.js';
+import { toArrayBuffer, toUint8Array } from '../formats/array-buffer.js';
 import { resolveShardVerificationBufferBytes } from "../config/schema/runtime/loading.schema.js";
+import { bytesToHex } from '../formats/hex.js';
+import { trimmedText } from '../formats/text-value.js';
 
 export const ARTIFACT_FORMAT_RDRR = 'rdrr';
 export const ARTIFACT_FORMAT_DIRECT_SOURCE = 'direct-source';
 
 const SOURCE_VERIFY_CHUNK_BYTES = 4 * 1024 * 1024;
 
-function normalizeText(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 function normalizeArtifactPath(value) {
-  return normalizeText(value).replace(/\\/g, '/').replace(/^\/+/, '');
+  return trimmedText(value).replace(/\\/g, '/').replace(/^\/+/, '');
 }
 
 function normalizeHashAlgorithm(value) {
-  const normalized = normalizeText(value).toLowerCase();
+  const normalized = trimmedText(value).toLowerCase();
   return normalized === 'blake3' ? 'blake3' : 'sha256';
 }
 
@@ -35,7 +33,7 @@ function normalizeHashString(value, label) {
   if (value == null) {
     return null;
   }
-  const normalized = normalizeText(value).toLowerCase();
+  const normalized = trimmedText(value).toLowerCase();
   if (!normalized) {
     return null;
   }
@@ -45,23 +43,11 @@ function normalizeHashString(value, label) {
   return normalized;
 }
 
-function normalizePositiveInteger(value, label) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    throw new Error(`${label} must be a non-negative number.`);
-  }
-  return Math.floor(parsed);
-}
-
 function normalizeOptionalPositiveInteger(value, fallback = 0) {
   if (value == null) return fallback;
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 0) return fallback;
   return Math.floor(parsed);
-}
-
-function toUint8Chunk(value, label) {
-  return value instanceof Uint8Array ? value : new Uint8Array(toArrayBuffer(value, label));
 }
 
 function createHttpArtifactFetchError(error, url, offset = null, length = null) {
@@ -91,11 +77,11 @@ function getSourceRuntimeMetadata(manifest) {
   if (!metadata || typeof metadata !== 'object') {
     return null;
   }
-  const mode = normalizeText(metadata.mode).toLowerCase();
+  const mode = trimmedText(metadata.mode).toLowerCase();
   if (mode !== DIRECT_SOURCE_RUNTIME_MODE) {
     return null;
   }
-  const sourceKind = normalizeText(metadata.sourceKind).toLowerCase() || null;
+  const sourceKind = trimmedText(metadata.sourceKind).toLowerCase() || null;
   return {
     mode,
     sourceKind,
@@ -124,7 +110,7 @@ function resolveManifestTokenizerPaths(manifest) {
       modelPath: null,
     };
   }
-  const tokenizerType = normalizeText(tokenizer.type).toLowerCase();
+  const tokenizerType = trimmedText(tokenizer.type).toLowerCase();
   const bundledTokenizerPath = normalizeArtifactPath(tokenizer.file);
   const sentencepieceModelPath = normalizeArtifactPath(tokenizer.sentencepieceModel);
   return {
@@ -258,14 +244,14 @@ function createPathBackedStorageContext(options) {
         );
         if (streamRange) {
           for await (const chunk of streamRange(sourcePath, 0, totalBytes, { chunkBytes: SOURCE_VERIFY_CHUNK_BYTES })) {
-            hasher.update(toUint8Chunk(chunk, `streamRange(${sourcePath})`));
+            hasher.update(toUint8Array(chunk, `streamRange(${sourcePath})`));
           }
         } else {
           let produced = 0;
           while (produced < totalBytes) {
             const nextLength = Math.min(SOURCE_VERIFY_CHUNK_BYTES, totalBytes - produced);
             const payload = await readRange(sourcePath, produced, nextLength);
-            const bytes = toUint8Chunk(payload, `readRange(${sourcePath})`);
+            const bytes = toUint8Array(payload, `readRange(${sourcePath})`);
             if (bytes.byteLength <= 0) {
               break;
             }
@@ -374,13 +360,13 @@ function createPathBackedStorageContext(options) {
         await ensureVerifiedSource(descriptor.path);
         if (streamRange) {
           for await (const chunk of streamRange(descriptor.path, start + produced, requested - produced, streamOptions)) {
-            yield toUint8Chunk(chunk, `streamRange(${descriptor.path})`);
+            yield toUint8Array(chunk, `streamRange(${descriptor.path})`);
           }
           return;
         }
         payload = await readRange(descriptor.path, start + produced, nextLength);
       }
-      const bytes = toUint8Chunk(payload, `readRange(${descriptor.path})`);
+      const bytes = toUint8Array(payload, `readRange(${descriptor.path})`);
       if (bytes.byteLength <= 0) {
         break;
       }
@@ -493,7 +479,7 @@ export function createArtifactStorageContext(options = {}) {
 
 export async function createOpfsArtifactStorageContext(modelId, manifest, options = {}) {
   const normalizedModelId = normalizeModelId(modelId);
-  const opfsRootDir = normalizeText(options.opfsRootDir);
+  const opfsRootDir = trimmedText(options.opfsRootDir);
   if (!opfsRootDir) {
     throw new Error('OPFS artifact storage context requires opfsRootDir.');
   }

@@ -1,22 +1,15 @@
 import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { runGatedDeltaRecurrentBackward } from './gated_delta_recurrent_backward.js';
 import { runGatedDeltaRecurrentCheckpointForward } from './gated_delta_recurrent_checkpoint_forward.js';
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
+import { floorPositiveInteger } from '../../../formats/require-value.js';
 
 function validate(inputs, options) {
-  const totalTokens = positiveInteger(options?.totalTokens, 'totalTokens');
-  const numHeads = positiveInteger(options?.numHeads, 'numHeads');
-  const keyDim = positiveInteger(options?.keyDim, 'keyDim');
-  const valueDim = positiveInteger(options?.valueDim, 'valueDim');
+  const totalTokens = floorPositiveInteger(options?.totalTokens, 'totalTokens');
+  const numHeads = floorPositiveInteger(options?.numHeads, 'numHeads');
+  const keyDim = floorPositiveInteger(options?.keyDim, 'keyDim');
+  const valueDim = floorPositiveInteger(options?.valueDim, 'valueDim');
   const checkpointInterval = Math.min(
-    positiveInteger(options?.checkpointInterval, 'checkpointInterval'),
+    floorPositiveInteger(options?.checkpointInterval, 'checkpointInterval'),
     totalTokens
   );
   const queryScale = Number(options?.queryScale);

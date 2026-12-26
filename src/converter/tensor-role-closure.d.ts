@@ -7,3 +7,5 @@ export declare function createTensorRoleClosureReceipt(options: {
   headers: Record<string, unknown>;
   policy: Record<string, unknown>;
 }): Record<string, unknown>;
+
+export declare function requireModelIrNode<T>(nodes: readonly T[], predicate: (node: T) => boolean, label: string): T;

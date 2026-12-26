@@ -8,6 +8,7 @@ import { createHasher as createBlake3Hasher, hash as blake3Hash } from '../blake
 import { isRequestedRangeInsideTensor } from './index.js';
 import { createSha256Hasher, sha256BytesHex } from '../../formats/sha256.js';
 import { isNodeRuntime, importNodeModule } from '../runtime-env.js';
+import { bytesToHex } from '../../formats/hex.js';
 
 let blake3Module = null;
 let hashAlgorithm = null;
@@ -43,12 +44,6 @@ async function initBlake3(requiredAlgorithm = null) {
     hash: async (data) => hexToBytes(await computeSHA256(data)),
     createHasher: createSha256StreamingHasher,
   };
-}
-
-export function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
 }
 
 export function getHashAlgorithm() {

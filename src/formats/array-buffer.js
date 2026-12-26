@@ -8,3 +8,10 @@ export function toArrayBuffer(value, label) {
   }
   throw new Error(`${label} must return ArrayBuffer or Uint8Array.`);
 }
+
+/** @type {typeof import('./array-buffer.js').toUint8Array} */
+export function toUint8Array(value, label) {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  throw new Error(`${label} must return ArrayBuffer or Uint8Array.`);
+}

@@ -1,6 +1,7 @@
 import {
   installLiveRevocationRegistry,
   validateRevocationRegistry,
+  requireRevocationText,
 } from './revocation-policy.js';
 
 const ENVELOPE_SCHEMA = 'doppler.signed-revocation-envelope/v1';
@@ -39,14 +40,8 @@ function exactOptions(value, required, optional, label) {
   }
 }
 
-function text(value, label) {
-  const normalized = typeof value === 'string' ? value.trim() : '';
-  if (!normalized) throw new Error(`${label} must be non-empty.`);
-  return normalized;
-}
-
 function instant(value, label) {
-  const normalized = text(value, label);
+  const normalized = requireRevocationText(value, label);
   const time = new Date(normalized).getTime();
   if (!Number.isFinite(time) || new Date(time).toISOString() !== normalized) throw new Error(`${label} must be an ISO instant.`);
   return { value: normalized, time };
@@ -80,7 +75,7 @@ function normalizeKeys(value, label, allowEmpty) {
       || 'd' in jwk) {
       throw new Error(`${keyLabel}.publicKeyJwk must be an EC P-256 public key.`);
     }
-    return { id: text(entry.id, `${keyLabel}.id`), publicKeyJwk: structuredClone(jwk) };
+    return { id: requireRevocationText(entry.id, `${keyLabel}.id`), publicKeyJwk: structuredClone(jwk) };
   });
   if (new Set(keys.map((entry) => entry.id)).size !== keys.length) throw new Error(`${label} IDs must be unique.`);
   if (new Set(keys.map(keyFingerprint)).size !== keys.length) throw new Error(`${label} public keys must be unique.`);
@@ -100,7 +95,7 @@ function normalizeAuthority(options) {
     'refreshIntervalMs', 'requestTimeoutMs', 'maxBytes', 'maxClockSkewMs',
     'maxEnvelopeLifetimeMs', 'stateStore',
   ], ['fetchFn', 'now'], 'revocation authority');
-  const url = new URL(text(value.url, 'revocation authority.url'));
+  const url = new URL(requireRevocationText(value.url, 'revocation authority.url'));
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
     throw new Error('revocation authority.url must be exact credential-free HTTPS without query or fragment.');
   }
@@ -121,7 +116,7 @@ function normalizeAuthority(options) {
     throw new Error('Revocation online and recovery keys must be disjoint.');
   }
   return {
-    authorityId: text(value.authorityId, 'revocation authority.authorityId'),
+    authorityId: requireRevocationText(value.authorityId, 'revocation authority.authorityId'),
     url: url.href,
     initialEpoch: positiveInteger(value.initialEpoch, 'revocation authority.initialEpoch'),
     onlineKeys,
@@ -155,7 +150,7 @@ export function serializeSignedRevocationEnvelope(envelope) {
 }
 
 function decodeBase64Url(value) {
-  const encoded = text(value, 'signed revocation signature');
+  const encoded = requireRevocationText(value, 'signed revocation signature');
   if (!/^[A-Za-z0-9_-]+$/u.test(encoded)) throw new Error('Signed revocation signature must use unpadded base64url.');
   const normalized = encoded.replace(/-/g, '+').replace(/_/g, '/');
   const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
@@ -170,7 +165,7 @@ function decodeBase64Url(value) {
 function normalizeEnvelope(value) {
   exact(value, ['schema', 'authorityId', 'epoch', 'sequence', 'issuedAtUtc', 'expiresAtUtc', 'registry', 'keyring', 'signerId', 'signature'], 'signed revocation envelope');
   if (value.schema !== ENVELOPE_SCHEMA) throw new Error(`signed revocation envelope.schema must be ${ENVELOPE_SCHEMA}.`);
-  if (text(value.authorityId, 'signed revocation envelope.authorityId') !== authority.authorityId) throw new Error('Signed revocation authority mismatch.');
+  if (requireRevocationText(value.authorityId, 'signed revocation envelope.authorityId') !== authority.authorityId) throw new Error('Signed revocation authority mismatch.');
   const issued = instant(value.issuedAtUtc, 'signed revocation envelope.issuedAtUtc');
   const expires = instant(value.expiresAtUtc, 'signed revocation envelope.expiresAtUtc');
   if (expires.time <= issued.time) throw new Error('Signed revocation expiry must follow issuance.');
@@ -200,7 +195,7 @@ function normalizeEnvelope(value) {
     expires,
     registry,
     keyring,
-    signerId: text(value.signerId, 'signed revocation envelope.signerId'),
+    signerId: requireRevocationText(value.signerId, 'signed revocation envelope.signerId'),
   };
 }
 

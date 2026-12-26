@@ -1,5 +1,6 @@
 import { createFlatBufferTableReader } from '../flatbuffer-tables.js';
 import { createPagedByteReader } from '../paged-source-reader.js';
+import { toUint8Array } from '../array-buffer.js';
 const TFLITE_PAGE_BYTES = 16 * 1024;
 
 export const TFLITE_FILE_IDENTIFIER = 'TFL3';
@@ -55,16 +56,6 @@ function normalizeParseOptions(options) {
   return {
     allowPackedQuantization: options?.allowPackedQuantization === true,
   };
-}
-
-function toUint8Array(value, label) {
-  if (value instanceof Uint8Array) {
-    return value;
-  }
-  if (value instanceof ArrayBuffer) {
-    return new Uint8Array(value);
-  }
-  throw new Error(`${label} must return ArrayBuffer or Uint8Array.`);
 }
 
 function decodeAscii(bytes) {

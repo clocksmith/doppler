@@ -64,12 +64,6 @@ export function embed(
 ): Promise<Tensor>;
 
 /**
- * True when `value` looks like a range-backed CPU embedding source
- * (has a typed byte range that the loader can pull from).
- */
-export declare function isRangeBackedCpuEmbeddingSource(value: unknown): boolean;
-
-/**
  * Normalize a range bytes payload (typed array or buffer view) into a
  * Uint8Array, throwing a labeled error when the shape is not usable.
  */

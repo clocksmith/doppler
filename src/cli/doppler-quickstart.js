@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 
-import { realpathSync } from 'node:fs';
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { DOPPLER_VERSION, doppler } from '../index.js';
 import { listQuickstartModels, resolveQuickstartModel } from '../client/doppler-registry.js';
+import { isMainModule } from './main-module.js';
 
 const QUICKSTART_CONFIG_PATH = fileURLToPath(new URL('./config/doppler-quickstart.json', import.meta.url));
 const JSON_SCHEMA_VERSION = 1;
@@ -309,14 +308,6 @@ export async function main(argv = process.argv.slice(2)) {
   }
   console.error(`[dopplerx] requestedModel=${settings.model} prompt=${formatOneLine(settings.prompt)}`);
   printQuickstartResult(result);
-}
-
-function isMainModule(metaUrl) {
-  const entryPath = process.argv[1];
-  if (!entryPath) {
-    return false;
-  }
-  return realpathSync(path.resolve(fileURLToPath(metaUrl))) === realpathSync(path.resolve(entryPath));
 }
 
 if (isMainModule(import.meta.url)) {

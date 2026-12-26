@@ -43,7 +43,6 @@ import {
   createPipelineLoadTiming,
   destroyMoERouter,
   finishPipelineLoadTimingPhase,
-  roundPipelineTimingMs,
   timedPipelineLoadPhase,
 } from "./loading/pipeline-load-timing.js";
 import { resolveVisionWeightLoader } from '../vision/weight-loading.js';
@@ -51,6 +50,7 @@ import { resolveVisionCapability, describeVisionUnavailable } from '../vision/su
 import { resolveKVCacheAllocation } from "./loading/load-policy.js";
 import { runWarmGeneration } from "./generator/session/warm-generation.js";
 import { isConvLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
+import { roundLoadTimingMs } from '../../../loader/load-timing.js';
 export async function initialize(contexts = {}) {
     this.modelPartition = contexts.partition == null ? null : structuredClone(contexts.partition);
     const { runtimeConfig, sharedDebug } = applyPipelineContexts(this, contexts, {
@@ -422,7 +422,7 @@ export async function loadModel(manifest, options = {}) {
     }
     const loadMs = performance.now() - loadStart;
     this.stats.modelLoadMs = loadMs;
-    pipelineLoadTiming.totalMs = roundPipelineTimingMs(loadMs);
+    pipelineLoadTiming.totalMs = roundLoadTimingMs(loadMs);
     pipelineLoadTiming.status = 'complete';
     log.info('Pipeline', `Model loaded successfully (${loadMs.toFixed(0)}ms)`);
   }

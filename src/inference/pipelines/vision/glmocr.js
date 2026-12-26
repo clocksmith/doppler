@@ -1,5 +1,5 @@
 import { log } from '../../../debug/index.js';
-import { createTensor } from '../../../gpu/tensor.js';
+import { createTensor, reshapeTensor } from '../../../gpu/tensor.js';
 import { runAttention } from '../../../gpu/kernels/attention.js';
 import { runBiasAdd, runResidualAdd } from '../../../gpu/kernels/residual.js';
 import { runGeLU } from '../../../gpu/kernels/gelu.js';
@@ -13,20 +13,13 @@ import { runVisionSpatialMerge } from '../../../gpu/kernels/vision-spatial-merge
 import { acquireBuffer, releaseBuffer, uploadData } from '../../../memory/buffer-pool.js';
 import { getBuffer, getWeightDtype, requireWeightDtype } from '../../../gpu/weight-buffer.js';
 import { createImmediateResourceScope } from '../../resource-scope.js';
-import { preprocessGlmOcrImage } from './glmocr-preprocess.js';
+import { preprocessGlmOcrImage, requireGlmOcrPositiveInteger } from './glmocr-preprocess.js';
 
 export {
   preprocessGlmOcrImage,
   resizeGlmOcrImageBicubic,
   resolveGlmOcrImageSize,
 } from './glmocr-preprocess.js';
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`[Vision] GLM-OCR requires ${label} to be a positive integer, got ${value}.`);
-  }
-  return value;
-}
 
 function createScope() {
   return createImmediateResourceScope({ release: releaseBuffer });
@@ -35,10 +28,6 @@ function createScope() {
 function registerTensor(scope, tensor, label) {
   scope.register(tensor.buffer, label, 'scopeOwned');
   return tensor;
-}
-
-function reshapeTensor(tensor, shape, label) {
-  return createTensor(tensor.buffer, tensor.dtype, shape, label);
 }
 
 async function runLinear(scope, input, weight, bias, rows, inputDim, outputDim, label) {
@@ -325,9 +314,9 @@ export async function encodeGlmOcrImage(params) {
       `[Vision] GLM-OCR requires hiddenActivation="silu", got ${JSON.stringify(visionConfig.hiddenActivation)}.`
     );
   }
-  const hiddenSize = requirePositiveInteger(Number(visionConfig.hiddenSize), 'hiddenSize');
-  const outHiddenSize = requirePositiveInteger(Number(visionConfig.outHiddenSize), 'outHiddenSize');
-  const downsampleKernelSize = requirePositiveInteger(
+  const hiddenSize = requireGlmOcrPositiveInteger(Number(visionConfig.hiddenSize), 'hiddenSize');
+  const outHiddenSize = requireGlmOcrPositiveInteger(Number(visionConfig.outHiddenSize), 'outHiddenSize');
+  const downsampleKernelSize = requireGlmOcrPositiveInteger(
     Number(visionConfig.downsampleKernelSize),
     'downsampleKernelSize'
   );

@@ -17,4 +17,3 @@ export declare const resolveExecutionPlanCadence: any;
 export declare const resolveHarnessContext: any;
 export declare const resolveHarnessMode: any;
 export declare const resolveWorkload: any;
-export declare const stableJson: any;

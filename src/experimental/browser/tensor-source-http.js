@@ -12,7 +12,7 @@ function parseContentLength(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function inferNameFromUrl(url) {
+export function inferNameFromUrl(url) {
   try {
     const baseHref = typeof globalThis.location !== 'undefined' ? globalThis.location.href : undefined;
     const parsed = new URL(url, baseHref);

@@ -17,9 +17,10 @@ import { appendScoreboardRow } from './operator-scoreboard.js';
 import { writeJsonArtifact, writeRunContract, writeWorkloadLock } from './operator-artifacts.js';
 import { watchFinalizedCheckpoints } from './checkpoint-watch.js';
 import { getLoraRunnerCompatibility, getPipelineConfig, isCausalLmLoraWorkload } from './lora/plan.js';
-import { buildArtifact, evaluateToyLoraModel, exportToyLoraModel, loadToyLoraDataset, makeTensorFromFloat32, makeTensorFromUint32, releaseTensor } from './lora/checkpoint.js';
+import { buildArtifact, evaluateToyLoraModel, exportToyLoraModel, loadToyLoraDataset, makeTensorFromUint32, releaseTensor } from './lora/checkpoint.js';
 import { runInternalCausalLmLoraPipeline } from './lora/execution.js';
 import { buildRunContract, createLoraRunLayout, runProviderCausalLmLoraPipeline } from './lora/recovery.js';
+import { createF32Tensor } from './tensor-factory.js';
 export { LORA_RUNNER_BASE_MODEL_REGISTRY, LORA_RUNNER_DATASET_FORMAT_REGISTRY, LORA_RUNNER_SUPPORT_CONTRACT, getLoraRunnerCompatibility, preflightCausalLmLoraWorkload } from './lora/plan.js';
 
 export function assertLoraRunnerCompatibility(workload) {
@@ -43,7 +44,7 @@ function createToyLoraModel(workload) {
   if (!targetModule) {
     throw new Error('LoRA workload requires at least one adapter target module.');
   }
-  const baseWeight = makeTensorFromFloat32(
+  const baseWeight = createF32Tensor(
     [0.08, -0.12, 0.16, 0.22, -0.03, 0.09],
     [3, 2],
     'lora_toy_base_weight'
@@ -115,7 +116,7 @@ function createToyDatasetBatches(rows, batchSize) {
           if (!inputTensor || !targetTensor || tensorBatchSize !== batchRows.length) {
             releaseTensor(inputTensor);
             releaseTensor(targetTensor);
-            inputTensor = makeTensorFromFloat32(inputData, [batchRows.length, 3], 'lora_toy_input');
+            inputTensor = createF32Tensor(inputData, [batchRows.length, 3], 'lora_toy_input');
             targetTensor = makeTensorFromUint32(targetData, [batchRows.length], 'lora_toy_target');
             tensorBatchSize = batchRows.length;
           } else {

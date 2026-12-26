@@ -10,6 +10,7 @@ import {
   runQsaPrepare,
   runQsaSelect,
 } from '../../../../gpu/kernels/qsa-indexer.js';
+import { isCommandRecorder } from '../../../../gpu/command-recorder.js';
 
 // Owner of the qwen4_exp QSA indexer state of every indexed layer: raw
 // (pre-norm, pre-RoPE) indexer keys and pooled block keys.
@@ -30,14 +31,9 @@ function fail(message) {
   throw new Error(`[QsaIndexerCache] ${message}`);
 }
 
-/** @param {unknown} target @returns {target is import('../../../../gpu/command-recorder.js').CommandRecorder} */
-function isRecorder(target) {
-  return target !== null && typeof (/** @type {any} */ (target))?.beginComputePass === 'function';
-}
-
 /** @param {import('../../../../gpu/command-recorder.js').CommandRecorder | null} target @param {GPUBuffer} buffer */
 function releaseOutput(target, buffer) {
-  if (isRecorder(target)) target.trackTemporaryBuffer(buffer);
+  if (isCommandRecorder(target)) target.trackTemporaryBuffer(buffer);
   else releaseBuffer(buffer);
 }
 
@@ -140,7 +136,7 @@ export class QsaIndexerCache {
       /** @type {import('../../../../gpu/tensor.js').Tensor | null} */
       let query = null;
       try {
-        query = isRecorder(target)
+        query = isCommandRecorder(target)
           ? await recordQsaPrepare(target, projection, qNormWeight, rope, layer.rawKeys, common)
           : await runQsaPrepare(projection, qNormWeight, rope, layer.rawKeys, common);
         this.#assertCurrent(epoch, 'append');
@@ -150,7 +146,7 @@ export class QsaIndexerCache {
           blockCount: Math.floor((startPos + numTokens) / compressRatio) - firstBlock,
           headDim, rotaryDim, compressRatio, eps, normWeightOffset, capacity: this.capacity,
         };
-        if (isRecorder(target)) await recordQsaBlockKeys(target, layer.rawKeys, kNormWeight, rope, layer.blockKeys, blockOptions);
+        if (isCommandRecorder(target)) await recordQsaBlockKeys(target, layer.rawKeys, kNormWeight, rope, layer.blockKeys, blockOptions);
         else await runQsaBlockKeys(layer.rawKeys, kNormWeight, rope, layer.blockKeys, blockOptions);
         this.#assertCurrent(epoch, 'append');
         layer.length = startPos + numTokens;
@@ -179,11 +175,11 @@ export class QsaIndexerCache {
       /** @type {import('../../../../gpu/kernels/qsa-indexer.js').QsaSelection | null} */
       let selection = null;
       try {
-        scores = isRecorder(target)
+        scores = isCommandRecorder(target)
           ? await recordQsaBlockScores(target, query, layer.blockKeys, scoreOptions)
           : await runQsaBlockScores(query, layer.blockKeys, scoreOptions);
         this.#assertCurrent(epoch, 'select');
-        selection = isRecorder(target) ? await recordQsaSelect(target, scores, geometry) : await runQsaSelect(scores, geometry);
+        selection = isCommandRecorder(target) ? await recordQsaSelect(target, scores, geometry) : await runQsaSelect(scores, geometry);
         this.#assertCurrent(epoch, 'select');
         return { ...selection, scores };
       } catch (error) {

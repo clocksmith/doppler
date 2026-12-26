@@ -5,7 +5,6 @@ export declare const assertHttpResponseBoundaryHeaders: any;
 export declare const assertHttpResumeAlignment: any;
 export declare const assertRequiredContentEncoding: any;
 export declare const buildShardUrl: any;
-export declare const bytesToHex: any;
 export declare const clearPersistedShardState: any;
 export declare const createHttpStreamReadError: any;
 export declare const createHttpTransferState: any;

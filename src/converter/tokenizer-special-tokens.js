@@ -1,3 +1,5 @@
+import { getNestedTextConfig } from './artifact-identity.js';
+
 export function resolveEosTokenId({ config, generationConfig, tokenizer, tokenizerJson }) {
   const nestedTextConfig = getNestedTextConfig(config);
   const candidateSources = [
@@ -50,19 +52,6 @@ export function resolveEosTokenId({ config, generationConfig, tokenizer, tokeniz
   }
 
   throw new Error('Missing eos_token_id. Provide eos_token_id in config or tokenizer metadata.');
-}
-
-function getNestedTextConfig(config) {
-  if (!config || typeof config !== 'object' || Array.isArray(config)) {
-    return null;
-  }
-  if (config.text_config && typeof config.text_config === 'object' && !Array.isArray(config.text_config)) {
-    return config.text_config;
-  }
-  if (config.language_config && typeof config.language_config === 'object' && !Array.isArray(config.language_config)) {
-    return config.language_config;
-  }
-  return null;
 }
 
 function normalizeEosTokenId(value) {

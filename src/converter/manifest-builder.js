@@ -20,6 +20,7 @@ import {
 } from './quantization-info.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { extractArchitecture, getNestedTextConfig } from './artifact-identity.js';
+import { normalizeFfnTensorShape } from '../config/manifest-inference-validation.js';
 
 export const RDRR_VERSION = SCHEMA_RDRR_VERSION;
 
@@ -93,15 +94,6 @@ export function resolveMoEConfigNumber(rawConfig, ...keys) {
   return null;
 }
 
-export function normalizeTensorShape(value) {
-  if (!Array.isArray(value) || value.length !== 2) return null;
-  const rows = Number(value[0]);
-  const cols = Number(value[1]);
-  if (!Number.isFinite(rows) || !Number.isFinite(cols)) return null;
-  if (rows <= 0 || cols <= 0) return null;
-  return [Math.trunc(rows), Math.trunc(cols)];
-}
-
 export function isExpertTensorName(name) {
   const lower = String(name || '').toLowerCase();
   return lower.includes('.experts.') || lower.includes('.expert.') || lower.includes('block_sparse_moe');
@@ -113,7 +105,7 @@ export function inferDenseIntermediateSizeFromTensorEntries(entries) {
   for (const entry of entries) {
     const name = String(entry?.name || '');
     if (!name || isExpertTensorName(name)) continue;
-    const shape = normalizeTensorShape(entry?.shape);
+    const shape = normalizeFfnTensorShape(entry?.shape);
     if (!shape) continue;
     const lower = name.toLowerCase();
     if (

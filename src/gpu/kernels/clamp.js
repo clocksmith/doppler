@@ -1,17 +1,7 @@
-import { createTensor, dtypeBytes } from '../tensor.js';
+import { createTensor, resolveElementCount } from '../tensor.js';
 
 import { WORKGROUP_SIZES } from './constants.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
-
-function resolveCount(tensor, countOverride) {
-  if (Number.isFinite(countOverride) && countOverride > 0) {
-    return Math.floor(countOverride);
-  }
-  if (Array.isArray(tensor.shape) && tensor.shape.length > 0) {
-    return tensor.shape.reduce((acc, value) => acc * value, 1);
-  }
-  return Math.floor(tensor.buffer.size / dtypeBytes(tensor.dtype));
-}
 
 async function _clamp(target, input, minValue, maxValue, options = {}) {
   if (input.dtype !== 'f32') {
@@ -19,7 +9,7 @@ async function _clamp(target, input, minValue, maxValue, options = {}) {
   }
 
   const { count } = options;
-  const inferredCount = resolveCount(input, count);
+  const inferredCount = resolveElementCount(input, count);
 
   await unifiedKernelWrapper(
     'clamp',

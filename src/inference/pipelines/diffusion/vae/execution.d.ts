@@ -8,7 +8,6 @@ export declare const getLinearShape: any;
 export declare const getWeight: any;
 export declare const getWeightOptional: any;
 export declare const normalizePerBlockValue: any;
-export declare const reshapeTensor: any;
 export declare const runAutoencoderDCAttention: any;
 export declare const runAutoencoderDCEfficientVitBlock: any;
 export declare const runAutoencoderDCGlumbConv: any;

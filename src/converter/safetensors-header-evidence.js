@@ -1,4 +1,5 @@
 import { sha256BytesHex } from '../formats/sha256.js';
+import { requirePlainObject, requireNonEmptyString } from '../formats/require-value.js';
 
 export const SAFETENSORS_HEADER_PIN_SCHEMA_ID = 'doppler.safetensors-header-pin/v1';
 export const SAFETENSORS_HEADER_EVIDENCE_SCHEMA_ID = 'doppler.safetensors-header-evidence/v1';
@@ -23,20 +24,8 @@ const DTYPE_BYTES = Object.freeze({
   F64: 8,
 });
 
-function requireObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-  return value;
-}
-
-function requireString(value, label) {
-  if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} must be a non-empty string.`);
-  return value;
-}
-
 function normalizeSha256(value, label) {
-  const match = requireString(value, label).match(SHA256_PATTERN);
+  const match = requireNonEmptyString(value, label).match(SHA256_PATTERN);
   if (!match) throw new Error(`${label} must be a SHA-256 digest.`);
   return match[1];
 }
@@ -81,12 +70,12 @@ export function parseSafetensorsHeaderEvidence(bytes, { sourceFile, expectedSha2
   } catch (error) {
     throw new Error(`SafeTensors header for "${sourceFile}" is invalid JSON: ${error.message}`);
   }
-  requireObject(header, `SafeTensors header for "${sourceFile}"`);
+  requirePlainObject(header, `SafeTensors header for "${sourceFile}"`);
   const tensors = {};
   for (const tensorName of Object.keys(header).filter((name) => name !== '__metadata__').sort()) {
-    const descriptor = requireObject(header[tensorName], `SafeTensors tensor "${tensorName}"`);
+    const descriptor = requirePlainObject(header[tensorName], `SafeTensors tensor "${tensorName}"`);
     tensors[tensorName] = {
-      dtype: requireString(descriptor.dtype, `SafeTensors tensor "${tensorName}" dtype`),
+      dtype: requireNonEmptyString(descriptor.dtype, `SafeTensors tensor "${tensorName}" dtype`),
       shape: requireShape(descriptor.shape, tensorName),
       sourceFile,
     };
@@ -104,9 +93,9 @@ export function parseSafetensorsHeaderEvidence(bytes, { sourceFile, expectedSha2
 }
 
 export function validateSafetensorsIndexEvidence(headers, index) {
-  requireObject(headers, 'SafeTensors header evidence');
-  const weightMap = requireObject(index?.weight_map, 'SafeTensors index weight_map');
-  const headerNames = Object.keys(requireObject(headers.tensors, 'SafeTensors header tensors')).sort();
+  requirePlainObject(headers, 'SafeTensors header evidence');
+  const weightMap = requirePlainObject(index?.weight_map, 'SafeTensors index weight_map');
+  const headerNames = Object.keys(requirePlainObject(headers.tensors, 'SafeTensors header tensors')).sort();
   const indexNames = Object.keys(weightMap).sort();
   if (JSON.stringify(indexNames) !== JSON.stringify(headerNames)) {
     const missing = headerNames.filter((name) => !Object.hasOwn(weightMap, name));
@@ -117,7 +106,7 @@ export function validateSafetensorsIndexEvidence(headers, index) {
   let totalSize = 0;
   for (const tensorName of headerNames) {
     const descriptor = headers.tensors[tensorName];
-    const sourceFile = requireString(descriptor.sourceFile, `SafeTensors tensor "${tensorName}" sourceFile`);
+    const sourceFile = requireNonEmptyString(descriptor.sourceFile, `SafeTensors tensor "${tensorName}" sourceFile`);
     if (weightMap[tensorName] !== sourceFile) {
       throw new Error(
         `SafeTensors index maps "${tensorName}" to "${weightMap[tensorName]}", expected "${sourceFile}".`
@@ -142,14 +131,14 @@ export function validateSafetensorsIndexEvidence(headers, index) {
 }
 
 export async function materializeSafetensorsHeaderEvidence(pin, readRange) {
-  requireObject(pin, 'SafeTensors header pin');
+  requirePlainObject(pin, 'SafeTensors header pin');
   if (pin.schema !== SAFETENSORS_HEADER_PIN_SCHEMA_ID) {
     throw new Error(`SafeTensors header pin requires schema "${SAFETENSORS_HEADER_PIN_SCHEMA_ID}".`);
   }
   if (typeof readRange !== 'function') throw new Error('SafeTensors header evidence requires a range reader.');
-  const checkpointId = requireString(pin.checkpointId, 'checkpointId');
-  const repository = requireString(pin.repository, 'repository');
-  const revision = requireString(pin.revision, 'revision');
+  const checkpointId = requireNonEmptyString(pin.checkpointId, 'checkpointId');
+  const repository = requireNonEmptyString(pin.repository, 'repository');
+  const revision = requireNonEmptyString(pin.revision, 'revision');
   if (!Array.isArray(pin.shards) || pin.shards.length === 0) {
     throw new Error('SafeTensors header pin requires at least one shard.');
   }
@@ -157,8 +146,8 @@ export async function materializeSafetensorsHeaderEvidence(pin, readRange) {
   const shardEvidence = [];
   const tensors = {};
   for (const [index, rawShard] of pin.shards.entries()) {
-    const shard = requireObject(rawShard, `shards[${index}]`);
-    const sourceFile = requireString(shard.sourceFile, `shards[${index}].sourceFile`);
+    const shard = requirePlainObject(rawShard, `shards[${index}]`);
+    const sourceFile = requireNonEmptyString(shard.sourceFile, `shards[${index}].sourceFile`);
     const expectedSha256 = normalizeSha256(shard.headerSha256, `shards[${index}].headerSha256`);
     const prefix = await readRange({ repository, revision, sourceFile, start: 0, end: 7 });
     const headerLength = readSafetensorsHeaderLength(prefix);

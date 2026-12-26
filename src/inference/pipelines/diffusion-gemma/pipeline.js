@@ -5,7 +5,7 @@ import { registerPipeline } from '../registry.js';
 import { InferencePipeline } from '../text/pipeline.js';
 import { initTokenizerFromManifest } from "../text/loading/model-load.js";
 import { parseDiffusionGemmaConfig } from './config.js';
-import { createSeededRandom, denoiseCanvas, denoiseCanvasWithStatsProvider } from './sampling.js';
+import { createSeededRandom, denoiseCanvas, denoiseCanvasWithStatsProvider, releaseSelfConditioningState } from './sampling.js';
 
 function createSystemRandom() {
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
@@ -113,12 +113,6 @@ function createStats(modelLoadMs = 0) {
     stopReason: null,
     stopTokenId: null,
   };
-}
-
-function releaseSelfConditioningState(state) {
-  if (state && !ArrayBuffer.isView(state) && typeof state.release === 'function') {
-    state.release();
-  }
 }
 
 export class DiffusionGemmaPipeline {

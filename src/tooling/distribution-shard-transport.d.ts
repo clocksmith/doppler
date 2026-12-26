@@ -4,3 +4,5 @@ export declare function downloadShardWithOptionalDistribution(
   shardInfo: Record<string, unknown>,
   options?: Record<string, unknown>
 ): Promise<Record<string, unknown>>;
+
+export declare function loadDistributionModule(): Promise<typeof import('../experimental/distribution/shard-delivery.js')>;

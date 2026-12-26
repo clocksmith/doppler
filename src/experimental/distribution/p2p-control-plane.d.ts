@@ -50,3 +50,5 @@ export declare function evaluateP2PPolicyDecision(
   controlPlaneConfig: P2PControlPlaneConfig,
   context?: Record<string, unknown>
 ): Promise<P2PPolicyDecision>;
+
+export declare function optionalNonNegativeInteger(value: unknown, label: string): number | null;

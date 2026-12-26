@@ -5,16 +5,9 @@ import { dispatch } from '../dispatch.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
+import { floorPositiveInteger } from '../../../formats/require-value.js';
 
 const WORKGROUP_SIZE = 128;
-
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
 
 function requireElements(tensor, expected, label) {
   if (tensor?.dtype !== 'f32') {
@@ -29,11 +22,11 @@ function requireElements(tensor, expected, label) {
 }
 
 function resolveDimensions(inputs, options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const numKeyHeads = positiveInteger(options?.numKeyHeads, 'numKeyHeads');
-  const numValueHeads = positiveInteger(options?.numValueHeads, 'numValueHeads');
-  const keyDim = positiveInteger(options?.keyDim, 'keyDim');
-  const valueDim = positiveInteger(options?.valueDim, 'valueDim');
+  const numTokens = floorPositiveInteger(options?.numTokens, 'numTokens');
+  const numKeyHeads = floorPositiveInteger(options?.numKeyHeads, 'numKeyHeads');
+  const numValueHeads = floorPositiveInteger(options?.numValueHeads, 'numValueHeads');
+  const keyDim = floorPositiveInteger(options?.keyDim, 'keyDim');
+  const valueDim = floorPositiveInteger(options?.valueDim, 'valueDim');
   const eps = Number(options?.eps);
   if (numValueHeads % numKeyHeads !== 0) {
     throw new Error('numValueHeads must be divisible by numKeyHeads.');

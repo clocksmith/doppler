@@ -12,6 +12,7 @@ cli/commands/bundle.d.ts
 cli/doppler-cli.d.ts
 cli/doppler-quickstart.d.ts
 cli/doppler-serve.d.ts
+cli/main-module.d.ts
 cli/output/manifest.d.ts
 cli/runtime-profiles.d.ts
 cli/serve/capsule-handler.d.ts
@@ -338,7 +339,6 @@ experimental/distribution/p2p-observability.d.ts
 experimental/distribution/p2p-observability.js
 experimental/distribution/p2p-transport-contract.d.ts
 experimental/distribution/p2p-webrtc-browser.d.ts
-experimental/distribution/shard-delivery.d.ts
 experimental/distribution/shard-delivery/receipt.d.ts
 experimental/distribution/shard-delivery/retry.d.ts
 experimental/embeddings/cpu-extraction.d.ts
@@ -352,6 +352,7 @@ experimental/hotswap/runtime.d.ts
 experimental/loader/functional-descriptor-loader.d.ts
 experimental/loader/functional-descriptor-loader.js
 experimental/orchestration/energy-row-head-pipeline.js
+experimental/training/argmax.d.ts
 experimental/training/checkpoint-watch.d.ts
 experimental/training/datasets/gepa-frontier.d.ts
 experimental/training/datasets/gepa-frontier.js
@@ -489,6 +490,7 @@ formats/array-buffer.d.ts
 formats/canonical-hash.d.ts
 formats/clone-json.d.ts
 formats/contract-validation.d.ts
+formats/deep-freeze.d.ts
 formats/encode-utf8.d.ts
 formats/flatbuffer-tables.d.ts
 formats/float16.d.ts
@@ -497,6 +499,7 @@ formats/gguf/qwen-source.d.ts
 formats/gguf/qwen4-exp-source.d.ts
 formats/gguf/tokenizer.d.ts
 formats/gguf/types.d.ts
+formats/hex.d.ts
 formats/litert/types.d.ts
 formats/load-json.d.ts
 formats/paged-source-reader.d.ts
@@ -512,14 +515,17 @@ formats/rdrr/source-transform-contract.d.ts
 formats/rdrr/storage-descriptor.d.ts
 formats/rdrr/tensor-config-validator.d.ts
 formats/rdrr/w8a8-storage.d.ts
+formats/require-value.d.ts
 formats/safetensors/types.d.ts
 formats/sha256.d.ts
 formats/sorted-json.d.ts
 formats/stable-sort-object.d.ts
+formats/text-value.d.ts
 formats/tflite/types.d.ts
 formats/tokenizer/types.d.ts
 formats/tokenizer/types.js
 gpu/buffer-identity.d.ts
+gpu/chunked-upload.d.ts
 gpu/constant-buffer.d.ts
 gpu/device-bindings.d.ts
 gpu/device-state.d.ts
@@ -739,7 +745,6 @@ inference/pipelines/energy/index.js
 inference/pipelines/factory.d.ts
 inference/pipelines/registry.d.ts
 inference/pipelines/rng.d.ts
-inference/pipelines/rng.js
 inference/pipelines/shared/clipped-linear.d.ts
 inference/pipelines/text/attention/attn-config.d.ts
 inference/pipelines/text/attention/cache-cast.d.ts
@@ -1054,7 +1059,6 @@ rules/tooling/command-runtime.rules.json
 storage/artifact-range-loaders.d.ts
 storage/backend-selection.d.ts
 storage/backends/opfs-range-worker.d.ts
-storage/distribution-transport.d.ts
 storage/download-types.d.ts
 storage/download/http-contract.d.ts
 storage/download/http-transport.d.ts
@@ -1163,6 +1167,7 @@ tooling/reference-verify.d.ts
 tooling/runtime-input-composition.d.ts
 tooling/runtime-intent.d.ts
 tooling/runtime-optimization-campaign.d.ts
+tooling/runtime-optimization/assertions.d.ts
 tooling/runtime-optimization/candidates.d.ts
 tooling/source-package-profiles.d.ts
 tooling/source-runtime-converter-config.d.ts

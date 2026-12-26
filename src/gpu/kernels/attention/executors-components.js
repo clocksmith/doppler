@@ -1,4 +1,4 @@
-import { getDevice, getDeviceEpoch } from '../../device.js';
+import { getDeviceEpoch } from '../../device.js';
 import { KernelBase } from '../kernel-base.js';
 import { createKernelUniformBuffer } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
@@ -140,14 +140,6 @@ export function attentionSeqLenWord(config, seqLen, kvLen) {
 /** @type {typeof import('./executors-components.js').createAttentionUniformBuffer} */
 export function createAttentionUniformBuffer(device, recorder, config, values) {
   return createKernelUniformBuffer('attention_uniforms', config, values, recorder, device, ATTENTION_UNIFORM_BYTES);
-}
-
-/** @type {typeof import('./executors-components.js').resolveAttentionExecution} */
-export function resolveAttentionExecution(recorder) {
-  return {
-    recorder: recorder || null,
-    device: recorder?.device || getDevice(),
-  };
 }
 
 /** @type {typeof import('./executors-components.js').assertAttentionBindGroupBuffer} */

@@ -1,6 +1,6 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { padToQ4KBlock } from '../../config/schema/index.js';
-import { createTensor } from '../tensor.js';
+import { createTensor, resolveLastDimension } from '../tensor.js';
 import { getBuffer } from '../weight-buffer.js';
 import { getKernelCapabilities } from '../device.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
@@ -11,15 +11,6 @@ import {
 } from './rmsnorm.js';
 
 export const RMSNORM_PAIR_CACHE_LIMIT = 4608;
-
-function inferHiddenSize(input, hiddenSize) {
-  if (hiddenSize != null) return hiddenSize;
-  const shape = input?.shape;
-  if (Array.isArray(shape) && shape.length > 0) {
-    return shape[shape.length - 1];
-  }
-  return null;
-}
 
 function resolveVariant() {
   const caps = getKernelCapabilities();
@@ -84,7 +75,7 @@ async function runRMSNormPairImpl(
     postOutputBuffer = null,
     preOutputBuffer = null,
   } = options;
-  const inferredHiddenSize = inferHiddenSize(input, hiddenSize);
+  const inferredHiddenSize = resolveLastDimension(input, hiddenSize);
   assertRMSNormPairInputs(input, residual, inferredHiddenSize);
 
   const postWeightBuffer = getBuffer(postWeight);
@@ -184,7 +175,7 @@ async function runResidualRMSNormPairImpl(
     normOutputBuffer = null,
     outputScale = 1,
   } = options;
-  const inferredHiddenSize = inferHiddenSize(input, hiddenSize);
+  const inferredHiddenSize = resolveLastDimension(input, hiddenSize);
   assertRMSNormPairInputs(input, residual, inferredHiddenSize);
 
   const normWeightBuffer = getBuffer(normWeight);

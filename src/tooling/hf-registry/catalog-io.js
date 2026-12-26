@@ -3,13 +3,10 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-
-export function normalizeText(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
+import { trimmedText } from '../../formats/text-value.js';
 
 export function resolveExternalModelsRoot() {
-  const envRoot = normalizeText(process.env.DOPPLER_EXTERNAL_MODELS_ROOT);
+  const envRoot = trimmedText(process.env.DOPPLER_EXTERNAL_MODELS_ROOT);
   if (envRoot) {
     return envRoot;
   }
@@ -50,7 +47,7 @@ export function collectDuplicateModelIds(models) {
   const seen = new Set();
   const duplicates = new Set();
   for (const model of models || []) {
-    const modelId = normalizeText(model?.modelId);
+    const modelId = trimmedText(model?.modelId);
     if (!modelId) continue;
     if (seen.has(modelId)) {
       duplicates.add(modelId);
@@ -63,6 +60,6 @@ export function collectDuplicateModelIds(models) {
 
 export function findCatalogEntry(payload, modelId) {
   const models = Array.isArray(payload?.models) ? payload.models : [];
-  const needle = normalizeText(modelId);
-  return models.find((entry) => normalizeText(entry?.modelId) === needle) || null;
+  const needle = trimmedText(modelId);
+  return models.find((entry) => trimmedText(entry?.modelId) === needle) || null;
 }

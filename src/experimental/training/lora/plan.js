@@ -1,5 +1,6 @@
 import { loadTextPairsDataset } from '../datasets/text-pairs.js';
 import { LORA_MODULE_ALIASES } from '../../../inference/pipelines/text/lora.js';
+import { isPlainObject } from '../../../formats/plain-object.js';
 
 export const CAUSAL_LM_TEXT_PAIR_RUNNER_KEYS = Object.freeze([
   'gemma-3-270m-it-f16-af32::text-pairs::text-generation',
@@ -275,12 +276,8 @@ export function finiteMetric(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function isObjectRecord(value) {
-  return value && typeof value === 'object' && !Array.isArray(value);
-}
-
 export function normalizeProviderEvalReport(entry, index, context) {
-  if (!isObjectRecord(entry)) {
+  if (!isPlainObject(entry)) {
     throw new Error(`Causal-LM trainer evalReports[${index}] must be an object.`);
   }
   const evalDatasetId = String(entry.evalDatasetId || entry.id || '').trim();
@@ -297,7 +294,7 @@ export function normalizeProviderEvalReport(entry, index, context) {
   }
   const loss = finiteMetric(entry.loss ?? (primaryMetric === 'loss' ? primaryScore : null));
   const baselineScore = finiteMetric(entry.baseline?.primaryScore ?? entry.baseline?.loss);
-  const qualityClaim = isObjectRecord(entry.qualityClaim)
+  const qualityClaim = isPlainObject(entry.qualityClaim)
     ? entry.qualityClaim
     : (baselineScore === null || loss === null
       ? null
@@ -315,9 +312,9 @@ export function normalizeProviderEvalReport(entry, index, context) {
         improved: loss <= baselineScore,
         requireImprovement: false,
       });
-  const agentEval = isObjectRecord(entry.agentEval)
+  const agentEval = isPlainObject(entry.agentEval)
     ? entry.agentEval
-    : (isObjectRecord(entry.heldoutGate) ? entry.heldoutGate : null);
+    : (isPlainObject(entry.heldoutGate) ? entry.heldoutGate : null);
   return {
     artifactType: 'training-eval-report',
     schemaVersion: 1,
@@ -334,7 +331,7 @@ export function normalizeProviderEvalReport(entry, index, context) {
     checkpointId: context.checkpointId,
     checkpointStep: context.checkpointStep,
     evalDatasetId,
-    metrics: isObjectRecord(entry.metrics)
+    metrics: isPlainObject(entry.metrics)
       ? entry.metrics
       : {
         [primaryMetric]: {
@@ -345,7 +342,7 @@ export function normalizeProviderEvalReport(entry, index, context) {
     primaryMetric,
     primaryScore,
     loss,
-    baseline: isObjectRecord(entry.baseline) ? entry.baseline : null,
+    baseline: isPlainObject(entry.baseline) ? entry.baseline : null,
     qualityClaim,
     agentEval,
   };

@@ -27,3 +27,5 @@ export interface HttpTensorSourceOptions {
 export declare function probeHttpRange(url: string, options?: HttpTensorSourceOptions): Promise<HttpRangeProbe>;
 
 export declare function createHttpTensorSource(url: string, options?: HttpTensorSourceOptions): Promise<TensorSource>;
+
+export declare function inferNameFromUrl(url: string): string;

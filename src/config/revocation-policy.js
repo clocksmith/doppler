@@ -56,14 +56,14 @@ function assertExactKeys(value, fields, label) {
   }
 }
 
-function normalizeText(value, label) {
+export function requireRevocationText(value, label) {
   const normalized = typeof value === 'string' ? value.trim() : '';
   if (!normalized) throw new Error(`${label} must be non-empty.`);
   return normalized;
 }
 
 function normalizeInstant(value, label) {
-  const normalized = normalizeText(value, label);
+  const normalized = requireRevocationText(value, label);
   const instant = new Date(normalized);
   if (!Number.isFinite(instant.getTime()) || instant.toISOString() !== normalized) {
     throw new Error(`${label} must be an ISO instant.`);
@@ -72,7 +72,7 @@ function normalizeInstant(value, label) {
 }
 
 function normalizeTargetValue(value, field, label) {
-  const normalized = normalizeText(value, label);
+  const normalized = requireRevocationText(value, label);
   if (field !== 'artifactVariantIds' && field !== 'adapterDigests') return normalized;
   const digest = normalized.toLowerCase();
   if (!HASH_PATTERN.test(digest)) {
@@ -114,7 +114,7 @@ function normalizeRevocation(value, index) {
     'replacements',
     'evidencePaths',
   ], label);
-  const id = normalizeText(value.id, `${label}.id`);
+  const id = requireRevocationText(value.id, `${label}.id`);
   if (!ID_PATTERN.test(id)) throw new Error(`${label}.id must be kebab-case.`);
   if (value.state !== 'revoked') throw new Error(`${label}.state must be "revoked".`);
   if (!SEVERITIES.has(value.severity)) throw new Error(`${label}.severity is not recognized.`);
@@ -122,7 +122,7 @@ function normalizeRevocation(value, index) {
     throw new Error(`${label}.evidencePaths must be a non-empty array.`);
   }
   const evidencePaths = value.evidencePaths.map((entry, evidenceIndex) => (
-    normalizeText(entry, `${label}.evidencePaths[${evidenceIndex}]`)
+    requireRevocationText(entry, `${label}.evidencePaths[${evidenceIndex}]`)
   ));
   if (new Set(evidencePaths).size !== evidencePaths.length) {
     throw new Error(`${label}.evidencePaths has duplicates.`);
@@ -132,7 +132,7 @@ function normalizeRevocation(value, index) {
     state: 'revoked',
     issuedAtUtc: normalizeInstant(value.issuedAtUtc, `${label}.issuedAtUtc`),
     severity: value.severity,
-    reason: normalizeText(value.reason, `${label}.reason`),
+    reason: requireRevocationText(value.reason, `${label}.reason`),
     targets: normalizeTargets(value.targets, `${label}.targets`, true),
     replacements: normalizeTargets(value.replacements, `${label}.replacements`, false),
     evidencePaths,
@@ -260,7 +260,7 @@ export function assertKnownResolutionNotRevoked(identity) {
 
 export async function authorizeBundledAdapter(adapter) {
   if (!isPlainObject(adapter)) throw new Error('Adapter authorization requires an object.');
-  const adapterId = normalizeText(adapter.id, 'adapter.id');
+  const adapterId = requireRevocationText(adapter.id, 'adapter.id');
   const identity = adapter.identity;
   if (identity?.schema !== 'doppler.lora-execution-identity/v1' || identity.id !== adapterId) {
     throw new Error('Adapter authorization requires matching manifest and execution IDs.');

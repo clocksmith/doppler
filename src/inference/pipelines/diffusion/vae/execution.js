@@ -1,12 +1,8 @@
 import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer } from '../../../../memory/buffer-pool.js';
-import { createTensor, dtypeBytes } from '../../../../gpu/tensor.js';
+import { createTensor, dtypeBytes, reshapeTensor } from '../../../../gpu/tensor.js';
 import { getBuffer, getWeightDtype } from '../../../../gpu/weight-buffer.js';
 import { log } from '../../../../debug/index.js';
-
-export function reshapeTensor(tensor, shape, label) {
-  return createTensor(tensor.buffer, tensor.dtype, shape, label ?? tensor.label);
-}
 
 export function getWeight(weights, shapes, name) {
   const value = weights.get(name);

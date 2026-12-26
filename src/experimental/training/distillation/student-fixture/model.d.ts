@@ -10,5 +10,4 @@ export declare const normalizeTransformerLoraConfig: any;
 export declare const releaseTensor: any;
 export declare const resolvePhasePrompts: any;
 export declare const resolveTensorDtype: any;
-export declare const toFiniteNumber: any;
 export declare const toFloat32Array: any;

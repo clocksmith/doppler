@@ -2,7 +2,7 @@ import { crossEntropyLoss as defaultCrossEntropyLoss } from '../loss.js';
 import { createTrainingObjective } from './base.js';
 import { createUploadedTensor } from '../tensor-factory.js';
 
-function createLossGradient(loss, lossScale) {
+export function createLossGradient(loss, lossScale) {
   const lossElements = loss.shape.reduce((acc, value) => acc * value, 1);
   const gradData = new Float32Array(lossElements);
   gradData.fill(lossScale);

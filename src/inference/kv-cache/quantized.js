@@ -1,6 +1,7 @@
 
 import { getDevice } from '../../gpu/device.js';
 import { runKVQuantize, recordKVQuantize } from '../../gpu/kernels/kv-quantize.js';
+import { requirePositiveInteger } from '../../formats/require-value.js';
 
 // =============================================================================
 // QuantizedKVCache — Contiguous quantized KV cache for full-attention models
@@ -394,9 +395,3 @@ function requireString(value, label) {
   return value;
 }
 
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
-}

@@ -1,4 +1,5 @@
 import { hashRefactorReceiptValue } from "../../../refactor-receipt.js";
+import { deepFreeze } from '../../../../formats/deep-freeze.js';
 
 export const RESOLVED_RUNTIME_SESSION_SCHEMA = 'doppler.resolved-runtime-session/v1';
 
@@ -18,17 +19,6 @@ function cloneJsonRecord(value, label) {
     throw new Error(`[ResolvedRuntimeSession] ${label} must be JSON-safe.`);
   }
   return JSON.parse(encoded);
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== 'object' || Object.isFrozen(value)) {
-    return value;
-  }
-  Object.freeze(value);
-  for (const entry of Object.values(value)) {
-    deepFreeze(entry);
-  }
-  return value;
 }
 
 function requirePositiveInteger(value, label) {

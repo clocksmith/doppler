@@ -1,13 +1,11 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
-import { createTensor } from '../tensor.js';
+import { createTensor, PAIRED_F32 } from '../tensor.js';
 import { getDevice } from '../device.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 import { getPipelineFast } from './pipeline-cache.js';
 import { resolveGatedDeltaNormGateKernel } from './gated-delta-norm-gate.js';
 import { getKernelConfig } from './kernel-configs.js';
 
-/** @type {Readonly<import('../tensor.js').TensorRepresentation>} */
-const REPRESENTATION = Object.freeze({ precision: 'two-f32', components: 2, elementStrideBytes: 8 });
 const CONV_CONSTANTS = Object.freeze({ WORKGROUP_SIZE: 64 });
 const GATE_CONSTANTS = Object.freeze({ WORKGROUP_SIZE: 64 });
 const RECURRENT_CONSTANTS = Object.freeze({ WORKGROUP_SIZE: 128 });
@@ -174,7 +172,7 @@ export async function executePairedLinearAttention(qkv, z, a, b, state, options)
     await dispatch(statePhase, [conv, gates, state.recurrentStateGPU, output], uniform, stateWorkgroups);
     await dispatch(normPhase, [state.normWeightGPU, output], uniform, [state.numVHeads, 1, 1]);
     await dispatch(gatePhase, [z, output], uniform, [Math.ceil(numTokens * state.valueDim / 128), 1, 1]);
-    return createTensor(output, 'f32', [numTokens, state.valueDim], 'paired_linear_output', REPRESENTATION);
+    return createTensor(output, 'f32', [numTokens, state.valueDim], 'paired_linear_output', PAIRED_F32);
   } catch (error) { if (output) release(output); throw error; }
   finally { if (gates) release(gates); if (conv) release(conv); }
 }

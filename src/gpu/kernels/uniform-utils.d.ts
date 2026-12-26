@@ -80,3 +80,8 @@ export declare function createUniformBufferWithView(
   recorder?: CommandRecorder | null,
   deviceOverride?: GPUDevice | null
 ): GPUBuffer;
+
+export declare function createExecutionUniformBuffer(
+  execution: { recorder: import('../command-recorder.js').CommandRecorder | null; device: GPUDevice },
+  label: string, size: number, writeUniforms: (view: DataView) => void
+): GPUBuffer;

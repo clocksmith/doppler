@@ -3,7 +3,7 @@ import { executePairedRMSNorm, resolvePairedRMSNormVariant } from './paired-rmsn
 
 import { getKernelCapabilities } from '../device.js';
 import { acquireBuffer, getBufferRequestedSize, releaseBuffer } from '../../memory/buffer-pool.js';
-import { createTensor } from '../tensor.js';
+import { createTensor, resolveLastDimension } from '../tensor.js';
 import { getKernelThresholdSnapshot, padToQ4KBlock } from '../../config/schema/index.js';
 import { selectRuleValue } from './rule-registry.js';
 import { selectRuleValue as selectLoaderRule } from '../../rules/rule-registry.js';
@@ -23,15 +23,6 @@ export const RMSNORM_CACHE_LIMIT = 4608;
 
 export function residualVariantBypassesCache(residual, hiddenSize) {
   return !!residual && hiddenSize !== null && hiddenSize !== undefined && hiddenSize > RMSNORM_CACHE_LIMIT;
-}
-
-function inferHiddenSize(input, hiddenSize) {
-  if (hiddenSize != null) return hiddenSize;
-  const shape = input?.shape;
-  if (Array.isArray(shape) && shape.length > 0) {
-    return shape[shape.length - 1];
-  }
-  return null;
 }
 
 function normalizeNormWeightDtype(dtype) {
@@ -193,7 +184,7 @@ async function executeRMSNorm(
   } = options;
   const resolvedOutputScale = resolveRMSNormOutputScale(outputScale);
   const isF16 = input.dtype === 'f16';
-  const inferredHiddenSize = inferHiddenSize(input, hiddenSize);
+  const inferredHiddenSize = resolveLastDimension(input, hiddenSize);
   if (input.precision === 'two-f32') {
     const declared = getKernelPathRMSNormSpec(options.role, options.section, options.phase, options.layerIdx, options.kernelPath);
     // A declared scalar program fails closed: paired input requires a paired program.

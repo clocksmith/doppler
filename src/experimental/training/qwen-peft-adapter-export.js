@@ -6,30 +6,9 @@ import {
   normalizeQwenPeftTargetModules,
   qwenPeftExpectedProjections,
   transposeQwenPeftMatrix,
+  sameShape,
 } from './qwen-peft-adapter-import.js';
-
-function positiveInteger(value, label) {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
-
-function finiteNumber(value, label) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) {
-    throw new Error(`${label} must be finite.`);
-  }
-  return parsed;
-}
-
-function sameShape(left, right) {
-  return Array.isArray(left)
-    && Array.isArray(right)
-    && left.length === right.length
-    && left.every((value, index) => Number(value) === Number(right[index]));
-}
+import { parsePositiveInteger, parseFiniteNumber } from '../../formats/require-value.js';
 
 function targetPair(layer, projection) {
   const key = projection.replace(/_proj$/, '');
@@ -65,9 +44,9 @@ async function readF32Tensor(tensor, shape, label) {
 }
 
 export async function exportQwenPeftAdapterFromLayers(layers, options) {
-  const rank = positiveInteger(options?.rank, 'Qwen PEFT export rank');
-  const alpha = finiteNumber(options?.alpha, 'Qwen PEFT export alpha');
-  const dropout = finiteNumber(options?.dropout, 'Qwen PEFT export dropout');
+  const rank = parsePositiveInteger(options?.rank, 'Qwen PEFT export rank');
+  const alpha = parseFiniteNumber(options?.alpha, 'Qwen PEFT export alpha');
+  const dropout = parseFiniteNumber(options?.dropout, 'Qwen PEFT export dropout');
   if (alpha <= 0) throw new Error('Qwen PEFT export alpha must be positive.');
   if (dropout < 0 || dropout >= 1) {
     throw new Error('Qwen PEFT export dropout must be in [0, 1).');

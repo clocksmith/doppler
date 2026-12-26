@@ -1,6 +1,6 @@
 import { getDevice } from '../../gpu/device.js';
-import { acquireBuffer, releaseBuffer, readBuffer, isBufferActive } from '../../memory/buffer-pool.js';
-import { createTensor, dtypeBytes } from '../../gpu/tensor.js';
+import { acquireBuffer, releaseBuffer, readBuffer } from '../../memory/buffer-pool.js';
+import { createTensor, dtypeBytes, reshapeTensor } from '../../gpu/tensor.js';
 import { CommandRecorder } from '../../gpu/command-recorder.js';
 import { runConv2D, recordConv2D } from '../../gpu/kernels/conv2d.js';
 import { runGroupNorm, recordGroupNorm } from '../../gpu/kernels/groupnorm.js';
@@ -20,7 +20,8 @@ import { runReLU, recordReLU } from '../../gpu/kernels/relu.js';
 import { castF32ToF16, recordCastF32ToF16 } from '../../gpu/kernels/cast.js';
 import { f16ToF32Bits as f16ToF32 } from '../../inference/kv-cache/types.js';
 import { log } from '../../debug/index.js';
-import { applyConv2D, createBiasTensor, decodeLatentsAutoencoderDC, getLinearShape, getWeight, getWeightOptional, reshapeTensor } from '../../inference/pipelines/diffusion/vae/execution.js';
+import { applyConv2D, createBiasTensor, decodeLatentsAutoencoderDC, getLinearShape, getWeight, getWeightOptional } from '../../inference/pipelines/diffusion/vae/execution.js';
+import { createDiffusionBufferReleaser } from '../../inference/pipelines/diffusion/runtime-resources.js';
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -126,20 +127,7 @@ function createKernelOps(recorder) {
   };
 }
 
-function createBufferReleaser(recorder) {
-  if (!recorder) {
-    return (buffer) => {
-      if (!buffer || !isBufferActive(buffer)) return;
-      releaseBuffer(buffer);
-    };
-  }
-  return (buffer) => {
-    if (!buffer) return;
-    recorder.trackTemporaryBuffer(buffer);
-  };
-}
-
-function sumProfileTimings(timings) {
+export function sumVaeProfileTimings(timings) {
   if (!timings) return null;
   return Object.values(timings).reduce((sum, value) => sum + value, 0);
 }
@@ -391,7 +379,7 @@ async function decodeLatentsGPU(latents, options) {
     : null;
   const recorder = localRecorder;
   const ops = createKernelOps(recorder);
-  const release = createBufferReleaser(recorder);
+  const release = createDiffusionBufferReleaser(recorder);
 
   const config = options.modelConfig?.components?.vae?.config || {};
   const runtime = options.runtime || {};
@@ -544,7 +532,7 @@ async function decodeLatentsGPU(latents, options) {
   if (localRecorder) {
     const timings = await localRecorder.resolveProfileTimings();
     if (profileTarget && typeof profileTarget === 'object') {
-      profileTarget.totalMs = sumProfileTimings(timings) ?? null;
+      profileTarget.totalMs = sumVaeProfileTimings(timings) ?? null;
       profileTarget.timings = timings ?? null;
     }
   }

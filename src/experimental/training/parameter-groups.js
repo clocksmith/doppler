@@ -37,3 +37,12 @@ export function isTensorLike(value) {
     && Array.isArray(value.shape)
     && value.buffer != null;
 }
+
+/** @type {typeof import('./parameter-groups.js').flattenUniqueParams} */
+export function flattenUniqueParams(paramGroups) {
+  const unique = new Set();
+  for (const params of Object.values(paramGroups)) {
+    for (const tensor of params) if (tensor) unique.add(tensor);
+  }
+  return [...unique];
+}

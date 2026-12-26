@@ -1,5 +1,6 @@
 import { sha256Hex } from '../formats/sha256.js';
 import { stableSortObject } from '../formats/stable-sort-object.js';
+import { deepFreeze } from '../formats/deep-freeze.js';
 
 export const REFACTOR_RECEIPT_SCHEMA = 'doppler.refactor-receipt/v1';
 
@@ -36,17 +37,6 @@ function assertJsonSafe(value, path = 'receipt') {
   for (const [key, entry] of Object.entries(value)) {
     assertJsonSafe(entry, `${path}.${key}`);
   }
-}
-
-function deepFreeze(value) {
-  if (!value || typeof value !== 'object' || Object.isFrozen(value)) {
-    return value;
-  }
-  Object.freeze(value);
-  for (const entry of Object.values(value)) {
-    deepFreeze(entry);
-  }
-  return value;
 }
 
 export function canonicalizeRefactorReceiptValue(value) {

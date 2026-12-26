@@ -1,12 +1,11 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
-import { hashSortedJson as hashValue } from '../formats/sorted-json.js';
+import { hashSortedJson as hashValue, sortedJsonEqual } from '../formats/sorted-json.js';
 import { hashModelIR, validateModelIR } from '../config/model-ir.js';
 import { createTargetPlanV2 } from '../config/target-plan.js';
 import {
   INITIAL_EXECUTION_IDENTITY_V2_SCHEMA_ID,
   PROGRAM_LOAD_POLICY_SCHEMA_ID,
 } from '../config/initial-execution-identity.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 import { evaluateForgeCandidates } from './forge-candidate-evaluation.js';
 
@@ -55,10 +54,6 @@ function resolveKernelClosure(kernelIds, kernels) {
   });
 }
 
-function valuesEqual(left, right) {
-  return JSON.stringify(stableSortObject(left)) === JSON.stringify(stableSortObject(right));
-}
-
 function semanticContractErrors({ semantics, contract, semanticsLabel, contractLabel }) {
   if (!isObject(semantics)) return [`${semanticsLabel} has no declarative semantics.`];
   if (!isObject(contract)) return [`${contractLabel} is not declared.`];
@@ -71,7 +66,7 @@ function semanticContractErrors({ semantics, contract, semanticsLabel, contractL
   for (const [field, value] of Object.entries(semantics)) {
     if (Object.hasOwn(allowedValues, field)) {
       const admitted = allowedValues[field];
-      if (!Array.isArray(admitted) || !admitted.some((candidate) => valuesEqual(candidate, value))) {
+      if (!Array.isArray(admitted) || !admitted.some((candidate) => sortedJsonEqual(candidate, value))) {
         errors.push(`${contractLabel} does not admit ${semanticsLabel}.${field}=${JSON.stringify(value)}.`);
       }
       continue;
@@ -333,7 +328,7 @@ export function searchExecutionCandidates({ modelIR, entryPointId, vocabulary, p
   if (evaluation !== undefined) {
     const candidateHashes = valid.map(computeCanonicalSha256).sort();
     if (evaluation?.contract?.modelIRHash !== hashModelIR(modelIR)
-      || !valuesEqual(candidateHashes, [...(evaluation?.contract?.candidateHashes || [])].sort())) {
+      || !sortedJsonEqual(candidateHashes, [...(evaluation?.contract?.candidateHashes || [])].sort())) {
       throw new Error('Execution candidate evaluation must bind exactly the generated candidates and ModelIR.');
     }
     evaluationReceipt = evaluateForgeCandidates(evaluation);

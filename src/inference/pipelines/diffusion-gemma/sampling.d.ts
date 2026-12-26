@@ -133,3 +133,5 @@ export function denoiseCanvasWithStatsProvider(
 
 /** One uniform draw per canvas position from `random`, in position order. */
 export function drawCanvasUniforms(random: () => number, canvasLength: number): Float32Array;
+
+export declare function releaseSelfConditioningState(state: unknown): void;

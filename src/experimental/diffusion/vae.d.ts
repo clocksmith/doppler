@@ -18,3 +18,5 @@ export declare function decodeLatents(
   latents: Float32Array,
   options: DecodeLatentsOptions
 ): Promise<Uint8ClampedArray>;
+
+export declare function sumVaeProfileTimings(timings: Record<string, number> | null | undefined): number | null;

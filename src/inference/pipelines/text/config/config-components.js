@@ -1,12 +1,6 @@
 import { DEFAULT_LINEAR_ATTENTION_SOURCE_LAYOUT } from "../../../../config/schema/manifest/manifest.schema.js";
 import { resolveDeclaredMechanismReplacements } from "../../../../config/execution-registry-contract.js";
-
-/** @param {unknown} value */
-function parsePositiveInt(value) {
-  const num = Number(value);
-  if (!Number.isFinite(num) || num <= 0) return null;
-  return Math.trunc(num);
-}
+import { toPositiveInt } from '../linear-attention/plan.js';
 
 /** @param {unknown} value @param {unknown} sharedFlag @param {string} modelId
  * @returns {import("../../../../config/schema/index.js").LinearNormMode | null} */
@@ -34,11 +28,11 @@ export function resolveLinearAttentionConfig(arch, config, inf, manifest, modelI
   if (layout !== 'hf' && layout !== 'gguf-v1') throw new Error(`Unsupported linear-attention source layout: ${layout}`);
   return {
     linearAttentionSourceLayout: layout,
-    linearNumKeyHeads: parsePositiveInt(arch.linearNumKeyHeads ?? config.linear_num_key_heads),
-    linearNumValueHeads: parsePositiveInt(arch.linearNumValueHeads ?? config.linear_num_value_heads),
-    linearKeyHeadDim: parsePositiveInt(arch.linearKeyHeadDim ?? config.linear_key_head_dim),
-    linearValueHeadDim: parsePositiveInt(arch.linearValueHeadDim ?? config.linear_value_head_dim),
-    linearConvKernelDim: parsePositiveInt(arch.linearConvKernelDim ?? config.linear_conv_kernel_dim),
+    linearNumKeyHeads: toPositiveInt(arch.linearNumKeyHeads ?? config.linear_num_key_heads),
+    linearNumValueHeads: toPositiveInt(arch.linearNumValueHeads ?? config.linear_num_value_heads),
+    linearKeyHeadDim: toPositiveInt(arch.linearKeyHeadDim ?? config.linear_key_head_dim),
+    linearValueHeadDim: toPositiveInt(arch.linearValueHeadDim ?? config.linear_value_head_dim),
+    linearConvKernelDim: toPositiveInt(arch.linearConvKernelDim ?? config.linear_conv_kernel_dim),
     linearNormMode: parseLinearNormMode(arch.linearNormMode ?? config.linear_norm_mode, config.linear_norm_shared, modelId),
     // Config merge resolves an absent field to the schema default.
     linearNormGateActivation: /** @type {import("../../../../config/schema/execution/inference.schema.js").LinearNormGateActivation} */ (

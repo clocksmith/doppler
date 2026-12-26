@@ -4,6 +4,7 @@ import { isCancellation, waitUnlessAborted } from '../../errors/doppler-error.js
 import * as defaultStore from '../shard-manager.js';
 import { isQuotaExceededError } from '../quota.js';
 import { DISTRIBUTION_SOURCE_HTTP, createShardSizeMismatchError, normalizeRequiredInteger } from './http-contract.js';
+import { bytesToHex } from '../../formats/hex.js';
 
 export function normalizeContentEncodings(value) {
   if (!value) return [];
@@ -191,12 +192,6 @@ export function buildShardUrl(baseUrl, shardInfo) {
   const base = String(baseUrl || '').replace(/\/$/, '');
   const filename = String(shardInfo?.filename || '').replace(/^\/+/, '');
   return `${base}/${filename}`;
-}
-
-export function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
 }
 
 export function createHttpShardTransport(store) {

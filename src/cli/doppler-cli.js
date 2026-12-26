@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs/promises';
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeProgramBundle } from '../tooling/program-bundle.js';
@@ -50,6 +49,7 @@ import {
   validateProfilesFlags,
   validateProgramBundleFlags,
 } from './argument-contract.js';
+import { isMainModule } from './main-module.js';
 export { createCliToolingErrorEnvelope } from './output/manifest.js';
 export { checkCapturePrecondition, finalizeCliCommandResponse, performIntake } from './commands/bundle.js';
 
@@ -584,15 +584,6 @@ async function main() {
     }
     throw error;
   }
-}
-
-function isMainModule(metaUrl) {
-  const entryPath = process.argv[1];
-  if (!entryPath) {
-    return false;
-  }
-  // npm starts bins through a symbolic link, so compare real paths.
-  return realpathSync(path.resolve(fileURLToPath(metaUrl))) === realpathSync(path.resolve(entryPath));
 }
 
 function flushStream(stream) {

@@ -1,21 +1,9 @@
 import {
   gatedDeltaRecurrentCheckpointedBackward,
   gatedDeltaRecurrentCheckpointedForward,
+  requireArrayLength,
 } from './qwen-gated-delta-reference.js';
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
-}
-
-function requireArrayLength(value, expected, label) {
-  if (!(value instanceof Float32Array) || value.length !== expected) {
-    throw new Error(`${label} must be Float32Array(${expected}).`);
-  }
-  return value;
-}
+import { requirePositiveInteger } from '../../formats/require-value.js';
 
 function silu(value) {
   const sigmoid = value >= 0

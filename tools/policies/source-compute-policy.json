@@ -510,11 +510,6 @@
       "reason": "This numerical prototype is isolated under src/experimental; production owners cannot import it and it cannot satisfy Capsule Runtime or product support claims."
     },
     {
-      "id": "src/experimental/training/trainer.js#trainStep",
-      "category": "quarantined-experimental",
-      "reason": "This numerical prototype is isolated under src/experimental; production owners cannot import it and it cannot satisfy Capsule Runtime or product support claims."
-    },
-    {
       "id": "src/experimental/training/ul_dataset.js#buildNoisyLatentsFromInputTensor",
       "category": "quarantined-experimental",
       "reason": "This numerical prototype is isolated under src/experimental; production owners cannot import it and it cannot satisfy Capsule Runtime or product support claims."
@@ -738,11 +733,6 @@
       "id": "src/inference/pipelines/text/generator/decode/batch-generation.js#generateNTokensGPU",
       "category": "scalar-control",
       "reason": "The method coordinates declared GPU decode batches, stop checks, and token histories; model tensor math remains in registered kernels."
-    },
-    {
-      "id": "src/inference/pipelines/text/loading/init-weights.js#loadWeights",
-      "category": "gpu-orchestration",
-      "reason": "This symbol assembles declared weight or state buffer resources without performing model tensor arithmetic."
     },
     {
       "id": "src/inference/pipelines/text/lifecycle.js#_initConvLayerStates",
@@ -1151,16 +1141,6 @@
     },
     {
       "id": "src/experimental/training/attention-backward.js#computeAttentionSoftmaxData",
-      "category": "quarantined-experimental",
-      "reason": "This numerical training reference is isolated under src/experimental and excluded from Capsule Runtime execution."
-    },
-    {
-      "id": "src/experimental/training/loss-scaling.js#DynamicLossScaler.unscaleGradients",
-      "category": "quarantined-experimental",
-      "reason": "This numerical training reference is isolated under src/experimental and excluded from Capsule Runtime execution."
-    },
-    {
-      "id": "src/experimental/training/trainer.js#filterGradientsForParams",
       "category": "quarantined-experimental",
       "reason": "This numerical training reference is isolated under src/experimental and excluded from Capsule Runtime execution."
     },

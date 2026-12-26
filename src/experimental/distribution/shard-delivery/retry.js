@@ -15,6 +15,7 @@ export const DISTRIBUTION_SOURCE_CACHE = 'cache';
 export const DISTRIBUTION_SOURCE_P2P = 'p2p';
 
 import { DISTRIBUTION_SOURCE_HTTP, normalizeRequiredInteger, createShardSizeMismatchError, createSourceCounter, createLatencySummary, createDeliveryMetrics } from '../../../storage/download/http-contract.js';
+import { stringifiedTextOrNull } from '../../../formats/text-value.js';
 export { DISTRIBUTION_SOURCE_HTTP };
 
 export const DISTRIBUTION_DELIVERY_METRICS_SCHEMA_VERSION = 1;
@@ -39,14 +40,6 @@ export const DEFAULT_P2P_CONTROL_PLANE_TOKEN_REFRESH_SKEW_MS = DEFAULT_DISTRIBUT
 
 
 export { normalizeRequiredInteger, createShardSizeMismatchError };
-
-export function normalizeOptionalToken(value) {
-  if (value === undefined || value === null) {
-    return null;
-  }
-  const normalized = String(value).trim();
-  return normalized || null;
-}
 
 export function normalizeOptionalTimestamp(value) {
   if (value === undefined || value === null) {
@@ -168,7 +161,7 @@ export function normalizeP2PConfig(config = {}) {
     }),
     security: {
       requireSessionToken: rawSecurity.requireSessionToken === true,
-      sessionToken: normalizeOptionalToken(rawSecurity.sessionToken),
+      sessionToken: stringifiedTextOrNull(rawSecurity.sessionToken),
       tokenExpiresAtMs: normalizeOptionalTimestamp(rawSecurity.tokenExpiresAtMs),
     },
     abuse: {

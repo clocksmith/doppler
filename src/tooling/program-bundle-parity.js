@@ -12,8 +12,8 @@ import {
   buildDeterministicTokenEvidenceFromReferenceTranscript,
 } from './boundary-evidence.js';
 import { sha256Hex } from '../formats/sha256.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
 import { runNodeCommandExecution } from './node-command-execution.js';
+import { sortedJson } from '../formats/sorted-json.js';
 
 export const PROGRAM_BUNDLE_PARITY_SCHEMA_ID = 'doppler.program-bundle-parity/v2';
 
@@ -38,12 +38,8 @@ const DOE_NATIVE_PROVIDER_OPTIONS = Object.freeze({
   globals: Object.freeze({ mode: 'none' }),
 });
 
-function stableJson(value) {
-  return JSON.stringify(stableSortObject(value)) ?? 'null';
-}
-
 function hashStableJson(value) {
-  return `sha256:${sha256Hex(stableJson(value))}`;
+  return `sha256:${sha256Hex(sortedJson(value))}`;
 }
 
 function normalizeProviders(providers) {

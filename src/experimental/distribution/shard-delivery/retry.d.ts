@@ -18,6 +18,5 @@ export declare const createShardSizeMismatchError: any;
 export declare const createSourceCounter: any;
 export declare const enforceP2PSecurityAndAbusePolicy: any;
 export declare const normalizeOptionalTimestamp: any;
-export declare const normalizeOptionalToken: any;
 export declare const normalizeP2PConfig: any;
 export declare const normalizeRequiredInteger: any;

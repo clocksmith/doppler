@@ -1,9 +1,9 @@
 import { getWeightDtype, isCpuWeightBuffer, isGpuBufferInstance, isWeightBuffer } from "../../../../gpu/weight-buffer.js";
 import { releaseOrTrack } from "../execution/ops.js";
-import { isRangeBackedCpuEmbeddingSource } from "../embedding/embed.js";
 import { acquireBuffer, releaseBuffer } from "../../../../memory/buffer-pool.js";
 import { destroyPleHotVocabularyRuntime, destroyPleRuntimeCacheEntry, getPleSplitTablePolicy, pleRuntimeCache } from "./materialize.js";
 import { loadRangeBackedPleRow, pleRangeRowCache } from "./plan.js";
+import { isRangeBackedCpuWeightSource } from '../logits/plan.js';
 
 function destroyPleSplitTables(perLayerInputWeights) {
   const splitTables = Array.isArray(perLayerInputWeights?.embedTokensPerLayerSplit)
@@ -131,7 +131,7 @@ export function getPleHotVocabularyRuntime(context) {
 export function prefetchPerLayerRow(tokenId, embedTokensPerLayer, totalPerLayerHiddenSize, sessionConfig = null) {
   if (!isCpuWeightBuffer(embedTokensPerLayer)) return null;
   const cpuData = embedTokensPerLayer.data;
-  if (!isRangeBackedCpuEmbeddingSource(cpuData)) return null;
+  if (!isRangeBackedCpuWeightSource(cpuData)) return null;
   return loadRangeBackedPleRow(
     tokenId,
     embedTokensPerLayer,
@@ -159,7 +159,7 @@ export function hasRangeBackedPerLayerInputEmbeddings(context) {
 
   const embedTokensPerLayer = perLayerInputWeights.embedTokensPerLayer;
   return isCpuWeightBuffer(embedTokensPerLayer)
-    && isRangeBackedCpuEmbeddingSource(embedTokensPerLayer.data);
+    && isRangeBackedCpuWeightSource(embedTokensPerLayer.data);
 }
 
 export function hasGpuSplitPerLayerInputEmbeddings(context) {

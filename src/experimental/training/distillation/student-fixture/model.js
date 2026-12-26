@@ -7,6 +7,7 @@ import { getBufferDtype, getWeightDtype, isCpuWeightBuffer, isWeightBuffer } fro
 import { OpType } from '../../autograd.js';
 import { LORA_MODULE_ALIASES } from '../../../../inference/pipelines/text/lora.js';
 import { disposePrefillSnapshot, releaseTensor } from '../../tensor-release.js';
+import { finiteNumberOr } from '../../../../formats/require-value.js';
 
 export { disposePrefillSnapshot, releaseTensor };
 
@@ -51,13 +52,8 @@ export function toFloat32Array(values, label = 'values') {
   throw new Error(`Expected ${label} to be a Float32Array-compatible value.`);
 }
 
-export function toFiniteNumber(value, fallback) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
 export function clampDistillTopK(value) {
-  const parsed = Math.floor(toFiniteNumber(value, DISTILL_ADAPTER_TOP_K));
+  const parsed = Math.floor(finiteNumberOr(value, DISTILL_ADAPTER_TOP_K));
   return Math.max(2, Math.min(256, parsed));
 }
 

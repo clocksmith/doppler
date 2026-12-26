@@ -6,14 +6,16 @@ import { clipGradients } from './clip.js';
 import { exportLoRAAdapter } from './export.js';
 import { sha256Hex } from '../../formats/sha256.js';
 import { computeSampleStats } from '../../debug/stats.js';
-import { buildDistillPrompt, normalizeOptionalString, resolveDistillDataScope } from './distillation/suite-data.js';
+import { buildDistillPrompt, resolveDistillDataScope } from './distillation/suite-data.js';
 import { createDistillStudentRuntimeModelFixture } from './distillation/student-fixture.js';
 // Preserve module initialization formerly triggered by the unused named import.
 import '../../inference/pipelines/text.js';
 import { DISTILL_ADAPTER_TOP_K, buildDistillTrainingOverrides, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, normalizeTrainingConfigOverride } from './suite/plan.js';
 import { assertTrainingSchemaVersion, buildSuiteSummary, buildUlTrainingOverrides, isFiniteNumber, normalizeAdapterActivationConfig, resolveBenchProgressSummary, resolveDistillDatasetPath, resolveDistillShardProgressContext, trainingHarness, tryActivateAdapterPayload } from './suite/execution.js';
+import { stringifiedTextOrNull } from '../../formats/text-value.js';
 export { runTrainingSuite, trainingHarness } from './suite/execution.js';
-export { buildDistillTrainingOverrides, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, loadDistillModelHandle, normalizeDistillStudentGraphMode } from './suite/plan.js';
+export { buildDistillTrainingOverrides, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, loadDistillModelHandle } from './suite/plan.js';
+export { normalizeDistillStudentGraphMode } from './distillation/student-fixture/execution.js';
 
 export { buildDistillPrompt, resolveDistillDataScope };
 
@@ -28,7 +30,7 @@ function normalizeLoRAExportConfig(value) {
     return null;
   }
   const normalizedTensors = tensors.map((entry, index) => {
-    const name = normalizeOptionalString(entry?.name);
+    const name = stringifiedTextOrNull(entry?.name);
     const paramIndex = Number.isFinite(entry?.paramIndex)
       ? Math.floor(entry.paramIndex)
       : -1;
@@ -46,9 +48,9 @@ function normalizeLoRAExportConfig(value) {
   if (targetModules.length === 0) {
     throw new Error('adapterActivation.export.targetModules must contain at least one module.');
   }
-  const id = normalizeOptionalString(value.id);
-  const name = normalizeOptionalString(value.name);
-  const baseModel = normalizeOptionalString(value.baseModel);
+  const id = stringifiedTextOrNull(value.id);
+  const name = stringifiedTextOrNull(value.name);
+  const baseModel = stringifiedTextOrNull(value.baseModel);
   const rank = Number(value.rank);
   const alpha = Number(value.alpha);
   if (!id || !name || !baseModel) {
