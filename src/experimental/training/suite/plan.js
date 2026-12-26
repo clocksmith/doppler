@@ -19,9 +19,8 @@ import { createPipeline } from '../../../inference/pipelines/text.js';
 import { parseManifest } from '../../../formats/rdrr/index.js';
 import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';
 import { disposePrefillSnapshot, releaseTensor } from '../tensor-release.js';
-import { stringifiedTextOrNull } from '../../../formats/text-value.js';
-import { finiteNumberOr } from '../../../formats/require-value.js';
-import { argmax } from '../argmax.js';
+import { finiteNumberOr, stringifiedTextOrNull } from '../../../formats/require-value.js';
+import { argmax, softmax } from '../logits-math.js';
 import { normalizeDistillStudentGraphMode, makeTensorFromUint32 } from '../distillation/student-fixture/execution.js';
 import { makeTensorFromFloat32, clampDistillTopK } from '../distillation/student-fixture/model.js';
 
@@ -84,31 +83,6 @@ export function gatherLogitsByIndices(logits, indices, fallback = DISTILL_LOGIT_
     gathered[i] = fallback;
   }
   return gathered;
-}
-
-export function softmax(values, temperature = 1) {
-  const t = Math.max(1e-4, finiteNumberOr(temperature, 1));
-  let max = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i < values.length; i += 1) {
-    const candidate = values[i] / t;
-    if (candidate > max) max = candidate;
-  }
-  const exps = new Float32Array(values.length);
-  let sum = 0;
-  for (let i = 0; i < values.length; i += 1) {
-    const value = Math.exp((values[i] / t) - max);
-    exps[i] = value;
-    sum += value;
-  }
-  if (!Number.isFinite(sum) || sum <= 0) {
-    const uniform = 1 / Math.max(1, values.length);
-    exps.fill(uniform);
-    return exps;
-  }
-  for (let i = 0; i < exps.length; i += 1) {
-    exps[i] /= sum;
-  }
-  return exps;
 }
 
 export function buildShuffledIndices(length, seed = 1337) {

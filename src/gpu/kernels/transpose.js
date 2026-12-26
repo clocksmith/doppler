@@ -1,19 +1,7 @@
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor, dtypeBytes } from '../tensor.js';
-import { WORKGROUP_SIZES } from './constants.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
-
-function planTransposeDispatch(target, cols) {
-  const device = target?.device;
-  const maxPerDim = Number.isFinite(device?.limits?.maxComputeWorkgroupsPerDimension)
-    ? device.limits.maxComputeWorkgroupsPerDimension
-    : 65535;
-  const dispatchStride = Math.min(cols, maxPerDim * WORKGROUP_SIZES.DEFAULT);
-  return {
-    dispatchStride,
-    workgroups: [Math.ceil(dispatchStride / WORKGROUP_SIZES.DEFAULT), 1, 1],
-  };
-}
+import { planStridedDispatch } from './kernel-geometry.js';
 
 async function _transpose(target, input, rows, cols, options = {}) {
   const { outputBuffer = null } = options;
@@ -21,7 +9,7 @@ async function _transpose(target, input, rows, cols, options = {}) {
   const outputSize = rows * cols * bytesPerElement;
   const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'transpose_output');
   const ownedOutput = outputBuffer ? null : outputBuf;
-  const dispatchPlan = planTransposeDispatch(target, cols);
+  const dispatchPlan = planStridedDispatch(target, cols);
 
   try {
     await unifiedKernelWrapper(

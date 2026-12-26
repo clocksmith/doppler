@@ -12,7 +12,7 @@ import { buildHostedRegistryPayload, isHostedRegistryApprovedEntry } from '../sr
 import { DEFAULT_HF_REGISTRY_PATH, DEFAULT_HF_REGISTRY_URL, buildHfResolveUrl, buildManifestUrl, extractCommitShaFromUrl, getEntryHfSpec } from '../src/tooling/hf-registry/registry-urls.js';
 import { findCatalogEntry, loadJsonFile, resolveExternalModelsRoot, writeJsonFile } from '../src/tooling/hf-registry/catalog-io.js';
 import { fetchRepoHeadSha, fetchJson, probeUrl } from '../src/tooling/hf-registry/network-probes.js';
-import { trimmedText } from '../src/formats/text-value.js';
+import { trimmedText } from '../src/formats/require-value.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_CATALOG_FILE = path.join(REPO_ROOT, 'models', 'catalog.json');

@@ -7,6 +7,7 @@ import { validateRequiredInferenceFields } from '../inference/pipelines/text/con
 import { sanitizeModelId } from './core.js';
 import { requirePlainObject, requirePositiveInteger } from '../formats/require-value.js';
 import { requireModelIrNode } from './tensor-role-closure.js';
+import { requireAuthor } from './require-author.js';
 
 export const SEMANTIC_MANIFEST_LOWERING_SCHEMA_ID = 'doppler.semantic-manifest-lowering/v1';
 
@@ -25,13 +26,6 @@ const BLOCK_KIND_TO_LAYER_TYPE = Object.freeze({
 
 function clone(value) {
   return structuredClone(value);
-}
-
-function requireAuthor(author) {
-  if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
-    || typeof author.actor !== 'string' || !author.actor.trim()) {
-    throw new Error('Semantic manifest lowering requires attributable authorship.');
-  }
 }
 
 function requireEqual(observed, expected, label) {
@@ -424,7 +418,7 @@ export function materializeSemanticManifestCandidate({ modelIR, template, recipe
   if (!isObject(recipe) || recipe.schema !== SEMANTIC_MANIFEST_LOWERING_SCHEMA_ID) {
     throw new Error(`Semantic manifest lowering requires recipe "${SEMANTIC_MANIFEST_LOWERING_SCHEMA_ID}".`);
   }
-  requireAuthor(recipe.author);
+  requireAuthor(recipe.author, 'Semantic manifest lowering');
   validateMechanismTemplate(template);
   const requestedModelId = recipe.modelId;
   const modelId = sanitizeModelId(requestedModelId);

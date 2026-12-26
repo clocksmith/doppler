@@ -8,13 +8,13 @@ import { appendScoreboardRow } from '../operator-scoreboard.js';
 import {
   writeJsonArtifact,
 } from '../operator-artifacts.js';
-import { createUploadedTensor } from '../tensor-factory.js';
 import { loadDistillModelHandle } from '../suite.js';
 import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
 import { sha256BytesHex, sha256Hex } from '../../../formats/sha256.js';
 import { LORA_RUNNER_BASE_MODEL_REGISTRY, getPipelineConfig, normalizeLoraTargetModules, preflightCausalLmLoraWorkload } from './plan.js';
 import { buildArtifact, createCausalLmDatasetBatches, evaluateCausalLmLoraModel, exportCausalLmLoraModel, loadCausalLmTextPairSamples, resolveDatasetPathForLoadedWorkload } from './checkpoint.js';
+import { createLossGradient } from '../tensor-factory.js';
 
 export function getCausalLmBaseModelRef(workload) {
   const pipeline = getPipelineConfig(workload);
@@ -27,13 +27,6 @@ export function getCausalLmBaseModelRef(workload) {
     || workload.baseModelId
     || ''
   );
-}
-
-export function createLossGradient(loss, lossScale) {
-  const lossElements = loss.shape.reduce((acc, value) => acc * value, 1);
-  const gradData = new Float32Array(lossElements);
-  gradData.fill(lossScale);
-  return createUploadedTensor(gradData, 'f32', loss.shape, 'lora_causal_lm_loss_grad');
 }
 
 export function createCausalLmTrainingObjective() {
@@ -60,7 +53,7 @@ export function createCausalLmTrainingObjective() {
       if (!Number.isInteger(batch.supervisedTokenCount) || batch.supervisedTokenCount < 1) {
         throw new Error('Causal-LM training batch requires supervisedTokenCount >= 1.');
       }
-      return createLossGradient(loss, lossScale / batch.supervisedTokenCount);
+      return createLossGradient(loss, lossScale / batch.supervisedTokenCount, 'lora_causal_lm_loss_grad');
     },
   };
 }

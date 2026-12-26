@@ -7,7 +7,7 @@ import {
 } from '../../config/revocation-policy.js';
 import { buildQuickstartModelBaseUrl, resolveQuickstartModel } from '../doppler-registry.js';
 import { importNodeModule } from '../../storage/runtime-env.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 export function createDefaultNodeLoadProgressLogger() {
   return (event) => {

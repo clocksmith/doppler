@@ -282,3 +282,13 @@ export function resolveWeightBufferMaterialization(weight, preferredDtype = null
     layout: materialization.layout ?? weight.layout,
   };
 }
+
+export function requireF32RowWeight(weight, rows, columns, label) {
+  const buffer = isWeightBuffer(weight) ? weight.buffer : weight;
+  const dtype = isWeightBuffer(weight) ? getWeightDtype(weight) : 'f32';
+  const layout = isWeightBuffer(weight) ? weight.layout : 'row';
+  if (!isGpuBufferInstance(buffer) || dtype !== 'f32' || layout !== 'row' || buffer.size < rows * columns * 4) {
+    throw new Error(`${label} must be a row-major F32 [${rows}, ${columns}] weight.`);
+  }
+  return buffer;
+}

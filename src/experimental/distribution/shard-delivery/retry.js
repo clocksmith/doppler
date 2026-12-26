@@ -15,7 +15,7 @@ export const DISTRIBUTION_SOURCE_CACHE = 'cache';
 export const DISTRIBUTION_SOURCE_P2P = 'p2p';
 
 import { DISTRIBUTION_SOURCE_HTTP, normalizeRequiredInteger, createShardSizeMismatchError, createSourceCounter, createLatencySummary, createDeliveryMetrics } from '../../../storage/download/http-contract.js';
-import { stringifiedTextOrNull } from '../../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../../formats/require-value.js';
 export { DISTRIBUTION_SOURCE_HTTP };
 
 export const DISTRIBUTION_DELIVERY_METRICS_SCHEMA_VERSION = 1;

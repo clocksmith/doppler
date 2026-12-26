@@ -11,7 +11,7 @@ import {
   stepHasLayer,
 } from "../../inference/pipelines/text/execution/execution-runtime-builders.js";
 import { isPlainObject } from '../../formats/plain-object.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 export function normalizeInteger(value) {
   const numeric = Number(value);

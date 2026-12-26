@@ -291,6 +291,31 @@ export function useLinearDecodeProjectionF16(graph, ctx) {
   return result;
 }
 
+/*
+ * Point the fused Q4K decode steps of the given ops at a derived kernel.
+ * Steps of other ops keep their kernel. `ops: null` takes every step.
+ * Returns null under f16 activations, or when no such step uses a fused Q4K kernel.
+ */
+function remapFusedQ4KDecode(graph, ctx, { ops, suffix, kernel, entry }) {
+  if (ctx.activationDtype === 'f16') return null;
+  const selected = (step) => Array.isArray(step) && (!ops || ops.has(step[0]));
+  const fusedKeys = new Set((graph.decode || []).filter(selected).map((step) => step[1])
+    .filter((key) => graph.kernels[key]?.kernel.startsWith('fused_matmul_q4')));
+  if (fusedKeys.size === 0) return null;
+
+  const result = cloneGraph(graph);
+  const keyMap = new Map();
+  for (const key of fusedKeys) {
+    const newKey = deriveKernelKey(result.kernels, key, suffix);
+    result.kernels[newKey] = deriveKernelEntry(result.kernels[key], kernel, entry, null);
+    keyMap.set(key, newKey);
+  }
+  result.decode = ops
+    ? result.decode.map((step) => (selected(step) ? remapStepKeys([step], keyMap)[0] : step))
+    : remapStepKeys(result.decode, keyMap);
+  return result;
+}
+
 // =============================================================================
 // Transform: remapQ4KDecodeToGemv
 // =============================================================================
@@ -311,40 +336,7 @@ export function useLinearDecodeProjectionF16(graph, ctx) {
  *
  */
 export function remapQ4KDecodeToGemv(graph, ctx) {
-  if (ctx.activationDtype === 'f16') {
-    return null;
-  }
-
-  const decodeSteps = graph.decode || [];
-  const fusedDecodeKeys = new Set();
-  for (const step of decodeSteps) {
-    if (!Array.isArray(step)) continue;
-    const kernelKey = step[1];
-    const entry = graph.kernels[kernelKey];
-    if (entry && entry.kernel.startsWith('fused_matmul_q4')) {
-      fusedDecodeKeys.add(kernelKey);
-    }
-  }
-  if (fusedDecodeKeys.size === 0) {
-    return null;
-  }
-
-  const result = cloneGraph(graph);
-  const keyMap = new Map();
-
-  for (const key of fusedDecodeKeys) {
-    const newKey = deriveKernelKey(result.kernels, key, '_gemv');
-    result.kernels[newKey] = deriveKernelEntry(
-      result.kernels[key],
-      'matmul_gemv_subgroup.wgsl',
-      'main_multicol',
-      null
-    );
-    keyMap.set(key, newKey);
-  }
-
-  result.decode = remapStepKeys(result.decode, keyMap);
-  return result;
+  return remapFusedQ4KDecode(graph, ctx, { ops: null, suffix: '_gemv', kernel: 'matmul_gemv_subgroup.wgsl', entry: 'main_multicol' });
 }
 
 // =============================================================================
@@ -364,54 +356,9 @@ const ATTENTION_PROJECTION_OPS = new Set(['q_proj', 'k_proj', 'v_proj', 'o_proj'
  *
  */
 export function remapQ4KDecodeAttentionToGemv(graph, ctx) {
-  if (ctx.activationDtype === 'f16') {
-    return null;
-  }
-
-  const decodeSteps = graph.decode || [];
-  const attnFusedKeys = new Set();
-  for (const step of decodeSteps) {
-    if (!Array.isArray(step)) continue;
-    const op = step[0];
-    if (!ATTENTION_PROJECTION_OPS.has(op)) continue;
-    const kernelKey = step[1];
-    const entry = graph.kernels[kernelKey];
-    if (entry && entry.kernel.startsWith('fused_matmul_q4')) {
-      attnFusedKeys.add(kernelKey);
-    }
-  }
-  if (attnFusedKeys.size === 0) {
-    return null;
-  }
-
-  const result = cloneGraph(graph);
-  const keyMap = new Map();
-
-  for (const key of attnFusedKeys) {
-    const newKey = deriveKernelKey(result.kernels, key, '_attn_gemv');
-    result.kernels[newKey] = deriveKernelEntry(
-      result.kernels[key],
-      'matmul_gemv_subgroup.wgsl',
-      'main_multicol',
-      null
-    );
-    keyMap.set(key, newKey);
-  }
-
-  // Only remap attention projection steps, leave FFN steps unchanged.
-  result.decode = result.decode.map((step) => {
-    if (!Array.isArray(step)) return step;
-    if (!ATTENTION_PROJECTION_OPS.has(step[0])) return step;
-    const replacement = keyMap.get(step[1]);
-    if (replacement !== undefined) {
-      const newStep = [...step];
-      newStep[1] = replacement;
-      return newStep;
-    }
-    return step;
+  return remapFusedQ4KDecode(graph, ctx, {
+    ops: ATTENTION_PROJECTION_OPS, suffix: '_attn_gemv', kernel: 'matmul_gemv_subgroup.wgsl', entry: 'main_multicol',
   });
-
-  return result;
 }
 
 // =============================================================================
@@ -437,54 +384,9 @@ export function remapQ4KDecodeAttentionToGemv(graph, ctx) {
  *
  */
 export function remapQ4KDecodeAttentionToFusedQ4KGemv(graph, ctx) {
-  if (ctx.activationDtype === 'f16') {
-    return null;
-  }
-
-  const decodeSteps = graph.decode || [];
-  const attnFusedKeys = new Set();
-  for (const step of decodeSteps) {
-    if (!Array.isArray(step)) continue;
-    const op = step[0];
-    if (!ATTENTION_PROJECTION_OPS.has(op)) continue;
-    const kernelKey = step[1];
-    const entry = graph.kernels[kernelKey];
-    if (entry && entry.kernel.startsWith('fused_matmul_q4')) {
-      attnFusedKeys.add(kernelKey);
-    }
-  }
-  if (attnFusedKeys.size === 0) {
-    return null;
-  }
-
-  const result = cloneGraph(graph);
-  const keyMap = new Map();
-
-  for (const key of attnFusedKeys) {
-    const newKey = deriveKernelKey(result.kernels, key, '_gemv');
-    result.kernels[newKey] = deriveKernelEntry(
-      result.kernels[key],
-      'fused_matmul_q4.wgsl',
-      'main_gemv',
-      null
-    );
-    keyMap.set(key, newKey);
-  }
-
-  // Only remap attention projection steps, leave FFN steps unchanged.
-  result.decode = result.decode.map((step) => {
-    if (!Array.isArray(step)) return step;
-    if (!ATTENTION_PROJECTION_OPS.has(step[0])) return step;
-    const replacement = keyMap.get(step[1]);
-    if (replacement !== undefined) {
-      const newStep = [...step];
-      newStep[1] = replacement;
-      return newStep;
-    }
-    return step;
+  return remapFusedQ4KDecode(graph, ctx, {
+    ops: ATTENTION_PROJECTION_OPS, suffix: '_gemv', kernel: 'fused_matmul_q4.wgsl', entry: 'main_gemv',
   });
-
-  return result;
 }
 
 // =============================================================================
@@ -505,54 +407,9 @@ const FFN_PROJECTION_OPS = new Set(['gate_proj', 'up_proj', 'down_proj']);
  *
  */
 export function remapQ4KDecodeFFNToGemv(graph, ctx) {
-  if (ctx.activationDtype === 'f16') {
-    return null;
-  }
-
-  const decodeSteps = graph.decode || [];
-  const ffnFusedKeys = new Set();
-  for (const step of decodeSteps) {
-    if (!Array.isArray(step)) continue;
-    const op = step[0];
-    if (!FFN_PROJECTION_OPS.has(op)) continue;
-    const kernelKey = step[1];
-    const entry = graph.kernels[kernelKey];
-    if (entry && entry.kernel.startsWith('fused_matmul_q4')) {
-      ffnFusedKeys.add(kernelKey);
-    }
-  }
-  if (ffnFusedKeys.size === 0) {
-    return null;
-  }
-
-  const result = cloneGraph(graph);
-  const keyMap = new Map();
-
-  for (const key of ffnFusedKeys) {
-    const newKey = deriveKernelKey(result.kernels, key, '_ffn_gemv');
-    result.kernels[newKey] = deriveKernelEntry(
-      result.kernels[key],
-      'matmul_gemv_subgroup.wgsl',
-      'main_multicol',
-      null
-    );
-    keyMap.set(key, newKey);
-  }
-
-  // Only remap FFN projection steps, leave attention steps unchanged.
-  result.decode = result.decode.map((step) => {
-    if (!Array.isArray(step)) return step;
-    if (!FFN_PROJECTION_OPS.has(step[0])) return step;
-    const replacement = keyMap.get(step[1]);
-    if (replacement !== undefined) {
-      const newStep = [...step];
-      newStep[1] = replacement;
-      return newStep;
-    }
-    return step;
+  return remapFusedQ4KDecode(graph, ctx, {
+    ops: FFN_PROJECTION_OPS, suffix: '_ffn_gemv', kernel: 'matmul_gemv_subgroup.wgsl', entry: 'main_multicol',
   });
-
-  return result;
 }
 
 // =============================================================================

@@ -514,5 +514,5 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
   throw lastError;
 }
 import { normalizeManifestVersionSet, assertExpectedHash, assertExpectedSize, assertExpectedManifestVersionSet, createAbortError } from '../../../storage/download/http-contract.js';
-import { stringifiedTextOrNull } from '../../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../../formats/require-value.js';
 export { normalizeManifestVersionSet, assertExpectedHash, assertExpectedSize, assertExpectedManifestVersionSet, createAbortError };

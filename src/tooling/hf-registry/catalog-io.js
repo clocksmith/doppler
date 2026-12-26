@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 export function resolveExternalModelsRoot() {
   const envRoot = trimmedText(process.env.DOPPLER_EXTERNAL_MODELS_ROOT);

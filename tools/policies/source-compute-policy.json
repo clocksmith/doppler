@@ -420,7 +420,7 @@
       "reason": "This numerical prototype is isolated under src/experimental; production owners cannot import it and it cannot satisfy Capsule Runtime or product support claims."
     },
     {
-      "id": "src/experimental/training/objectives/distill_kd.js#softmax",
+      "id": "src/experimental/training/logits-math.js#softmax",
       "category": "quarantined-experimental",
       "reason": "This numerical prototype is isolated under src/experimental; production owners cannot import it and it cannot satisfy Capsule Runtime or product support claims."
     },
@@ -491,11 +491,6 @@
     },
     {
       "id": "src/experimental/training/suite/plan.js#gatherLogitsByIndices",
-      "category": "quarantined-experimental",
-      "reason": "This numerical prototype is isolated under src/experimental; production owners cannot import it and it cannot satisfy Capsule Runtime or product support claims."
-    },
-    {
-      "id": "src/experimental/training/suite/plan.js#softmax",
       "category": "quarantined-experimental",
       "reason": "This numerical prototype is isolated under src/experimental; production owners cannot import it and it cannot satisfy Capsule Runtime or product support claims."
     },

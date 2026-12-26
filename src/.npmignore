@@ -266,6 +266,8 @@ converter/qwen4-exp-source-execution.d.ts
 converter/qwen4-exp-source.d.ts
 converter/release-to-javascript-receipt.d.ts
 converter/release-to-javascript-receipt.js
+converter/require-author.d.ts
+converter/require-author.js
 converter/resident-qualification.d.ts
 converter/retained-source-shards.d.ts
 converter/rope-config.d.ts
@@ -352,7 +354,6 @@ experimental/hotswap/runtime.d.ts
 experimental/loader/functional-descriptor-loader.d.ts
 experimental/loader/functional-descriptor-loader.js
 experimental/orchestration/energy-row-head-pipeline.js
-experimental/training/argmax.d.ts
 experimental/training/checkpoint-watch.d.ts
 experimental/training/datasets/gepa-frontier.d.ts
 experimental/training/datasets/gepa-frontier.js
@@ -383,6 +384,7 @@ experimental/training/distillation/student-fixture/model.d.ts
 experimental/training/distillation/suite-data.d.ts
 experimental/training/index.d.ts
 experimental/training/index.js
+experimental/training/logits-math.d.ts
 experimental/training/lora/checkpoint.d.ts
 experimental/training/lora/execution.d.ts
 experimental/training/lora/plan.d.ts
@@ -390,6 +392,7 @@ experimental/training/lora/recovery.d.ts
 experimental/training/objectives/cross_entropy.d.ts
 experimental/training/objectives/distill_kd.d.ts
 experimental/training/objectives/distill_triplet.d.ts
+experimental/training/objectives/logits-rows.d.ts
 experimental/training/objectives/ul_stage1_joint.d.ts
 experimental/training/objectives/ul_stage2_base.d.ts
 experimental/training/operator-agent-eval.d.ts
@@ -491,6 +494,7 @@ formats/canonical-hash.d.ts
 formats/clone-json.d.ts
 formats/contract-validation.d.ts
 formats/deep-freeze.d.ts
+formats/ed25519.d.ts
 formats/encode-utf8.d.ts
 formats/flatbuffer-tables.d.ts
 formats/float16.d.ts
@@ -520,7 +524,6 @@ formats/safetensors/types.d.ts
 formats/sha256.d.ts
 formats/sorted-json.d.ts
 formats/stable-sort-object.d.ts
-formats/text-value.d.ts
 formats/tflite/types.d.ts
 formats/tokenizer/types.d.ts
 formats/tokenizer/types.js

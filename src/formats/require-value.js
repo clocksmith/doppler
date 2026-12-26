@@ -48,3 +48,18 @@ export function finiteNumberOr(value, fallback) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
+
+/** @type {typeof import('./require-value.js').trimmedText} */
+export function trimmedText(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/** @type {typeof import('./require-value.js').trimmedTextOrNull} */
+export function trimmedTextOrNull(value) {
+  return trimmedText(value) || null;
+}
+
+/** @type {typeof import('./require-value.js').stringifiedTextOrNull} */
+export function stringifiedTextOrNull(value) {
+  return value === undefined || value === null ? null : String(value).trim() || null;
+}

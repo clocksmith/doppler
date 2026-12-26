@@ -3,6 +3,7 @@ import { hashSortedJson as digest } from '../formats/sorted-json.js';
 import { validateModelIR } from '../config/model-ir.js';
 import { KERNEL_REF_CONTENT_DIGESTS } from '../config/kernels/kernel-ref-digests.js';
 import { sanitizeModelId } from './core.js';
+import { requireAuthor } from './require-author.js';
 
 export const LINEAGE_LOWERING_FORGE_SCHEMA_ID = 'doppler.lineage-lowering-forge/v1';
 
@@ -41,13 +42,6 @@ function deletePointer(root, pointer) {
   const key = tokens.pop();
   const parent = tokens.reduce((target, token) => target?.[token], root);
   if (parent != null) delete parent[key];
-}
-
-function requireAuthor(value, label) {
-  if (!isObject(value) || !['human', 'ai', 'tool'].includes(value.kind)
-    || typeof value.actor !== 'string' || !value.actor.trim()) {
-    throw new Error(`${label} requires attributable authorship.`);
-  }
 }
 
 function resolveFact(factsById, factId) {

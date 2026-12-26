@@ -1,15 +1,9 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
 import { hashSortedJson as digest } from '../formats/sorted-json.js';
 import { requireNonEmptyString } from '../formats/require-value.js';
+import { requireAuthor } from './require-author.js';
 
 export const SOURCE_ACQUISITION_SCHEMA_ID = 'doppler.source-acquisition/v1';
-
-function requireAuthor(author) {
-  if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
-    || typeof author.actor !== 'string' || !author.actor.trim()) {
-    throw new Error('Source acquisition requires attributable authorship.');
-  }
-}
 
 function requireRelativeFile(value, label) {
   const file = requireNonEmptyString(value, label);
@@ -29,7 +23,7 @@ export async function createSourceAcquisitionReceipt(policy, adapters) {
   if (!isObject(policy) || policy.schema !== SOURCE_ACQUISITION_SCHEMA_ID) {
     throw new Error(`Source acquisition requires policy "${SOURCE_ACQUISITION_SCHEMA_ID}".`);
   }
-  requireAuthor(policy.author);
+  requireAuthor(policy.author, 'Source acquisition');
   for (const name of ['listFiles', 'statFile', 'hashFile']) {
     if (typeof adapters?.[name] !== 'function') throw new Error(`Source acquisition requires adapter ${name}().`);
   }

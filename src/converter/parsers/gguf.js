@@ -4,7 +4,7 @@ import { extractArchitecture } from '../artifact-identity.js';
 import { normalizeQwenGGUFSource } from '../../formats/gguf/qwen-source.js';
 import { buildGGUFTokenizer } from '../../formats/gguf/tokenizer.js';
 
-function toAbortError(message = 'Cancelled') {
+export function toAbortError(message = 'Cancelled') {
   if (typeof DOMException === 'function') {
     return new DOMException(message, 'AbortError');
   }

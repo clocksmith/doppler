@@ -13,7 +13,7 @@ import { isNodeRuntime, importNodeModule } from '../storage/runtime-env.js';
 import { toArrayBuffer, toUint8Array } from '../formats/array-buffer.js';
 import { resolveShardVerificationBufferBytes } from "../config/schema/runtime/loading.schema.js";
 import { bytesToHex } from '../formats/hex.js';
-import { trimmedText } from '../formats/text-value.js';
+import { trimmedText } from '../formats/require-value.js';
 
 export const ARTIFACT_FORMAT_RDRR = 'rdrr';
 export const ARTIFACT_FORMAT_DIRECT_SOURCE = 'direct-source';

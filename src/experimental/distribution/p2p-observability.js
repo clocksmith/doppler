@@ -1,4 +1,4 @@
-import { stringifiedTextOrNull } from '../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../formats/require-value.js';
 
 export const P2P_OBSERVABILITY_SCHEMA_VERSION = 1;
 

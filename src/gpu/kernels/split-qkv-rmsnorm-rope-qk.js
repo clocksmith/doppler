@@ -9,31 +9,15 @@ import {
   resolveNormWeightDtype,
 } from './rmsnorm.js';
 import { WORKGROUP_SIZES } from './constants.js';
-import { requirePositiveInteger as kernelPositiveInteger, requireNonNegativeInteger as kernelNonNegativeInteger } from './kernel-geometry.js';
+import {
+  requirePositiveInteger as kernelPositiveInteger,
+  requireNonNegativeInteger as kernelNonNegativeInteger,
+  assertQKVSizes,
+} from './kernel-geometry.js';
 
 const assertPositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'split_qkv_rmsnorm_rope_qk');
 
 const assertNonNegativeInteger = (value, label) => kernelNonNegativeInteger(value, label, 'split_qkv_rmsnorm_rope_qk');
-
-function assertQKVSizes(options) {
-  const {
-    qSize,
-    kSize,
-    vSize,
-    numHeads,
-    numKVHeads,
-    headDim,
-  } = options;
-  if (qSize !== numHeads * headDim) {
-    throw new Error(`split_qkv_rmsnorm_rope_qk qSize mismatch: got ${qSize}, expected ${numHeads * headDim}.`);
-  }
-  if (kSize !== numKVHeads * headDim) {
-    throw new Error(`split_qkv_rmsnorm_rope_qk kSize mismatch: got ${kSize}, expected ${numKVHeads * headDim}.`);
-  }
-  if (vSize !== numKVHeads * headDim) {
-    throw new Error(`split_qkv_rmsnorm_rope_qk vSize mismatch: got ${vSize}, expected ${numKVHeads * headDim}.`);
-  }
-}
 
 function bufferOf(bufferOrTensor) {
   return bufferOrTensor?.buffer || bufferOrTensor;
@@ -115,7 +99,7 @@ async function splitQKVRMSNormRoPEQK(target, qkvTensor, qWeight, kWeight, freqsC
   assertPositiveInteger(kSize, 'kSize');
   assertPositiveInteger(vSize, 'vSize');
   assertNonNegativeInteger(startPos, 'startPos');
-  assertQKVSizes(options);
+  assertQKVSizes('split_qkv_rmsnorm_rope_qk', options);
   assertSupportedRoPE(options);
   if (qkvTensor.dtype !== 'f32') {
     throw new Error(`split_qkv_rmsnorm_rope_qk requires f32 QKV input, got ${qkvTensor.dtype}.`);

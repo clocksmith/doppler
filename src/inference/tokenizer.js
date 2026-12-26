@@ -6,6 +6,7 @@ import { SentencePieceTokenizer } from './tokenizers/sentencepiece.js';
 import { BPETokenizer } from './tokenizers/bpe.js';
 import { toArrayBuffer } from '../formats/array-buffer.js';
 import { roundLoadTimingMs } from '../loader/load-timing.js';
+import { finishPipelineLoadTimingPhase } from './pipelines/text/loading/pipeline-load-timing.js';
 
 const BUNDLED_TOKENIZER_CACHE = new Map();
 const TOKENIZER_LOAD_PHASES = Object.freeze([
@@ -59,21 +60,12 @@ function cloneTokenizerLoadTiming(loadTiming) {
   return JSON.parse(JSON.stringify(loadTiming));
 }
 
-function finishTokenizerLoadPhase(loadTiming, phase, startMs) {
-  if (!loadTiming?.phasesMs || !phase) return;
-  const elapsedMs = roundLoadTimingMs(performance.now() - startMs);
-  const currentMs = loadTiming.phasesMs[phase];
-  loadTiming.phasesMs[phase] = Number.isFinite(currentMs)
-    ? roundLoadTimingMs(currentMs + elapsedMs)
-    : elapsedMs;
-}
-
 async function timedTokenizerLoadPhase(loadTiming, phase, run) {
   const startMs = performance.now();
   try {
     return await run();
   } finally {
-    finishTokenizerLoadPhase(loadTiming, phase, startMs);
+    finishPipelineLoadTimingPhase(loadTiming, phase, startMs);
   }
 }
 
@@ -82,7 +74,7 @@ function timedTokenizerLoadPhaseSync(loadTiming, phase, run) {
   try {
     return run();
   } finally {
-    finishTokenizerLoadPhase(loadTiming, phase, startMs);
+    finishPipelineLoadTimingPhase(loadTiming, phase, startMs);
   }
 }
 

@@ -36,3 +36,5 @@ export interface ParsedGGUFModel {
 }
 
 export declare function parseGGUFModel(adapter: GGUFParserAdapter): Promise<ParsedGGUFModel>;
+
+export declare function toAbortError(message?: string): Error;

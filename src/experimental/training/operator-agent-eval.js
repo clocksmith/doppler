@@ -1,5 +1,5 @@
 import { canonicalizeLegacyEnumValue } from '../../config/legacy-enum-values.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 import { isPlainObject } from '../../formats/plain-object.js';
 const FILE_REF_PATTERN = /(?:^|[\s`"'([])([A-Za-z0-9_./-]+\.(?:d\.ts|js|json|jsonl|wgsl|md|html|css|py|zig|toml|yaml|yml|sh))(?:$|[\s`"',):;\]])/g;
 

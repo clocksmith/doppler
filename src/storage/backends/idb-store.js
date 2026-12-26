@@ -1,4 +1,5 @@
 import { isIndexedDBAvailable } from '../quota.js';
+import { normalizeShardWriterOptions } from '../shards/lifecycle.js';
 
 function requestToPromise(request) {
   return new Promise((resolve, reject) => {
@@ -95,21 +96,6 @@ export function createIdbStore(config) {
     if (!currentModelId) {
       throw new Error('No model open. Call openModelStore first.');
     }
-  }
-
-  function normalizeWriteStreamOptions(options = {}) {
-    const append = options?.append === true;
-    const expectedOffsetRaw = options?.expectedOffset;
-    const expectedOffset = expectedOffsetRaw == null
-      ? null
-      : Number(expectedOffsetRaw);
-    if (
-      expectedOffset != null
-      && (!Number.isInteger(expectedOffset) || expectedOffset < 0)
-    ) {
-      throw new Error('createWriteStream expectedOffset must be a non-negative integer');
-    }
-    return { append, expectedOffset };
   }
 
   async function readMeta(key) {
@@ -328,7 +314,7 @@ export function createIdbStore(config) {
 
   async function createWriteStream(filename, options = {}) {
     requireModel();
-    const { append, expectedOffset } = normalizeWriteStreamOptions(options);
+    const { append, expectedOffset } = normalizeShardWriterOptions(options, 'createWriteStream');
     const fileKey = buildFileKey(currentModelId, filename);
     let initialChunkIndex = 0;
     let initialSize = 0;

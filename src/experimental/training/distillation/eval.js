@@ -16,7 +16,7 @@ import { restoreTrainingCheckpointState } from '../runner.js';
 import { loadCanonicalTranslationDataset } from './dataset.js';
 import { buildDistillArtifactBase, writeDistillEvalReport } from './artifacts.js';
 import { buildDistillationTrainingConfigFromWorkload, resolveInternalDistillStage } from './runtime.js';
-import { argmax } from '../argmax.js';
+import { argmax } from '../logits-math.js';
 
 function toFloat32Array(raw, dtype = 'f32') {
   if (dtype === 'f16') {

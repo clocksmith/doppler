@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import { deepFreeze, deepFreezeAll } from '../../src/formats/deep-freeze.js';
 import { bytesToHex } from '../../src/formats/hex.js';
 import {
-  finiteNumberOr, floorPositiveInteger, parseFiniteNumber, parsePositiveInteger,
-  requireNonEmptyString, requirePlainObject, requirePositiveInteger, requireText,
+  finiteNumberOr, floorPositiveInteger, parseFiniteNumber, parsePositiveInteger, requireNonEmptyString, requirePlainObject, requirePositiveInteger, requireText, stringifiedTextOrNull, trimmedText, trimmedTextOrNull,
 } from '../../src/formats/require-value.js';
-import { stringifiedTextOrNull, trimmedText, trimmedTextOrNull } from '../../src/formats/text-value.js';
 import { writeBufferInChunks } from '../../src/gpu/chunked-upload.js';
 
 // Similar names, different rules: each caller depends on its own.

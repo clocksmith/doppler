@@ -1,4 +1,5 @@
 import { ConvertStage } from '../core.js';
+import { toAbortError } from './gguf.js';
 
 const SD3_LAYOUT = {
   id: 'sd3',
@@ -103,15 +104,6 @@ const FLUX_LAYOUT = {
 };
 
 const LAYOUTS = [SD3_LAYOUT, FLUX_LAYOUT];
-
-function toAbortError(message = 'Cancelled') {
-  if (typeof DOMException === 'function') {
-    return new DOMException(message, 'AbortError');
-  }
-  const error = new Error(message);
-  error.name = 'AbortError';
-  return error;
-}
 
 function assertNotAborted(signal) {
   if (signal?.aborted) {

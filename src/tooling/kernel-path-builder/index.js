@@ -10,7 +10,7 @@ import { buildCustomRuntimeFacts } from './custom-runtime-facts.js';
 import { aggregateTopDecodeTimers, buildKernelPathBuilderRuntimeOverlay } from './runtime-overlay.js';
 import { isPlainObject } from '../../formats/plain-object.js';
 import { buildComparableKernelPathFromResolvedSteps, cloneJsonLike, compareField, diffKernelPathShape, normalizeInteger, normalizeKernelPathShape, normalizeLayers, stableStringify, stableValue, verifyKernelPathProposal } from './validation.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 function normalizeObject(value) {
   return isPlainObject(value) ? value : {};

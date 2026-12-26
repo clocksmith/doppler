@@ -18,7 +18,7 @@ import { createUploadedTensor, createF32Tensor } from '../tensor-factory.js';
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
 import { finiteMetric, getPipelineConfig, normalizeLoraTargetModules } from './plan.js';
 import { releaseTensor } from '../tensor-release.js';
-import { argmax } from '../argmax.js';
+import { argmax } from '../logits-math.js';
 
 export { releaseTensor };
 

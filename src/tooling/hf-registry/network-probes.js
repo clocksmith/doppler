@@ -1,4 +1,4 @@
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 
 export async function probeUrl(url, options = {}) {

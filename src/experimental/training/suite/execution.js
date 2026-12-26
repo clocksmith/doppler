@@ -11,7 +11,7 @@ import { sha256Hex } from '../../../formats/sha256.js';
 import { normalizeDistillDatasetPath, resolveDistillDataScope } from '../distillation/suite-data.js';
 import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
 import { DISTILL_ADAPTER_TOP_K, UL_STAGE_SET, buildDistillTrainingOverrides, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, normalizeTrainingConfigOverride, normalizeTrainingStage } from './plan.js';
-import { stringifiedTextOrNull } from '../../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../../formats/require-value.js';
 import { clampDistillTopK } from '../distillation/student-fixture/model.js';
 
 export const LEGACY_BROWSER_TESTS = Object.freeze([

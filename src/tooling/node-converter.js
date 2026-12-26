@@ -19,7 +19,7 @@ import { log, trace } from '../debug/index.js';
 import { saveReport } from '../storage/reports.js';
 import { sortTensorsByDeterministicLocality, createNodeGpuTensorTransformer, createNodeLargeTensorTransformer, createNodeTensorTransformer } from './node-converter/input.js';
 import { buildConvertReport, createFileRangeReader, createNodeConvertIO, normalizeExecutionConfig } from './node-converter/output.js';
-import { trimmedTextOrNull } from '../formats/text-value.js';
+import { trimmedTextOrNull } from '../formats/require-value.js';
 import { isGgufPath } from './source-runtime/node-loader.js';
 
 function resolveHostParallelism() {

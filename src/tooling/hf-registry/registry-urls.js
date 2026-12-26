@@ -1,5 +1,5 @@
 import { isPlainObject } from './catalog-io.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 const DEFAULT_HF_REPO_ID = 'clocksmith/rdrr';
 export const DEFAULT_HF_REGISTRY_PATH = 'registry/catalog.json';

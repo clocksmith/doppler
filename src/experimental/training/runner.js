@@ -27,7 +27,7 @@ import { sha256Hex } from '../../formats/sha256.js';
 import { stableSortObject } from '../../formats/stable-sort-object.js';
 import { buildProgressSnapshot, buildTrainableParamRefs, evaluateTelemetryAlerts, resolveModelParamGroups, restoreTrainingCheckpointState, selectTrainableParamGroups } from './runner/lifecycle.js';
 import { resolveTelemetrySettings } from './runner/evaluation.js';
-import { stringifiedTextOrNull } from '../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../formats/require-value.js';
 import { flattenUniqueParams } from './parameter-groups.js';
 import { decodeFloatBuffer } from './tensor-factory.js';
 export { restoreTrainingCheckpointState } from './runner/lifecycle.js';

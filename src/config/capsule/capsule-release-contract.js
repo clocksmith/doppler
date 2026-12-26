@@ -111,15 +111,18 @@ function validateLifecycle(lifecycle, errors) {
   }
 }
 
-function validateRevocation(revocation, errors) {
-  if (!requireObject(revocation, 'release.revocation', errors)) return;
-  requireExactKeys(revocation, new Set(['authorityId', 'policyDigest', 'offlineExpirySeconds', 'failClosedAfterExpiry']), 'release.revocation', errors);
-  requireId(revocation.authorityId, 'release.revocation.authorityId', errors);
-  requireDigest(revocation.policyDigest, 'release.revocation.policyDigest', errors);
-  if (!Number.isSafeInteger(revocation.offlineExpirySeconds) || revocation.offlineExpirySeconds < 1) {
-    errors.push('release.revocation.offlineExpirySeconds must be a positive integer.');
+const REVOCATION_FIELDS = new Set(['authorityId', 'policyDigest', 'offlineExpirySeconds', 'failClosedAfterExpiry']);
+
+export function validateRevocationContract(value, label, errors) {
+  if (!requireObject(value, label, errors)) return;
+  requireExactKeys(value, REVOCATION_FIELDS, label, errors);
+  requireId(value.authorityId, `${label}.authorityId`, errors);
+  requireDigest(value.policyDigest, `${label}.policyDigest`, errors);
+  if (typeof value.offlineExpirySeconds !== 'number' || !Number.isSafeInteger(value.offlineExpirySeconds)
+    || value.offlineExpirySeconds < 1) {
+    errors.push(`${label}.offlineExpirySeconds must be a positive integer.`);
   }
-  if (revocation.failClosedAfterExpiry !== true) errors.push('release.revocation.failClosedAfterExpiry must be true.');
+  if (value.failClosedAfterExpiry !== true) errors.push(`${label}.failClosedAfterExpiry must be true.`);
 }
 
 function validateStateSnapshot(stateSnapshot, targetIds, errors) {
@@ -152,7 +155,7 @@ export function validateCapsuleReleaseContract(release, options = {}) {
   validateApplication(release.application, errors);
   validateExclusions(release.exclusions, errors);
   validateLifecycle(release.lifecycle, errors);
-  validateRevocation(release.revocation, errors);
+  validateRevocationContract(release.revocation, 'release.revocation', errors);
   validateStateSnapshot(release.stateSnapshot, options.targetIds || [], errors);
   return { ok: errors.length === 0, errors };
 }

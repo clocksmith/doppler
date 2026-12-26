@@ -7,7 +7,7 @@ import { validateTargetPlan } from "../target-plan.js";
 import { validateCapsuleTokenSelection } from './capsule-token-selection.js';
 import { sha256Hex } from "../../formats/sha256.js";
 import { stableSortObject } from "../../formats/stable-sort-object.js";
-import { bytesToHex } from '../../formats/hex.js';
+import { signTextEd25519, verifyTextEd25519 } from '../../formats/ed25519.js';
 
 export const CAPSULE_V2_SCHEMA_ID = 'doppler.capsule/v2';
 export const CAPSULE_V2_SCHEMA_VERSION = 2;
@@ -32,13 +32,6 @@ const ARTIFACT_ROLES = new Set([
 
 function canonicalJson(value) {
   return JSON.stringify(stableSortObject(value));
-}
-
-function hexToBytes(value) {
-  if (typeof value !== 'string' || !/^[0-9a-f]+$/i.test(value) || value.length % 2 !== 0) {
-    throw new Error('Capsule signature must be an even-length hexadecimal string.');
-  }
-  return Uint8Array.from(value.match(/.{2}/g), (entry) => Number.parseInt(entry, 16));
 }
 
 function requireCrypto() {
@@ -340,16 +333,14 @@ export async function signCapsuleV2(capsule, signer) {
     throw new Error('signCapsuleV2 requires privateKeyJwk and publicKeyJwk.');
   }
   const subtle = requireCrypto();
-  const privateKey = await subtle.importKey('jwk', signer.privateKeyJwk, { name: CAPSULE_V2_SIGNATURE_ALGORITHM }, false, ['sign']);
-  const payload = new TextEncoder().encode(capsule.semanticRoot);
-  const signatureBytes = new Uint8Array(await subtle.sign(CAPSULE_V2_SIGNATURE_ALGORITHM, privateKey, payload));
+  const signatureHex = await signTextEd25519(subtle, signer.privateKeyJwk, capsule.semanticRoot);
   const signed = {
     ...capsule,
     signature: {
       authority: signer.authority,
       algorithm: CAPSULE_V2_SIGNATURE_ALGORITHM,
       publicKeyDigest: hashCapsuleV2PublicKey(signer.publicKeyJwk),
-      signatureHex: bytesToHex(signatureBytes),
+      signatureHex,
       signedDigest: capsule.semanticRoot,
     },
   };
@@ -374,14 +365,7 @@ export async function verifyCapsuleV2Signature(capsule, trustedSigners) {
     throw new Error(`Doppler Capsule public key digest mismatch for authority "${capsule.signature.authority}".`);
   }
   const subtle = requireCrypto();
-  const publicKey = await subtle.importKey('jwk', publicKeyJwk, { name: CAPSULE_V2_SIGNATURE_ALGORITHM }, false, ['verify']);
-  const ok = await subtle.verify(
-    CAPSULE_V2_SIGNATURE_ALGORITHM,
-    publicKey,
-    hexToBytes(capsule.signature.signatureHex),
-    new TextEncoder().encode(capsule.semanticRoot)
-  );
-  if (!ok) throw new Error('Doppler Capsule signature verification failed.');
+  if (!await verifyTextEd25519(subtle, publicKeyJwk, capsule.signature.signatureHex, capsule.semanticRoot)) throw new Error('Doppler Capsule signature verification failed.');
   return true;
 }
 

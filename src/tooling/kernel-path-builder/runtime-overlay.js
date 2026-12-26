@@ -1,5 +1,5 @@
 import { isPlainObject } from '../../formats/plain-object.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 function normalizeTimingLabel(value) {
   return trimmedText(value).toLowerCase();

@@ -1,10 +1,10 @@
-import { stringifiedTextOrNull } from '../../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../../formats/require-value.js';
 
 export function normalizeDistillDatasetPath(value) {
   return stringifiedTextOrNull(value);
 }
 
-function normalizeLangCode(value) {
+export function normalizeLangCode(value) {
   const normalized = stringifiedTextOrNull(value);
   if (!normalized) return null;
   const compact = normalized.toLowerCase().replace(/_/g, '-');
@@ -93,7 +93,7 @@ function resolveDistillDirection(record) {
   return null;
 }
 
-function resolveStringCandidate(record, keys) {
+export function resolveStringCandidate(record, keys) {
   for (const key of keys) {
     const value = stringifiedTextOrNull(record?.[key]);
     if (value) return value;

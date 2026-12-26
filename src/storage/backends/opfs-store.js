@@ -1,5 +1,6 @@
 import { isOPFSAvailable } from '../quota.js';
 import { createOpfsRangeReaders } from './opfs-range-readers.js';
+import { normalizeShardWriterOptions } from '../shards/lifecycle.js';
 
 const MIN_WORKER_READ_BYTES = 64 * 1024;
 
@@ -165,21 +166,6 @@ export function createOpfsStore(config) {
       createDirs: options.create === true,
     });
     return dir.getFileHandle(leafName, { create: options.create === true });
-  }
-
-  function normalizeWriteStreamOptions(options = {}) {
-    const append = options?.append === true;
-    const expectedOffsetRaw = options?.expectedOffset;
-    const expectedOffset = expectedOffsetRaw == null
-      ? null
-      : Number(expectedOffsetRaw);
-    if (
-      expectedOffset != null
-      && (!Number.isInteger(expectedOffset) || expectedOffset < 0)
-    ) {
-      throw new Error('createWriteStream expectedOffset must be a non-negative integer');
-    }
-    return { append, expectedOffset };
   }
 
   function createOpfsOperationError(error, operation, filename) {
@@ -394,7 +380,7 @@ export function createOpfsStore(config) {
   }
 
   async function createWriteStream(filename, options = {}) {
-    const { append, expectedOffset } = normalizeWriteStreamOptions(options);
+    const { append, expectedOffset } = normalizeShardWriterOptions(options, 'createWriteStream');
     await readers?.release();
     const fileHandle = await getFileHandle(filename, { create: true });
     const existingSize = await getFileSize(filename).catch((error) => {

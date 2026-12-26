@@ -115,3 +115,26 @@ export function spreadWorkgroups(workgroups) {
   const limit = GPU_LIMITS.MAX_WORKGROUPS;
   return workgroups <= limit ? [workgroups, 1, 1] : [limit, Math.ceil(workgroups / limit), 1];
 }
+
+// Splits a long run into strides that fit one dispatch.
+/** @type {typeof import('./kernel-geometry.js').planStridedDispatch} */
+export function planStridedDispatch(target, count) {
+  const limit = target?.device?.limits?.maxComputeWorkgroupsPerDimension;
+  const maxPerDim = typeof limit === 'number' && Number.isFinite(limit) ? limit : 65535;
+  const dispatchStride = Math.min(count, maxPerDim * WORKGROUP_SIZES.DEFAULT);
+  return { dispatchStride, workgroups: [Math.ceil(dispatchStride / WORKGROUP_SIZES.DEFAULT), 1, 1] };
+}
+
+/** @type {typeof import('./kernel-geometry.js').assertQKVSizes} */
+export function assertQKVSizes(kernel, options) {
+  const { qSize, kSize, vSize, numHeads, numKVHeads, headDim } = options;
+  if (qSize !== numHeads * headDim) {
+    throw new Error(`${kernel} qSize mismatch: got ${qSize}, expected ${numHeads * headDim}.`);
+  }
+  if (kSize !== numKVHeads * headDim) {
+    throw new Error(`${kernel} kSize mismatch: got ${kSize}, expected ${numKVHeads * headDim}.`);
+  }
+  if (vSize !== numKVHeads * headDim) {
+    throw new Error(`${kernel} vSize mismatch: got ${vSize}, expected ${numKVHeads * headDim}.`);
+  }
+}

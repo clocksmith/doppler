@@ -1,6 +1,6 @@
 import { isTensorLike, resolveModelParamGroups, selectTrainableParamGroups } from '../parameter-groups.js';
 import { uploadData } from '../../../memory/buffer-pool.js';
-import { stringifiedTextOrNull } from '../../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../../formats/require-value.js';
 
 export function buildProgressSnapshot(step, elapsedMs, context) {
   const shardIndex = context?.shardIndex ?? 1;

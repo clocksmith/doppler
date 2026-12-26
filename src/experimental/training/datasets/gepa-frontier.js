@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { trimmedTextOrNull } from '../../../formats/text-value.js';
+import { trimmedTextOrNull } from '../../../formats/require-value.js';
 import { isPlainObject } from '../../../formats/plain-object.js';
 
 function normalizeOptionalStringArray(value, label) {

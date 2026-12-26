@@ -221,3 +221,7 @@ export function resolveWeightBufferMaterialization(
   weight: GPUBuffer | WeightBuffer | TensorLike | SplitWeightBuffer,
   preferredDtype?: WeightDtype | TensorLike['dtype'] | null
 ): GPUBuffer | WeightBuffer | TensorLike | SplitWeightBuffer;
+
+export declare function requireF32RowWeight(
+  weight: GPUBuffer | WeightBuffer, rows: number, columns: number, label: string
+): GPUBuffer;

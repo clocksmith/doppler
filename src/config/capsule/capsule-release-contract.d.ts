@@ -64,3 +64,5 @@ export declare function validateCapsuleReleaseContract(
   release: unknown,
   options?: { targetIds?: string[] }
 ): { ok: boolean; errors: string[] };
+
+export declare function validateRevocationContract(value: unknown, label: string, errors: string[]): void;

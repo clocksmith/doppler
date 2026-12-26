@@ -1,7 +1,7 @@
 import { ensureCatalogPayload, isPlainObject } from './catalog-io.js';
 
 import { getEntryHfSpec } from './registry-urls.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 function sortCatalogEntries(models) {
   models.sort((left, right) => {

@@ -5,6 +5,7 @@ import { createConverterConfig } from "../config/schema/manifest/converter.schem
 import { sanitizeModelId } from './core.js';
 import { requirePlainObject } from '../formats/require-value.js';
 import { receiptCore } from './release-to-javascript-receipt.js';
+import { requireAuthor } from './require-author.js';
 
 export const MANIFEST_CONVERSION_POSTFLIGHT_SCHEMA_ID = 'doppler.manifest-conversion-postflight/v1';
 
@@ -27,13 +28,6 @@ function requireEqual(observed, expected, label) {
   }
 }
 
-function requireAuthor(author) {
-  if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
-    || typeof author.actor !== 'string' || !author.actor.trim()) {
-    throw new Error('Manifest conversion postflight requires attributable authorship.');
-  }
-}
-
 function requirePassedArtifact(value, label) {
   if (!isObject(value) || value.ok !== true) {
     throw new Error(`Manifest conversion postflight requires a passing ${label}.`);
@@ -49,7 +43,7 @@ export function validateManifestConversionPostflightReceipt(receipt) {
     }
     requireString(receipt.modelId, 'receipt.modelId');
     requireString(receipt.entryPointId, 'receipt.entryPointId');
-    requireAuthor(receipt.author);
+    requireAuthor(receipt.author, 'Manifest conversion postflight');
     requirePlainObject(receipt.preflightEvidence, 'receipt.preflightEvidence');
     requireDigest(receipt.preflightEvidence.receiptDigest, 'receipt.preflightEvidence.receiptDigest');
     requireDigest(receipt.preflightEvidence.conversionConfigDigest, 'receipt.preflightEvidence.conversionConfigDigest');
@@ -216,7 +210,7 @@ export function createManifestConversionPostflightReceipt({
   if (policy.schema !== MANIFEST_CONVERSION_POSTFLIGHT_SCHEMA_ID) {
     throw new Error(`Manifest conversion postflight requires policy "${MANIFEST_CONVERSION_POSTFLIGHT_SCHEMA_ID}".`);
   }
-  requireAuthor(policy.author);
+  requireAuthor(policy.author, 'Manifest conversion postflight');
   requirePlainObject(conversionConfig, 'Conversion config');
   requirePlainObject(manifest, 'Converted manifest');
   requirePlainObject(preflightReceipt, 'Manifest conversion preflight receipt');

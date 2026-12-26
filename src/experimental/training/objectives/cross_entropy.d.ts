@@ -17,4 +17,3 @@ export declare function createCrossEntropyObjective(
 
 export declare const CROSS_ENTROPY_OBJECTIVE: TrainingObjective;
 
-export declare function createLossGradient(loss: Tensor, lossScale: number): Tensor;

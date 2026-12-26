@@ -5,7 +5,7 @@ import { loadJson } from '../../formats/load-json.js';
 import { isPlainObject } from '../../formats/plain-object.js';
 import { cloneJsonValue } from '../../formats/clone-json.js';
 import { sha256BytesHex } from '../../formats/sha256.js';
-import { trimmedTextOrNull } from '../../formats/text-value.js';
+import { trimmedTextOrNull } from '../../formats/require-value.js';
 
 export const DEFAULT_IMAGE_TRANSCRIPTION_PROMPT = 'Describe the image in one short sentence.';
 export const DEFAULT_IMAGE_TRANSCRIPTION_SOFT_TOKEN_BUDGET = 70;

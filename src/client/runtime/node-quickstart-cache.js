@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { createStreamingHasher } from '../../storage/shard-manager.js';
 import { isNodeRuntime } from '../../storage/runtime-env.js';
 import { bytesToHex } from '../../formats/hex.js';
-import { trimmedText } from '../../formats/text-value.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 const CACHE_DISABLE_VALUES = new Set(['0', 'false', 'off', 'no']);
 const DEFAULT_CACHE_ROOT = path.join(os.homedir(), '.cache', 'dopplerx', 'models');

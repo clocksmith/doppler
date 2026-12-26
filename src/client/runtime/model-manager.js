@@ -1,6 +1,6 @@
 import { getMemoryCapabilities } from '../../memory/capability.js';
 import { getHeapManager } from '../../memory/heap-manager.js';
-import { initStorage, openModelStore, verifyIntegrity, loadManifestFromStore } from '../../storage/shard-manager.js';
+import { openModelStore, verifyIntegrity, loadManifestFromStore } from '../../storage/shard-manager.js';
 import { getManifest, parseManifest, getManifestUrl } from '../../formats/rdrr/index.js';
 import { downloadModel } from '../../storage/downloader.js';
 import { downloadShardWithOptionalDistribution } from '../../tooling/distribution-shard-transport.js';
@@ -143,56 +143,6 @@ function estimateDequantizedWeightsBytes(manifest) {
   }
   return total;
 }
-
-const normalizeOPFSPath = (path) => path.replace(/^\/+/, '');
-
-const getOPFSRoot = async () => {
-  await initStorage();
-  if (!navigator.storage?.getDirectory) {
-    throw new Error('OPFS not available');
-  }
-  return navigator.storage.getDirectory();
-};
-
-const resolveOPFSPath = async (path, createDirs) => {
-  const normalized = normalizeOPFSPath(path);
-  const parts = normalized.split('/').filter(Boolean);
-  if (parts.length === 0) {
-    throw new Error('Invalid OPFS path');
-  }
-
-  const filename = parts.pop();
-  let dir = await getOPFSRoot();
-
-  for (const part of parts) {
-    dir = await dir.getDirectoryHandle(part, { create: createDirs });
-  }
-
-  return { dir, filename };
-};
-
-export const readOPFSFile = async (path) => {
-  const { dir, filename } = await resolveOPFSPath(path, false);
-  const handle = await dir.getFileHandle(filename);
-  const file = await handle.getFile();
-  return file.arrayBuffer();
-};
-
-export const writeOPFSFile = async (path, data) => {
-  const { dir, filename } = await resolveOPFSPath(path, true);
-  const handle = await dir.getFileHandle(filename, { create: true });
-  const writable = await handle.createWritable();
-  await writable.write(data);
-  await writable.close();
-};
-
-export const fetchArrayBuffer = async (url) => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch ${url}: ${res.status}`);
-  }
-  return res.arrayBuffer();
-};
 
 export async function loadModel(modelId, modelUrl = null, onProgress = null, localPath = null) {
   if (!DopplerCapabilities.available) {

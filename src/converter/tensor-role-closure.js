@@ -1,16 +1,9 @@
-import { isPlainObject as isObject } from '../formats/plain-object.js';
 import { hashSortedJson as digest } from '../formats/sorted-json.js';
 import { validateModelIR } from '../config/model-ir.js';
 import { requirePlainObject, requireNonEmptyString, requirePositiveInteger } from '../formats/require-value.js';
+import { requireAuthor } from './require-author.js';
 
 export const TENSOR_ROLE_CLOSURE_SCHEMA_ID = 'doppler.tensor-role-closure/v1';
-
-function requireAuthor(author) {
-  if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
-    || typeof author.actor !== 'string' || !author.actor.trim()) {
-    throw new Error('Tensor-role closure requires attributable authorship.');
-  }
-}
 
 export function requireModelIrNode(nodes, predicate, label) {
   const node = nodes.find(predicate);
@@ -97,7 +90,7 @@ export function createTensorRoleClosureReceipt({ modelIR, headers, policy }) {
   if (policy.schema !== TENSOR_ROLE_CLOSURE_SCHEMA_ID) {
     throw new Error(`Tensor-role closure requires policy "${TENSOR_ROLE_CLOSURE_SCHEMA_ID}".`);
   }
-  requireAuthor(policy.author);
+  requireAuthor(policy.author, 'Tensor-role closure');
   const entryPoint = requireModelIrNode(
     modelIR.entryPoints,
     (candidate) => candidate.id === policy.entryPointId,

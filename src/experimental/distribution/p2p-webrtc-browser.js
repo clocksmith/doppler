@@ -3,7 +3,7 @@ import {
   createP2PTransportError,
   normalizeP2PTransportError,
 } from './p2p-transport-contract.js';
-import { stringifiedTextOrNull } from '../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../formats/require-value.js';
 import { optionalNonNegativeInteger } from './p2p-control-plane.js';
 
 export const P2P_WEBRTC_DATA_PLANE_CONTRACT_VERSION = 1;

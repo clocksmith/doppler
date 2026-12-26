@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:d2ffefb578311420698c6d2a2ffabd06fc44764795aa03045d310014e88b9435';
-export const CACHE_NAME = 'doppler-demo-shell-d2ffefb578311420';
+export const SHELL_MANIFEST_DIGEST = 'sha256:8aa87196ec1f6b17c6b72009400fcc3e61a93b1d1352c23c5b7b99128ce8d2b3';
+export const CACHE_NAME = 'doppler-demo-shell-8aa87196ec1f6b17';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -242,6 +242,7 @@ export const APP_SHELL = Object.freeze([
   "/src/formats/clone-json.js",
   "/src/formats/contract-validation.js",
   "/src/formats/deep-freeze.js",
+  "/src/formats/ed25519.js",
   "/src/formats/encode-utf8.js",
   "/src/formats/float16.js",
   "/src/formats/float8.js",
@@ -277,7 +278,6 @@ export const APP_SHELL = Object.freeze([
   "/src/formats/sorted-json.js",
   "/src/formats/source-runtime.js",
   "/src/formats/stable-sort-object.js",
-  "/src/formats/text-value.js",
   "/src/gpu/bind-group-cache.js",
   "/src/gpu/buffer-identity.js",
   "/src/gpu/chunked-upload.js",

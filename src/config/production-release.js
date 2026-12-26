@@ -2,6 +2,7 @@ import { isPlainObject as isObject } from '../formats/plain-object.js';
 import { requireObject, requireString, requireDigest, requireExactKeys, requireId } from '../formats/contract-validation.js';
 import { sha256Hex } from '../formats/sha256.js';
 import { stableSortObject } from '../formats/stable-sort-object.js';
+import { validateRevocationContract } from './capsule/capsule-release-contract.js';
 
 export const PRODUCTION_RELEASE_SCHEMA_ID = 'doppler.production-release/v1';
 export const PRODUCTION_RELEASE_SCHEMA_VERSION = 1;
@@ -205,17 +206,6 @@ function validateRollout(rollout, errors) {
   if (previousPercent !== 100) errors.push('rollout.stages must end at 100 percent eligibility.');
 }
 
-function validateRevocation(revocation, errors) {
-  if (!requireObject(revocation, 'revocation', errors)) return;
-  requireExactKeys(revocation, new Set(['authorityId', 'policyDigest', 'offlineExpirySeconds', 'failClosedAfterExpiry']), 'revocation', errors);
-  requireId(revocation.authorityId, 'revocation.authorityId', errors);
-  requireDigest(revocation.policyDigest, 'revocation.policyDigest', errors);
-  if (!Number.isSafeInteger(revocation.offlineExpirySeconds) || revocation.offlineExpirySeconds < 1) {
-    errors.push('revocation.offlineExpirySeconds must be a positive integer.');
-  }
-  if (revocation.failClosedAfterExpiry !== true) errors.push('revocation.failClosedAfterExpiry must be true.');
-}
-
 function validateClaimBoundary(release, errors) {
   const boundary = release.claimBoundary;
   if (!requireObject(boundary, 'claimBoundary', errors)) return;
@@ -266,7 +256,7 @@ export function validateProductionRelease(release) {
       || release.previousRelease.capsuleSemanticRoot !== release.rollback.capsuleSemanticRoot)) {
     errors.push('rollback must bind the pinned previousRelease.');
   }
-  validateRevocation(release.revocation, errors);
+  validateRevocationContract(release.revocation, 'revocation', errors);
   const custody = release.dataCustody;
   if (requireObject(custody, 'dataCustody', errors)) {
     requireExactKeys(custody, new Set(['policyDigest', 'promptRetention', 'outputRetention', 'telemetryExport']), 'dataCustody', errors);

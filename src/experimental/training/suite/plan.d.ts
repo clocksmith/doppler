@@ -26,5 +26,4 @@ export declare const releaseTensor: any;
 export declare const resolveDistillModelRefs: any;
 export declare const resolveNodeModelUrlFromRef: any;
 export declare const selectTopKIndices: any;
-export declare const softmax: any;
 export declare const toFloat32Array: any;

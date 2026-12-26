@@ -3,7 +3,8 @@ import { AutogradTape } from './autograd.js';
 import { loadBackwardRegistry } from '../../config/backward-registry-loader.js';
 import { runScale } from '../../gpu/kernels/scale.js';
 import { releaseBuffer } from '../../memory/buffer-pool.js';
-import { createCrossEntropyObjective, createLossGradient } from './objectives/cross_entropy.js';
+import { createCrossEntropyObjective } from './objectives/cross_entropy.js';
+import { createLossGradient } from './tensor-factory.js';
 
 function normalizeLossResult(value) {
   if (value && typeof value === 'object' && value.loss) {
@@ -64,7 +65,7 @@ function normalizeBackwardSeedPayload(payload, loss, lossScale) {
   if (isTensorLike(payload)) {
     return { seedArg: payload, seedTensors: [payload] };
   }
-  const fallback = createLossGradient(loss, lossScale);
+  const fallback = createLossGradient(loss, lossScale, 'loss_grad_output');
   return { seedArg: fallback, seedTensors: [fallback] };
 }
 
@@ -151,7 +152,7 @@ export async function trainStep(
       lossResult,
       forwardState,
     })
-    : createLossGradient(loss, lossScale);
+    : createLossGradient(loss, lossScale, 'loss_grad_output');
   const forward_ms = globalThis.performance.now() - t0;
 
   const t1 = globalThis.performance.now();

@@ -3,7 +3,8 @@ import { requireObject, requireExactKeys, requireString, requireDigest, requireI
 import { sha256Hex } from '../formats/sha256.js';
 import { stableSortObject } from '../formats/stable-sort-object.js';
 import { hashCapsuleV2PublicKey } from "./capsule/capsule-v2.js";
-import { bytesToHex } from '../formats/hex.js';
+import { validateRevocationContract } from './capsule/capsule-release-contract.js';
+import { signTextEd25519, verifyTextEd25519 } from '../formats/ed25519.js';
 
 export const APPLICATION_GATE_RECEIPT_SCHEMA = 'doppler.application-gate-receipt/v1';
 export const ELECTRON_FLEET_RECEIPT_SCHEMA = 'doppler.electron-fleet-receipt/v1';
@@ -65,22 +66,6 @@ function validateReleaseTarget(value, label, requireAuthority, errors) {
   if (requireAuthority && value.authority !== 'customer') {
     errors.push(`${label}.authority must be customer.`);
   }
-}
-
-function validateRevocation(value, label, errors) {
-  if (!requireObject(value, label, errors)) return;
-  requireExactKeys(
-    value,
-    new Set(['authorityId', 'policyDigest', 'offlineExpirySeconds', 'failClosedAfterExpiry']),
-    label,
-    errors
-  );
-  requireId(value.authorityId, `${label}.authorityId`, errors);
-  requireDigest(value.policyDigest, `${label}.policyDigest`, errors);
-  if (!Number.isSafeInteger(value.offlineExpirySeconds) || value.offlineExpirySeconds < 1) {
-    errors.push(`${label}.offlineExpirySeconds must be a positive integer.`);
-  }
-  if (value.failClosedAfterExpiry !== true) errors.push(`${label}.failClosedAfterExpiry must be true.`);
 }
 
 function validateDecisionReason(value, index, errors) {
@@ -294,7 +279,7 @@ export function validateReleaseDecision(decision) {
   else decision.knownExclusions.forEach((exclusion, index) => validateKnownExclusion(exclusion, index, errors));
   validateReleaseTarget(decision.previousRelease, 'release decision.previousRelease', false, errors);
   validateReleaseTarget(decision.rollback, 'release decision.rollback', true, errors);
-  validateRevocation(decision.revocation, 'release decision.revocation', errors);
+  validateRevocationContract(decision.revocation, 'release decision.revocation', errors);
   if (isObject(decision.previousRelease) && isObject(decision.rollback)
     && (decision.previousRelease.releaseId !== decision.rollback.releaseId
       || decision.previousRelease.capsuleSemanticRoot !== decision.rollback.capsuleSemanticRoot)) {
@@ -317,10 +302,6 @@ export function validateReleaseDecision(decision) {
   return { ok: errors.length === 0, errors };
 }
 
-function hexToBytes(value) {
-  return Uint8Array.from(value.match(/.{2}/g) || [], (entry) => Number.parseInt(entry, 16));
-}
-
 export async function signProductionReleaseEvidence(value, signer) {
   if (!isObject(signer?.privateKeyJwk) || !isObject(signer?.publicKeyJwk)) {
     throw new Error('Production release evidence signing requires privateKeyJwk and publicKeyJwk.');
@@ -332,10 +313,7 @@ export async function signProductionReleaseEvidence(value, signer) {
   const digest = hashProductionReleaseEvidence(unsigned);
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) throw new Error('Production release evidence signing requires WebCrypto.');
-  const key = await subtle.importKey('jwk', signer.privateKeyJwk, { name: 'Ed25519' }, false, ['sign']);
-  const signatureBytes = new Uint8Array(
-    await subtle.sign('Ed25519', key, new TextEncoder().encode(digest))
-  );
+  const signatureHex = await signTextEd25519(subtle, signer.privateKeyJwk, digest);
   return {
     ...value,
     digest,
@@ -344,7 +322,7 @@ export async function signProductionReleaseEvidence(value, signer) {
       algorithm: 'Ed25519',
       publicKeyDigest: hashCapsuleV2PublicKey(signer.publicKeyJwk),
       signedDigest: digest,
-      signatureHex: bytesToHex(signatureBytes),
+      signatureHex,
     },
   };
 }
@@ -363,13 +341,7 @@ export async function verifyProductionReleaseEvidenceSignature(value, trustedSig
   }
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) throw new Error('Production release evidence verification requires WebCrypto.');
-  const key = await subtle.importKey('jwk', publicKeyJwk, { name: 'Ed25519' }, false, ['verify']);
-  const valid = await subtle.verify(
-    'Ed25519',
-    key,
-    hexToBytes(signature.signatureHex),
-    new TextEncoder().encode(value.digest)
-  );
+  const valid = await verifyTextEd25519(subtle, publicKeyJwk, signature.signatureHex, value.digest);
   if (!valid) throw new Error('Release evidence signature mismatch.');
   return true;
 }

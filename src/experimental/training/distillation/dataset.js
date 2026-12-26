@@ -4,7 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 import { parseJsonl } from '../datasets/jsonl.js';
 import { sha256Hex } from '../../../formats/sha256.js';
 import { stableSortObject } from '../../../formats/stable-sort-object.js';
-import { stringifiedTextOrNull } from '../../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../../formats/require-value.js';
+import { normalizeLangCode, resolveStringCandidate } from './suite-data.js';
 
 function stableJson(value) {
   return JSON.stringify(stableSortObject(value));
@@ -24,15 +25,6 @@ function asOptionalStringArray(value) {
   return normalized.length > 0 ? normalized : null;
 }
 
-function normalizeLangCode(value) {
-  const normalized = stringifiedTextOrNull(value);
-  if (!normalized) return null;
-  const compact = normalized.toLowerCase().replace(/_/g, '-');
-  if (compact.startsWith('en')) return 'en';
-  if (compact.startsWith('es')) return 'es';
-  return compact;
-}
-
 export function normalizeDistillationPair(value, srcLang = null, tgtLang = null) {
   const pair = stringifiedTextOrNull(value);
   if (!pair) {
@@ -46,14 +38,6 @@ export function normalizeDistillationPair(value, srcLang = null, tgtLang = null)
   const source = normalizeLangCode(parts[0]) || parts[0];
   const target = normalizeLangCode(parts[1]) || parts[1];
   return `${source}->${target}`;
-}
-
-function resolveStringCandidate(record, keys) {
-  for (const key of keys) {
-    const value = stringifiedTextOrNull(record?.[key]);
-    if (value) return value;
-  }
-  return null;
 }
 
 function resolveStableRowId(record, index, canonical) {

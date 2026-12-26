@@ -12,7 +12,7 @@ import { createDistillStudentRuntimeModelFixture } from './distillation/student-
 import '../../inference/pipelines/text.js';
 import { DISTILL_ADAPTER_TOP_K, buildDistillTrainingOverrides, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, normalizeTrainingConfigOverride } from './suite/plan.js';
 import { assertTrainingSchemaVersion, buildSuiteSummary, buildUlTrainingOverrides, isFiniteNumber, normalizeAdapterActivationConfig, resolveBenchProgressSummary, resolveDistillDatasetPath, resolveDistillShardProgressContext, trainingHarness, tryActivateAdapterPayload } from './suite/execution.js';
-import { stringifiedTextOrNull } from '../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../formats/require-value.js';
 export { runTrainingSuite, trainingHarness } from './suite/execution.js';
 export { buildDistillTrainingOverrides, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, loadDistillModelHandle } from './suite/plan.js';
 export { normalizeDistillStudentGraphMode } from './distillation/student-fixture/execution.js';

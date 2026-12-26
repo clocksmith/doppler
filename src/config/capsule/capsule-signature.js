@@ -1,4 +1,5 @@
 import { hashCapsuleV2PublicKey } from './capsule-v2.js';
+import { signTextEd25519, verifyTextEd25519 } from '../../formats/ed25519.js';
 
 export function validateCapsuleSignature(signature, digest) {
   const errors = [];
@@ -20,13 +21,11 @@ export async function signCapsuleDigest(digest, signer) {
   if (typeof signer?.authority !== 'string' || !signer.authority.trim()) throw new Error('Capsule signer authority is required.');
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) throw new Error('Capsule signing requires WebCrypto.');
-  const key = await subtle.importKey('jwk', signer.privateKeyJwk, 'Ed25519', false, ['sign']);
-  const bytes = new Uint8Array(await subtle.sign('Ed25519', key, new TextEncoder().encode(digest)));
   const signature = {
     authority: signer.authority,
     algorithm: 'Ed25519',
     publicKeyDigest: hashCapsuleV2PublicKey(signer.publicKeyJwk),
-    signatureHex: Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join(''),
+    signatureHex: await signTextEd25519(subtle, signer.privateKeyJwk, digest),
     signedDigest: digest,
   };
   await verifyCapsuleDigest(signature, digest, signer.publicKeyJwk);
@@ -41,9 +40,7 @@ export async function verifyCapsuleDigest(signature, digest, publicKeyJwk) {
   }
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) throw new Error('Capsule verification requires WebCrypto.');
-  const key = await subtle.importKey('jwk', publicKeyJwk, 'Ed25519', false, ['verify']);
-  const bytes = Uint8Array.from(signature.signatureHex.match(/.{2}/g), (value) => Number.parseInt(value, 16));
-  if (!await subtle.verify('Ed25519', key, bytes, new TextEncoder().encode(digest))) {
+  if (!await verifyTextEd25519(subtle, publicKeyJwk, signature.signatureHex, digest)) {
     throw new Error('Capsule signature verification failed.');
   }
   return true;

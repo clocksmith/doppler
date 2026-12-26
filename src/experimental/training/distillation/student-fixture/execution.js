@@ -3,7 +3,7 @@ import { createTensor } from '../../../../gpu/tensor.js';
 import { acquireBuffer, uploadData } from '../../../../memory/buffer-pool.js';
 import { OpType } from '../../autograd.js';
 import { LoraAdapter } from '../../lora.js';
-import { stringifiedTextOrNull } from '../../../../formats/text-value.js';
+import { stringifiedTextOrNull } from '../../../../formats/require-value.js';
 
 export const DISTILL_STUDENT_GRAPH_PROJECTION = 'projection-head';
 

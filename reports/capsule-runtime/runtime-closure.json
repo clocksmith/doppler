@@ -2,8 +2,8 @@
   "schema": "doppler.capsule-runtime-closure/v1",
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
-  "fileCount": 92,
-  "sourceBytes": 1176977,
+  "fileCount": 93,
+  "sourceBytes": 1173876,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -177,8 +177,8 @@
     },
     {
       "path": "src/config/capsule/capsule-release-contract.js",
-      "sizeBytes": 9631,
-      "hash": "sha256:a2763d41057c67c40de6f14e1d7771d8e7af07937f7085e3e5ed21956c2d9121"
+      "sizeBytes": 9673,
+      "hash": "sha256:4ea78edaac499aa91b3af55d98fd4e28200c11dad6887314967fd26b7194f0f2"
     },
     {
       "path": "src/config/capsule/capsule-release-events.js",
@@ -192,8 +192,8 @@
     },
     {
       "path": "src/config/capsule/capsule-signature.js",
-      "sizeBytes": 2841,
-      "hash": "sha256:7468fbe5b96ab3f2275b9ca0c43a9849d90cb5ff22dfc0386aef6595d72f4057"
+      "sizeBytes": 2510,
+      "hash": "sha256:ecf679ef1c726bfeba292b99b5e87e937ef9d77b81a280006881d62d474dac13"
     },
     {
       "path": "src/config/capsule/capsule-token-selection.js",
@@ -202,8 +202,8 @@
     },
     {
       "path": "src/config/capsule/capsule-v2.js",
-      "sizeBytes": 19694,
-      "hash": "sha256:28e84bf5750569c6cb128e3d9051d6f36fe704b56c57314bfff6d2db4ec5129d"
+      "sizeBytes": 18962,
+      "hash": "sha256:b8ba014d95a6efc9d5bb65bc96ee51f5ba64f7fffae6b203d54e5877762613df"
     },
     {
       "path": "src/config/capsule/capsule-v3.js",
@@ -387,8 +387,8 @@
     },
     {
       "path": "src/debug/trace.js",
-      "sizeBytes": 5099,
-      "hash": "sha256:fef235bcef1ebeb668016b25855f1e9a1eb13b439c8cab433342aa2503e491dc"
+      "sizeBytes": 2099,
+      "hash": "sha256:40b7470217e7ee0a27346251862b3b9f3b7f557e7bf9a57e8762c60e2d9b01bb"
     },
     {
       "path": "src/errors/doppler-error.js",
@@ -404,6 +404,11 @@
       "path": "src/formats/contract-validation.js",
       "sizeBytes": 2372,
       "hash": "sha256:a3fb8f0404452f57cab11b8a8cefe366e599ec1411215064c6c2e127307b82a8"
+    },
+    {
+      "path": "src/formats/ed25519.js",
+      "sizeBytes": 920,
+      "hash": "sha256:4dad75a5d1126ded4d446822b33db212d1eb279b77901ee6f7eea77b8e159e68"
     },
     {
       "path": "src/formats/float16.js",

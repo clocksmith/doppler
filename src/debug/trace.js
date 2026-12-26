@@ -27,137 +27,29 @@ function storeTrace(category, module, message, data) {
   }
 }
 
+function emitTrace(category, module, message, data, layerIdx) {
+  if (!isTraceEnabled(category, layerIdx)) return;
+  const layer = layerIdx === undefined ? {} : { layerIdx };
+  if (emitDiagnostic({ level: 'TRACE', category, message, data, ...layer })) return;
+  const formatted = formatTraceMessage(category, message, layerIdx);
+  storeTrace(category, module, message, data);
+  if (data !== undefined) {
+    console.log(formatted, data);
+  } else {
+    console.log(formatted);
+  }
+}
+
 export const trace = {
-  loader(message, data) {
-    if (!isTraceEnabled('loader')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'loader', message, data })) return;
-    const formatted = formatTraceMessage('loader', message);
-    storeTrace('loader', 'Loader', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  kernels(message, data) {
-    if (!isTraceEnabled('kernels')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'kernels', message, data })) return;
-    const formatted = formatTraceMessage('kernels', message);
-    storeTrace('kernels', 'Kernels', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  logits(message, data) {
-    if (!isTraceEnabled('logits')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'logits', message, data })) return;
-    const formatted = formatTraceMessage('logits', message);
-    storeTrace('logits', 'Logits', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  embed(message, data) {
-    if (!isTraceEnabled('embed')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'embed', message, data })) return;
-    const formatted = formatTraceMessage('embed', message);
-    storeTrace('embed', 'Embed', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  attn(layerIdx, message, data) {
-    if (!isTraceEnabled('attn', layerIdx)) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'attn', message, data, layerIdx })) return;
-    const formatted = formatTraceMessage('attn', message, layerIdx);
-    storeTrace('attn', `Attn:L${layerIdx}`, message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  ffn(layerIdx, message, data) {
-    if (!isTraceEnabled('ffn', layerIdx)) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'ffn', message, data, layerIdx })) return;
-    const formatted = formatTraceMessage('ffn', message, layerIdx);
-    storeTrace('ffn', `FFN:L${layerIdx}`, message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  kv(layerIdx, message, data) {
-    if (!isTraceEnabled('kv', layerIdx)) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'kv', message, data, layerIdx })) return;
-    const formatted = formatTraceMessage('kv', message, layerIdx);
-    storeTrace('kv', `KV:L${layerIdx}`, message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  sample(message, data) {
-    if (!isTraceEnabled('sample')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'sample', message, data })) return;
-    const formatted = formatTraceMessage('sample', message);
-    storeTrace('sample', 'Sample', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  buffers(message, data) {
-    if (!isTraceEnabled('buffers')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'buffers', message, data })) return;
-    const formatted = formatTraceMessage('buffers', message);
-    storeTrace('buffers', 'Buffers', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  perf(message, data) {
-    if (!isTraceEnabled('perf')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'perf', message, data })) return;
-    const formatted = formatTraceMessage('perf', message);
-    storeTrace('perf', 'Perf', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
-
-  energy(message, data) {
-    if (!isTraceEnabled('energy')) return;
-    if (emitDiagnostic({ level: 'TRACE', category: 'energy', message, data })) return;
-    const formatted = formatTraceMessage('energy', message);
-    storeTrace('energy', 'Energy', message, data);
-    if (data !== undefined) {
-      console.log(formatted, data);
-    } else {
-      console.log(formatted);
-    }
-  },
+  loader: (message, data) => emitTrace('loader', 'Loader', message, data),
+  kernels: (message, data) => emitTrace('kernels', 'Kernels', message, data),
+  logits: (message, data) => emitTrace('logits', 'Logits', message, data),
+  embed: (message, data) => emitTrace('embed', 'Embed', message, data),
+  attn: (layerIdx, message, data) => emitTrace('attn', `Attn:L${layerIdx}`, message, data, layerIdx),
+  ffn: (layerIdx, message, data) => emitTrace('ffn', `FFN:L${layerIdx}`, message, data, layerIdx),
+  kv: (layerIdx, message, data) => emitTrace('kv', `KV:L${layerIdx}`, message, data, layerIdx),
+  sample: (message, data) => emitTrace('sample', 'Sample', message, data),
+  buffers: (message, data) => emitTrace('buffers', 'Buffers', message, data),
+  perf: (message, data) => emitTrace('perf', 'Perf', message, data),
+  energy: (message, data) => emitTrace('energy', 'Energy', message, data),
 };
-

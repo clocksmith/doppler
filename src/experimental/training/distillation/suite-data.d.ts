@@ -41,3 +41,6 @@ export declare function buildDistillCandidatePrompt(
   sample: Record<string, unknown> | null | undefined,
   candidate: unknown
 ): string;
+
+export declare function normalizeLangCode(value: unknown): string | null;
+export declare function resolveStringCandidate(record: Record<string, unknown> | null | undefined, keys: readonly string[]): string | null;

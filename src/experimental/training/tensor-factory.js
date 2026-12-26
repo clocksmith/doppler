@@ -24,3 +24,9 @@ export function createF32Tensor(values, shape, label) {
   const data = values instanceof Float32Array ? values : new Float32Array(values);
   return createUploadedTensor(data, 'f32', shape, label);
 }
+
+/** @type {typeof import('./tensor-factory.js').createLossGradient} */
+export function createLossGradient(loss, lossScale, label) {
+  const lossElements = loss.shape.reduce((acc, value) => acc * value, 1);
+  return createUploadedTensor(new Float32Array(lossElements).fill(lossScale), 'f32', [...loss.shape], label);
+}

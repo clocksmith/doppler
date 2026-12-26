@@ -10,7 +10,7 @@ import { DEFAULT_HF_REGISTRY_URL, buildManifestUrl, buildEntryRemoteBaseUrl, get
 import { buildHostedRegistryPayload, validateLocalHfEntryShape } from '../src/tooling/hf-registry/publish-shaping.js';
 import { collectDuplicateModelIds, ensureCatalogPayload, findCatalogEntry, loadJsonFile } from '../src/tooling/hf-registry/catalog-io.js';
 import { fetchJson, probeUrl } from '../src/tooling/hf-registry/network-probes.js';
-import { trimmedText } from '../src/formats/text-value.js';
+import { trimmedText } from '../src/formats/require-value.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_CATALOG_FILE = path.join(REPO_ROOT, 'models', 'catalog.json');

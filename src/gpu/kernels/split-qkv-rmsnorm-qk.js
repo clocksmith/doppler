@@ -9,29 +9,9 @@ import {
   resolveNormWeightDtype,
 } from './rmsnorm.js';
 import { WORKGROUP_SIZES } from './constants.js';
-import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
+import { requirePositiveInteger as kernelPositiveInteger, assertQKVSizes } from './kernel-geometry.js';
 
 const assertPositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'split_qkv_rmsnorm_qk');
-
-function assertQKVSizes(options) {
-  const {
-    qSize,
-    kSize,
-    vSize,
-    numHeads,
-    numKVHeads,
-    headDim,
-  } = options;
-  if (qSize !== numHeads * headDim) {
-    throw new Error(`split_qkv_rmsnorm_qk qSize mismatch: got ${qSize}, expected ${numHeads * headDim}.`);
-  }
-  if (kSize !== numKVHeads * headDim) {
-    throw new Error(`split_qkv_rmsnorm_qk kSize mismatch: got ${kSize}, expected ${numKVHeads * headDim}.`);
-  }
-  if (vSize !== numKVHeads * headDim) {
-    throw new Error(`split_qkv_rmsnorm_qk vSize mismatch: got ${vSize}, expected ${numKVHeads * headDim}.`);
-  }
-}
 
 export function canUseSplitQKVRMSNormQK(qkvTensor, options = {}) {
   if (!qkvTensor || qkvTensor.dtype !== 'f32' || qkvTensor.precision !== undefined || qkvTensor.components !== undefined || qkvTensor.elementStrideBytes !== undefined) {
@@ -62,7 +42,7 @@ async function splitQKVRMSNormQK(target, qkvTensor, qWeight, kWeight, eps, optio
   assertPositiveInteger(qSize, 'qSize');
   assertPositiveInteger(kSize, 'kSize');
   assertPositiveInteger(vSize, 'vSize');
-  assertQKVSizes(options);
+  assertQKVSizes('split_qkv_rmsnorm_qk', options);
   if (qkvTensor.dtype !== 'f32') {
     throw new Error(`split_qkv_rmsnorm_qk requires f32 QKV input, got ${qkvTensor.dtype}.`);
   }

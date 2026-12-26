@@ -1,13 +1,6 @@
 import { crossEntropyLoss as defaultCrossEntropyLoss } from '../loss.js';
 import { createTrainingObjective } from './base.js';
-import { createUploadedTensor } from '../tensor-factory.js';
-
-export function createLossGradient(loss, lossScale) {
-  const lossElements = loss.shape.reduce((acc, value) => acc * value, 1);
-  const gradData = new Float32Array(lossElements);
-  gradData.fill(lossScale);
-  return createUploadedTensor(gradData, 'f32', loss.shape, 'loss_grad_output');
-}
+import { createLossGradient } from '../tensor-factory.js';
 
 export function createCrossEntropyObjective(options = {}) {
   const lossFn = options.crossEntropyLoss || defaultCrossEntropyLoss;
@@ -26,7 +19,7 @@ export function createCrossEntropyObjective(options = {}) {
       return { loss };
     },
     backwardTargets({ loss, lossScale }) {
-      return createLossGradient(loss, lossScale);
+      return createLossGradient(loss, lossScale, 'loss_grad_output');
     },
   });
 }

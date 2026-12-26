@@ -1,6 +1,6 @@
 import { getKernelConfig } from './kernel-configs.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
-import { isGpuBufferInstance, isWeightBuffer, getWeightDtype } from '../weight-buffer.js';
+import { isWeightBuffer, requireF32RowWeight } from '../weight-buffer.js';
 import { resolveNormWeightDtype } from './rmsnorm.js';
 
 /**
@@ -10,16 +10,6 @@ import { resolveNormWeightDtype } from './rmsnorm.js';
  * @param {string} label
  * @returns {GPUBuffer}
  */
-function f32RowWeight(weight, rows, columns, label) {
-  const buffer = isWeightBuffer(weight) ? weight.buffer : weight;
-  const dtype = isWeightBuffer(weight) ? getWeightDtype(weight) : 'f32';
-  const layout = isWeightBuffer(weight) ? weight.layout : 'row';
-  if (!isGpuBufferInstance(buffer) || dtype !== 'f32' || layout !== 'row' || buffer.size < rows * columns * 4) {
-    throw new Error(`[MoE norm router] ${label} must be a row-major F32 [${rows}, ${columns}] weight.`);
-  }
-  return buffer;
-}
-
 /**
  * @param {import('../tensor.js').Tensor} tensor
  * @param {number} hiddenSize
@@ -74,8 +64,8 @@ export async function recordMoENormRouter(recorder, options) {
     f32Row(options.input, hiddenSize, 'input'),
     f32Row(options.residual, hiddenSize, 'residual'),
     normWeight,
-    f32RowWeight(options.routerWeight, numExperts, hiddenSize, 'router weight'),
-    f32RowWeight(options.sharedRouterWeight, 1, hiddenSize, 'shared router weight'),
+    requireF32RowWeight(options.routerWeight, numExperts, hiddenSize, '[MoE norm router] router weight'),
+    requireF32RowWeight(options.sharedRouterWeight, 1, hiddenSize, '[MoE norm router] shared router weight'),
     ...outputs,
   ], { hidden_size: hiddenSize, num_experts: numExperts, eps: options.eps, workgroups_x: workgroupsX },
   [workgroupsX, 1, 1], {
