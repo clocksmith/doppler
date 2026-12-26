@@ -108,9 +108,9 @@ npm run source:architecture:check
 npm run typecheck:source
 ```
 
-Strict implementation checking explicitly enables `noImplicitAny` and
-`strictNullChecks` for the boundary roots in `tsconfig.source-strict.json`, and
-checks that sibling declarations have not hidden those JavaScript files.
+Strict implementation checking enables `noImplicitAny` and `strictNullChecks`
+for every module that the type debt below does not list, and checks that sibling
+declarations have not hidden those JavaScript files.
 `tests/types/ownership-contracts.js` checks invalid consumers as well as valid
 contracts. The existing declaration-consumer check remains separate.
 [Type debt](../tools/policies/source-type-debt.json) inventories unchecked

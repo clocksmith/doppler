@@ -1,3 +1,4 @@
+/** @type {typeof import('./normalization-contract.js').resolvePostNormContract} */
 export function resolvePostNormContract(normalization) {
   const postNormEps = normalization.postNormEps ?? normalization.rmsNormEps;
   const postNormWeightOffset = normalization.postNormWeightOffset
@@ -11,6 +12,7 @@ export function resolvePostNormContract(normalization) {
   return { postNormEps, postNormWeightOffset };
 }
 
+/** @type {typeof import('./normalization-contract.js').postNormContractMatchesBase} */
 export function postNormContractMatchesBase(config) {
   return (config.postNormEps ?? config.rmsNormEps) === config.rmsNormEps
     && (config.postNormWeightOffset ?? config.rmsNormWeightOffset) === config.rmsNormWeightOffset;

@@ -6,6 +6,7 @@
 // Vocab Basis Table ($T_{basis}$), Quantized Residuals ($P_{delta}$), and 
 // Execution Index ($I_{flat}$) for the GPU.
 
+/** @type {typeof import('./steamroller.js').steamrollerRadixArgsort} */
 export function steamrollerRadixArgsort(tokens) {
     const n = tokens.length;
     // Initialize sorting permutation
@@ -52,6 +53,7 @@ export function steamrollerRadixArgsort(tokens) {
     return indices;
 }
 
+/** @type {typeof import('./steamroller.js').generateBDPAData} */
 export function generateBDPAData(sortedIndices, kBuffer, vBuffer, tokens, kvSize) {
     if (!(kBuffer instanceof Float32Array) || !(vBuffer instanceof Float32Array)) {
         throw new Error('BDPA keys and values must be Float32Array; decode f16 values first.');

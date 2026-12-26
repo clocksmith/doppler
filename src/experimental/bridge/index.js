@@ -26,6 +26,7 @@ export {
 } from './extension-client.js';
 
 
+/** @type {typeof import('./index.js').createBridgeClient} */
 export async function createBridgeClient(extensionId = null) {
   const { getBridgeClient, isBridgeAvailable } = await import('./extension-client.js');
 
@@ -39,6 +40,7 @@ export async function createBridgeClient(extensionId = null) {
 }
 
 
+/** @type {typeof import('./index.js').readFileNative} */
 export async function readFileNative(path, offset = 0, length = 0, extensionId = null) {
   const { getBridgeClient } = await import('./extension-client.js');
   const client = getBridgeClient();

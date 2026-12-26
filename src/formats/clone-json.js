@@ -1,3 +1,4 @@
+/** @type {typeof import('./clone-json.js').cloneJsonValue} */
 export function cloneJsonValue(value) {
   if (value == null) return value;
   if (typeof structuredClone === 'function') {

@@ -12,6 +12,7 @@ export const GB = 1024 * 1024 * 1024;
 // Format Helpers
 // =============================================================================
 
+/** @type {typeof import('./units.schema.js').formatBytes} */
 export function formatBytes(bytes) {
   if (typeof bytes !== 'number' || Number.isNaN(bytes)) return 'NaN';
   if (bytes < 0) return '0 B';
@@ -21,6 +22,7 @@ export function formatBytes(bytes) {
   return `${(bytes / GB).toFixed(1)} GB`;
 }
 
+/** @type {typeof import('./units.schema.js').formatBytesCompact} */
 export function formatBytesCompact(bytes) {
   if (typeof bytes !== 'number' || Number.isNaN(bytes)) return 'NaN';
   if (bytes < 0) return '0B';

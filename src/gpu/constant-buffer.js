@@ -2,6 +2,7 @@ import { getDevice } from './device.js';
 
 const constantVectorCache = new WeakMap();
 
+/** @type {typeof import('./constant-buffer.js').getConstantVectorBuffer} */
 export function getConstantVectorBuffer(size, value, label = 'constant_vector') {
   if (!Number.isInteger(size) || size <= 0 || !Number.isFinite(value)) {
     throw new Error(`Constant vector requires a positive size and finite value; got size=${size}, value=${value}.`);

@@ -1,6 +1,7 @@
 
 import { isPlainObject } from '../formats/plain-object.js';
 
+/** @type {typeof import('./command-validation.js').assertCommandRequestIsObject} */
 export function assertCommandRequestIsObject(commandRequest, surface) {
   if (!isPlainObject(commandRequest)) {
     throw new Error(
@@ -10,6 +11,7 @@ export function assertCommandRequestIsObject(commandRequest, surface) {
   return commandRequest;
 }
 
+/** @type {typeof import('./command-validation.js').normalizeCommandOptions} */
 export function normalizeCommandOptions(options, surface) {
   if (options == null) return {};
   if (!isPlainObject(options)) {

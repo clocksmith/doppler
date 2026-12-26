@@ -3,6 +3,7 @@ import { runSplitQKV } from '../../../gpu/kernels/split_qkv.js';
 import { createTensor } from '../../../gpu/tensor.js';
 import { releaseBuffer } from '../../../memory/buffer-pool.js';
 
+/** @type {typeof import('./attention.js').computeVisionAttention} */
 export async function computeVisionAttention(params) {
   const { qkv, seqLen, numHeads, headDim, hiddenSize } = params;
   if (hiddenSize !== numHeads * headDim) {

@@ -5,6 +5,7 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 
 const WORKGROUP_SIZE = 256;
 
+/** @type {typeof import('./embedding-pool.js').runEmbeddingPool} */
 export async function runEmbeddingPool(input, options) {
   const device = getDevice();
   if (!device) throw new Error('[EmbeddingPool] GPU device is required.');

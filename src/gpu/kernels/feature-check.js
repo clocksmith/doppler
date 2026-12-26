@@ -9,10 +9,12 @@ import { getScopedWgslRequirements } from './shader-source-scope.js';
 // Feature Checking
 // ============================================================================
 
+/** @type {typeof import('./feature-check.js').getKernelWgslRequirements} */
 export function getKernelWgslRequirements(config) {
   return getScopedWgslRequirements(config.shaderFile) ?? config.requiredWgslFeatures;
 }
 
+/** @type {typeof import('./feature-check.js').hasRequiredFeatures} */
 export function hasRequiredFeatures(
   required,
   capabilities,
@@ -30,6 +32,7 @@ export function hasRequiredFeatures(
 // ============================================================================
 
 
+/** @type {typeof import('./feature-check.js').validateAttentionLimits} */
 export function validateAttentionLimits(
   seqLen,
   numHeads,

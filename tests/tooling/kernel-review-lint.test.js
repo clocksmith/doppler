@@ -17,7 +17,7 @@ try {
     await writeFile(fixture, source);
     const result = run(fixture);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /declared tsconfig.source-strict.json root/);
+    assert.match(result.stderr, /requires a type-checked module/);
   }
   await writeFile(fixture, '// Ordinary implementation comment\nfunction f(x) {}');
   assert.equal(run(fixture).status, 0);

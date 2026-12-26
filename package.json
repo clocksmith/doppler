@@ -52,6 +52,7 @@
     "training:report-ids:publish": "node tools/publish-training-report-ids.js --registry src/experimental/training/workload-capsules/registry.json",
     "test": "npm run test:unit",
     "typecheck:source": "tsc -p tsconfig.declarations.json --noEmit && node tools/check-source-types.js",
+    "typecheck:source:sync": "node tools/check-source-types.js --write",
     "source:dependencies:check": "node tools/report-source-dependencies.js",
     "source:dependencies:sync": "node tools/report-source-dependencies.js --write",
     "test:unit": "node tools/run-node-tests.js --suite unit",

@@ -4,6 +4,7 @@ export { runAttentionTiered, recordAttentionTiered } from "./attention/tiered.js
 export { runAttentionTieredQuant, recordAttentionTieredQuant } from "./attention/tiered-quantized.js";
 export { runAttentionContiguousQuant, recordAttentionContiguousQuant } from "./attention/contiguous-quantized.js";
 
+/** @type {typeof import('./attention.js').resolveAttentionPlanForTest} */
 export function resolveAttentionPlanForTest(
   seqLen,
   kvLen,
@@ -32,6 +33,7 @@ export function resolveAttentionPlanForTest(
   );
 }
 
+/** @type {typeof import('./attention.js').runAttentionBDPA} */
 export async function runAttentionBDPA(
   Q,
   basisK,
@@ -46,6 +48,7 @@ export async function runAttentionBDPA(
   return executeAttentionBDPA(null, Q, basisK, basisV, pagedK, pagedV, index, numHeads, headDim, options);
 }
 
+/** @type {typeof import('./attention.js').recordAttentionBDPA} */
 export async function recordAttentionBDPA(
   recorder,
   Q,
@@ -61,6 +64,7 @@ export async function recordAttentionBDPA(
   return executeAttentionBDPA(recorder, Q, basisK, basisV, pagedK, pagedV, index, numHeads, headDim, options);
 }
 
+/** @type {typeof import('./attention.js').runAttention} */
 export async function runAttention(
   Q,
   K,
@@ -73,6 +77,7 @@ export async function runAttention(
   return executeAttention(null, Q, K, V, mask, numHeads, headDim, options);
 }
 
+/** @type {typeof import('./attention.js').recordAttention} */
 export async function recordAttention(
   recorder,
   Q,

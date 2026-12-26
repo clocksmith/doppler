@@ -1,11 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
+import { readUncheckedImplementations } from '../../../tools/lib/source-type-debt.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const strictImplementations = new Set(JSON.parse(fs.readFileSync(
-    path.join(repoRoot, 'tsconfig.source-strict.json'), 'utf8'
-)).files);
+const uncheckedImplementations = readUncheckedImplementations(repoRoot);
 
 const filePath = process.argv[2];
 if (!filePath) {
@@ -22,10 +21,10 @@ const warnings = [];
 
 // === JavaScript Checks ===
 if (ext === '.js') {
-    // Use the same explicit strict roots as the canonical source-style check.
+    // Only a type-checked module may annotate its implementation, as in the source-style check.
     const relative = path.relative(repoRoot, path.resolve(filePath)).split(path.sep).join('/');
-    if (content.includes('/**') && !strictImplementations.has(relative)) {
-        errors.push('Implementation JSDoc requires a declared tsconfig.source-strict.json root; public types belong in .d.ts.');
+    if (content.includes('/**') && (relative.startsWith('..') || uncheckedImplementations.has(relative))) {
+        errors.push('Implementation JSDoc requires a type-checked module, not one in tools/policies/source-type-debt.json; public types belong in .d.ts.');
     }
 
     // Check for hardcoded workgroup sizes (heuristic)

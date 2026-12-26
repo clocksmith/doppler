@@ -1,3 +1,4 @@
+/** @type {typeof import('./executor.js').readStoredQuantizedValue} */
 export function readStoredQuantizedValue(
   bytes,
   index,
@@ -30,6 +31,7 @@ export function readStoredQuantizedValue(
   return nibble >= 8 ? nibble - 16 : nibble;
 }
 
+/** @type {typeof import('./executor.js').readQuantizedValue} */
 export function readQuantizedValue(bytes, index, sourceDtype, storageEncoding = 'signed') {
   const rawValue = readStoredQuantizedValue(bytes, index, sourceDtype, storageEncoding);
   if (sourceDtype === 'INT8' || sourceDtype === 'UINT8') {
@@ -50,6 +52,7 @@ export function readQuantizedValue(bytes, index, sourceDtype, storageEncoding = 
   return rawValue;
 }
 
+/** @type {typeof import('./executor.js').computeStoredQuantizedSum} */
 export function computeStoredQuantizedSum(bytes, sourceDtype, storageEncoding = 'signed') {
   let total = 0;
   if (sourceDtype === 'INT8') {
@@ -103,6 +106,7 @@ export function computeStoredQuantizedSum(bytes, sourceDtype, storageEncoding = 
   return total;
 }
 
+/** @type {typeof import('./executor.js').resolveLiteRTScaleValue} */
 export function resolveLiteRTScaleValue(storedScale, transform, tensorName, rowLabel) {
   const scaleSemantics = String(transform?.scaleSemantics || '').trim().toLowerCase();
   if (scaleSemantics === 'step') {

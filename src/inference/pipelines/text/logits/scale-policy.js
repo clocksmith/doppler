@@ -1,3 +1,4 @@
+/** @type {typeof import('./scale-policy.js').resolveLogitInputScale} */
 export function resolveLogitInputScale(config) {
   const value = config?.logitInputScale;
   if (value == null) {
@@ -10,6 +11,7 @@ export function resolveLogitInputScale(config) {
   return scale;
 }
 
+/** @type {typeof import('./scale-policy.js').resolveLogitOutputScale} */
 export function resolveLogitOutputScale(config) {
   const value = config?.logitOutputScale ?? 1;
   const scale = Number(value);

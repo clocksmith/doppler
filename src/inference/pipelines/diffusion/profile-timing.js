@@ -1,3 +1,4 @@
+/** @type {typeof import('./profile-timing.js').sumDiffusionProfileTimings} */
 export function sumDiffusionProfileTimings(timings) {
   if (!timings || Object.keys(timings).length === 0) return null;
   let total = 0;

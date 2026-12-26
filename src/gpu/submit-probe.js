@@ -1,4 +1,5 @@
 
+/** @type {typeof import('./submit-probe.js').probeSubmitLatency} */
 export async function probeSubmitLatency(device) {
   if (!device) return null;
 

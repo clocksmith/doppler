@@ -4,6 +4,7 @@ import { runCrossEntropyLoss } from '../../gpu/kernels/cross_entropy_loss.js';
 import { castF16ToF32 } from '../../gpu/kernels/cast.js';
 import { OpType } from './autograd.js';
 
+/** @type {typeof import('./loss.js').crossEntropyLoss} */
 export async function crossEntropyLoss(logits, targets, config, tape) {
   if (!tape || typeof tape.record !== 'function') {
     throw new Error('crossEntropyLoss requires an autograd tape');

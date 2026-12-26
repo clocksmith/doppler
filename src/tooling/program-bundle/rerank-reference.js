@@ -1,5 +1,6 @@
 import { RERANK_REFERENCE_TRANSCRIPT_SCHEMA_ID, assertRerankReferenceTranscript, assertRerankSourceIdentity } from '../../config/rerank-reference.js';
 
+/** @type {typeof import('./rerank-reference.js').buildRerankReferenceTranscript} */
 export function buildRerankReferenceTranscript(report, artifact, executionGraphHash) {
   if (report.schema !== 'doppler.rerankModelQualification.v1' || report.passed !== true
     || report.runtime?.executionGraphHash !== executionGraphHash) {

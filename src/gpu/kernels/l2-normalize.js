@@ -2,6 +2,7 @@ import { createTensor } from '../tensor.js';
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 
+/** @type {typeof import('./l2-normalize.js').runL2Normalize} */
 export async function runL2Normalize(input, options) {
   const rowCount = Number(options?.rowCount);
   const hiddenSize = Number(options?.hiddenSize);

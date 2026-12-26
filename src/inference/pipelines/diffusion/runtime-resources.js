@@ -1,6 +1,7 @@
 import { getDevice } from '../../../gpu/device.js';
 import { releaseBuffer, isBufferActive } from '../../../memory/buffer-pool.js';
 
+/** @type {typeof import('./runtime-resources.js').createDiffusionBufferReleaser} */
 export function createDiffusionBufferReleaser(recorder) {
   if (!recorder) {
     return (buffer) => {
@@ -14,6 +15,7 @@ export function createDiffusionBufferReleaser(recorder) {
   };
 }
 
+/** @type {typeof import('./runtime-resources.js').createDiffusionBufferDestroyer} */
 export function createDiffusionBufferDestroyer(recorder) {
   if (!recorder) {
     return (buffer) => {
@@ -38,6 +40,7 @@ export function createDiffusionBufferDestroyer(recorder) {
   };
 }
 
+/** @type {typeof import('./runtime-resources.js').createDiffusionIndexBuffer} */
 export function createDiffusionIndexBuffer(device, indices, label) {
   const buffer = device.createBuffer({
     label,

@@ -1,5 +1,6 @@
 import { EMBEDDING_REFERENCE_TRANSCRIPT_SCHEMA_ID, assertEmbeddingReferenceTranscript, assertEmbeddingSourceIdentity } from '../../config/embedding-reference.js';
 
+/** @type {typeof import('./embedding-reference.js').buildEmbeddingReferenceTranscript} */
 export function buildEmbeddingReferenceTranscript(report, artifact, executionGraphHash) {
   if (report.schema !== 'doppler.embeddingModelQualification.v1' || report.passed !== true
     || report.runtime?.executionGraphHash !== executionGraphHash) {

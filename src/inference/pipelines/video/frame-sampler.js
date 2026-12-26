@@ -1,4 +1,5 @@
 
+/** @type {typeof import('./frame-sampler.js').sampleFrames} */
 export function sampleFrames(frames, maxFrames) {
   if (!Array.isArray(frames) || frames.length === 0) {
     throw new Error('[Video] sampleFrames requires a non-empty array of decoded frames.');

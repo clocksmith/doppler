@@ -3,10 +3,12 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 
 const WORKGROUP_SIZE = 256;
 
+/** @type {typeof import('./logit-scatter.js').resolveLogitScatterPipeline} */
 export function resolveLogitScatterPipeline(inputDtype) {
   return { operation: 'logit_scatter', variant: inputDtype, constants: null };
 }
 
+/** @type {typeof import('./logit-scatter.js').runLogitScatter} */
 export async function runLogitScatter(input, outputBuffer, options) {
   const rowCount = Number(options?.rowCount);
   const chunkColumns = Number(options?.chunkColumns);

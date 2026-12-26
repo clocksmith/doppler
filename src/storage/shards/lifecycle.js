@@ -1,3 +1,4 @@
+/** @type {typeof import('./lifecycle.js').normalizeShardWriterOptions} */
 export function normalizeShardWriterOptions(options = {}) {
   const append = options?.append === true;
   const expectedOffsetRaw = options?.expectedOffset;
@@ -13,6 +14,7 @@ export function normalizeShardWriterOptions(options = {}) {
   return { append, expectedOffset };
 }
 
+/** @type {typeof import('./lifecycle.js').createStorageWriteStream} */
 export function createStorageWriteStream(storageBackend, filename, options = {}, onCreate = null) {
   if (!storageBackend?.createWriteStream) {
     throw new Error('Storage backend does not support streaming writes');

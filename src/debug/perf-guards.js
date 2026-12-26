@@ -13,6 +13,7 @@ let counters = {
 };
 
 
+/** @type {typeof import('./perf-guards.js').configurePerfGuards} */
 export function configurePerfGuards(newConfig) {
   config = { ...config, ...newConfig };
 }
@@ -33,6 +34,7 @@ export function trackSubmit() {
 }
 
 
+/** @type {typeof import('./perf-guards.js').trackAllocation} */
 export function trackAllocation(size, label) {
   if (config.trackAllocations) {
     counters.allocations++;
@@ -43,6 +45,7 @@ export function trackAllocation(size, label) {
 }
 
 
+/** @type {typeof import('./perf-guards.js').allowReadback} */
 export function allowReadback(reason, count = 1) {
   if (!config.allowGPUReadback) {
     const message = `PerfGuard: GPU readback blocked: ${reason || 'unknown reason'}`;

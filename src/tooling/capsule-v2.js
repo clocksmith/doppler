@@ -27,6 +27,7 @@ export {
   verifyCapsuleV2Signature,
 } from "../config/capsule/capsule-v2.js";
 
+/** @type {typeof import('./capsule-v2.js').writeCapsuleV2} */
 export async function writeCapsuleV2(outputPath, capsule) {
   const validation = validateCapsuleV2(capsule);
   if (!validation.ok) throw new Error(`Cannot write invalid Doppler Capsule v2: ${validation.errors.join('; ')}`);
@@ -41,6 +42,7 @@ export async function writeCapsuleV2(outputPath, capsule) {
   };
 }
 
+/** @type {typeof import('./capsule-v2.js').loadCapsuleV2} */
 export async function loadCapsuleV2(capsulePath, options = {}) {
   const resolved = path.resolve(capsulePath);
   const capsule = JSON.parse(await fs.readFile(resolved, 'utf8'));
@@ -49,6 +51,7 @@ export async function loadCapsuleV2(capsulePath, options = {}) {
   return freezeCapsuleV2(capsule);
 }
 
+/** @type {typeof import('./capsule-v2.js').loadCapsuleSigningKey} */
 export async function loadCapsuleSigningKey(value) {
   const parsed = JSON.parse(await fs.readFile(path.resolve(value), 'utf8'));
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {

@@ -1,6 +1,7 @@
 import { log } from '../debug/index.js';
 import { isWeightBuffer } from '../gpu/weight-buffer.js';
 
+/** @type {typeof import('./layer-weight-shape.js').toPositiveInt} */
 export function toPositiveInt(value, label) {
   const num = Number(value);
   if (!Number.isFinite(num) || num <= 0) {
@@ -12,6 +13,7 @@ export function toPositiveInt(value, label) {
   return Math.trunc(num);
 }
 
+/** @type {typeof import('./layer-weight-shape.js').getWeightShape} */
 export function getWeightShape(value) {
   if (!isWeightBuffer(value)) return null;
   if (!Array.isArray(value.shape)) {
@@ -28,6 +30,7 @@ export function getWeightShape(value) {
 }
 
 
+/** @type {typeof import('./layer-weight-shape.js').getVectorElementCount} */
 export function getVectorElementCount(shape, label) {
   if (!Array.isArray(shape) || shape.length === 0) {
     throw new Error(`[LayerLoader] ${label} requires a non-empty shape.`);

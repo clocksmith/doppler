@@ -13,16 +13,19 @@ export const SIGNALS = {
 };
 
 
+/** @type {typeof import('./signals.js').signalDone} */
 export function signalDone(payload) {
   console.log(`${SIGNALS.DONE} ${JSON.stringify(payload)}`);
 }
 
 
+/** @type {typeof import('./signals.js').signalResult} */
 export function signalResult(data) {
   console.log(`${SIGNALS.RESULT} ${JSON.stringify(data)}`);
 }
 
 
+/** @type {typeof import('./signals.js').signalError} */
 export function signalError(error, details) {
   if (details != null && (typeof details !== 'object' || Array.isArray(details))) {
     throw new Error('signalError details must be an object when provided.');
@@ -34,6 +37,7 @@ export function signalError(error, details) {
 }
 
 
+/** @type {typeof import('./signals.js').signalProgress} */
 export function signalProgress(percent, message) {
   console.log(`${SIGNALS.PROGRESS} ${JSON.stringify({ percent, message })}`);
 }

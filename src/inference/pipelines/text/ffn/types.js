@@ -5,6 +5,7 @@
 // (full_attention, linear_attention, ...); it names the FFN kind only when the
 // manifest declares explicit 'moe' entries. Otherwise every layer of a useMoE model
 // is an MoE layer, and a missing router is a load error, not a dense fallback.
+/** @type {typeof import('./types.js').isMoELayer} */
 export function isMoELayer(layerIdx, config) {
   if (!config.useMoE) return false;
   const layerTypes = config.layerTypes;
@@ -23,6 +24,7 @@ export function hasLoggedFusedDownNorm() {
 }
 
 
+/** @type {typeof import('./types.js').setLoggedFusedDownNorm} */
 export function setLoggedFusedDownNorm(value) {
   loggedFusedDownNorm = value;
 }

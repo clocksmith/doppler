@@ -1,6 +1,7 @@
 import { createCommandRecorder } from '../../../../gpu/command-recorder.js';
 import { interpretAttentionWithRecorder } from './interpreter.js';
 
+/** @type {typeof import('./executor-immediate.js').runLayerAttentionGPU} */
 export async function runLayerAttentionGPU(
   input,
   layerWeights,

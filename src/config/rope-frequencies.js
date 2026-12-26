@@ -1,3 +1,4 @@
+/** @type {typeof import('./rope-frequencies.js').validateRoPEInverseFrequencies} */
 export function validateRoPEInverseFrequencies(value, rotaryDim, label) {
   if (value === null) return null;
   if (!Array.isArray(value) || value.length !== rotaryDim / 2

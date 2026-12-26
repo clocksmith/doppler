@@ -2,6 +2,7 @@ import { log } from '../debug/index.js';
 
 const loggedSelections = new Set();
 
+/** @type {typeof import('./kernel-selection-log.js').logKernelSelectionOnce} */
 export function logKernelSelectionOnce(operation, payload) {
   const key = `${operation}:${payload.variant ?? 'unknown'}`;
   if (loggedSelections.has(key)) {

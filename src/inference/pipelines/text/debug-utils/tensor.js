@@ -10,6 +10,7 @@ import { decodeReadback } from './readback-decoding.js';
 // ============================================================================
 
 
+/** @type {typeof import('./tensor.js').dumpTokenVector} */
 export async function dumpTokenVector(buffer, label, options) {
   if (!isEnabled('kernel', options.layerIdx)) return null;
 
@@ -109,6 +110,7 @@ export async function dumpTokenVector(buffer, label, options) {
 }
 
 
+/** @type {typeof import('./tensor.js').logKernelStep} */
 export function logKernelStep(kernelName, info) {
   if (!isEnabled('kernel', info.layerIdx)) return;
 
@@ -127,6 +129,7 @@ export function logKernelStep(kernelName, info) {
 }
 
 
+/** @type {typeof import('./tensor.js').isKernelDebugEnabled} */
 export function isKernelDebugEnabled(layerIdx) {
   return isEnabled('kernel', layerIdx);
 }

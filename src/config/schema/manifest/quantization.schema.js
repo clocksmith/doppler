@@ -25,11 +25,13 @@ export const K_SCALE_SIZE = 12;
 export const QK4_K_BLOCK_SIZE = Q4K_BLOCK_BYTES;
 
 // Pad size to Q4K super-block alignment
+/** @type {typeof import('./quantization.schema.js').padToQ4KBlock} */
 export function padToQ4KBlock(size) {
   return Math.ceil(size / QK_K) * QK_K;
 }
 
 // Calculate number of Q4K blocks for a given number of elements
+/** @type {typeof import('./quantization.schema.js').q4kBlockCount} */
 export function q4kBlockCount(numElements) {
   return Math.ceil(numElements / QK_K);
 }

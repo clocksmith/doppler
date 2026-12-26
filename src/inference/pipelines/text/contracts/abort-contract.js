@@ -12,6 +12,7 @@ export class AbortError extends DopplerErrorBase {
   }
 }
 
+/** @type {typeof import('./abort-contract.js').assertNotAborted} */
 export function assertNotAborted(signal) {
   if (signal?.aborted) {
     throw new AbortError(

@@ -14,6 +14,7 @@ const STREAMABLE_DTYPES = new Set(['F16', 'F32', 'BF16']);
 // Norm Weight Offset Detection
 // ============================================================================
 
+/** @type {typeof import('./manifest-config.js').needsNormWeightOffset} */
 export function needsNormWeightOffset(manifest) {
   if (!manifest) {
     debugTrace.loader('_needsNormWeightOffset: no manifest');
@@ -62,6 +63,7 @@ export function getLargeWeightMaxBytes() {
   return Math.floor(maxBinding * safety);
 }
 
+/** @type {typeof import('./manifest-config.js').estimateMatmulWeightBytes} */
 export function estimateMatmulWeightBytes(location, gpuCapabilities, keepF32Weights) {
   if (!location.shape || location.shape.length === 0) return null;
 
@@ -76,6 +78,7 @@ export function estimateMatmulWeightBytes(location, gpuCapabilities, keepF32Weig
   return { bytes: numElements * bytesPerElement, dtype };
 }
 
+/** @type {typeof import('./manifest-config.js').resolveMatmulWeightDtype} */
 export function resolveMatmulWeightDtype(location, gpuCapabilities, keepF32Weights) {
   const caps = gpuCapabilities || getKernelCapabilities();
   const hasF16 = caps?.hasF16 ?? false;
@@ -89,11 +92,13 @@ export function resolveMatmulWeightDtype(location, gpuCapabilities, keepF32Weigh
   });
 }
 
+/** @type {typeof import('./manifest-config.js').requiresCpuF16ToF32MatmulMaterialization} */
 export function requiresCpuF16ToF32MatmulMaterialization(location, gpuCapabilities, keepF32Weights) {
   if (location?.dtype !== 'F16' || !location?.role) return false;
   return resolveMatmulWeightDtype(location, gpuCapabilities, keepF32Weights) === 'f32';
 }
 
+/** @type {typeof import('./manifest-config.js').resolveWeightLayout} */
 export function resolveWeightLayout(location) {
   const isEmbedding = location.role === 'embedding' || location.role === 'lm_head';
   const useColumnWise = isEmbedding && location.shape?.length === 2
@@ -106,6 +111,7 @@ export function resolveWeightLayout(location) {
   });
 }
 
+/** @type {typeof import('./manifest-config.js').resolveLargeWeightOverrides} */
 export function resolveLargeWeightOverrides(manifestOverrides, runtimeOverrides) {
   if (Array.isArray(runtimeOverrides)) {
     return runtimeOverrides;
@@ -116,6 +122,7 @@ export function resolveLargeWeightOverrides(manifestOverrides, runtimeOverrides)
   return runtimeOverrides ?? null;
 }
 
+/** @type {typeof import('./manifest-config.js').shouldStreamLargeWeight} */
 export function shouldStreamLargeWeight(name, location, label, gpuCapabilities, keepF32Weights, manifestOverrides = null) {
   // Runtime profiles may explicitly replace manifest residency overrides with
   // an array, including [] to request ordinary large-weight streaming policy.
@@ -162,6 +169,7 @@ export function shouldStreamLargeWeight(name, location, label, gpuCapabilities, 
 // MoE Detection
 // ============================================================================
 
+/** @type {typeof import('./manifest-config.js').isMoEModel} */
 export function isMoEModel(manifest) {
   if (!manifest) return false;
 

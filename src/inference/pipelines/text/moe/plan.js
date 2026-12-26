@@ -1,3 +1,4 @@
+/** @type {typeof import('./plan.js').resolveMoEActiveExpertSelection} */
 export function resolveMoEActiveExpertSelection(selection) {
   if (selection === 'all' || selection === 'topk-readback' || selection === 'topk-route') {
     return selection;
@@ -8,6 +9,7 @@ export function resolveMoEActiveExpertSelection(selection) {
   );
 }
 
+/** @type {typeof import('./plan.js').buildActiveExpertScheduleFromIndices} */
 export function buildActiveExpertScheduleFromIndices(
   indices,
   numExperts,

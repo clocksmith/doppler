@@ -3,6 +3,7 @@ import { f16ToF32 } from '../../../../loader/dtype-utils.js';
 
 export { f16ToF32 };
 
+/** @type {typeof import('./readback-decoding.js').decodeReadback} */
 export function decodeReadback(buffer, dtype, representation = {}) {
   if (representation.precision !== undefined || representation.components !== undefined || representation.elementStrideBytes !== undefined) {
     return decodeSnapshotData(buffer, dtype, representation);

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isPlainObject } from '../formats/plain-object.js';
 
+/** @type {typeof import('./browser-report-output.js').persistBrowserRelayReport} */
 export async function persistBrowserRelayReport(response, outputPath) {
   if (!outputPath) return response;
   if (!isPlainObject(response?.result?.report)) {

@@ -1,3 +1,4 @@
+/** @type {typeof import('./tensor-role.js').getTensorNamesByRole} */
 export function getTensorNamesByRole(tensorLocations, role, group = null) {
   if (!tensorLocations) return [];
 

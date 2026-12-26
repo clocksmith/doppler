@@ -5,6 +5,7 @@ import { clearKernelCaches } from './kernels/kernel-cache-lifecycle.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 
 
+/** @type {typeof import('./kernel-runtime.js').prepareKernelRuntime} */
 export async function prepareKernelRuntime(
   options = {}
 ) {

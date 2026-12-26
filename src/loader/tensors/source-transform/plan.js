@@ -1,3 +1,4 @@
+/** @type {typeof import('./plan.js').computeElementCount} */
 export function computeElementCount(shape, tensorName) {
   if (!Array.isArray(shape)) {
     throw new Error(`[DopplerLoader] Tensor "${tensorName}" shape must be an array.`);
@@ -15,6 +16,7 @@ export function computeElementCount(shape, tensorName) {
   return total;
 }
 
+/** @type {typeof import('./plan.js').computeSourceByteLength} */
 export function computeSourceByteLength(elementCount, sourceDtype, tensorName) {
   if (sourceDtype === 'INT8' || sourceDtype === 'UINT8') {
     return elementCount;
@@ -30,6 +32,7 @@ export function computeSourceByteLength(elementCount, sourceDtype, tensorName) {
   );
 }
 
+/** @type {typeof import('./plan.js').getPackedValuesPerByte} */
 export function getPackedValuesPerByte(sourceDtype, tensorName) {
   if (sourceDtype === 'INT8' || sourceDtype === 'UINT8') {
     return 1;
@@ -45,6 +48,7 @@ export function getPackedValuesPerByte(sourceDtype, tensorName) {
   );
 }
 
+/** @type {typeof import('./plan.js').validateLiteRTTransformTarget} */
 export function validateLiteRTTransformTarget(location, tensorName, transform, label) {
   if (transform.targetDtype !== 'F16') {
     throw new Error(
@@ -59,6 +63,7 @@ export function validateLiteRTTransformTarget(location, tensorName, transform, l
   }
 }
 
+/** @type {typeof import('./plan.js').validateLiteRTStorageEncoding} */
 export function validateLiteRTStorageEncoding(storageEncoding, tensorName) {
   if (storageEncoding !== 'signed' && storageEncoding !== 'offset-binary') {
     throw new Error(
@@ -67,6 +72,7 @@ export function validateLiteRTStorageEncoding(storageEncoding, tensorName) {
   }
 }
 
+/** @type {typeof import('./plan.js').validateLiteRTStorageLaneOrder} */
 export function validateLiteRTStorageLaneOrder(storageLaneOrder, storageBlockSize, tensorName) {
   if (!Array.isArray(storageLaneOrder) || storageLaneOrder.length !== storageBlockSize) {
     throw new Error(
@@ -87,6 +93,7 @@ export function validateLiteRTStorageLaneOrder(storageLaneOrder, storageBlockSiz
   }
 }
 
+/** @type {typeof import('./plan.js').getLiteRTCompanionByteLength} */
 export function getLiteRTCompanionByteLength(
   companionSource,
   tensorName,

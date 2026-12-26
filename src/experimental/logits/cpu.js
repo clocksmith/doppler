@@ -3,6 +3,7 @@ import { decodeFloat16Array, float16ToFloat32 as f16ToF32 } from '../../formats/
 export { f16ToF32 };
 
 // Caller should pass eps from model config; inline default for safety
+/** @type {typeof import('./cpu.js').rmsNormCPU} */
 export function rmsNormCPU(
   x,
   weight,
@@ -25,6 +26,7 @@ export function rmsNormCPU(
   return result;
 }
 
+/** @type {typeof import('./cpu.js').layerNormCPU} */
 export function layerNormCPU(x, weight, bias, eps = 1e-5) {
   if (weight.length !== x.length || bias.length !== x.length) {
     throw new Error(
@@ -48,11 +50,13 @@ export function layerNormCPU(x, weight, bias, eps = 1e-5) {
 }
 
 
+/** @type {typeof import('./cpu.js').f16BufferToF32} */
 export function f16BufferToF32(data) {
   return decodeFloat16Array(new Uint16Array(data));
 }
 
 
+/** @type {typeof import('./cpu.js').matmulCPU} */
 export function matmulCPU(
   input,
   weight,
@@ -83,6 +87,7 @@ export function matmulCPU(
 }
 
 
+/** @type {typeof import('./cpu.js').applySoftcapping} */
 export function applySoftcapping(logits, cap) {
   for (let i = 0; i < logits.length; i++) {
     logits[i] = Math.tanh(logits[i] / cap) * cap;

@@ -8,6 +8,7 @@ import { getConstantVectorBuffer } from '../../../../gpu/constant-buffer.js';
 // ============================================================================
 
 
+/** @type {typeof import('./types.js').shouldDebugLayer} */
 export function shouldDebugLayer(layerIdx, debugLayers) {
   if (debugLayers === null) return false;
   if (debugLayers === undefined || debugLayers.length === 0) {
@@ -18,6 +19,7 @@ export function shouldDebugLayer(layerIdx, debugLayers) {
 }
 
 
+/** @type {typeof import('./types.js').releaseOrTrack} */
 export function releaseOrTrack(recorder, buffer) {
   if (recorder) {
     recorder.trackTemporaryBuffer(buffer);
@@ -31,10 +33,12 @@ export function releaseOrTrack(recorder, buffer) {
 // ============================================================================
 
 
+/** @type {typeof import('./types.js').getQKNormOnesBuffer} */
 export function getQKNormOnesBuffer(headDim) {
   return getConstantVectorBuffer(headDim, 1, 'qk_norm_ones');
 }
 
+/** @type {typeof import('./types.js').getQKNormZerosBuffer} */
 export function getQKNormZerosBuffer(size) {
   return getConstantVectorBuffer(size, 0, 'qk_norm_zeros');
 }

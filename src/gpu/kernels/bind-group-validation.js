@@ -1,6 +1,7 @@
 import { log, isTraceEnabled } from '../../debug/index.js';
 
 
+/** @type {typeof import('./bind-group-validation.js').createBindGroupWithValidation} */
 export async function createBindGroupWithValidation(device, descriptor, contextLabel) {
   if (!isTraceEnabled('buffers')) {
     return device.createBindGroup(descriptor);

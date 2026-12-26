@@ -11,6 +11,7 @@ import {
 
 export { isCancellation };
 
+/** @type {typeof import('./retry.js').createAbortError} */
 export function createAbortError(message = 'Download aborted') {
   return createNamedAbortError(message);
 }
@@ -20,6 +21,7 @@ export function createAbortError(message = 'Download aborted') {
 // ============================================================================
 
 
+/** @type {typeof import('./retry.js').fetchWithRetry} */
 export async function fetchWithRetry(url, options = {}) {
   
   let lastError;

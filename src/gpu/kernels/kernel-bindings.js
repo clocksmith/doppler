@@ -3,6 +3,7 @@ import { isDeviceLost } from '../../memory/device-residency.js';
 
 const preparedLayouts = new WeakMap();
 
+/** @type {typeof import('./kernel-bindings.js').getKernelBindGroupLayout} */
 export function getKernelBindGroupLayout(config, device) {
   if (device && isDeviceLost(device)) throw new Error('Cannot create a layout on a lost GPU device.');
   const immutable = device && Object.isFrozen(config) && Object.isFrozen(config.bindings)
@@ -22,6 +23,7 @@ export function getKernelBindGroupLayout(config, device) {
   return layout;
 }
 
+/** @type {typeof import('./kernel-bindings.js').createKernelBindingEntries} */
 export function createKernelBindingEntries(config, resources) {
   const entries = [];
   for (const binding of config.bindings) {

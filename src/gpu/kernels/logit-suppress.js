@@ -2,6 +2,7 @@ import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { getKernelConfig } from './kernel-configs.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
 
+/** @type {typeof import('./logit-suppress.js').recordSuppressLogits} */
 export async function recordSuppressLogits(recorder, logits, vocabSize, tokenIds) {
   if (!Number.isSafeInteger(vocabSize) || vocabSize < 1 || logits.size < vocabSize * 4) {
     throw new Error('[LogitSuppress] Invalid vocabulary or logits buffer size.');

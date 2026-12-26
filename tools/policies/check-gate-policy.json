@@ -238,7 +238,7 @@
       "inputs": [
         "src/**",
         "demo/**",
-        "tsconfig.source-strict.json",
+        "tools/policies/source-type-debt.json",
         "tsconfig.source-unused.json",
         "tools/policies/source-compute-policy.json"
       ]
@@ -589,6 +589,7 @@
     "test:unit:browser": "Runs tests in a browser.",
     "test:unit:webgpu": "Opens a GPU device.",
     "trainer-handoff:verify": "Compares files with a Gamma checkout next to this one.",
+    "typecheck:source:sync": "Takes modules that now pass off the unchecked list; typecheck:source compares that list.",
     "verify": "Runs models from the registry on a GPU.",
     "verify:model": "Runs one model on a GPU."
   }

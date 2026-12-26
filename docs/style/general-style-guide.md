@@ -100,7 +100,8 @@ Doppler source code is **JavaScript** with **declaration files** (.d.ts) for eve
 Every runtime JavaScript module needs its declaration. Type-only contracts may
 exist as `.d.ts` alone; do not create empty JavaScript files just to mirror them.
 Sibling existence and declaration checking do not prove that every JavaScript
-implementation is strictly checked; `tsconfig.source-strict.json` names that scope.
+implementation is strictly checked; `tools/policies/source-type-debt.json` lists
+the ones that are not yet.
 
 JavaScript files use `.js`; `package.json` sets `"type": "module"`, so `.mjs` is
 never needed. `JS-002` rejects `.mjs` except the exact retained artifact paths
@@ -778,18 +779,19 @@ npm run source:architecture:check
 npm run source:architecture:check -- --base <git-revision>
 ```
 
-The style gate permits implementation type annotations only in the explicit
-strict roots in `tsconfig.source-strict.json`. These import canonical contracts
-from sibling declarations; API descriptions remain in declarations. Strict roots
-enable `noImplicitAny` and `strictNullChecks` and include negative-use tests.
-`tools/policies/source-type-debt.json` inventories unchecked implementations and
-existing declaration `any` use; additions fail the type gate. The style gate also
+Every `src/` and `demo/` module is type-checked with `noImplicitAny` and
+`strictNullChecks`, except the ones that `tools/policies/source-type-debt.json`
+lists as unchecked. That list, and its counts of declaration `any` use, may only
+shrink: `npm run typecheck:source:sync` takes off the modules that now pass. The
+style gate permits implementation type annotations only in checked modules. These
+import canonical contracts from sibling declarations; API descriptions remain in
+declarations. The style gate also
 enforces mechanically detectable execution-plane invariants: every typed-array
 numeric candidate is classified in the source-compute policy; production runtime
 tensor compute, readback/compute/upload paths, stale or missing classifications,
 runtime geometry inference, raw runtime logging outside allowed entrypoints,
 unowned policy/default construction, and imprecise sibling declarations fail.
-`npm run source:style:sync` preserves annotations in checked strict roots.
+`npm run source:style:sync` preserves annotations in checked modules.
 
 The architecture gate rejects unknown or ambiguous source owners, dependency
 cycles, forbidden dependency edges for every production owner,

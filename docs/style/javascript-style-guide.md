@@ -210,10 +210,10 @@ Runtime resource ownership must stay deterministic on both success and failure p
 ## Types: .d.ts Files
 
 Canonical type definitions live in `.d.ts` files, which agents read directly for
-type context. JavaScript remains executable without compilation. Modules listed
-in `tsconfig.source-strict.json` may use JSDoc type imports and local
-annotations to check their implementation against those definitions; do not
-duplicate public interfaces in JavaScript.
+type context. JavaScript remains executable without compilation. Modules that
+`tools/policies/source-type-debt.json` does not list as unchecked may use JSDoc
+type imports and local annotations to check their implementation against those
+definitions; do not duplicate public interfaces in JavaScript.
 
 ```javascript
 // module.js - clean, no type annotations

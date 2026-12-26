@@ -2,6 +2,7 @@ import { computeArrayStats } from '../../../../debug/stats.js';
 import { readBuffer } from '../../../../memory/buffer-pool.js';
 import { isBufferStatsEnabled } from './config.js';
 
+/** @type {typeof import('./health-metrics.js').getLogitsHealth} */
 export function getLogitsHealth(logits) {
   const stats = computeArrayStats(logits);
   return {
@@ -12,6 +13,7 @@ export function getLogitsHealth(logits) {
   };
 }
 
+/** @type {typeof import('./health-metrics.js').getBufferStats} */
 export async function getBufferStats(buffer) {
   if (!isBufferStatsEnabled()) return null;
 

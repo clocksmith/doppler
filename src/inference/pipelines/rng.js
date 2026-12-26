@@ -1,3 +1,4 @@
+/** @type {typeof import('./rng.js').createRng} */
 export function createRng(seed) {
   let state = seed >>> 0;
   if (!state) state = 0x6d2b79f5;
@@ -10,6 +11,7 @@ export function createRng(seed) {
   };
 }
 
+/** @type {typeof import('./rng.js').sampleNormal} */
 export function sampleNormal(rng) {
   const u = Math.max(rng(), 1e-6);
   const v = rng();

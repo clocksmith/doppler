@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 91,
-  "sourceBytes": 1175639,
+  "sourceBytes": 1176087,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -312,8 +312,8 @@
     },
     {
       "path": "src/config/rope-frequencies.js",
-      "sizeBytes": 444,
-      "hash": "sha256:35ce10b989052c732a0c7b9a94476c7e543599e39cc2bcf5a66c1778bfb585ad"
+      "sizeBytes": 529,
+      "hash": "sha256:f6ef47e6b30377bbf3e62568d6be861ea08f2e49e0659d73d64d47db24f5f2ab"
     },
     {
       "path": "src/config/schema/execution/kernel-registry.schema.js",
@@ -372,8 +372,8 @@
     },
     {
       "path": "src/debug/signals.js",
-      "sizeBytes": 962,
-      "hash": "sha256:961bd8fbf9649b9cf1d1abfd5ea42fa8de5fd846c6fd8a195f4f8caa4815243e"
+      "sizeBytes": 1193,
+      "hash": "sha256:15987b79eefafe657866fe8296dc6f09007e350907cbb79f36bb5304b0d0489a"
     },
     {
       "path": "src/debug/stats.js",
@@ -412,8 +412,8 @@
     },
     {
       "path": "src/formats/plain-object.js",
-      "sizeBytes": 113,
-      "hash": "sha256:2d966f313816b1dfed810fd83bdabf3b38360ead2e926763ceadb6c3df81caf8"
+      "sizeBytes": 177,
+      "hash": "sha256:0d556f40420ba1dd6985358fbee92190f69b89d60d57b2f2f94bcf0fa024cc0a"
     },
     {
       "path": "src/formats/sha256.js",
@@ -432,8 +432,8 @@
     },
     {
       "path": "src/gpu/readback-buffer.js",
-      "sizeBytes": 997,
-      "hash": "sha256:b106a5b2a92285574331b8cdebbb9e1535a9036a1d75f586a4b75a143ce9beab"
+      "sizeBytes": 1065,
+      "hash": "sha256:f6aed1bbfb885c3a6f5550d204eaff5a7178d331d2313db0257fb7117f6ec2e0"
     },
     {
       "path": "src/inference/generation-step.js",
