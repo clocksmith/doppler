@@ -6,6 +6,10 @@ import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
 
+/**
+ * @param {import('./gated_delta_recurrent_backward.js').GatedDeltaRecurrentBackwardInputs} inputs
+ * @param {import('./gated_delta_recurrent_backward.js').GatedDeltaRecurrentBackwardOptions} options
+ */
 function validate(inputs, options) {
   const numTokens = Math.floor(Number(options?.numTokens));
   const totalTokens = Math.floor(Number(options?.totalTokens));
@@ -43,11 +47,17 @@ function validate(inputs, options) {
   };
 }
 
+/**
+ * @param {number} bytes
+ * @param {string | undefined} label
+ * @param {GPUBuffer | null | undefined} provided
+ */
 function allocate(bytes, label, provided) {
   return provided || acquireBuffer(bytes, undefined, label);
 }
 
-export async function runGatedDeltaRecurrentBackward(inputs, options = {}) {
+/** @type {typeof import('./gated_delta_recurrent_backward.js').runGatedDeltaRecurrentBackward} */
+export async function runGatedDeltaRecurrentBackward(inputs, options = /** @type {import('./gated_delta_recurrent_backward.js').GatedDeltaRecurrentBackwardOptions} */ ({})) {
   const dims = validate(inputs, options);
   const device = getDevice();
   if (!device) throw new Error('gated-delta recurrent backward requires an active GPU device.');

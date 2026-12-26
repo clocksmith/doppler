@@ -1,6 +1,7 @@
 import { runMatmulTransposeA, recordMatmulTransposeA, runMatmulBackwardDx, recordMatmulBackwardDx } from './matmul.js';
 
-export async function runMatmulBackward(input, weight, gradOutput, options = {}) {
+/** @type {typeof import('./matmul_backward.js').runMatmulBackward} */
+export async function runMatmulBackward(input, weight, gradOutput, options = /** @type {import('./matmul_backward.js').MatmulBackwardOptions} */ ({})) {
   const {
     M,
     N,
@@ -61,12 +62,13 @@ export async function runMatmulBackward(input, weight, gradOutput, options = {})
   return { gradInput, gradWeight };
 }
 
+/** @type {typeof import('./matmul_backward.js').recordMatmulBackward} */
 export async function recordMatmulBackward(
   recorder,
   input,
   weight,
   gradOutput,
-  options = {}
+  options = /** @type {import('./matmul_backward.js').MatmulBackwardOptions} */ ({})
 ) {
   const {
     M,

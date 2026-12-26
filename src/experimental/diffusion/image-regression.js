@@ -1,3 +1,7 @@
+/**
+ * @param {Uint8Array<ArrayBufferLike> | Uint8ClampedArray<ArrayBufferLike>} value
+ * @param {string} label
+ */
 function toUint8ArrayView(value, label) {
   if (value instanceof Uint8ClampedArray) {
     return value;
@@ -8,10 +12,15 @@ function toUint8ArrayView(value, label) {
   throw new Error(`${label} must be a Uint8Array or Uint8ClampedArray.`);
 }
 
+/**
+ * @param {unknown} value
+ * @param {number} fallback
+ */
 function toToleranceValue(value, fallback) {
   return Number.isFinite(value) ? Number(value) : fallback;
 }
 
+/** @type {typeof import('./image-regression.js').computeImageFingerprint} */
 export function computeImageFingerprint(pixels) {
   const view = toUint8ArrayView(pixels, 'pixels');
   let hash = 0x811c9dc5;
@@ -22,6 +31,7 @@ export function computeImageFingerprint(pixels) {
   return hash.toString(16).padStart(8, '0');
 }
 
+/** @type {typeof import('./image-regression.js').computeImageRegressionMetrics} */
 export function computeImageRegressionMetrics(actualPixels, expectedPixels) {
   const actual = toUint8ArrayView(actualPixels, 'actualPixels');
   const expected = toUint8ArrayView(expectedPixels, 'expectedPixels');
@@ -70,6 +80,7 @@ export function computeImageRegressionMetrics(actualPixels, expectedPixels) {
   };
 }
 
+/** @type {typeof import('./image-regression.js').assertImageRegressionWithinTolerance} */
 export function assertImageRegressionWithinTolerance(
   actualPixels,
   expectedPixels,

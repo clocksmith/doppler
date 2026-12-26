@@ -1,11 +1,19 @@
 import { validateVerifierGuidedArtifact } from './wgsl-repair.js';
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function requireString(value, label) {
   const normalized = typeof value === 'string' ? value.trim() : '';
   if (!normalized) throw new Error(`${label} is required.`);
   return normalized;
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function requireHash(value, label) {
   const normalized = requireString(value, label);
   if (!/^[a-f0-9]{64}$/.test(normalized)) {
@@ -14,6 +22,7 @@ function requireHash(value, label) {
   return normalized;
 }
 
+/** @type {typeof import('./policy-artifacts.js').buildTrainingPolicyUpdate} */
 export function buildTrainingPolicyUpdate(input) {
   const parentRolloutHashes = Array.isArray(input?.parentRolloutHashes)
     ? input.parentRolloutHashes.map((hash, index) => requireHash(hash, `parentRolloutHashes[${index}]`))
@@ -35,6 +44,7 @@ export function buildTrainingPolicyUpdate(input) {
   return validateVerifierGuidedArtifact(artifact);
 }
 
+/** @type {typeof import('./policy-artifacts.js').buildTrainingPolicyCheckpoint} */
 export function buildTrainingPolicyCheckpoint(input) {
   const parentArtifactHashes = Array.isArray(input?.parentArtifactHashes)
     ? input.parentArtifactHashes.map((hash, index) => requireHash(hash, `parentArtifactHashes[${index}]`))

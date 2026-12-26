@@ -18,13 +18,14 @@ const ATTN_CONFIG_REQUIRED_FIELDS = Object.freeze([
   'queryKeyNormAxis',
 ]);
 
+/** @type {typeof import('./attn-config.js').validateAttnConfig} */
 export function validateAttnConfig(config, label) {
   if (!config || typeof config !== 'object') {
     log.warn('Attention', `${label ?? 'attnConfig'}: config is null or not an object.`);
     return false;
   }
   let valid = true;
-  for (const field of ATTN_CONFIG_REQUIRED_FIELDS) {
+  for (const field of /** @type {Array<keyof typeof config>} */ (ATTN_CONFIG_REQUIRED_FIELDS)) {
     if (config[field] === undefined) {
       log.warn(
         'Attention',

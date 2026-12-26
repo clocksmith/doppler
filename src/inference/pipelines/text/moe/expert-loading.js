@@ -1,3 +1,4 @@
+/** @type {typeof import('./expert-loading.js').ensureExpertLoaded} */
 export async function ensureExpertLoaded(layerIdx, expertIdx, expertWeights, expertLoader) {
   const key = `layer_${layerIdx}_expert_${expertIdx}`;
   const held = expertWeights.get(key);

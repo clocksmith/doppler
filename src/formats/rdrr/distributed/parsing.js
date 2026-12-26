@@ -1,6 +1,7 @@
 import { createDopplerError, ERROR_CODES } from '../../../errors/doppler-error.js';
 import { validateDistributedPlan } from './validation.js';
 
+/** @type {typeof import('./parsing.js').parseDistributedPlan} */
 export function parseDistributedPlan(jsonString, options = {}) {
   let plan;
   try {

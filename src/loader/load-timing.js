@@ -4,10 +4,12 @@ export function nowMs() {
     : Date.now();
 }
 
+/** @type {typeof import('./load-timing.js').roundLoadTimingMs} */
 export function roundLoadTimingMs(value) {
   return Number.isFinite(value) ? Number(value.toFixed(3)) : null;
 }
 
+/** @type {typeof import('./load-timing.js').createLoadTiming} */
 export function createLoadTiming(modelId, hasCustomLoader) {
   return {
     schemaVersion: 1,
@@ -46,11 +48,13 @@ export function createLoadTiming(modelId, hasCustomLoader) {
   };
 }
 
+/** @type {typeof import('./load-timing.js').finishLoadPhase} */
 export function finishLoadPhase(loadTiming, phase, startMs) {
   if (!loadTiming?.phasesMs || !phase) return;
   loadTiming.phasesMs[phase] = roundLoadTimingMs(nowMs() - startMs);
 }
 
+/** @type {typeof import('./load-timing.js').finishLoadTiming} */
 export function finishLoadTiming(loadTiming, status, startMs, error = null, failedPhase = null) {
   if (!loadTiming) return;
   const totalMs = nowMs() - startMs;
@@ -61,6 +65,6 @@ export function finishLoadTiming(loadTiming, status, startMs, error = null, fail
     : null;
   if (status === 'failed') {
     loadTiming.failedPhase = failedPhase;
-    loadTiming.error = error?.message ?? String(error ?? 'unknown load error');
+    loadTiming.error = /** @type {{ message?: string } | null | undefined} */ (error)?.message ?? String(error ?? 'unknown load error');
   }
 }

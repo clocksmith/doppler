@@ -2,6 +2,9 @@ import { hashBytesSha256 } from '../../formats/canonical-hash.js';
 
 export const DEFAULT_MERKLE_BLOCK_SIZE = 1024 * 1024;
 
+/**
+ * @param {unknown} digest
+ */
 function digestHexToBytes(digest) {
   const normalized = String(digest || '').trim();
   if (!normalized.startsWith('sha256:')) {
@@ -18,6 +21,10 @@ function digestHexToBytes(digest) {
   return bytes;
 }
 
+/**
+ * @param {string} left
+ * @param {string} right
+ */
 function combineHashes(left, right) {
   const combined = new Uint8Array(64);
   combined.set(digestHexToBytes(left), 0);
@@ -25,6 +32,7 @@ function combineHashes(left, right) {
   return hashBytesSha256(combined);
 }
 
+/** @type {typeof import('./merkle.js').splitIntoMerkleBlocks} */
 export function splitIntoMerkleBlocks(bytes, blockSize) {
   if (!Number.isInteger(blockSize) || blockSize <= 0) {
     throw new Error('[RDRRMerkle] blockSize must be a positive integer');
@@ -40,6 +48,7 @@ export function splitIntoMerkleBlocks(bytes, blockSize) {
   return blocks;
 }
 
+/** @type {typeof import('./merkle.js').buildMerkleTree} */
 export function buildMerkleTree(bytes, options = {}) {
   const blockSize = options.blockSize ?? DEFAULT_MERKLE_BLOCK_SIZE;
   const blocks = splitIntoMerkleBlocks(bytes, blockSize);
@@ -47,6 +56,7 @@ export function buildMerkleTree(bytes, options = {}) {
   return buildMerkleTreeFromLeafHashes(leafHashes, { blockSize });
 }
 
+/** @type {typeof import('./merkle.js').buildMerkleTreeFromLeafHashes} */
 export function buildMerkleTreeFromLeafHashes(leafHashesInput, options = {}) {
   const blockSize = options.blockSize ?? DEFAULT_MERKLE_BLOCK_SIZE;
   const leafHashes = Array.isArray(leafHashesInput) ? [...leafHashesInput] : [];
@@ -73,6 +83,7 @@ export function buildMerkleTreeFromLeafHashes(leafHashesInput, options = {}) {
   };
 }
 
+/** @type {typeof import('./merkle.js').buildMerkleProof} */
 export function buildMerkleProof(tree, blockIndex) {
   if (!tree || !Array.isArray(tree.levels)) {
     throw new Error('[RDRRMerkle] buildMerkleProof requires a merkle tree');
@@ -80,6 +91,7 @@ export function buildMerkleProof(tree, blockIndex) {
   if (!Number.isInteger(blockIndex) || blockIndex < 0 || blockIndex >= tree.leafHashes.length) {
     throw new Error(`[RDRRMerkle] invalid block index ${blockIndex}`);
   }
+  /** @type {import('./merkle.js').MerkleProofStep[]} */
   const proof = [];
   let cursor = blockIndex;
   for (let levelIndex = 0; levelIndex < tree.levels.length - 1; levelIndex += 1) {
@@ -95,6 +107,7 @@ export function buildMerkleProof(tree, blockIndex) {
   return proof;
 }
 
+/** @type {typeof import('./merkle.js').verifyMerkleProof} */
 export function verifyMerkleProof(options) {
   const blockBytes = options?.blockBytes;
   const proof = Array.isArray(options?.proof) ? options.proof : [];

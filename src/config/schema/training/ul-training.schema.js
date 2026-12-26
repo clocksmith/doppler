@@ -50,24 +50,37 @@ export const DEFAULT_UL_TRAINING_CONFIG = Object.freeze({
   freeze: DEFAULT_UL_FREEZE_GROUPS,
 });
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertFiniteNumber(value, label) {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new Error(`UL config: ${label} must be a finite number.`);
   }
 }
 
+/**
+ * @param {boolean} value
+ * @param {string} label
+ */
 function assertBoolean(value, label) {
   if (typeof value !== 'boolean') {
     throw new Error(`UL config: ${label} must be a boolean.`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertNullableString(value, label) {
   if (value === null) return;
   if (typeof value === 'string' && value.trim().length > 0) return;
   throw new Error(`UL config: ${label} must be a non-empty string or null.`);
 }
 
+/** @type {typeof import('./ul-training.schema.js').validateUlTrainingConfig} */
 export function validateUlTrainingConfig(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new Error('UL config: expected an object.');

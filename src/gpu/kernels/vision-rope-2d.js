@@ -4,8 +4,9 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 import { selectRuleValue } from './rule-registry.js';
 import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
 
-const requirePositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'Vision 2D RoPE');
+const requirePositiveInteger = (/** @type {unknown} */ value, /** @type {string} */ label) => kernelPositiveInteger(value, label, 'Vision 2D RoPE');
 
+/** @type {typeof import('./vision-rope-2d.js').runVisionRope2D} */
 export async function runVisionRope2D(input, geometry) {
   const {
     numTokens,

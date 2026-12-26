@@ -13,6 +13,7 @@ import {
 // ============================================================================
 
 
+/** @type {typeof import('./logging.js').logLayer} */
 export function logLayer(layerIdx, phase, isPrefill, info) {
   if (!isEnabled('layer', layerIdx)) return;
 
@@ -27,7 +28,7 @@ export function logLayer(layerIdx, phase, isPrefill, info) {
 
   // Warn on explosion
   const maxAbsThreshold = getMaxAbsThreshold();
-  if (info.maxAbs !== undefined && info.maxAbs > maxAbsThreshold) {
+  if (info.maxAbs !== undefined && maxAbsThreshold !== undefined && info.maxAbs > maxAbsThreshold) {
     msg += ` △ EXPLOSION`;
   }
 
@@ -35,6 +36,7 @@ export function logLayer(layerIdx, phase, isPrefill, info) {
 }
 
 
+/** @type {typeof import('./logging.js').logAttn} */
 export function logAttn(layerIdx, isPrefill, info) {
   if (!isEnabled('attn', layerIdx)) return;
 
@@ -53,6 +55,7 @@ export function logAttn(layerIdx, isPrefill, info) {
 }
 
 
+/** @type {typeof import('./logging.js').logFFN} */
 export function logFFN(layerIdx, info) {
   if (!isEnabled('ffn', layerIdx)) return;
 

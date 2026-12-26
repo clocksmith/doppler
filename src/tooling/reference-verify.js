@@ -9,6 +9,7 @@ import { mergeRuntimeValues } from '../config/runtime-merge.js';
 const DEFAULT_BROWSER_TIMEOUT_MS = 600000;
 const PROGRAM_BUNDLE_REFERENCE_TRANSCRIPT_SCHEMA_ID = 'doppler.reference-transcript/v1';
 
+/** @type {typeof import('./reference-verify.js').normalizeRuntimeConfigInput} */
 export async function normalizeRuntimeConfigInput(input) {
   if (input == null || input === '') return {};
   if (isPlainObject(input)) {
@@ -22,6 +23,7 @@ export async function normalizeRuntimeConfigInput(input) {
   return { runtimeConfigUrl: pathToFileURL(path.resolve(raw)).href };
 }
 
+/** @type {typeof import('./reference-verify.js').withReferenceTranscriptRuntimeConfig} */
 export function withReferenceTranscriptRuntimeConfig(runtimeInput) {
   const proofRuntimeConfig = {
     shared: {
@@ -42,6 +44,9 @@ export function withReferenceTranscriptRuntimeConfig(runtimeInput) {
   };
 }
 
+/**
+ * @param {string | import('node:url').URL} modelUrl
+ */
 function localModelDirFromUrl(modelUrl) {
   if (typeof modelUrl !== 'string' || !modelUrl.startsWith('file://')) {
     return null;
@@ -49,6 +54,7 @@ function localModelDirFromUrl(modelUrl) {
   return fileURLToPath(modelUrl);
 }
 
+/** @type {typeof import('./reference-verify.js').assertLocalModelArtifactsReadable} */
 export async function assertLocalModelArtifactsReadable({ modelUrl, manifest }) {
   const modelDir = localModelDirFromUrl(modelUrl);
   if (!modelDir) return;
@@ -85,6 +91,7 @@ export async function assertLocalModelArtifactsReadable({ modelUrl, manifest }) 
   }
 }
 
+/** @type {typeof import('./reference-verify.js').normalizeModelUrl} */
 export function normalizeModelUrl(value, modelDir) {
   const raw = typeof value === 'string' ? value.trim() : '';
   if (!raw) {
@@ -96,6 +103,7 @@ export function normalizeModelUrl(value, modelDir) {
   return pathToFileURL(path.resolve(raw)).href;
 }
 
+/** @type {typeof import('./reference-verify.js').runReferenceCapture} */
 export async function runReferenceCapture({
   manifest,
   modelId,
@@ -133,6 +141,7 @@ export async function runReferenceCapture({
   });
 }
 
+/** @type {typeof import('./reference-verify.js').extractReferenceReport} */
 export function extractReferenceReport(response) {
   const report = response?.result?.report;
   if (!isPlainObject(report)) {
@@ -144,6 +153,7 @@ export function extractReferenceReport(response) {
   return report;
 }
 
+/** @type {typeof import('./reference-verify.js').extractReferenceTranscriptSeed} */
 export function extractReferenceTranscriptSeed(report) {
   const results = Array.isArray(report?.results) ? report.results : [];
   for (const entry of results) {
@@ -164,12 +174,14 @@ export function extractReferenceTranscriptSeed(report) {
   );
 }
 
+/** @type {typeof import('./reference-verify.js').writeReferenceReport} */
 export async function writeReferenceReport(report, reportPath) {
   await fs.mkdir(path.dirname(reportPath), { recursive: true });
   await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   return reportPath;
 }
 
+/** @type {typeof import('./reference-verify.js').writeReferenceTranscript} */
 export async function writeReferenceTranscript(transcript, transcriptPath) {
   await fs.mkdir(path.dirname(transcriptPath), { recursive: true });
   await fs.writeFile(transcriptPath, `${JSON.stringify(transcript, null, 2)}\n`, 'utf8');

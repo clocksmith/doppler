@@ -3,6 +3,7 @@ import { getNestedTextConfig } from "../artifact-identity.js";
 import { modelHasMoETensors } from "../manifest-builder.js";
 import { normalizeTensorName } from "../tokenizer-contract.js";
 
+/** @type {typeof import('./validation.js').validateInt4PleMaterializationContract} */
 export function validateInt4PleMaterializationContract(tensorLocations, inference, modelId) {
   const materialization = inference?.session?.perLayerInputs?.materialization;
   if (materialization !== 'gpu-split-tables') {
@@ -24,6 +25,9 @@ export function validateInt4PleMaterializationContract(tensorLocations, inferenc
   }
 }
 
+/**
+ * @param {import('../../config/schema/index.js').RawModelConfigSchema | null} rawConfig
+ */
 function resolveGemma4TextConfig(rawConfig) {
   const textConfig = getNestedTextConfig(rawConfig);
   const modelType = String(textConfig?.model_type ?? rawConfig?.model_type ?? '').trim().toLowerCase();
@@ -38,6 +42,9 @@ function resolveGemma4TextConfig(rawConfig) {
   return textConfig ?? rawConfig ?? null;
 }
 
+/**
+ * @param {unknown[] | readonly import('../../config/schema/index.js').TensorInfoSchema[] | null | undefined} tensors
+ */
 function collectGemma4UnsupportedTensorFlags(tensors) {
   const names = Array.isArray(tensors) ? tensors.map((tensor) => normalizeTensorName(tensor).toLowerCase()) : [];
   const flags = [];
@@ -65,6 +72,7 @@ function collectGemma4UnsupportedTensorFlags(tensors) {
   return flags;
 }
 
+/** @type {typeof import('./validation.js').assertSupportedGemma4Conversion} */
 export function assertSupportedGemma4Conversion(model, tensors, modelId) {
   const rawConfig = model?.config ?? null;
   const textConfig = resolveGemma4TextConfig(rawConfig);

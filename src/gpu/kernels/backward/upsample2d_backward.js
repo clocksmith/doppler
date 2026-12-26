@@ -1,6 +1,7 @@
 import { createBackwardKernel } from './executor.js';
 
-const { run, record } = createBackwardKernel('upsample2d_backward', {
+/** @type {import('./executor.js').BackwardKernelSpec<import('./upsample2d_backward.js').Upsample2DBackwardOptions>} */
+const spec = {
   uniformSize: 32,
   writeUniforms: (view, opts) => {
     view.setUint32(0, opts.channels, true);
@@ -19,12 +20,15 @@ const { run, record } = createBackwardKernel('upsample2d_backward', {
       throw new Error('upsample2d backward requires channels, inHeight, inWidth, outHeight, outWidth, and scale');
     }
   },
-});
+};
+const { run, record } = createBackwardKernel('upsample2d_backward', spec);
 
-export async function runUpsample2DBackward(gradOutput, options = {}) {
+/** @type {typeof import('./upsample2d_backward.js').runUpsample2DBackward} */
+export async function runUpsample2DBackward(gradOutput, options = /** @type {import('./upsample2d_backward.js').Upsample2DBackwardOptions} */ ({})) {
   return run(gradOutput, options);
 }
 
-export async function recordUpsample2DBackward(recorder, gradOutput, options = {}) {
+/** @type {typeof import('./upsample2d_backward.js').recordUpsample2DBackward} */
+export async function recordUpsample2DBackward(recorder, gradOutput, options = /** @type {import('./upsample2d_backward.js').Upsample2DBackwardOptions} */ ({})) {
   return record(recorder, gradOutput, options);
 }

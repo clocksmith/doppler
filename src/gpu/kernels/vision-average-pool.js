@@ -5,8 +5,9 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 import { selectRuleValue } from './rule-registry.js';
 import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
 
-const requirePositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'Vision average pool');
+const requirePositiveInteger = (/** @type {unknown} */ value, /** @type {string} */ label) => kernelPositiveInteger(value, label, 'Vision average pool');
 
+/** @type {typeof import('./vision-average-pool.js').runVisionAveragePool} */
 export async function runVisionAveragePool(input, geometry) {
   const { gridHeight, gridWidth, hiddenSize, poolingSize } = geometry;
   for (const [label, value] of Object.entries({ gridHeight, gridWidth, hiddenSize, poolingSize })) {

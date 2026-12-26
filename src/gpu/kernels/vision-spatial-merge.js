@@ -5,14 +5,19 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 import { selectRuleValue } from './rule-registry.js';
 import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
 
-const requirePositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'Vision spatial merge');
+const requirePositiveInteger = (/** @type {unknown} */ value, /** @type {string} */ label) => kernelPositiveInteger(value, label, 'Vision spatial merge');
 
+/**
+ * @param {boolean} value
+ * @param {string} label
+ */
 function requireBoolean(value, label) {
   if (typeof value !== 'boolean') {
     throw new Error(`Vision spatial merge requires ${label} to be boolean.`);
   }
 }
 
+/** @type {typeof import('./vision-spatial-merge.js').planVisionSpatialMergeDispatch} */
 export function planVisionSpatialMergeDispatch(outputElements) {
   requirePositiveInteger(outputElements, 'outputElements');
   const workgroups = Math.ceil(outputElements / WORKGROUP_SIZES.DEFAULT);
@@ -26,6 +31,7 @@ export function planVisionSpatialMergeDispatch(outputElements) {
   return [x, y, 1];
 }
 
+/** @type {typeof import('./vision-spatial-merge.js').runVisionSpatialMerge} */
 export async function runVisionSpatialMerge(input, geometry) {
   const {
     gridHeight,

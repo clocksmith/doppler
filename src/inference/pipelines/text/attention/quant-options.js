@@ -1,7 +1,11 @@
+/**
+ * @param {string | undefined} mode
+ */
 function isProdTurboQuantMode(mode) {
   return mode === 'turboquant-prod';
 }
 
+/** @type {typeof import('./quant-options.js').buildTieredQuantAttentionOptions} */
 export function buildTieredQuantAttentionOptions(kvState, options = {}) {
   const isProd = isProdTurboQuantMode(kvState?.coldQuantMode);
   return {
@@ -29,6 +33,7 @@ export function buildTieredQuantAttentionOptions(kvState, options = {}) {
   };
 }
 
+/** @type {typeof import('./quant-options.js').buildContiguousQuantAttentionOptions} */
 export function buildContiguousQuantAttentionOptions(kvState, options = {}) {
   const isProd = kvState?.prodMode === true || isProdTurboQuantMode(kvState?.coldQuantMode);
   return {

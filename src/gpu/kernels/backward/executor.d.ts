@@ -25,18 +25,33 @@ export declare function recordBackwardKernel(
   options?: BackwardKernelOptions
 ): Promise<Tensor>;
 
-export declare function createBackwardKernel(
-  opName: string,
-  spec: Record<string, unknown>
-): {
-  run: (...args: unknown[]) => Promise<Tensor>;
-  record: (recorder: CommandRecorder, ...args: unknown[]) => Promise<Tensor>;
-};
+/** How one backward kernel fills its uniforms and sizes its output. */
+export interface BackwardKernelSpec<Options extends object> {
+  uniformSize: number;
+  writeUniforms: (view: DataView, options: Options) => void;
+  calcWorkgroups: (options: Options) => number | [number, number, number];
+  outputBytes: (options: Options) => number;
+  outputShape: (options: Options) => number[];
+  dtype?: (options: Options, inputs: Tensor[]) => Tensor['dtype'];
+  validate?: (options: Options) => void;
+  getDevice?: boolean;
+}
 
-export declare function createElementwiseBackwardKernel(
+export interface BackwardKernel {
+  /** The last argument is the kernel's options; the tensors before it are its inputs, in binding order. */
+  run: (...args: [...Tensor[], object]) => Promise<Tensor>;
+  record: (recorder: CommandRecorder, ...args: [...Tensor[], object]) => Promise<Tensor>;
+}
+
+export declare function createBackwardKernel<Options extends object>(
   opName: string,
-  overrides?: Record<string, unknown>
+  spec: BackwardKernelSpec<Options>
+): BackwardKernel;
+
+export declare function createElementwiseBackwardKernel<Options extends BackwardKernelOptions>(
+  opName: string,
+  overrides?: Pick<BackwardKernelSpec<Options>, 'writeUniforms' | 'validate'>
 ): {
-  run: (input: Tensor, gradOutput: Tensor, options?: Record<string, unknown>) => Promise<Tensor>;
-  record: (recorder: CommandRecorder, input: Tensor, gradOutput: Tensor, options?: Record<string, unknown>) => Promise<Tensor>;
+  run: (input: Tensor, gradOutput: Tensor, options?: Options) => Promise<Tensor>;
+  record: (recorder: CommandRecorder, input: Tensor, gradOutput: Tensor, options?: Options) => Promise<Tensor>;
 };

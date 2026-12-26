@@ -2,6 +2,10 @@ import { selectRuleValue } from '../rules/rule-registry.js';
 
 // Representation is local to this tensor. It never changes weight dtypes or
 // consults a session/global precision setting.
+/**
+ * @param {string} dtype
+ * @param {import('./tensor.js').TensorRepresentation | null | undefined} representation
+ */
 function pairedRepresentation(dtype, representation) {
   if (representation !== undefined && (representation === null || typeof representation !== 'object' || Array.isArray(representation))) {
     throw new TypeError('Tensor representation must be an explicit metadata object.');
@@ -15,6 +19,7 @@ function pairedRepresentation(dtype, representation) {
   return true;
 }
 
+/** @type {typeof import('./tensor.js').createTensor} */
 export function createTensor(buffer, dtype, shape, label, representation) {
   const paired = pairedRepresentation(dtype, representation);
   if (paired && (!Number.isSafeInteger(buffer?.size) || buffer.size < tensorBytes(shape, dtype, representation))) {
@@ -30,14 +35,17 @@ export function createTensor(buffer, dtype, shape, label, representation) {
 }
 
 // Physical storage word size; a paired element still consists of F32 words.
+/** @type {typeof import('./tensor.js').dtypeBytes} */
 export function dtypeBytes(dtype) {
   return dtype === 'f16' ? 2 : 4;
 }
 
+/** @type {typeof import('./tensor.js').tensorElementBytes} */
 export function tensorElementBytes(dtype, representation) {
   return pairedRepresentation(dtype, representation) ? 8 : dtypeBytes(dtype);
 }
 
+/** @type {typeof import('./tensor.js').tensorBytes} */
 export function tensorBytes(shape, dtype, representation) {
   const paired = pairedRepresentation(dtype, representation);
   if (paired && (!Array.isArray(shape) || shape.some(dimension => !Number.isSafeInteger(dimension) || dimension < 0))) {
@@ -48,6 +56,7 @@ export function tensorBytes(shape, dtype, representation) {
   return bytes;
 }
 
+/** @type {typeof import('./tensor.js').inferOutputDtype} */
 export function inferOutputDtype(a, b) {
   return selectRuleValue('shared', 'dtype', 'bothF16', { aDtype: a.dtype, bDtype: b.dtype });
 }

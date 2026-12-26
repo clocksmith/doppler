@@ -1,6 +1,7 @@
 import { createBackwardKernel } from './executor.js';
 
-const { run, record } = createBackwardKernel('groupnorm_backward', {
+/** @type {import('./executor.js').BackwardKernelSpec<import('./groupnorm_backward.js').GroupNormBackwardOptions>} */
+const spec = {
   uniformSize: 32,
   writeUniforms: (view, opts) => {
     view.setUint32(0, opts.channels, true);
@@ -18,12 +19,15 @@ const { run, record } = createBackwardKernel('groupnorm_backward', {
       throw new Error('groupnorm backward requires all dimensions');
     }
   },
-});
+};
+const { run, record } = createBackwardKernel('groupnorm_backward', spec);
 
-export async function runGroupNormBackward(input, weight, gradOutput, options = {}) {
+/** @type {typeof import('./groupnorm_backward.js').runGroupNormBackward} */
+export async function runGroupNormBackward(input, weight, gradOutput, options = /** @type {import('./groupnorm_backward.js').GroupNormBackwardOptions} */ ({})) {
   return run(input, weight, gradOutput, options);
 }
 
-export async function recordGroupNormBackward(recorder, input, weight, gradOutput, options = {}) {
+/** @type {typeof import('./groupnorm_backward.js').recordGroupNormBackward} */
+export async function recordGroupNormBackward(recorder, input, weight, gradOutput, options = /** @type {import('./groupnorm_backward.js').GroupNormBackwardOptions} */ ({})) {
   return record(recorder, input, weight, gradOutput, options);
 }

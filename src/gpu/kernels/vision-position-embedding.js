@@ -5,8 +5,9 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 import { selectRuleValue } from './rule-registry.js';
 import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
 
-const requirePositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'Vision position embedding');
+const requirePositiveInteger = (/** @type {unknown} */ value, /** @type {string} */ label) => kernelPositiveInteger(value, label, 'Vision position embedding');
 
+/** @type {typeof import('./vision-position-embedding.js').runVisionPositionEmbedding} */
 export async function runVisionPositionEmbedding(table, geometry) {
   const { gridHeight, gridWidth, positionEmbeddingSize, hiddenSize } = geometry;
   for (const [label, value] of Object.entries({

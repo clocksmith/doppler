@@ -1,4 +1,4 @@
-export const LAYER_PREFIXES = (layerIdx) => [
+export const LAYER_PREFIXES = (/** @type {unknown} */ layerIdx) => [
   `model.decoder.layers.${layerIdx}`,
   `model.encoder.language_model.layers.${layerIdx}`,
   `model.language_model.layers.${layerIdx}`,
@@ -132,7 +132,7 @@ export const HYPER_CONNECTION_MIXER_PREFIXES = Object.freeze([
   'hyper_connection_mixer',
 ]);
 
-export const ROOT_WEIGHT_CONSUMERS = Object.freeze(['down', 'up'].map(key => Object.freeze({
+export const ROOT_WEIGHT_CONSUMERS = Object.freeze(/** @type {const} */ (['down', 'up']).map(key => Object.freeze({
   role: `hc_mixer_${key}`,
   names: Object.freeze([...HYPER_CONNECTION_MIXER_PREFIXES.map(prefix => `${prefix}.${GATED_RESIDUAL_SUFFIXES[key]}`), `output_hc_${key}.weight`]),
 })));

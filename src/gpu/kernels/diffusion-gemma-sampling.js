@@ -8,20 +8,32 @@ import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geomet
 
 const UNIFORM_SIZE = 32;
 
-const assertPositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'DiffusionGemma sampling');
+const assertPositiveInteger = (/** @type {unknown} */ value, /** @type {string} */ label) => kernelPositiveInteger(value, label, 'DiffusionGemma sampling');
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertFinitePositiveNumber(value, label) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     throw new Error(`[DiffusionGemmaSampling] ${label} must be a positive finite number.`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertFiniteNonNegativeNumber(value, label) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     throw new Error(`[DiffusionGemmaSampling] ${label} must be a non-negative finite number.`);
   }
 }
 
+/**
+ * @param {GPUDevice | null | undefined} device
+ * @param {import('./diffusion-gemma-sampling.js').DiffusionGemmaCanvasStatsOptions} options
+ */
 function createStatsUniformBuffer(device, options) {
   return createUniformBufferWithView(
     'diffusion_gemma_sampling_uniforms',
@@ -41,7 +53,8 @@ function createStatsUniformBuffer(device, options) {
   );
 }
 
-export async function runDiffusionGemmaCanvasStats(logitsBuffer, options = {}) {
+/** @type {typeof import('./diffusion-gemma-sampling.js').runDiffusionGemmaCanvasStats} */
+export async function runDiffusionGemmaCanvasStats(logitsBuffer, options = /** @type {import('./diffusion-gemma-sampling.js').DiffusionGemmaCanvasStatsOptions} */ ({})) {
   const device = getDevice();
   if (!device) {
     throw new Error('[DiffusionGemmaSampling] GPU device is not initialized.');

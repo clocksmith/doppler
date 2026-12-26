@@ -1,23 +1,36 @@
 const REQUIRED_FIELDS = ['backward', 'grads'];
 
+/**
+ * @param {import('./backward-registry.schema.js').BackwardRegistrySchema | import('./backward-registry.schema.js').BackwardRegistryOpSchema | Record<string, import('./backward-registry.schema.js').BackwardRegistryOpSchema>} value
+ * @param {string} label
+ */
 function assertObject(value, label) {
   if (!value || typeof value !== 'object') {
     throw new Error(`${label} must be an object`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertString(value, label) {
   if (typeof value !== 'string' || value.length === 0) {
     throw new Error(`${label} must be a non-empty string`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertStringArray(value, label) {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
     throw new Error(`${label} must be an array of strings`);
   }
 }
 
+/** @type {typeof import('./backward-registry.schema.js').validateBackwardRegistry} */
 export function validateBackwardRegistry(registry) {
   assertObject(registry, 'Backward registry');
   assertObject(registry.ops, 'Backward registry ops');

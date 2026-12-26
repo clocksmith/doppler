@@ -1,3 +1,4 @@
+/** @type {typeof import('./wgsl-language-contract.js').getRequiredWgslFeatures} */
 export function getRequiredWgslFeatures(source) {
   if (typeof source !== 'string') throw new Error('WGSL language contract requires source text.');
   const chunks = [];
@@ -26,7 +27,7 @@ export function getRequiredWgslFeatures(source) {
   const features = new Set();
   for (const match of code.matchAll(/\brequires\b\s*([^;]*);/g)) {
     const items = match[1].split(',');
-    if (items.at(-1).trim() === '') items.pop();
+    if (items.at(-1)?.trim() === '') items.pop();
     if (items.length === 0) throw new Error('WGSL requires directive must name a language feature.');
     for (const item of items) {
       const feature = item.trim();
@@ -40,6 +41,7 @@ export function getRequiredWgslFeatures(source) {
   return [...features].sort();
 }
 
+/** @type {typeof import('./wgsl-language-contract.js').assertWgslFeaturesSupported} */
 export function assertWgslFeaturesSupported(required, available, label) {
   const supported = new Set(available ?? []);
   const missing = required.filter(feature => !supported.has(feature));

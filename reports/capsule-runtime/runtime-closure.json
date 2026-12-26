@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 91,
-  "sourceBytes": 1175668,
+  "sourceBytes": 1176095,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -227,8 +227,8 @@
     },
     {
       "path": "src/config/embedding-contract.js",
-      "sizeBytes": 2147,
-      "hash": "sha256:c4fb3218dbdba853a79722b7ccea3695c2311ffa52b9618272a968107718437b"
+      "sizeBytes": 2401,
+      "hash": "sha256:f729542282445c7c7c6f053571dc71bb017a129331fd507a5560c4bacf7564be"
     },
     {
       "path": "src/config/execution-registry-contract.js",
@@ -342,8 +342,8 @@
     },
     {
       "path": "src/config/wgsl-language-contract.js",
-      "sizeBytes": 2101,
-      "hash": "sha256:3d0c959cfe7d934fcb48763eab16cfa072cd802e7ca935f5936c62f628fd4007"
+      "sizeBytes": 2274,
+      "hash": "sha256:fb6256d6401dace1c82be767b7b71dd32d6b574a3f6367332a0a37a3a0ed367e"
     },
     {
       "path": "src/debug/capture-policy.js",

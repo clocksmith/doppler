@@ -1,9 +1,16 @@
 import { createWeightBuffer, getBufferDtype, isGpuBufferInstance, isWeightBuffer } from "../../../../gpu/weight-buffer.js";
 
+/**
+ * @param {string} dtype
+ */
 function isDensePleProjectionDtype(dtype) {
   return dtype === 'f16' || dtype === 'f32';
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function resolvePleActivationStaticScaleValue(value, label) {
   if (value == null) {
     return null;
@@ -18,6 +25,7 @@ function resolvePleActivationStaticScaleValue(value, label) {
   return parsed;
 }
 
+/** @type {typeof import('./projection-contract.js').resolvePleActivationStaticQdqConfig} */
 export function resolvePleActivationStaticQdqConfig(perLayerInputWeights) {
   const inputScale = resolvePleActivationStaticScaleValue(
     perLayerInputWeights?.perLayerModelProjectionInputActivationStaticScale,
@@ -41,6 +49,9 @@ export function resolvePleActivationStaticQdqConfig(perLayerInputWeights) {
   };
 }
 
+/**
+ * @param {unknown} weight
+ */
 export function resolveDensePleProjectionWeight(
   weight,
   label = 'per_layer_model_projection'

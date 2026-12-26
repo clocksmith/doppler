@@ -6,14 +6,19 @@ import { unifiedKernelWrapper } from './kernel-execution.js';
 import { selectRuleValue } from './rule-registry.js';
 import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
 
-const requirePositiveInteger = (value, label) => kernelPositiveInteger(value, label, 'Vision patch embedding');
+const requirePositiveInteger = (/** @type {unknown} */ value, /** @type {string} */ label) => kernelPositiveInteger(value, label, 'Vision patch embedding');
 
+/**
+ * @param {import('../tensor.js').Tensor} tensor
+ * @param {string} label
+ */
 function requireTensor(tensor, label) {
   if (!tensor?.buffer || !Array.isArray(tensor.shape) || typeof tensor.dtype !== 'string') {
     throw new Error(`Vision patch embedding requires ${label} to be a typed GPU tensor.`);
   }
 }
 
+/** @type {typeof import('./vision-patch-embed.js').runVisionPatchEmbed} */
 export async function runVisionPatchEmbed(imageData, weight, bias, geometry) {
   const {
     gridHeight,
@@ -80,7 +85,7 @@ export async function runVisionPatchEmbed(imageData, weight, bias, geometry) {
       [channels, gridHeight * patchSize, gridWidth * patchSize],
       'vision_patch_embed_input'
     );
-    getDevice().queue.writeBuffer(inputBuffer, 0, imageData);
+    /** @type {GPUDevice} */ (getDevice()).queue.writeBuffer(inputBuffer, 0, imageData);
     await unifiedKernelWrapper(
       'vision_patch_embed',
       null,

@@ -2,10 +2,14 @@ const isNodeRuntime = typeof process !== 'undefined'
   && typeof process.versions === 'object'
   && typeof process.versions.node === 'string';
 
+/**
+ * @param {string} specifier
+ */
 function nodeModule(specifier) {
   return `node:${specifier}`;
 }
 
+/** @type {typeof import('./load-json.js').loadJson} */
 export async function loadJson(resourcePath, baseUrl = import.meta.url, errorPrefix = 'Failed to load JSON') {
   const resolved = new URL(resourcePath, baseUrl);
   if (isNodeRuntime && resolved.protocol === 'file:') {

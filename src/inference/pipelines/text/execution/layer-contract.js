@@ -5,6 +5,9 @@ import { isConvLayerType, isLinearLayerType, layerTypeTag } from "../../../../co
 // ============================================================================
 // Architecture Detection
 // ============================================================================
+/**
+ * @param {{ preFeedforwardNorm: boolean; postFeedforwardNorm: boolean; postAttentionNorm: boolean; }} config
+ */
 export function detectSandwichNorm(config) {
   const hasPreFeedforwardNorm = config?.preFeedforwardNorm === true;
   const hasPostFeedforwardNorm = config?.postFeedforwardNorm === true;
@@ -17,6 +20,7 @@ export function detectSandwichNorm(config) {
   };
 }
 
+/** @type {typeof import('./layer-contract.js').shouldUseSandwichRMSNormPairFusion} */
 export function shouldUseSandwichRMSNormPairFusion({
   context,
   sandwichNorm,
@@ -55,6 +59,7 @@ export function shouldUseSandwichRMSNormPairFusion({
 
 const UNSUPPORTED_LAYER_RUNTIME_SET = new Set(['mamba', 'rwkv']);
 
+/** @type {typeof import('./layer-contract.js').assertSupportedLayerRuntime} */
 export function assertSupportedLayerRuntime(layerIdx, config) {
   const modelType = layerTypeTag(config?.modelType);
   if (UNSUPPORTED_LAYER_RUNTIME_SET.has(modelType)) {
@@ -73,6 +78,9 @@ export function assertSupportedLayerRuntime(layerIdx, config) {
   }
 }
 
+/**
+ * @param {unknown} layerTypes
+ */
 export function hasConvLayers(layerTypes) {
   if (!Array.isArray(layerTypes)) return false;
   for (let i = 0; i < layerTypes.length; i++) {

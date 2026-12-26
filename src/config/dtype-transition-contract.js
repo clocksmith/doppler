@@ -1,3 +1,7 @@
+/**
+ * @param {string | null | undefined} value
+ * @param {string} label
+ */
 function normalizeDtype(value, label) {
   if (value == null) {
     return null;
@@ -9,6 +13,7 @@ function normalizeDtype(value, label) {
   return normalized;
 }
 
+/** @type {typeof import('./dtype-transition-contract.js').assertImplicitDtypeTransitionAllowed} */
 export function assertImplicitDtypeTransitionAllowed(options = {}) {
   const policy = options.executionPolicies?.dtypeTransition ?? null;
   if (policy !== 'require-cast-step') {

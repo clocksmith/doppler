@@ -4,6 +4,9 @@ import { createIdbStore } from './backends/idb-store.js';
 import { createMemoryStore } from './backends/memory-store.js';
 import { createOpfsStore } from './backends/opfs-store.js';
 
+/**
+ * @param {{ backend: string; }} config
+ */
 function resolveBackendType(config) {
   if (config.backend === 'opfs') {
     if (!isOPFSAvailable()) throw new Error('OPFS requested but not available');
@@ -27,6 +30,7 @@ function resolveBackendType(config) {
   return 'memory';
 }
 
+/** @type {typeof import('./backend-selection.js').selectStorageBackend} */
 export function selectStorageBackend(config, opfsPathConfig) {
   const type = resolveBackendType(config);
   if (type === 'opfs') {

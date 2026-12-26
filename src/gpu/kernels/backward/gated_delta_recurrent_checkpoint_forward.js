@@ -6,6 +6,10 @@ import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function positiveInteger(value, label) {
   const parsed = Math.floor(Number(value));
   if (!Number.isInteger(parsed) || parsed < 1) {
@@ -14,6 +18,10 @@ function positiveInteger(value, label) {
   return parsed;
 }
 
+/**
+ * @param {import('./gated_delta_recurrent_checkpoint_forward.js').GatedDeltaCheckpointForwardInputs} inputs
+ * @param {import('./gated_delta_recurrent_checkpoint_forward.js').GatedDeltaCheckpointForwardOptions} options
+ */
 function validate(inputs, options) {
   const numTokens = positiveInteger(options?.numTokens, 'numTokens');
   const totalTokens = positiveInteger(options?.totalTokens, 'totalTokens');
@@ -51,7 +59,8 @@ function validate(inputs, options) {
   };
 }
 
-export async function runGatedDeltaRecurrentCheckpointForward(inputs, options = {}) {
+/** @type {typeof import('./gated_delta_recurrent_checkpoint_forward.js').runGatedDeltaRecurrentCheckpointForward} */
+export async function runGatedDeltaRecurrentCheckpointForward(inputs, options = /** @type {import('./gated_delta_recurrent_checkpoint_forward.js').GatedDeltaCheckpointForwardOptions} */ ({})) {
   const dims = validate(inputs, options);
   const device = getDevice();
   if (!device) throw new Error('checkpoint forward requires an active GPU device.');

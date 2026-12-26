@@ -14,10 +14,11 @@ import driftPoliciesConfig from "../../../../config/diagnostics/drift-policies.j
 const POLICIES = driftPoliciesConfig.policies;
 const PROPAGATION = driftPoliciesConfig.propagation;
 
+/** @type {typeof import('./drift-policy.js').getDriftTolerance} */
 export function getDriftTolerance(operatorClass, precisionMode) {
   if (!operatorClass) return null;
 
-  const policy = POLICIES[operatorClass];
+  const policy = POLICIES[/** @type {keyof typeof POLICIES} */ (operatorClass)];
   if (!policy) return null;
 
   const mode = normalizePrecisionMode(precisionMode);
@@ -31,6 +32,7 @@ export function getDriftTolerance(operatorClass, precisionMode) {
   };
 }
 
+/** @type {typeof import('./drift-policy.js').getDriftPolicyId} */
 export function getDriftPolicyId(operatorClass) {
   if (!operatorClass) return null;
   return operatorClass in POLICIES ? operatorClass : null;
@@ -44,6 +46,9 @@ export function getOperatorClasses() {
 // Precision Mode Normalization
 // ============================================================================
 
+/**
+ * @param {string | null} mode
+ */
 function normalizePrecisionMode(mode) {
   if (!mode || typeof mode !== 'string') return 'f32';
   const lower = mode.toLowerCase();
@@ -57,6 +62,7 @@ function normalizePrecisionMode(mode) {
 // Drift Checking
 // ============================================================================
 
+/** @type {typeof import('./drift-policy.js').checkDrift} */
 export function checkDrift(operatorClass, precisionMode, observed) {
   const tolerance = getDriftTolerance(operatorClass, precisionMode);
   if (!tolerance) {
@@ -88,6 +94,7 @@ export function checkDrift(operatorClass, precisionMode, observed) {
 // Propagation Bound Checking
 // ============================================================================
 
+/** @type {typeof import('./drift-policy.js').checkPropagationBound} */
 export function checkPropagationBound(precisionMode, layerDrifts) {
   const mode = normalizePrecisionMode(precisionMode);
   const maxAccumulated = PROPAGATION.maxAccumulatedDrift[mode] ?? PROPAGATION.maxAccumulatedDrift.f32;

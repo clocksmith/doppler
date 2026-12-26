@@ -1,3 +1,5 @@
+import type { DopplerErrorCode } from '../../../errors/doppler-error.js';
+
 export interface DistributedPlanCompatibility {
   artifactIdentityHash?: string | null;
   manifestHash?: string | null;
@@ -14,7 +16,7 @@ export interface DistributedPlanValidationOptions {
 export interface DistributedPlanValidationResult {
   valid: boolean;
   errors: string[];
-  code: string | null;
+  code: DopplerErrorCode | null;
 }
 
 export declare function validateDistributedPlan(

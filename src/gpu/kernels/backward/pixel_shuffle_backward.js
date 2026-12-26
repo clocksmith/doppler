@@ -1,6 +1,7 @@
 import { createBackwardKernel } from './executor.js';
 
-const { run, record } = createBackwardKernel('pixel_shuffle_backward', {
+/** @type {import('./executor.js').BackwardKernelSpec<import('./pixel_shuffle_backward.js').PixelShuffleBackwardOptions>} */
+const spec = {
   uniformSize: 32,
   writeUniforms: (view, opts) => {
     view.setUint32(0, opts.outChannels, true);
@@ -19,12 +20,15 @@ const { run, record } = createBackwardKernel('pixel_shuffle_backward', {
       throw new Error('pixel_shuffle backward requires all dimensions');
     }
   },
-});
+};
+const { run, record } = createBackwardKernel('pixel_shuffle_backward', spec);
 
-export async function runPixelShuffleBackward(gradOutput, options = {}) {
+/** @type {typeof import('./pixel_shuffle_backward.js').runPixelShuffleBackward} */
+export async function runPixelShuffleBackward(gradOutput, options = /** @type {import('./pixel_shuffle_backward.js').PixelShuffleBackwardOptions} */ ({})) {
   return run(gradOutput, options);
 }
 
-export async function recordPixelShuffleBackward(recorder, gradOutput, options = {}) {
+/** @type {typeof import('./pixel_shuffle_backward.js').recordPixelShuffleBackward} */
+export async function recordPixelShuffleBackward(recorder, gradOutput, options = /** @type {import('./pixel_shuffle_backward.js').PixelShuffleBackwardOptions} */ ({})) {
   return record(recorder, gradOutput, options);
 }

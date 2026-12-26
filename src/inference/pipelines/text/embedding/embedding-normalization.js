@@ -3,6 +3,7 @@ import { getConstantVectorBuffer } from "../../../../gpu/constant-buffer.js";
 import { releaseBuffer } from "../../../../memory/buffer-pool.js";
 import { runProbes } from "../observation/probes.js";
 
+/** @type {typeof import('./embedding-normalization.js').finalizeEmbeddingOutput} */
 export async function finalizeEmbeddingOutput(tensor, normalization, options) {
   const {
     recorder = null,

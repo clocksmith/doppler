@@ -10,7 +10,8 @@ import { withKernelOutputs } from './kernel-execution.js';
 
 const CONTEXT = 'Qwen attention Q/gate split';
 
-export async function runQwenAttentionSplitQGate(input, options = {}) {
+/** @type {typeof import('./qwen_attention_split_q_gate.js').runQwenAttentionSplitQGate} */
+export async function runQwenAttentionSplitQGate(input, options = /** @type {import('./qwen_attention_split_q_gate.js').QwenAttentionSplitQGateOptions} */ ({})) {
   const numTokens = requirePositiveInteger(options.numTokens, 'numTokens', CONTEXT);
   const numHeads = requirePositiveInteger(options.numHeads, 'numHeads', CONTEXT);
   const headDim = requirePositiveInteger(options.headDim, 'headDim', CONTEXT);

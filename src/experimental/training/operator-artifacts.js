@@ -5,10 +5,14 @@ import { sha256Hex } from '../../formats/sha256.js';
 import { serializeTrainingWorkloadLock } from './workloads.js';
 import { stableSortObject } from '../../formats/stable-sort-object.js';
 
+/**
+ * @param {Record<string, unknown>} value
+ */
 function stableJson(value) {
   return JSON.stringify(stableSortObject(value));
 }
 
+/** @type {typeof import('./operator-artifacts.js').normalizeTrainingTimestamp} */
 export function normalizeTrainingTimestamp(value = null) {
   const date = value instanceof Date
     ? value
@@ -16,6 +20,7 @@ export function normalizeTrainingTimestamp(value = null) {
   return date.toISOString().replace(/[:]/g, '-');
 }
 
+/** @type {typeof import('./operator-artifacts.js').createTrainingRunLayout} */
 export async function createTrainingRunLayout({ kind, workloadId, timestamp = null }) {
   const normalizedKind = String(kind || '').trim();
   const normalizedWorkloadId = String(workloadId || '').trim();
@@ -38,6 +43,7 @@ export async function createTrainingRunLayout({ kind, workloadId, timestamp = nu
   return directories;
 }
 
+/** @type {typeof import('./operator-artifacts.js').writeJsonArtifact} */
 export async function writeJsonArtifact(filePath, payload) {
   const absolutePath = resolve(String(filePath));
   const json = `${JSON.stringify(payload, null, 2)}\n`;
@@ -50,6 +56,7 @@ export async function writeJsonArtifact(filePath, payload) {
   };
 }
 
+/** @type {typeof import('./operator-artifacts.js').writeNdjsonRow} */
 export async function writeNdjsonRow(filePath, row) {
   const absolutePath = resolve(String(filePath));
   let existing = '';
@@ -70,16 +77,19 @@ export async function writeNdjsonRow(filePath, row) {
   };
 }
 
+/** @type {typeof import('./operator-artifacts.js').writeWorkloadLock} */
 export async function writeWorkloadLock(layout, loadedWorkload) {
   const filePath = join(layout.runRoot, 'workload.lock.json');
   const payload = JSON.parse(serializeTrainingWorkloadLock(loadedWorkload));
   return writeJsonArtifact(filePath, payload);
 }
 
+/** @type {typeof import('./operator-artifacts.js').writeRunContract} */
 export async function writeRunContract(layout, payload) {
   return writeJsonArtifact(join(layout.runRoot, 'run_contract.json'), payload);
 }
 
+/** @type {typeof import('./operator-artifacts.js').buildArtifactBase} */
 export function buildArtifactBase({
   artifactType,
   reportId,
@@ -122,6 +132,7 @@ export function buildArtifactBase({
   };
 }
 
+/** @type {typeof import('./operator-artifacts.js').hashArtifactPayload} */
 export function hashArtifactPayload(payload) {
   return sha256Hex(stableJson(payload));
 }

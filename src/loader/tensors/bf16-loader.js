@@ -12,14 +12,22 @@ import {
 import { trace as debugTrace } from '../../debug/index.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 
+/**
+ * @param {GPUBuffer | null} value
+ */
 function isReleasableBuffer(value) {
   return typeof value === 'object' && value !== null && 'size' in value;
 }
 
+/**
+ * @param {GPUBuffer} buffer
+ * @param {boolean} owned
+ */
 function releaseOwnedGpuBuffer(buffer, owned) {
   if (owned && isReleasableBuffer(buffer)) releaseBuffer(buffer);
 }
 
+/** @type {typeof import('./bf16-loader.js').loadBF16} */
 export async function loadBF16(shardData, location, name, config) {
   const device = getDevice();
   let ownsSrcBuffer = !isGpuBufferInstance(shardData);
@@ -28,7 +36,7 @@ export async function loadBF16(shardData, location, name, config) {
     : acquireBuffer(alignTo4(location.size), undefined, `${name}_bf16`);
   let resultBuffer = null;
   try {
-    if (ownsSrcBuffer) writeBufferAligned(device, srcBuffer, shardData);
+    if (ownsSrcBuffer) writeBufferAligned(/** @type {GPUDevice} */ (device), srcBuffer, /** @type {Uint8Array} */ (shardData));
 
     const numElements = location.size / 2;
     const caps = config.gpuCapabilities || getKernelCapabilities();

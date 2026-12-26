@@ -337,6 +337,13 @@ await assert.rejects(
   /references a network API/,
 );
 
+// Capsules name the host module by the digest of its bytes, so an edit to it, even to a
+// comment, stops the ones already made from matching the source.
+const madeBundle = JSON.parse(await fs.readFile('examples/document-search/capsules/embedding/artifacts/program-bundle.json', 'utf8'));
+const madeHost = madeBundle.host.entrypoints.find((entry) => entry.id === 'text-generation');
+assert.equal(`sha256:${await sha256BytesHex(await fs.readFile('src/tooling/program-bundle-host.js'))}`, madeHost.sourceHash,
+  'src/tooling/program-bundle-host.js must keep the bytes that existing Capsules name');
+
 await fs.rm(tmpRoot, { recursive: true, force: true });
 
 console.log('program-bundle-exporter.test: ok');

@@ -4,8 +4,8 @@ import { buildRuleFileStructureArtifact } from './rule-matcher.js';
 // the selection contexts built in inference/pipelines/text/execution-plan.js;
 // rule values are owned only by the JSON file.
 
-const isBoolean = (value) => typeof value === 'boolean';
-const isPositiveInteger = (value) => Number.isInteger(value) && value >= 1;
+const isBoolean = (/** @type {unknown} */ value) => typeof value === 'boolean';
+const isPositiveInteger = (/** @type {unknown} */ value) => typeof value === 'number' && Number.isInteger(value) && value >= 1;
 
 const DECODE_RECORDER_CONTEXT = Object.freeze(['hasDevice', 'debug', 'disableCommandBatching', 'kvLayout']);
 
@@ -51,7 +51,7 @@ const EXECUTION_RULE_SPECS = Object.freeze({
       'numLayers',
       'hiddenSize',
     ]),
-    isValue: (value) => value === null || isPositiveInteger(value),
+    isValue: (/** @type {unknown} */ value) => value === null || isPositiveInteger(value),
     valueType: 'null or a positive integer',
     catchAll: true,
   },
@@ -63,12 +63,13 @@ const EXECUTION_RULE_SPECS = Object.freeze({
   },
   finitenessFallbackActivationDtype: {
     contextKeys: Object.freeze(['activationDtype']),
-    isValue: (value) => value === 'f16' || value === 'f32',
+    isValue: (/** @type {unknown} */ value) => value === 'f16' || value === 'f32',
     valueType: '"f16" or "f32"',
     catchAll: true,
   },
 });
 
+/** @type {typeof import('./execution-rules-contract-check.js').buildInferenceExecutionRulesContractArtifact} */
 export function buildInferenceExecutionRulesContractArtifact(ruleGroup) {
   return buildRuleFileStructureArtifact(ruleGroup, EXECUTION_RULE_SPECS, {
     idPrefix: 'inference.execution',

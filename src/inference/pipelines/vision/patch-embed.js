@@ -1,12 +1,17 @@
 import { log } from '../../../debug/index.js';
 import { runVisionPatchEmbed } from '../../../gpu/kernels/vision-patch-embed.js';
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
     throw new Error(`Vision patch embedding requires ${label} to be a positive integer.`);
   }
 }
 
+/** @type {typeof import('./patch-embed.js').patchEmbed} */
 export async function patchEmbed(params) {
   const {
     imageData,

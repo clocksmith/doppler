@@ -16,10 +16,12 @@ const validatedAttentionVariants = [
 const attentionValidators = Object.fromEntries(validatedAttentionVariants.map(variant => [variant,
   Object.freeze({
     id: 'doppler.attention-limits/v1',
+    /** @type {import('../../config/kernel-registry-contract.js').KernelValidator['validate']} */
     validate: ({ uniforms }) => validateAttentionLimits(uniforms.seqLen, uniforms.numHeads, uniforms.headDim),
   }),
 ]));
 
+/** @type {typeof import('./kernel-configs.js').createKernelRegistry} */
 export function createKernelRegistry({ extensions = {}, validators = {} } = {}) {
   return constructKernelRegistry({ extensions, validators: {
     ...validators, attention: { ...attentionValidators, ...validators.attention },
@@ -32,14 +34,17 @@ let compatibilityValidatorRevision = 0;
 export function getDefaultKernelRegistry() { return compatibilityRegistry; }
 export function getKernelRegistry() { return getActiveKernelRegistry() ?? compatibilityRegistry; }
 
+/** @type {typeof import('./kernel-configs.js').getKernelConfig} */
 export function getKernelConfig(operation, variant) {
   return getKernelRegistry().getKernelConfig(operation, variant);
 }
+/** @type {typeof import('./kernel-configs.js').getKernelValidator} */
 export function getKernelValidator(operation, variant) {
   return getKernelRegistry().getKernelValidator(operation, variant);
 }
 
 // Existing instances keep their companion maps; only future construction changes.
+/** @type {typeof import('./kernel-configs.js').setKernelValidator} */
 export function setKernelValidator(operation, variant, validator) {
   compatibilityRegistry.getKernelConfig(operation, variant);
   compatibilityRegistry = createKernelRegistry({ validators: {

@@ -4,6 +4,7 @@ import { tagBufferDtype } from '../gpu/weight-buffer.js';
 
 export { float16ToFloat32 as f16ToF32 } from '../formats/float16.js';
 
+/** @type {typeof import('./dtype-utils.js').convertBF16ToF32GPU} */
 export async function convertBF16ToF32GPU(srcBuffer, numElements, name) {
   const { runBF16ToF32 } = await import('../gpu/kernels/cast.js');
   const resultTensor = await runBF16ToF32(srcBuffer, [numElements], name);
@@ -11,6 +12,7 @@ export async function convertBF16ToF32GPU(srcBuffer, numElements, name) {
 }
 
 
+/** @type {typeof import('./dtype-utils.js').shouldDequantizeToF16} */
 export function shouldDequantizeToF16(location) {
   const role = location?.role;
   if (!role) {
@@ -20,6 +22,10 @@ export function shouldDequantizeToF16(location) {
 }
 
 
+/**
+ * @param {string} locationDtype
+ * @param {string | null} outputDtype
+ */
 function normalizeBufferDtype(locationDtype, outputDtype) {
   const explicit = typeof outputDtype === 'string' ? outputDtype.toLowerCase() : null;
   if (explicit) {
@@ -32,6 +38,7 @@ function normalizeBufferDtype(locationDtype, outputDtype) {
   return selectRuleValue('loader', 'weights', 'floatLocationDtype', { locationDtype: location });
 }
 
+/** @type {typeof import('./dtype-utils.js').applyBufferLayout} */
 export function applyBufferLayout(buffer, location, outputDtype = null) {
   // Layout tracking is carried by WeightBuffer. For raw GPUBuffer paths (norms),
   // we still tag runtime dtype so kernels can choose correct weight interpretation.
