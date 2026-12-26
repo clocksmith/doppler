@@ -137,7 +137,7 @@ export async function loadExpert(ctx, layerIdx, expertIdx) {
 
   // Calculate expert size and store in LRU cache
   if (format.lruCached && ctx.expertCache) {
-    const sizeBytes = calculateExpertSize(weights);
+    const sizeBytes = calculateExpertSize(ctx, weights);
     ctx.expertCache.put(layerIdx, expertIdx, weights, sizeBytes);
   } else {
     // Packed expert formats use the simple map (shared across experts).
@@ -612,7 +612,7 @@ async function downcastExpertWeights(ctx, weights) {
 }
 
 
-function calculateExpertSize(weights) {
+function calculateExpertSize(ctx, weights) {
   let sizeBytes = 0;
 
   for (const k of  (['gate', 'up', 'down'])) {

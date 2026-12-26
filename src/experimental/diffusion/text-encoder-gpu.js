@@ -1,7 +1,7 @@
 import { getDevice } from '../../gpu/device.js';
 import { createTensor } from '../../gpu/tensor.js';
 import { getBuffer, requireWeightDtype } from '../../gpu/weight-buffer.js';
-import { acquireBuffer, readBuffer } from '../../memory/buffer-pool.js';
+import { acquireBuffer, readBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { CommandRecorder } from '../../gpu/command-recorder.js';
 import { runGather, recordGather } from '../../gpu/kernels/gather.js';
 import { runLayerNorm, recordLayerNorm } from '../../gpu/kernels/layernorm.js';

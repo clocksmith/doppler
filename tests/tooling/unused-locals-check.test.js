@@ -41,6 +41,19 @@ try {
   result = check('const unused = 1; export const result = 2;');
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /TS6133/);
+  // A name that exists nowhere is an error in shipped code, and allowed in tools that run inside a page.
+  mkdirSync(path.join(fixture, 'src'));
+  const shipped = config.files;
+  for (const [folder, status] of [['src', 1], ['tools', 0]]) {
+    writeFileSync(path.join(fixture, folder, 'names.js'), 'export const read = () => missingName;');
+    config.files = [`${folder}/names.js`];
+    writeConfig();
+    result = check('export const result = 1;');
+    assert.equal(result.status, status, result.stderr);
+    if (status) assert.match(result.stderr, /TS2304/);
+  }
+  config.files = shipped;
+  writeConfig();
   result = check('export const result = ;');
   assert.equal(result.status, 1, result.stderr);
   config.files = ['missing.js'];
@@ -48,7 +61,7 @@ try {
   result = check('export const result = 1;');
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /must resolve to its JavaScript implementation/);
-  console.log('unused-locals-check.test: ok (6 cases)');
+  console.log('unused-locals-check.test: ok (8 cases)');
 } finally {
   rmSync(fixture, { recursive: true, force: true });
 }

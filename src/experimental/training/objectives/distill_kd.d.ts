@@ -18,3 +18,5 @@ export declare function createDistillKdObjective(
 export declare function createGradientTensor(values: ArrayLike<number>, shape: number[], dtype: string, label: string): Tensor;
 
 export declare function allowHintFallback(config: unknown, batch: unknown): boolean;
+
+export declare const DISTILL_LOGIT_FALLBACK: number;

@@ -1,5 +1,4 @@
 export declare const DISTILL_ADAPTER_TOP_K: any;
-export declare const DISTILL_LOGIT_FALLBACK: any;
 export declare const DISTILL_STAGE_SET: any;
 export declare const DISTILL_STUDENT_GRAPH_FULL: any;
 export declare const DISTILL_STUDENT_GRAPH_PROJECTION: any;

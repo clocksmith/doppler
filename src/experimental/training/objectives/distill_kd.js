@@ -7,6 +7,8 @@ import { finiteNumberOr } from '../../../formats/require-value.js';
 import { argmax } from '../argmax.js';
 
 const EPS = 1e-8;
+// Stands in for a logit the student row does not have.
+export const DISTILL_LOGIT_FALLBACK = -80;
 
 function resolveDistillConfig(config) {
   return config?.training?.distill || {};

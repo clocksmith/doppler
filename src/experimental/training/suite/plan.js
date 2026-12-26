@@ -4,6 +4,7 @@ import { createTrainingConfig } from '../../../config/training-defaults.js';
 import { runMatmul } from '../../../gpu/kernels/matmul.js';
 import { uploadData } from '../../../memory/buffer-pool.js';
 import { OpType } from '../autograd.js';
+import { DISTILL_LOGIT_FALLBACK } from '../objectives/distill_kd.js';
 import { parseJsonl } from '../datasets/jsonl.js';
 import {
   buildDistillCandidatePrompt,
@@ -28,7 +29,6 @@ export { disposePrefillSnapshot, releaseTensor };
 
 export const DISTILL_ADAPTER_TOP_K = 64;
 
-export const DISTILL_LOGIT_FALLBACK = -80;
 
 export const DISTILL_STUDENT_GRAPH_PROJECTION = 'projection-head';
 

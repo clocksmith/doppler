@@ -34,7 +34,7 @@ import { createRecordedResourceScope } from "../../../resource-scope.js";
 import { observeAttentionRoPE } from "./rope-observation.js";
 import { applyAttentionQueryScale } from "./query-transform.js";
 import { resolveQueryScale } from "../../../../config/heterogeneous-attention-contract.js";
-import { observeRecordedAttentionProjections, observeRecordedAttentionQKNorm, shouldTraceRecordedHealth } from "./recorded-health.js";
+import { enqueueRecordedTensorHealth, observeRecordedAttentionProjections, observeRecordedAttentionQKNorm, shouldTraceRecordedHealth } from "./recorded-health.js";
 import { failRecordedAttention, resolveDirectF16KVCacheWrite, runRecordedAttentionCore } from "./interpreter/recorded.js";
 import { assertAttentionDtypeTransitionAllowed, resolveRecordedAttentionDispatch } from "./interpreter/immediate.js";
 const ATTENTION_DTYPE_LOGGED = new Set();

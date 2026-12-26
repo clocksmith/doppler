@@ -746,7 +746,7 @@
     "src/experimental/training/runner/evaluation.d.ts": 1,
     "src/experimental/training/runner/lifecycle.d.ts": 10,
     "src/experimental/training/suite/execution.d.ts": 30,
-    "src/experimental/training/suite/plan.d.ts": 31,
+    "src/experimental/training/suite/plan.d.ts": 30,
     "src/experimental/turboquant/codebook.d.ts": 5,
     "src/formats/encode-utf8.d.ts": 1,
     "src/formats/rdrr/source-transform-contract.d.ts": 16,

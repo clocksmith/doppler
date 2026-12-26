@@ -540,10 +540,7 @@ export async function convertModel(files, options = {}) {
         getData = getF16Data;
         getChunks = () => createF16ChunkStream(sourceChunksFor(tensor), tensor.dtype);
       } else {
-        getData = async () => {
-          const data = await readTensorData(tensor);
-          return new Uint8Array(data);
-        };
+        getData = () => collectChunks(sourceChunksFor(tensor));
         getChunks = () => sourceChunksFor(tensor);
       }
 

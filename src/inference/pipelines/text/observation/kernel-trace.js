@@ -1,5 +1,6 @@
 
 import { log, trace } from "../../../../debug/index.js";
+import { snapshotTensor } from "../../../../debug/tensor.js";
 
 // ============================================================================
 // KernelTrace Class
