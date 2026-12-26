@@ -6,16 +6,16 @@ qualification, and benchmarking are separate engineering workflows.
 
 ## Published first run
 
-This guide pins `dopplerx@0.2.17`. Notes for each version are in the
+This guide pins `dopplerx@0.2.18`. Notes for each version are in the
 [changelog](../CHANGELOG.md); published versions are in the
 [npm package history](https://www.npmjs.com/package/dopplerx?activeTab=versions).
 The pinned quickstart includes the
 `qwen3-0.8b-text` alias for the hosted Qwen 3.5 0.8B text model:
 
 ```sh
-npx --yes --package dopplerx@0.2.17 dopplerx --help
-npx --yes --package dopplerx@0.2.17 dopplerx --list-models
-npx --yes --package dopplerx@0.2.17 dopplerx --model qwen3-0.8b-text --prompt "Describe WebGPU briefly"
+npx --yes --package dopplerx@0.2.18 dopplerx --help
+npx --yes --package dopplerx@0.2.18 dopplerx --list-models
+npx --yes --package dopplerx@0.2.18 dopplerx --model qwen3-0.8b-text --prompt "Describe WebGPU briefly"
 ```
 
 Use Node 22 (what CI and qualified runs use) and a working WebGPU provider; the
@@ -60,7 +60,7 @@ former cache directory, `~/.cache/doppler-gpu/models`, are moved to
 Install the exact release:
 
 ```sh
-npm install --save-exact dopplerx@0.2.17
+npm install --save-exact dopplerx@0.2.18
 ```
 
 The shortest embedding path is `dopplerx/compat`, the manifest-loading

@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:d6b6c86fb44a6a72420e92acf30eddd22fcf22f1283d9e2fdef57d053df5d114';
-export const CACHE_NAME = 'doppler-demo-shell-d6b6c86fb44a6a72';
+export const SHELL_MANIFEST_DIGEST = 'sha256:472d6d491f524c680e5dbf4ca05b0982377b17fc6f2a911bf75d9d674efc6328';
+export const CACHE_NAME = 'doppler-demo-shell-472d6d491f524c68';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
