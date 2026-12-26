@@ -726,8 +726,6 @@ export async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, 
   });
 }
 
-export const ORT_FLASH_WG = 64;
-
 export async function executeOrtFlashAttentionPrefill() {
   throw new Error('[OrtFlashAttention] unsupported: no registered ORT flash kernel. Select a registered attention kernel in the execution graph.');
 }

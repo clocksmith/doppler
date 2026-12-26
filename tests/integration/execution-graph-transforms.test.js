@@ -10,15 +10,8 @@ import {
   widenToF32CorrectnessFallback,
   swapPrefillAttention,
   useHead256SmallPrefillAttention,
-  useHead256PrefillAttention,
-  widenProjectionWeightsToF32,
-  remapDenseQ4KPrefillToQ4Native,
-  remapQ4KPrefillToDense,
-  useLinearDecodeProjectionF16,
-  remapQ4KDecodeToGemv,
   useQwenF16PrimaryMatmuls,
   useQwen36F16Activations,
-  useQwenDecodeF16Matmuls,
   useGemma412BTextF16Activations,
   useGemma431BTextF16Activations,
   failClosedLaneMismatch,
@@ -300,51 +293,6 @@ function buildFusedF16Graph() {
   };
 }
 
-/** Build a graph with f16w matmul kernels in projections and lm_head/embed. */
-function buildF16WeightProjectionGraph() {
-  return {
-    kernels: {
-      embed: { kernel: 'gather_f16.wgsl', entry: 'main', digest: 'sha256:aaa' },
-      rmsnorm: { kernel: 'rmsnorm.wgsl', entry: 'main', digest: 'sha256:bbb' },
-      proj_matmul: { kernel: 'matmul_f16w_f32a_tiled.wgsl', entry: 'main', digest: 'sha256:ccc' },
-      rope: { kernel: 'rope.wgsl', entry: 'main', digest: 'sha256:ddd' },
-      residual: { kernel: 'residual.wgsl', entry: 'main', digest: 'sha256:eee' },
-      lm_head_kernel: { kernel: 'matmul_f16w_f32a.wgsl', entry: 'main', digest: 'sha256:fff' },
-      sample: { kernel: 'sample.wgsl', entry: 'sample_single_pass', digest: 'sha256:ggg' },
-    },
-    preLayer: [['embed', 'embed', 'embed_tokens']],
-    decode: [
-      ['input_norm', 'rmsnorm'],
-      ['q_proj', 'proj_matmul', 'layer.{L}.self_attn.q_proj'],
-      ['k_proj', 'proj_matmul', 'layer.{L}.self_attn.k_proj'],
-      ['v_proj', 'proj_matmul', 'layer.{L}.self_attn.v_proj'],
-      ['rope_q', 'rope'],
-      ['o_proj', 'proj_matmul', 'layer.{L}.self_attn.o_proj'],
-      ['attn_residual', 'residual'],
-      ['gate_proj', 'proj_matmul', 'layer.{L}.mlp.gate_proj'],
-      ['up_proj', 'proj_matmul', 'layer.{L}.mlp.up_proj'],
-      ['down_proj', 'proj_matmul', 'layer.{L}.mlp.down_proj'],
-    ],
-    prefill: [
-      ['input_norm', 'rmsnorm'],
-      ['q_proj', 'proj_matmul', 'layer.{L}.self_attn.q_proj'],
-      ['k_proj', 'proj_matmul', 'layer.{L}.self_attn.k_proj'],
-      ['v_proj', 'proj_matmul', 'layer.{L}.self_attn.v_proj'],
-      ['rope_q', 'rope'],
-      ['o_proj', 'proj_matmul', 'layer.{L}.self_attn.o_proj'],
-      ['attn_residual', 'residual'],
-      ['gate_proj', 'proj_matmul', 'layer.{L}.mlp.gate_proj'],
-      ['up_proj', 'proj_matmul', 'layer.{L}.mlp.up_proj'],
-      ['down_proj', 'proj_matmul', 'layer.{L}.mlp.down_proj'],
-    ],
-    postLayer: [
-      ['final_norm', 'rmsnorm'],
-      ['lm_head', 'lm_head_kernel', 'lm_head'],
-      ['sample', 'sample'],
-    ],
-    policies: { unsupportedPrecision: 'error' },
-  };
-}
 
 // ===========================================================================
 // Test 1: removeSubgroups transform
@@ -515,67 +463,6 @@ function buildF16WeightProjectionGraph() {
 }
 
 // ===========================================================================
-// Test 6: useHead256PrefillAttention transform
-// ===========================================================================
-{
-  // The real graph now uses attn_head256 as primary. Build a synthetic graph
-  // with attn_small to test the transform function's swap behaviour.
-  const graph = structuredClone(REAL_GRAPH);
-  const prefillAttnIdx = graph.prefill.findIndex((step) => step[0] === 'attention');
-  ok(prefillAttnIdx !== -1, 'precondition: real graph must contain a prefill attention step');
-  graph.prefill[prefillAttnIdx] = ['attention', 'attn_small'];
-  const frozen = structuredClone(graph);
-  const result = useHead256PrefillAttention(graph, { ...CTX_F32, modelId: 'gemma-3-1b-it-q4k-ehf16-af32' });
-
-  ok(result !== null, 'useHead256PrefillAttention should return a non-null result');
-  equal(result.kernels.attn_small.kernel, 'attention_head256_f16kv.wgsl',
-    'prefill attention should be swapped to attention_head256_f16kv.wgsl');
-  equal(result.kernels.attn_decode.kernel, 'attention_decode_online_f16kv.wgsl',
-    'decode attention should remain unchanged');
-  equal(result.kernels.attn_small.digest, null,
-    'head256 prefill attention should clear the digest after remap');
-
-  deepEqual(graph, frozen, 'useHead256PrefillAttention must not mutate the input graph');
-}
-
-// ===========================================================================
-// Test 6b: useHead256PrefillAttention supports legacy streaming prefill graphs
-// ===========================================================================
-{
-  const graph = structuredClone(REAL_GRAPH);
-  const prefillAttentionIndex = graph.prefill.findIndex((step) => step[0] === 'attention');
-  ok(prefillAttentionIndex !== -1, 'precondition: real graph must contain a prefill attention step');
-  graph.kernels.attn_stream = {
-    ...graph.kernels[graph.prefill[prefillAttentionIndex][1]],
-    kernel: 'attention_streaming_f16kv.wgsl',
-    digest: 'sha256:legacy_prefill_stream',
-  };
-  graph.prefill[prefillAttentionIndex] = ['attention', 'attn_stream'];
-  const frozen = structuredClone(graph);
-
-  const result = useHead256PrefillAttention(graph, { ...CTX_F32, modelId: 'gemma-3-1b-it-q4k-ehf16-af32' });
-
-  ok(result !== null, 'useHead256PrefillAttention should remap legacy streaming prefill attention');
-  equal(result.kernels.attn_stream.kernel, 'attention_head256_f16kv.wgsl',
-    'legacy streaming prefill attention should be swapped to attention_head256_f16kv.wgsl');
-  equal(result.kernels.attn_stream.digest, null,
-    'legacy streaming prefill attention should clear the digest after remap');
-  equal(result.kernels.attn_decode.kernel, 'attention_decode_online_f16kv.wgsl',
-    'decode attention should remain unchanged');
-
-  deepEqual(graph, frozen, 'useHead256PrefillAttention must not mutate legacy streaming graphs');
-}
-
-// ===========================================================================
-// Test 6c: useHead256PrefillAttention returns null when already head256
-// ===========================================================================
-{
-  const graph = structuredClone(REAL_GRAPH);
-  const result = useHead256PrefillAttention(graph, { ...CTX_F32, modelId: 'gemma-3-1b-it-q4k-ehf16-af32' });
-  equal(result, null, 'useHead256PrefillAttention should return null when prefill already uses head256');
-}
-
-// ===========================================================================
 // Test 6d: grouped prefill graphs support streaming -> small remap
 // ===========================================================================
 {
@@ -617,102 +504,6 @@ function buildF16WeightProjectionGraph() {
   equal(result.kernels.attn_stream.digest, graph.kernels.attn_stream.digest,
     'grouped Gemma 4 streaming prefill attention should preserve its digest');
   deepEqual(graph, frozen, 'useHead256SmallPrefillAttention must not mutate grouped Gemma 4 graphs');
-}
-
-// ===========================================================================
-// Test 7: widenProjectionWeightsToF32 transform
-// ===========================================================================
-{
-  const graph = buildF16WeightProjectionGraph();
-  const frozen = structuredClone(graph);
-  const result = widenProjectionWeightsToF32(graph, CTX_F32);
-
-  ok(result !== null, 'widenProjectionWeightsToF32 should return a non-null result');
-
-  // Projection kernels should now use matmul_f32.wgsl
-  equal(result.kernels.proj_matmul.kernel, 'matmul_f32.wgsl',
-    'projection matmul should be widened to matmul_f32.wgsl');
-
-  // lm_head kernel must be UNCHANGED
-  equal(result.kernels.lm_head_kernel.kernel, 'matmul_f16w_f32a.wgsl',
-    'lm_head kernel should remain unchanged');
-
-  // embed kernel must be UNCHANGED
-  equal(result.kernels.embed.kernel, 'gather_f16.wgsl',
-    'embed kernel should remain unchanged');
-
-  // Original must not be mutated
-  deepEqual(graph, frozen, 'widenProjectionWeightsToF32 must not mutate the input graph');
-}
-
-// ===========================================================================
-// Test 8: remapDenseQ4KPrefillToQ4Native
-// ===========================================================================
-{
-  const graph = structuredClone(REAL_GRAPH);
-  const frozen = structuredClone(graph);
-  const result = remapDenseQ4KPrefillToQ4Native(graph, { ...CTX_F32, modelId: 'gemma-3-1b-it-q4k-ehf16-af32' });
-
-  ok(result !== null, 'remapDenseQ4KPrefillToQ4Native should remap Gemma 3 1B to the explicit shared Q4 prefill kernel');
-  const prefillProjectionFiles = collectKernelFilesForPhase(result, 'prefill');
-  ok(prefillProjectionFiles.has('fused_matmul_q4_batched_multicol_shared.wgsl'),
-    'remapDenseQ4KPrefillToQ4Native should swap prefill projections to fused_matmul_q4_batched_multicol_shared.wgsl');
-
-  deepEqual(graph, frozen, 'remapDenseQ4KPrefillToQ4Native must not mutate the input graph');
-}
-
-// ===========================================================================
-// Test 9: remapQ4KPrefillToDense — explicit diagnostic transform on Qwen
-// ===========================================================================
-{
-  const graph = structuredClone(QWEN_REAL_GRAPH);
-  const frozen = structuredClone(graph);
-  const result = remapQ4KPrefillToDense(graph, { ...CTX_F32, modelId: 'qwen-3-5-0-8b-q4k-ehaf16' });
-
-  ok(result, 'remapQ4KPrefillToDense should return a dense-prefill diagnostic graph on Qwen');
-
-  const prefillProjectionFiles = collectKernelFilesForPhase(result, 'prefill');
-  ok(prefillProjectionFiles.has('matmul_f16w_f32a.wgsl'),
-    'remapped Qwen prefill should have matmul_f16w_f32a.wgsl');
-  ok(!prefillProjectionFiles.has('fused_matmul_q4_batched_f16a.wgsl'),
-    'remapped Qwen prefill should no longer have fused_matmul_q4_batched_f16a.wgsl');
-
-  deepEqual(graph, frozen, 'remapQ4KPrefillToDense must not mutate the input graph');
-}
-
-// ===========================================================================
-// Test 10: useLinearDecodeProjectionF16 — no-op on the promoted Qwen primary graph
-// ===========================================================================
-{
-  const graph = structuredClone(QWEN_REAL_GRAPH);
-  const frozen = structuredClone(graph);
-  const result = useLinearDecodeProjectionF16(graph, {
-    ...CTX_F32,
-    modelId: 'qwen-3-5-0-8b-q4k-ehaf16',
-    layerTypes: qwenConversionConfig.inference.layerPattern.layerTypes,
-  });
-
-  equal(result, null,
-    'useLinearDecodeProjectionF16 should be a no-op when the promoted Qwen graph is already specialized');
-
-  deepEqual(graph, frozen, 'useLinearDecodeProjectionF16 must not mutate the input graph');
-}
-
-// ===========================================================================
-// Test 10b: useQwenDecodeF16Matmuls — no-op on the manifest-owned Q4 graph
-// ===========================================================================
-{
-  const graph = structuredClone(QWEN_REAL_GRAPH);
-  const frozen = structuredClone(graph);
-  const result = useQwenDecodeF16Matmuls(graph, {
-    ...CTX_F32,
-    modelId: 'qwen-3-5-0-8b-q4k-ehaf16',
-  });
-
-  equal(result, null,
-    'useQwenDecodeF16Matmuls should be a no-op when Qwen decode and LM head are manifest-owned Q4 kernels');
-
-  deepEqual(graph, frozen, 'useQwenDecodeF16Matmuls must not mutate the input graph');
 }
 
 // ===========================================================================
@@ -1018,44 +809,6 @@ function buildF16WeightProjectionGraph() {
     { kvDtype: 'f16', activationDtype: 'f32', outputDtype: 'f32' },
     'Gemma 4 12B full prefill attention should declare f32 Q/output and f16 KV'
   );
-}
-
-// ===========================================================================
-// Test 10f: remapQ4KDecodeToGemv — explicit diagnostic transform on Qwen
-// ===========================================================================
-{
-  const graph = structuredClone(QWEN_REAL_GRAPH);
-  const frozen = structuredClone(graph);
-  const result = remapQ4KDecodeToGemv(graph, {
-    ...CTX_F32,
-    modelId: 'qwen-3-5-0-8b-q4k-ehaf16',
-  });
-
-  ok(result, 'remapQ4KDecodeToGemv should return a GEMV diagnostic graph on Qwen');
-
-  const decodeFiles = collectKernelFilesForPhase(result, 'decode');
-  ok(decodeFiles.has('matmul_gemv_subgroup.wgsl'),
-    'remapped Qwen decode should have matmul_gemv_subgroup.wgsl');
-  ok(!decodeFiles.has('fused_matmul_q4.wgsl'),
-    'remapped Qwen decode should no longer have fused_matmul_q4.wgsl');
-
-  // Verify all projection ops now use the GEMV kernel
-  for (const op of ['q_proj', 'k_proj', 'v_proj', 'o_proj', 'gate_proj', 'up_proj', 'down_proj']) {
-    const step = result.decode.find((entry) => Array.isArray(entry) && entry[0] === op);
-    ok(step, `Remapped Qwen graph: ${op} step should exist in decode`);
-    const entry = result.kernels[step[1]];
-    equal(entry.kernel, 'matmul_gemv_subgroup.wgsl',
-      `Remapped Qwen graph: ${op} should use matmul_gemv_subgroup.wgsl, got ${entry.kernel}`);
-  }
-
-  // Verify prefill keeps the manifest WideTile/head256 primary path.
-  const prefillFiles = collectKernelFilesForPhase(result, 'prefill');
-  ok(prefillFiles.has('fused_matmul_q4_widetile.wgsl'),
-    'Remapped Qwen graph should keep fused_matmul_q4_widetile.wgsl in prefill');
-  ok(prefillFiles.has('attention_head256_f16kv.wgsl'),
-    'Remapped Qwen graph should keep attention_head256_f16kv.wgsl in prefill');
-
-  deepEqual(graph, frozen, 'remapQ4KDecodeToGemv must not mutate the input graph');
 }
 
 // ===========================================================================
@@ -1635,32 +1388,6 @@ function buildF16WeightProjectionGraph() {
     to: 'attention_small_f16kv.wgsl',
   });
   deepEqual(swapGraph, swapClone, 'purity: swapPrefillAttention must not mutate input');
-
-  const head256Graph = structuredClone(REAL_GRAPH);
-  const head256Clone = structuredClone(head256Graph);
-  useHead256PrefillAttention(head256Graph, CTX_F32);
-  deepEqual(head256Graph, head256Clone, 'purity: useHead256PrefillAttention must not mutate input');
-
-  // Apply widenProjectionWeightsToF32
-  const projGraph = buildF16WeightProjectionGraph();
-  const projClone = structuredClone(projGraph);
-  widenProjectionWeightsToF32(projGraph, CTX_F32);
-  deepEqual(projGraph, projClone, 'purity: widenProjectionWeightsToF32 must not mutate input');
-
-  // Apply remapDenseQ4KPrefillToQ4Native
-  const q4PrefillGraph = structuredClone(REAL_GRAPH);
-  const q4PrefillClone = structuredClone(q4PrefillGraph);
-  remapDenseQ4KPrefillToQ4Native(q4PrefillGraph, CTX_F32);
-  deepEqual(q4PrefillGraph, q4PrefillClone, 'purity: remapDenseQ4KPrefillToQ4Native must not mutate input');
-
-  const qwenLinearGraph = structuredClone(QWEN_REAL_GRAPH);
-  const qwenLinearClone = structuredClone(qwenLinearGraph);
-  useLinearDecodeProjectionF16(qwenLinearGraph, {
-    ...CTX_F32,
-    modelId: 'qwen-3-5-0-8b-q4k-ehaf16',
-    layerTypes: qwenConversionConfig.inference.layerPattern.layerTypes,
-  });
-  deepEqual(qwenLinearGraph, qwenLinearClone, 'purity: useLinearDecodeProjectionF16 must not mutate input');
 }
 
 // ===========================================================================

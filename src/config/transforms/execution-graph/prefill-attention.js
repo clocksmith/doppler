@@ -73,7 +73,7 @@ export function swapPrefillAttention(graph, ctx, opts) {
 }
 
 // =============================================================================
-// Transform: useHead256PrefillAttention
+// Transform: useHead256SmallPrefillAttention
 // =============================================================================
 
 /*
@@ -86,33 +86,6 @@ export function useHead256SmallPrefillAttention(graph, ctx) {
     from: 'attention_small_f16kv.wgsl',
     to: 'attention_head256_f16kv.wgsl',
   });
-}
-
-/*
- * Promote prefill attention onto the fixed 256-dim shared-block kernel.
- *
- */
-/** @type {typeof import('../execution-graph-transforms.js').useHead256PrefillAttention} */
-export function useHead256PrefillAttention(graph, ctx) {
-  let current = graph;
-  let changed = false;
-
-  const smallRemap = useHead256SmallPrefillAttention(current, ctx);
-  if (smallRemap) {
-    current = smallRemap;
-    changed = true;
-  }
-
-  const streamingRemap = swapPrefillAttention(current, ctx, {
-    from: 'attention_streaming_f16kv.wgsl',
-    to: 'attention_head256_f16kv.wgsl',
-  });
-  if (streamingRemap) {
-    current = streamingRemap;
-    changed = true;
-  }
-
-  return changed ? current : null;
 }
 
 /**

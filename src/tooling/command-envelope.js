@@ -180,22 +180,3 @@ export function isToolingSuccessEnvelope(value) {
   );
 }
 
-export function isToolingErrorEnvelope(value) {
-  if (!isPlainObject(value)) return false;
-  if (value.ok !== false) return false;
-  if (!Number.isInteger(value.schemaVersion) || value.schemaVersion !== TOOLING_ENVELOPE_SCHEMA_VERSION) {
-    return false;
-  }
-  if (value.surface !== null && typeof value.surface !== 'string') {
-    return false;
-  }
-  if (value.request !== null && !isPlainObject(value.request)) {
-    return false;
-  }
-  if (!isPlainObject(value.error)) return false;
-  if (typeof value.error.code !== 'string' || !value.error.code.trim()) return false;
-  if (typeof value.error.message !== 'string' || !value.error.message.trim()) return false;
-  if (value.error.details !== null && !isPlainObject(value.error.details)) return false;
-  if (value.error.retryable !== null && typeof value.error.retryable !== 'boolean') return false;
-  return true;
-}

@@ -28,6 +28,12 @@ export const LAYER_PROJECTION_OPS = new Set([
   'gate_proj', 'up_proj', 'down_proj',
 ]);
 
+/*
+ * Promote only Gemma 4 E2B INT4 PLE decode Q/K/V and online attention onto
+ * explicit f16 kernels. Prefill remains on manifest-owned f16kv fixed-head
+ * attention because the repository does not currently have pure-f16 head256 or
+ * head512 prefill kernels.
+ */
 export function useGemma4Int4PleSelectiveF16Decode(graph, ctx) {
   const result = cloneGraph(graph);
   let changed = false;
@@ -338,6 +344,15 @@ function transformGemma4F16Activations(graph, ctx, stableTextBoundary, preferWid
   return changed ? result : null;
 }
 
+/*
+ * Promote the Gemma 4 E2B INT4-PLE Q4K graph onto the all-f16 lane via the
+ * weights-ref sibling manifest gemma-4-e2b-it-q4k-ehf16-af16-int4ple. Mirrors
+ * useGemma4TextF16Activations: same Q4 weight capsule, kernels narrowed to f16
+ * activations, prefill projections promoted from widetile to widetile_f16a,
+ * decode projections to multicol_f16a, lm_head/sample/final_norm to their f16
+ * counterparts. Apple Metal stays disabled at the capability layer because the
+ * fused-q4k+f16 kernel pool produces NaN at L0.ffn_down on metal-3.
+ */
 export function useGemma4Int4PleAf16Activations(graph, ctx) {
   return transformGemma4F16Activations(graph, ctx, false, true);
 }

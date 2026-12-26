@@ -137,14 +137,6 @@ export interface WeightDebugFlags {
 }
 
 /**
- * Get layer weights from weights map with type narrowing.
- */
-export function getLayerWeights(
-  weights: Map<string, LayerWeights | Float32Array | GPUBuffer>,
-  key: string
-): LayerWeights | null;
-
-/**
  * Get or create GPU buffer for a weight tensor.
  */
 export function getWeightBuffer(

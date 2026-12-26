@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 
 import {
-  formatKernelPath,
   getActiveKernelPath,
   getActiveKernelPathPolicy,
   getActiveKernelPathSource,
@@ -16,14 +15,11 @@ import {
   getKernelPathStats,
   getKernelPathStrict,
   getLayerSteps,
-  isActiveKernelPathDequant,
-  isActiveKernelPathFusedQ4K,
   isKernelPathDequant,
   isKernelPathFusedQ4K,
   kernelPathRequiresBF16Weights,
   kernelPathRequiresF32MatmulWeights,
   resolveKernelPath,
-  resolveWeightRef,
   setActiveKernelPath,
   validateKernelPath,
 } from '../../src/config/kernel-path-loader.js';
@@ -292,8 +288,6 @@ try {
   assert.equal(getKernelPathKVDtype({ activationDtype: 'f32' }), 'f32');
   assert.equal(getKernelPathKVDtype(null), null);
 
-  assert.equal(resolveWeightRef('layers.{L}.attn.{L}.weight', 7), 'layers.7.attn.7.weight');
-
   const overridePath = {
     id: 'override-test',
     name: 'Override test',
@@ -485,7 +479,6 @@ try {
   assert.ok(stats.prefillSteps > 0);
   assert.ok(stats.uniqueKernels > 0);
   assert.equal(typeof stats.hasLayerOverrides, 'boolean');
-  assert.match(formatKernelPath(gemma3Path), /^gemma3-f16-fused-f16a-online:/);
 
   setActiveKernelPath(fusedPath, 'runtime', {
     mode: 'capability-aware',
@@ -494,8 +487,8 @@ try {
   });
   assert.equal(getActiveKernelPath(), fusedPath);
   assert.equal(getActiveKernelPathSource(), 'runtime');
-  assert.equal(isActiveKernelPathFusedQ4K(), true);
-  assert.equal(isActiveKernelPathDequant(), true);
+  assert.equal(isKernelPathFusedQ4K(), true);
+  assert.equal(isKernelPathDequant(), true);
   assert.deepEqual(
     getActiveKernelPathPolicy(),
     {

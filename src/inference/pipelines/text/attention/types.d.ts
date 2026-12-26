@@ -126,11 +126,6 @@ export interface AttentionDebugFlags {
 export function shouldDebugLayer(layerIdx: number, debugLayers: number[] | null | undefined): boolean;
 
 /**
- * Release buffer or track for later cleanup (recording mode).
- */
-export function releaseOrTrack(recorder: CommandRecorder | undefined, buffer: GPUBuffer): void;
-
-/**
  * Get or create a buffer of ones for Q/K norm when per-head weights are absent.
  */
 export function getQKNormOnesBuffer(headDim: number): GPUBuffer;

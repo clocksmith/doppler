@@ -89,8 +89,6 @@ export declare function shouldQuantize(
   options?: QuantizeOptions
 ): boolean;
 
-export declare function getQuantizedSize(shape: number[]): number;
-
 /**
  * Per-row symmetric int4 quantization for a 2D weight matrix.
  * Returns packed int4 nibbles (rows × cols/2 bytes) plus per-row scales.

@@ -17,13 +17,6 @@ export function resolveFinitenessAbsThreshold(value) {
   return DEFAULT_FINITENESS_ABS_THRESHOLD;
 }
 
-export function shouldTriggerFinitenessValue(value, absThreshold = DEFAULT_FINITENESS_ABS_THRESHOLD) {
-  if (!Number.isFinite(value)) {
-    return true;
-  }
-  return Math.abs(value) > resolveFinitenessAbsThreshold(absThreshold);
-}
-
 let checkFinitenessPipeline = null;
 let checkFinitenessPipelineEpoch = -1;
 

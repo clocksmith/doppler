@@ -50,11 +50,6 @@ export declare function pickModelFiles(options?: { multiple?: boolean }): Promis
  */
 export declare function pickModelDirectory(): Promise<PickResult | null>;
 
-/**
- * Detect model format from files
- */
-export declare function detectModelFormat(files: File[]): 'gguf' | 'safetensors' | 'unknown';
-
 export default pickGGUFFile;
 
 export declare function attachRelativePath(file: File | null | undefined, relativePath: string | null | undefined): void;

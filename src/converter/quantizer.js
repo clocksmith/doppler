@@ -436,8 +436,3 @@ export function shouldQuantize(tensorName, shape, options = {}) {
   return true;
 }
 
-export function getQuantizedSize(shape) {
-  const numElements = shape.reduce((a, b) => a * b, 1);
-  const numBlocks = Math.ceil(numElements / QK_K);
-  return numBlocks * QK4_K_BLOCK_SIZE;
-}

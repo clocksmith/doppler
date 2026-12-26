@@ -80,4 +80,3 @@ export declare function createToolingErrorEnvelope(
 ): ToolingErrorEnvelope;
 
 export declare function isToolingSuccessEnvelope(value: unknown): value is ToolingSuccessEnvelope;
-export declare function isToolingErrorEnvelope(value: unknown): value is ToolingErrorEnvelope;

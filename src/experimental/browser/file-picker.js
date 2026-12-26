@@ -264,13 +264,4 @@ function pickDirectoryWithFileInput() {
 // ============================================================================
 
 
-export function detectModelFormat(files) {
-  for (const file of files) {
-    const name = file.name.toLowerCase();
-    if (name.endsWith('.gguf')) return 'gguf';
-    if (name.endsWith('.safetensors')) return 'safetensors';
-  }
-  return 'unknown';
-}
-
 export default pickGGUFFile;

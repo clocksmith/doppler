@@ -1,29 +1,6 @@
 
 import { log } from "../../../../debug/index.js";
 
-export function resolveActivationDtype(executionPlanState, runtimeConfig, modelConfig) {
-  const fromExecutionPlan = executionPlanState?.primaryPlan?.activationDtype ?? null;
-  const fromRuntimeConfig = runtimeConfig?.inference?.compute?.activationDtype ?? null;
-  const fromModelConfig = modelConfig?.activationDtype ?? null;
-
-  const allSources = {
-    executionPlan: fromExecutionPlan,
-    runtimeConfig: fromRuntimeConfig,
-    modelConfig: fromModelConfig,
-  };
-
-  if (fromExecutionPlan != null) {
-    return { activationDtype: fromExecutionPlan, source: 'executionPlan', allSources };
-  }
-  if (fromRuntimeConfig != null) {
-    return { activationDtype: fromRuntimeConfig, source: 'runtimeConfig', allSources };
-  }
-  if (fromModelConfig != null) {
-    return { activationDtype: fromModelConfig, source: 'modelConfig', allSources };
-  }
-  return { activationDtype: null, source: 'none', allSources };
-}
-
 export function assertDtypeConsistency(executionPlanState, runtimeConfig, layerContext) {
   const fromExecutionPlan = executionPlanState?.primaryPlan?.activationDtype ?? null;
   const fromRuntimeConfig = runtimeConfig?.inference?.compute?.activationDtype ?? null;

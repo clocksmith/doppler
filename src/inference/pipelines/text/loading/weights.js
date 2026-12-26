@@ -15,16 +15,7 @@ import { createTensor } from "../../../../gpu/tensor.js";
 // ============================================================================
 
 
-function isLayerWeights(value) {
-  return value !== null && typeof value === 'object' && !ArrayBuffer.isView(value) && !('getMappedRange' in  (value)) && !isWeightBuffer(value) && !isCpuWeightBuffer(value);
-}
 
-
-export function getLayerWeights(weights, key) {
-  const value = weights.get(key);
-  if (value && isLayerWeights(value)) return value;
-  return null;
-}
 
 // ============================================================================
 // Weight Buffer Creation

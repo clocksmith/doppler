@@ -1,6 +1,5 @@
 
 
-import { releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { getConstantVectorBuffer } from '../../../../gpu/constant-buffer.js';
 
 // ============================================================================
@@ -18,15 +17,6 @@ export function shouldDebugLayer(layerIdx, debugLayers) {
   return debugLayers.includes(layerIdx);
 }
 
-
-/** @type {typeof import('./types.js').releaseOrTrack} */
-export function releaseOrTrack(recorder, buffer) {
-  if (recorder) {
-    recorder.trackTemporaryBuffer(buffer);
-  } else {
-    releaseBuffer(buffer);
-  }
-}
 
 // ============================================================================
 // Q/K Norm Cache

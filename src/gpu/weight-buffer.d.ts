@@ -170,12 +170,6 @@ export function createSplitWeightBuffer(
 ): SplitWeightBuffer;
 
 /**
- * Check if weight is stored in column-major (pre-transposed) format.
- * Column-major weights use transposeB=false in matmul.
- */
-export function isColumnMajor(weight: WeightBuffer): boolean;
-
-/**
  * Check if weight buffer is a specific type for type guards.
  */
 export function isWeightBuffer(value: unknown): value is WeightBuffer;

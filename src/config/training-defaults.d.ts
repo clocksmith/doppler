@@ -15,8 +15,3 @@ export declare function createTrainingConfig(
   overrides?: TrainingConfigOverrides
 ): TrainingConfigSchema;
 
-export declare function getTrainingConfig(): TrainingConfigSchema;
-export declare function setTrainingConfig(
-  overrides?: TrainingConfigOverrides
-): TrainingConfigSchema;
-export declare function resetTrainingConfig(): TrainingConfigSchema;

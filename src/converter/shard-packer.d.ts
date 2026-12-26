@@ -121,10 +121,3 @@ export declare class ShardPacker {
   reset(): void;
 }
 
-/**
- * Sort tensors by component group for optimal shard packing.
- */
-export declare function sortTensorsByGroup(
-  tensors: TensorInfoSchema[],
-  modelType: ModelType
-): TensorInfoSchema[];

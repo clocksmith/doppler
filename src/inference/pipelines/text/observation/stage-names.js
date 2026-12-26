@@ -212,6 +212,3 @@ export function canonicalizeProbeStage(probeStageName) {
   return PROBE_TO_CANONICAL[probeStageName] ?? null;
 }
 
-export function isValidStage(stageName) {
-  return stageName in STAGE_TO_CLASS_MAP;
-}

@@ -79,19 +79,3 @@ export function createTrainingConfig(overrides = {}) {
   };
 }
 
-let trainingConfig = createTrainingConfig();
-
-export function getTrainingConfig() {
-  return trainingConfig;
-}
-
-/** @type {typeof import('./training-defaults.js').setTrainingConfig} */
-export function setTrainingConfig(overrides) {
-  trainingConfig = createTrainingConfig(overrides);
-  return trainingConfig;
-}
-
-export function resetTrainingConfig() {
-  trainingConfig = createTrainingConfig();
-  return trainingConfig;
-}

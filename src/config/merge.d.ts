@@ -130,40 +130,6 @@ export function mergeConfig(
 ): MergedConfig;
 
 /**
- * Format merged config sources for logging.
- *
- * @param merged - Merged config with sources
- * @returns Formatted string showing value sources
- *
- * @example
- * ```
- * inference.attention.slidingWindow: 4096 (manifest)
- * inference.normalization.rmsNormWeightOffset: true (manifest)
- * inference.rope.ropeTheta: 10000 (manifest)
- * ```
- */
-export function formatConfigSources(merged: MergedConfig): string;
-
-/**
- * Get config values by source.
- *
- * @param merged - Merged config with sources
- * @param source - Source to filter by
- * @returns Array of [path, value] pairs from the specified source
- */
-export function getValuesBySource(
-  merged: MergedConfig,
-  source: ConfigSource
-): Array<[string, unknown]>;
-
-/**
- * Summarize config sources for logging.
- *
- * @returns Object with counts: { manifest: N, runtime: N }
- */
-export function summarizeSources(merged: MergedConfig): { manifest: number; runtime: number };
-
-/**
  * Dump every tracked config field and its source.
  *
  * Returns a plain object mapping each dot-path field tracked in the merged

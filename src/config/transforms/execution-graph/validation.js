@@ -1,5 +1,4 @@
 import { F16_TO_F32_ACTIVATION_MAP, cloneGraph, deriveKernelEntry, deriveKernelEntryWithPrecision, deriveKernelKey } from './dtype.js';
-import { LAYER_PROJECTION_OPS } from './fusion.js';
 
 export const SUBGROUP_REQUIRING_FILES = new Set([
   'attention_decode_online_f16kv.wgsl',
@@ -51,6 +50,10 @@ export function remapStepKeys(steps, keyMap) {
   });
 }
 
+/*
+ * Find the first kernel key used by matching ops in a phase whose shader file
+ * satisfies the provided predicate.
+ */
 export function findPhaseKernelKey(graph, steps, ops, predicate) {
   for (const step of steps || []) {
     if (!ops.has(step[0])) {
@@ -64,6 +67,9 @@ export function findPhaseKernelKey(graph, steps, ops, predicate) {
   return null;
 }
 
+/*
+ * Find an existing kernel key by shader file and entry point.
+ */
 export function findKernelKeyByFileAndEntry(graph, filename, entryPoint) {
   for (const [key, entry] of Object.entries(graph.kernels)) {
     if (entry.kernel === filename && entry.entry === entryPoint) {
@@ -137,6 +143,12 @@ export function deriveQ4PrefillF32ActivationKernelEntry(base, options = {}) {
   );
 }
 
+/*
+ * Remove subgroup shader dependencies from decode and postLayer steps.
+ * Prefill steps are left untouched (they already use tiled matmul).
+ *
+ * Returns null if the graph has no subgroup kernels.
+ */
 export function removeSubgroups(graph, ctx) {
   const hasAnyFallbackKernel = Object.values(graph.kernels).some(requiresNoSubgroupFallback);
   if (!hasAnyFallbackKernel) {
@@ -266,6 +278,11 @@ export const FULL_F32_SHADER_MAP = new Map([
   ...ATTENTION_F16KV_TO_F32_ENTRIES,
 ]);
 
+/*
+ * Activation-only widening: f16-activation shaders → f32-activation variants
+ * that still use f16 for weights and KV cache. Requires shader-f16 for weight
+ * and KV buffer reads.
+ */
 export function widenToF32Activations(graph, ctx) {
   // Bail out if fused f16 FFN is present — no direct f32 equivalent
   if (hasKernelFile(graph, 'fused_ffn_f16.wgsl')) {
@@ -323,111 +340,3 @@ export const DENSE_Q4_PREFILL_FILES = new Set([
   'matmul_f16_tiled.wgsl',
 ]);
 
-export function widenProjectionWeightsToF32(graph, ctx) {
-  // Collect kernel keys used by layer projection steps across all phases
-  const projectionKernelKeys = new Set();
-  const allPhases = ['preLayer', 'decode', 'prefill', 'postLayer'];
-
-  for (const phase of allPhases) {
-    const steps = graph[phase];
-    if (!Array.isArray(steps)) {
-      continue;
-    }
-    for (const step of steps) {
-      const op = step[0];
-      const kernelKey = step[1];
-      if (LAYER_PROJECTION_OPS.has(op) && kernelKey) {
-        projectionKernelKeys.add(kernelKey);
-      }
-    }
-  }
-
-  if (projectionKernelKeys.size === 0) {
-    return null;
-  }
-
-  // Check whether any of those keys reference a swappable matmul
-  const keysToSwap = new Set();
-  for (const key of projectionKernelKeys) {
-    const entry = graph.kernels[key];
-    if (entry && PROJECTION_MATMUL_FILES.has(entry.kernel)) {
-      keysToSwap.add(key);
-    }
-  }
-
-  if (keysToSwap.size === 0) {
-    return null;
-  }
-
-  const result = cloneGraph(graph);
-
-  for (const key of keysToSwap) {
-    const entry = result.kernels[key];
-    result.kernels[key] = deriveKernelEntry(entry, 'matmul_f32.wgsl', 'main');
-  }
-
-  return result;
-}
-
-export function remapDenseQ4KPrefillToQ4Native(graph, ctx) {
-  const densePrefillProjectionSteps = (graph.prefill || []).filter((step) => {
-    if (!LAYER_PROJECTION_OPS.has(step[0])) {
-      return false;
-    }
-    const entry = graph.kernels[step[1]];
-    return entry != null && DENSE_Q4_PREFILL_FILES.has(entry.kernel);
-  });
-  if (densePrefillProjectionSteps.length === 0) {
-    return null;
-  }
-
-  const result = cloneGraph(graph);
-  const existingSharedKey = findKernelKeyByFileAndEntry(
-    result,
-    'fused_matmul_q4_batched_multicol_shared.wgsl',
-    'main'
-  );
-  let sharedKey = existingSharedKey;
-  if (!sharedKey) {
-    const q4DecodeKey = findPhaseKernelKey(
-      graph,
-      graph.decode || [],
-      LAYER_PROJECTION_OPS,
-      (entry) => entry.kernel === 'fused_matmul_q4.wgsl'
-    );
-    if (!q4DecodeKey) {
-      return null;
-    }
-    const q4DecodeEntry = result.kernels[q4DecodeKey];
-    sharedKey = deriveKernelKey(result.kernels, q4DecodeKey, '_prefill_shared');
-    result.kernels[sharedKey] = deriveKernelEntry(
-      q4DecodeEntry,
-      'fused_matmul_q4_batched_multicol_shared.wgsl',
-      'main',
-      null
-    );
-  }
-
-  let changed = false;
-  result.prefill = (result.prefill || []).map((step) => {
-    const op = step[0];
-    if (!LAYER_PROJECTION_OPS.has(op)) {
-      return step;
-    }
-    const entry = result.kernels[step[1]];
-    if (!entry || !DENSE_Q4_PREFILL_FILES.has(entry.kernel)) {
-      return step;
-    }
-
-    const replacementKey = sharedKey;
-    if (replacementKey === step[1]) {
-      return step;
-    }
-    changed = true;
-    const next = [...step];
-    next[1] = replacementKey;
-    return next;
-  });
-
-  return changed ? result : null;
-}

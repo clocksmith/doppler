@@ -46,12 +46,6 @@ export function getKernelPathKVDtype(
 export function resolveKernelPath(ref: KernelPathRef): KernelPathSchema | null;
 
 /**
- * Resolve layer index template in weight references.
- * Replaces {L} with the actual layer index.
- */
-export function resolveWeightRef(template: string, layerIndex: number): string;
-
-/**
  * Get steps for a specific layer, applying any overrides.
  */
 export function getLayerSteps(
@@ -221,24 +215,9 @@ export function isKernelPathFusedQ4K(path?: KernelPathSchema | null): boolean;
 export function kernelPathRequiresF32MatmulWeights(path?: KernelPathSchema | null): boolean;
 
 /**
- * Check if the active kernel path uses fused Q4K matmul.
- */
-export function isActiveKernelPathFusedQ4K(): boolean;
-
-/**
  * Check if a kernel path uses dequant (non-fused) Q4K matmul.
  */
 export function isKernelPathDequant(path?: KernelPathSchema | null): boolean;
-
-/**
- * Check if the active kernel path uses dequant (non-fused) Q4K matmul.
- */
-export function isActiveKernelPathDequant(): boolean;
-
-/**
- * Format kernel path for logging.
- */
-export function formatKernelPath(path: KernelPathSchema): string;
 
 /**
  * Get summary statistics for a kernel path.

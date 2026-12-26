@@ -20,16 +20,6 @@ export interface DtypeConsistencyResult {
 export type { ImplicitDtypeTransitionOptions } from "../../../../config/dtype-transition-contract.js";
 
 /**
- * Resolve activation dtype from all available sources.
- * Returns { activationDtype, source, allSources } for diagnostics.
- */
-export declare function resolveActivationDtype(
-  executionPlanState: Record<string, unknown> | null,
-  runtimeConfig: Record<string, unknown> | null,
-  modelConfig: Record<string, unknown> | null
-): ResolvedActivationDtype;
-
-/**
  * Assert dtype consistency across all resolution paths.
  * Logs a warning if they disagree. Does not throw.
  */

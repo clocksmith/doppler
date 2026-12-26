@@ -19,5 +19,4 @@ export declare const hasExplicitF32ActivationContract: any;
 export declare const narrowToF16Activations: any;
 export declare const replacePhaseStepKernelKey: any;
 export declare const useQwen36F16Activations: any;
-export declare const useQwenDecodeF16Matmuls: any;
 export declare const useQwenF16PrimaryMatmuls: any;

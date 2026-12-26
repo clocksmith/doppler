@@ -92,10 +92,6 @@ export function resolveKernelPath(ref) {
 // Step Resolution
 // =============================================================================
 
-export function resolveWeightRef(template, layerIndex) {
-  return template.replace(/\{L\}/g, String(layerIndex));
-}
-
 export function getLayerSteps(
   path,
   layerIndex,
@@ -685,10 +681,6 @@ export function kernelPathRequiresBF16Weights(path = undefined) {
   return kernelPathRequiresWeightDtype(path, 'bf16');
 }
 
-export function isActiveKernelPathFusedQ4K() {
-  return isKernelPathFusedQ4K(activeKernelPath);
-}
-
 export function isKernelPathDequant(path = undefined) {
   const lookupPath = path === undefined ? activeKernelPath : path;
   if (!lookupPath) return false;
@@ -696,18 +688,9 @@ export function isKernelPathDequant(path = undefined) {
   return kernelSteps.some((step) => step.kernel.startsWith('matmul_'));
 }
 
-export function isActiveKernelPathDequant() {
-  return isKernelPathDequant(activeKernelPath);
-}
-
 // =============================================================================
 // Debug/Logging
 // =============================================================================
-
-export function formatKernelPath(path) {
-  const decodeOps = path.decode.steps.map(s => s.op).join(' -> ');
-  return `${path.id}: ${decodeOps}`;
-}
 
 export function getKernelPathStats(path) {
   const allKernels = new Set();

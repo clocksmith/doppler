@@ -1,4 +1,4 @@
-import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
+import { releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { createTensor } from '../../../../gpu/tensor.js';
 import { runMatmul, recordMatmul } from '../../../../gpu/kernels/matmul.js';
 import { runRMSNorm, recordRMSNorm } from '../../../../gpu/kernels/rmsnorm.js';
@@ -545,21 +545,3 @@ export async function runInklingMessageReadout(target, prevBlockStates, prevHidd
   return out.buffer;
 }
 
-/** @type {typeof import('./loop-layer-executor.js').cloneBufferGPU} */
-export function cloneBufferGPU(target, srcBuffer, label) {
-  const recorder = target && 'getEncoder' in target && typeof target.getEncoder === 'function' ? target : null;
-  const dst = acquireBuffer(srcBuffer.size, srcBuffer.usage, label);
-  if (recorder) {
-    recorder.getEncoder().copyBufferToBuffer(srcBuffer, 0, dst, 0, srcBuffer.size);
-    return dst;
-  }
-  const device = target && 'createCommandEncoder' in target && typeof target.createCommandEncoder === 'function' ? target : null;
-  if (!device) {
-    releaseBuffer(dst);
-    throw new Error('cloneBufferGPU requires a recorder or GPUDevice.');
-  }
-  const encoder = device.createCommandEncoder({ label });
-  encoder.copyBufferToBuffer(srcBuffer, 0, dst, 0, srcBuffer.size);
-  device.queue.submit([encoder.finish()]);
-  return dst;
-}

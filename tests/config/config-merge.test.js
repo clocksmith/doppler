@@ -2,9 +2,6 @@ import assert from 'node:assert/strict';
 
 const {
   mergeConfig,
-  formatConfigSources,
-  getValuesBySource,
-  summarizeSources,
 } = await import('../../src/config/merge.js');
 
 // Minimal valid manifest for mergeConfig
@@ -220,75 +217,11 @@ function createManifest(overrides = {}) {
   assert.equal(merged._sources.get('inference.rope.partialRotaryFactor'), 'manifest');
 }
 
-// === formatConfigSources ===
-
-{
-  const manifest = createManifest();
-  const merged = mergeConfig(manifest, {
-    attention: { causal: false },
-  });
-
-  const formatted = formatConfigSources(merged);
-  assert.equal(typeof formatted, 'string');
-  assert.ok(formatted.includes('inference.attention.causal: false (runtime)'));
-  assert.ok(formatted.includes('inference.attention.queryPreAttnScalar: 1 (manifest)'));
-
-  // Output should be sorted
-  const lines = formatted.split('\n');
-  const sortedLines = [...lines].sort();
-  assert.deepEqual(lines, sortedLines);
-}
-
-// === getValuesBySource ===
-
-{
-  const manifest = createManifest();
-  const merged = mergeConfig(manifest, {
-    attention: { causal: false },
-    rope: { ropeTheta: 999 },
-  });
-
-  const runtimeValues = getValuesBySource(merged, 'runtime');
-  assert.ok(Array.isArray(runtimeValues));
-  assert.ok(runtimeValues.length >= 2);
-
-  const runtimePaths = runtimeValues.map(([path]) => path);
-  assert.ok(runtimePaths.includes('inference.attention.causal'));
-  assert.ok(runtimePaths.includes('inference.rope.ropeTheta'));
-
-  // Verify values match
-  const causalEntry = runtimeValues.find(([p]) => p === 'inference.attention.causal');
-  assert.equal(causalEntry[1], false);
-
-  const manifestValues = getValuesBySource(merged, 'manifest');
-  assert.ok(manifestValues.length > 0);
-  const manifestPaths = manifestValues.map(([path]) => path);
-  assert.ok(manifestPaths.includes('inference.attention.queryPreAttnScalar'));
-}
-
-// === summarizeSources ===
-
-{
-  const manifest = createManifest();
-  const merged = mergeConfig(manifest, {
-    attention: { causal: false },
-  });
-
-  const summary = summarizeSources(merged);
-  assert.equal(typeof summary.manifest, 'number');
-  assert.equal(typeof summary.runtime, 'number');
-  assert.ok(summary.manifest > 0);
-  assert.ok(summary.runtime >= 1);
-  assert.equal(summary.manifest + summary.runtime, merged._sources.size);
-}
-
 {
   // No overrides means all manifest
   const manifest = createManifest();
   const merged = mergeConfig(manifest, undefined);
-  const summary = summarizeSources(merged);
-  assert.equal(summary.runtime, 0);
-  assert.ok(summary.manifest > 0);
+  assert.deepEqual([...new Set(merged._sources.values())], ['manifest']);
 }
 
 {

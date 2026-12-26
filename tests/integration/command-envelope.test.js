@@ -5,7 +5,6 @@ import {
   ToolingCommandError,
   createToolingErrorEnvelope,
   createToolingSuccessEnvelope,
-  isToolingErrorEnvelope,
   isToolingSuccessEnvelope,
   normalizeToToolingCommandError,
 } from '../../src/tooling/command-envelope.js';
@@ -78,7 +77,6 @@ import {
   assert.equal(errorEnvelope.schemaVersion, TOOLING_ENVELOPE_SCHEMA_VERSION);
   assert.equal(errorEnvelope.surface, 'browser');
   assert.equal(errorEnvelope.error.code, 'relay_failed');
-  assert.equal(isToolingErrorEnvelope(errorEnvelope), true);
 }
 
 {

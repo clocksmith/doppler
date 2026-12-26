@@ -2,9 +2,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const { resolveCapabilityTransforms } = await import('../../src/rules/capability-transform-resolver.js');
-const { remapQ4KDecodeToGemv, remapQ4KDecodeFFNToGemv, remapQ4KDecodeAttentionToGemv, remapQ4KDecodeAttentionToFusedQ4KGemv, remapQ4KPrefillToDense } = await import(
-  '../../src/config/transforms/execution-graph-transforms.js'
-);
 
 const conversionConfig = JSON.parse(
   fs.readFileSync(
@@ -18,19 +15,6 @@ const capabilities = {
   hasSubgroups: true,
   hasF16: true,
   maxWorkgroupStorageSize: 32768,
-};
-
-const transformCtx = {
-  capabilities,
-  activationDtype: 'f32',
-  kvDtype: 'f16',
-  modelId: 'qwen-3-5-0-8b-q4k-ehaf16',
-  layerTypes: conversionConfig.inference.layerPattern.layerTypes,
-};
-
-const diagnosticTransformCtx = {
-  ...transformCtx,
-  activationDtype: 'f32',
 };
 
 // =============================================================================
@@ -72,33 +56,6 @@ const diagnosticTransformCtx = {
   });
   assert.deepEqual(resolvedAmd.names, [],
     'AMD Vulkan: no capability transforms needed (fused Q4 is primary path)');
-}
-
-// =============================================================================
-// Direct transform functions remain available as explicit diagnostic transforms
-// on the fused-Q4 primary graph.
-// =============================================================================
-{
-  assert.ok(
-    remapQ4KDecodeToGemv(structuredClone(execution), diagnosticTransformCtx),
-    'remapQ4KDecodeToGemv should produce an explicit GEMV diagnostic graph'
-  );
-  assert.ok(
-    remapQ4KDecodeAttentionToGemv(structuredClone(execution), diagnosticTransformCtx),
-    'remapQ4KDecodeAttentionToGemv should produce an attention-only GEMV diagnostic graph'
-  );
-  assert.ok(
-    remapQ4KDecodeAttentionToFusedQ4KGemv(structuredClone(execution), diagnosticTransformCtx),
-    'remapQ4KDecodeAttentionToFusedQ4KGemv should produce a fused-Q4K-GEMV diagnostic graph'
-  );
-  assert.ok(
-    remapQ4KDecodeFFNToGemv(structuredClone(execution), diagnosticTransformCtx),
-    'remapQ4KDecodeFFNToGemv should produce an FFN-only GEMV diagnostic graph'
-  );
-  assert.ok(
-    remapQ4KPrefillToDense(structuredClone(execution), diagnosticTransformCtx),
-    'remapQ4KPrefillToDense should produce a dense-prefill diagnostic graph'
-  );
 }
 
 // =============================================================================
@@ -226,4 +183,4 @@ const diagnosticTransformCtx = {
   );
 }
 
-console.log('qwen-execution-v1-gemv-diagnostic-transforms.test: ok');
+console.log('qwen-execution-v1-primary-graph.test: ok');

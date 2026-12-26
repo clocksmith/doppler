@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const { MemoryMonitor, MemoryTimeSeries, captureMemorySnapshot } = await import('../../src/loader/memory-monitor.js');
+const { MemoryMonitor, captureMemorySnapshot } = await import('../../src/loader/memory-monitor.js');
 
 const originalSetInterval = globalThis.setInterval;
 const originalClearInterval = globalThis.clearInterval;
@@ -33,15 +33,6 @@ try {
     monitor.stop('done', getState);
 
     assert.deepEqual(cleared.slice(0, 2), [1, 2]);
-  }
-
-  {
-    const series = new MemoryTimeSeries(1000);
-    series.start();
-    series.start();
-    series.stop();
-
-    assert.deepEqual(cleared.slice(2), [3, 4]);
   }
 } finally {
   globalThis.setInterval = originalSetInterval;

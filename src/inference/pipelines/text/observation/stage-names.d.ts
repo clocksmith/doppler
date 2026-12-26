@@ -85,4 +85,3 @@ export declare const PROBE_TO_CANONICAL: Readonly<Record<string, StageName>>;
 
 export declare function getOperatorClass(stageName: StageName): OperatorClass | null;
 export declare function canonicalizeProbeStage(probeStageName: string): StageName | null;
-export declare function isValidStage(stageName: StageName): boolean;

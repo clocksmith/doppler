@@ -9,7 +9,6 @@ import {
   float16ToFloat32,
   float32ToFloat16,
   getQ4KSize,
-  getQuantizedSize,
   quantizeF16ToQ4KM,
   quantizeQ4KBlock,
   quantizeToQ4KM,
@@ -152,7 +151,6 @@ for (const length of [32, 256, 300]) {
   assert.equal(row.quantized.length, getQ4KSize(shape, 'row'));
   assert.equal(col.quantized.length, getQ4KSize(shape, 'col'));
   assert.equal(getQ4KSize(shape, 'unknown-layout'), getQ4KSize(shape, 'flat'));
-  assert.equal(getQuantizedSize(shape), getQ4KSize(shape, 'flat'));
 
   assert.equal(col.transposedShape[0], shape[1]);
   assert.equal(col.transposedShape[1], shape[0]);

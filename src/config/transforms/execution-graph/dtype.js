@@ -312,6 +312,11 @@ export const F16_TO_F32_ACTIVATION_MAP = new Map([
 export const F32_TO_F16_ACTIVATION_MAP = new Map(
   Array.from(F16_TO_F32_ACTIVATION_MAP.entries(), ([from, to]) => [to, from])
 );
+F32_TO_F16_ACTIVATION_MAP.set('gather.wgsl', 'gather_f16.wgsl');
+F32_TO_F16_ACTIVATION_MAP.set('attention_head256_f16kv.wgsl', 'attention_small_f16.wgsl');
+// head512 pure-f16 prefill is model-scoped; keep generic Gemma 4 E2B
+// f16 requests fail-closed until that path has its own evidence.
+F32_TO_F16_ACTIVATION_MAP.delete('attention_head512_f16kv.wgsl');
 
 export function hasExplicitF32ActivationContract(entry) {
   const precision = entry?.precision;
@@ -323,6 +328,14 @@ export function hasExplicitF32ActivationContract(entry) {
     || precision.outputDtype === 'f32';
 }
 
+/*
+ * Activation-only narrowing: f32-activation shaders that still consume f16
+ * weights/KV are rewritten onto the matching f16-activation lane.
+ *
+ * This is the inverse of `widenToF32Activations` and is used when a
+ * runtime session explicitly requests f16 activations for an execution-v1
+ * graph that was authored with conservative f32 activation defaults.
+ */
 export function narrowToF16Activations(graph, ctx) {
   if (ctx.activationDtype !== 'f16' || ctx.capabilities?.hasF16 !== true) {
     return null;
@@ -348,67 +361,18 @@ export function narrowToF16Activations(graph, ctx) {
   return result;
 }
 
-export function useQwenDecodeF16Matmuls(graph, ctx) {
-  const result = cloneGraph(graph);
-  let changed = false;
-
-  for (const op of ['gate_proj', 'up_proj']) {
-    const stepIndex = (result.decode || []).findIndex((entry) => Array.isArray(entry) && entry[0] === op);
-    if (stepIndex === -1) {
-      continue;
-    }
-    const step = result.decode[stepIndex];
-    const kernelKey = step[1];
-    const kernelEntry = result.kernels[kernelKey];
-    if (!kernelEntry) {
-      continue;
-    }
-    const derivedEntry = deriveLinearDecodeF16KernelEntry(kernelEntry);
-    if (!derivedEntry) {
-      continue;
-    }
-    const derivedKey = deriveKernelKey(result.kernels, kernelKey, '_decode_f16out');
-    result.kernels[derivedKey] = derivedEntry;
-    const replacement = [...step];
-    replacement[1] = derivedKey;
-    result.decode = [
-      ...result.decode.slice(0, stepIndex),
-      replacement,
-      ...result.decode.slice(stepIndex + 1),
-    ];
-    changed = true;
-  }
-
-  const postLayerResult = replacePhaseStepKernelKey(
-    result.postLayer ?? [],
-    'lm_head',
-    (() => {
-      const lmHeadStep = (result.postLayer || []).find((entry) => Array.isArray(entry) && entry[0] === 'lm_head');
-      if (!lmHeadStep) {
-        return null;
-      }
-      const lmHeadKernelKey = lmHeadStep[1];
-      const lmHeadKernel = result.kernels[lmHeadKernelKey];
-      if (!lmHeadKernel) {
-        return null;
-      }
-      const derivedEntry = deriveLmHeadDecodeF16KernelEntry(lmHeadKernel);
-      if (!derivedEntry) {
-        return null;
-      }
-      const derivedKey = deriveKernelKey(result.kernels, lmHeadKernelKey, '_decode_f16out');
-      result.kernels[derivedKey] = derivedEntry;
-      return derivedKey;
-    })()
-  );
-  if (postLayerResult.changed) {
-    result.postLayer = postLayerResult.steps;
-    changed = true;
-  }
-
-  return changed ? result : null;
-}
-
+/*
+ * Select the Qwen 3.5 small-model execution graph's selective f16 probe lane
+ * when the runtime explicitly requests f16 activations.
+ *
+ * This transform narrows the decode projection and LM-head path while keeping
+ * `o_proj` on the stable manifest-owned f32-output kernel. The prefill path is
+ * already authored in the manifest on WideTile/head256 kernels and remains
+ * manifest-owned. The residual stream feeds directly into the next RMSNorm, and
+ * the Qwen 3.5 0.8B promoted f16 lane becomes numerically unstable when
+ * `o_proj` writes f16 there (observed first at the first full-attention block's
+ * post-attention RMSNorm).
+ */
 export function useQwenF16PrimaryMatmuls(graph, ctx) {
   const layerTypes = Array.isArray(ctx.layerTypes) ? ctx.layerTypes : null;
   if (!layerTypes || layerTypes.length === 0) {
@@ -502,6 +466,9 @@ export function useQwenF16PrimaryMatmuls(graph, ctx) {
   return changed ? result : null;
 }
 
+/*
+ * Promote the Qwen 3.6 27B Q4K graph onto its additive all-f16 sibling lane.
+ */
 export function useQwen36F16Activations(graph, ctx) {
   const narrowed = narrowToF16Activations(graph, ctx);
   const result = narrowed ?? cloneGraph(graph);

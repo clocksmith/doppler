@@ -41,8 +41,3 @@ export declare function runInklingMessageReadout(
   eps: number
 ): Promise<GPUBuffer>;
 
-export declare function cloneBufferGPU(
-  target: CommandRecorder | GPUDevice | null,
-  srcBuffer: GPUBuffer,
-  label: string
-): GPUBuffer;

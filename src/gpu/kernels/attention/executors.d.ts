@@ -7,7 +7,6 @@ export declare const FLASH_HEAD_DIM: any;
 export declare const FLASH_HEAD_DIM_VECS: any;
 export declare const FLASH_REDUCE_WG: any;
 export declare const FlashAttentionPrefillKernel: any;
-export declare const ORT_FLASH_WG: any;
 export declare const U32_BYTES: any;
 export declare const assertAttentionBindGroupBuffer: any;
 export declare const chooseFlashNumKvSplits: any;

@@ -173,10 +173,6 @@ export function createSplitWeightBuffer(
 }
 
 
-export function isColumnMajor(weight) {
-  return weight.layout === 'column';
-}
-
 
 export function isWeightBuffer(value) {
   return (

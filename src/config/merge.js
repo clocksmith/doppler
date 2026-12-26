@@ -1,6 +1,5 @@
 import { DEFAULT_MANIFEST_INFERENCE, resolveLinearNormGateActivation } from "./schema/manifest/manifest.schema.js";
 import { chooseDefinedWithSource } from './merge/value-selection.js';
-import { log } from '../debug/index.js';
 import { validateReasoningOutput } from './reasoning-output.js';
 import { validateUnsupportedSessionOptions } from './param-validator.js';
 
@@ -648,66 +647,6 @@ export function mergeConfig(
 // =============================================================================
 // Debug Utilities
 // =============================================================================
-
-export function formatConfigSources(merged) {
-  if (!merged || !merged._sources || !(merged._sources instanceof Map)) {
-    log.debug('Merge', 'formatConfigSources: input missing or has no valid _sources Map');
-    return '';
-  }
-
-  const lines = [];
-
-  for (const [path, source] of merged._sources) {
-    const pathParts = path.split('.');
-    let value = merged;
-    for (const part of pathParts) {
-      value = value?.[part];
-    }
-
-    const valueStr = typeof value === 'object' ? JSON.stringify(value) : String(value);
-    lines.push(`${path}: ${valueStr} (${source})`);
-  }
-
-  return lines.sort().join('\n');
-}
-
-export function getValuesBySource(
-  merged,
-  source
-) {
-  if (!merged?._sources || !(merged._sources instanceof Map)) {
-    log.debug('Merge', 'getValuesBySource: input missing or has no valid _sources Map');
-    return [];
-  }
-  const result = [];
-
-  for (const [path, src] of merged._sources) {
-    if (src === source) {
-      const pathParts = path.split('.');
-      let value = merged;
-      for (const part of pathParts) {
-        value = value?.[part];
-      }
-      result.push([path, value]);
-    }
-  }
-
-  return result;
-}
-
-export function summarizeSources(merged) {
-  if (!merged?._sources || !(merged._sources instanceof Map)) {
-    log.debug('Merge', 'summarizeSources: input missing or has no valid _sources Map');
-    return { manifest: 0, runtime: 0 };
-  }
-  let manifest = 0;
-  let runtime = 0;
-  for (const source of merged._sources.values()) {
-    if (source === 'manifest') manifest++;
-    else if (source === 'runtime') runtime++;
-  }
-  return { manifest, runtime };
-}
 
 export function dumpConfigSources(mergedConfig) {
   const result = {};

@@ -10,7 +10,6 @@ import assert from 'node:assert/strict';
     PROBE_TO_CANONICAL,
     getOperatorClass,
     canonicalizeProbeStage,
-    isValidStage,
   } = await import("../../src/inference/pipelines/text/observation/stage-names.js");
 
   assert.equal(typeof STAGES, 'object', 'STAGES must be an object');
@@ -57,10 +56,6 @@ import assert from 'node:assert/strict';
   assert.equal(canonicalizeProbeStage('attn_core_out'), 'attn.core_out');
   assert.equal(canonicalizeProbeStage('logits'), 'logits.out');
   assert.equal(canonicalizeProbeStage('nonexistent'), null);
-
-  assert.equal(isValidStage('attn.q_proj'), true);
-  assert.equal(isValidStage('logits.out'), true);
-  assert.equal(isValidStage('not_a_stage'), false);
 
   console.log('  stage-names: ok');
 }

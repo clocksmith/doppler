@@ -394,18 +394,3 @@ export class ShardPacker {
 
 
 
-export function sortTensorsByGroup(tensors, modelType) {
-  if (typeof modelType !== 'string' || modelType.trim().length === 0) {
-    throw new Error('sortTensorsByGroup requires an explicit modelType.');
-  }
-  return [...tensors].sort((a, b) => {
-    const groupA = resolveTensorGroup(a, modelType);
-    const groupB = resolveTensorGroup(b, modelType);
-
-    // Use sortGroupIds logic for consistent ordering
-    const sorted = sortGroupIds([groupA, groupB]);
-    if (sorted[0] === groupA && sorted[1] === groupB) return -1;
-    if (sorted[0] === groupB && sorted[1] === groupA) return 1;
-    return 0;
-  });
-}
