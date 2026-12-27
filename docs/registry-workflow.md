@@ -85,11 +85,12 @@ Before a release, and after publishing a manifest or adding a required field, al
 npm run registry:by-name:published
 ```
 
-It downloads the published manifest of every model that `load()` offers by name and sends it
-through the real load path as far as the tokenizer, without a GPU or weights. It fails when one
-is refused, when its weight digests differ from the SHA-256 that the hub lists, or when they
-cannot be compared and the script does not name that exact manifest as an exception. It does not show that
-a model answers well. It needs the network, so CI does not run it.
+It downloads the published manifest of every model that `load()` offers by name, or that the
+catalog calls verified, and sends it through the real load path as far as the tokenizer, without a
+GPU or weights. It fails when one is refused, or when its weight digests differ from the SHA-256
+that the hub lists. Digests that cannot be compared fail a model offered by name, unless the
+script names that exact manifest as an exception; for the others they are listed. It does not show
+that a model answers well. It needs the network, so CI does not run it.
 
 ## Audit external volume artifact identity
 
