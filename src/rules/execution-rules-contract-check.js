@@ -10,6 +10,12 @@ const isPositiveInteger = (/** @type {unknown} */ value) => typeof value === 'nu
 const DECODE_RECORDER_CONTEXT = Object.freeze(['hasDevice', 'debug', 'disableCommandBatching', 'kvLayout']);
 
 const EXECUTION_RULE_SPECS = Object.freeze({
+  preparedDecodeWorkspace: {
+    contextKeys: Object.freeze(['modelId']),
+    isValue: isBoolean,
+    valueType: 'a boolean',
+    catchAll: true,
+  },
   decodeRecorderEnabled: {
     contextKeys: DECODE_RECORDER_CONTEXT,
     isValue: isBoolean,

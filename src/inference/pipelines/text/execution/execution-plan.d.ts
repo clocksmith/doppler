@@ -2,6 +2,7 @@ import type { KernelPathSchema } from "../../../../config/schema/index.js";
 import type { RuntimeConfigSchema } from "../../../../config/schema/index.js";
 import type { KernelPathSource } from "../../../../config/kernel-path-loader.js";
 
+export function resolvePreparedDecodeWorkspace(runtimeConfig: RuntimeConfigSchema, modelId: string): RuntimeConfigSchema;
 export function attachPreparedDecodeWorkspace(
   enabled: boolean,
   recorder: import("../../../../gpu/command-recorder.js").CommandRecorder | null | undefined,

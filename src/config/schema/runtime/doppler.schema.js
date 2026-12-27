@@ -198,7 +198,8 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // diagnostics do not need intermediate Q/K stage readbacks.
       useFusedQKVSplitQKNormRoPE: false,
       useGreedyLmHeadArgmaxFusion: false,
-      usePreparedDecodeWorkspace: false,
+      // null: Doppler decides at load, see preparedDecodeWorkspace in execution.rules.json.
+      usePreparedDecodeWorkspace: null,
     },
     executionPatch: {},
   },

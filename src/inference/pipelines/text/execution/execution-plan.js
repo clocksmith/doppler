@@ -14,6 +14,15 @@ import { resolveMoeExecutionProfile } from "../moe-shape-validator.js";
 const PRIMARY_EXECUTION_PLAN_ID = 'primary';
 const FINITENESS_FALLBACK_EXECUTION_PLAN_ID = 'finiteness-fallback';
 
+// Settles a runtime.inference.session.usePreparedDecodeWorkspace that nobody set (null) with the
+// model's rule. An explicit true or false stands.
+export function resolvePreparedDecodeWorkspace(runtimeConfig, modelId) {
+  const session = runtimeConfig.inference.session;
+  if (session.usePreparedDecodeWorkspace !== null) return runtimeConfig;
+  const usePreparedDecodeWorkspace = selectRuleValue('inference', 'execution', 'preparedDecodeWorkspace', { modelId });
+  return { ...runtimeConfig, inference: { ...runtimeConfig.inference, session: { ...session, usePreparedDecodeWorkspace } } };
+}
+
 // Why this step cannot reuse the session's decode workspace, or null when it can.
 function preparedDecodeWorkspaceObstacle(recorder, context) {
   if (!recorder) return 'command-batching-disabled';

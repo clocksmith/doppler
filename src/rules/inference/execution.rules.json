@@ -1,4 +1,16 @@
 {
+  "preparedDecodeWorkspace": [
+    {
+      "match": {
+        "modelId": "qwen-3-5-0-8b-q4k-ehaf16"
+      },
+      "value": true
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
   "decodeRecorderEnabled": [
     {
       "match": {

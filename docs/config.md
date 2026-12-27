@@ -398,6 +398,23 @@ replay the published prefix when needed. Extra tentative tokens are never
 published. Checkpoint, readback and recovery costs belong to request wall time.
 Cancellation waits for already queued GPU work; the configured window bounds it.
 
+## Prepared decode workspace
+
+`session.usePreparedDecodeWorkspace` keeps the decode steps' buffers and bind
+groups for reuse. The value comes from the first of these that sets it:
+
+1. the caller's runtime config: `true` or `false`;
+2. the model's manifest or conversion config;
+3. Doppler's rule for the model, `preparedDecodeWorkspace` in
+   [execution.rules.json](../src/rules/inference/execution.rules.json).
+
+The runtime default `null` means that nobody set it. A run configured globally with
+`setRuntimeConfig()` skips the second step, because the runtime defaults replace
+the manifest's session values there. The rule is `true` only for
+models that were measured with it. Results report what a run did as
+`preparedDecodeWorkspace`; a step that cannot reuse the workspace decodes the
+ordinary way and is counted there with its reason.
+
 ## Matmul workgroup geometry
 
 Opt-in matmul variants may declare `variantMetadata.workgroupConstants` as

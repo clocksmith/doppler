@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 const target = new URL('../../src/inference/pipelines/text/lifecycle.js', import.meta.url).href;
 const partition = new URL("../../src/inference/pipelines/text/partitions/partition-execution.js", import.meta.url).href;
 const planModule = `
+  export const resolvePreparedDecodeWorkspace = config => config;
   export const compileExecutionPlanState = ({ runtimeConfig }) => ({ active: {
     id: 'test-plan', activationDtype: 'f32',
     ...(runtimeConfig.inference.session.intermediatePrecision === 'two-f32'

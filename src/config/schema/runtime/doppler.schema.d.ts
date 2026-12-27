@@ -48,7 +48,8 @@ export interface RuntimeInferenceConfigSchema {
   speculative: Record<string, unknown>;
   generation: Record<string, unknown>;
   chatTemplate: Record<string, unknown>;
-  session: Partial<ExecutionV1SessionSchema>;
+  /** usePreparedDecodeWorkspace null: Doppler decides at load. */
+  session: Omit<Partial<ExecutionV1SessionSchema>, 'usePreparedDecodeWorkspace'> & { usePreparedDecodeWorkspace?: boolean | null };
   executionPatch: ExecutionV1PatchSchema | Record<string, unknown>;
   kernelPath?: KernelPathSchema | null;
   kernelPathSource?: 'config' | 'model' | 'manifest' | 'execution-v1' | 'execution-v1-transform' | 'none';

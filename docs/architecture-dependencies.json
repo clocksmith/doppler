@@ -5835,6 +5835,7 @@
         "tests/config/platform-loader-detection.test.js",
         "tests/config/prefill-chunk-submit-mode-default.test.js",
         "tests/config/prefill-submission-bound.test.js",
+        "tests/config/prepared-decode-workspace-default.test.js",
         "tests/config/product-integration-qualification.test.js",
         "tests/config/product-portfolio-coherence.test.js",
         "tests/config/production-release.test.js",
@@ -9103,7 +9104,7 @@
     {
       "file": "tests/inference/partition-load-session-order.test.js",
       "kind": "dynamic",
-      "line": 48,
+      "line": 49,
       "expression": "import(target)"
     },
     {

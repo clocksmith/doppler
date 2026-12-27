@@ -26,7 +26,7 @@ import {
 import { resolvePerLayerInputsSession } from "./generator/session/session-context.js";
 import { getKernelPathActivationDtype } from '../../../config/kernel-path-loader.js';
 import { applyPipelineDebugConfig } from './debug-utils/config.js';
-import { compileExecutionPlanState, resolveActiveExecutionPlan } from "./execution/execution-plan.js";
+import { compileExecutionPlanState, resolvePreparedDecodeWorkspace, resolveActiveExecutionPlan } from "./execution/execution-plan.js";
 import { assertDtypeConsistency } from "./policy/dtype-contract.js";
 import { applyExecutionV1RuntimeConfig, hasExecutionV1 } from "./execution/execution-v1.js";
 import { getPlatform } from '../../../config/platforms/loader.js';
@@ -193,6 +193,8 @@ export async function loadModel(manifest, options = {}) {
         );
       }
     }
+
+    this.runtimeConfig = resolvePreparedDecodeWorkspace(this.runtimeConfig, manifest.modelId ?? 'model');
 
     // Phase 2: model config + batching defaults
     configResolutionPhase = 2;
