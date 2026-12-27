@@ -6151,6 +6151,7 @@
         "tests/helpers/reference-routing-selection-control.js",
         "tests/helpers/rerank-reference-fixture.js",
         "tests/helpers/resident-partition-physical-config.js",
+        "tests/helpers/resolve-loaded-inference.js",
         "tests/helpers/routed-prefill-physical.js",
         "tests/helpers/subgroup-portability.js",
         "tests/helpers/tflite-fixture.js",
@@ -8671,12 +8672,6 @@
       "kind": "asset",
       "line": 11,
       "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
-    },
-    {
-      "file": "tests/config/model-decode-loop-declaration.test.js",
-      "kind": "unresolved",
-      "line": 6,
-      "expression": "../helpers/resolve-loaded-inference.js"
     },
     {
       "file": "tests/config/revocation-policy.test.js",
