@@ -9,7 +9,6 @@ import { readBuffer, releaseBuffer } from '../../src/memory/buffer-pool.js';
 import { f32ToF16Array } from '../../src/inference/kv-cache/types.js';
 
 // Deliberately avoid gpu-probe.js: it compiles an f16 shader, which this target lacks.
-if (process.env.DOPPLER_RUN_PACKED_EMBEDDING_GPU !== '1') throw new Error('Explicit maintenance authorization required: DOPPLER_RUN_PACKED_EMBEDDING_GPU=1');
 const bootstrap = await bootstrapNodeWebGPU();
 assert(bootstrap.ok, 'Native WebGPU bootstrap required');
 installNodeFileFetchShim();

@@ -59,6 +59,8 @@ both packages and any browser start in their Node processes, so `npm test` and
 `check:behavior` open no device, and a test that tries fails with a message naming the
 list to add it to. A file named alone (`node tools/run-node-tests.js <file>`) is not blocked: look for it in
 `--suite unit-webgpu --list` and `--suite unit-browser --list` first.
+Do not run a suite that opens a GPU beside a live provider without the agreement of whoever
+holds that machine.
 
 There is no reading list: open the owner document for the change at hand.
 
