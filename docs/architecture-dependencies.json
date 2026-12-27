@@ -5894,6 +5894,7 @@
         "tests/config/ul-stage1-objective.test.js",
         "tests/config/ul-stage2-objective.test.js",
         "tests/config/ul-training-schema.test.js",
+        "tests/config/upstream-license-notice.test.js",
         "tests/config/vendor-bench-cli-contract.test.js",
         "tests/config/verify-training-provenance.test.js",
         "tests/config/wgsl-language-contract.test.js",

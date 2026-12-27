@@ -2,8 +2,9 @@
 
 ## WGSL (`*.wgsl`)
 
-- [ ] **Data Alignment**: Structs used in uniforms/storage buffers MUST be 16-byte aligned.
-    - Check for `_pad` fields if necessary (especially `vec3` or odd `u32` counts).
+- [ ] **Data Layout**: JavaScript and WGSL must agree on every field's offset and on the struct's size.
+    - `npm run kernels:uniforms:check` compares both for registry kernels. Compare by hand when a shader loads outside the registry.
+    - The total size does not have to be a multiple of 16: `Uniforms` in `attention.wgsl` takes 76 bytes.
     - `vec3` is NOT allowed in buffers (`npm run style:guides:check` enforces it).
 - [ ] **Naming**:
     - Constants: `UPPER_SNAKE_CASE` (e.g., `WORKGROUP_SIZE`).

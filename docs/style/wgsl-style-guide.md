@@ -35,7 +35,7 @@ struct Uniforms {
     seq_len: u32,      // Changes every inference
     start_pos: u32,    // Changes every decode step
     kv_len: u32,       // Changes as KV cache grows
-    _pad: u32,         // Alignment padding (16-byte aligned)
+    _pad: u32,         // Explicit padding, written as 0
 }
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -104,8 +104,7 @@ authority. Missing geometry or layout fields fail before pipeline creation.
 ### Uniforms (use struct)
 
 Values that change per inference (`seq_len`, `start_pos`, `kv_len`, flags such
-as `is_prefill`) go in the `Uniforms` struct shown in [File Structure](#file-structure),
-padded to 16-byte alignment.
+as `is_prefill`) go in the `Uniforms` struct shown in [File Structure](#file-structure).
 
 ### Runtime Flags
 
@@ -521,24 +520,30 @@ if (gid.x < u.seq_len * HIDDEN_SIZE) {
 }
 ```
 
-### DON'T: Assume Alignment
+### DON'T: Leave Padding Implicit
 
 ```wgsl
-// BAD - may not be 16-byte aligned
+// BAD - the vec4 starts at byte 16, not 12
 struct Uniforms {
     a: u32,
     b: u32,
     c: u32,
+    scale: vec4<f32>,
 }
 
-// GOOD - explicit padding
+// GOOD - the gap is a named field that JavaScript also writes
 struct Uniforms {
     a: u32,
     b: u32,
     c: u32,
-    _pad: u32,  // Align to 16 bytes
+    _pad: u32,
+    scale: vec4<f32>,
 }
 ```
+
+A struct of scalars needs no padding at its end: its size does not have to be a
+multiple of 16. `npm run kernels:uniforms:check` compares every registry kernel's
+offsets and size with its WGSL struct.
 
 ---
 

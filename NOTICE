@@ -20,3 +20,38 @@ them:
 - models/local/qwen-3-5-0-8b-q4k-ehaf16/
   Converted from Qwen/Qwen3.5-0.8B: Apache License 2.0 (LICENSE). The changes
   are listed in MODIFICATIONS.md.
+- models/local/qwen-3-5-0-8b-text-q4k-af32/
+  Converted from Qwen/Qwen3.5-0.8B: Apache License 2.0 (LICENSE). The changes
+  are listed in MODIFICATIONS.md.
+
+The folders below hold a publisher's tokenizer.json, some also its
+tokenizer.model. The license texts are in models/licenses/, and
+models/licenses/README.md names the source revisions and says how the files
+differ from the originals. Folders under models/local/ that are not listed
+hold no upstream file of their own, only links to these.
+
+Gemma is provided under and subject to the Gemma Terms of Use found at
+gemma.ai/resources/terms (models/licenses/Gemma-Terms-of-Use.txt). Its use
+restrictions include models/licenses/Gemma-Prohibited-Use-Policy.txt. This
+applies to:
+- models/local/gemma-3-1b-it-q4k-ehf16-af32/
+- models/local/gemma-3-270m-it-q4k-ehf16-af32/
+- models/local/google-embeddinggemma-300m-q4k-ehf16-af32/
+- models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/
+
+Apache License 2.0 (models/licenses/Apache-2.0.txt):
+- models/local/gemma-4-e2b-it-q4k-ehf16-af32/
+- models/local/hf/diffusiongemma-26B-A4B-it/
+- models/local/minicpm4-0-5b-f16-af32/
+- models/local/muse-glimmer-30b-text-f16-af32/
+- models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/
+- models/local/qwen-3-reranker-0-6b-f16-af32/
+- models/local/qwen3-8-27b-text-f16-af32/
+- examples/document-search/capsules/embedding/artifacts/model/
+- examples/document-search/capsules/reranker/artifacts/model/
+
+LFM Open License 1.0 (models/licenses/LFM-Open-License-1.0.txt):
+- models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/
+
+MIT License (models/licenses/MIT.txt):
+- models/local/glm-ocr-f16-af32/
