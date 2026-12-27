@@ -84,6 +84,7 @@ async function runLane({ laneId, baseUrl, launchOptions }) {
     const result = await page.evaluate(async ({ numLayers }) => {
       const {
         normalizePrefillSchedulingPolicy,
+        createPrefillPace,
         submitPrefillLayerChunk,
       } = await import('/src/inference/pipelines/text/generator/prefill/prefill-scheduling-policy.js');
       const { CommandRecorder } = await import('/src/gpu/command-recorder.js');
@@ -277,10 +278,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
           layersSinceChunkSubmit += 1;
           const activeChunkLayers = state.prefillSchedulingPolicy?.chunkLayers ?? 8;
           if (l < numLayers - 1 && layersSinceChunkSubmit >= activeChunkLayers) {
+            const layers = layersSinceChunkSubmit;
             layersSinceChunkSubmit = 0;
             const res = await submitPrefillLayerChunk({
               state,
               layer: l,
+              layers,
+              pace: createPrefillPace(0, null), // measures the policies as given
               numLayers,
               numTokens: 512,
               startPos: 0,

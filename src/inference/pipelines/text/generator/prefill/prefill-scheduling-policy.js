@@ -96,6 +96,39 @@ export function resolveLivePrefillPolicy(state, fallback) {
   };
 }
 
+// What the layers of one prefill submission should take together. Windows resets a GPU that does not
+// yield for 2 s. This shortens submissions and bounds none: one layer can take longer by itself.
+const TARGET_SUBMISSION_MS = 500;
+// A prompt up to this length is submitted as configured, without measuring.
+const UNPACED_TOKENS = 64;
+
+/** @type {typeof import('./prefill-scheduling-policy.js').createPrefillPace} */
+export function createPrefillPace(numTokens, layerTypes) {
+  // Full attention grows faster with the prompt than linear attention, so each kind of layer has
+  // its own time: the latest one. A pause of the process in one wait is forgotten with the next.
+  /** @type {Map<string, number>} */
+  const layerMs = new Map();
+  /** @type {(layer: number, layers: number) => string[]} */
+  const kindsOf = (layer, layers) =>
+    Array.from({ length: layers }, (_, i) => layerTypes?.[layer - layers + 1 + i] ?? 'layer');
+  /** @type {(kinds: string[]) => number} */
+  const expectedMs = (kinds) => kinds.reduce((sum, kind) => sum + (layerMs.get(kind) ?? Infinity), 0);
+  return {
+    isFull: (layer, layers) => numTokens > UNPACED_TOKENS
+      && expectedMs(kindsOf(layer + 1, layers + 1)) > TARGET_SUBMISSION_MS,
+    record(layer, layers, waitMs) {
+      const kinds = kindsOf(layer, layers);
+      const expected = expectedMs(kinds);
+      for (const kind of new Set(kinds)) {
+        // A clock that stands still, runs backwards or gives no number says nothing: time it again.
+        if (!(waitMs > 0 && waitMs < Infinity)) layerMs.delete(kind);
+        // Kinds share a group's time as before; with one that has no time yet, each counts it whole.
+        else layerMs.set(kind, expected < Infinity ? (layerMs.get(kind) ?? 0) * (waitMs / expected) : waitMs);
+      }
+    },
+  };
+}
+
 /** @type {typeof import('./prefill-scheduling-policy.js').yieldPrefillBoundary} */
 export async function yieldPrefillBoundary(yieldMode, signal) {
   if (!yieldMode || yieldMode === 'none') return;
@@ -118,6 +151,8 @@ export async function submitPrefillLayerChunk(args) {
   const {
     state,
     layer,
+    layers,
+    pace,
     numLayers,
     numTokens,
     startPos,
@@ -163,7 +198,9 @@ export async function submitPrefillLayerChunk(args) {
     if (submittedChunks.length > 0) {
       await settleSubmittedChunks();
     }
+    const submitStart = performance.now();
     await currentRecorder.submitAndWait();
+    pace.record(layer, layers, performance.now() - submitStart);
     await recordProfile(currentRecorder);
   }
   const chunkSubmitWaitMs = performance.now() - chunkSubmitStart;
@@ -172,6 +209,7 @@ export async function submitPrefillLayerChunk(args) {
     await opts.onPrefillChunkBoundary({
       kind: 'layer-chunk',
       layer,
+      layers,
       numLayers,
       numTokens,
       startPos,

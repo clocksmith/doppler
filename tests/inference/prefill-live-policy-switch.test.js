@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import {
   PREFILL_POLICY_INTERACTIVE,
   PREFILL_POLICY_THROUGHPUT,
+  createPrefillPace,
   normalizePrefillSchedulingPolicy,
 } from '../../src/inference/pipelines/text/generator/prefill/prefill-scheduling-policy.js';
 
@@ -177,6 +178,66 @@ try {
   assert.equal(host._state.stats.prefillPolicyTransitions[0].fromPolicyId, 'throughput');
   assert.equal(host._state.stats.prefillPolicyTransitions[0].toPolicyId, 'interactive');
   assert.equal(active.size, 0, 'All intermediate GPU buffers released cleanly after async->sync switch');
+
+  // With sync, more than 64 tokens and a slow GPU a submission holds fewer layers. The fake GPU takes
+  // layerMs per layer on a clock of its own. The list has every submission, the last one too.
+  const realNow = performance.now, realSubmit = probe.device.queue.submit;
+  const submissions = async (numTokens, layerMs, { session = {}, policy = null, layerTypes, clock = (now) => now } = {}) => {
+    const before = host._state.runtimeConfig.inference.session;
+    host._state.runtimeConfig.inference.session = { ...before, prefillChunkSubmitMode: 'sync', ...session };
+    host._state.prefillSchedulingPolicy = policy && normalizePrefillSchedulingPolicy(policy);
+    host._state.modelConfig.layerTypes = layerTypes;
+    host._state.currentSeqLen = 0;
+    probe.layerOrder = [];
+    let now = 1000, done = 0, submitted = 0;
+    const layers = [], reported = [];
+    performance.now = () => clock(now);
+    probe.device.queue.submit = () => {
+      layers.push(probe.layerOrder.length - submitted);
+      submitted = probe.layerOrder.length;
+    };
+    probe.device.queue.onSubmittedWorkDone = async () => {
+      for (; done < probe.layerOrder.length; done++) now += layerMs(probe.layerOrder[done]);
+    };
+    try {
+      await _prefill.call(host, Array.from({ length: numTokens }, () => 1), {
+        _returnGpuLogits: true, onPrefillChunkBoundary: (event) => { reported.push(event.layers); },
+      });
+    } finally {
+      performance.now = realNow;
+      probe.device.queue.submit = realSubmit;
+      probe.device.queue.onSubmittedWorkDone = () => Promise.resolve();
+      host._state.runtimeConfig.inference.session = before;
+      delete host._state.modelConfig.layerTypes;
+    }
+    assert.deepEqual(probe.layerOrder, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert.deepEqual(reported, layers.slice(0, -1), 'The callback reports every submission but the last');
+    assert.equal(active.size, 0, 'No leaked buffers');
+    return layers.join();
+  };
+  const ones = '1,1,1,1,1,1,1,1,1,1,1,1';
+  assert.equal(await submissions(65, () => 10), '1,4,4,3', 'A fast GPU: one layer to measure, then the configured four');
+  assert.equal(await submissions(65, () => 200), '1,2,2,2,2,2,1', 'Two layers fit 0.5 s');
+  assert.equal(await submissions(65, () => 900), ones, 'One layer is the least, also at the end');
+  assert.equal(await submissions(65, (layer) => (layer === 0 ? 400 : 50)), '1,1,4,4,2', 'A pause in the first wait costs one short submission');
+  assert.equal(await submissions(65, (layer) => (layer === 2 ? 700 : 50)), '1,4,2,4,1', 'So does one in a later wait');
+  assert.equal(await submissions(65, (layer) => (layer < 5 ? 50 : 300)), '1,4,4,1,1,1', 'A GPU that becomes slower gets fewer');
+  const hybrid = Array.from({ length: 12 }, (_, layer) => (layer % 4 === 3 ? 'full_attention' : 'linear_attention'));
+  assert.equal(await submissions(65, (layer) => (layer % 4 === 3 ? 240 : 10), { layerTypes: hybrid }), '1,2,1,4,4', 'A new kind goes by itself, then the sum counts');
+  assert.equal(await submissions(65, (layer) => (layer % 4 === 3 ? 495 : 10), { layerTypes: hybrid }), '1,2,1,3,1,3,1', 'A slow kind goes by itself, the others stay together');
+  assert.equal(await submissions(65, () => 10, { layerTypes: hybrid.map((_, layer) => (layer === 11 ? 'odd' : 'same')) }), '1,4,4,2,1', 'A new kind goes by itself at the end too');
+  assert.equal(await submissions(64, () => 900, { layerTypes: hybrid }), '4,4,4', 'Short prompts are submitted as configured');
+  assert.equal(await submissions(65, () => 10, { session: { prefillChunkLayers: 2 } }), '1,2,2,2,2,2,1', 'Never more than configured');
+  assert.equal(await submissions(65, () => 900, { policy: { id: 'three', chunkLayers: 3 } }), ones, 'A policy is limited too');
+  assert.equal(await submissions(65, () => 900, { session: { prefillChunkSubmitMode: 'async' } }), '4,4,4', 'Async: as the caller set it');
+  assert.equal(await submissions(65, () => 900, { policy: { id: 'a', chunkSubmitMode: 'async' } }), '4,4,4', "A policy's async counts, not the session's sync");
+  assert.equal(await submissions(65, () => 900, { session: { prefillChunkSubmitMode: 'async' }, policy: { id: 's', chunkSubmitMode: 'sync' } }), ones, "And a policy's sync");
+  const pace = createPrefillPace(65, hybrid);
+  pace.record(3, 4, 300);
+  assert.equal(pace.isFull(4, 1), true, 'A group with untimed kinds counts whole for each of them');
+  for (const [name, clock] of Object.entries({ 'stands still': () => 5, 'runs backwards': (now) => -now, 'gives no number': () => NaN })) {
+    assert.equal(await submissions(65, () => 10, { clock }), ones, `A clock that ${name}`);
+  }
 
   // Token-chunk live switch: start at 128 tokens, switch at boundary to 32 tokens.
   probe.tokenChunks = [];

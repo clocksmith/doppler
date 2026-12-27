@@ -326,8 +326,24 @@ qualification. A single oversized dispatch still requires its own bound.
 
 ## Prefill submission bounds
 
-`runtime.inference.session.prefillChunkLayers` controls the layers recorded in
-one prefill chunk. In `prefillChunkSubmitMode: "async"`, the runtime-only
+`runtime.inference.session.prefillChunkLayers` (default 4) is the most layers that one
+prefill submission holds. With `prefillChunkSubmitMode: "sync"` and a prompt of more
+than 64 tokens it can hold fewer: only as many as should take 0.5 s together, going by
+the latest time of each kind of layer in this prefill. A kind that has no time yet is
+submitted by itself. Bits do not depend on it. Windows resets a GPU that does not yield
+for 2 s, and a long prompt on a slow GPU came past that with four layers. A clock that
+gives no usable time means one layer. `chunkLayers` of a prefill scheduling policy is
+limited in the same way. This makes submissions shorter and bounds neither their time,
+since one layer can take longer by itself, nor the memory a prompt needs.
+
+Not covered: async, which does not wait and keeps the caller's number; one layer that
+takes too long by itself, since a layer holds the whole prompt or token chunk; the
+output head, which runs by itself after the layers; prompts split by
+`prefillTokenChunkSize`, whose parts are submitted kernel by kernel without waiting;
+decode; fixed-loop models, which submit all layers as one; and layer partitions, which
+use `prefillChunkLayers` as given.
+
+In `prefillChunkSubmitMode: "async"`, the runtime-only
 `prefillMaxInFlightChunks` limits outstanding chunks, including the chunk being
 recorded. The schema default is `2`; a positive safe integer is required.
 Before recording beyond this limit, Run waits for the oldest submitted chunk

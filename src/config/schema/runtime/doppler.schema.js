@@ -77,7 +77,7 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // null in the session, here in mode: nobody chose, and Doppler settles it at load with the
       // rule of that name (rules/inference/execution.rules.json). A model's manifest is not asked.
       speculation: { ...DEFAULT_SELF_SPECULATION_CONFIG, mode: null },
-      // "sync" (Doppler's rule for most models and GPUs): wait for each prefill chunk to finish on GPU before
+      // "sync" (Doppler's rule for every model and GPU): wait for each prefill chunk to finish on GPU before
       //   recording the next. Required when profile timings are being
       //   resolved and when low-memory constraints demand deterministic
       //   buffer release per chunk.
@@ -86,8 +86,8 @@ export const DEFAULT_RUNTIME_CONFIG = {
       //   buffers when work completes. Reduces CPU-GPU roundtrips; profile
       //   paths override to sync automatically.
       prefillChunkSubmitMode: null,
-      // Number of transformer layers recorded per prefill command recorder
-      // before a chunk boundary fires. Larger values → fewer chunk
+      // Most transformer layers recorded per prefill command recorder
+      // before a chunk boundary fires; with "sync", fewer where the GPU is slow. Larger values → fewer chunk
       // transitions but longer intermediate-buffer lifetime. Default 4 is
       // memory-conservative; profiles with known-safe memory can raise it.
       prefillChunkLayers: 4,

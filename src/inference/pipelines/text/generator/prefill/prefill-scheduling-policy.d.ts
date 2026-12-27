@@ -43,6 +43,17 @@ export declare function resolveLivePrefillPolicy(
   }
 ): ResolvedLivePrefillPolicy;
 
+/** Layers per submission by how long the GPU took for the submissions of this prefill so far. */
+export interface PrefillPace {
+  /** Whether the submission of `layers` layers that ends with `layer` has no room for the next layer. */
+  isFull(layer: number, layers: number): boolean;
+  /** layer: the last one submitted. waitMs: from the submission until the GPU finished it. */
+  record(layer: number, layers: number, waitMs: number): void;
+}
+
+/** layerTypes: the kind of each layer; null when the model has one kind. */
+export declare function createPrefillPace(numTokens: number, layerTypes: readonly string[] | null): PrefillPace;
+
 export declare function yieldPrefillBoundary(
   yieldMode: PrefillYieldMode | null | undefined,
   signal?: AbortSignal | null
@@ -62,6 +73,9 @@ export declare function submitPrefillLayerChunk(args: {
     };
   };
   layer: number;
+  /** Layers in this submission. */
+  layers: number;
+  pace: PrefillPace;
   numLayers: number;
   numTokens: number;
   startPos: number;

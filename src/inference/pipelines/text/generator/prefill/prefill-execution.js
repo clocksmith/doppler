@@ -30,7 +30,7 @@ import { preparePerLayerInputs } from "../../per-layer/per-layer-inputs.js";
 import { getActivationRepresentation } from "../session/activation-storage.js";
 import { createTensor, tensorElementBytes } from "../../../../../gpu/tensor.js";
 import { releasePerLayerInputBuffer, resolvePrefillMaxInFlightChunks, shouldDisablePrefillCommandBatching } from "./prefill-policy.js";
-import { submitPrefillLayerChunk } from "./prefill-scheduling-policy.js";
+import { createPrefillPace, submitPrefillLayerChunk } from "./prefill-scheduling-policy.js";
 import { logPrefillCacheState, probePrefillEmbedding, tracePrefillEmbeddingIds } from "./prefill-observation.js";
 import { normalizePrefixEmbeddingOverride, resolvePrefillEmbeddingInputIds, resolvePrefillMultimodalBidirectionalSpan, applyPrefixEmbeddingOverride, resolvePrefixEmbeddingOverrideTransitionDeclaredBy } from "./prefix-embedding.js";
 import { recordPrefillProfileStep, resolveTokenText } from "../../policy/generator-decode-policy.js";
@@ -324,6 +324,8 @@ async function _prefillBody(inputIds, opts) {
       hasGpuSplitPerLayerInputs: context.perLayerInputsSession?.materialization === 'gpu-split-tables',
       numTokens,
     });
+    const configuredSubmitMode = () => resolvePrefillChunkSubmitMode(this._state.runtimeConfig, this._state.modelConfig);
+    const pace = createPrefillPace(numTokens, config.layerTypes ?? null);
     let layersSinceChunkSubmit = 0;
     let lastChunkPolicyId = this._state.prefillSchedulingPolicy?.id ?? 'default';
     this._state.stats.prefillChunkCount = 0;
@@ -423,13 +425,16 @@ async function _prefillBody(inputIds, opts) {
           context.perLayerInputBuffer = null;
 
           layersSinceChunkSubmit += 1;
-          const activeChunkLayers = this._state.prefillSchedulingPolicy?.chunkLayers ?? basePrefillRecorderChunkLayers;
+          const livePolicy = this._state.prefillSchedulingPolicy;
+          const configuredChunkLayers = livePolicy?.chunkLayers ?? basePrefillRecorderChunkLayers;
+          // Async does not wait for the GPU, so there is nothing to go by: the caller's number stands.
+          const waits = () => opts.profile || (livePolicy?.chunkSubmitMode ?? configuredSubmitMode()) !== 'async';
           const isCheckpoint = useCheckpoints && opts.debugLayers?.includes(l);
           const isChunkBoundary = !isCheckpoint
             && !traceLayerHealthEnabled
             && currentRecorder
             && l < config.numLayers - 1
-            && layersSinceChunkSubmit >= activeChunkLayers;
+            && (layersSinceChunkSubmit >= configuredChunkLayers || (pace.isFull(l, layersSinceChunkSubmit) && waits()));
 
           if (isCheckpoint && currentRecorder) {
             prefillBuffers.hidden = preserveBufferAcrossRecorderSubmit(
@@ -507,6 +512,7 @@ async function _prefillBody(inputIds, opts) {
           }
 
           if (isChunkBoundary) {
+            const layers = layersSinceChunkSubmit;
             layersSinceChunkSubmit = 0;
             prefillBuffers.hidden = preserveBufferAcrossRecorderSubmit(
               prefillBuffers.hidden,
@@ -514,9 +520,9 @@ async function _prefillBody(inputIds, opts) {
               'prefill_chunk_carry'
             );
             const submitted = await submitPrefillLayerChunk({
-              state: this._state, layer: l, numLayers: config.numLayers, numTokens, startPos,
+              state: this._state, layer: l, layers, pace, numLayers: config.numLayers, numTokens, startPos,
               baseChunkLayers: basePrefillRecorderChunkLayers,
-              fallbackSubmitMode: resolvePrefillChunkSubmitMode(this._state.runtimeConfig, this._state.modelConfig),
+              fallbackSubmitMode: configuredSubmitMode(),
               resolveMaxInFlight: () => resolvePrefillMaxInFlightChunks(this._state),
               lastPolicyId: lastChunkPolicyId, currentRecorder, submittedChunks, settleSubmittedChunks,
               recordRecorderStats: recordPrefillRecorderStats, recordProfile, opts,

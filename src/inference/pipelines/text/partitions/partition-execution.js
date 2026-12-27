@@ -349,7 +349,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       if (prefill && layer < partition.layerRange[1]
         && (layer - partition.layerRange[0] + 1) % chunkLayers === 0) {
         // Preserve only the boundary tensor while the completed chunk releases
-        // its intermediates. This consumes the same prefill policy as whole-model execution.
+        // its intermediates. Same prefillChunkLayers as whole-model execution, but as given, not paced.
         const carry = acquireBuffer(byteLength, undefined, 'resident_partition_carry');
         try {
           recorder.getEncoder().copyBufferToBuffer(hidden, 0, carry, 0, byteLength);
