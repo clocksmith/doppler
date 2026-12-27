@@ -423,6 +423,26 @@ models that were measured with it. Results report what a run did as
 `preparedDecodeWorkspace`; a step that cannot reuse the workspace decodes the
 ordinary way and is counted there with its reason.
 
+Measured on 2026-12-27 with Qwen 3.5 0.8B (`qwen-3-5-0-8b-q4k-ehaf16`):
+
+- Apple M6, Metal, webgpu 0.4.0: the whole request is 3 to 8% shorter for answers of 8 to 256
+  tokens; decode alone is 7 to 9% faster.
+- An AMD laptop GPU, D3D12: decode is 3 to 11% faster for answers of up to 64 tokens. From 128
+  tokens on nothing is measurable, and the whole request does not change beyond the noise.
+- The time to the first token does not grow for answers of 1 to 256 tokens.
+- Gemma 3 270M, which the rule leaves off, decodes 16% slower with the setting on that AMD GPU.
+
+On Apple GPUs the rule's other file, `qwen-3-5-0-8b-text-q4k-af32`, has only the decode pairs of
+commit 954871305 (+8.3%).
+
+Correction, 2026-12-27: the messages of commits 954871305 (+24.6%) and b36bdd3d2 (18%) give larger
+decode gains for that AMD GPU. Both figures are withdrawn. Windows had throttled the measuring
+process as a background program. With the throttling on, the same source gave +66% and +24% (three
+pairs per file); with it off, +5.9% and +6.2% (six pairs per file, 64 tokens each), probably because
+the slowed processor lengthened the recording time that the workspace saves. Commit 9a4e07dd2
+(Gemma 3 270M, decode in groups) is not affected: with the throttling off the gain is 78% greedy
+and 39% sampled (three pairs). The 22% that b36bdd3d2 gives for an Apple M3 has not been repeated.
+
 ## Measured decode batching
 
 `src/config/runtime/model-sessions.json` can replace the decode-loop values that
