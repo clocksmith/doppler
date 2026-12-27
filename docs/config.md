@@ -435,16 +435,17 @@ buffers above the loaded model, sync / async, in MiB:
 | 3,000 | 2,108 / 4,155 | 1,594 / 3,126 |
 | 4,000 | | 3,649 / stopped at a limit of 6,144 |
 
-On that AMD GPU async brought the first token 7 to 10% sooner at about 800 tokens and 6% at 2,000. At 3,000
-tokens a request stayed without an answer in 4 of 5 processes, and no error was raised. The same holds for
-whoever picks the `throughput` prefill scheduling policy, which submits async, or a named runtime profile
-that sets it.
+What async gains on that AMD GPU was measured without controlling Node's garbage collections, so no figure is
+given. At 3,000 tokens a request stayed without an answer in 4 of 5 processes, and no error was raised. The
+same holds for whoever picks the `throughput` prefill scheduling policy, which submits async, or a named
+runtime profile that sets it.
 
 Sync does not make long prompts safe there either. It answered 12 of 12 requests at 3,000 tokens, in 11.6 to
 12.4 s. At 4,000 the first request answered in 20.1 s and the second lost the GPU device. These model files
-allow 8,192 tokens. The cause is not known. One chunk took up to 1.4 s at 2,000 tokens, 1.8 to 2.1 s at 3,000
-and 3.0 to 3.4 s at 4,000, and Windows by default resets a GPU that does not yield for 2 s. A bound on what one
-submission holds is being built. Measured on 2026-12-27.
+allow 8,192 tokens. The cause is not known. The program waited up to 1.4 s for one chunk at 2,000 tokens, 1.8 to
+2.1 s at 3,000 and 3.0 to 3.4 s at 4,000, of which up to about 0.4 s can be Node's garbage collection. Windows by
+default resets a GPU that does not yield for 2 s. A bound on what one submission holds is being built. Measured
+on 2026-12-27.
 
 `prefillTokenChunkSize: null` is no choice either; to read a prompt whole where the rule names
 a size, set a number at least as large as the prompt. `speculation: null` switches it off.
@@ -475,6 +476,9 @@ Measured on 2026-12-27 with Qwen 3.5 0.8B (`qwen-3-5-0-8b-q4k-ehaf16`):
 - The time to the first token does not grow for answers of 1 to 256 tokens.
 - Gemma 3 270M, which the rule leaves off, decodes 16% slower with the setting on that AMD GPU.
 
+The figures for that AMD GPU were measured without controlling Node's garbage collections and are being
+retaken.
+
 On Apple GPUs the rule's other file, `qwen-3-5-0-8b-text-q4k-af32`, has only the decode pairs of
 commit 954871305 (+8.3%).
 
@@ -484,7 +488,7 @@ process as a background program. With the throttling on, the same source gave +6
 pairs per file); with it off, +5.9% and +6.2% (six pairs per file, 64 tokens each), probably because
 the slowed processor lengthened the recording time that the workspace saves. Commit 9a4e07dd2
 (Gemma 3 270M, decode in groups) is not affected: with the throttling off the gain is 78% greedy
-and 39% sampled (three pairs). The 22% that b36bdd3d2 gives for an Apple M3 has not been repeated.
+and 39% sampled (three pairs); its size was measured without controlling Node's garbage collections. The 22% that b36bdd3d2 gives for an Apple M3 has not been repeated.
 
 ## Measured decode batching
 
