@@ -12,6 +12,15 @@ export function findUnlistedTests(files, policy = { suites, outsideSuites }) {
     && !listed.some((entry) => file === entry || file.startsWith(`${entry}/`)));
 }
 
+// A suite that must not open a GPU device: its processes cannot load the GPU packages.
+export function blocksGpuPackages(suiteName, policy = { suites }) {
+  const value = policy.suites[suiteName]?.gpuPackages;
+  if (value !== undefined && value !== 'blocked') {
+    throw new Error(`Suite "${suiteName}": gpuPackages must be "blocked" or absent, not ${JSON.stringify(value)}`);
+  }
+  return value === 'blocked';
+}
+
 export function resolveTestFiles(suiteName, directories = [], { includePending = false, root = process.cwd() } = {}) {
   if (!Object.hasOwn(suites, suiteName)) {
     throw new Error(`Unknown --suite "${suiteName}". Valid suites: ${Object.keys(suites).join(', ')}`);

@@ -2,7 +2,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { relative, resolve } from 'node:path';
-import { resolveTestFiles } from './lib/node-test-suites.js';
+import { blocksGpuPackages, resolveTestFiles } from './lib/node-test-suites.js';
 import { runNodeTestScripts } from './lib/node-test-command-chain.js';
 
 const ROOT_DIR = process.cwd();
@@ -52,8 +52,20 @@ function parseArgs(args) {
 }
 
 const TEST_FILE_RUNNER = resolve(ROOT_DIR, 'tools/run-node-test-file.js');
+// A URL: it holds no space, and Windows takes no absolute path here.
+const GPU_BLOCK = new URL('./lib/block-gpu-packages.js', import.meta.url).href;
 
-function runTestFile(file) {
+// NODE_OPTIONS reaches the test and every process it starts.
+function suiteEnv(suite) {
+  if (!blocksGpuPackages(suite)) return process.env;
+  return {
+    ...process.env,
+    DOPPLER_TEST_GPU_BLOCKED_SUITE: suite,
+    NODE_OPTIONS: [process.env.NODE_OPTIONS, `--import ${GPU_BLOCK}`].filter(Boolean).join(' '),
+  };
+}
+
+function runTestFile(file, env) {
   return spawnSync(
     process.execPath,
     [
@@ -63,6 +75,7 @@ function runTestFile(file) {
     {
       cwd: ROOT_DIR,
       encoding: 'utf8',
+      env,
     }
   );
 }
@@ -88,9 +101,10 @@ function runTests(args, seen = new Set()) {
   }
 
   const failures = [];
+  const env = suiteEnv(suite);
   for (const file of testFiles.sort()) {
     const rel = relative(ROOT_DIR, file);
-    const result = runTestFile(file);
+    const result = runTestFile(file, env);
     if (result.stdout) {
       process.stdout.write(result.stdout);
     }

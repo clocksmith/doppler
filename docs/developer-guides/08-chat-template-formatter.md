@@ -37,7 +37,7 @@ Add a new built-in chat template type that can be referenced by `manifest.infere
 
 ## Verification
 
-- Focused non-GPU test: `node tools/run-node-tests.js tests/integration/generation-surface-contract.test.js` (note: `npm test` / `test:unit` includes WebGPU-opening suites)
+- Focused non-GPU test: `node tools/run-node-tests.js tests/integration/generation-surface-contract.test.js` (`npm test` / `test:unit` opens no GPU device; `npm run test:unit:webgpu` runs the tests that do)
 - Run one debug pass or direct formatter call with multi-turn messages and inspect the exact emitted prompt
 
 ## Common Misses

@@ -31,7 +31,7 @@ Match the check to the risk. Times are from one laptop; CI runs on Linux.
 | Before every push | `npm run check:fast` (source style, architecture, changed-file style rules, artifact retention, kebab-case enums, JavaScript-only); `npm run typecheck:source` when declarations or exports changed | 22 s; 7 s |
 | Before pushing to `main` | The contract tests for the behavior you changed (below) and `npm run check:changed`, which runs only the policy checks your files select | seconds |
 | Every push to `main` | CI `Smoke` (`.github/workflows/check-green.yml`): contract tests, declaration types, `check:fast`, style guides, the installed-package smoke. No GPU, browser or model download | 2.5 min |
-| Release, hardware work, or a change that justifies it | `npm run check:green` and `npm run test:unit` (the whole unit suite), `test:unit:webgpu`, `test:gpu`, the browser harness and the manual workflows | not in CI |
+| Release, hardware work, or a change that justifies it | `npm run check:green` and `npm run test:unit` (the whole unit suite, no GPU), `test:unit:webgpu` and `test:gpu` (both open a GPU device), the browser harness and the manual workflows | not in CI |
 
 Contract tests that stay when their behavior changes:
 command and error contracts (`tests/inference/execution-backend-contract.test.js`,
@@ -49,13 +49,14 @@ hardware, not by these.
 
 **What opens a GPU device.** A Node test gets a device only through the optional `webgpu`
 or `doe-gpu` package, so a checkout installed with `npm ci --omit=optional`, as CI installs,
-cannot open one (device tests fail there instead). In a default install, check a file before
-running it on a machine whose GPU someone is timing:
-`grep -lE "bootstrapNodeWebGPU|requestAdapter\(|initDevice\(|getDevice\(" <files>`. The
-`unit-webgpu` suite in `tools/policies/test-coverage-policy.json` lists 39 such files, but
-about 70 more still sit in the `unit` suite, so `npm test`, `check:behavior` and
-`check:green` open a device. `node tools/run-node-tests.js --suite unit --list` prints
-the selection without running it.
+cannot open one (device tests fail there instead). The `unit-webgpu` suite in
+`tools/policies/test-coverage-policy.json` lists every test file outside `tests/kernels`
+that loads either package: `npm run test:unit:webgpu` runs those and `test:gpu` runs
+`tests/kernels`. The `unit`, `ci-smoke`, `tools-peer` and `tools-privacy` suites say
+`"gpuPackages": "blocked"`, and the runner refuses both packages there, so `npm test` and
+`check:behavior` open no device; a test that tries fails with the line to add to
+`unit-webgpu`. A file named alone (`node tools/run-node-tests.js <file>`) is not blocked:
+`node tools/run-node-tests.js --suite unit-webgpu --list` says whether it opens a device.
 
 There is no reading list: open the owner document for the change at hand.
 

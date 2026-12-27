@@ -12,9 +12,10 @@ there is no pull-request or pre-merge gate.
 | Fast source checks | `npm run check:fast` | before every push (about 22 s, no GPU) |
 | Contract tests and triggered checks | the contract tests for the changed behavior ([AGENTS.md](../AGENTS.md#style-guides)) and `npm run check:changed` | before pushing to `main` |
 | Repository acceptance | `npm run check:green` | release, hardware work, or a change that justifies it |
-| Behavior checks only | `npm run check:behavior` | includes the whole unit suite, which opens a GPU device |
+| Behavior checks only | `npm run check:behavior` | includes the whole unit suite; opens no GPU device |
 | Full check sweep | `npm run check:all` | release preparation or gate-policy changes |
-| Node tests | `npm run test:unit` | all non-kernel test directories; opens a GPU device |
+| Node tests | `npm run test:unit` | all non-kernel test directories, less the tests that load a GPU package; opens no GPU device |
+| Node tests on a GPU | `npm run test:unit:webgpu` | hardware work and releases; opens a GPU device |
 | Kernel correctness | `tests/harness.html?workload=kernels` | after kernel changes |
 | Inference smoke | `tests/harness.html?workload=inference` | after pipeline changes |
 | Training harness | `tests/harness.html?workload=training` | training work |
@@ -35,6 +36,14 @@ in the `unit-webgpu` and `unit-browser` suites, which run separately through
 them when those tools change. The gate refuses a test file that no suite runs, unless
 `outsideSuites` in the same policy says what does run it. These are selection groups,
 not hardware evidence classes. Hardware-conditional tests report their own skips.
+
+`unit-webgpu` lists every test file outside `tests/kernels` that loads the optional
+`webgpu` or `doe-gpu` package, two of them beside the privacy tools. A suite that says
+`"gpuPackages": "blocked"` (`unit`, `ci-smoke`, `tools-peer`, `tools-privacy`) cannot
+load either package: `tools/run-node-tests.js` preloads
+`tools/lib/block-gpu-packages.js` into the test and every process it starts, and a load
+ends the test with the line to add to `unit-webgpu`. A file named without `--suite` is
+not blocked.
 Coverage-specific exclusions and thresholds remain separate policy fields.
 
 Use `node tools/run-node-tests.js --suite unit --list` to inspect the exact JSON
@@ -47,7 +56,7 @@ pending file still runs it.
 
 1. **Required pre-push (no GPU):** Run focused test files (`node tools/run-node-tests.js <file>`), `npm run check:fast`, `npm run check:changed`, and the contract tests for the behavior you changed (`npm run typecheck:source` when declarations or exports change).
 2. **Automatic CI (`Smoke` in `.github/workflows/check-green.yml`, no GPU):** Runs on every push to `main` without optional GPU packages, browsers, or model downloads—covering contract tests, declaration types, `check:fast`, style guides, and the installed-package smoke.
-3. **Hardware-capable & full-suite qualification (manual / release):** `npm run check:green`, `npm run check:behavior`, `npm run test:unit`, `test:unit:webgpu`, `test:gpu`, and the browser harnesses open a GPU device (or require hardware) and are reserved for releases, hardware work, or changes that justify them—not every routine push.
+3. **Full-suite and hardware qualification (manual / release):** `npm run check:green`, `npm run check:behavior` and `npm run test:unit` run the whole unit suite without a GPU; `test:unit:webgpu`, `test:gpu` and the browser harnesses open a GPU device (or require hardware). All are reserved for releases, hardware work, or changes that justify them—not every routine push.
 
 ## Repository gate
 
