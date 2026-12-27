@@ -107,6 +107,7 @@
         "tests/inference/rmsnorm-f16-small-race.test.js",
         "tests/inference/flash-prefill-load-gpu.test.js",
         "tests/inference/decode-length-limit-gpu.test.js",
+        "tests/inference/context-limit-gpu.test.js",
         "tests/inference/sliding-window-prefill-gpu.test.js",
         "tests/inference/split-f32-lmhead-parity.test.js",
         "tests/integration/doppler-bundle-capture-precondition.test.js",

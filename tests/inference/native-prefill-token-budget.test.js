@@ -14,7 +14,7 @@ const run = async (policy, count) => {
   const calls = [];
   let position = 0;
   const context = {
-    _state: {},
+    _state: { currentSeqLen: 0 },
     _resolvePrefillTokenChunkSize: ids => resolvePrefillTokenChunkSize(policy, ids.length),
     _prefillToHidden: async ids => { calls.push({ kind: 'hidden', start: position, length: ids.length }); return ids.length; },
     _commitPrefillHiddenChunk: async length => { position += length; },
@@ -41,7 +41,7 @@ assert.deepEqual(await run(historical, 2287), [{ kind: 'logits', start: 0, lengt
   const calls = [];
   let position = 0;
   const context = {
-    _state: {},
+    _state: { currentSeqLen: 0 },
     _resolvePrefillTokenChunkSize: ids => resolvePrefillTokenChunkSize(state, ids.length),
     _prefillToHidden: async ids => { calls.push({ start: position, length: ids.length }); return ids.length; },
     _commitPrefillHiddenChunk: async length => { position += length; },

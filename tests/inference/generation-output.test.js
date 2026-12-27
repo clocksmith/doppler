@@ -113,7 +113,7 @@ assert.equal(handle.advanced.decodeTokenIds([256, 65]), '');
 assert.equal(handle.advanced.decodeTokenIds(ids), expected);
 const handleDecoder = handle.advanced.createIncrementalDecoder();
 assert.equal(ids.map(id => handleDecoder.push(id)).join('') + handleDecoder.finish(), expected);
-for (const stopReason of ['max-tokens', 'stop-sequence']) {
+for (const stopReason of ['max-tokens', 'context-limit', 'stop-sequence']) {
   const partial = decoder(); partial.push(256); partial.push(65);
   assert.equal(partial.finish({ stopReason }), '');
   assert.equal(partial.getUsage().state, 'truncated');
@@ -321,8 +321,10 @@ for (const reasoningOutput of [null, undefined]) {
     200010, 200001, 200004, ...bytes('second'), 200010, 200006];
   assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], blocks, true, 'stop-token', { inkling2Chat: true }),
     'first second');
-  assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], [200001, 200008, ...bytes('hidden')],
-    true, 'max-tokens', { inkling2Chat: true }), '');
+  for (const cut of ['max-tokens', 'context-limit']) {
+    assert.equal(decodeGenerationOutput(inklingTokenizer, null, [], [200001, 200008, ...bytes('hidden')],
+      true, cut, { inkling2Chat: true }), '');
+  }
   pipeline._generateTokensInternal = async function* () {
     yield* [200001, 200008, ...bytes('hidden'), 200006];
   };

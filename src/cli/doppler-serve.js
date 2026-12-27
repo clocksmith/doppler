@@ -339,6 +339,11 @@ function resolveServeDependencies(dependencies = {}) {
   };
 }
 
+// An answer cut at the token budget or at the end of the context is "length" in this API.
+function finishReason(stopReason) {
+  return stopReason === 'max-tokens' || stopReason === 'context-limit' ? 'length' : 'stop';
+}
+
 async function acquireServePrefixLease(dependencies, registryEntry, runtimeModel, messages) {
   const { prefixCache } = dependencies;
   if (!prefixCache || !prefixCache.policy?.enabled || typeof dependencies.getCachedModel !== 'function') {
@@ -474,7 +479,7 @@ async function handleNonStreamingCompletion(
           role: 'assistant',
           content: result.content,
         },
-        finish_reason: 'stop',
+        finish_reason: finishReason(result.evidence?.stats?.stopReason),
       },
     ],
     usage,
@@ -527,11 +532,13 @@ async function handleStreamingCompletion(
 
   let lease = null;
   let completed = false;
+  let stopReason = null;
   try {
     const acquired = await acquireServePrefixLease(dependencies, registryEntry, runtimeModel, messages);
     lease = acquired.lease;
     const effectiveOptions = {
       ...generationOptions,
+      onStopReason: (reason) => { stopReason = reason; },
       ...(lease ? { generationContext: lease.context } : {}),
       signal: controller.signal,
     };
@@ -553,7 +560,7 @@ async function handleStreamingCompletion(
     }
     if (!isResponseClosed() && !controller.signal.aborted) {
       completed = true;
-      sendCompletionDelta({}, 'stop');
+      sendCompletionDelta({}, finishReason(stopReason));
       res.write('data: [DONE]\n\n');
       res.end();
     }

@@ -438,6 +438,31 @@ function createLoadFailure() {
   assert.ok(streamText.includes('data: [DONE]'));
 }
 
+// Chat completions - an answer cut at the token budget or the end of the context is "length"
+for (const [stopReason, expected] of [['max-tokens', 'length'], ['context-limit', 'length'], ['stop-token', 'stop'], ['stop-sequence', 'stop'], [null, 'stop']]) {
+  const mock = createMockHandler({
+    dopplerClient: {
+      async chatText() {
+        return { content: 'Hello', usage: { promptTokens: 4, completionTokens: 3, totalTokens: 7 }, evidence: { stats: { stopReason } } };
+      },
+      async *chat(_messages, options) {
+        yield 'Hello';
+        if (stopReason) options.onStopReason(stopReason);
+      },
+    },
+  });
+  for (const stream of [false, true]) {
+    const res = createMockRes();
+    await mock.handler(createMockReq('POST', '/v1/chat/completions', {
+      model: 'gemma3-270m', messages: [{ role: 'user', content: 'hi' }], stream,
+    }), res);
+    const reason = stream
+      ? res.state.chunks.join('').match(/"finish_reason":"([a-z]+)"/)?.[1]
+      : parseBody(res).choices[0].finish_reason;
+    assert.equal(reason, expected, `${stopReason}, ${stream ? 'streamed' : 'whole'}`);
+  }
+}
+
 // Chat completions - optional Doppler receipt
 {
   const mock = createMockHandler();

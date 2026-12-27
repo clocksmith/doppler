@@ -225,7 +225,7 @@ test('scoped session exposes thinking capability and thinkingApplied on complete
 });
 
 test('scoped completion preserves declared stopping reasons and raw token counts', async () => {
-  for (const stopReason of ['max-tokens', 'eos-token', 'stop-token', 'stop-sequence']) {
+  for (const stopReason of ['max-tokens', 'eos-token', 'stop-token', 'stop-sequence', 'context-limit']) {
     const stats = { stopReason, prefillTokens: 4, tokensGenerated: 7 };
     const base = makeHandle();
     const evidence = await base.generateWithEvidence();

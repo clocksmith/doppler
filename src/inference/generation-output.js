@@ -165,7 +165,7 @@ function createReasoningDecoder(tokenizer, contract, stopTokenIds, raw, visible,
       if (closed || state === 'failed') invalid('Generation output is already settled.');
       rawCharacters += raw.finish().length;
       closed = true;
-      if (options.stopReason === 'max-tokens' || options.stopReason === 'stop-sequence') {
+      if (options.stopReason === 'max-tokens' || options.stopReason === 'context-limit' || options.stopReason === 'stop-sequence') {
         if (state === 'reasoning') thinking?.close();
         const text = state === 'final' ? visible.finish() : '';
         finalCharacters += text.length;
@@ -212,7 +212,8 @@ export async function* decodeGenerationStream(tokens, decoder, options = {}) {
     options.onToken?.(tokenId, text);
   }
   options.signal?.throwIfAborted();
-  const final = decoder.finish({ stopReason: options.getStopReason?.() });
+  const stopReason = options.getStopReason?.();
+  const final = decoder.finish({ stopReason });
   if (final) {
     if (!emittedWriting) {
       emittedWriting = true;
@@ -220,6 +221,7 @@ export async function* decodeGenerationStream(tokens, decoder, options = {}) {
     }
     yield final;
   }
+  if (stopReason) options.onStopReason?.(stopReason);
 }
 
 // Token IDs in the Inkling 2 response protocol. End-of-message can occur
@@ -324,7 +326,7 @@ function createInkling2OutputDecoder(tokenizer, onPhase = () => {}, thinking = n
       return state === 'text' ? visible.pendingText() : '';
     },
     finish(options = {}) {
-      if (options.stopReason === 'max-tokens' || options.stopReason === 'stop-sequence') {
+      if (options.stopReason === 'max-tokens' || options.stopReason === 'context-limit' || options.stopReason === 'stop-sequence') {
         if (state === 'thinking') thinking?.close();
         return state === 'text' ? visible.finish() : '';
       }

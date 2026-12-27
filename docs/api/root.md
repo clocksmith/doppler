@@ -298,7 +298,8 @@ token in the window; normalize top-k before retaining the top-p prefix.
 
 Completed generation returns raw `text`, `tokenIds`, resolved `sampling`, and
 `completion` with prompt/output token counts and the actual `stopReason`:
-`max-tokens`, `eos-token`, `stop-token`, or `stop-sequence`. `generateText()` also
+`max-tokens`, `eos-token`, `stop-token`, `stop-sequence`, or `context-limit` when prompt and
+answer fill the session's cache (`runtimeConfig.inference.session.kvcache.maxSeqLen`). `generateText()` also
 returns `modelId`; operation receipts bind the model identity and complete
 output. Streaming iterators return completion metadata when exhausted. Cancelled
 or expired operations throw `DOPPLER_GENERATION_ABORTED` or

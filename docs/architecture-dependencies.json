@@ -6211,6 +6211,8 @@
         "tests/inference/choice-scoring.test.js",
         "tests/inference/code-audit-lifecycle-regressions.test.js",
         "tests/inference/config-lfm2-intermediate-runtime.test.js",
+        "tests/inference/context-limit-gpu.test.js",
+        "tests/inference/context-limit.test.js",
         "tests/inference/debug-contracts.test.js",
         "tests/inference/decode-buffer-device-lifecycle.test.js",
         "tests/inference/decode-buffer-representation.test.js",
@@ -7340,6 +7342,7 @@
         "src/config/forecast-manifest.js",
         "src/config/forge/model-onboarding-execution.schema.json",
         "src/config/forge/model-onboarding.schema.json",
+        "src/config/generation-contract.d.ts",
         "src/config/generation-contract.js",
         "src/config/generation-contract.json",
         "src/config/hardware-partition-plan.js",
@@ -8520,6 +8523,7 @@
     "src/config/conversion/qwen3/qwen-3-5-0-8b-q4k-ehaf16.json",
     "src/config/conversion/qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32.json",
     "src/config/conversion/qwen3/qwen3.8-27b-text-f16-af32.json",
+    "src/config/generation-contract.d.ts",
     "src/config/runtime/profiles/flash-next-gguf-control-gemv.json",
     "src/config/runtime/profiles/flash-next-gguf-hc-inject-gemv.json",
     "src/config/runtime/profiles/qwen-3-reranker-0-6b-metal-stability.json",
@@ -9598,7 +9602,7 @@
     {
       "file": "tools/compare-release-answers.js",
       "kind": "dynamic",
-      "line": 27,
+      "line": 33,
       "expression": "import(pathToFileURL(path.join(tree, file)).href)"
     },
     {

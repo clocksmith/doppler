@@ -26,7 +26,9 @@ export function decodeGenerationOutput(tokenizer: OutputTokenizer,
 export function decodeGenerationStream(tokens: AsyncIterable<number>, decoder: IncrementalTokenDecoder,
   options?: { signal?: AbortSignal; onToken?: (id: number, text: string) => void;
     onPhase?: ((phase: GenerationPhase) => void) | null;
-    getStopReason?: () => string | null | undefined }): AsyncGenerator<string>;
+    getStopReason?: () => string | null | undefined;
+    /** Called once, after the last text, with the reason the answer ended. */
+    onStopReason?: ((reason: string) => void) | null }): AsyncGenerator<string>;
 
 export interface DecodedTokenIdsPipeline {
   tokenizer?: OutputTokenizer & {

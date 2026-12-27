@@ -15,6 +15,28 @@ export function resolvePrefillMaxInFlightChunks(state) {
   return limit;
 }
 
+/** @type {typeof import('./prefill-policy.js').resolveContextLength} */
+export function resolveContextLength(state) {
+  return Math.min(...[
+    state.modelConfig?.maxSeqLen,
+    state.runtimeConfig?.inference?.session?.kvcache?.maxSeqLen,
+    state.kvCache?.maxSeqLen,
+  ].map((length) => (typeof length === 'number' && length > 0 ? length : Infinity)));
+}
+
+/** @type {typeof import('./prefill-policy.js').assertPromptFitsContext} */
+export function assertPromptFitsContext(state, numTokens) {
+  const length = resolveContextLength(state);
+  const total = state.currentSeqLen + numTokens;
+  if (total <= length) return;
+  const allowed = state.modelConfig?.maxSeqLen;
+  throw new Error(
+    `The prompt has ${total} tokens and this session holds ${length}.` +
+    (allowed != null && allowed > length
+      ? ` The model allows ${allowed}: set runtimeConfig.inference.session.kvcache.maxSeqLen, which takes more memory.` : '')
+  );
+}
+
 /** @type {typeof import('./prefill-policy.js').resolveEffectivePrefillTokenChunkSize} */
 export function resolveEffectivePrefillTokenChunkSize(state) {
   const override = state?.prefillSchedulingPolicy?.tokenChunkSize;
