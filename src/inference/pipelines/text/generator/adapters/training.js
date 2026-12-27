@@ -8,7 +8,6 @@ import { allowReadback } from "../../../../../debug/perf-guards.js";
 import { log } from "../../../../../debug/index.js";
 import { validateCallTimeOptions } from "../../../../../config/param-validator.js";
 import { isStopToken } from "../../init.js";
-import { sample, applyRepetitionPenalty, applyPresencePenalty } from "../sampling/sampling.js";
 import { computeLogits } from "../../logits/index.js";
 import {
   getLogitsConfig,
@@ -33,7 +32,7 @@ import {
   assertIncrementalDecodeSupport,
   shouldRetryWithFinitenessFallback,
 } from "../../policy/generator-decode-policy.js";
-import { normalizeSelectedLogitTokenIds, recordPrefillRecorderStats } from "../session/text.js";
+import { normalizeSelectedLogitTokenIds, recordPrefillRecorderStats, resolveSuppressedSamplingTokenIds } from "../session/text.js";
 
 function clonePrefillCache(state) {
   const cache = state.kvCache?.clone();
@@ -659,9 +658,10 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}, emissi
     let promptTokenCount = 0;
 
     const opts = resolveGenerateOptions(this._state, options);
+    opts.suppressTokenIds = resolveSuppressedSamplingTokenIds(this._state, opts);
 
     try {
-      const processedPrompt = resolvePromptInput(this._state, prompt, opts.useChatTemplate, 'generateWithPrefixKV');
+      const processedPrompt = resolvePromptInput(this._state, prompt, opts.useChatTemplate, 'generateWithPrefixKV', opts.thinking);
 
       const inputIds = this._state.tokenizer.encode(processedPrompt);
       this._assertTokenIdsInRange(inputIds, 'generateWithPrefixKV.encode');
@@ -673,17 +673,7 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}, emissi
       const prefillLogits = await this._prefill(inputIds, opts);
       this._state.stats.prefillTimeMs = performance.now() - prefillStart;
 
-      applyRepetitionPenalty(prefillLogits, generatedIds, opts.repetitionPenalty, opts.repetitionPenaltyWindow);
-      applyPresencePenalty(prefillLogits, generatedIds, opts.presencePenalty, opts.repetitionPenaltyWindow);
-      const padTokenId = this._state.tokenizer?.getSpecialTokens?.()?.pad;
-      const firstToken = sample(prefillLogits, {
-        temperature: opts.temperature,
-        topP: opts.topP,
-        topK: opts.topK,
-        padTokenId,
-        seed: opts.seed,
-        suppressTokenIds: opts.suppressTokenIds,
-      });
+      const firstToken = this._sampleNextTokenFromLogits(prefillLogits, generatedIds, opts);
 
       const decodeRuntime = {
         emitMode: emissionMode,

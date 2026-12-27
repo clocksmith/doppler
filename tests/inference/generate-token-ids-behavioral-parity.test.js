@@ -605,6 +605,53 @@ for (const surface of ['generate', 'generateTokenIds', 'generateWithPrefixKV']) 
 }
 console.log('  ok: first-token callback cancellation disposition and reuse');
 
+// Continuing from a prefix applies the request's own settings to its first token, as an
+// ordinary request does. Token 9 is special and the likeliest; token 10 is second.
+{
+  const run = async (surface, options, chatTemplateType = null) => {
+    const state = createMinimalState({ maxTokens: 2 });
+    const prompts = [];
+    state.modelConfig.chatTemplateType = chatTemplateType;
+    Object.assign(state.tokenizer, {
+      encode: (text) => { prompts.push(text); return [1, 5, 7]; },
+      isSpecialToken: (id) => id === 9,
+      getSpecialTokenIds: () => [9],
+    });
+    const generator = new PipelineGenerator(state);
+    generator._prefill = generator._prefillInputIdsToLogits = async () => {
+      const logits = new Float32Array(VOCAB_SIZE);
+      logits.set([10, 5], 9);
+      return logits;
+    };
+    generator._decodeNextTokenViaLogits = async () => EOS_TOKEN;
+    let observed = 0;
+    const tokenIds = [];
+    const request = { useChatTemplate: chatTemplateType !== null, onLogits: () => { observed++; },
+      onToken: (id) => tokenIds.push(id), ...options };
+    if (surface === 'generateTokenIds') await generator.generateTokenIds('hi', request);
+    else {
+      const prefix = { cache: { clone: () => ({}) }, seqLen: 0, tokens: [] };
+      for await (const value of generator.generateWithPrefixKV(prefix, 'hi', request)) void value;
+    }
+    return { tokenIds, observed, prompt: prompts[0] };
+  };
+  for (const [options, firstToken, template] of [
+    [{}, 9],
+    [{ suppressSpecialTokens: true }, 10],
+    [{ suppressTokenIds: [9] }, 10],
+    [{ logitMaskFn: (logits) => { logits[9] = -Infinity; } }, 10],
+    [{ temperature: 1, topK: 2, topP: 1, seed: 7 }, undefined],
+    [{ thinking: true }, 9, 'qwen'],
+    [{ thinking: false }, 9, 'qwen'],
+  ]) {
+    const ordinary = await run('generateTokenIds', options, template);
+    assert.deepEqual(await run('generateWithPrefixKV', options, template), ordinary, JSON.stringify(options));
+    assert.equal(ordinary.observed, 1);
+    if (firstToken !== undefined) assert.equal(ordinary.tokenIds[0], firstToken);
+  }
+}
+console.log('  ok: a prefix continuation samples its first token like an ordinary request');
+
 // First-token termination must expose the same public disposition as a later
 // token. A token stop takes precedence when its decoded text also matches.
 for (const surface of ['generate', 'generateTokenIds', 'generateWithPrefixKV']) {
