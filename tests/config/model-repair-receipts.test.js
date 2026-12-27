@@ -8,13 +8,16 @@ import { fileURLToPath } from 'node:url';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const tracked = new Set(execFileSync('git', ['ls-files', '-z'], { cwd: repo, encoding: 'utf8' }).split('\0'));
 // Script members (.py) were removed from the tree when Doppler became JavaScript-only.
-// Their recorded bytes are kept as text, so the check needs no Git history.
-const REMOVED_MEMBERS = join(repo, 'tests/fixtures/removed-receipt-members');
+// Their recorded bytes are kept as text, so the check needs no Git history. Main still
+// tracked them at b9d189515516f91f6692319ed1258b80b92a8a2a.
+const REMOVED_MEMBERS = 'tests/fixtures/removed-receipt-members';
 const REMOVED_SCRIPT_MEMBER = /\.py$/;
 function readMember(filename, repoPath) {
   if (tracked.has(repoPath)) return readFileSync(filename);
   assert.ok(REMOVED_SCRIPT_MEMBER.test(repoPath), `Receipt member must be tracked: ${repoPath}`);
-  return readFileSync(join(REMOVED_MEMBERS, `${repoPath}.txt`));
+  const copy = `${REMOVED_MEMBERS}/${repoPath}.txt`;
+  assert.ok(tracked.has(copy), `Removed receipt member needs a tracked copy: ${copy}`);
+  return readFileSync(join(repo, copy));
 }
 let packets = 0;
 for (const directory of readdirSync(join(repo, 'artifacts')).filter(name => name.startsWith('model-repairs-'))) {

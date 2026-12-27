@@ -22,7 +22,7 @@ const checkedInConfig = await readJson(recipe.output);
 const historicalDigests = Object.fromEntries(checkedInReceipt.dispositions
   .filter(row => row.kind === 'kernel-digest-binding').map(row => [row.kernelRef, row.digest.slice(7)]));
 // The receipt also predates the kebab-case enum rename, so it replays over a copy of
-// the template bytes from just before that rename.
+// the template bytes from just before that rename (1356a3cffbc37690d63f4ca74fbe201e44e5dcfb).
 const historicalTemplateText = await fs.readFile('tests/fixtures/semantic-lowering/qwen-3-5-9b-f16-af32.pre-kebab.json', 'utf8');
 assert.equal(sha256Hex(historicalTemplateText), '74d65eab9c707fac748d01294adeba99623ac06264bb0e96133891a8bcd1997e',
   'the historical template must keep its recorded bytes');
