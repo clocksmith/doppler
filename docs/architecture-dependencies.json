@@ -5875,6 +5875,7 @@
         "tests/config/single-owner-cleanup-regression.test.js",
         "tests/config/speculation-self-schema.test.js",
         "tests/config/subgroup-partition.test.js",
+        "tests/config/subgroup-workgroup-rows.test.js",
         "tests/config/summarize-conversion-reports.test.js",
         "tests/config/support-matrix-contract.test.js",
         "tests/config/target-plan.test.js",
@@ -6772,6 +6773,7 @@
         "tests/kernels/ple-layer-gpu.test.js",
         "tests/kernels/ple-row-decode-gpu.test.js",
         "tests/kernels/q4k-accumulation-diagnostic.js",
+        "tests/kernels/q4k-batched-rows.test.js",
         "tests/kernels/q4k-f16acc-wide-grid.test.js",
         "tests/kernels/q5_0-reference.test.js",
         "tests/kernels/qsa-indexer-gpu.test.js",
@@ -8701,7 +8703,7 @@
     {
       "file": "tests/converter/semantic-manifest-lowering.test.js",
       "kind": "dynamic",
-      "line": 43,
+      "line": 44,
       "expression": "import(historicalUrl)"
     },
     {
@@ -9361,7 +9363,7 @@
     {
       "file": "tests/kernels/gdn-gguf-prefill-selection.test.js",
       "kind": "dynamic",
-      "line": 36,
+      "line": 41,
       "expression": "import(target)"
     },
     {
@@ -9399,6 +9401,12 @@
       "kind": "asset",
       "line": 24,
       "expression": "new URL(path, import.meta.url)"
+    },
+    {
+      "file": "tests/kernels/q4k-batched-rows.test.js",
+      "kind": "asset",
+      "line": 60,
+      "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/kernels/qsa-indexer-gpu.test.js",

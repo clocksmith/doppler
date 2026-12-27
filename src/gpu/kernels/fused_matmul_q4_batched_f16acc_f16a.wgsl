@@ -8,7 +8,6 @@
 // 32 products into one f16 partial on Gemma 4 31B prefill shapes.
 
 enable f16;
-enable subgroups;
 
 const QK_K: u32 = 256u;
 const SUBBLOCK_SIZE: u32 = 32u;
@@ -85,19 +84,19 @@ fn get_q4(qs: array<u32, 32>, idx: u32) -> u32 {
 
 const MAX_TILE_M: u32 = 4u;
 const MAX_THREADS_PER_COL: u32 = 256u;
-const MAX_SUBGROUPS_PER_ROW: u32 = 64u;
+const SUM_GROUP: u32 = 8u;
 
 override TILE_M: u32 = 4u;
 override THREADS_PER_COL: u32 = 256u;
 
-var<workgroup> batched_wg_sums: array<f16, MAX_TILE_M * MAX_SUBGROUPS_PER_ROW>;
+// One partial sum per lane. WGSL does not say how a subgroup lies inside a
+// workgroup, so a subgroup sum here could mix rows.
+var<workgroup> lane_sums: array<f16, MAX_TILE_M * MAX_THREADS_PER_COL>;
 
 @compute @workgroup_size(THREADS_PER_COL, TILE_M, 1)
 fn main_batched_f16acc_f16a(
     @builtin(local_invocation_id) lid: vec3<u32>,
-    @builtin(workgroup_id) wg_id: vec3<u32>,
-    @builtin(subgroup_invocation_id) sg_id: u32,
-    @builtin(subgroup_size) sg_size: u32
+    @builtin(workgroup_id) wg_id: vec3<u32>
 ) {
     if (TILE_M > MAX_TILE_M || THREADS_PER_COL > MAX_THREADS_PER_COL) {
         return;
@@ -138,20 +137,29 @@ fn main_batched_f16acc_f16a(
         }
     }
 
-    let sg_sum = subgroupAdd(partial_sum);
-    let num_subgroups = (THREADS_PER_COL + sg_size - 1u) / sg_size;
+    lane_sums[lid.y * MAX_THREADS_PER_COL + local_id] = partial_sum;
 
-    if (sg_id == 0u && local_id < THREADS_PER_COL) {
-        let sg_idx = local_id / sg_size;
-        batched_wg_sums[lid.y * MAX_SUBGROUPS_PER_ROW + sg_idx] = sg_sum;
+    workgroupBarrier();
+
+    // Sum in two levels: one long f16 total loses accuracy. Lanes past the last
+    // sub-block added nothing, so they are skipped.
+    let row_start = lid.y * MAX_THREADS_PER_COL;
+    let used_lanes = min(THREADS_PER_COL, u.num_blocks_per_row * 8u);
+    if (local_id * SUM_GROUP < used_lanes) {
+        let first = local_id * SUM_GROUP;
+        var group_sum: f16 = f16(0.0);
+        for (var i: u32 = first; i < min(first + SUM_GROUP, used_lanes); i = i + 1u) {
+            group_sum = group_sum + lane_sums[row_start + i];
+        }
+        lane_sums[row_start + first] = group_sum;
     }
 
     workgroupBarrier();
 
     if (local_id == 0u && is_valid) {
         var final_sum: f16 = f16(0.0);
-        for (var i: u32 = 0u; i < num_subgroups; i = i + 1u) {
-            final_sum = final_sum + batched_wg_sums[lid.y * MAX_SUBGROUPS_PER_ROW + i];
+        for (var i: u32 = 0u; i < used_lanes; i = i + SUM_GROUP) {
+            final_sum = final_sum + lane_sums[row_start + i];
         }
         C_f16[row * u.N + col] = final_sum * f16(u.alpha);
     }

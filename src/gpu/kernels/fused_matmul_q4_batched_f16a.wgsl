@@ -3,7 +3,6 @@
 // Batched version for prefill (M > 1) with f16 activations and f16 output.
 
 enable f16;
-enable subgroups;
 
 const QK_K: u32 = 256u;
 const SUBBLOCK_SIZE: u32 = 32u;
@@ -81,19 +80,18 @@ fn get_q4(qs: array<u32, 32>, idx: u32) -> u32 {
 
 const MAX_TILE_M: u32 = 4u;
 const MAX_THREADS_PER_COL: u32 = 64u;
-const MAX_SUBGROUPS_PER_ROW: u32 = 64u;
 
 override TILE_M: u32 = 4u;
 override THREADS_PER_COL: u32 = 64u;
 
-var<workgroup> batched_wg_sums: array<f32, MAX_TILE_M * MAX_SUBGROUPS_PER_ROW>;
+// One partial sum per lane. WGSL does not say how a subgroup lies inside a
+// workgroup, so a subgroup sum here could mix rows.
+var<workgroup> lane_sums: array<f32, MAX_TILE_M * MAX_THREADS_PER_COL>;
 
 @compute @workgroup_size(THREADS_PER_COL, TILE_M, 1)
 fn main_batched_f16a(
     @builtin(local_invocation_id) lid: vec3<u32>,
-    @builtin(workgroup_id) wg_id: vec3<u32>,
-    @builtin(subgroup_invocation_id) sg_id: u32,
-    @builtin(subgroup_size) sg_size: u32
+    @builtin(workgroup_id) wg_id: vec3<u32>
 ) {
     if (TILE_M > MAX_TILE_M || THREADS_PER_COL > MAX_THREADS_PER_COL) {
         return;
@@ -133,20 +131,16 @@ fn main_batched_f16a(
         }
     }
 
-    let sg_sum = subgroupAdd(partial_sum);
-    let num_subgroups = (THREADS_PER_COL + sg_size - 1u) / sg_size;
-
-    if (sg_id == 0u && local_id < THREADS_PER_COL) {
-        let sg_idx = local_id / sg_size;
-        batched_wg_sums[lid.y * MAX_SUBGROUPS_PER_ROW + sg_idx] = sg_sum;
-    }
+    lane_sums[lid.y * MAX_THREADS_PER_COL + local_id] = partial_sum;
 
     workgroupBarrier();
 
+    // Lanes past the last block added nothing, so the row's first lane skips them.
     if (local_id == 0u && is_valid) {
+        let used_lanes = min(THREADS_PER_COL, u.num_blocks_per_row);
         var final_sum: f32 = 0.0;
-        for (var i: u32 = 0u; i < num_subgroups; i = i + 1u) {
-            final_sum = final_sum + batched_wg_sums[lid.y * MAX_SUBGROUPS_PER_ROW + i];
+        for (var i: u32 = 0u; i < used_lanes; i = i + 1u) {
+            final_sum = final_sum + lane_sums[lid.y * MAX_THREADS_PER_COL + i];
         }
         C_f16[row * u.N + col] = f16(final_sum * u.alpha);
     }

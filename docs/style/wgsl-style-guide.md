@@ -278,6 +278,23 @@ Don't mix activation functions in one file.
    - If any code path uses `enable f16` or `enable subgroups`, the pipeline requires that capability
    - Keep subgroup/f16 fallbacks as separate files when needed
 
+### Subgroups and Rows
+
+Do not use subgroup operations, ids or sizes in a workgroup of more than one row
+(`@workgroup_size(X, Y, Z)` with Y or Z above 1). WGSL does not say how a
+workgroup is cut into subgroups. On an AMD Radeon 760M under Direct3D 12, a
+subgroup of 64 covers 32 columns of two rows, so a per-row `subgroupAdd` added
+two prompt tokens together. A check on subgroup size does not make this safe.
+
+Store one partial value per invocation in workgroup memory, indexed by
+`local_invocation_id`, and reduce it after `workgroupBarrier()`. For F16 sums,
+reduce in levels: one long F16 total loses accuracy.
+
+`tests/config/subgroup-workgroup-rows.test.js` reads every shader under `src`
+and fails on a violation. It treats any Y or Z that is not a literal 1 as more
+than one row. It does not check one-row workgroups, where using a subgroup as a
+run of consecutive invocations is still an assumption.
+
 ### Layout Boundaries
 
 | Operation | Separate Files For |
