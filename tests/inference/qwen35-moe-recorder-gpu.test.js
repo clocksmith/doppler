@@ -62,9 +62,11 @@ try {
   }
   const baselineActive = getBufferPool().getStats().activeBuffers;
   const failedRecorder = createCommandRecorder('moe-failure-verification');
-  const leave = enterKernelRegistry(createKernelRegistry({ validators: { moe_route_matmul: { q4k_f32: {
+  // routeQ4Variant picks q4k_subgroup_f32 on a device with subgroups and q4k_f32 elsewhere.
+  const onRouteMatmul = (validator) => ({ moe_route_matmul: { q4k_f32: validator, q4k_subgroup_f32: validator } });
+  const leave = enterKernelRegistry(createKernelRegistry({ validators: onRouteMatmul({
     id: 'moe-recorder-output-rollback', validate() { throw Error('Injected recorded expert failure'); },
-  } } } }));
+  }) }));
   try {
     await assert.rejects(runMoEFFNGPU(0, createTensor(source, 'f32', [T, H]), T,
       { ...context, recorder: failedRecorder }), /Injected recorded expert failure/);
@@ -125,9 +127,9 @@ try {
   const retained = workspace.getStats();
   const rejected = createCommandRecorder('prepared-moe-abort-verification');
   rejected.decodeWorkspace = workspace;
-  const leavePreparedFailure = enterKernelRegistry(createKernelRegistry({ validators: { moe_route_matmul: { q4k_f32: {
+  const leavePreparedFailure = enterKernelRegistry(createKernelRegistry({ validators: onRouteMatmul({
     id: 'prepared-moe-output-rollback', validate() { throw Error('Injected prepared expert failure'); },
-  } } } }));
+  }) }));
   try {
     await assert.rejects(runMoEFFNGPU(0, createTensor(source, 'f32', [1, H]), 1,
       { ...context, recorder: rejected }), /Injected prepared expert failure/);

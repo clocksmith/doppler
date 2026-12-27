@@ -137,12 +137,14 @@ try {
     finally { releaseBuffer(result); }
   } finally { setRuntimeConfig(previous); }
   let failedOutput;
-  const registry = createKernelRegistry({ validators: { moe_route_matmul: { q4k_f32: {
+  const rollback = {
     id: 'test:route-output-rollback', validate({ bindings }) {
       failedOutput = bindings[2];
       throw new Error('Injected route dispatch validation failure');
     },
-  } } } });
+  };
+  // routeQ4Variant picks q4k_subgroup_f32 on a device with subgroups and q4k_f32 elsewhere.
+  const registry = createKernelRegistry({ validators: { moe_route_matmul: { q4k_f32: rollback, q4k_subgroup_f32: rollback } } });
   const leave = enterKernelRegistry(registry);
   try {
     const tensor = createTensor(upload(input), 'f32', [T, H]), routeIds = upload(indices);
