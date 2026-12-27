@@ -33,6 +33,12 @@ Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No ve
 - `chatText()` reports the prompt tokens that ran (f387592ce).
 - `doppler-serve` says `finish_reason: "length"` for an answer cut by `max_tokens` or by the end of the
   context, whole and streamed. It said `"stop"` for every answer (9d2bffc68).
+- `doppler-serve` answers a prompt that is longer than the context with 400 and both lengths, whole and
+  streamed. It was a 500, or a stream that opened with 200 and then reported the error. A stream now opens
+  when the prompt is known to fit, before the GPU reads it, so a failure before that has its own status.
+  With the prefix cache off and no `--model`, the first streamed request now gets its headers after the
+  model has loaded, as it already did with the cache on. The refusal has the code
+  `DOPPLER_PROMPT_TOO_LONG`, and `onPhase` is not called for a prompt that is refused (fa422360f).
 - No model's prompt is submitted async by default any more (95609a05e). With 0.2.18 a load with any
   `runtimeConfig`, even `{}`, submits async for five Qwen 3.5 files and Gemma 4 E2B int4ple. With async
   set by the caller, a prompt of 3,000 tokens stayed without an answer in 4 of 5 processes on an AMD
