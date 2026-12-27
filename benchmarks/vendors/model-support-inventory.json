@@ -112,7 +112,7 @@
     "sourceCheckpointCount": 23,
     "conversionOnlyConfigCount": 23,
     "hfPublishedModelCount": 22,
-    "verifiedModelCount": 28,
+    "verifiedModelCount": 23,
     "benchmarkSelectedSourceCount": 1,
     "benchmarkPendingSourceCount": 22,
     "tierCounts": {
@@ -2437,13 +2437,13 @@
       "tier": "medium",
       "minSizeBytes": 3167500395,
       "minSizeLabel": "2.95 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "verification-failed",
       "preferredArchitecture": {
-        "status": "pending-benchmark-comparison",
-        "modelId": "translategemma-4b-it-q4k-ehf16-af32",
-        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
+        "status": "verification-failed",
+        "modelId": null,
+        "architecture": null,
         "evidence": {
-          "runtimeReport": "reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json",
+          "runtimeReport": null,
           "compareResult": null,
           "summarySvg": null
         }
@@ -2494,9 +2494,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-03-20",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "browser",
               "node"
@@ -2524,13 +2524,13 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
             "summarySvgExists": false,
-            "localClaimLaneId": "translategemma-4b-it-q4k-rdrr"
+            "localClaimLaneId": null
           },
           "actions": {
             "verifyCommand": "node tools/run-registry-verify.js translategemma-4b-it-q4k-ehf16-af32 --surface auto",
@@ -2567,18 +2567,20 @@
                 "command": "node tools/compare-engines.js --model-id translategemma-4b-it-q4k-ehf16-af32 --workload p512-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
               }
             ],
-            "primaryNextCommand": "node tools/compare-engines.js --model-id translategemma-4b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+            "primaryNextCommand": "node tools/run-registry-verify.js translategemma-4b-it-q4k-ehf16-af32 --surface auto"
           },
           "missing": [
+            "runtime-verify",
+            "claim-lane",
             "compare-result",
             "summary-svg"
           ],
-          "nextGate": "compare-result"
+          "nextGate": "runtime-verify"
         }
       ],
-      "nextAction": "Run compare/bench receipts for translategemma-4b-it-q4k-ehf16-af32.",
-      "nextGate": "compare-result",
-      "nextCommand": "node tools/compare-engines.js --model-id translategemma-4b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextAction": "Fix failed runtime verification for translategemma-4b-it-q4k-ehf16-af32; keep it unpromoted until a passing receipt exists.",
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js translategemma-4b-it-q4k-ehf16-af32 --surface auto"
     },
     {
       "sourceCheckpointId": "google/gemma-4-E2B-it",
@@ -2593,10 +2595,10 @@
       "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
-        "modelId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
-        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout",
+        "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
+        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
         "evidence": {
-          "runtimeReport": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json",
+          "runtimeReport": "reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json",
           "compareResult": null,
           "summarySvg": null
         }
@@ -2650,9 +2652,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-05-07",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
@@ -2679,8 +2681,8 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
@@ -2722,14 +2724,15 @@
                 "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p512-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
               }
             ],
-            "primaryNextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-4-e2b-it-q4k-ehf16-af16-int4ple --surface auto"
           },
           "missing": [
+            "runtime-verify",
             "claim-lane",
             "compare-result",
             "summary-svg"
           ],
-          "nextGate": "claim-lane"
+          "nextGate": "runtime-verify"
         },
         {
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
@@ -2989,9 +2992,9 @@
           "nextGate": "runtime-verify"
         }
       ],
-      "nextAction": "Add a local inference claim lane for gemma-4-e2b-it-q4k-ehf16-af16-int4ple.",
-      "nextGate": "claim-lane",
-      "nextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextAction": "Fix failed runtime verification for gemma-4-e2b-it-q4k-ehf16-af16-int4ple; keep it unpromoted until a passing receipt exists.",
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-e2b-it-q4k-ehf16-af16-int4ple --surface auto"
     },
     {
       "sourceCheckpointId": "google/gemma-4-12B-it",
@@ -3200,13 +3203,13 @@
       "tier": "large",
       "minSizeBytes": 10173636932,
       "minSizeLabel": "9.47 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "verification-failed",
       "preferredArchitecture": {
-        "status": "pending-benchmark-comparison",
-        "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
-        "architecture": "RDRR, w4a16 weights, f16 embeddings, f16 LM head, f16 compute",
+        "status": "verification-failed",
+        "modelId": null,
+        "architecture": null,
         "evidence": {
-          "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json",
+          "runtimeReport": null,
           "compareResult": null,
           "summarySvg": null
         }
@@ -3257,9 +3260,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-06-29",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
@@ -3277,8 +3280,8 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
@@ -3289,18 +3292,19 @@
             "verifyCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --surface auto",
             "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --dry-run --bootstrap",
             "compareCommands": [],
-            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --dry-run --bootstrap"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --surface auto"
           },
           "missing": [
+            "runtime-verify",
             "hf-publish",
             "compare-profile"
           ],
-          "nextGate": "hf-publish"
+          "nextGate": "runtime-verify"
         }
       ],
-      "nextAction": "Publish or refresh the Hugging Face manifest/weights for gemma-4-12b-it-text-w4a16-ct-ehf16-af16.",
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --dry-run --bootstrap"
+      "nextAction": "Fix failed runtime verification for gemma-4-12b-it-text-w4a16-ct-ehf16-af16; keep it unpromoted until a passing receipt exists.",
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --surface auto"
     },
     {
       "sourceCheckpointId": "google/diffusiongemma-26B-A4B-it",
@@ -3620,13 +3624,13 @@
       "tier": "large",
       "minSizeBytes": 19295019640,
       "minSizeLabel": "18.0 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "verification-failed",
       "preferredArchitecture": {
-        "status": "pending-benchmark-comparison",
-        "modelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
-        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout",
+        "status": "verification-failed",
+        "modelId": null,
+        "architecture": null,
         "evidence": {
-          "runtimeReport": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json",
+          "runtimeReport": null,
           "compareResult": null,
           "summarySvg": null
         }
@@ -3677,9 +3681,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-06-29",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
@@ -3697,8 +3701,8 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
@@ -3709,13 +3713,14 @@
             "verifyCommand": "node tools/run-registry-verify.js gemma-4-31b-it-text-q4k-ehf16-af16 --surface auto",
             "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-31b-it-text-q4k-ehf16-af16 --dry-run --bootstrap",
             "compareCommands": [],
-            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-31b-it-text-q4k-ehf16-af16 --dry-run --bootstrap"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-4-31b-it-text-q4k-ehf16-af16 --surface auto"
           },
           "missing": [
+            "runtime-verify",
             "hf-publish",
             "compare-profile"
           ],
-          "nextGate": "hf-publish"
+          "nextGate": "runtime-verify"
         },
         {
           "modelId": "gemma-4-31b-it-text-q4k-ehf16-af32",
@@ -3762,9 +3767,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-06-29",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
@@ -3782,8 +3787,8 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
@@ -3794,18 +3799,19 @@
             "verifyCommand": "node tools/run-registry-verify.js gemma-4-31b-it-text-q4k-ehf16-af32 --surface auto",
             "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-31b-it-text-q4k-ehf16-af32 --dry-run --bootstrap",
             "compareCommands": [],
-            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-31b-it-text-q4k-ehf16-af32 --dry-run --bootstrap"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-4-31b-it-text-q4k-ehf16-af32 --surface auto"
           },
           "missing": [
+            "runtime-verify",
             "hf-publish",
             "compare-profile"
           ],
-          "nextGate": "hf-publish"
+          "nextGate": "runtime-verify"
         }
       ],
-      "nextAction": "Publish or refresh the Hugging Face manifest/weights for gemma-4-31b-it-text-q4k-ehf16-af16.",
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-31b-it-text-q4k-ehf16-af16 --dry-run --bootstrap"
+      "nextAction": "Fix failed runtime verification for gemma-4-31b-it-text-q4k-ehf16-af16; keep it unpromoted until a passing receipt exists.",
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-31b-it-text-q4k-ehf16-af16 --surface auto"
     },
     {
       "sourceCheckpointId": "Qwen/Qwen3.8-27B",

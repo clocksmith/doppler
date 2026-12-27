@@ -265,7 +265,7 @@
         {
           "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
           "role": "w4a16-qat-text-weight-capsule",
-          "claimStatus": "verified"
+          "claimStatus": "experimental"
         }
       ],
       "serveStatus": "unsupported",
@@ -332,6 +332,12 @@
           "surface": "mtp",
           "state": "not-implemented",
           "reason": "Official Gemma 4 MTP exists, but Doppler has no MTP execution lane or receipt for this target."
+        },
+        {
+          "code": "published-copy-refused",
+          "surface": "model",
+          "state": "incomplete",
+          "reason": "The published manifest of gemma-4-12b-it-text-w4a16-ct-ehf16-af16 does not state fields that the library requires, so it cannot be loaded until a completed manifest is published."
         }
       ],
       "officialMtp": true,
@@ -344,18 +350,18 @@
       "surfaceStatus": {
         "browser": "unverified",
         "electron": "unverified",
-        "node": "verified"
+        "node": "unverified"
       },
       "currentLanes": [
         {
           "modelId": "gemma-4-31b-it-text-q4k-ehf16-af32",
           "role": "complete-q4k-text-weight-capsule",
-          "claimStatus": "verified"
+          "claimStatus": "experimental"
         },
         {
           "modelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
           "role": "f16-activation-manifest-variant",
-          "claimStatus": "verified"
+          "claimStatus": "experimental"
         }
       ],
       "serveStatus": "unsupported",
@@ -415,6 +421,12 @@
           "surface": "benchmark",
           "state": "missing",
           "reason": "No package-visible benchmark receipt is listed for the current 31B lanes."
+        },
+        {
+          "code": "published-copy-refused",
+          "surface": "node",
+          "state": "unverified",
+          "reason": "The published manifests of gemma-4-31b-it-text-q4k-ehf16-af32 and gemma-4-31b-it-text-q4k-ehf16-af16 do not state fields that the library requires, so they cannot be loaded until completed manifests are published."
         }
       ],
       "officialMtp": true,

@@ -151,90 +151,6 @@
       }
     },
     {
-      "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
-      "mode": "text",
-      "surface": [
-        "node"
-      ],
-      "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-06-29",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "runtime-report",
-        "reportPath": "reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json",
-        "metricPath": "metrics.decodeTokensPerSec",
-        "minValue": 0,
-        "unit": "tokens/sec"
-      }
-    },
-    {
-      "modelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
-      "mode": "text",
-      "surface": [
-        "node"
-      ],
-      "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-06-29",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "runtime-report",
-        "reportPath": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json",
-        "metricPath": "metrics.decodeTokensPerSec",
-        "minValue": 0,
-        "unit": "tokens/sec"
-      }
-    },
-    {
-      "modelId": "gemma-4-31b-it-text-q4k-ehf16-af32",
-      "mode": "text",
-      "surface": [
-        "node"
-      ],
-      "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-06-29",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "runtime-report",
-        "reportPath": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json",
-        "metricPath": "metrics.decodeTokensPerSec",
-        "minValue": 0,
-        "unit": "tokens/sec"
-      }
-    },
-    {
-      "modelId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
-      "mode": "text",
-      "surface": [
-        "node"
-      ],
-      "verificationSource": "manifest-variant-identity",
-      "lastVerifiedAt": "2026-05-07",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "manifest-variant-identity",
-        "reportPath": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "runtime-report",
-        "reportPath": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json",
-        "metricPath": "metrics.decodeTokensPerSec",
-        "minValue": 0,
-        "unit": "tokens/sec"
-      }
-    },
-    {
       "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
       "mode": "text",
       "surface": [
@@ -577,28 +493,6 @@
         "kind": "runtime-report",
         "reportPath": "benchmarks/vendors/results/translategemma-nativekd2/hosted-browser/translategemma-4b-1b-enes-q4k-ehf16-af32_20260711T115839.json",
         "metricPath": "metrics.throughput.decodeTokensPerSec.median",
-        "minValue": 0,
-        "unit": "tokens/sec"
-      }
-    },
-    {
-      "modelId": "translategemma-4b-it-q4k-ehf16-af32",
-      "mode": "translate",
-      "surface": [
-        "browser",
-        "node"
-      ],
-      "verificationSource": "manual-review",
-      "lastVerifiedAt": "2026-03-20",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "manual-report",
-        "reportPath": "reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "runtime-report",
-        "reportPath": "reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json",
-        "metricPath": "metrics.decodeTokensPerSec",
         "minValue": 0,
         "unit": "tokens/sec"
       }

@@ -66,7 +66,7 @@ assert.equal(af16Entry.weightsRefAllowed, true);
 assert.equal(af16Entry.weightCapsuleId, af32Manifest.artifactIdentity?.weightCapsuleId);
 assert.equal(af16Entry.manifestVariantId, af16Manifest.artifactIdentity?.manifestVariantId);
 assert.equal(af16Entry.lifecycle?.status?.runtime, 'active');
-assert.equal(af16Entry.lifecycle?.status?.tested, 'verified');
+assert.equal(af16Entry.lifecycle?.status?.tested, 'failed', 'its published manifest states no weightsRef.weightCapsuleId and is refused');
 
 assert.equal(
   af16Manifest.artifactIdentity?.weightCapsuleId,

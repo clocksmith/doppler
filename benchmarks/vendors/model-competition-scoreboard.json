@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T07:49:54.071Z",
+  "updatedAt": "2026-12-27T07:51:18.173Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -13,20 +13,20 @@
   "summary": {
     "catalogModelCount": 34,
     "scoreboardRowCount": 45,
-    "runtimeVerifiedModelCount": 28,
+    "runtimeVerifiedModelCount": 23,
     "hfPublishedModelCount": 22,
-    "failedModelCount": 5,
+    "failedModelCount": 10,
     "verificationNeededModelCount": 1,
     "platformVerifiedModelCount": {
-      "browser": 12,
-      "node": 27,
+      "browser": 11,
+      "node": 22,
       "bun": 0
     },
     "generationCompareRowCount": 15,
-    "generationCompareGapRowCount": 1,
+    "generationCompareGapRowCount": 0,
     "embeddingCompareRowCount": 1,
     "rerankCompareRowCount": 1,
-    "supportGapRowCount": 27,
+    "supportGapRowCount": 28,
     "dopplerDecodeLeaderRowCount": 13,
     "transformersjsDecodeLeaderRowCount": 2,
     "dopplerEmbeddingLatencyLeaderRowCount": 1,
@@ -1194,7 +1194,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -1203,22 +1203,23 @@
         "format": null,
         "dtype": null
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "verified-no-compare",
-      "claimReason": "Publish or refresh the Hugging Face manifest/weights for gemma-4-12b-it-text-w4a16-ct-ehf16-af16.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for gemma-4-12b-it-text-w4a16-ct-ehf16-af16; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
         "localClaimLaneId": null
       },
       "missing": [
+        "runtime-verify",
         "hf-publish",
         "compare-profile"
       ],
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --dry-run --bootstrap"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-w4a16-ct-ehf16-af16 --surface auto"
     },
     {
       "rowId": "gemma-4-31b-it-text-q4k-ehf16-af16:support",
@@ -1247,7 +1248,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -1256,22 +1257,23 @@
         "format": null,
         "dtype": null
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "verified-no-compare",
-      "claimReason": "Publish or refresh the Hugging Face manifest/weights for gemma-4-31b-it-text-q4k-ehf16-af16.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for gemma-4-31b-it-text-q4k-ehf16-af16; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
         "localClaimLaneId": null
       },
       "missing": [
+        "runtime-verify",
         "hf-publish",
         "compare-profile"
       ],
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-31b-it-text-q4k-ehf16-af16 --dry-run --bootstrap"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-31b-it-text-q4k-ehf16-af16 --surface auto"
     },
     {
       "rowId": "gemma-4-31b-it-text-q4k-ehf16-af32:support",
@@ -1300,7 +1302,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -1309,22 +1311,23 @@
         "format": null,
         "dtype": null
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "verified-no-compare",
-      "claimReason": "Publish or refresh the Hugging Face manifest/weights for gemma-4-31b-it-text-q4k-ehf16-af16.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for gemma-4-31b-it-text-q4k-ehf16-af16; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
         "localClaimLaneId": null
       },
       "missing": [
+        "runtime-verify",
         "hf-publish",
         "compare-profile"
       ],
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-31b-it-text-q4k-ehf16-af32 --dry-run --bootstrap"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-31b-it-text-q4k-ehf16-af32 --surface auto"
     },
     {
       "rowId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple:support",
@@ -1354,7 +1357,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -1363,23 +1366,24 @@
         "format": "onnx",
         "dtype": "q4f16"
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "compare-missing",
-      "claimReason": "Add a local inference claim lane for gemma-4-e2b-it-q4k-ehf16-af16-int4ple.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for gemma-4-e2b-it-q4k-ehf16-af16-int4ple; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
         "localClaimLaneId": null
       },
       "missing": [
+        "runtime-verify",
         "claim-lane",
         "compare-result",
         "summary-svg"
       ],
-      "nextGate": "claim-lane",
-      "nextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-e2b-it-q4k-ehf16-af16-int4ple --surface auto"
     },
     {
       "rowId": "gemma-4-e2b-it-q4k-ehf16-af32:support",
@@ -1421,7 +1425,7 @@
       "correctness": "fail",
       "metrics": null,
       "claimStatus": "failed",
-      "claimReason": "Add a local inference claim lane for gemma-4-e2b-it-q4k-ehf16-af16-int4ple.",
+      "claimReason": "Fix failed runtime verification for gemma-4-e2b-it-q4k-ehf16-af16-int4ple; keep it unpromoted until a passing receipt exists.",
       "evidence": {
         "runtimeReport": null,
         "compareResult": null,
@@ -2715,7 +2719,7 @@
       "nextCommand": null
     },
     {
-      "rowId": "translategemma-4b-it-q4k-ehf16-af32:generation:pending",
+      "rowId": "translategemma-4b-it-q4k-ehf16-af32:support",
       "modelId": "translategemma-4b-it-q4k-ehf16-af32",
       "label": "TranslateGemma 4B Instruct (Q4K)",
       "family": "translategemma",
@@ -2723,7 +2727,7 @@
         "translate"
       ],
       "sourceCheckpointId": "google/translategemma-4b-it",
-      "workloadMode": "generation",
+      "workloadMode": "translate",
       "surface": null,
       "workloadId": null,
       "decodeProfile": null,
@@ -2740,8 +2744,8 @@
         }
       },
       "platforms": {
-        "browser": "verified",
-        "node": "verified",
+        "browser": "missing",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -2750,29 +2754,24 @@
         "format": "onnx",
         "dtype": "q4f16"
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "candidate",
-      "claimReason": "Local execution is verified; promote only after fresh cross-engine compare receipts pin the competitor artifact hash and summary SVG.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for translategemma-4b-it-q4k-ehf16-af32; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
-        "localClaimLaneId": "translategemma-4b-it-q4k-rdrr"
+        "localClaimLaneId": null
       },
       "missing": [
-        "chromium-webgpu",
-        "p064-d064-t0-k1",
-        "p256-d128-t0-k1",
-        "p512-d128-t0-k1",
-        "parity",
-        "throughput",
-        "chromium-webgpu:p064-d064-t0-k1",
-        "chromium-webgpu:p256-d128-t0-k1",
-        "chromium-webgpu:p512-d128-t0-k1"
+        "runtime-verify",
+        "claim-lane",
+        "compare-result",
+        "summary-svg"
       ],
-      "nextGate": "compare-result",
-      "nextCommand": "node tools/compare-engines.js --model-id translategemma-4b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js translategemma-4b-it-q4k-ehf16-af32 --surface auto"
     }
   ]
 }

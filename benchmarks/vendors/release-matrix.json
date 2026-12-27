@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T07:49:54.071Z",
+  "generatedAt": "2026-12-27T07:51:18.173Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "2ed92099be018682def630d1ea44625dce646c1a",
+    "commitSha": "abef1d64a1126651dc6790707acd8bd666bac70e",
     "dirty": true
   },
   "sources": {
@@ -46,14 +46,14 @@
     },
     "localInferenceClaimMatrix": {
       "path": "benchmarks/vendors/local-inference-claim-matrix.json",
-      "sha256": "152a01200f3a2700a140c3370d7aed7355ce06e77b9219734b80f7334ed040a7",
-      "bytes": 20823,
+      "sha256": "77be297b96184a86c17f5e22a50a00c51d8c9ed02d13e5cd68aeb203405a4ee0",
+      "bytes": 18561,
       "updated": "2026-06-27"
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "ba962be2ebabba1da6d559d0995d2c8251a817ce9d718055d93a6e418a3fae34",
-      "bytes": 67390,
+      "sha256": "98214d2b626e759e0b3d7ea8885cad0556031cd558e0847b402534b5da4a0bef",
+      "bytes": 68288,
       "updated": "2026-11-09"
     },
     "harness:doppler": {
@@ -167,7 +167,7 @@
   },
   "summary": {
     "targetCount": 18,
-    "modelCoverageCount": 28,
+    "modelCoverageCount": 23,
     "compareProfileCount": 13,
     "catalogModelCount": 34,
     "workloadCount": 5,
@@ -1335,74 +1335,6 @@
       "catalogSizeBytes": 8159955902
     },
     {
-      "dopplerModelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
-      "dopplerModelBaseDir": null,
-      "dopplerSource": null,
-      "defaultTjsModelId": null,
-      "defaultDopplerSurface": "auto",
-      "compareLane": null,
-      "compareLaneReason": null,
-      "inCatalog": true,
-      "catalogLabel": "Gemma 4 12B Instruct Text (W4A16 QAT/F16a)",
-      "catalogModes": [
-        "run",
-        "translate"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 10173636932
-    },
-    {
-      "dopplerModelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
-      "dopplerModelBaseDir": null,
-      "dopplerSource": null,
-      "defaultTjsModelId": null,
-      "defaultDopplerSurface": "auto",
-      "compareLane": null,
-      "compareLaneReason": null,
-      "inCatalog": true,
-      "catalogLabel": "Gemma 4 31B Instruct Text (Q4K/F16a)",
-      "catalogModes": [
-        "run",
-        "translate"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 19295019640
-    },
-    {
-      "dopplerModelId": "gemma-4-31b-it-text-q4k-ehf16-af32",
-      "dopplerModelBaseDir": null,
-      "dopplerSource": null,
-      "defaultTjsModelId": null,
-      "defaultDopplerSurface": "auto",
-      "compareLane": null,
-      "compareLaneReason": null,
-      "inCatalog": true,
-      "catalogLabel": "Gemma 4 31B Instruct Text (Q4K/F32a)",
-      "catalogModes": [
-        "run",
-        "translate"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 19295019640
-    },
-    {
-      "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
-      "dopplerModelBaseDir": "local",
-      "dopplerSource": "local",
-      "defaultTjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
-      "defaultDopplerSurface": "browser",
-      "compareLane": "performance-comparable",
-      "compareLaneReason": "Doppler uses the local AF16 INT4-PLE weights-ref sibling over the Gemma 4 E2B INT4 PLE weight capsule; TJS uses standard ONNX q4f16. This lane is local compute-throughput evidence, not hosted-release evidence.",
-      "inCatalog": true,
-      "catalogLabel": "Gemma 4 E2B Instruct (Q4K/F16a/INT4 PLE)",
-      "catalogModes": [
-        "run",
-        "translate"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 4009916310
-    },
-    {
       "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
       "dopplerModelBaseDir": "local",
       "dopplerSource": "local",
@@ -1671,23 +1603,6 @@
       ],
       "catalogBaseUrl": null,
       "catalogSizeBytes": 1025493248
-    },
-    {
-      "dopplerModelId": "translategemma-4b-it-q4k-ehf16-af32",
-      "dopplerModelBaseDir": "local",
-      "dopplerSource": "local",
-      "defaultTjsModelId": "onnx-community/translategemma-text-4b-it-ONNX",
-      "defaultDopplerSurface": "auto",
-      "compareLane": "performance-comparable",
-      "compareLaneReason": null,
-      "inCatalog": true,
-      "catalogLabel": "TranslateGemma 4B Instruct (Q4K)",
-      "catalogModes": [
-        "run",
-        "translate"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 3167500395
     }
   ],
   "workloads": [
@@ -2157,33 +2072,6 @@
           ]
         }
       ]
-    },
-    {
-      "laneId": "translategemma-4b-it-q4k-rdrr",
-      "status": "candidate",
-      "claimReady": false,
-      "statusReason": "Local execution is verified; promote only after fresh cross-engine compare receipts pin the competitor artifact hash and summary SVG.",
-      "missingBackendIds": [
-        "chromium-webgpu"
-      ],
-      "missingWorkloadIds": [
-        "p064-d064-t0-k1",
-        "p256-d128-t0-k1",
-        "p512-d128-t0-k1"
-      ],
-      "missingDecodeProfileIds": [
-        "parity",
-        "throughput"
-      ],
-      "missingSurfaceWorkloads": [
-        "chromium-webgpu:p064-d064-t0-k1",
-        "chromium-webgpu:p256-d128-t0-k1",
-        "chromium-webgpu:p512-d128-t0-k1"
-      ],
-      "dopplerModelId": "translategemma-4b-it-q4k-ehf16-af32",
-      "modelLabel": "TranslateGemma 4B Instruct (Q4K)",
-      "surfaces": [],
-      "supersededSurfaces": []
     }
   ],
   "evidence": {

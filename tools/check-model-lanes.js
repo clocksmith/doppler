@@ -118,7 +118,9 @@ function validateCatalog(catalog) {
       const status = isPlainObject(entry?.lifecycle?.status) ? entry.lifecycle.status : {};
       const tested = isPlainObject(entry?.lifecycle?.tested) ? entry.lifecycle.tested : {};
       const contracts = isPlainObject(tested?.contracts) ? tested.contracts : {};
-      if (status.runtime !== 'active' || status.tested !== 'verified' || tested.result !== 'pass') {
+      // A published copy that the library refuses keeps its address, so that it can be found.
+      const refusedCopy = status.tested === 'failed' && tested.result === 'fail' && tested.source === 'published-copy-check';
+      if (!refusedCopy && (status.runtime !== 'active' || status.tested !== 'verified' || tested.result !== 'pass')) {
         errors.push(`${modelId}: bootstrap hf repo/path requires active verified/pass lifecycle`);
       }
       if (contracts.executionContractOk !== true) {

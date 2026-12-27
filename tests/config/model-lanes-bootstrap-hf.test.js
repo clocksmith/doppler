@@ -41,6 +41,16 @@ const bootstrapEntry = {
 
 assert.deepEqual(validateCatalog({ models: [bootstrapEntry] }), []);
 
+// Only a refused published copy may keep its address without being verified.
+for (const [source, errors] of [['published-copy-check', 0], ['runtime-verify', 1]]) {
+  const lifecycle = {
+    ...bootstrapEntry.lifecycle,
+    status: { runtime: 'active', tested: 'failed' },
+    tested: { result: 'fail', source, contracts: { executionContractOk: true } },
+  };
+  assert.equal(validateCatalog({ models: [{ ...bootstrapEntry, lifecycle }] }).length, errors, source);
+}
+
 assert.match(
   validateCatalog({
     models: [{

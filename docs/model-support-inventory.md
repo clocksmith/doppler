@@ -22,7 +22,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 - Source checkpoints: 23
 - Conversion-only configs: 23
 - HF-published catalog models: 22
-- Runtime-verified catalog models: 28
+- Runtime-verified catalog models: 23
 - Benchmark-selected source architectures: 1
 - Sources pending benchmark-selected architecture: 22
 - Model type counts: text-generators=20, multimodal-generators=3, diffusion-language-models=1, translation-specialists=2, language-embedders=2, rerankers=2, protein-encoders=3, nucleotide-encoders=1
@@ -45,13 +45,13 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 | small | Text generators | google/gemma-3-1b-it | 0.97 GiB | verification-failed | failed verification | none |
 | small | Protein encoders | biohub/ESMC-300M@a59b831785f907e96e6a246b1d142bfb76df31ee | 1.24 GiB | benchmark-comparison-needed | esmc-300m-f32-af32 candidate; benchmark comparison pending | docs/status/esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json |
 | small | Text generators | Qwen/Qwen3.5-2B | 1.94 GiB | benchmark-comparison-needed | qwen-3-5-2b-q4k-ef16-af32 candidate; benchmark comparison pending | reports/release-claims/qwen-3-5-2b-q4k-ef16-af32/2026-11-21T15-25-19.225Z.json |
-| medium | Translation specialists | google/translategemma-4b-it | 2.95 GiB | benchmark-comparison-needed | translategemma-4b-it-q4k-ehf16-af32 candidate; benchmark comparison pending | reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json |
-| medium | Multimodal generators | google/gemma-4-E2B-it | 3.73 GiB | benchmark-receipts-incomplete | gemma-4-e2b-it-q4k-ehf16-af16-int4ple candidate; benchmark comparison pending | reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json |
+| medium | Translation specialists | google/translategemma-4b-it | 2.95 GiB | verification-failed | failed verification | none |
+| medium | Multimodal generators | google/gemma-4-E2B-it | 3.73 GiB | benchmark-receipts-incomplete | gemma-4-e2b-it-q4k-ehf16-af32-int4ple candidate; benchmark comparison pending | reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json |
 | medium | Text generators | google/gemma-4-12B-it | 7.60 GiB | benchmark-comparison-needed | gemma-4-12b-it-text-q4k-ehf16-af16 candidate; benchmark comparison pending | reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json |
-| large | Text generators | google/gemma-4-12B-it-qat-w4a16-ct | 9.47 GiB | benchmark-comparison-needed | gemma-4-12b-it-text-w4a16-ct-ehf16-af16 candidate; benchmark comparison pending | reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json |
+| large | Text generators | google/gemma-4-12B-it-qat-w4a16-ct | 9.47 GiB | verification-failed | failed verification | none |
 | large | Diffusion language models | google/diffusiongemma-26B-A4B-it | 14.6 GiB | runtime-verification-needed | pending verification | none |
 | large | Text generators | Qwen/Qwen3.6-27B | 15.8 GiB | benchmark-comparison-needed | qwen-3-6-27b-q4k-eaf16 candidate; benchmark comparison pending | reports/program-bundles/qwen-3-6-27b-q4k-eaf16/capture.node.reference.json |
-| large | Text generators | google/gemma-4-31B-it | 18.0 GiB | benchmark-comparison-needed | gemma-4-31b-it-text-q4k-ehf16-af16 candidate; benchmark comparison pending | reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json |
+| large | Text generators | google/gemma-4-31B-it | 18.0 GiB | verification-failed | failed verification | none |
 | large | Text generators | Qwen/Qwen3.8-27B | 50.1 GiB | benchmark-comparison-needed | qwen3-8-27b-text-f16-af32 candidate; benchmark comparison pending | reports/model-ir-v2/qwen3.8-27b.node-webgpu-qualification.json |
 | large | Text generators | meta-models/Muse-Glimmer-30B | 51.9 GiB | verification-failed | failed verification | none |
 
@@ -84,8 +84,8 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 
 | Model ID | Type | Family | Size | Architecture | Runtime verify | HF | Compare lane | Benchmark evidence | Missing acceptance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| translategemma-4b-it-q4k-ehf16-af32 | Translation specialists | translategemma | 2.95 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-03-20 (browser+node) | clocksmith/rdrr@6fc46049882e961a57d1690ba1ffde21677d001a | performance-comparable / onnx-community/translategemma-text-4b-it-ONNX | missing | compare-result |
-| gemma-4-e2b-it-q4k-ehf16-af16-int4ple | Multimodal generators | gemma4 | 3.73 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-05-07 (node) | clocksmith/rdrr@2d326649ae3d04b83323de0e6247e1e42fb1d9af | performance-comparable / onnx-community/gemma-4-E2B-it-ONNX | missing | claim-lane |
+| translategemma-4b-it-q4k-ehf16-af32 | Translation specialists | translategemma | 2.95 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-12-27 failed | clocksmith/rdrr@6fc46049882e961a57d1690ba1ffde21677d001a | performance-comparable / onnx-community/translategemma-text-4b-it-ONNX | missing | runtime-verify |
+| gemma-4-e2b-it-q4k-ehf16-af16-int4ple | Multimodal generators | gemma4 | 3.73 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-12-27 failed | clocksmith/rdrr@2d326649ae3d04b83323de0e6247e1e42fb1d9af | performance-comparable / onnx-community/gemma-4-E2B-it-ONNX | missing | runtime-verify |
 | gemma-4-e2b-it-q4k-ehf16-af32-int4ple | Multimodal generators | gemma4 | 3.73 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-04-22 (node) | clocksmith/rdrr@16256bf16dc8f92b8fe5105b07628cef91587f0a | performance-comparable / onnx-community/gemma-4-E2B-it-ONNX | missing | summary-svg |
 | gemma-4-e2b-it-q4k-ehf16-af32 | Multimodal generators | gemma4 | 6.61 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-12-27 failed | clocksmith/rdrr@2070777c77047d54e6eae105f6dcb1891cf6f21a | performance-comparable / onnx-community/gemma-4-E2B-it-ONNX | missing | runtime-verify |
 | gemma-4-12b-it-text-q4k-ehf16-af16 | Text generators | gemma4 | 7.60 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-06-29 (node) | missing | missing | missing | hf-publish |
@@ -95,12 +95,12 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 
 | Model ID | Type | Family | Size | Architecture | Runtime verify | HF | Compare lane | Benchmark evidence | Missing acceptance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| gemma-4-12b-it-text-w4a16-ct-ehf16-af16 | Text generators | gemma4 | 9.47 GiB | RDRR, w4a16 weights, f16 embeddings, f16 LM head, f16 compute | 2026-06-29 (node) | missing | missing | missing | hf-publish |
+| gemma-4-12b-it-text-w4a16-ct-ehf16-af16 | Text generators | gemma4 | 9.47 GiB | RDRR, w4a16 weights, f16 embeddings, f16 LM head, f16 compute | 2026-12-27 failed | missing | missing | missing | runtime-verify |
 | diffusiongemma-26b-a4b-it-q4k-ehf16-af16 | Diffusion language models | diffusiongemma | 14.6 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | missing | missing | missing | missing | runtime-verify |
 | qwen-3-6-27b-q4k-eaf16 | Text generators | qwen3 | 15.8 GiB | RDRR, q4k weights, f16 embeddings, q4k LM head, f16 compute, row Q4K layout | 2026-04-29 (browser+node) | clocksmith/rdrr@2061f17e310f9c240c77368f55e5e50509a88dfd | missing | missing | compare-profile |
 | qwen-3-6-27b-q4k-ehaf16 | Text generators | qwen3 | 15.8 GiB | RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout | 2026-04-28 (browser) | clocksmith/rdrr@2061f17e310f9c240c77368f55e5e50509a88dfd | missing | missing | compare-profile |
-| gemma-4-31b-it-text-q4k-ehf16-af16 | Text generators | gemma4 | 18.0 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-06-29 (node) | missing | missing | missing | hf-publish |
-| gemma-4-31b-it-text-q4k-ehf16-af32 | Text generators | gemma4 | 18.0 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-06-29 (node) | missing | missing | missing | hf-publish |
+| gemma-4-31b-it-text-q4k-ehf16-af16 | Text generators | gemma4 | 18.0 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-12-27 failed | missing | missing | missing | runtime-verify |
+| gemma-4-31b-it-text-q4k-ehf16-af32 | Text generators | gemma4 | 18.0 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-12-27 failed | missing | missing | missing | runtime-verify |
 | qwen3-8-27b-text-f16-af32 | Text generators | qwen3 | 50.1 GiB | RDRR, f16 weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-08-23 (node) | missing | missing | missing | hf-publish |
 | muse-glimmer-30b-text-bf16-af32 | Text generators | muse-glimmer | 51.9 GiB | RDRR, bf16 weights, bf16 embeddings, bf16 LM head, f32 compute | 2026-08-23 failed | missing | missing | missing | runtime-verify |
 | muse-glimmer-30b-text-f16-af32 | Text generators | muse-glimmer | 51.9 GiB | RDRR, f16 weights, f16 embeddings, f16 LM head, f32 compute | 2026-08-23 failed | missing | missing | missing | runtime-verify |

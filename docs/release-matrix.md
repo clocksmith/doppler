@@ -1,7 +1,7 @@
 # Release Matrix
 
-Generated: 2026-12-27T07:49:54.071Z
-Release: channel=main-snapshot, version=0.2.18, commit=2ed92099be018682def630d1ea44625dce646c1a, dirty=yes
+Generated: 2026-12-27T07:51:18.173Z
+Release: channel=main-snapshot, version=0.2.18, commit=abef1d64a1126651dc6790707acd8bd666bac70e, dirty=yes
 
 ## Engine Matrix
 
@@ -37,10 +37,6 @@ Release: channel=main-snapshot, version=0.2.18, commit=2ed92099be018682def630d1e
 | `gemma-3-270m-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/gemma-3-270m-it-ONNX` | auto | quickstart-registry | performance-comparable |  |
 | `gemma-4-12b-it-text-q4k-ehf16-af16` | yes | run, translate |  | auto |  |  |  |
 | `gemma-4-12b-it-text-q4k-ehf16-af32` | yes | run, translate |  | auto |  |  |  |
-| `gemma-4-12b-it-text-w4a16-ct-ehf16-af16` | yes | run, translate |  | auto |  |  |  |
-| `gemma-4-31b-it-text-q4k-ehf16-af16` | yes | run, translate |  | auto |  |  |  |
-| `gemma-4-31b-it-text-q4k-ehf16-af32` | yes | run, translate |  | auto |  |  |  |
-| `gemma-4-e2b-it-q4k-ehf16-af16-int4ple` | yes | run, translate | `onnx-community/gemma-4-E2B-it-ONNX` | browser | local | performance-comparable | Doppler uses the local AF16 INT4-PLE weights-ref sibling over the Gemma 4 E2B INT4 PLE weight capsule; TJS uses standard ONNX q4f16. This lane is local compute-throughput evidence, not hosted-release evidence. |
 | `gemma-4-e2b-it-q4k-ehf16-af32-int4ple` | yes | run, translate | `onnx-community/gemma-4-E2B-it-ONNX` | browser | local | performance-comparable | Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance-comparable as compute-throughput comparison is meaningful. |
 | `lfm2-5-1-2b-instruct-q4k-ehf16-af32` | yes | run, translate | `LiquidAI/LFM2.5-1.2B-Instruct-ONNX` | auto | local | performance-comparable |  |
 | `minicpm4-0-5b-f16-af32` | yes | run, translate |  | auto |  |  |  |
@@ -57,7 +53,6 @@ Release: channel=main-snapshot, version=0.2.18, commit=2ed92099be018682def630d1e
 | `qwen-3-reranker-0-6b-q4k-ehf16-af32` | yes | run, translate |  | auto |  |  |  |
 | `qwen3-8-27b-text-f16-af32` | yes | run, translate |  | auto |  |  |  |
 | `translategemma-4b-1b-enes-q4k-ehf16-af32` | yes | run, translate |  | auto | local | capability-only | No canonical Transformers.js mapping is configured for this bilingual TranslateGemma artifact. |
-| `translategemma-4b-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/translategemma-text-4b-it-ONNX` | auto | local | performance-comparable |  |
 
 ## Workloads
 
@@ -85,7 +80,6 @@ Release: channel=main-snapshot, version=0.2.18, commit=2ed92099be018682def630d1e
 | `gemma-4-e2b-it-int4ple-rdrr (Gemma 4 E2B Instruct (Q4K/F32a/INT4 PLE))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p256-d128-t0-k1, p512-d128-t0-k1; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | browser | p064-d064-t0-k1 | 16.32 tok/s / 9.237 tok/s | 125.1 tok/s / 299.5 tok/s | decode Doppler; prompt TJS | decode orchestration (orchestration) | [compare](../benchmarks/vendors/results/compare_20260707T170557.json) |
 | `qwen-3-5-0-8b-q4k-rdrr (Qwen 3.5 0.8B (Q4K))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |
 | `qwen-3-5-2b-q4k-rdrr (Qwen 3.5 2B (Q4K))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |
-| `translategemma-4b-it-q4k-rdrr (TranslateGemma 4B Instruct (Q4K))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |
 
 ## Latest Bottlenecks
 

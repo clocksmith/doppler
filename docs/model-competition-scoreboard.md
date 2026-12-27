@@ -3,7 +3,7 @@
 Generated from the catalog, support inventory, release matrix, embedding/rerank compare configs, and saved compare receipts.
 This is an evidence ledger, not an implementation queue. It records scoped verification, publication metadata, comparable measurements, and missing acceptance. [GOALS.md](../GOALS.md#current-priorities) owns work selection.
 
-Source evidence timestamp: 2026-12-27T07:49:54.071Z
+Source evidence timestamp: 2026-12-27T07:51:18.173Z
 
 ## Current Qwen comparison
 
@@ -19,12 +19,12 @@ Baseline corrected on 2026-10-15. Old exports had a slow prefill path; their lar
 ## Recorded evidence summary (includes historical rows)
 
 - Catalog models: 34
-- Runtime-verified models: 28
+- Runtime-verified models: 23
 - HF-published models: 22
-- Failed models: 5
+- Failed models: 10
 - Verification-needed models: 1
 - Generation compare rows: 15
-- Generation compare gap rows: 1
+- Generation compare gap rows: 0
 - Embedding compare rows: 1
 - Rerank compare rows: 1
 - Doppler decode-leading generation rows: 13
@@ -88,10 +88,10 @@ Baseline corrected on 2026-10-15. Old exports had a slow prefill path; their lar
 | gemma-3-270m-it-q4k-ehf16-af32 | generation | clocksmith/rdrr@a8591b20bce7c22d75becde1315482e76ff85fc9<br>models/gemma-3-270m-it-q4k-ehf16-af32 | browser:verified<br>node:benchmarked<br>bun:missing | transformersjs<br>onnx-community/gemma-3-270m-it-ONNX<br>onnx/q4f16 | summary-svg-missing<br>summary-svg | summary-svg | [2026-06-24T01-11-24.275Z.json](../reports/release-claims/gemma-3-270m-it-q4k-ehf16-af32/2026-06-24T01-11-24.275Z.json)<br>[compare_20260627T203031.json](../benchmarks/vendors/results/compare_20260627T203031.json) |
 | gemma-4-12b-it-text-q4k-ehf16-af16 | text | missing | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>hf-publish | hf-publish<br>compare-profile | [2026-06-29T22-14-43.963Z.json](../reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json) |
 | gemma-4-12b-it-text-q4k-ehf16-af32 | text | missing | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>hf-publish | hf-publish<br>compare-profile | [2026-06-29T22-13-57.102Z.json](../reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af32/2026-06-29T22-13-57.102Z.json) |
-| gemma-4-12b-it-text-w4a16-ct-ehf16-af16 | text | missing | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>hf-publish | hf-publish<br>compare-profile | [2026-06-29T22-04-29.156Z.json](../reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json) |
-| gemma-4-31b-it-text-q4k-ehf16-af16 | text | missing | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>hf-publish | hf-publish<br>compare-profile | [2026-06-29T22-09-42.445Z.json](../reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json) |
-| gemma-4-31b-it-text-q4k-ehf16-af32 | text | missing | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>hf-publish | hf-publish<br>compare-profile | [2026-06-29T22-07-45.149Z.json](../reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json) |
-| gemma-4-e2b-it-q4k-ehf16-af16-int4ple | support | clocksmith/rdrr@2d326649ae3d04b83323de0e6247e1e42fb1d9af<br>models/gemma-4-e2b-it-q4k-ehf16-af16-int4ple | browser:missing<br>node:verified<br>bun:missing | transformersjs<br>onnx-community/gemma-4-E2B-it-ONNX<br>onnx/q4f16 | compare-missing<br>claim-lane | claim-lane<br>compare-result<br>summary-svg | [2026-05-07T20-15-34.710Z.json](../reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json) |
+| gemma-4-12b-it-text-w4a16-ct-ehf16-af16 | text | missing | browser:missing<br>node:missing<br>bun:missing | transformersjs | failed<br>runtime-verify | runtime-verify<br>hf-publish<br>compare-profile | none |
+| gemma-4-31b-it-text-q4k-ehf16-af16 | text | missing | browser:missing<br>node:missing<br>bun:missing | transformersjs | failed<br>runtime-verify | runtime-verify<br>hf-publish<br>compare-profile | none |
+| gemma-4-31b-it-text-q4k-ehf16-af32 | text | missing | browser:missing<br>node:missing<br>bun:missing | transformersjs | failed<br>runtime-verify | runtime-verify<br>hf-publish<br>compare-profile | none |
+| gemma-4-e2b-it-q4k-ehf16-af16-int4ple | support | clocksmith/rdrr@2d326649ae3d04b83323de0e6247e1e42fb1d9af<br>models/gemma-4-e2b-it-q4k-ehf16-af16-int4ple | browser:missing<br>node:missing<br>bun:missing | transformersjs<br>onnx-community/gemma-4-E2B-it-ONNX<br>onnx/q4f16 | failed<br>runtime-verify | runtime-verify<br>claim-lane<br>compare-result<br>summary-svg | none |
 | gemma-4-e2b-it-q4k-ehf16-af32 | support | clocksmith/rdrr@2070777c77047d54e6eae105f6dcb1891cf6f21a<br>models/gemma-4-e2b-it-q4k-ehf16-af32 | browser:missing<br>node:missing<br>bun:missing | transformersjs<br>onnx-community/gemma-4-E2B-it-ONNX<br>onnx/q4f16 | failed<br>runtime-verify | runtime-verify<br>claim-lane<br>compare-result<br>summary-svg | none |
 | gemma-4-e2b-it-q4k-ehf16-af32-int4ple | generation | clocksmith/rdrr@16256bf16dc8f92b8fe5105b07628cef91587f0a<br>models/gemma-4-e2b-it-q4k-ehf16-af32-int4ple | browser:benchmarked<br>node:verified<br>bun:missing | transformersjs<br>onnx-community/gemma-4-E2B-it-ONNX<br>onnx/q4f16 | summary-svg-missing<br>summary-svg | summary-svg | [2026-04-22T18-09-10.471Z.reference.json](../reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json)<br>[compare_20260707T170557.json](../benchmarks/vendors/results/compare_20260707T170557.json) |
 | lfm2-5-1-2b-instruct-q4k-ehf16-af32 | text | clocksmith/rdrr@74825e69ae50097a28dbc153c16762693b65b64b<br>models/lfm2-5-1-2b-instruct-q4k-ehf16-af32 | browser:verified<br>node:verified<br>bun:missing | transformersjs<br>LiquidAI/LFM2.5-1.2B-Instruct-ONNX<br>onnx | compare-missing<br>claim-lane | claim-lane<br>compare-result<br>summary-svg | [browser-proof.json](../artifacts/model-repairs-20261109/lfm2/browser-proof.json) |
@@ -112,7 +112,7 @@ Baseline corrected on 2026-10-15. Old exports had a slow prefill path; their lar
 | qwen-3-reranker-0-6b-f16-af32 | rerank | clocksmith/rdrr@3a05b346b1c86abf02c7620f2369a9a7b82cb62f<br>models/qwen-3-reranker-0-6b-f16-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>compare-profile | compare-profile | [2026-07-04T02-00-00.000Z.json](../reports/release-claims/qwen-3-reranker-0-6b-f16-af32/2026-07-04T02-00-00.000Z.json) |
 | qwen3-8-27b-text-f16-af32 | text | missing | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>hf-publish | hf-publish<br>compare-profile | [qwen3.8-27b.node-webgpu-qualification.json](../reports/model-ir-v2/qwen3.8-27b.node-webgpu-qualification.json) |
 | translategemma-4b-1b-enes-q4k-ehf16-af32 | translate | clocksmith/rdrr@1e2c047357f07dfe45a8effc2fa915acd73999ee<br>models/translategemma-4b-1b-enes-q4k-ehf16-af32 | browser:verified<br>node:verified<br>bun:missing | transformersjs | capability-only<br>benchmark-lane-capability-only | benchmark-lane-capability-only | [translategemma-4b-1b-enes-q4k-ehf16-af32_20260711T115839.json](../benchmarks/vendors/results/translategemma-nativekd2/hosted-browser/translategemma-4b-1b-enes-q4k-ehf16-af32_20260711T115839.json) |
-| translategemma-4b-it-q4k-ehf16-af32 | generation | clocksmith/rdrr@6fc46049882e961a57d1690ba1ffde21677d001a<br>models/translategemma-4b-it-q4k-ehf16-af32 | browser:verified<br>node:verified<br>bun:missing | transformersjs<br>onnx-community/translategemma-text-4b-it-ONNX<br>onnx/q4f16 | candidate<br>compare-result | chromium-webgpu<br>p064-d064-t0-k1<br>p256-d128-t0-k1<br>p512-d128-t0-k1<br>parity<br>throughput<br>chromium-webgpu:p064-d064-t0-k1<br>chromium-webgpu:p256-d128-t0-k1<br>chromium-webgpu:p512-d128-t0-k1 | [2026-03-22T14-48-13.935Z.json](../reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json) |
+| translategemma-4b-it-q4k-ehf16-af32 | translate | clocksmith/rdrr@6fc46049882e961a57d1690ba1ffde21677d001a<br>models/translategemma-4b-it-q4k-ehf16-af32 | browser:missing<br>node:missing<br>bun:missing | transformersjs<br>onnx-community/translategemma-text-4b-it-ONNX<br>onnx/q4f16 | failed<br>runtime-verify | runtime-verify<br>claim-lane<br>compare-result<br>summary-svg | none |
 
 <details>
 <summary>Historical charts and superseded Qwen results — expand archive</summary>

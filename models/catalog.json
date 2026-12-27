@@ -577,17 +577,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-05-07",
-          "source": "manifest-variant-identity",
-          "notes": "F16 activation sibling over the verified Gemma 4 E2B INT4 PLE weight capsule. Package-visible runtime evidence is staged at reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json; Apple Metal capability resolution still fails closed to the AF32 primary when this lane is incompatible.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest does not state weightsRef.weightCapsuleId, which the library requires where one model's manifest names another's weights. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-05-07: reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -802,17 +802,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json. The report produced a coherent sky-color answer, stopReason=max-tokens, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -939,17 +939,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json. The safe single-token report produced the coherent completion \"blue\", stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -1012,17 +1012,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json. The f16 activation report produced the coherent completion \"blue\", stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest does not state weightsRef.weightCapsuleId, which the library requires where one model's manifest names another's weights. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -1162,7 +1162,7 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "compare",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "debug",
@@ -1170,10 +1170,10 @@
             "browser",
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-03-20",
-          "source": "manual-review",
-          "notes": "Browser/WebGPU on Apple M3 and Node/WebGPU on AMD RDNA-3 verified through 2026-03-20 with structured TranslateGemma requests. en->fr 'Hello world.' -> 'Bonjour le monde.' The working Q4K path is gemma3-q4k-dequant-f32w-f32a-online; the prior failure remained isolated to the older q4k_dequant F16-weight path.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. It also names the wrong layers as global (layerPattern.offset is empty). Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check is recorded for 2026-03-20; the report on file is dated 2026-03-22: reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }

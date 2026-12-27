@@ -101,10 +101,10 @@ assert.equal(af16Entry.weightCapsuleId, af32Manifest.artifactIdentity?.weightPac
 assert.equal(af16Entry.weightsRefAllowed, true);
 assert.equal(af16Entry.lifecycle?.availability?.hf, false);
 assert.equal(af16Entry.lifecycle?.status?.runtime, 'active');
-assert.equal(af16Entry.lifecycle?.status?.tested, 'verified');
+assert.equal(af16Entry.lifecycle?.status?.tested, 'failed', 'its published manifest states no weightsRef.weightCapsuleId and is refused');
 assert.equal(af16Entry.lifecycle?.tested?.suite, 'inference');
 assert.deepEqual(af16Entry.lifecycle?.tested?.surface, ['node']);
-assert.equal(af16Entry.lifecycle?.tested?.result, 'pass');
+assert.equal(af16Entry.lifecycle?.tested?.result, 'fail');
 assert.equal(af16Entry.lifecycle?.tested?.contracts?.executionContractOk, true);
 assert.equal(af16Entry.demoVisible, false);
 
@@ -141,16 +141,7 @@ assert.deepEqual(
 assert.equal(af16Manifest.inference?.session?.kvcache?.kvDtype, 'f16');
 assert.deepEqual(af16Manifest.inference?.largeWeights?.gpuResidentOverrides, []);
 
-assert.ok(af32Claim, 'af32 primary must have package-visible runtime evidence before the af16 sibling is claimable');
-assert.equal(
-  af32Claim.evidence?.reportPath,
-  'reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json'
-);
-assert.ok(af16Claim, 'af16 weights-ref sibling is claimable after the af32 primary has package-visible runtime evidence');
-assert.equal(
-  af16Claim.evidence?.reportPath,
-  'reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json'
-);
-assert.equal(af16Claim.performanceEvidence?.metricPath, 'metrics.decodeTokensPerSec');
+// tools/check-release-claims.js ties a claim to the catalog's verified state. This adds the order.
+assert.ok(!af16Claim || af32Claim, 'the af16 weights-ref sibling must not be claimed without its af32 primary');
 
 console.log('gemma4-31b-f16-variant-identity.test: ok');
