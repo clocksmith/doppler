@@ -511,11 +511,14 @@ This is a reference inventory, not the behavior guide. Manual API guides live on
 - Exported symbols:
   - `activateLoRAFromTrainingOutput`
   - `extractTextModelConfig`
+  - `fetchArrayBuffer`
   - `getActiveLoRA`
   - `getCurrentModelId`
   - `getPipeline`
   - `loadModel`
+  - `readOPFSFile`
   - `verifyExplicitModelUrlMatch`
+  - `writeOPFSFile`
 
 ## `dopplerx/generation`
 

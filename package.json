@@ -131,6 +131,7 @@
     "routing:audit": "node tools/audit-execution-routing.js",
     "routing:audit:check": "node tools/audit-execution-routing.js --check",
     "negative-results:check": "node tools/check-kernel-negative-results.js",
+    "release:answers:compare": "node tools/compare-release-answers.js",
     "bench:embeddings:compare": "node tools/compare-embeddings.js",
     "bench:rerank:compare": "node tools/compare-rerankers.js",
     "bench:rerank:compare:hf": "node tools/compare-rerankers-hf.js",

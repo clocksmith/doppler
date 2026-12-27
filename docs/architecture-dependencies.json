@@ -1062,6 +1062,7 @@
         "tools/compare-document-search-retention.js",
         "tools/compare-embeddings.js",
         "tools/compare-engines.js",
+        "tools/compare-release-answers.js",
         "tools/compare-reranker-reference-runs.js",
         "tools/compare-rerankers-hf.js",
         "tools/compare-rerankers.js",
@@ -9577,6 +9578,12 @@
       "kind": "asset",
       "line": 8,
       "expression": "new URL(`../../src/inference/pipelines/text/${relative}`, import.meta.url)"
+    },
+    {
+      "file": "tools/compare-release-answers.js",
+      "kind": "dynamic",
+      "line": 27,
+      "expression": "import(pathToFileURL(path.join(tree, file)).href)"
     },
     {
       "file": "tools/document-search-gpu-observation.js",
