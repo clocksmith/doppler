@@ -30,7 +30,8 @@ try {
   assert.notEqual(run('--file', candidate, '--check').status, 0, 'selected malformed inputs must not report success');
 
   const packageRoot = path.join(root, 'installed');
-  for (const directory of ['tools', 'src/config/kernels', 'src/config/conversion', 'src/config/source-packages', 'models/local']) {
+  for (const directory of ['tools', 'src/config/kernels', 'src/config/conversion', 'src/config/source-packages',
+    'src/config/runtime/profiles', 'models/local']) {
     await fs.mkdir(path.join(packageRoot, directory), { recursive: true });
   }
   await fs.copyFile('tools/sync-conversion-kernel-digests.js', path.join(packageRoot, 'tools/sync-conversion-kernel-digests.js'));
@@ -43,16 +44,23 @@ try {
   await fs.writeFile(path.join(packageRoot, 'package.json'), '{"type":"module"}');
   const recipe = path.join(packageRoot, 'src/config/conversion/recipe.json');
   const retainedManifest = path.join(packageRoot, 'models/local/manifest.json');
+  // A runtime profile pins shaders too. Its own layout and number formats must survive a sync.
+  const profile = path.join(packageRoot, 'src/config/runtime/profiles/profile.json');
+  const profileText = `{\n "scale": 1.0, "epsilon": 1e-06,\n "steps": [${JSON.stringify(value.execution.kernels.projection)}]\n}\n`;
+  await fs.writeFile(profile, profileText);
   await fs.writeFile(recipe, original);
   await fs.writeFile(retainedManifest, original);
   const rejectedPackage = run('--package-root', packageRoot, '--check');
   assert.notEqual(rejectedPackage.status, 0);
   assert.match(rejectedPackage.stderr, /recipe\.json.*fused_matmul_q4\.wgsl#main_gemv/);
+  assert.match(rejectedPackage.stderr, /profile\.json.*fused_matmul_q4\.wgsl#main_gemv/);
   assert.equal(await fs.readFile(recipe, 'utf8'), original, 'package validation cannot repair installed bytes');
   const repair = spawnSync(process.execPath, ['tools/sync-conversion-kernel-digests.js'], {
     cwd: packageRoot, encoding: 'utf8',
   });
   assert.equal(repair.status, 0, repair.stderr);
+  assert.equal(await fs.readFile(profile, 'utf8'),
+    profileText.replace('0'.repeat(64), KERNEL_REF_CONTENT_DIGESTS['fused_matmul_q4.wgsl#main_gemv']));
   assert.equal(await fs.readFile(retainedManifest, 'utf8'), original, 'source sync must preserve retained model manifests');
   const acceptedPackage = run('--package-root', packageRoot, '--check');
   assert.equal(acceptedPackage.status, 0, acceptedPackage.stderr);

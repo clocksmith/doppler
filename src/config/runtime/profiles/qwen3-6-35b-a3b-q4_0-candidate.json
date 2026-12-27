@@ -1,7 +1,7 @@
 {
  "id": "profiles/qwen3-6-35b-a3b-q4_0-candidate",
  "name": "qwen3-6-35b-a3b-q4_0-candidate",
- "description": "Experimental Jupiter AMD Strix Halo 35B profile: unchanged native GGUF blocks, F32 activations/KV, 2048-token prefill chunks and a registered 16-query F32 attention tile requiring 512-invocation workgroups and subgroup_id. Bounded asynchronous submission, whole-token decode replay, 64 MiB source verification and warm generation. Retained numerical equivalence and ten-pair product-format measurements; independent full-model and best-speculative qualification remain separate.",
+ "description": "Experimental Jupiter AMD Strix Halo 35B profile: unchanged native GGUF blocks, F32 activations/KV, 2048-token prefill chunks and a registered 16-query F32 attention tile requiring 512-invocation workgroups and subgroup_id. Bounded asynchronous submission, whole-token decode replay, 64 MiB source verification and warm generation. Retained numerical equivalence and ten-pair product-format measurements, made with earlier versions of some of these shaders; independent full-model and best-speculative qualification remain separate.",
  "intent": "investigate",
  "compatibleIntents": [
   "investigate",
@@ -147,7 +147,7 @@
        "op": "attn_residual",
        "kernel": "residual.wgsl",
        "entry": "main",
-       "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       {
        "op": "post_attn_norm",
@@ -210,7 +210,7 @@
        "op": "ffn_residual",
        "kernel": "residual.wgsl",
        "entry": "main",
-       "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       {
        "op": "linear_a_proj",
@@ -385,7 +385,7 @@
        "op": "attn_residual",
        "kernel": "residual.wgsl",
        "entry": "main",
-       "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       {
        "op": "post_attn_norm",
@@ -454,7 +454,7 @@
        "op": "ffn_residual",
        "kernel": "residual.wgsl",
        "entry": "main",
-       "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       {
        "op": "linear_a_proj",
@@ -606,7 +606,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -649,7 +649,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -669,7 +669,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -735,13 +735,13 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -856,7 +856,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -903,7 +903,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -925,7 +925,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -1105,7 +1105,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -1148,7 +1148,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -1168,7 +1168,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -1214,13 +1214,13 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -1351,7 +1351,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -1398,7 +1398,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -1420,7 +1420,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -1573,7 +1573,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -1616,7 +1616,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -1636,7 +1636,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -1702,13 +1702,13 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -1823,7 +1823,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -1870,7 +1870,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -1892,7 +1892,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -2067,7 +2067,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -2114,7 +2114,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -2136,7 +2136,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -2202,13 +2202,13 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -2323,7 +2323,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -2370,7 +2370,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -2392,7 +2392,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -2561,7 +2561,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -2608,7 +2608,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -2630,7 +2630,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -2696,13 +2696,13 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -2817,7 +2817,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -2864,7 +2864,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -2886,7 +2886,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -3068,7 +3068,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -3111,7 +3111,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -3131,7 +3131,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -3177,13 +3177,13 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -3314,7 +3314,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -3361,7 +3361,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -3383,7 +3383,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -3547,7 +3547,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -3594,7 +3594,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -3616,7 +3616,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -3662,13 +3662,13 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -3799,7 +3799,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -3846,7 +3846,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -3868,7 +3868,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -4032,7 +4032,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -4079,7 +4079,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -4101,7 +4101,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -4147,13 +4147,13 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:1a28e076e93486589a3eace88c3cb230ff1ef4aa982fdd91dcc918d00891649b",
+         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
         },
         {
-         "digest": "sha256:750bce8b9e6af48729fcb9dc27569590663dc0f85e6625d8de7e3bb3ba3041f2",
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
          "entry": "main",
          "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
          "op": "moe_shared_slot_down"
@@ -4284,7 +4284,7 @@
          "weights": "layer.{L}.self_attn.o_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "attn_residual"
@@ -4331,7 +4331,7 @@
          "constants": {
           "HAS_GATE": true
          },
-         "digest": "sha256:c6e28a7e6b2a7cfa805db03c9079fbc90fc2717c621e388bfa55b75ce1737ac0",
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
          "entry": "main",
          "kernel": "silu.wgsl",
          "op": "activation"
@@ -4353,7 +4353,7 @@
          "weights": "layer.{L}.mlp.down_proj"
         },
         {
-         "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
          "entry": "main",
          "kernel": "residual.wgsl",
          "op": "ffn_residual"
@@ -4482,7 +4482,7 @@
       "op": "sample",
       "kernel": "sample.wgsl",
       "entry": "sample_single_pass",
-      "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
+      "digest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615"
      }
     ]
    }

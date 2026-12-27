@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Keeps conversion configs and source-packages in sync with
+// Keeps conversion configs, source packages and runtime profiles in sync with
 // src/config/kernels/kernel-ref-digests.js. Run with --check to fail on drift.
 // A converted manifest keeps the digests it was made with, so models/ is not read.
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +53,7 @@ if (packageRootArgument) {
 const ROOTS = [
   'src/config/conversion',
   'src/config/source-packages',
+  'src/config/runtime',
 ];
 if (canonical.size === 0) throw new Error(`No canonical kernel digests found in ${refPath}.`);
 if (selectedFiles.length === 0) {
@@ -79,7 +81,8 @@ let drifted = 0;
 const changedFiles = new Set();
 
 for (const file of files) {
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  let text = fs.readFileSync(file, 'utf8');
+  const data = JSON.parse(text);
   let changed = false;
   (function walkNode(node) {
     if (!node || typeof node !== 'object') return;
@@ -94,6 +97,7 @@ for (const file of files) {
         if (checkOnly) console.error(`${path.relative(scanRoot, file)}: ${key} has sha256:${have}; expected sha256:${want}`);
         if (!checkOnly) {
           node.digest = `sha256:${want}`;
+          text = text.replaceAll(have, want);
           changed = true;
         }
       }
@@ -102,7 +106,9 @@ for (const file of files) {
   })(data);
   if (changed) {
     changedFiles.add(file);
-    fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+    // Only the digests change, so the file keeps its own layout and number formats.
+    if (!isDeepStrictEqual(JSON.parse(text), data)) throw new Error(`Cannot replace the digests in ${file} by text.`);
+    fs.writeFileSync(file, text, 'utf8');
   }
 }
 
