@@ -547,13 +547,12 @@ export async function prepareGenerationContextPrefill(generator, prompt, inputId
       lease.loopConv = null;
     }
   }
-  const chunk = generator._resolvePrefillTokenChunkSize(inputIds) ?? checkpoint;
   if (state.currentSeqLen < checkpoint) {
     await withHyperConnectionTransaction(state, opts, async (scoped) => {
       while (state.currentSeqLen < checkpoint) {
-        const end = Math.min(checkpoint, state.currentSeqLen + chunk);
+        const rest = inputIds.slice(state.currentSeqLen, checkpoint);
         const hidden = await generator._prefillToHidden(
-          inputIds.slice(state.currentSeqLen, end),
+          rest.slice(0, generator._resolvePrefillTokenChunkSize(rest, opts) ?? rest.length),
           /** @type {import('./sequence-state.js').ContextOptions} */ (scoped)
         );
         await generator._commitPrefillHiddenChunk(hidden);

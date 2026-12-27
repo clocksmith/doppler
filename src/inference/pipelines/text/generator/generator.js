@@ -37,7 +37,7 @@ import { resetLinearAttentionSequence } from "../linear-attention/linear-attenti
 // Extracted standalone helpers
 import { resolveEffectiveThinking, resolvePromptInput } from "./request/prompt-input.js";
 import { resolveChatTemplateSetting } from "./request/generation-request.js";
-import { resolvePrefillTokenChunkSize } from "./prefill/prefill-policy.js";
+import { resolvePrefillTokenChunkSize, resolvePrefillWorkChunk } from "./prefill/prefill-policy.js";
 import { usesReplayPrefillDecode, summarizeExecutionPlan } from "../policy/generator-decode-policy.js";
 import {
   _createDiffusionGemmaSelfConditioningEmbeddings as _createDiffusionGemmaSelfConditioningEmbeddingsImpl,
@@ -436,8 +436,9 @@ export class PipelineGenerator {
     return tokenId;
   }
 
-  _resolvePrefillTokenChunkSize(inputIds) {
-    return resolvePrefillTokenChunkSize(this._state, inputIds.length);
+  _resolvePrefillTokenChunkSize(inputIds, opts) {
+    return resolvePrefillTokenChunkSize(this._state, inputIds.length)
+      ?? resolvePrefillWorkChunk(this._state, inputIds.length, opts);
   }
 
   async _commitPrefillHiddenChunk(prefillResult) {

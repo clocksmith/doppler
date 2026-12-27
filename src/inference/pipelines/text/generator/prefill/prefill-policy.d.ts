@@ -6,6 +6,7 @@ export interface PrefillPolicyState {
   prefillSchedulingPolicy?: PrefillSchedulingPolicy | null;
   runtimeConfig?: { inference?: { session?: {
     prefillTokenChunkSize?: number | null;
+    prefillChunkWork?: number | null;
     prefillMaxInFlightChunks?: number;
   } } };
   modelConfig?: {
@@ -23,6 +24,13 @@ export declare function resolveEffectivePrefillTokenChunkSize(
 ): number | null | undefined;
 
 export declare function resolvePrefillTokenChunkSize(state: PrefillPolicyState, numTokens: number): number | null;
+
+/** Tokens of the next chunk under prefillChunkWork, at the sequence's position. Null: read the rest in one piece. */
+export declare function resolvePrefillWorkChunk(
+  state: PrefillPolicyState & { currentSeqLen: number },
+  numTokens: number,
+  opts?: { embeddingOverrides?: unknown; embeddingInputSpan?: unknown; multimodalBidirectionalSpan?: unknown; _trailingLogitRows?: number }
+): number | null;
 
 export declare function releasePerLayerInputBuffer(
   buffer: GPUBuffer | null | undefined,

@@ -6702,6 +6702,7 @@
         "tests/integration/p2p-webrtc-browser.test.js",
         "tests/integration/partition-layers-physical.test.js",
         "tests/integration/physical-kv-cache-observer.test.js",
+        "tests/integration/prefill-chunk-work-physical.test.js",
         "tests/integration/prepare-choice-scoring-model.js",
         "tests/integration/provider-receipt-v1.test.js",
         "tests/integration/q4_0-browser.test.js",

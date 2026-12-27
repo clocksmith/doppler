@@ -670,7 +670,7 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}, emissi
       this._state.stats.prefillTokens = inputIds.length;
 
       const prefillStart = performance.now();
-      const prefillLogits = await this._prefill(inputIds, opts);
+      const prefillLogits = await this._prefillInputIdsToLogits(inputIds, opts);
       this._state.stats.prefillTimeMs = performance.now() - prefillStart;
 
       const firstToken = this._sampleNextTokenFromLogits(prefillLogits, generatedIds, opts);

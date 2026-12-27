@@ -46,7 +46,7 @@ async function samplePrefillToken(generator, prefillLogits, generatedIds, inputI
       opts,
       'prefill-sample',
       opts.maxTokens,
-      () => generator._prefill(inputIds, opts),
+      () => generator._prefillInputIdsToLogits(inputIds, opts),
       opts.generationContext ? 0 : prefillStartSeqLen
     );
     return generator._sampleNextTokenFromLogits(prefillLogits, generatedIds, opts);

@@ -32,6 +32,7 @@ const speedSetting = (/** @type {(value: unknown) => boolean} */ isValue, /** @t
 const EXECUTION_RULE_SPECS = Object.freeze({
   prefillChunkSubmitMode: speedSetting((value) => value === 'sync' || value === 'async', '"sync" or "async"'),
   prefillTokenChunkSize: speedSetting((value) => value === null || isPositiveInteger(value), 'null or a positive integer'),
+  prefillChunkWork: speedSetting((value) => value === null || isPositiveInteger(value), 'null or a positive integer'),
   speculation: speedSetting((value) => value === 'none' || value === 'self', '"none" or "self"'),
   useWideTileQ4KPrefill: speedSetting(isBoolean, 'a boolean'),
   retainQ4KMaterialization: speedSetting(isBoolean, 'a boolean'),

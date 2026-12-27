@@ -58,7 +58,7 @@ export function generationContextCheckpointLength(state: ContextPipelineState, p
 export function checkpointGenerationContext(state: ContextPipelineState, tokens: number[]): Promise<void>;
 export function prepareGenerationContextPrefill(generator: {
   _state: ContextPipelineState;
-  _resolvePrefillTokenChunkSize(ids: number[]): number | null;
+  _resolvePrefillTokenChunkSize(ids: number[], options?: ContextOptions): number | null;
   _prefillToHidden(ids: number[], options: ContextOptions): Promise<unknown>;
   _commitPrefillHiddenChunk(value: unknown): Promise<void>;
 }, prompt: import("../generator.js").PromptInput, inputIds: number[], options: ContextOptions): Promise<number | null>;

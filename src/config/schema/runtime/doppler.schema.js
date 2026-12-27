@@ -95,6 +95,9 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // Wait for the oldest submitted chunk before recording beyond this limit.
       prefillMaxInFlightChunks: 2,
       prefillTokenChunkSize: null,
+      // The most keys that one token chunk's rows read in a full-attention layer:
+      // chunk * (tokens before it + chunk / 2). Splits long prompts, by position alone.
+      prefillChunkWork: null,
       skipEmbeddingKVCacheWrites: null,
       // Opt into the flash-attention prefill kernel (head_dim=256, f16 KV,
       // contiguous layout). Two-pass dispatch raises RDNA3 workgroup

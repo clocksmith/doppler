@@ -23,6 +23,8 @@ const E2B = 'gemma-4-e2b-it-q4k-ehf16-af32-int4ple';
 const CASES = [
   ['prefillChunkSubmitMode', QWEN, 'async', 'sync', 'async'],
   ['prefillTokenChunkSize', SMALL, 64, null, 32],
+  ['prefillChunkWork', SMALL, 64, null, 32],
+  ['prefillChunkWork', QWEN, 64, null, 5_000_000],
   ['speculation', SMALL, self, 'none', self],
   ['speculation', QWEN, { ...self, mode: 'none' }, 'self', { ...self, mode: 'none' }],
   ['useWideTileQ4KPrefill', SMALL, true, false, true],
@@ -107,6 +109,21 @@ assert.equal(await registers('intel/gen-12lp/Linux x86_64', QWEN, { inference: {
 // The register shaders take 32-bit activations and state only.
 assert.equal(await registers('amd/rdna-3/Win32', QWEN, { inference: { compute: { activationDtype: 'f16' } } }), false);
 assert.equal(await registers('amd/rdna-3/Win32', QWEN, { inference: { session: { linearRecurrentStatePrecision: 'two-f32' } } }), false);
+
+// The work of one prompt chunk has a budget only where a long prompt lost the device.
+const work = async (...load) => (await loadOn(...load)).prefillChunkWork;
+for (const config of [null, {}, { inference: { session: { prefillChunkWork: null } } }]) {
+  for (const modelId of [QWEN, 'qwen-3-5-0-8b-text-q4k-af32']) {
+    assert.equal(await work('amd/rdna-3/Win32', modelId, config), 2_000_000, modelId);
+    for (const gpu of ['amd/rdna-3/Linux x86_64', 'amd/rdna-2/Win32', 'amd//Win32', 'amd/rdna-3/', 'intel/xe-2lpg/Win32',
+      'intel/gen-12lp/Linux x86_64', 'nvidia/lovelace/Win32', 'apple/metal-3/MacIntel', 'unknown']) {
+      assert.equal(await work(gpu, modelId, config), null, `${gpu}, ${modelId}`);
+    }
+  }
+  for (const modelId of [E2B, SMALL]) assert.equal(await work('amd/rdna-3/Win32', modelId, config), null, modelId);
+}
+assert.equal(await work('amd/rdna-3/Win32', QWEN, { inference: { session: { prefillChunkWork: 1e9 } } }), 1e9);
+assert.equal(await work('unknown', QWEN, { inference: { session: { prefillChunkWork: 1e9 } } }), 1e9);
 
 // 32 numbered lanes switch the register prefill on for any vendor. The caller can still refuse it.
 const lanes = { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { vendor: 'apple', subgroupMinSize: 32, subgroupMaxSize: 32 } };

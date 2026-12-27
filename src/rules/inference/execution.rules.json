@@ -19,6 +19,26 @@
       "value": null
     }
   ],
+  "prefillChunkWork": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32"
+          ]
+        },
+        "gpuArchitecture": "rdna-3",
+        "operatingSystem": "windows"
+      },
+      "value": 2000000,
+      "basis": "On a Radeon 760M under D3D12 the second request of 4,000 tokens in one piece lost the device. A full-attention layer takes 183.1 ms per million keys read and 85.0 per 1,000 rows there (measured 2026-12-27, fit within -11 and +16%): 1.8 s for 4,000 tokens in one piece, 0.54 s for the longest chunk of 2,000. Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers. The longest submission by the GPU's timestamps took 528, 580 and 578 ms for the text file and 527, 578 and 579 ms for ehaf16. Up to 2,000 tokens, against one piece, the logits, the K/V cache and the recurrent state kept every bit for both. Prompts up to 2,000 tokens stay one piece. Above that the cost is not known, because one piece is not safe to run there. No other GPU has a budget: what one costs has not been explained yet."
+    },
+    {
+      "match": {},
+      "value": null
+    }
+  ],
   "speculation": [
     {
       "match": {

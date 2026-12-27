@@ -35,10 +35,10 @@ export async function _commitPrefillHiddenChunk(prefillResult) {
   }
 
 // Prefills and commits every token chunk of inputIds except the last, under the session's
-// prefillTokenChunkSize (and, for fixed-loop models, the sliding-window cap), and returns
+// prefillTokenChunkSize or prefillChunkWork (and, for fixed-loop models, the sliding-window cap), and returns
 // the last chunk for the caller's final call. A prompt that fits one chunk is returned whole.
 async function prefillLeadingTokenChunks(generator, inputIds, opts) {
-    const initialChunkSize = generator._resolvePrefillTokenChunkSize(inputIds);
+    const initialChunkSize = generator._resolvePrefillTokenChunkSize(inputIds, opts);
     if (initialChunkSize === null) {
       return inputIds;
     }
@@ -52,7 +52,7 @@ async function prefillLeadingTokenChunks(generator, inputIds, opts) {
     }
     for (let offset = 0, end = 0; offset < inputIds.length; offset = end) {
       const remaining = inputIds.length - offset;
-      const dynamicChunk = generator._resolvePrefillTokenChunkSize(inputIds.slice(offset));
+      const dynamicChunk = generator._resolvePrefillTokenChunkSize(inputIds.slice(offset), opts);
       const chunkSize = dynamicChunk === null ? remaining : Math.max(dynamicChunk, trailingRows);
       end = Math.min(offset + chunkSize, inputIds.length);
       if (end < inputIds.length && inputIds.length - end < trailingRows) end = inputIds.length - trailingRows;

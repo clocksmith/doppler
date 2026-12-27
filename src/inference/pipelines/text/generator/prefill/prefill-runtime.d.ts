@@ -2,7 +2,7 @@ export declare const _commitPrefillHiddenChunk: any;
 /** The generator members the token-chunked prefill loop uses. */
 export interface TokenChunkPrefillHost {
   _state: { prefillSchedulingPolicy?: { id?: string; yieldBetweenChunks?: string } | null };
-  _resolvePrefillTokenChunkSize(ids: number[]): number | null;
+  _resolvePrefillTokenChunkSize(ids: number[], options?: Record<string, unknown>): number | null;
   _prefillToHidden(ids: number[], options: Record<string, unknown>): Promise<unknown>;
   _commitPrefillHiddenChunk(value: unknown): Promise<void>;
 }

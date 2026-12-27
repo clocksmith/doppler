@@ -212,6 +212,8 @@ export interface ExecutionV1SessionSchema {
   prefillMaxInFlightChunks?: number;
   /** Nullable token count for streaming prompt prefill before final logits. */
   prefillTokenChunkSize: number | null;
+  /** Runtime-only budget of full-attention work per token chunk, or null. */
+  prefillChunkWork?: number | null;
   /** Skip KV-cache writes for embedding-only hidden-state prefill routes. */
   skipEmbeddingKVCacheWrites: boolean;
   /** Opt into flash-attention prefill kernel. Requires head_dim=256, f16 KV, contiguous layout. */

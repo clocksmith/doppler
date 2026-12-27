@@ -10,6 +10,7 @@ import { resolveExecutionDtypes } from '../execution/execution-v1.js';
 const SPEED_SETTINGS = Object.freeze([
   'prefillChunkSubmitMode',
   'prefillTokenChunkSize',
+  'prefillChunkWork',
   'speculation',
   'useWideTileQ4KPrefill',
   'retainQ4KMaterialization',

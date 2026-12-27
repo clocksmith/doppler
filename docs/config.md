@@ -425,7 +425,7 @@ Cancellation waits for already queued GPU work; the configured window bounds it.
 ## Speed settings
 
 These `runtime.inference.session` fields say how fast to run, not what the model is:
-`prefillChunkSubmitMode`, `prefillTokenChunkSize`, `speculation`, `useWideTileQ4KPrefill`,
+`prefillChunkSubmitMode`, `prefillTokenChunkSize`, `prefillChunkWork`, `speculation`, `useWideTileQ4KPrefill`,
 `retainQ4KMaterialization`, `skipEmbeddingKVCacheWrites`, `usePreparedDecodeWorkspace`,
 `useLinearAttentionRegisterPrefill`.
 
@@ -465,8 +465,61 @@ Sync does not make long prompts safe there either. It answered 12 of 12 requests
 12.4 s. At 4,000 the first request answered in 20.1 s and the second lost the GPU device. These model files
 allow 8,192 tokens. The cause is not known. The program waited up to 1.4 s for one chunk at 2,000 tokens, 1.8 to
 2.1 s at 3,000 and 3.0 to 3.4 s at 4,000, of which up to about 0.4 s can be Node's garbage collection. Windows by
-default resets a GPU that does not yield for 2 s. A bound on what one submission holds is being built. Measured
-on 2026-12-27.
+default resets a GPU that does not yield for 2 s. Those are times of a whole prompt in one piece, measured on
+2026-12-27. `prefillChunkWork` now splits it.
+
+`prefillChunkWork` splits a long prompt into token chunks, so that no single layer holds the GPU for long.
+In a full-attention layer a token reads every key up to its own, so a chunk reads chunk × (tokens before it +
+chunk / 2) keys. That product is the budget, and chunks get shorter along the prompt. The split follows from
+the position alone, never from a clock, so one machine splits a prompt alike on every run. No chunk has fewer
+than 32 rows unless the whole prompt does, because fewer rows run other kernels, which round differently.
+
+The rule sets a budget in one place, where a long prompt lost the GPU device: 2,000,000 for the two Qwen 3.5
+0.8B files on an AMD `rdna-3` GPU under Windows. There 4,000 tokens are read as 2,000 + 828 + 635 + 505 + 32,
+and the longest layer takes 0.54 s by calculation instead of 1.8. Prompts of up to 2,000 tokens stay one
+piece. What a longer one costs against one piece is not known, because one piece is not safe to run there.
+Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers, and the longest
+submission took 0.58 s by the GPU's timestamps.
+
+On the AMD laptop the text file's split of 3,000 tokens alone keeps 1,304 MiB idle. Under the limit of 1,024
+MiB the same request repeated makes about 0.8 to 0.9 GiB of buffers anew, and its first token comes 4 to 6%
+later. That limit is `shared.bufferPool.limits.maxIdleBytes`.
+
+**Every other GPU still reads a prompt in one piece, and that is not safe everywhere.** Windows by default resets
+a GPU that does not yield for 2 s. From layer times measured on shorter prompts, one layer of these files
+passes 2 s above about 4,800 tokens on an Intel `xe-2lpg` laptop GPU and above about 1,300 on an Intel
+`gen-12lp` desktop one. Nobody has provoked a reset on either. A caller can set a budget:
+
+| Budget | First chunk | Longest layer on `xe-2lpg` | on `gen-12lp` |
+| --- | --- | --- | --- |
+| 2,000,000 | 2,000 tokens | 0.42 s | 4.0 s |
+| 350,000 | 836 tokens | 0.11 s | 0.90 s |
+
+A small budget costs time. On an Apple M6, where nothing needs one, 350,000 brings the first token 4% later at
+1,000 tokens, 10% at 2,000 and 18 to 21% at 4,000; when the same split repeats it is 9% at 2,000 and 18% at
+4,000. On the Intel laptop it costs more. Without 16-bit floats another attention shader runs, which reads the
+keys of the whole chunk for every token, so a layer can take up to twice as long as the table says.
+
+A caller's number wins over the rule; `null` is no choice and takes the rule's. To read every prompt of these
+files in one piece, set 1,000,000,000. That turns the protection off: on the AMD GPU above, a prompt of 4,000
+tokens lost the device that way.
+
+The table holds up to the 8,192 tokens that both files allow by default (`session.kvcache.maxSeqLen`). Beyond
+about 10,900 tokens, the 32 rows that a chunk has at least are more work than 350,000. With 2,000,000 on the
+AMD laptop GPU the longest layer is 0.75 s at 65,536 tokens, by calculation.
+
+On an Apple M6 the logits, the K/V cache and the recurrent state of both files kept every bit in 156 splits
+of 700 to 8,000 tokens, 132 of them random: of a prompt, of one after a cached prefix and of a kept context.
+They also did with subgroups, 16-bit floats or both hidden from the library, which runs other shaders.
+With 2,000,000 the first token at 4,000 tokens comes 2 to 6% later, where two runs without a budget differ by
+2 to 3%, and prompts that fit the budget take the same time. The peak of all GPU buffers above the loaded
+model, a process of its own each, is about the same at 4,000 tokens with and without the split (2,109 and
+2,123 MiB); at 8,000 it is 2,174 instead of 3,917.
+
+A prompt with an image is still read whole, because its embeddings are placed by their offset in the whole
+prompt; so is the text of `prefillWithEmbedding`, which returns a row for every token. A
+`prefillTokenChunkSize` or a scheduling policy's `tokenChunkSize` stands instead of the budget. A caller's budget
+on another model than these two files is not covered by a test.
 
 `prefillTokenChunkSize: null` is no choice either; to read a prompt whole where the rule names
 a size, set a number at least as large as the prompt. `speculation: null` switches it off.

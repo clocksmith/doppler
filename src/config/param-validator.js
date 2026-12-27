@@ -152,6 +152,9 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
   if (session?.prefillTokenChunkSize !== undefined) {
     assertNullablePositiveInt('runtime.inference.session.prefillTokenChunkSize', session.prefillTokenChunkSize);
   }
+  if (session?.prefillChunkWork !== undefined) {
+    assertNullablePositiveInt('runtime.inference.session.prefillChunkWork', session.prefillChunkWork);
+  }
   if (session?.prefillMaxInFlightChunks !== undefined) {
     const limit = session.prefillMaxInFlightChunks;
     if (!Number.isSafeInteger(limit) || limit <= 0) {
