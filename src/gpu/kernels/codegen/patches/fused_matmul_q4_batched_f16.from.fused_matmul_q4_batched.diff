@@ -1,10 +1,8 @@
 --- src/gpu/kernels/fused_matmul_q4_batched.wgsl
 +++ src/gpu/kernels/fused_matmul_q4_batched_f16.wgsl
-@@ -1,15 +1,11 @@
+@@ -1,15 +1,9 @@
 -// Fused Q4_K Matmul Kernel - W4A16
 -// Directly computes C = A * dequant(B_q4k) without separate dequant pass
-+// AUTO-GENERATED from src/gpu/kernels/fused_matmul_q4_batched.wgsl.
-+// Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
 +// Fused Q4_K Matmul Kernel - W4A16 (F16 output, batched)
  //
 -// For M=1 decode (GEMV): C[N] = A[K] * B_q4k^T[N,K]
@@ -22,7 +20,7 @@
  // Q4_K constants
  const QK_K: u32 = 256u;           // Elements per super-block
  const BLOCK_SIZE: u32 = 144u;     // Bytes per Q4_K block
-@@ -37,7 +33,7 @@
+@@ -37,7 +31,7 @@
  @group(0) @binding(0) var<uniform> u: Uniforms;
  @group(0) @binding(1) var<storage, read> A: array<f32>;
  @group(0) @binding(2) var<storage, read> B_q4k: array<Q4KBlock>;
@@ -31,7 +29,7 @@
  
  // Extract f16 from packed u32
  fn unpack_f16_lo(packed: u32) -> f32 {
-@@ -96,6 +92,8 @@
+@@ -77,6 +71,8 @@
  // Batched version for prefill (M > 1)
  // Uses 2D dispatch: workgroup (x,y) computes output C[y*TILE_M : (y+1)*TILE_M, x]
  // Each workgroup computes TILE_M rows × 1 column
@@ -40,7 +38,7 @@
  const MAX_TILE_M: u32 = 4u;
  const MAX_THREADS_PER_COL: u32 = 64u;
  
-@@ -107,7 +105,7 @@
+@@ -88,7 +84,7 @@
  var<workgroup> lane_sums: array<f32, MAX_TILE_M * MAX_THREADS_PER_COL>;
  
  @compute @workgroup_size(THREADS_PER_COL, TILE_M, 1)
@@ -49,7 +47,7 @@
      @builtin(local_invocation_id) lid: vec3<u32>,
      @builtin(workgroup_id) wg_id: vec3<u32>
  ) {
-@@ -124,9 +122,6 @@
+@@ -105,9 +101,6 @@
  
      if (is_valid) {
          let num_blocks = u.num_blocks_per_row;
@@ -57,9 +55,9 @@
 -        // B_q4k layout: row-major [N, K/256] - block b for column col is at col * num_blocks + b
 -        // Each thread processes every 64th block
          for (var b: u32 = local_id; b < num_blocks; b = b + THREADS_PER_COL) {
-             let block = B_q4k[col * num_blocks + b];
-             let d = unpack_f16_lo(block.d_dmin);
-@@ -163,6 +158,6 @@
+             let block = col * num_blocks + b;
+             let d_dmin = B_q4k[block].d_dmin;
+@@ -151,6 +144,6 @@
          for (var i: u32 = 0u; i < used_lanes; i = i + 1u) {
              final_sum = final_sum + lane_sums[lid.y * MAX_THREADS_PER_COL + i];
          }

@@ -65,23 +65,6 @@ fn get_scale_min_k4(scales: array<u32, 3>, j: u32) -> vec2<u32> {
     return vec2<u32>(sc, mn);
 }
 
-fn get_q4(qs: array<u32, 32>, idx: u32) -> u32 {
-    let chunk = idx / 64u;
-    let pos_in_chunk = idx % 64u;
-    let use_upper = pos_in_chunk >= 32u;
-    let byte_in_range = select(pos_in_chunk, pos_in_chunk - 32u, use_upper);
-    let byte_idx = chunk * 32u + byte_in_range;
-
-    let word_idx = byte_idx / 4u;
-    let byte_in_word = byte_idx % 4u;
-    let byte_val = (qs[word_idx] >> (byte_in_word * 8u)) & 0xFFu;
-
-    if (use_upper) {
-        return (byte_val >> 4u) & 0xFu;
-    }
-    return byte_val & 0xFu;
-}
-
 const MAX_TILE_M: u32 = 4u;
 const MAX_THREADS_PER_COL: u32 = 256u;
 const SUM_GROUP: u32 = 8u;
@@ -115,21 +98,28 @@ fn main_batched_f16acc_f16a(
         for (var partial: u32 = local_id; partial < total_subblocks; partial = partial + THREADS_PER_COL) {
             let b = partial / 8u;
             let sb = partial % 8u;
-            let block = B_q4k[col * num_blocks + b];
-            let d = unpack_f16_lo(block.d_dmin);
-            let dmin = unpack_f16_hi(block.d_dmin);
+            let block = col * num_blocks + b;
+            let d_dmin = B_q4k[block].d_dmin;
+            let d = unpack_f16_lo(d_dmin);
+            let dmin = unpack_f16_hi(d_dmin);
             let k_base = b * QK_K;
 
-            let sm = get_scale_min_k4(block.scales, sb);
+            let sm = get_scale_min_k4(B_q4k[block].scales, sb);
             let scale = d * f16(sm.x);
             let min_val = dmin * f16(sm.y);
+
+            // Two sub-blocks share each run of 8 words, one per nibble. Reading words from
+            // the buffer avoids copying the 144-byte block into every lane.
+            let first_word = (sb / 2u) * 8u;
+            let nibble_shift = (sb % 2u) * 4u;
 
             for (var i: u32 = 0u; i < SUBBLOCK_SIZE; i = i + 1u) {
                 let elem = sb * SUBBLOCK_SIZE + i;
                 let k = k_base + elem;
                 if (k < u.K) {
                     let a_val = A[row * u.K + k];
-                    let q = get_q4(block.qs, elem);
+                    let word = B_q4k[block].qs[first_word + i / 4u];
+                    let q = (word >> ((i % 4u) * 8u + nibble_shift)) & 0xFu;
                     let w = scale * f16(q) - min_val;
                     partial_sum = partial_sum + a_val * w;
                 }
