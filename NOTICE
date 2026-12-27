@@ -6,9 +6,13 @@ This product includes software developed by Doppler contributors
 
 Third-party model files
 -----------------------
-The MIT license in LICENSE covers Doppler's own code. The upstream model files
-retained under these paths keep their own licenses, which are stored beside
-them:
+The MIT license in LICENSE covers Doppler's own code. The paths below are in
+the source repository, https://github.com/clocksmith/doppler. The npm package
+holds none of these model files. Converted models that Doppler downloads from
+huggingface.co/clocksmith/rdrr carry their license in each model folder.
+
+The upstream model files retained under these paths keep their own licenses,
+which are stored beside them:
 
 - artifacts/qwen38-flash-next-20261013/source/
   Qwen/Qwen3.8-Flash-Next checkpoint files: Qwen Community License 1.0

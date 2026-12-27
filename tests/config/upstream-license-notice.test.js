@@ -26,4 +26,11 @@ assert.deepEqual(foldersWithoutLicense(tracked, notice), [], 'add a LICENSE besi
 
 for (const [, folder] of notice.matchAll(/^- (\S+\/)$/gm)) assert.ok(fs.existsSync(path.join(root, folder)), `NOTICE names a missing folder: ${folder}`);
 for (const [file] of notice.matchAll(/models\/licenses\/[\w.-]+\.(?:txt|md)/g)) assert.ok(tracked.includes(file), `NOTICE names a text that Git does not track: ${file}`);
+
+// The npm package ships NOTICE and no model file. A model file that enters the package needs its license there too.
+const packaged = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).files.filter((entry) => !entry.startsWith('!'));
+const inPackage = (file) => packaged.some((entry) => file === entry || file.startsWith(`${entry.replace(/\/$/, '')}/`));
+assert.deepEqual(tracked.filter((file) => UPSTREAM.test(file) && inPackage(file)), [], 'an upstream model file is in the npm package');
+assert.deepEqual([...notice.matchAll(/^- (\S+\/)$/gm)].map((match) => match[1]).filter(inPackage), [], 'a folder that NOTICE lists is in the npm package');
+assert.match(notice, /The npm package\s+holds none of these model files/);
 console.log('upstream-license-notice.test: ok');
