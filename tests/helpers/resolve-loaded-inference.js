@@ -22,11 +22,13 @@ export const capableDevice = {
 };
 
 // Loads a model as far as its tokenizer, which is missing, and returns the inference
-// settings that the load resolved. No GPU and no weights. gpuVendor is what the adapter reports,
-// and after a slash its architecture: "intel/xe-2lpg".
-export async function resolveLoadedInference(manifest, runtimeConfig = {}, gpuDevice = device, gpuVendor = null) {
+// settings that the load resolved. No GPU and no weights. machine is what the adapter reports as
+// its vendor and architecture, and navigator.platform: "intel/xe-2lpg/Win32".
+export async function resolveLoadedInference(manifest, runtimeConfig = {}, gpuDevice = device, machine = null) {
   const pipeline = new InferencePipeline();
-  const [vendor, architecture = ''] = gpuVendor?.split('/') ?? [];
+  const [vendor, architecture = '', platform = ''] = machine?.split('/') ?? [];
+  // An own property hides the real one until it is deleted.
+  if (vendor) Object.defineProperty(navigator, 'platform', { value: platform, configurable: true });
   const gpu = { device: gpuDevice, ...(vendor ? { adapterInfo: { ...gpuDevice.adapterInfo, vendor, architecture } } : {}) };
   await pipeline.initialize({ gpu, storage: { loadTokenizerJson: async () => null }, runtimeConfig });
   try {
@@ -35,6 +37,7 @@ export async function resolveLoadedInference(manifest, runtimeConfig = {}, gpuDe
   } finally {
     // Otherwise the next load without settings of its own would get the ones of this load.
     restorePipelineContexts(pipeline);
+    if (vendor) delete navigator.platform;
   }
 }
 

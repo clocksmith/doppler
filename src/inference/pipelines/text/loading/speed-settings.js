@@ -38,6 +38,8 @@ export function settleSpeedSettings(runtimeConfig, runtimeOverrides, manifest, c
     modelType: manifest.modelType ?? null,
     causalAttention: manifest.inference?.attention?.causal ?? null,
     gpuArchitecture: capabilities?.adapterInfo?.architecture?.toLowerCase() ?? null,
+    // Node and browsers both say "Win32" on Windows. Anything else, or nothing, matches no rule.
+    operatingSystem: /^win/i.test(globalThis.navigator?.platform ?? '') ? 'windows' : null,
     hasF16: capabilities?.hasF16 === true,
     hasNumberedSubgroupsOf32: supportsNumberedSubgroups(capabilities, 32),
     ...resolveExecutionDtypes(runtimeConfig, runtimeOverrides, manifest, capabilities),

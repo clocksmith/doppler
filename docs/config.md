@@ -451,10 +451,13 @@ a size, set a number at least as large as the prompt. `speculation: null` switch
 
 `useLinearAttentionRegisterPrefill` keeps the state of a linear-attention layer in registers while
 it reads a prompt, instead of going through a buffer for every token. It is on for the two Qwen 3.5
-0.8B files on the two GPU architectures where it was measured faster, AMD `rdna-3` and Intel
-`xe-2lpg`, and where a GPU has subgroups of exactly 32 lanes. On an Intel `gen-12lp` GPU it is slower.
-The rule reads the architecture that the adapter reports. Where it reports none, as a browser may, the
-setting stays off. A profile names the shader that ran in the pipeline's label.
+0.8B files where it was measured faster, under Windows on AMD `rdna-3` and Intel `xe-2lpg`, and where a
+GPU has subgroups of exactly 32 lanes. On an Intel `gen-12lp` GPU under Linux it is slower. A profile
+names the shader that ran in the pipeline's label.
+
+That rule reads the architecture that the adapter reports and `navigator.platform`. Where one of them is
+missing or unknown, as a browser may choose, the setting stays at its default. Node has
+`navigator.platform` from version 21.2 on.
 
 ## Prepared decode workspace
 

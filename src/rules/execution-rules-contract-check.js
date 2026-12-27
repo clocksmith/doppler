@@ -16,6 +16,7 @@ const speedSetting = (/** @type {(value: unknown) => boolean} */ isValue, /** @t
     'modelType',
     'causalAttention',
     'gpuArchitecture',
+    'operatingSystem',
     'hasF16',
     'hasNumberedSubgroupsOf32',
     'activationDtype',

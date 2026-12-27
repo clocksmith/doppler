@@ -69,38 +69,44 @@ assert.ok(offered.includes(QWEN) && offered.length >= 8);
 for (const modelId of offered) {
   // Rules go by the model's name. Two offered files have no manifest here and borrow Qwen's.
   const manifest = asking(fs.existsSync(`models/local/${modelId}/manifest.json`) ? read(modelId) : { ...read(QWEN), modelId }, { prefillChunkSubmitMode: 'async' });
-  for (const gpu of ['amd/rdna-2', 'amd/rdna-3', 'amd', 'intel/xe-2lpg', 'intel/gen-12lp', 'intel', 'nvidia/lovelace', 'apple/metal-3', 'unknown']) {
+  for (const gpu of [
+    'amd/rdna-3/Win32', 'amd/rdna-3/Linux x86_64', 'amd/rdna-2/Win32', 'amd', 'intel/xe-2lpg/Win32', 'intel/xe-2lpg/Linux x86_64',
+    'intel/gen-12lp/Linux x86_64', 'intel', 'nvidia/lovelace/Win32', 'apple/metal-3/MacIntel', 'unknown',
+  ]) {
     const mode = async (config) => (await resolveLoadedInference(parseManifest(JSON.stringify(manifest)), config, capableDevice, gpu)).session.prefillChunkSubmitMode;
     for (const config of [null, {}]) assert.equal(await mode(config), 'sync', `${modelId}, ${gpu}, ${JSON.stringify(config)}`);
     assert.equal(await mode({ inference: { session: { prefillChunkSubmitMode: 'async' } } }), 'async', `${modelId}, ${gpu}: chosen`);
   }
 }
 
-// One rule also looks at the GPU, as the adapter names it.
-const loadOn = async (vendor, modelId, config = null) => (await resolveLoadedInference(
-  parseManifest(JSON.stringify(read(modelId))), config, capableDevice, vendor
+// One rule also looks at the GPU, as the adapter names it, and at the operating system.
+const loadOn = async (machine, modelId, config = null) => (await resolveLoadedInference(
+  parseManifest(JSON.stringify(read(modelId))), config, capableDevice, machine
 )).session;
 const registers = async (...load) => (await loadOn(...load)).useLinearAttentionRegisterPrefill;
 for (const config of [null, {}]) {
-  for (const gpu of ['amd/rdna-3', 'intel/xe-2lpg', 'Intel/Xe-2LPG']) {
-    assert.equal(await registers(gpu, QWEN, config), true, gpu);
-    assert.equal(await registers(gpu, 'qwen-3-5-0-8b-text-q4k-af32', config), true, gpu);
+  for (const gpu of ['amd/rdna-3/Win32', 'intel/xe-2lpg/Win32', 'Intel/Xe-2LPG/Windows']) {
+    for (const modelId of [QWEN, 'qwen-3-5-0-8b-text-q4k-af32']) {
+      assert.equal(await registers(gpu, modelId, config), true, `${gpu}, ${modelId}`);
+    }
     assert.equal(await registers(gpu, E2B, config), false, `${gpu}: another model`);
   }
-  for (const vendor of ['apple', 'nvidia', 'unknown']) {
-    assert.equal(await registers(vendor, QWEN, config), false, vendor);
-  }
-  // Another architecture of the same vendor, or none reported, keeps the default.
-  for (const gpu of ['amd', 'amd/rdna-2', 'intel', 'intel/gen-12lp', 'intel/unknown']) {
+  // Whatever was not measured keeps the defaults: the same GPUs under another system or an unknown
+  // one, other architectures of the same vendors, and an adapter that reports none.
+  for (const gpu of [
+    'amd/rdna-3/Linux x86_64', 'amd/rdna-3/', 'amd/rdna-3', 'intel/xe-2lpg/Linux x86_64', 'intel/xe-2lpg/',
+    'amd/rdna-2/Win32', 'amd//Win32', 'intel/gen-12lp/Win32', 'intel/gen-12lp/Linux x86_64', 'intel/unknown/Win32',
+    'apple/metal-3/MacIntel', 'nvidia/lovelace/Win32', 'unknown/unknown/Win32',
+  ]) {
     assert.equal(await registers(gpu, QWEN, config), false, gpu);
   }
 }
-assert.equal(await registers('amd/rdna-3', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: false } } }), false);
-assert.equal(await registers('intel/xe-2lpg', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: false } } }), false);
-assert.equal(await registers('intel/gen-12lp', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: true } } }), true);
+assert.equal(await registers('amd/rdna-3/Win32', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: false } } }), false);
+assert.equal(await registers('intel/xe-2lpg/Win32', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: false } } }), false);
+assert.equal(await registers('intel/gen-12lp/Linux x86_64', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: true } } }), true);
 // The register shaders take 32-bit activations and state only.
-assert.equal(await registers('amd/rdna-3', QWEN, { inference: { compute: { activationDtype: 'f16' } } }), false);
-assert.equal(await registers('amd/rdna-3', QWEN, { inference: { session: { linearRecurrentStatePrecision: 'two-f32' } } }), false);
+assert.equal(await registers('amd/rdna-3/Win32', QWEN, { inference: { compute: { activationDtype: 'f16' } } }), false);
+assert.equal(await registers('amd/rdna-3/Win32', QWEN, { inference: { session: { linearRecurrentStatePrecision: 'two-f32' } } }), false);
 
 // 32 numbered lanes switch the register prefill on for any vendor. The caller can still refuse it.
 const lanes = { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { vendor: 'apple', subgroupMinSize: 32, subgroupMaxSize: 32 } };
