@@ -9,6 +9,7 @@ import { prepareKernelRuntime } from '../../gpu/kernel-runtime.js';
 import { createPipeline } from '../../inference/pipelines/text.js';
 import { log } from '../../debug/index.js';
 import { DopplerCapabilities } from './types.js';
+export { readOPFSFile, writeOPFSFile, fetchArrayBuffer } from './storage.js';
 import { HEADER_READ_SIZE } from '../../config/schema/index.js';
 import { resolveBridgeSourceRuntimeBundle } from '../model-host/source-loading.js';
 // Preserve module initialization formerly triggered by the unused named import.

@@ -6,6 +6,12 @@ import type {
   LoRAManifest,
 } from './types.js';
 
+export declare function readOPFSFile(path: string): Promise<ArrayBuffer>;
+
+export declare function writeOPFSFile(path: string, data: ArrayBuffer): Promise<void>;
+
+export declare function fetchArrayBuffer(url: string): Promise<ArrayBuffer>;
+
 export declare function getPipeline(): InferencePipeline | null;
 
 export declare function getCurrentModelId(): string | null;
