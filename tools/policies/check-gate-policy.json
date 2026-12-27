@@ -191,6 +191,7 @@
         "src/config/conversion/**",
         "src/rules/**",
         "benchmarks/kernels/execution-routing-audit.json",
+        "models/local/**/manifest.json",
         "models/catalog.json"
       ]
     },
@@ -518,6 +519,10 @@
     {
       "sync": "kernels:sync",
       "check": "kernels:check"
+    },
+    {
+      "sync": "routing:audit",
+      "check": "routing:audit:check"
     },
     {
       "sync": "quickstart:sync",
