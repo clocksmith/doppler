@@ -32,7 +32,21 @@
         "operatingSystem": "windows"
       },
       "value": 2000000,
-      "basis": "On a Radeon 760M under D3D12 the second request of 4,000 tokens in one piece lost the device. A full-attention layer takes 183.1 ms per million keys read and 85.0 per 1,000 rows there (measured 2026-12-27, fit within -11 and +16%): 1.8 s for 4,000 tokens in one piece, 0.54 s for the longest chunk of 2,000. Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers. The longest submission by the GPU's timestamps took 528, 580 and 578 ms for the text file and 527, 578 and 579 ms for ehaf16. Up to 2,000 tokens, against one piece, the logits, the K/V cache and the recurrent state kept every bit for both. Prompts up to 2,000 tokens stay one piece. Above that the cost is not known, because one piece is not safe to run there. No other GPU has a budget: what one costs has not been explained yet."
+      "basis": "On a Radeon 760M under D3D12 the second request of 4,000 tokens in one piece lost the device. A full-attention layer takes 183.1 ms per million keys read and 85.0 per 1,000 rows there (measured 2026-12-27, fit within -11 and +16%): 1.8 s for 4,000 tokens in one piece, 0.54 s for the longest chunk of 2,000. Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers. The longest submission by the GPU's timestamps took 528, 580 and 578 ms for the text file and 527, 578 and 579 ms for ehaf16. Up to 2,000 tokens, against one piece, the logits, the K/V cache and the recurrent state kept every bit for both. Prompts up to 2,000 tokens stay one piece. Above that the cost is not known, because one piece is not safe to run there."
+    },
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32"
+          ]
+        },
+        "gpuArchitecture": "xe-2lpg",
+        "operatingSystem": "windows"
+      },
+      "value": 4500000,
+      "basis": "Under Windows a GPU that does not yield for 2 s is reset, and the rdna-3 GPU above lost the device where one layer takes 1.8 s. On an Arc 140V under D3D12 a full-attention layer takes 142.0 ms per million keys read and 68.2 per 1,000 rows (measured 2026-12-27), so it takes 1.8 s near 4,600 tokens and 2 s near 4,800. No device was lost there. The budget is the largest piece that was run safely, 3,000 tokens. Split into 3,000 and 1,000, both files answered 4,000 tokens three times each with equal answers; the longest submission by the GPU's timestamps took up to 0.91 s. Prompts up to 3,000 tokens stay one piece. Above that the cost against one piece is not known; with a budget of 2,000,000 the first token at 3,000 tokens came about 10 to 18% later, most of it GPU time, for a reason not known."
     },
     {
       "match": {},

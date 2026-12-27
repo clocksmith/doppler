@@ -474,24 +474,31 @@ chunk / 2) keys. That product is the budget, and chunks get shorter along the pr
 the position alone, never from a clock, so one machine splits a prompt alike on every run. No chunk has fewer
 than 32 rows unless the whole prompt does, because fewer rows run other kernels, which round differently.
 
-The rule sets a budget in one place, where a long prompt lost the GPU device: 2,000,000 for the two Qwen 3.5
-0.8B files on an AMD `rdna-3` GPU under Windows. There 4,000 tokens are read as 2,000 + 828 + 635 + 505 + 32,
-and the longest layer takes 0.54 s by calculation instead of 1.8. Prompts of up to 2,000 tokens stay one
-piece. What a longer one costs against one piece is not known, because one piece is not safe to run there.
-Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers, and the longest
-submission took 0.58 s by the GPU's timestamps.
+The rule sets a budget in two places, both for the two Qwen 3.5 0.8B files under Windows. On an AMD `rdna-3`
+GPU, where a long prompt lost the GPU device, it is 2,000,000. There 4,000 tokens are read in pieces of 2,000,
+828, 635, 505 and 32, and the longest layer takes 0.54 s by calculation instead of 1.8. Prompts of up to 2,000
+tokens stay one piece. What a longer one costs against one piece is not known, because one piece is not safe to
+run there. Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers, and the
+longest submission took 0.58 s by the GPU's timestamps.
 
 On the AMD laptop the text file's split of 3,000 tokens alone keeps 1,304 MiB idle. Under the limit of 1,024
 MiB the same request repeated makes about 0.8 to 0.9 GiB of buffers anew, and its first token comes 4 to 6%
 later. That limit is `shared.bufferPool.limits.maxIdleBytes`.
 
-**Every other GPU still reads a prompt in one piece, and that is not safe everywhere.** Windows by default resets
-a GPU that does not yield for 2 s. From layer times measured on shorter prompts, one layer of these files
-passes 2 s above about 4,800 tokens on an Intel `xe-2lpg` laptop GPU and above about 1,300 on an Intel
-`gen-12lp` desktop one. Nobody has provoked a reset on either. A caller can set a budget:
+On an Intel `xe-2lpg` GPU it is 4,500,000, because one layer would take 1.8 s near 4,600 tokens there, which is
+where the AMD one lost the device. 4,000 tokens are read as 3,000 + 1,000. Both files answered them three times
+each with equal answers, and the longest submission took up to 0.91 s measured. Prompts of up to 3,000 tokens
+stay one piece. What a longer one costs against one piece is not known; with a budget of 2,000,000 the first
+token at 3,000 tokens came about 10 to 18% later, most of it GPU time, for a reason not known.
+
+**Every other GPU still reads a prompt in one piece, and that is not safe everywhere.** Windows by default
+resets a GPU that does not yield for 2 s. From layer times measured on shorter prompts, one layer of these files
+passes 2 s above about 1,300 tokens on an Intel `gen-12lp` desktop GPU. Nobody has provoked a reset there. A
+caller can set a budget:
 
 | Budget | First chunk | Longest layer on `xe-2lpg` | on `gen-12lp` |
 | --- | --- | --- | --- |
+| 4,500,000 | 3,000 tokens | 0.84 s | 8.5 s |
 | 2,000,000 | 2,000 tokens | 0.42 s | 4.0 s |
 | 350,000 | 836 tokens | 0.11 s | 0.90 s |
 

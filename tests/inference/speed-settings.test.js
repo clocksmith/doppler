@@ -110,12 +110,13 @@ assert.equal(await registers('intel/gen-12lp/Linux x86_64', QWEN, { inference: {
 assert.equal(await registers('amd/rdna-3/Win32', QWEN, { inference: { compute: { activationDtype: 'f16' } } }), false);
 assert.equal(await registers('amd/rdna-3/Win32', QWEN, { inference: { session: { linearRecurrentStatePrecision: 'two-f32' } } }), false);
 
-// The work of one prompt chunk has a budget only where a long prompt lost the device.
+// The work of one prompt chunk has a budget only where a long prompt lost the device, or one layer would take as long.
 const work = async (...load) => (await loadOn(...load)).prefillChunkWork;
 for (const config of [null, {}, { inference: { session: { prefillChunkWork: null } } }]) {
   for (const modelId of [QWEN, 'qwen-3-5-0-8b-text-q4k-af32']) {
     assert.equal(await work('amd/rdna-3/Win32', modelId, config), 2_000_000, modelId);
-    for (const gpu of ['amd/rdna-3/Linux x86_64', 'amd/rdna-2/Win32', 'amd//Win32', 'amd/rdna-3/', 'intel/xe-2lpg/Win32',
+    assert.equal(await work('intel/xe-2lpg/Win32', modelId, config), 4_500_000, modelId);
+    for (const gpu of ['amd/rdna-3/Linux x86_64', 'amd/rdna-2/Win32', 'amd//Win32', 'amd/rdna-3/', 'intel/xe-2lpg/Linux x86_64',
       'intel/gen-12lp/Linux x86_64', 'nvidia/lovelace/Win32', 'apple/metal-3/MacIntel', 'unknown']) {
       assert.equal(await work(gpu, modelId, config), null, `${gpu}, ${modelId}`);
     }
