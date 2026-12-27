@@ -203,7 +203,7 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "95f0b29ec73dea70394c6bcfa8407bc6796df6c9",
+        "revision": "45fc0cbb0288716d075a0057ff54e017d9fc908c",
         "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
       },
       "baseUrl": null,
@@ -234,12 +234,20 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-06-24",
+          "lastVerifiedAt": "2026-12-27",
           "source": "runtime-verify",
           "contracts": {
             "executionContractOk": true
           },
-          "notes": "Node/WebGPU embedding verification is package-visible at reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json. The report produced finite 768-dimensional unit-norm embeddings and passed the semantic retrieval/pair suite thresholds. Registry verification uses profiles/vector-stability so the manifest-owned f32 KV-cache contract is preserved."
+          "notes": "Node/WebGPU embedding verification of the published copy is package-visible at reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json: finite 768-dimensional embeddings, and the semantic retrieval and pair thresholds passed. The same day the model was loaded by name, without settings and with empty ones, and five sentences were compared with the full-precision ONNX model on the processor: equal tokens, cosine similarity 0.980 to 0.984. For context, that model's own 4-bit weights gave 0.963 to 0.975 on the same five sentences."
+        }
+      },
+      "verify": {
+        "workload": "embedding",
+        "runtimeConfig": {
+          "inference": {
+            "prompt": "Search query: local-first AI with WebGPU inference."
+          }
         }
       },
       "vendorBenchmark": {

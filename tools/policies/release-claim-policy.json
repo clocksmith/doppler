@@ -304,15 +304,15 @@
         "node"
       ],
       "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-06-24",
+      "lastVerifiedAt": "2026-12-27",
       "artifactFormat": "rdrr",
       "evidence": {
         "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json"
+        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json"
       },
       "performanceEvidence": {
         "kind": "embedding-runtime-report",
-        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json",
+        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json",
         "metricPath": "metrics.embeddingMs",
         "minValue": 0,
         "unit": "ms"

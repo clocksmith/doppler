@@ -100,7 +100,7 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "95f0b29ec73dea70394c6bcfa8407bc6796df6c9",
+        "revision": "45fc0cbb0288716d075a0057ff54e017d9fc908c",
         "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
       },
       "sizeBytes": 480563695,

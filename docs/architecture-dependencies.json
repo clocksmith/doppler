@@ -6425,6 +6425,7 @@
         "tests/inference/pipeline-session-interleaving.test.js",
         "tests/inference/pipeline-shader-scope.test.js",
         "tests/inference/pipeline-unload-resources.test.js",
+        "tests/inference/plain-load-cache-format.test.js",
         "tests/inference/postnorm-contract.test.js",
         "tests/inference/prefill-cache-observation.test.js",
         "tests/inference/prefill-chunk-cleanup.test.js",

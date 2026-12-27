@@ -1,5 +1,6 @@
 import { applyModelSessionDeclaration } from '../../../../config/model-session-declarations.js';
 import { expandExecutionV1, EXECUTION_V1_SCHEMA_ID } from "../../../../config/schema/index.js";
+import { DEFAULT_KVCACHE_CONFIG } from "../../../../config/schema/execution/kvcache.schema.js";
 import { buildInlineKernelPath, buildLayerPipelineFromExecution, buildSessionRuntimePatch, requireSessionActivationDtype, requireSessionKVDtype } from "./execution-runtime-builders.js";
 import { allowsKernelRemap, mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
 import { mergeRuntimeValues } from "../../../../config/runtime-merge.js";
@@ -567,6 +568,16 @@ function compileForDevice(options, trial = false) {
   };
 }
 
+// A load without its own settings brings the library's defaults here. The model's kernels are
+// built for one KV-cache number format, so its manifest decides when only the default differs.
+function withoutDefaultCacheFormat(session, manifestSession) {
+  if (!manifestSession?.kvcache?.kvDtype || session?.kvcache?.kvDtype !== DEFAULT_KVCACHE_CONFIG.kvDtype) {
+    return session;
+  }
+  const { kvDtype: _default, ...kvcache } = session.kvcache;
+  return { ...session, kvcache };
+}
+
 // Patch order contract for applyExecutionV1RuntimeConfig:
 //   1. compileExecutionV1 — resolves execution graph, applies capability transforms,
 //      builds inline kernel path and layer pipeline from the execution graph.
@@ -613,7 +624,7 @@ export function applyExecutionV1RuntimeConfig(options = {}) {
     platform: options.platform ?? null,
     runtimeSession: hasExplicitRuntimeOverrides
       ? resolveRuntimeInferenceOverrideSection(runtimeOverrides, 'session')
-      : (runtimeConfig.inference?.session ?? null),
+      : withoutDefaultCacheFormat(runtimeConfig.inference?.session ?? null, manifest.inference.session),
     runtimeCompute: runtimeConfig.inference?.compute ?? null,
     kernelPathPolicy: runtimeConfig.inference?.kernelPathPolicy ?? null,
     executionPatch: runtimeConfig.inference?.executionPatch ?? null,

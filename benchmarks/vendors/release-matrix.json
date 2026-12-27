@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T19:51:45.122Z",
+  "generatedAt": "2026-12-27T06:27:58.956Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "a39197964df17fdf01b7d8c9313c6c387d1e1cfa",
+    "commitSha": "2e10e3d4ff10b129c5d1e671e5a1ec4bc44fd6ce",
     "dirty": true
   },
   "sources": {
@@ -46,13 +46,13 @@
     },
     "localInferenceClaimMatrix": {
       "path": "benchmarks/vendors/local-inference-claim-matrix.json",
-      "sha256": "639a7ffbbb0d9a27ed93799268b20c77bffd05d2d0df4faed530cd6e329d90b4",
+      "sha256": "705d09443be91c08f66563d777abc2ea12e0e3e340fce766e8ec9ddffc530768",
       "bytes": 25337,
       "updated": "2026-06-27"
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "6b999bc06d66e690452736e82450de7eeb9a381f584556897c0e7c84cd21821d",
+      "sha256": "724c57e019ab749ae32b1c903debd38af58c0b5a6495461589a1b7681f5aa81a",
       "bytes": 65393,
       "updated": "2026-11-09"
     },

@@ -666,9 +666,9 @@
     },
     "reports/release-claims": {
       "retentionClass": "frozen-evidence",
-      "files": 32,
-      "bytes": 1204108,
-      "inventoryHash": "sha256:675f408886aec86b65e0835b35cb91996c242668127258681253ae68c5463eb8"
+      "files": 33,
+      "bytes": 1318095,
+      "inventoryHash": "sha256:5b4081ed2035936e63ccabf181886e7dda5cf12e0b30c1e2152d8dfa47f40de6"
     },
     "reports/release-kernel-digests": {
       "retentionClass": "frozen-evidence",

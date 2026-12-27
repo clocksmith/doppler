@@ -1,7 +1,7 @@
 # Release Matrix
 
-Generated: 2026-12-26T19:51:45.122Z
-Release: channel=main-snapshot, version=0.2.18, commit=a39197964df17fdf01b7d8c9313c6c387d1e1cfa, dirty=yes
+Generated: 2026-12-27T06:27:58.956Z
+Release: channel=main-snapshot, version=0.2.18, commit=2e10e3d4ff10b129c5d1e671e5a1ec4bc44fd6ce, dirty=yes
 
 ## Engine Matrix
 
