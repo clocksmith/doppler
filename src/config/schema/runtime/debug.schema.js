@@ -97,7 +97,7 @@ export const DEFAULT_PIPELINE_DEBUG_CONFIG = {
 export const DEFAULT_PROFILER_CONFIG = {
   enabled: false,
   queryCapacity: 256,
-  maxQueries: 16384,
+  maxQueries: 65536,
   defaultQueryLimit: 4096,
   maxDurationMs: 60000,
   logEveryDecodeSteps: 64,

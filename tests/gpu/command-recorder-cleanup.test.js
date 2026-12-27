@@ -774,3 +774,38 @@ for (const groupByPhase of [true, false]) {
   for (const buffer of [first, kept, late]) assert(returned.has(buffer), 'the final cleanup returns every tracked buffer once');
   setDevice(null);
 }
+
+// One query set holds a limited number of passes; the recorder adds sets until maxQueries.
+for (const [passes, maxQueries, throwCreateBufferAt, measured, sets] of [
+  [5, 16, null, 5, 3], [4, 16, null, 4, 2], [5, 6, null, 3, 2], [5, 5, null, 2, 1], [3, 16, 4, 2, 2],
+]) {
+  setRuntimeConfig({ shared: { debug: { profiler: { maxQueries, defaultQueryLimit: 8 } } } });
+  const device = createFakeDevice({ features: [FEATURES.TIMESTAMP_QUERY], throwCreateBufferAt });
+  device.limits.maxQuerySetSize = 4;
+  setDevice(device, { platformConfig: null });
+  const recorder = new CommandRecorder(device, 'several_query_sets', { profile: true });
+  for (let i = 0; i < passes; i++) recorder.recordDispatch({}, {}, [1, 1, 1], `pass_${i}`);
+  const label = `${passes} passes, maxQueries ${maxQueries}, failure at buffer ${throwCreateBufferAt}`;
+  assert.equal(device.createdQuerySets.length, sets, label);
+  const timed = device.computePasses.filter(pass => pass.timestampWrites);
+  assert.equal(timed.length, measured, label);
+  timed.forEach(({ timestampWrites: writes }, i) => {
+    assert.equal(writes.querySet, device.createdQuerySets[Math.floor(i / 2)], label);
+    assert.deepEqual([writes.beginningOfPassWriteIndex, writes.endOfPassWriteIndex], [i % 2 * 2, i % 2 * 2 + 1], label);
+  });
+  // Set b holds passes 2b and 2b+1; pass i lasts i+1 ms.
+  device.createdBuffers.forEach((buffer, i) => {
+    const first = Math.floor(i / 2) * 2;
+    buffer.getMappedRange = () => BigUint64Array.from([0n, BigInt(first + 1) * 1_000_000n, 0n, BigInt(first + 2) * 1_000_000n]).buffer;
+  });
+  recorder.submit();
+  const { profiling } = recorder.getStats();
+  assert.deepEqual([profiling.timestampedPassCount, profiling.untimestampedPassCount], [measured, passes - measured], label);
+  if (measured === passes) {
+    assert.deepEqual(await recorder.resolveProfileTimings({ requireComplete: true }),
+      Object.fromEntries(Array.from({ length: passes }, (_, i) => [`pass_${i}`, i + 1])), label);
+  } else await assert.rejects(recorder.resolveProfileTimings({ requireComplete: true }), /capacity/, label);
+  assert(device.createdQuerySets.every(query => query.destroyed), label);
+  assert(device.createdBuffers.every(buffer => buffer.destroyed), label);
+  setDevice(null); resetRuntimeConfig();
+}

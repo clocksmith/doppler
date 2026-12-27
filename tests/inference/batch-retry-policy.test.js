@@ -22,6 +22,7 @@ assert.doesNotThrow(() => assertBatchRetryInPlaceAllowed(attentionOnly, submitte
 for (const state of [linear, conv]) {
   assert.throws(() => assertBatchRetryInPlaceAllowed(state, submitted), (error) => {
     assert.match(error.message, /recurrent decode state already advanced/);
+    assert(error.message.includes(submitted.message), 'the message names what failed');
     assert.equal(error.cause, submitted);
     return true;
   });

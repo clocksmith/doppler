@@ -196,9 +196,9 @@ export interface ProfilerConfigSchema {
   enabled: boolean;
   /** Maximum number of timestamp pairs to allocate */
   queryCapacity: number;
-  /** Absolute upper bound for query capacity */
+  /** Most timestamp queries one recorder may use, across all its query sets; a timed pass takes two */
   maxQueries: number;
-  /** Fallback query capacity when device limit is unavailable */
+  /** Queries in one set when the device does not report its limit */
   defaultQueryLimit: number;
   /** GPU timing sanity limit before falling back to CPU */
   maxDurationMs: number;

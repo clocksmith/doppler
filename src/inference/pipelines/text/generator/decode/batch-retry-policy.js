@@ -25,8 +25,9 @@ export function assertShortBatchContinuationAllowed(state, actualCount, requeste
 export function assertBatchRetryInPlaceAllowed(state, error) {
   const advanced = typeof error === 'object' && error !== null && Reflect.get(error, 'decodeStateAdvanced') === true;
   if (advanced && hasUnrewindableDecodeState(state)) {
+    const reason = error instanceof Error ? ` (${error.message})` : '';
     throw new Error(
-      '[Pipeline] Batch decode failed after GPU submission; recurrent decode state already advanced, '
+      `[Pipeline] Batch decode failed after GPU submission${reason}; recurrent decode state already advanced, `
       + 'so this position cannot be decoded again in place.',
       { cause: error }
     );
