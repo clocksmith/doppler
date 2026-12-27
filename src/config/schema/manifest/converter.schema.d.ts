@@ -137,6 +137,7 @@ export interface ConverterConfigSchema {
   moeConfig?: MoEConfigSchema | null;
   execution?: ExecutionV1GraphSchema;
   session?: ExecutionV1SessionSchema;
+  largeWeights?: { gpuResidentOverrides?: string[] | null } | null;
   /** Required for v1 conversion plans: runtime pipeline ID, not source model_type. */
   modelType?: string;
 }

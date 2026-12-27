@@ -263,6 +263,10 @@ function resolveConversionPlanV1(options) {
     pipeline: inference.pipeline ?? null,
     executionSchedule: inference.executionSchedule ?? null,
     loopArchitecture: inference.loopArchitecture ?? null,
+    // Absent and null mean the same to a load, so only a list is written.
+    ...(converterConfig.largeWeights?.gpuResidentOverrides
+      ? { largeWeights: { gpuResidentOverrides: [...converterConfig.largeWeights.gpuResidentOverrides] } }
+      : {}),
     session,
     execution,
   };

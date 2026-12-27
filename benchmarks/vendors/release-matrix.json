@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T06:27:58.956Z",
+  "generatedAt": "2026-12-27T06:54:01.596Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "2e10e3d4ff10b129c5d1e671e5a1ec4bc44fd6ce",
+    "commitSha": "b6f95b244cdbb035d5877ac9c7686cef11b0744e",
     "dirty": true
   },
   "sources": {
@@ -52,8 +52,8 @@
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "724c57e019ab749ae32b1c903debd38af58c0b5a6495461589a1b7681f5aa81a",
-      "bytes": 65393,
+      "sha256": "956e7510f32692b88fa711cb44f351aeee7f7cc13004a0ab2cbf797387ccac5a",
+      "bytes": 65709,
       "updated": "2026-11-09"
     },
     "harness:doppler": {

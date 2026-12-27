@@ -1087,7 +1087,7 @@
         "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
         "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
         "evidence": {
-          "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json",
+          "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json",
           "compareResult": null,
           "summarySvg": null
         }
@@ -1140,7 +1140,7 @@
             "conversion": "ready",
             "tested": "verified",
             "result": "pass",
-            "lastVerifiedAt": "2026-06-24",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
@@ -1167,7 +1167,7 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json",
+            "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json",
             "runtimeReportExists": true,
             "compareResult": "benchmarks/vendors/results/embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json",
             "compareResultExists": true,

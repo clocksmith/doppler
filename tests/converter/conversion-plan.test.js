@@ -326,6 +326,17 @@ const converterConfig = createConverterConfig();
     /attention\.valueNorm is required/
   );
 
+  // Large tensors that a config keeps on the GPU reach the manifest; [] is a choice, null is none.
+  const planLargeWeights = (gpuResidentOverrides) => resolveConversionPlan({
+    rawConfig: { model_type: 'gemma4' },
+    tensors: [{ name: 'model.language_model.embed_tokens.weight', dtype: 'F16' }],
+    converterConfig: createConverterConfig({ ...gemma4Config, largeWeights: { gpuResidentOverrides } }),
+  }).manifestInference.largeWeights;
+  assert.deepEqual(planLargeWeights(['model.language_model.embed_tokens.weight']),
+    { gpuResidentOverrides: ['model.language_model.embed_tokens.weight'] });
+  assert.deepEqual(planLargeWeights([]), { gpuResidentOverrides: [] });
+  assert.equal(planLargeWeights(null), undefined);
+
   const diffusionGemmaConfig = structuredClone(gemma4Config);
   diffusionGemmaConfig.modelType = 'diffusion_gemma';
   diffusionGemmaConfig.inference.diffusionGemma = {
