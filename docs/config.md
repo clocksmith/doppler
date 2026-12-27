@@ -66,6 +66,14 @@ owning the model artifact and runtime contract. Manifest/config/schema/rule
 assets may provide defaults. Run code must not invent behavior from model
 names, missing fields, surface identity, or local cache state.
 
+## GPU buffer pool
+
+`runtime.shared.bufferPool.limits.maxIdleBytes` limits the bytes of released
+buffers that the pool keeps for reuse. The default, `null`, is half the device's
+`maxBufferSize`, but at least 1 GiB and at most 2 GiB. A number is used exactly as
+given, and zero keeps nothing. Buffers in use and buffers waiting for the GPU queue
+before they are destroyed are not part of this limit.
+
 ## MoE expert preparation
 
 `runtime.loading.expertPreparation.mode` controls when expert banks are materialized:

@@ -197,4 +197,91 @@ const acquireSequence = (pool, sequence = SEQUENCE) => sequence.map(([size, usag
   assert.ok(active);
 }
 
+// A fixed idle limit counts bucket bytes, including buffers held between ordered steps.
+{
+  const device = createFakeDevice();
+  device.limits.maxBufferSize = 4096;
+  const pool = createPool(device, { maxIdleBytes: 2048 });
+  pool.beginOrderedReuse();
+  const a = pool.acquire(800);
+  const b = pool.acquire(800);
+  const c = pool.acquire(800);
+  for (const item of [a, b, c]) pool.release(item);
+  const held = pool.endOrderedReuse();
+  const idle = () => {
+    const stats = pool.getStats();
+    return stats.resources.reusable.bytes + stats.orderedReuse.bytes;
+  };
+  assert.equal(idle(), 2048, 'a third buffer does not fit beside the reserve');
+  pool.release(pool.acquire(4096));
+  assert.ok(idle() <= 2048);
+  pool.releaseOrderedReuse(held);
+  assert.equal(idle(), 2048, 'moving reserve to buckets does not double charge it');
+  const reused = pool.acquire(800);
+  assert.equal(idle(), 1024);
+  pool.release(reused);
+  pool.clearPool();
+  assert.equal(idle(), 0);
+  pool.release(pool.acquire(2048));
+  assert.equal(idle(), 2048);
+  pool.destroy();
+  await pool.settleDeferredDestruction();
+  assert.equal(device.created, device.destroyed);
+}
+
+// The automatic limit follows the device: 1 GiB here, where only one of these buffers fits.
+{
+  const device = createFakeDevice();
+  device.limits.maxBufferSize = device.limits.maxStorageBufferBindingSize = 768 * 1024 * 1024;
+  setDeviceMemoryBudget(device, null);
+  const pool = createPool(device);
+  const [older, newer] = [pool.acquire(600 * 1024 * 1024), pool.acquire(700 * 1024 * 1024)];
+  pool.release(older);
+  pool.release(newer);
+  const { reusable, deferredCleanup } = pool.getStats().resources;
+  assert.deepEqual([reusable.bytes, deferredCleanup.bytes], [newer.size, older.size]);
+  pool.destroy();
+  await pool.settleDeferredDestruction();
+  assert.equal(device.created, device.destroyed);
+}
+
+// A buffer that cannot fit beside a reserve is retired without emptying the buckets first.
+{
+  const device = createFakeDevice();
+  const pool = createPool(device, { maxIdleBytes: 3072 });
+  pool.beginOrderedReuse();
+  const step = [pool.acquire(1024), pool.acquire(1024)];
+  step.forEach(buffer => pool.release(buffer));
+  pool.endOrderedReuse();
+  const [bucketed, large] = [pool.acquire(512), pool.acquire(2048)];
+  pool.release(bucketed);
+  pool.release(large);
+  assert.equal(pool.acquire(512), bucketed);
+  // Taking from a bucket is not room beside the reserve: the limit holds after repeated use.
+  pool.release(bucketed);
+  assert.equal(pool.acquire(512), bucketed);
+  pool.release(pool.acquire(2048));
+  const { resources, orderedReuse } = pool.getStats();
+  assert.ok(resources.reusable.bytes + orderedReuse.bytes <= 3072);
+  pool.destroy();
+  await pool.settleDeferredDestruction();
+  assert.equal(device.created, device.destroyed);
+}
+
+{
+  const device = createFakeDevice();
+  assert.throws(() => createPool(device, { maxIdleBytes: -1 }), /maxIdleBytes/);
+  const pool = createPool(device, { maxIdleBytes: 1024 });
+  const first = pool.acquire(512);
+  const larger = pool.acquire(1024);
+  pool.release(first);
+  pool.release(larger);
+  assert.equal(pool.getStats().resources.reusable.bytes, 1024);
+  assert.equal(pool.acquire(1024), larger);
+  assert.equal(pool.getStats().resources.deferredCleanup.bytes, 512);
+  pool.destroy();
+  await pool.settleDeferredDestruction();
+  assert.equal(device.created, device.destroyed);
+}
+
 console.log('buffer-pool-ordered-reuse.test: passed');

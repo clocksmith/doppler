@@ -38,7 +38,13 @@ export interface BufferPoolLimitsConfigSchema {
 
   /** Maximum total number of buffers across all pools */
   maxTotalPooledBuffers: number;
+
+  /** Most bytes of released buffers to keep. Null, the default, follows the device. */
+  maxIdleBytes?: number | null;
 }
+
+/** The idle limit in bytes that a null maxIdleBytes stands for on a device */
+export declare function resolveAutomaticIdleBytes(maxBufferSize?: number): number;
 
 /** Default buffer pool limits configuration */
 export declare const DEFAULT_BUFFER_POOL_LIMITS_CONFIG: BufferPoolLimitsConfigSchema;

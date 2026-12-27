@@ -834,18 +834,6 @@
       "reviewScope": "Inherited size debt and named extraction boundary; numerical qualification is separate.",
       "removalCondition": "Extract the named responsibility into loader/tensors/source-transform/layout-decode.js with affected consumer tests passing; remove this review when the original module is at most 750 lines."
     },
-    "memory/buffer-pool.js": {
-      "reviewedLines": 848,
-      "reason": "The buffer pool binds budget accounting, reuse and deferred destruction; extract settlement while preserving charged bytes until queue completion is known.",
-      "extractTo": [
-        "memory/buffer-pool/settlement.js"
-      ],
-      "owner": "memory",
-      "reviewedAt": "2026-11-15",
-      "reviewedBy": "codex-da5723",
-      "reviewScope": "Inherited size debt and named extraction boundary; numerical qualification is separate.",
-      "removalCondition": "Extract the named responsibility into memory/buffer-pool/settlement.js with affected consumer tests passing; remove this review when the original module is at most 750 lines."
-    },
     "storage/artifact-storage-context.js": {
       "reviewedLines": 854,
       "reason": "Artifact storage contexts bind source identity to file, HTTP and range access; isolate range readers without weakening verification or close semantics.",

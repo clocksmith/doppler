@@ -1,6 +1,7 @@
 import { readPooledBufferSlice } from './buffer-pool/readback.js';
 import { OrderedReuse } from './ordered-reuse.js';
 import { log, trace, isTraceEnabled } from '../debug/index.js';
+import { resolveAutomaticIdleBytes } from '../config/schema/runtime/buffer-pool.schema.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { getBufferDevice, isDeviceLost, observeDeviceLoss, registerBufferDevice } from './device-residency.js';
 import { trackAllocation } from '../debug/perf-guards.js';
@@ -105,6 +106,10 @@ export class BufferPool {
   // Pools organized by usage and size bucket
   #pools;
   #totalPooledBuffers;
+  // Released buffers kept for reuse: in buckets, and those plus the ordered-reuse ones.
+  #bucketBytes = 0;
+  #idleBytes = 0;
+  #idleLimit;
   // Active buffers (currently in use)
   #activeBuffers;
   // Buffer metadata for leak detection (debug mode)
@@ -144,6 +149,11 @@ export class BufferPool {
     if (!schemaConfig.bucket || typeof schemaConfig.bucket.minBucketSizeBytes !== 'number') {
       throw new Error('BufferPool schemaConfig.bucket must include minBucketSizeBytes.');
     }
+    const idleLimit = schemaConfig.limits.maxIdleBytes ?? null;
+    if (idleLimit !== null && (!Number.isSafeInteger(idleLimit) || idleLimit < 0)) {
+      throw new Error('runtime.shared.bufferPool.limits.maxIdleBytes must be null or a nonnegative safe integer.');
+    }
+    this.#idleLimit = idleLimit ?? resolveAutomaticIdleBytes(device?.limits?.maxBufferSize);
     this.#pools = new Map();
     this.#totalPooledBuffers = 0;
     this.#activeBuffers = new Set();
@@ -216,67 +226,32 @@ export class BufferPool {
     }
 
     // Reuse adds no allocation: preserve compatible buffers before trimming.
-    // Try to get from pool
-    if (this.#config.enablePooling) {
-      const pooled = this.#ordered.take(bucket, usage) ?? this.#getFromPool(bucket, usage);
-      if (pooled) {
-        this.#ordered.noteAcquired(pooled);
-        this.#activeBuffers.add(pooled);
-        this.#stats.reuses++;
-        this.#requestedSizes.set(pooled, alignedSize);
-        this.#bufferLabels.set(pooled, label);
-        this.#stats.currentBytesRequested += alignedSize;
-        this.#stats.peakBytesRequested = Math.max(
-          this.#stats.peakBytesRequested,
-          this.#stats.currentBytesRequested
-        );
-
-        // Track metadata in debug mode
-        if (this.#debugMode) {
-          this.#trackBuffer(pooled, bucket, usage, label);
-        }
-
-        this.#traceAcquire(pooled, bucket, alignedSize, usage, label, true);
-
-        return pooled;
-      }
+    let buffer = this.#config.enablePooling
+      ? this.#ordered.take(bucket, usage) ?? this.#getFromPool(bucket, usage) : null;
+    const reused = buffer !== null;
+    if (reused) {
+      this.#idleBytes -= bucket;
+      this.#stats.reuses++;
+    } else {
+      this.#enforceBudgetBeforeAllocate(bucket, label);
+      buffer = device.createBuffer({ label: `${label}_${bucket}`, size: bucket, usage });
+      bufferPools.set(buffer, this);
+      registerBufferDevice(buffer, device);
+      this.#stats.allocations++;
+      this.#stats.totalBytesAllocated += bucket;
+      this.#stats.currentBytesAllocated += bucket;
+      this.#stats.peakBytesAllocated = Math.max(this.#stats.peakBytesAllocated, this.#stats.currentBytesAllocated);
+      this.#stats.totalBytesRequested += alignedSize;
+      trackAllocation(bucket, label);
     }
-
-    this.#enforceBudgetBeforeAllocate(bucket, label);
-
-    // Allocate new buffer
-    const buffer = device.createBuffer({
-      label: `${label}_${bucket}`,
-      size: bucket,
-      usage,
-    });
-    bufferPools.set(buffer, this);
-    registerBufferDevice(buffer, device);
-
     this.#activeBuffers.add(buffer);
-    this.#stats.allocations++;
-    this.#stats.totalBytesAllocated += bucket;
-    this.#stats.currentBytesAllocated += bucket;
-    this.#stats.peakBytesAllocated = Math.max(
-      this.#stats.peakBytesAllocated,
-      this.#stats.currentBytesAllocated
-    );
-    this.#stats.totalBytesRequested += alignedSize;
     this.#stats.currentBytesRequested += alignedSize;
-    this.#stats.peakBytesRequested = Math.max(
-      this.#stats.peakBytesRequested,
-      this.#stats.currentBytesRequested
-    );
-    trackAllocation(bucket, label);
+    this.#stats.peakBytesRequested = Math.max(this.#stats.peakBytesRequested, this.#stats.currentBytesRequested);
     this.#requestedSizes.set(buffer, alignedSize);
     this.#bufferLabels.set(buffer, label);
+    if (this.#debugMode) this.#trackBuffer(buffer, bucket, usage, label);
 
-    // Track metadata in debug mode
-    if (this.#debugMode) {
-      this.#trackBuffer(buffer, bucket, usage, label);
-    }
-
-    this.#traceAcquire(buffer, bucket, alignedSize, usage, label, false);
+    this.#traceAcquire(buffer, bucket, alignedSize, usage, label, reused);
     this.#ordered.noteAcquired(buffer);
     return buffer;
   }
@@ -328,16 +303,22 @@ export class BufferPool {
       this.#bufferMetadata.delete(buffer);
     }
 
-    if (!allowPooling || !this.#config.enablePooling) {
+    if (!allowPooling || !this.#config.enablePooling || !this.#makeIdleRoom(buffer.size)) {
       this.#deferDestroy(buffer);
       this.#stats.currentBytesAllocated -= buffer.size;
       this.#traceRelease(buffer, requestedSize, false);
       return;
     }
 
+    this.#idleBytes += buffer.size;
     // A buffer of the active ordered step is held for that step's reserve, not pooled.
     const pooled = this.#ordered.holdReleased(buffer) || this.#poolOrDestroy(buffer);
     this.#traceRelease(buffer, requestedSize, pooled);
+  }
+  #makeIdleRoom(size) {
+    if (this.#idleBytes - this.#bucketBytes + size > this.#idleLimit) return false;
+    while (this.#idleBytes + size > this.#idleLimit && this.#evictOnePooledBuffer()) { /* see #getFromPool for the order */ }
+    return true;
   }
   #poolOrDestroy(buffer) {
     if (!this.#pools.has(buffer.usage)) {
@@ -349,14 +330,19 @@ export class BufferPool {
     }
     const bucketPool = usagePool.get(buffer.size);
     if (bucketPool.length < this.#config.maxPoolSizePerBucket &&
-        this.#getTotalPooledCount() < this.#config.maxTotalPooledBuffers) {
+        this.#totalPooledBuffers < this.#config.maxTotalPooledBuffers) {
       bucketPool.push(buffer);
       this.#totalPooledBuffers++;
+      this.#bucketBytes += buffer.size;
       return true;
     }
+    this.#retireIdle(buffer);
+    return false;
+  }
+  #retireIdle(buffer) {
+    this.#idleBytes -= buffer.size;
     this.#deferDestroy(buffer);
     this.#stats.currentBytesAllocated -= buffer.size;
-    return false;
   }
   #deferDestroy(buffer) {
     this.#pendingDestruction.add(buffer);
@@ -415,19 +401,15 @@ export class BufferPool {
   }
   #getFromPool(bucket, usage) {
     const usagePool = this.#pools.get(usage);
-    if (!usagePool) return null;
-
-    const bucketPool = usagePool.get(bucket);
-    if (!bucketPool || bucketPool.length === 0) return null;
+    const bucketPool = usagePool?.get(bucket);
+    if (!bucketPool?.length) return null;
 
     const buffer = bucketPool.pop();
-    if (buffer) {
-      this.#totalPooledBuffers--;
-    }
+    // Within one usage, a bucket that was emptied and refilled is evicted last.
+    if (bucketPool.length === 0) usagePool.delete(bucket);
+    this.#totalPooledBuffers--;
+    this.#bucketBytes -= buffer.size;
     return buffer;
-  }
-  #getTotalPooledCount() {
-    return this.#totalPooledBuffers;
   }
   #getBudgetConfig() {
     return this.#schemaConfig?.budget ?? {
@@ -463,16 +445,11 @@ export class BufferPool {
       && (this.#evictOnePooledBuffer() || this.#ordered.reclaim())) { /* buckets first, then idle ordered-reuse reserves */ }
   }
   #evictOnePooledBuffer() {
-    for (const usagePool of this.#pools.values()) {
-      for (const bucketPool of usagePool.values()) {
-        if (bucketPool.length === 0) {
-          continue;
-        }
-        const buffer = bucketPool.pop();
+    for (const [usage, usagePool] of this.#pools) {
+      for (const size of usagePool.keys()) {
+        const buffer = this.#getFromPool(size, usage);
         if (buffer) {
-          this.#totalPooledBuffers--;
-          this.#deferDestroy(buffer);
-          this.#stats.currentBytesAllocated -= buffer.size;
+          this.#retireIdle(buffer);
           return true;
         }
       }
@@ -586,17 +563,8 @@ export class BufferPool {
 
   clearPool() {
     this.#ordered.reclaim();
-    for (const usagePool of this.#pools.values()) {
-      for (const bucketPool of usagePool.values()) {
-        for (const buffer of bucketPool) {
-          this.#deferDestroy(buffer);
-          this.#stats.currentBytesAllocated -= buffer.size;
-        }
-        bucketPool.length = 0;
-      }
-    }
+    while (this.#evictOnePooledBuffer()) { /* every bucket */ }
     this.#pools.clear();
-    this.#totalPooledBuffers = 0;
     // Keep existing deferred-destruction contract: anything already queued
     // should still be destroyed after submitted work completes.
   }
@@ -646,7 +614,7 @@ export class BufferPool {
       orderedReuse: this.#ordered.getReserveStats(),
       resources,
       activeBuffers: this.#activeBuffers.size,
-      pooledBuffers: this.#getTotalPooledCount(),
+      pooledBuffers: this.#totalPooledBuffers,
       budgetMaxBytes: budget.maxTotalBytes,
       budgetUtilization: budget.maxTotalBytes > 0
         ? this.#stats.currentBytesAllocated / budget.maxTotalBytes
