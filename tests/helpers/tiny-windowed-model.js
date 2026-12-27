@@ -37,7 +37,7 @@ function tensorShapes() {
 }
 
 /** Writes the model to a new temporary directory; the caller removes it with `remove()`. */
-export async function writeTinyWindowedModel({ slidingWindow, sharedLayers = 0 }) {
+export async function writeTinyWindowedModel({ slidingWindow, sharedLayers = 0, maxSeqLen = 128 }) {
   const source = new URL('../../models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json', import.meta.url);
   const manifest = JSON.parse(await fs.readFile(source, 'utf8'));
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'doppler-tiny-window-'));
@@ -80,11 +80,11 @@ export async function writeTinyWindowedModel({ slidingWindow, sharedLayers = 0 }
   delete manifest.tensorsFile;
   Object.assign(manifest.architecture, {
     numLayers: LAYERS, hiddenSize: HIDDEN, intermediateSize: FFN, numAttentionHeads: HEADS,
-    numKeyValueHeads: 1, headDim: HEAD_DIM, vocabSize: VOCAB, maxSeqLen: 128, numKvSharedLayers: sharedLayers,
+    numKeyValueHeads: 1, headDim: HEAD_DIM, vocabSize: VOCAB, maxSeqLen, numKvSharedLayers: sharedLayers,
   });
   Object.assign(manifest.inference.layerPattern, { type: 'every_n', period: 3, offset: 2 });
   manifest.inference.attention.slidingWindow = slidingWindow;
-  manifest.inference.session.kvcache.maxSeqLen = 128;
+  manifest.inference.session.kvcache.maxSeqLen = maxSeqLen;
   const vocab = Object.fromEntries(Array.from({ length: VOCAB }, (_, id) => [id === 0 ? '<pad>' : id === 1 ? '<eos>' : id === 2 ? '<bos>' : `t${id}`, id]));
   await fs.writeFile(path.join(directory, 'shard_00000.bin'), shard);
   await fs.writeFile(path.join(directory, 'manifest.json'), JSON.stringify(manifest));

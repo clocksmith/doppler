@@ -22,6 +22,7 @@ import {
   runKernelWarmup,
   applyModelBatchingRuntimeDefaults,
   resolveKernelPathState,
+  assertDecodeLengthLimits,
   initTokenizerFromManifest,
   assertManifestComputeLaneBinding,
 } from "./loading/model-load.js";
@@ -324,6 +325,7 @@ export async function loadModel(manifest, options = {}) {
       const partition = resolveLayerPartition(manifest, this.modelPartition);
       this.kvCache = createKVCache(this.modelConfig, this.useGPU, this.debug,
         this.runtimeConfig.inference, partition?.layerRange ?? null);
+      assertDecodeLengthLimits(this.modelConfig, this.resolvedKernelPath, this.kvCache.maxSeqLen);
       if (this.modelConfig.executionSchedule?.kind === 'fixed-loop') {
         this.loopSession = createLoopSlotSession(this.modelConfig);
       }

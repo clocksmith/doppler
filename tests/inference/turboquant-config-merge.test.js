@@ -615,6 +615,31 @@ try {
     );
   }
 
+  // The kernels without compression have the same limit; an answer ended with an error past it.
+  for (const [layout, kvcache] of [
+    ['Tiered', {
+      tiering: {
+        ...DEFAULT_KVCACHE_CONFIG.tiering,
+        mode: 'turboquant',
+        hotWindow: 256,
+        coldPageSize: 64,
+        compression: { mode: 'turboquant', blockSize: 1, bitWidth: 4, prodMode: false },
+        gating: { mode: 'force-off', minAluBwRatio: 0 },
+      },
+    }],
+    ['BDPA', { layout: 'bdpa' }],
+  ]) {
+    assert.throws(
+      () => createKVCache(
+        baseModelConfig({ layerTypes: ['full_attention'], maxSeqLen: 4096 }),
+        true,
+        false,
+        baseRuntimeKV({ kvDtype: 'f16', maxSeqLen: 4096, ...kvcache })
+      ),
+      new RegExp(`${layout} KV cache requires maxSeqLen <= 2048; got 4096`)
+    );
+  }
+
   {
     assert.throws(
       () => createKVCache(

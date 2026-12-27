@@ -50,20 +50,17 @@ export function getRequiredVariantMaxKVLen(operation, variant, errorLabel) {
   return maxKVLen;
 }
 
-export function getChunkedMaxKVLen() {
-  return getRequiredVariantMaxKVLen('attention', 'decode_chunked_f16kv', 'attention.decode_chunked_f16kv');
+export function getDecodeSubgroupMaxKVLen() {
+  return getRequiredVariantMaxKVLen('attention', 'decode_subgroup', 'attention.decode_subgroup');
 }
 
 // A recorded decode step stays valid while kvLen, which grows by at most one per decode
-// position, stays within every bound its selection read kvLen against: the chunked
-// KV-length cap of variant selection and validation, the selected variant's maxKVLen
-// and, for a windowed layer whose window is not yet full (kvStart 0), the window, past
-// which kvLen stops growing and kvStart starts to.
+// position, stays within every bound its selection read kvLen against: the selected
+// variant's maxKVLen and, for a windowed layer whose window is not yet full (kvStart 0),
+// the window, past which kvLen stops growing and kvStart starts to.
 export function declareDecodeAttentionLimit(recorder, variant, kvLen, kvStart, slidingWindow) {
-  const chunkedMax = getChunkedMaxKVLen();
   const variantMax = getKernelConfig('attention', variant).variantMetadata?.maxKVLen;
   const max = Math.min(
-    kvLen <= chunkedMax ? chunkedMax : Infinity,
     Number.isFinite(variantMax) ? variantMax : Infinity,
     slidingWindow > 0 && kvStart === 0 ? slidingWindow : Infinity,
   );
@@ -159,11 +156,9 @@ export function resolveAttentionVariant(
   // - Decode only (seqLen=1)
   // - F16 KV cache
   // - Large headDim (parallelizes across dimensions)
-  // - KV length within shared memory limit (from kernel config)
-  const chunkedMaxKVLen = getChunkedMaxKVLen();
   const minHeadDimForChunked = getKernelThresholdSnapshot().attention.minHeadDimForChunked;
-  const canUseChunked = isDecode && useF16KV && headDim >= minHeadDimForChunked && kvLen <= chunkedMaxKVLen;
-  const decodeSubgroupMaxKVLen = chunkedMaxKVLen;
+  const canUseChunked = isDecode && useF16KV && headDim >= minHeadDimForChunked;
+  const decodeSubgroupMaxKVLen = getDecodeSubgroupMaxKVLen();
   const decodeSubgroupMaxHeadDim = getKernelThresholdSnapshot().attention.subgroupMaxHeadDim;
   const subgroupConfig = getKernelConfig('attention', 'decode_subgroup');
   const canUseDecodeSubgroup = isDecode && !useF16KV && !useF16Q
@@ -315,15 +310,16 @@ export function validateAttentionVariant(
   }
 
   const thresholds = getKernelThresholdSnapshot().attention;
-  const chunkedMaxKVLen = getChunkedMaxKVLen();
+  // The shader returns nothing past its limit. A load refuses a cache that could reach it.
+  const maxKVLen = getKernelConfig('attention', variant).variantMetadata?.maxKVLen;
+  if (Number.isFinite(maxKVLen) && kvLen > maxKVLen) {
+    throw new Error(`Attention kernel "${variant}" requires kvLen <= ${maxKVLen} but got ${kvLen}.`);
+  }
   const isChunked = normalized.startsWith('decode_chunked');
   if (isChunked) {
     const minHeadDimForChunked = thresholds.minHeadDimForChunked;
     if (headDim < minHeadDimForChunked) {
       throw new Error(`Attention kernel "${variant}" requires headDim >= ${minHeadDimForChunked} but got ${headDim}.`);
-    }
-    if (kvLen > chunkedMaxKVLen) {
-      throw new Error(`Attention kernel "${variant}" requires kvLen <= ${chunkedMaxKVLen} but got ${kvLen}.`);
     }
   }
 
@@ -333,9 +329,6 @@ export function validateAttentionVariant(
     }
     if (headDim > thresholds.subgroupMaxHeadDim) {
       throw new Error(`Attention kernel "${variant}" requires headDim <= ${thresholds.subgroupMaxHeadDim} but got ${headDim}.`);
-    }
-    if (kvLen > chunkedMaxKVLen) {
-      throw new Error(`Attention kernel "${variant}" requires kvLen <= ${chunkedMaxKVLen} but got ${kvLen}.`);
     }
     if (sharedLimit < thresholds.subgroupShared) {
       throw new Error(`Attention kernel "${variant}" requires shared >= ${thresholds.subgroupShared} but got ${sharedLimit}.`);

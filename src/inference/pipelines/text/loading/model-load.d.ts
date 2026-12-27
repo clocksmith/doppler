@@ -46,6 +46,20 @@ export function resolveKernelPathState(
   options: KernelPathResolutionOptions
 ): KernelPathResolutionResult;
 
+/**
+ * Refuses at load a KV cache that can hold more tokens than a decode shader of the graph has room
+ * for. An answer would otherwise end with an error once it passes that length.
+ */
+export function assertDecodeLengthLimits(
+  modelConfig: {
+    slidingWindow?: number | null;
+    layerTypes?: readonly string[] | null;
+    numLayers: number;
+  },
+  kernelPath: KernelPathSchema | null,
+  maxSeqLen: number
+): void;
+
 export function activateKernelPathState(
   kernelPathState: KernelPathResolutionResult | null | undefined
 ): void;

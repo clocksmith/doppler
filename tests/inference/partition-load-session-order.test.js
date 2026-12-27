@@ -20,6 +20,7 @@ const modules = {
     export const resolveKernelPathState = ({ runtimeConfig }) => ({ runtimeConfig, resolvedKernelPath: null, kernelPathSource: 'test' });
     export const initTokenizerFromManifest = async () => ({ getVocabSize: () => 32 });
     export const assertManifestComputeLaneBinding = () => {};
+    export const assertDecodeLengthLimits = () => {};
   `,
   './execution/execution-v1.js': `export const hasExecutionV1 = () => false; export const applyExecutionV1RuntimeConfig = () => {};`,
   './init.js': `

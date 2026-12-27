@@ -1,7 +1,7 @@
 /** Throws unless the variant can cut a sliding window on both sides of the query. */
 export declare function assertTwoSidedWindowVariant(variant: string): void;
 export declare const calculateAttentionWorkgroups: any;
-export declare const getChunkedMaxKVLen: any;
+export declare const getDecodeSubgroupMaxKVLen: any;
 export declare const getRequiredVariantMaxKVLen: any;
 export declare const inferAttentionTierFromVariant: any;
 export declare const loggedAttentionTier: any;

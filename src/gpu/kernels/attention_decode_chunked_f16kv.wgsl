@@ -1,14 +1,15 @@
 // Chunked Decode Attention Kernel (f16 KV)
 //
 // Optimized for models with few heads and large headDim (e.g., Gemma 3: 4 heads × 256 dim)
-// Uses parallel reduction across headDim within each workgroup.
+// Keys are read in tiles. In a tile every thread first scores keys of its own, then adds up its own
+// dimension of the values, with a softmax that is carried from tile to tile.
 //
 // Dispatch: numHeads workgroups, each with 256 threads
-// Each thread handles one dimension of the head.
 
 enable f16;
 
-const MAX_KV_LEN: u32 = 2048u;
+// Keys taken at a time. The number of keys has no limit.
+const KEY_TILE: u32 = 1024u;
 const MAX_WORKGROUP_SIZE: u32 = 256u;
 
 // Workgroup size for decode
@@ -40,12 +41,7 @@ struct Uniforms {
 @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
 @group(0) @binding(6) var<storage, read> page_table: array<u32>;
 
-// Shared memory for parallel reductions
-var<workgroup> shared_scores: array<f32, MAX_KV_LEN>;
-var<workgroup> shared_partial: array<f32, MAX_WORKGROUP_SIZE>;
-var<workgroup> shared_max: f32;
-var<workgroup> shared_sum: f32;
-var<workgroup> shared_acc: array<f32, MAX_WORKGROUP_SIZE>;
+var<workgroup> shared_scores: array<f32, KEY_TILE>;
 
 fn get_kv_head_idx(query_head_idx: u32) -> u32 {
     let heads_per_kv = u.num_heads / u.num_kv_heads;
@@ -99,110 +95,72 @@ fn main(
     let scale = u.scale;
     let kv_head_idx = get_kv_head_idx(head_idx);
 
-    if (WORKGROUP_SIZE > MAX_WORKGROUP_SIZE || head_dim > WORKGROUP_SIZE || kv_len > MAX_KV_LEN) {
+    if (WORKGROUP_SIZE > MAX_WORKGROUP_SIZE || head_dim > WORKGROUP_SIZE) {
         return;
     }
 
-    // Only threads < headDim participate in computation
-    let valid = tid < head_dim;
-
-    // Load Q value for this thread's dimension
-    var q_val: f32 = 0.0;
-    if (valid) {
-        let q_offset = head_idx * head_dim + tid;
-        q_val = Q[q_offset];
-    }
-
-    // Initialize accumulator
-    if (valid) {
-        shared_acc[tid] = 0.0;
-    }
-
+    let q_offset = head_idx * head_dim;
     var start_k: u32 = 0u;
     if (u.sliding_window > 0u && kv_len > u.sliding_window) {
         start_k = kv_len - u.sliding_window;
     }
 
-    // Phase 1: Compute attention scores (Q @ K^T) in parallel
-    // Each thread computes partial dot product for its dimension
-    for (var k_pos: u32 = start_k; k_pos < kv_len; k_pos++) {
-        var k_val: f32 = 0.0;
-        if (valid) {
-            let k_idx = get_kv_pos(k_pos);
-            let k_offset = k_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim + tid;
-            k_val = f32(K[k_offset]);
-        }
+    // A running softmax over tiles of keys: the largest score so far, the sum of the weights
+    // relative to it, and this thread's dimension of the weighted values.
+    var max_score: f32 = -3.402823e+38;
+    var sum_exp: f32 = 0.0;
+    var acc: f32 = 0.0;
 
-        // Partial dot product
-        let partial = q_val * k_val;
-        shared_partial[tid] = partial;
+    for (var tile: u32 = start_k; tile < kv_len; tile += KEY_TILE) {
+        let tile_len = min(KEY_TILE, kv_len - tile);
+
+        // Each thread scores its own keys of the tile.
+        for (var k: u32 = tid; k < tile_len; k += WORKGROUP_SIZE) {
+            var score: f32 = -3.402823e+38;
+            if (!is_masked(tile + k)) {
+                let k_offset = (get_kv_pos(tile + k) * u.num_kv_heads + kv_head_idx) * head_dim;
+                var dot: f32 = 0.0;
+                for (var d: u32 = 0u; d < head_dim; d++) {
+                    dot += Q[q_offset + d] * f32(K[k_offset + d]);
+                }
+                score = dot * scale;
+                // Gemma 2 attention softcapping
+                if (u.attn_softcap > 0.0) {
+                    score = tanh(score / u.attn_softcap) * u.attn_softcap;
+                }
+            }
+            shared_scores[k] = score;
+        }
+        // Every thread reads the scores that the others wrote.
         workgroupBarrier();
 
-        // Parallel reduction for dot product (thread 0 accumulates)
-        // Using sequential reduction for correctness - could optimize with tree reduction
-        if (tid == 0u) {
-            var dot: f32 = 0.0;
-            for (var d: u32 = 0u; d < head_dim; d++) {
-                dot += shared_partial[d];
-            }
-            var s = dot * scale;
-            // Gemma 2 attention softcapping
-            if (u.attn_softcap > 0.0) {
-                s = tanh(s / u.attn_softcap) * u.attn_softcap;
-            }
-            // Apply masking (causal + sliding window)
-            if (is_masked(k_pos)) {
-                s = -3.402823e+38;  // -FLT_MAX
-            }
-            shared_scores[k_pos] = s;
+        // Each thread adds its own dimension of all values of the tile.
+        var tile_max: f32 = max_score;
+        for (var k: u32 = 0u; k < tile_len; k++) {
+            tile_max = max(tile_max, shared_scores[k]);
         }
+        let rescale = exp(max_score - tile_max);
+        max_score = tile_max;
+        // Summed from zero in each tile: thousands of small weights added to one large sum round
+        // the same way, and that loss would grow with the number of keys.
+        var tile_sum: f32 = 0.0;
+        var tile_acc: f32 = 0.0;
+        for (var k: u32 = 0u; k < tile_len; k++) {
+            let weight = exp(shared_scores[k] - max_score);
+            tile_sum += weight;
+            if (tid < head_dim) {
+                let v_offset = (get_kv_pos(tile + k) * u.num_kv_heads + kv_head_idx) * head_dim;
+                tile_acc += weight * f32(V[v_offset + tid]);
+            }
+        }
+        sum_exp = sum_exp * rescale + tile_sum;
+        acc = acc * rescale + tile_acc;
+        // The next tile overwrites the scores: every thread must have read them.
         workgroupBarrier();
     }
 
-    // Phase 2: Find max score for numerical stability
-    if (tid == 0u) {
-        var max_score: f32 = -3.402823e+38;
-        for (var k: u32 = start_k; k < kv_len; k++) {
-            max_score = max(max_score, shared_scores[k]);
-        }
-        shared_max = max_score;
-    }
-    workgroupBarrier();
-
-    let max_score = shared_max;
-
-    // Phase 3: Compute softmax weights and accumulate V
-    if (tid == 0u) {
-        var sum_exp: f32 = 0.0;
-        for (var k: u32 = start_k; k < kv_len; k++) {
-            let w = exp(shared_scores[k] - max_score);
-            shared_scores[k] = w;  // Store weight for V accumulation
-            sum_exp += w;
-        }
-        shared_sum = sum_exp;
-    }
-    workgroupBarrier();
-
-    let sum_exp = shared_sum;
-    // Use select instead of early return to maintain uniform control flow
-    let inv_sum = select(0.0, 1.0 / sum_exp, sum_exp > 0.0);
-
-    // Phase 4: Weighted sum of V (parallel across dimensions)
-    if (valid) {
-        var acc: f32 = 0.0;
-        for (var k_pos: u32 = start_k; k_pos < kv_len; k_pos++) {
-            let v_idx = get_kv_pos(k_pos);
-            let v_offset = v_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim + tid;
-            let v_val = f32(V[v_offset]);
-            acc += shared_scores[k_pos] * v_val;
-        }
-        shared_acc[tid] = acc * inv_sum;
-    }
-    workgroupBarrier();
-
-    // Phase 5: Write output
-    if (valid) {
-        let out_offset = head_idx * head_dim + tid;
-        output[out_offset] = shared_acc[tid];
+    if (tid < head_dim) {
+        let value = select(0.0, acc / sum_exp, sum_exp > 0.0);
+        output[q_offset + tid] = value;
     }
 }

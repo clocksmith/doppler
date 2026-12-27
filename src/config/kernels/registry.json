@@ -8297,7 +8297,7 @@
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f16",
-     "variantMetadata": {"tier":"streaming","maxKVLen":2048},
+     "variantMetadata": {"tier":"streaming"},
      "description": "Chunked decode kernel - f16 QKV + f16 output",
      "reachability": {
       "status": "model-selectable",
@@ -8332,7 +8332,7 @@
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"streaming","maxKVLen":2048},
+     "variantMetadata": {"tier":"streaming"},
      "description": "Chunked decode kernel - parallelizes headDim for models with few heads",
      "reachability": {
       "status": "model-selectable",
@@ -8367,7 +8367,7 @@
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f16",
-     "variantMetadata": {"tier":"tiled_large"},
+     "variantMetadata": {"tier":"tiled_large","maxKVLen":2048},
      "description": "Paged decode kernel - f16 Q/K/V with page table indirection",
      "reachability": {
       "status": "model-selectable",
@@ -8402,7 +8402,7 @@
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_large"},
+     "variantMetadata": {"tier":"tiled_large","maxKVLen":2048},
      "description": "Paged decode kernel - f16 KV with page table indirection",
      "reachability": {
       "status": "model-selectable",
@@ -8438,7 +8438,7 @@
      "requires": ["subgroups"],
      "requiredWgslFeatures": ["subgroup_id"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"subgroup"},
+     "variantMetadata": {"tier":"subgroup","maxKVLen":2048},
      "description": "Subgroup-optimized decode kernel - 4 barriers (vs 80), 100% thread utilization",
      "reachability": {
       "status": "model-selectable",

@@ -216,7 +216,15 @@ function resolveContiguousRequestedQuantMode(runtimeKV) {
   return quantMode;
 }
 
-function assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV) {
+// Refused at load, because an answer would otherwise end with an error once it passes the limit.
+function assertCacheFitsKernel(label, cacheMaxSeqLen, operation, variant) {
+  const maxKVLen = getRequiredKernelMaxKVLen(operation, variant, label);
+  if (cacheMaxSeqLen > maxKVLen) {
+    throw new Error(`${label} requires maxSeqLen <= ${maxKVLen}; got ${cacheMaxSeqLen}.`);
+  }
+}
+
+function assertCacheKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV) {
   if (cacheLayout === 'contiguous-quantized') {
     if (modelConfig.headDim > 256) {
       throw new Error(
@@ -238,12 +246,21 @@ function assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen
     return;
   }
 
+  if (cacheLayout === 'bdpa') {
+    assertCacheFitsKernel('BDPA KV cache', cacheMaxSeqLen, 'attention_bdpa', 'decode_bdpa_f16');
+    return;
+  }
+
   if (cacheLayout !== 'tiered') {
     return;
   }
 
   const coldQuantMode = resolveTieredRequestedQuantMode(runtimeKV);
   if (coldQuantMode === 'none') {
+    for (const useF16 of [true, false]) {
+      assertCacheFitsKernel('Tiered KV cache', cacheMaxSeqLen, 'attention_tiered',
+        selectKernelRuleValue('attention', 'tieredVariant', { useF16 }));
+    }
     return;
   }
   if (modelConfig.headDim > 256) {
@@ -448,7 +465,7 @@ export function createKVCache(modelConfig, useGPU, debug = false, runtimeConfig,
     }
   }
 
-  assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV);
+  assertCacheKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV);
 
   
 	  const cacheConfig = {

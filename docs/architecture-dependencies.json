@@ -6032,6 +6032,7 @@
         "tests/formats/shared-value-helpers.test.js",
         "tests/formats/tflite-types.test.js",
         "tests/gpu/adam-logical-shape-contract.test.js",
+        "tests/gpu/attention-decode-chunked-gpu.test.js",
         "tests/gpu/attention-online-constants.test.js",
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
@@ -6185,6 +6186,7 @@
         "tests/inference/attention-flash-prefill-gpu-regression.test.js",
         "tests/inference/attention-kv-precision-contract.test.js",
         "tests/inference/attention-kv-precision-source.test.js",
+        "tests/inference/attention-length-limits.test.js",
         "tests/inference/attention-output-projection.test.js",
         "tests/inference/attention-partitioned-prefill-gpu-regression.test.js",
         "tests/inference/attention-plan.test.js",
@@ -6214,6 +6216,7 @@
         "tests/inference/decode-buffer-representation.test.js",
         "tests/inference/decode-ffn-intermediate.test.js",
         "tests/inference/decode-layer-submit-interval.test.js",
+        "tests/inference/decode-length-limit-gpu.test.js",
         "tests/inference/decode-output-ownership.test.js",
         "tests/inference/decode-partial-submit-ownership.test.js",
         "tests/inference/decode-ring.test.js",
@@ -8819,6 +8822,12 @@
       "expression": "import(pathToFileURL(host.absolutePath))"
     },
     {
+      "file": "tests/gpu/attention-decode-chunked-gpu.test.js",
+      "kind": "asset",
+      "line": 19,
+      "expression": "new URL(`../../src/gpu/kernels/attention_decode_chunked_${suffix}.wgsl`, import.meta.url)"
+    },
+    {
       "file": "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
       "kind": "asset",
       "line": 12,
@@ -8943,6 +8952,12 @@
       "kind": "dynamic",
       "line": 23,
       "expression": "import(modulePath)"
+    },
+    {
+      "file": "tests/inference/attention-length-limits.test.js",
+      "kind": "asset",
+      "line": 12,
+      "expression": "new URL(`../../src/gpu/kernels/${shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/inference/decode-output-ownership.test.js",
@@ -9157,7 +9172,7 @@
     {
       "file": "tests/inference/partition-load-session-order.test.js",
       "kind": "dynamic",
-      "line": 48,
+      "line": 49,
       "expression": "import(target)"
     },
     {
