@@ -4,6 +4,155 @@ The package was published as `doppler-gpu` through 0.7.8 and renamed to `doppler
 to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `package-changelog-*` files in
 `docs/status/archive/`, outside the runtime archive.
 
+## Unreleased
+
+Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No version is decided yet.
+
+### Wrong answers and failures repaired
+
+- Gemma 3 270M and Gemma 4 E2B answered wrongly, without an error, once a prompt was longer than their
+  sliding window of 512 tokens; so did Gemma 3 1B when loaded by path. The window reached layers that
+  have none and cut away too much. Against the reference, E2B int4ple was off by a KL divergence of 1.2
+  to 4.8 at 840 tokens and is now at 0.0000. E2B's cache grows from 70 to 168 MiB at 4,096 tokens
+  (b085a2d72).
+- The wide-tile Q4_K kernel gave wrong prompt results on Vulkan (7060f24cc).
+- Four batched Q4_K kernels could add neighbouring prompt rows together where a subgroup spans two rows,
+  as on an AMD GPU under Direct3D 12 (ac9de1798). They are also faster (623ff84b2).
+- Gemma 4 E2B failed at the first question when it was loaded with any `runtimeConfig` (96093c505).
+- `generateWithPrefixKV()` applies `logitMaskFn`, `suppressSpecialTokens` and the thinking option to its
+  first token, and calls `onLogits` for it (a867f5d48).
+- A stop sequence is no longer missed after a failed decode batch. When several reasons to stop meet on
+  one token, a stop token comes first, then a stop sequence, then the token budget (7121a90e2).
+- A request's `logitMaskFn` is no longer refused because the model's defaults ask for speculation
+  (e95365466).
+- `chatText()` reports the prompt tokens that ran (f387592ce).
+- No model's prompt is submitted async by default any more (95609a05e). With 0.2.18 a load with any
+  `runtimeConfig`, even `{}`, submits async for five Qwen 3.5 files and Gemma 4 E2B int4ple. With async
+  set by the caller, a prompt of 3,000 tokens stayed without an answer in 4 of 5 processes on an AMD
+  laptop GPU under Windows (Qwen 3.5 0.8B). The same is expected of 0.2.18 there; it was not run.
+- Node programs no longer end without an error when they read a file over 2 GB (0c8f51683).
+- Windows drive paths work on the command line, in `extends`, as `request.modelUrl` and in
+  `doppler-serve --model-url` (75fff977c, 49e03f843).
+- A failed Node command reports its code and details (0e435e03a).
+- Six lines that threw as soon as they ran, one of them while storing a Mixtral expert (d294555a5).
+- AMD chips with shared memory are recognized as such (a8b959ac6).
+- A long decode batch can be profiled; `shared.debug.profiler.maxQueries` is now 65,536 (309fb930e,
+  c9adce8e5).
+
+### Speed settings
+
+- Eight settings that only say how fast to run come from the caller, else from Doppler's own rule for
+  the model and GPU. A model's manifest can no longer set them; a load logs each one that runs
+  differently. A load with `runtimeConfig: {}` settles the same values as one without (ab7491aec). They
+  are listed in [docs/config.md](docs/config.md#speed-settings).
+- Explicit values come out as given, with one exception that 0.2.18 has too: Gemma 4 E2B int4ple on an
+  Apple GPU turns `retainQ4KMaterialization: true` off, to avoid wrong numbers on Metal.
+  `useLinearAttentionRegisterPrefill: false`, which 0.2.18 ignored on Apple GPUs for two Qwen 3.5 0.8B
+  files, is now followed.
+
+What changes against 0.2.18 for the eight models offered by name. "Plain" is a load without a
+`runtimeConfig`. The rows for other hardware than Apple come from loads that were given its description,
+not from runs on it.
+
+| Model | Load | Setting | 0.2.18 | Now | Where |
+| --- | --- | --- | --- | --- | --- |
+| Gemma 3 270M | both | `decodeLoop` batch, readback every | 1, 1 | 4, 2 | everywhere |
+| Gemma 4 E2B int4ple | plain | `useWideTileQ4KPrefill` | off | on | everywhere |
+| Gemma 4 E2B int4ple | `{}` | `prefillChunkSubmitMode` | async | sync | everywhere |
+| Gemma 4 E2B int4ple | `{}` | `useFlashPrefillAttention` | on, then failed | off | everywhere |
+| Qwen 3.5 0.8B and 2B, all five files | plain | `speculation` | none | self, unused while decode runs in batches | everywhere |
+| Qwen 3.5 0.8B and 2B, all five files | `{}` | `prefillChunkSubmitMode` | async | sync | everywhere |
+| Qwen 3.5 0.8B ehaf16 and text af32 | both | `usePreparedDecodeWorkspace` | off | on | everywhere |
+| the same two | both | `useLinearAttentionRegisterPrefill` | off | on | `rdna-3` and `xe-2lpg` under Windows |
+| Qwen 3 Embedding 0.6B | both | none | | | |
+
+Where async became sync, a load with `{}` needs less memory and its first token comes a little later. On
+an Apple M6 the peak fell from 1,914 to 1,496 MiB for Qwen 3.5 0.8B vf16 and from 3,430 to 2,858 MiB for
+the 2B file; the first token for 700 words came after 941 instead of 902 ms and after 1,964 instead of
+1,920 ms (one run each). A caller can still choose async;
+[docs/config.md](docs/config.md#speed-settings) says what it costs with long prompts.
+
+### Faster
+
+- Under Windows, the two Qwen 3.5 0.8B files read prompts faster, with a shader that keeps the recurrent
+  state in registers. In Node the first token comes 21% sooner at 232 tokens and 27% at 796 on an AMD
+  `rdna-3` laptop GPU. On an Intel `xe-2lpg` one it comes 12% sooner at 232 tokens; at 796 it comes 15%
+  sooner with a pause between requests, and nothing is gained back to back, because Node's garbage
+  collections take the gain. Browsers are unmeasured (f024020ad, 1d3bd2ce6).
+- The same two files decode faster by keeping their buffers between steps, at the cost of memory: 7 to
+  9% on an Apple M6, and not settled on an AMD laptop GPU, where Node's garbage collections were not
+  controlled (130163e8b, b36bdd3d2, 954871305; the figures in the last two are corrected in 304f4e85f).
+- Gemma 3 270M decodes in groups of eight tokens: 44 to 46% faster on an Apple M6. Text arrives eight
+  tokens at a time (9a4e07dd2).
+- Sampling on the GPU costs the same for every top-k: Qwen 3.5 0.8B at top-k 40 went from 97 to 128
+  tokens a second on an Apple M6. Vocabularies above 524,287 tokens are refused (1414a873a). Seeds keep
+  their text: on an Apple M6, 27 seeded requests of 48 tokens each on Gemma 3 270M and on Qwen 3.5 0.8B
+  ehaf16 gave the tokens of 0.2.18.
+
+### Changed
+
+- The name `qwen-3-5-0-8b-text-q4k-af32` loads newly converted files, 11.5 MB smaller, so answers can
+  differ from 0.2.18. On 296 short questions with checkable answers the new files answered 269 and the
+  earlier ones 255, both run in the original software. Their configuration agrees with the source in
+  every field. The tokens of old and new files were not compared in Doppler (09f0c2190, 782615011).
+- Released GPU buffers are kept only up to a limit, `shared.bufferPool.limits.maxIdleBytes`: by default
+  half of the device's `maxBufferSize`, but at least 1 and at most 2 GiB (9f525bc87).
+- Node uses `webgpu` 0.6.2. A finished program no longer hung at its end in our runs. Generation was up
+  to 4% slower than with 0.4.0, and loading Qwen 3.5 0.8B takes about 66 MiB more memory (f7aaefd57).
+- Qwen 3.5, 3.6 and 3.8 run on devices without subgroups. Tried only on an Apple GPU with the feature
+  hidden (488e2c015).
+- Pipeline labels of the recurrent shader name the variant that ran (f024020ad).
+- Known, not new: the same prompt split differently, for example by a kept generation context, can give
+  logits up to 0.012 apart on Apple GPUs with the two Qwen 3.5 0.8B files that use 16-bit products. Two
+  tokens that nearly tie can then swap (83c704ba3).
+- Benchmark results saved before 0bc41cbe3 do not compare with later ones.
+- Some timings on two Windows laptops were taken without controlling Node's garbage collections;
+  docs/config.md now says which, and what still holds (a8c66ad4a).
+- One kernel test needs the repository; from the installed package it is reported as skipped
+  (d4b0c0d76).
+
+### Known fault
+
+- Long prompts are not safe on every GPU. On an AMD `rdna-3` laptop GPU under Windows, Qwen 3.5 0.8B
+  answered 12 of 12 requests of 3,000 tokens; at 4,000 tokens the first was answered after 20 s and the
+  second lost the GPU device. The files allow 8,192. The cause is not known; the program waited over 3 s
+  for one submission there, of which up to about 0.4 s can be Node's garbage collection, and Windows by
+  default resets a GPU after 2 s. A bound on what one submission holds is being built.
+
+### Refused or withdrawn
+
+- `gemma3-1b` and `gemma4-e2b` are no longer offered by name. 0.2.18 already refused their published
+  copies after the download (908fd82a8).
+- EmbeddingGemma is no longer offered by name, and its newer published copy no longer loads by path: it
+  names the wrong layers as global. 0.2.18 answered with that copy when loaded by path with a
+  `runtimeConfig`; the older copy, which it fetched by name, it refused (418871b74, a2b244938).
+- With a corrected EmbeddingGemma, `advanced.prefillKV()` and `embed()` with a `generationContext` are
+  refused, because Doppler's rule no longer writes a cache that embedding does not read (ab7491aec).
+  Qwen 3 Embedding is not affected.
+- A manifest with a periodic layer pattern must state a whole period and offset (a2b244938).
+- A manifest of a model that is not causal and has a sliding window must say `slidingWindowSides:
+  "both"`, and its cache must be contiguous (a96e33876).
+- A caller's `useFlashPrefillAttention: true` is refused at load where the model's graph has no such
+  kernel (96093c505).
+- Seven models that were not offered by name are no longer called verified (91922c547, d80afb900).
+- Product claims and comparisons whose measurements expired are withdrawn (14cb6db55, b5203c858,
+  242577648).
+
+### Exports
+
+Every export path of 0.2.18 is there, with the same names behind it, in Node and in the browser form. So
+are the members of a loaded model, of an opened session, of a generation context and of a Capsule
+session. This compares names, not behaviour. `client/model-manager` had lost `readOPFSFile`,
+`writeOPFSFile` and `fetchArrayBuffer` on `main` and exports them again (b04042a38).
+
+### Internal
+
+Type checks, tests, tools, documents and removed code that no export reached: 8fba7cc57, 7bc23e365,
+dd3404990, 8055fc111, 9de439385, 0a14c3dce, 5d0a3f31f, a39197964, c95090a85, 6820249e1, e5c32fd41,
+fecc99d16, 987f6e9a3, 0bf1849a9, 7d7fb0d5f, 731acf6de, 26dbef272, 255bc4a7e, fa677e435, bece344bc,
+d1a99732f, 0220bf618, ecbd2a944, 4e2c1998a, 5f81acaba, 2e10e3d4f, b6f95b244 (undone by 418871b74),
+34d2438e9, a507886cc, fc8e9d12c, 4e1363d78.
+
 ## DopplerX 0.2.18 (2026-12-25)
 
 - When Inkling 2 runs with only part of its experts on the GPU, it drops the experts it will need last,
