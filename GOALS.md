@@ -35,12 +35,14 @@ not the primary reason developers install Doppler.
 
 ## Desired Outcomes
 
+<!-- goals: from GOALS.json, edit there -->
 1. **Independent Standalone Adoption**: Maintainers voluntarily retain Doppler-backed models because they are faster, simpler to ship, and more dependable than alternatives. Free adoption counts as full technical success.
 2. **Signed Capsule Integrity**: Deliver immutable, content-addressed model packages with reproducible quantization, verified tokenizers, and execution graphs.
 3. **Fail-Closed Execution**: Unsupported hardware capabilities, missing WebGPU extensions, or corrupt weights fail closed with explicit diagnostic receipts rather than falling back to unverified CPU paths.
 4. **First-Class Observability**: Make loading, verification, execution, and cleanup
    understandable through honest progress and observations. Preserve token-level
    inspection and kernel timing where supported, without changing computation.
+<!-- end goals -->
 
 Doppler owns correct, efficient model execution and reproducible evidence for
 numerical accuracy, loading, memory, prefill and decode on each qualified platform.
