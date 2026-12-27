@@ -29,29 +29,66 @@ try {
     storage: createNodeFileArtifactStorageContext(pathToFileURL(path.resolve(directory)).href, manifest),
   });
   const contexts = [pipeline.createGenerationContext({ maxBytes: 134217728 }), pipeline.createGenerationContext({ maxBytes: 134217728 })];
-  const run = async (tokens, context, signal) => runPipelineOperation(pipeline, async p => {
-    const rows = [], started = performance.now();
-    const result = await p.generateTokenIds('', { inputIds: tokens, useChatTemplate: false,
-      maxTokens: 2, temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1,
-      generationContext: context, signal, onLogits: logits => rows.push(Array.from(logits)) });
-    return { tokens: result.tokenIds, rows, stats: structuredClone(p.getStats()), wallMs: performance.now() - started };
+  // splitAt reads the prompt in pieces of that size, without a context.
+  const run = async (tokens, context, { splitAt } = {}) => runPipelineOperation(pipeline, async p => {
+    const rows = [], started = performance.now(), policy = p.prefillSchedulingPolicy;
+    if (splitAt) p.prefillSchedulingPolicy = { ...policy, id: 'split', tokenChunkSize: splitAt };
+    try {
+      const result = await p.generateTokenIds('', { inputIds: tokens, useChatTemplate: false,
+        maxTokens: 2, temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1,
+        generationContext: context, onLogits: logits => rows.push(Array.from(logits)) });
+      return { tokens: result.tokenIds, rows, stats: structuredClone(p.getStats()), wallMs: performance.now() - started };
+    } finally {
+      p.prefillSchedulingPolicy = policy;
+    }
   });
+  // Counts, because a deepEqual that fails on this many logits runs out of memory while it explains.
+  const assertSameBits = (left, right, message) => {
+    assert.equal(left.rows.length, right.rows.length, message);
+    let different = 0;
+    left.rows.forEach((row, r) => row.forEach((value, i) => { if (!Object.is(value, right.rows[r][i])) different++; }));
+    assert.equal(different, 0, message);
+  };
+  // A context computes the last prompt token in a pass of its own. The kernels with 16-bit products
+  // round one token and several differently, so against a prompt read in one pass logits differ by
+  // 0.008 to 0.012 (Apple M6, 2026-12-27, Qwen 3.5 0.8B). Without those kernels it is 0.0003 at most.
+  // The limit is that measurement and a margin: a guard on how far two splits drift apart. Whether a
+  // checkpoint is right is asked bit for bit, below.
+  const roundsProducts = pipeline.executionV1State.appliedTransforms.some(name => /^useF16Product/.test(name));
+  const limit = report.limit = roundsProducts ? 0.015 : 0.001;
   const a = Array.from(pipeline.tokenizer.encode('The capital of France is'));
   const b = Array.from(pipeline.tokenizer.encode('The result of two plus two is'));
   const firstA = await run(a, contexts[0]);
   const firstFresh = await run(a);
   assert.ok(firstA.rows.length > 0 && firstA.rows[0].length === 248320, 'Full Qwen vocabulary observation required');
   assert.deepEqual(firstA.tokens, firstFresh.tokens);
+  // Against the same split without a context there is nothing to round: a damaged checkpoint shows.
+  const firstSplit = await run(a, undefined, { splitAt: a.length - 1 });
+  assertSameBits(firstA, firstSplit, 'Cold context must have the bits of the same split without one');
   let coldMaxError = 0;
   for (let r = 0; r < firstA.rows.length; r++) for (let i = 0; i < firstA.rows[r].length; i++) {
     const error = Math.abs(firstA.rows[r][i] - firstFresh.rows[r][i]);
-    assert.ok(Number.isFinite(error) && error <= 0.001, 'Cold context must agree with ordinary prefill');
+    assert.ok(Number.isFinite(error) && error <= limit, 'Cold context must agree with ordinary prefill');
     coldMaxError = Math.max(coldMaxError, error);
   }
   report.cases.push({ kind: 'cold-checkpoint', maxError: coldMaxError, rows: firstA.rows.length });
   await run(b, contexts[1]);
   const extended = [...a, ...firstA.tokens, ...pipeline.tokenizer.encode('. Explain briefly.')];
   const cached = await run(extended, contexts[0]);
+  const undisturbed = pipeline.createGenerationContext({ maxBytes: 134217728 });
+  await run(a, undisturbed);
+  assertSameBits(cached, await run(extended, undisturbed), 'Another context in between must not change a bit');
+  undisturbed.close();
+  // Both of those resumed from a checkpoint, so damage that they share would not show. Read one token
+  // at a time, a resumed prompt and one without a context have the same split.
+  const stepped = pipeline.createGenerationContext({ maxBytes: 134217728 });
+  const begun = await run(a, stepped, { splitAt: 1 });
+  const longer = [...a, ...begun.tokens, ...pipeline.tokenizer.encode(' Explain briefly.')];
+  const resumed = await run(longer, stepped, { splitAt: 1 });
+  assert.ok(resumed.stats.reusedPrefixTokens > 0, 'The one-token split must resume from the checkpoint');
+  assertSameBits(resumed, await run(longer, undefined, { splitAt: 1 }), 'A resumed context must have the bits of the same split without one');
+  report.cases.push({ kind: 'resumed-same-split', inputTokens: longer.length, reused: resumed.stats.reusedPrefixTokens });
+  stepped.close();
   const fresh = await run(extended);
   assert.ok(cached.stats.reusedPrefixTokens > 0, 'Follow-up must reuse the complete previous state');
   assert.deepEqual(cached.tokens, fresh.tokens);
@@ -60,12 +97,12 @@ try {
   for (let r = 0; r < cached.rows.length; r++) for (let i = 0; i < cached.rows[r].length; i++) {
     const error = Math.abs(cached.rows[r][i] - fresh.rows[r][i]);
     maxError = Math.max(maxError, error);
-    if (!Number.isFinite(error) || error > 0.001) violations++;
+    if (!Number.isFinite(error) || error > limit) violations++;
   }
   report.cases.push({ kind: 'alternating-context-followup', maxError, violations,
     cached: cached.stats, fresh: fresh.stats, cachedWallMs: cached.wallMs, freshWallMs: fresh.wallMs,
     context: contexts[0].getStats() });
-  assert.equal(violations, 0, 'Cached/fresh full-vocabulary comparison exceeds 0.001');
+  assert.equal(violations, 0, `Cached/fresh full-vocabulary comparison exceeds ${limit}`);
   const edited = await run(b, contexts[0]);
   assert.equal(edited.stats.reusedPrefixTokens, 0, 'Changed earlier text must rebuild');
   report.cases.push({ kind: 'edited-prefix', reused: edited.stats.reusedPrefixTokens });
@@ -104,7 +141,7 @@ try {
   let longMaxError = 0;
   for (let r = 0; r < longCached.rows.length; r++) for (let i = 0; i < longCached.rows[r].length; i++) {
     const error = Math.abs(longCached.rows[r][i] - longFresh.rows[r][i]);
-    assert.ok(Number.isFinite(error) && error <= 0.001, 'Longer cached prefix must agree with ordinary prefill');
+    assert.ok(Number.isFinite(error) && error <= limit, 'Longer cached prefix must agree with ordinary prefill');
     longMaxError = Math.max(longMaxError, error);
   }
   report.cases.push({ kind: 'longer-prefix', inputTokens: longFollowup.length,

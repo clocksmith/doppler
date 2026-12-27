@@ -332,7 +332,7 @@
         "useF16ProductPrefillProjections",
         "useF16ProductDecodeProjections"
       ],
-      "reason": "Faster kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections for prefill and decode.",
+      "reason": "Faster kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections for prefill and decode. The products round, and the two shaders cut a prompt differently: read in one pass or in two, the same prompt gives logits up to 0.012 apart (Qwen 3.5 0.8B on an Apple M6, 2026-12-27), so two tokens that nearly tie can swap.",
       "evidence": [
         "tests/kernels/attention-prefill-lanes.test.js",
         "tests/kernels/fused-matmul-q4-widetile-parity.test.js"
