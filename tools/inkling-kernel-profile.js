@@ -1,6 +1,6 @@
 // Invoked by the guarded bench-inkling-rollback.js kernel-profile entry point.
 import assert from 'node:assert/strict';
-import { decodeQueryCapacity } from './inkling-decode-profile.js';
+import { querySetCapacity } from './inkling-decode-profile.js';
 import { dispatchSummary, selectDispatches, traceKernelRequest } from './inkling-kernel-timestamps.js';
 
 // Paired ordinary width-zero requests in reports/inkling-verification-20261206/verify-timing-0-64.jsonl.
@@ -29,7 +29,7 @@ export async function runInklingKernelProfile(ctx) {
     ctx.record({ type: 'kernel-profile-unavailable', runIndex, reason: 'device lacks timestamp-query' });
     throw new Error('Device lacks timestamp-query');
   }
-  const queryCapacity = decodeQueryCapacity(device);
+  const queryCapacity = querySetCapacity(device);
   const workloads = [['short', ctx.shortIds], ['1000', ctx.longIds]];
   if (runIndex % 2) workloads.reverse();
   for (const [workload, ids] of workloads) {

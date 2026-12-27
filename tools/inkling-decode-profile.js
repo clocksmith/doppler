@@ -6,11 +6,16 @@ const phaseCounters = ['singleTokenRecordMs', 'singleTokenSubmitWaitMs', 'single
   'singleTokenReadbackWaitMs', 'singleTokenOrchestrationMs'];
 const sampledSteps = [2, 16, 31];
 
-// Same limits the recorder uses for its query set. A timestamped pass needs two slots.
-export function decodeQueryCapacity(device) {
-  const profiler = getRuntimeConfig().shared.debug.profiler;
+// A timestamped pass needs two queries. A recorder fills as many query sets as it needs, up to this total.
+export function decodeQueryCapacity() {
+  return getRuntimeConfig().shared.debug.profiler.maxQueries;
+}
+
+// For a caller that creates one query set itself.
+export function querySetCapacity(device) {
+  const { maxQueries, defaultQueryLimit } = getRuntimeConfig().shared.debug.profiler;
   const limit = device.limits?.maxQuerySetSize;
-  return Math.min(profiler.maxQueries, Number.isFinite(limit) && limit > 0 ? limit : profiler.defaultQueryLimit);
+  return Math.min(maxQueries, Number.isFinite(limit) && limit > 0 ? limit : defaultQueryLimit);
 }
 
 function snapshotCounters(stats) {

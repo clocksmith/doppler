@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-import { bootstrapNodeWebGPU } from '../src/tooling/node-webgpu.js';
+import { bootstrapNodeWebGPU, releaseNodeWebGPU } from '../src/tooling/node-webgpu.js';
 import { releaseBuffer } from '../src/memory/buffer-pool.js';
 import {
   initDevice,
+  destroyDevice,
   getKernelCapabilities,
 } from '../src/gpu/device.js';
 import { parseManifest } from '../src/formats/rdrr/parsing.js';
 import { createPipeline } from '../src/inference/pipelines/text.js';
-import { createDopplerConfig } from '../src/config/schema/index.js';
 import { computeSampleStats } from '../src/debug/stats.js';
 import { applyRepetitionPenalty, sample } from "../src/inference/pipelines/text/generator/sampling/sampling.js";
 
@@ -194,35 +194,34 @@ function toDecodeText(tokenizer, tokenId) {
   }
 }
 
+// Only the settings this benchmark needs: a complete config would replace the
+// session values that the model's manifest declares.
 function buildRuntimeConfig(maxTokens) {
-  return createDopplerConfig({
-    runtime: {
-      inference: {
-        batching: {},
-        generation: {
-          maxTokens,
-          disableMultiTokenDecode: true,
-        },
-        session: {
-          decodeLoop: {
-            batchSize: 1,
-            stopCheckMode: 'batch',
-            readbackInterval: 1,
-            disableCommandBatching: true,
-          },
-        },
-        sampling: {
-          temperature: 0,
-          topK: 1,
-          topP: 1,
-          repetitionPenalty: 1.0,
-        },
-        chatTemplate: {
-          enabled: false,
+  return {
+    inference: {
+      generation: {
+        maxTokens,
+        disableMultiTokenDecode: true,
+      },
+      session: {
+        decodeLoop: {
+          batchSize: 1,
+          stopCheckMode: 'batch',
+          readbackInterval: 1,
+          disableCommandBatching: true,
         },
       },
+      sampling: {
+        temperature: 0,
+        topK: 1,
+        topP: 1,
+        repetitionPenalty: 1.0,
+      },
+      chatTemplate: {
+        enabled: false,
+      },
     },
-  });
+  };
 }
 
 function summarizeTimings(runs, metric) {
@@ -731,13 +730,13 @@ async function main() {
     await runWithFreshPipeline(modelDir, manifest, runtimeConfig, (pipeline) => warmupTokenRun(pipeline, args.prompt, {
       maxTokens: args.maxTokens,
       teacherIds: teacherSequence?.tokenIds,
-      repetitionPenalty: runtimeConfig.runtime.inference.sampling.repetitionPenalty,
+      repetitionPenalty: runtimeConfig.inference.sampling.repetitionPenalty,
       seed: args.seed,
     }));
     await runWithFreshPipeline(modelDir, manifest, runtimeConfig, (pipeline) => warmupLogitsRun(pipeline, args.prompt, {
       maxTokens: args.maxTokens,
       teacherIds: teacherSequence?.tokenIds,
-      repetitionPenalty: runtimeConfig.runtime.inference.sampling.repetitionPenalty,
+      repetitionPenalty: runtimeConfig.inference.sampling.repetitionPenalty,
       seed: args.seed,
     }));
   }
@@ -748,13 +747,13 @@ async function main() {
     tokenPathRuns.push(await runWithFreshPipeline(modelDir, manifest, runtimeConfig, (pipeline) => timedTokenRun(pipeline, args.prompt, {
       maxTokens: args.maxTokens,
       teacherIds: teacherSequence?.tokenIds,
-      repetitionPenalty: runtimeConfig.runtime.inference.sampling.repetitionPenalty,
+      repetitionPenalty: runtimeConfig.inference.sampling.repetitionPenalty,
       seed: args.seed,
     })));
     logitsPathRuns.push(await runWithFreshPipeline(modelDir, manifest, runtimeConfig, (pipeline) => timedLogitsRun(pipeline, args.prompt, {
       maxTokens: args.maxTokens,
       teacherIds: teacherSequence?.tokenIds,
-      repetitionPenalty: runtimeConfig.runtime.inference.sampling.repetitionPenalty,
+      repetitionPenalty: runtimeConfig.inference.sampling.repetitionPenalty,
       seed: args.seed,
     })));
   }
@@ -797,7 +796,7 @@ async function main() {
       runtimeConfig,
       (pipeline) => traceParity(pipeline, args.prompt, {
         maxTokens: args.maxTokens,
-        repetitionPenalty: runtimeConfig.runtime.inference.sampling.repetitionPenalty,
+        repetitionPenalty: runtimeConfig.inference.sampling.repetitionPenalty,
         seed: args.seed,
       })
     );
@@ -828,7 +827,10 @@ async function main() {
   console.log(`  logits path tokens/s(mean): ${logitsSummary.tokensPerSec.meanMs.toFixed(2)}`);
 }
 
-await main().catch((error) => {
+await main().finally(() => {
+  destroyDevice();
+  return releaseNodeWebGPU();
+}).catch((error) => {
   console.error(error);
   process.exit(1);
 });

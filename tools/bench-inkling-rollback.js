@@ -300,7 +300,7 @@ async function main() {
         setMode, greedy, memory, checkHost, guarded, prefillKV, record, hashJson,
         executionReceipt, manifestRaw: raw, cases, suiteSha256: flags['suite-sha256'], boats, corpus: flags.corpus, reference: flags.reference, receiptPath, commit, manifestHash,
         timestampQueries: device.features.has('timestamp-query'),
-        queryCapacity: mode === 'decode-profile' ? decodeQueryCapacity(device) : null,
+        queryCapacity: mode === 'decode-profile' ? decodeQueryCapacity() : null,
         watch: () => engineNs(watchPid), shortIds: pipeline.tokenizer.encode(AUDIT_SHORT_PROMPT),
         longIds: ids.slice(0, 1000), wrapIds: ids });
     } else if (mode === 'parity') {
