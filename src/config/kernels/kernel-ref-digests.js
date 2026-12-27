@@ -171,7 +171,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "fused_matmul_q4_multicol_f16a.wgsl#main_multicol_f16a": "bde56c42f6e8a6b4bf5ceaf32b117c6a48c5341801976e049cd48b5f5a768e13",
   "fused_matmul_q4_prefill_tiled_f16.wgsl#main": "d44a8d727ccfb0ea84a60aa4c7f521caf696570cbbce7b7e9378086c50521ca0",
   "fused_matmul_q4_subgroup.wgsl#main": "d0aa5474d8b82b918f6f214f85eb35d39513feb1ab4ff52e7e3cfb8eefc4049e",
-  "fused_matmul_q4_widetile_f16_products.wgsl#main": "7309ac5823ba7bb2c4427a032b7b2c3bdd49945bc3b50dfab7c3b15f699ba5f3",
+  "fused_matmul_q4_widetile_f16_products.wgsl#main": "5899d4292c949eeaa5031eced26c3f012ec8ef99d9b0694f135b580a36f0abc1",
   "fused_matmul_q4_widetile_f16.wgsl#main": "9db3e76578a940eebe414db1622d3c4431bf306326cb71937ed9ca3f0ab47818",
   "fused_matmul_q4_widetile_f16a.wgsl#main": "fd0fb3e0a5aeb8189674cfdf450181ca132e4a2db899a122ef93ec0b4abf9b1d",
   "fused_matmul_q4_widetile_f32.wgsl#main": "0baee846cbb5d1f82678b1183927485efa08052feaf5d2608bf7f5cf5b69928d",

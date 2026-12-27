@@ -45,7 +45,7 @@
             "kernel": {
               "kernel": "fused_matmul_q4_widetile_f16_products.wgsl",
               "entry": "main",
-              "digest": "sha256:7309ac5823ba7bb2c4427a032b7b2c3bdd49945bc3b50dfab7c3b15f699ba5f3"
+              "digest": "sha256:5899d4292c949eeaa5031eced26c3f012ec8ef99d9b0694f135b580a36f0abc1"
             }
           }
         ],

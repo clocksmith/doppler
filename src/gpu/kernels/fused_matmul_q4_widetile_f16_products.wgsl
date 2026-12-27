@@ -96,8 +96,8 @@ fn main(
             }
             // Low nibbles hold an even group, high nibbles the odd group after it.
             for (var pair = 0u; pair < 4u; pair++) {
-                var even: array<f32, MAX_TILE_M>;
-                var odd: array<f32, MAX_TILE_M>;
+                var even = array<f32, MAX_TILE_M>();
+                var odd = array<f32, MAX_TILE_M>();
                 for (var j = 0u; j < 8u; j++) {
                     let packed = B_q4k[block + 4u + pair * 8u + j];
                     let q_even = vec4<f16>(unpack4xU8(packed & NIBBLES)) - 8.0;

@@ -9,6 +9,7 @@ export const RULE_IDS = Object.freeze([
   'wgsl-f16-enable',
   'wgsl-binding-unique',
   'wgsl-buffer-vec3',
+  'wgsl-loop-variable-value',
 ]);
 
 function maskComments(source) {
@@ -33,6 +34,35 @@ function maskComments(source) {
     }
   }
   return { code: chars.join(''), depth };
+}
+
+// Variables declared without a value inside a loop, at any depth, as { name, index }.
+function unsetLoopVariables(code) {
+  const found = [];
+  const scopes = [];
+  let parens = 0;
+  let start = 0;
+  for (let index = 0; index < code.length; index++) {
+    const char = code[index];
+    if (char === '(') parens++;
+    else if (char === ')') parens--;
+    else if (char === '{') {
+      const head = code.slice(start, index);
+      const counter = /^\s*for\s*\(\s*var\s+(\w+)\s*:[^=;]*;/.exec(head);
+      if (counter && scopes.includes(true)) found.push({ name: counter[1], index: start + head.search(/\S/) });
+      scopes.push(/^\s*(?:@\w+\s*(?:\([^)]*\)\s*)?)*(?:for|while|loop)\b/.test(head));
+      start = index + 1;
+    } else if (char === '}') {
+      scopes.pop();
+      start = index + 1;
+    } else if (char === ';' && !parens) {
+      const statement = code.slice(start, index);
+      const variable = /^\s*var(?:\s*<\s*function\s*>)?\s+(\w+)\s*:[^=]*$/.exec(statement);
+      if (variable && scopes.includes(true)) found.push({ name: variable[1], index: start + statement.search(/\S/) });
+      start = index + 1;
+    }
+  }
+  return found;
 }
 
 export function checkWgslSource(source, path) {
@@ -74,6 +104,9 @@ export function checkWgslSource(source, path) {
     if (holdsVec3(match[2])) {
       report('wgsl-buffer-vec3', `Buffer ${match[1]} holds a vec3, which takes 12 bytes but aligns to 16; use scalars or a vec4.`, match.index);
     }
+  }
+  for (const { name, index } of unsetLoopVariables(code)) {
+    report('wgsl-loop-variable-value', `Loop variable ${name} has no value; give it one where it is declared, because some WebGPU releases on Vulkan keep the last iteration's value.`, index);
   }
   return diagnostics;
 }

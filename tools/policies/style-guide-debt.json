@@ -40,6 +40,590 @@
       "count": 3,
       "reason": "Retained captured evidence or packaged artifact. Preserve original bytes and identity.",
       "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "artifacts/ordered-partitions-20261013/recurrent-compile-memory/gate-separated/shaders/gated_delta_qk_paired.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scales: array<vec2<f32>, 3>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "artifacts/ordered-partitions-20261013/recurrent-compile-memory/operator/shaders/gated_delta_qk_paired.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scales: array<vec2<f32>, 3>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "artifacts/ordered-partitions-20261013/recurrent-compile-memory/recurrent-qk.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scales: array<vec2<f32>, 3>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/document-search/capsules/reranker/artifacts/program/wgsl/attn_small-d06953f85b75a70a.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/document-search/capsules/reranker/artifacts/program/wgsl/attn_small-d06953f85b75a70a.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/document-search/capsules/reranker/artifacts/program/wgsl/attn_small-d06953f85b75a70a.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_head256-1e22c16dca7f877b.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_head256-1e22c16dca7f877b.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_head256-1e22c16dca7f877b.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_head512-5af4c186f81ebc73.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_head512-5af4c186f81ebc73.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_head512-5af4c186f81ebc73.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_small-d06953f85b75a70a.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_small-d06953f85b75a70a.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "examples/program-bundles/program/wgsl/attn_small-d06953f85b75a70a.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Retained captured evidence or packaged artifact. Every element is written before it is read in each iteration.",
+      "removalCondition": "Remove only when owner deliberately retires or regenerates this artifact with references updated."
+    },
+    {
+      "file": "src/gpu/kernels/attention_decode_gqa_splitk.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var dots: array<f32, 8>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_decode_lanes_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var rows: vec4<u32>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head128_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head128_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head128_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head256_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head256_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head256_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head512_f16.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f16, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head512_f16.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head512_f16.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f16, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head512_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head512_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_head512_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_flash_head256_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_flash_head256_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_flash_head256_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_lanes_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var rows: vec4<u32>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_lanes_head64_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var rows: vec4<u32>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_query_splitk_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probabilities: array<f32, KEY_TILE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_query_tile_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probabilities: array<f32, KEY_TILE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_prefill_query_tile_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probabilities: array<f32, KEY_TILE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_small.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_small_f16.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f16, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_small_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_small_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/attention_small_f16kv.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var probs: array<f32, BLOCK_SIZE>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/fused_matmul_q4_gemv_f16_products.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var sum: vec4<f32>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/fused_matmul_q4_widetile.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var results: array<vec4<f32>, MAX_TILE_M>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/fused_matmul_q4_widetile_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var results: array<vec4<f32>, MAX_TILE_M>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/gated_delta_qk_paired.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var scales: array<vec2<f32>, 3>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_gemv_compensated_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var weight: f32;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_gguf_pair_columns_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var xa: vec4<f32>;",
+      "count": 4,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_gguf_pair_columns_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var xb: vec4<f32>;",
+      "count": 4,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_gguf_pair_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var xa: vec4<f32>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_gguf_pair_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var xb: vec4<f32>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile128.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var lo: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile128.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var hi: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile128_bounded.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var lo: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile128_bounded.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var hi: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var lo: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var hi: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var vals: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64_bounded.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var lo: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64_bounded.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var hi: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64_bounded.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var vals: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64x128.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var lo: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64x128.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var hi: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64x128_bounded.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var lo: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_0_tile64x128_bounded.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var hi: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_1_columns_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var xa: vec4<f32>;",
+      "count": 4,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q4_1_columns_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var xb: vec4<f32>;",
+      "count": 4,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q5k_tile64.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var lo: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q5k_tile64.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var hi: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/matmul_q5k_tile64.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var vals: array<vec4<f32>, 4>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/moe_shared_slot_down_pair_combine_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var x: array<vec4<f32>, 16>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var x: array<vec4<f32>, 16>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
+    },
+    {
+      "file": "src/gpu/kernels/moe_shared_slot_down_pair_f32.wgsl",
+      "ruleId": "wgsl-loop-variable-value",
+      "sourceLine": "var x: array<vec4<f32>, 16>;",
+      "count": 1,
+      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
+      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
     }
   ]
 }

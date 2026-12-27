@@ -1,6 +1,6 @@
 # Doppler WGSL Style Guide
 
-<!-- style-rules: wgsl-comments, wgsl-override-name, wgsl-function-name, wgsl-padding-access, wgsl-f16-enable, wgsl-binding-unique, wgsl-buffer-vec3 -->
+<!-- style-rules: wgsl-comments, wgsl-override-name, wgsl-function-name, wgsl-padding-access, wgsl-f16-enable, wgsl-binding-unique, wgsl-buffer-vec3, wgsl-loop-variable-value -->
 Mechanical coverage and review-only limits: [style rule registry](../../tools/policies/style-guide-rules.json).
 Run `npm run check:fast` while editing; `npm run style:guides:check` scans all files.
 These checks do not replace the semantic requirements below.
@@ -536,6 +536,21 @@ if (gid.x < u.seq_len * HIDDEN_SIZE) {
     let val = input[gid.x];
 }
 ```
+
+### DON'T: Leave a Loop Variable Without a Value
+
+```wgsl
+for (var i = 0u; i < 4u; i++) {
+    // BAD - can still hold the last iteration's sums
+    var sums: array<f32, 8>;
+
+    // GOOD
+    var sums = array<f32, 8>();
+}
+```
+
+WGSL sets such a variable to zero in every iteration, but Dawn's SPIR-V output before
+its commit `a61a46bb8f19` does so only once, so on Vulkan the old value stays.
 
 ### DON'T: Leave Padding Implicit
 

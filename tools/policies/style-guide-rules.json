@@ -194,6 +194,15 @@
       "limits": "Structs declared in the same file; a struct from an include or a type alias is not followed."
     },
     {
+      "id": "wgsl-loop-variable-value",
+      "guide": "docs/style/wgsl-style-guide.md",
+      "rule": "A variable declared in a loop is given a value",
+      "coverage": "baseline",
+      "checker": "tools/check-wgsl-style.js",
+      "fixture": "tests/config/wgsl-style-check.test.js",
+      "limits": "Shader files only; WGSL text built in JavaScript is not scanned. Reviewed declarations are listed in style-guide-debt.json."
+    },
+    {
       "id": "JS-003",
       "guide": "docs/style/javascript-style-guide.md",
       "rule": "One static import declaration per module specifier",
