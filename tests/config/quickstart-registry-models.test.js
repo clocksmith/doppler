@@ -19,17 +19,18 @@ for (const entry of models) {
   assert.ok(entry.typeCluster?.id, `${entry.modelId}: type cluster missing`);
 }
 
-// Not offered while the published copy cannot be loaded. The catalog says why.
+// Not offered while the published copy cannot be loaded or computes wrongly. The catalog says why.
 {
   const catalog = JSON.parse(fs.readFileSync('models/catalog.json', 'utf8')).models;
-  for (const [alias, modelId] of [
-    ['gemma3-1b', 'gemma-3-1b-it-q4k-ehf16-af32'],
-    ['gemma4-e2b', 'gemma-4-e2b-it-q4k-ehf16-af32'],
+  for (const [alias, modelId, reason] of [
+    ['gemma3-1b', 'gemma-3-1b-it-q4k-ehf16-af32', /published copy cannot be loaded/],
+    ['gemma4-e2b', 'gemma-4-e2b-it-q4k-ehf16-af32', /published copy cannot be loaded/],
+    ['embeddinggemma-300m', 'google-embeddinggemma-300m-q4k-ehf16-af32', /names the wrong layers as global/],
   ]) {
     const { quickstart, aliases, lifecycle } = catalog.find((entry) => entry.modelId === modelId);
     assert.ok(aliases.includes(alias));
     assert.deepEqual([quickstart, lifecycle.status.tested, lifecycle.tested.result], [false, 'failed', 'fail']);
-    assert.match(lifecycle.tested.notes, /published copy cannot be loaded/);
+    assert.match(lifecycle.tested.notes, reason);
     await assert.rejects(resolveQuickstartModel(alias), /Unknown quickstart model/);
   }
 }

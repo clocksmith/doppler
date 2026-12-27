@@ -108,7 +108,7 @@ Embedding verify uses the explicit embedding workload:
 node src/cli/doppler-cli.js verify --config "{
   \"request\": {
     \"workload\": \"embedding\",
-    \"modelId\": \"google-embeddinggemma-300m-q4k-ehf16-af32\",
+    \"modelId\": \"qwen-3-embedding-0-6b-q4k-ehf16-af32\",
     \"runtimeProfile\": \"profiles/production\"
   },
   \"run\": { \"surface\": \"auto\" }
@@ -142,7 +142,7 @@ Embedding benchmark can now be requested explicitly while still using the benchm
 node src/cli/doppler-cli.js bench --config "{
   \"request\": {
     \"workload\": \"embedding\",
-    \"modelId\": \"google-embeddinggemma-300m-q4k-ehf16-af32\",
+    \"modelId\": \"qwen-3-embedding-0-6b-q4k-ehf16-af32\",
     \"runtimeProfile\": \"profiles/low-memory\"
   },
   \"run\": { \"surface\": \"auto\" }

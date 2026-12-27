@@ -482,6 +482,22 @@ function generationMetrics(surface) {
   };
 }
 
+// A model that is not verified now keeps its evidence paths, but no metrics and no claim.
+function unverifiedRow(variant, coverage, workloadMode, evidence) {
+  const failed = normalizeText(variant?.lifecycle?.tested) === 'failed';
+  return baseRow(variant, coverage, {
+    rowId: `${variant.modelId}:${workloadMode}:${failed ? 'invalidated' : 'unverified'}`,
+    workloadMode,
+    claimStatus: failed ? 'failed' : 'verification-needed',
+    claimReason: normalizeText(variant?.sourceNextAction) || null,
+    correctness: normalizeText(variant?.lifecycle?.result || variant?.lifecycle?.tested) || null,
+    evidence,
+    missing: ['runtime-verify'],
+    nextGate: 'runtime-verify',
+    nextCommand: normalizeText(variant?.actions?.verifyCommand) || null,
+  });
+}
+
 async function buildGenerationRows(variantsByModelId, coverageByModelId, lanesByModelId) {
   const rows = [];
   for (const lane of lanesByModelId.values()) {
@@ -490,22 +506,11 @@ async function buildGenerationRows(variantsByModelId, coverageByModelId, lanesBy
     if (!variant) continue;
     const coverage = coverageByModelId.get(modelId) || null;
     if (!variantRuntimeVerified(variant)) {
-      const failed = normalizeText(variant?.lifecycle?.tested) === 'failed';
-      rows.push(baseRow(variant, coverage, {
-        rowId: `${modelId}:generation:${failed ? 'invalidated' : 'unverified'}`,
-        workloadMode: 'generation',
-        claimStatus: failed ? 'failed' : 'verification-needed',
-        claimReason: normalizeText(variant?.sourceNextAction) || null,
-        correctness: normalizeText(variant?.lifecycle?.result || variant?.lifecycle?.tested) || null,
-        evidence: {
-          runtimeReport: normalizeText(variant?.evidence?.runtimeReport) || null,
-          compareResult: normalizeText(variant?.evidence?.compareResult) || null,
-          summarySvg: normalizeText(variant?.evidence?.summarySvg) || null,
-          localClaimLaneId: normalizeText(lane?.laneId) || null,
-        },
-        missing: ['runtime-verify'],
-        nextGate: 'runtime-verify',
-        nextCommand: normalizeText(variant?.actions?.verifyCommand) || null,
+      rows.push(unverifiedRow(variant, coverage, 'generation', {
+        runtimeReport: normalizeText(variant?.evidence?.runtimeReport) || null,
+        compareResult: normalizeText(variant?.evidence?.compareResult) || null,
+        summarySvg: normalizeText(variant?.evidence?.summarySvg) || null,
+        localClaimLaneId: normalizeText(lane?.laneId) || null,
       }));
       continue;
     }
@@ -747,9 +752,18 @@ async function buildRerankRows(variantsByModelId, coverageByModelId, rerankProfi
     const coverage = coverageByModelId.get(modelId) || null;
     const profile = rerankProfilesByModelId.get(modelId) || null;
     const correctnessOk = result?.payload?.summary?.correctnessOk === true;
+    const evidencePath = normalizeText(result?.path);
+    const evidence = {
+      rerankCompareResult: evidencePath || null,
+      rerankCompareResultExists: evidencePath ? await pathExists(evidencePath) : false,
+      timestamp: normalizeText(result?.timestamp) || null,
+    };
+    if (!variantRuntimeVerified(variant)) {
+      rows.push(unverifiedRow(variant, coverage, 'rerank', evidence));
+      continue;
+    }
     const claimStatus = rerankClaimStatus(result, profile);
     const nextGate = rerankNextGate(claimStatus, result, variant);
-    const evidencePath = normalizeText(result?.path);
     rows.push(baseRow(variant, coverage, {
       rowId: `${modelId}:rerank:${normalizeText(result?.timestamp) || 'latest'}`,
       workloadMode: 'rerank',
@@ -760,11 +774,7 @@ async function buildRerankRows(variantsByModelId, coverageByModelId, rerankProfi
       metrics: rerankMetrics(result),
       claimStatus,
       claimReason: rerankClaimReason(result, profile, nextGate),
-      evidence: {
-        rerankCompareResult: evidencePath || null,
-        rerankCompareResultExists: evidencePath ? await pathExists(evidencePath) : false,
-        timestamp: normalizeText(result?.timestamp) || null,
-      },
+      evidence,
       missing: nextGate ? [nextGate] : [],
       nextGate,
       nextCommand: rerankNextCommand(modelId, nextGate, variant),
@@ -781,9 +791,18 @@ async function buildEmbeddingRows(variantsByModelId, coverageByModelId, embeddin
     const coverage = coverageByModelId.get(modelId) || null;
     const profile = embeddingProfilesByModelId.get(modelId) || null;
     const correctnessOk = result?.payload?.summary?.correctnessOk === true;
+    const evidencePath = normalizeText(result?.path);
+    const evidence = {
+      embeddingCompareResult: evidencePath || null,
+      embeddingCompareResultExists: evidencePath ? await pathExists(evidencePath) : false,
+      timestamp: normalizeText(result?.timestamp) || null,
+    };
+    if (!variantRuntimeVerified(variant)) {
+      rows.push(unverifiedRow(variant, coverage, 'embedding', evidence));
+      continue;
+    }
     const claimStatus = embeddingClaimStatus(result, profile);
     const nextGate = embeddingNextGate(claimStatus, result, variant);
-    const evidencePath = normalizeText(result?.path);
     rows.push(baseRow(variant, coverage, {
       rowId: `${modelId}:embedding:${normalizeText(result?.timestamp) || 'latest'}`,
       workloadMode: 'embedding',
@@ -794,11 +813,7 @@ async function buildEmbeddingRows(variantsByModelId, coverageByModelId, embeddin
       metrics: embeddingMetrics(result),
       claimStatus,
       claimReason: embeddingClaimReason(result, profile, nextGate),
-      evidence: {
-        embeddingCompareResult: evidencePath || null,
-        embeddingCompareResultExists: evidencePath ? await pathExists(evidencePath) : false,
-        timestamp: normalizeText(result?.timestamp) || null,
-      },
+      evidence,
       missing: nextGate ? [nextGate] : [],
       nextGate,
       nextCommand: embeddingNextCommand(modelId, nextGate, variant),

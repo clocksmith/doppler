@@ -3,7 +3,7 @@
 Generated from the catalog, support inventory, release matrix, embedding/rerank compare configs, and saved compare receipts.
 This is an evidence ledger, not an implementation queue. It records scoped verification, publication metadata, comparable measurements, and missing acceptance. [GOALS.md](../GOALS.md#current-priorities) owns work selection.
 
-Source evidence timestamp: 2026-12-27T07:23:03.502Z
+Source evidence timestamp: 2026-12-27T07:49:54.071Z
 
 ## Current Qwen comparison
 
@@ -19,21 +19,21 @@ Baseline corrected on 2026-10-15. Old exports had a slow prefill path; their lar
 ## Recorded evidence summary (includes historical rows)
 
 - Catalog models: 34
-- Runtime-verified models: 29
+- Runtime-verified models: 28
 - HF-published models: 22
-- Failed models: 4
+- Failed models: 5
 - Verification-needed models: 1
 - Generation compare rows: 15
 - Generation compare gap rows: 1
-- Embedding compare rows: 2
+- Embedding compare rows: 1
 - Rerank compare rows: 1
 - Doppler decode-leading generation rows: 13
 - Transformers.js decode-leading generation rows: 2
 - Doppler embedding latency-leading rows: 1
-- Transformers.js embedding latency-leading rows: 1
+- Transformers.js embedding latency-leading rows: 0
 - Doppler rerank latency-leading rows: 1
 - Transformers.js rerank latency-leading rows: 0
-- Evidence-incomplete rows: 39
+- Evidence-incomplete rows: 40
 
 ## Claim Status Rules
 
@@ -61,7 +61,6 @@ Baseline corrected on 2026-10-15. Old exports had a slow prefill path; their lar
 
 | Model | Correctness | Doppler median | TJS median | Latency leader | Doppler throughput | TJS throughput | Throughput leader | Load leader | Claim | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| google-embeddinggemma-300m-q4k-ehf16-af32 | semantic-pass | 60.04 ms | 25.42 ms | transformersjs | 16.74 emb/s | 35.13 emb/s | transformersjs | doppler | claimable | [embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json](../benchmarks/vendors/results/embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json) |
 | qwen-3-embedding-0-6b-q4k-ehf16-af32 | semantic-pass | 29.4 ms | 145.89 ms | doppler | 33.88 emb/s | 6.69 emb/s | doppler | transformersjs | claimable | [embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json](../benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json) |
 
 ## Rerank Competition Rows
@@ -76,6 +75,7 @@ Baseline corrected on 2026-10-15. Old exports had a slow prefill path; their lar
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | amplify-120m-f16-af32 | embedding | clocksmith/rdrr@990de206946a0972cc92e9dbcc9726399d257cac<br>models/amplify-120m-f16-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>compare-profile | compare-profile | [amplify-120m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json](../docs/status/amplify-120m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json) |
 | diffusiongemma-26b-a4b-it-q4k-ehf16-af16 | support | missing | browser:missing<br>node:missing<br>bun:missing | transformersjs | verification-needed<br>runtime-verify | runtime-verify<br>hf-publish<br>compare-profile | none |
+| google-embeddinggemma-300m-q4k-ehf16-af32 | embedding | clocksmith/rdrr@45fc0cbb0288716d075a0057ff54e017d9fc908c<br>models/google-embeddinggemma-300m-q4k-ehf16-af32 | browser:missing<br>node:missing<br>bun:missing | transformersjs<br>onnx-community/embeddinggemma-300m-ONNX<br>onnx/q4 | failed<br>runtime-verify | runtime-verify | [embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json](../benchmarks/vendors/results/embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json) |
 | esm2-t12-35m-ur50d-f32-af32 | embedding | clocksmith/rdrr@feea324bae6c06c9d129ce39e188a75478ccdbbc<br>models/esm2-t12-35m-ur50d-f32-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>compare-profile | compare-profile | [esm2-t12-35m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json](../docs/status/esm2-t12-35m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json) |
 | esmc-300m-f32-af32 | embedding | clocksmith/rdrr@8354795dc544798ca7a4419bf00f844648f4b6f0<br>models/esmc-300m-f32-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>compare-profile | compare-profile | [esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json](../docs/status/esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json) |
 | gemma-3-1b-it-q4k-ehf16-af32 | text | clocksmith/rdrr@7c3d30e300bcb02cbd68fb0db3eee64fbf738f99<br>models/gemma-3-1b-it-q4k-ehf16-af32 | browser:missing<br>node:missing<br>bun:missing | transformersjs<br>onnx-community/gemma-3-1b-it-ONNX-GQA<br>onnx/q4f16 | failed<br>runtime-verify | runtime-verify<br>claim-lane<br>compare-result<br>summary-svg | none |

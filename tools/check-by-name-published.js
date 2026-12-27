@@ -8,8 +8,10 @@ import { buildQuickstartModelBaseUrl, listQuickstartModels, resolveQuickstartMod
 import { findLoadRefusals } from '../tests/helpers/resolve-loaded-inference.js';
 
 // The hub lists SHA-256 only. A model whose manifest uses another algorithm fails unless it is
-// named here, after its digests were computed from its weights by hand.
-const DIGESTS_NOT_COMPARED = new Set(['qwen-3-5-0-8b-text-q4k-af32']);
+// named here with the SHA-256 of that manifest, after its digests were computed from its weights.
+const DIGESTS_COMPARED_BY_HAND = new Map([
+  ['qwen-3-5-0-8b-text-q4k-af32', 'a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2'],
+]);
 
 async function get(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
@@ -46,14 +48,15 @@ for (const { modelId } of await listQuickstartModels()) {
     const url = entry.hostedSource?.manifestUrl ?? `${buildQuickstartModelBaseUrl(entry)}/manifest.json`;
     const text = await (await get(url)).text();
     const expected = entry.hostedSource?.expectedManifestHash;
-    if (expected && createHash('sha256').update(text).digest('hex') !== expected) {
+    const hash = createHash('sha256').update(text).digest('hex');
+    if (expected && hash !== expected) {
       errors.push('the published manifest is not the pinned one');
     }
     errors.push(...await findLoadRefusals(text));
     const digests = await checkDigests(JSON.parse(text), entry.hostedSource?.weights ?? entry.hf);
     if (digests.error) errors.push(digests.error);
     if (digests.unchecked) unchecked.push(modelId);
-    if (digests.unchecked && !DIGESTS_NOT_COMPARED.has(modelId)) errors.push(digests.note);
+    if (digests.unchecked && DIGESTS_COMPARED_BY_HAND.get(modelId) !== hash) errors.push(digests.note);
     note = digests.note ?? '';
   } catch (error) {
     errors.push(`not checked: ${error.message}`);

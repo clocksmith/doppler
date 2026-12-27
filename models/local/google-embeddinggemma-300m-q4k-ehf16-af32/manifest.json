@@ -12,7 +12,7 @@
   },
   "artifactIdentity": {
     "artifactCompleteness": "complete",
-    "conversionConfigDigest": "sha256:71c508f980be07cd74f461b32698bd9dff36eaf718adb88a1c6e9f0036c104af",
+    "conversionConfigDigest": "sha256:a59c147be0ced7c432153b7202a3b339c7768c1b5d0f500bff64a0f3abf53ea4",
     "conversionConfigPath": "src/config/conversion/embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32.json",
     "manifestVariantId": "google-embeddinggemma-300m-q4k-ehf16-af32-mv-exec-v1",
     "materializationProfile": "auto",
@@ -22,6 +22,8 @@
     "shardSetHash": "sha256:49c936d36453cd0550585735ea1586aecaa0104020e002b2d822b6c080091180",
     "sourceCheckpointId": "google/embeddinggemma-300m",
     "sourceFormat": "safetensors",
+    "weightCapsuleHash": "sha256:354a7b8166e6e633b2d2a9d9ed2bc509d66d9582bf3cca48866026c0d0172e7e",
+    "weightCapsuleId": "google-embeddinggemma-300m-q4k-ehf16-af32-wp-catalog-v1",
     "weightPackHash": "sha256:354a7b8166e6e633b2d2a9d9ed2bc509d66d9582bf3cca48866026c0d0172e7e",
     "weightPackId": "google-embeddinggemma-300m-q4k-ehf16-af32-wp-catalog-v1"
   },
@@ -49,6 +51,8 @@
   "inference": {
     "schema": "doppler.execution/v1",
     "attention": {
+      "queryKeyNormType": "rmsnorm",
+      "queryKeyNormAxis": "head",
       "queryPreAttnScalar": 256,
       "attnLogitSoftcapping": null,
       "slidingWindow": null,
@@ -126,10 +130,10 @@
       "logitInputScale": 1
     },
     "layerPattern": {
-      "type": "every_n",
+      "type": "every-n",
       "globalPattern": null,
       "period": 6,
-      "offset": null,
+      "offset": 5,
       "layerTypes": null,
       "residualBranchScale": 1
     },
@@ -138,12 +142,19 @@
       "enabled": false
     },
     "supportsEmbedding": false,
+    "supportsSequence": false,
     "supportsRerank": false,
     "supportsTranscription": false,
     "supportsVision": false,
     "rerank": null,
+    "sequence": null,
     "diffusionGemma": null,
+    "hyperConnections": null,
+    "indexedAttention": null,
+    "ngramEmbedding": null,
     "pipeline": null,
+    "executionSchedule": null,
+    "loopArchitecture": null,
     "session": {
       "compute": {
         "defaults": {
@@ -198,15 +209,15 @@
           "decodedDtype": "f32"
         },
         "prefetch": {
-          "mode": "next_token",
+          "mode": "next-token",
           "rowsAhead": 1
         },
         "gpuUpload": {
-          "mode": "per_step_slices",
+          "mode": "per-step-slices",
           "stagingRows": 2
         },
         "hotCache": {
-          "mode": "prepared_tokens",
+          "mode": "prepared-tokens",
           "maxTokens": 1024,
           "maxBytes": 134217728,
           "outputDtype": "f32"
@@ -247,7 +258,7 @@
         "residual": {
           "kernel": "residual.wgsl",
           "entry": "main",
-          "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+          "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
         },
         "gelu": {
           "kernel": "gelu.wgsl",
@@ -411,7 +422,7 @@
       ],
       "policies": {
         "unsupportedPrecision": "error",
-        "dtypeTransition": "require_cast_step",
+        "dtypeTransition": "require-cast-step",
         "unresolvedKernel": "error"
       }
     }
@@ -4353,7 +4364,7 @@
     "convertedAt": "2026-07-03T23:31:45.564Z",
     "hasTokenizer": true,
     "manifestRefresh": {
-      "at": "2026-07-04T00:21:06.092Z",
+      "at": "2026-12-27T07:31:23.919Z",
       "config": "google-embeddinggemma-300m-q4k-ehf16-af32.json"
     }
   },

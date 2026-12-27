@@ -256,27 +256,6 @@
       }
     },
     {
-      "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
-      "mode": "embedding",
-      "surface": [
-        "node"
-      ],
-      "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-12-27",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "embedding-runtime-report",
-        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json",
-        "metricPath": "metrics.embeddingMs",
-        "minValue": 0,
-        "unit": "ms"
-      }
-    },
-    {
       "modelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
       "mode": "text",
       "surface": [

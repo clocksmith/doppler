@@ -14,14 +14,14 @@
   "modelProfiles": [
     {
       "dopplerModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
-      "defaultDopplerSource": "quickstart-registry",
+      "defaultDopplerSource": "local",
       "defaultTjsFormat": "onnx",
       "embeddingMode": "sentence-embedding",
       "embeddingPooling": "none",
       "embeddingNormalize": true,
       "embeddingStyle": "embeddinggemma",
       "compareLane": "performance-comparable",
-      "releaseClaimable": true,
+      "releaseClaimable": false,
       "compareLaneReason": "Embedding-specific lane using shared prompt, semantic fixture, and browser WebGPU Transformers.js ONNX baseline."
     },
     {

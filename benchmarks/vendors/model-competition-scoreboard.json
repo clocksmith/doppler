@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T07:23:03.502Z",
+  "updatedAt": "2026-12-27T07:49:54.071Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -13,29 +13,29 @@
   "summary": {
     "catalogModelCount": 34,
     "scoreboardRowCount": 45,
-    "runtimeVerifiedModelCount": 29,
+    "runtimeVerifiedModelCount": 28,
     "hfPublishedModelCount": 22,
-    "failedModelCount": 4,
+    "failedModelCount": 5,
     "verificationNeededModelCount": 1,
     "platformVerifiedModelCount": {
       "browser": 12,
-      "node": 28,
+      "node": 27,
       "bun": 0
     },
     "generationCompareRowCount": 15,
     "generationCompareGapRowCount": 1,
-    "embeddingCompareRowCount": 2,
+    "embeddingCompareRowCount": 1,
     "rerankCompareRowCount": 1,
-    "supportGapRowCount": 26,
+    "supportGapRowCount": 27,
     "dopplerDecodeLeaderRowCount": 13,
     "transformersjsDecodeLeaderRowCount": 2,
     "dopplerEmbeddingLatencyLeaderRowCount": 1,
-    "transformersjsEmbeddingLatencyLeaderRowCount": 1,
+    "transformersjsEmbeddingLatencyLeaderRowCount": 0,
     "dopplerRerankLatencyLeaderRowCount": 1,
     "transformersjsRerankLatencyLeaderRowCount": 0,
-    "claimReadyRowCount": 3,
+    "claimReadyRowCount": 2,
     "localComparableRowCount": 0,
-    "evidenceIncompleteRowCount": 39
+    "evidenceIncompleteRowCount": 40
   },
   "rows": [
     {
@@ -146,7 +146,7 @@
       "nextCommand": "node tools/run-registry-verify.js diffusiongemma-26b-a4b-it-q4k-ehf16-af16 --surface auto"
     },
     {
-      "rowId": "google-embeddinggemma-300m-q4k-ehf16-af32:embedding:2026-07-04T15:45:00.000Z",
+      "rowId": "google-embeddinggemma-300m-q4k-ehf16-af32:embedding:invalidated",
       "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
       "label": "EmbeddingGemma 300M (Q4K)",
       "family": "embeddinggemma",
@@ -155,8 +155,8 @@
       ],
       "sourceCheckpointId": "google/embeddinggemma-300m",
       "workloadMode": "embedding",
-      "surface": "auto",
-      "workloadId": "embedding",
+      "surface": null,
+      "workloadId": null,
       "decodeProfile": null,
       "artifact": {
         "format": "rdrr",
@@ -172,7 +172,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -181,43 +181,20 @@
         "format": "onnx",
         "dtype": "q4"
       },
-      "correctness": "semantic-pass",
-      "metrics": {
-        "doppler": {
-          "medianEmbeddingMs": 60.04,
-          "avgEmbeddingsPerSec": 16.74,
-          "p95EmbeddingMs": 60.24,
-          "modelLoadMs": 1037.58,
-          "embeddingDim": 768
-        },
-        "transformersjs": {
-          "medianEmbeddingMs": 25.42,
-          "avgEmbeddingsPerSec": 35.13,
-          "p95EmbeddingMs": 34.64,
-          "modelLoadMs": 11378.89,
-          "embeddingDim": 768
-        },
-        "ratios": {
-          "medianEmbeddingMsDopplerOverTransformersjs": 2.3615,
-          "avgEmbeddingsPerSecDopplerOverTransformersjs": 0.4765,
-          "modelLoadMsDopplerOverTransformersjs": 0.0912
-        },
-        "leader": {
-          "embeddingLatency": "transformersjs",
-          "embeddingThroughput": "transformersjs",
-          "modelLoad": "doppler"
-        }
-      },
-      "claimStatus": "claimable",
-      "claimReason": "Embedding-specific lane using shared prompt, semantic fixture, and browser WebGPU Transformers.js ONNX baseline.",
+      "correctness": "fail",
+      "metrics": null,
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for google-embeddinggemma-300m-q4k-ehf16-af32; keep it unpromoted until a passing receipt exists.",
       "evidence": {
         "embeddingCompareResult": "benchmarks/vendors/results/embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json",
         "embeddingCompareResultExists": true,
         "timestamp": "2026-07-04T15:45:00.000Z"
       },
-      "missing": [],
-      "nextGate": null,
-      "nextCommand": null
+      "missing": [
+        "runtime-verify"
+      ],
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js google-embeddinggemma-300m-q4k-ehf16-af32 --surface auto"
     },
     {
       "rowId": "esm2-t12-35m-ur50d-f32-af32:support",

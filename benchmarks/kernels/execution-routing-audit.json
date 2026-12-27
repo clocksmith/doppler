@@ -144,11 +144,6 @@
       "status": "digest-mismatch"
     },
     {
-      "manifestPath": "models/local/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json",
-      "kernelId": "residual",
-      "status": "digest-mismatch"
-    },
-    {
       "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
@@ -4260,7 +4255,7 @@
       "schema": "doppler.execution-routing-audit/v1",
       "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
       "artifactDigest": null,
-      "executionGraphDigest": "sha256:673580880e03247f0795f5546abc802922dcf65075366901c00fb63393f1b47a",
+      "executionGraphDigest": "sha256:ae912fa65b2c1b3261215dc1577ba0ee62e5775eb52b72e1af94af3042d63a03",
       "integrity": [
         {
           "kernelId": "attn_small",
@@ -4296,12 +4291,12 @@
         {
           "kernelId": "residual",
           "key": "residual.wgsl#main",
-          "declaredDigest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+          "declaredDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
           "expectedDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
           "registeredVariants": [
             "residual/default"
           ],
-          "status": "digest-mismatch"
+          "status": "verified"
         },
         {
           "kernelId": "rmsnorm",
@@ -4694,7 +4689,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:8ad21e45bab7ded928581135e47552936e995279196526b4630bfffdea05a98b"
+      "digest": "sha256:e37445a4725655a0f06b50fb85c0e64cf7a5d4c06ccc3c14f2dde804805c6fab"
     },
     {
       "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
@@ -11350,5 +11345,5 @@
       "digest": "sha256:aa4a8c5342eb0c1d2a5f60322a54ace7a3038c98c8b7722819aab52cc71f18ee"
     }
   ],
-  "digest": "sha256:463ee1182341bf8ad22ad9a3d898ab909d6b4afd26e580eeb089f1b9bbeaa19c"
+  "digest": "sha256:7f24f879e29128fd92f986f0c7c2ef7992707a38765ceb4e0949510d63548ce7"
 }

@@ -226,8 +226,8 @@
     {
       "dopplerModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
       "defaultTjsModelId": "onnx-community/embeddinggemma-300m-ONNX",
-      "defaultDopplerSource": "quickstart-registry",
-      "modelBaseDir": null,
+      "defaultDopplerSource": "local",
+      "modelBaseDir": "local",
       "defaultDopplerSurface": "auto",
       "defaultDopplerFormat": "rdrr",
       "defaultTjsFormat": "onnx",

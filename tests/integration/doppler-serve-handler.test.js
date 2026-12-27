@@ -350,7 +350,7 @@ function createLoadFailure() {
 // Chat completions - embedding-only models are not exposed as chat models
 {
   const req = createMockReq('POST', '/v1/chat/completions', {
-    model: 'embeddinggemma-300m',
+    model: 'qwen-3-embedding-0-6b-q4k-ehf16-af32',
     messages: [{ role: 'user', content: 'hi' }],
   });
   const res = createMockRes();

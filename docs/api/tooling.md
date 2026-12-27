@@ -251,7 +251,7 @@ import { normalizeToolingCommandRequest, runBrowserCommand } from 'dopplerx/tool
 const request = normalizeToolingCommandRequest({
   command: 'verify',
   workload: 'embedding',
-  modelId: 'google-embeddinggemma-300m-q4k-ehf16-af32',
+  modelId: 'qwen-3-embedding-0-6b-q4k-ehf16-af32',
 });
 
 const result = await runBrowserCommand(request);
@@ -270,7 +270,7 @@ const regularDebug = normalizeToolingCommandRequest({
 const embeddingDebug = normalizeToolingCommandRequest({
   command: 'debug',
   workload: 'embedding',
-  modelId: 'google-embeddinggemma-300m-q4k-ehf16-af32',
+  modelId: 'qwen-3-embedding-0-6b-q4k-ehf16-af32',
 });
 ```
 

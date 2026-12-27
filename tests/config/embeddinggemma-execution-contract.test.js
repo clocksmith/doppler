@@ -36,4 +36,9 @@ assert.doesNotThrow(
   'Checked-in local EmbeddingGemma manifest must satisfy required inference-field validation'
 );
 
+// The source checkpoint's layers 5, 11, 17 and 23 are global.
+for (const { layerPattern } of [conversionConfig.inference, localManifest.inference]) {
+  assert.deepEqual([layerPattern.period, layerPattern.offset], [6, 5]);
+}
+
 console.log('embeddinggemma-execution-contract.test: ok');

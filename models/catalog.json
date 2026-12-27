@@ -207,7 +207,7 @@
         "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
       },
       "baseUrl": null,
-      "quickstart": true,
+      "quickstart": false,
       "sizeBytes": 480563695,
       "quickstartRequirements": {
         "vramRequiredBytes": 1073741824,
@@ -226,20 +226,20 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "embedding",
           "surface": [
             "node"
           ],
-          "result": "pass",
+          "result": "fail",
           "lastVerifiedAt": "2026-12-27",
-          "source": "runtime-verify",
+          "source": "published-copy-check",
           "contracts": {
             "executionContractOk": true
           },
-          "notes": "Node/WebGPU embedding verification of the published copy is package-visible at reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json: finite 768-dimensional embeddings, and the semantic retrieval and pair thresholds passed. The same day the model was loaded by name, without settings and with empty ones, and five sentences were compared with the full-precision ONNX model on the processor: equal tokens, cosine similarity 0.980 to 0.984. For context, that model's own 4-bit weights gave 0.963 to 0.975 on the same five sentences."
+          "notes": "The published copy loads and answers, but it names the wrong layers as global (layerPattern.offset is empty, which a load reads as 0; the source's value is 5). Its vectors are measurably off, not broken: on 36 texts of 9 to 557 tokens, compared on 2026-12-27 with the full-precision ONNX model, mean cosine similarity was 0.960, and 0.966 with only that field corrected, which was closer on 34 of the 36; the nearest neighbour changed for 5 of them. Vectors made with this copy will not match those of a corrected one, so an index built with it would have to be built again. A second error matters only above 257 tokens: in the source (transformers 4.57.0, configuration_gemma3.py and modeling_gemma3.py) local layers see only tokens less than 257 away, in both directions; here they see the whole text, and no manifest value expresses the source's rule. Its effect alone, measured in the full-precision reference on 48 texts, is a mean cosine of 0.995 for 258 to 600 tokens and 0.971 for more, 0.941 at least. The 4-bit weights by themselves cost more than either: 0.974 up to 64 tokens, 0.959 to 257, 0.944 to 600 and 0.926 above. With the field corrected, this library matches the reference computing with the same 4-bit weights and no window on all 48 texts (1.0000). The verification of the same day, reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T06-41-40.393Z.json, passed with the wrong layers; its thresholds did not notice. The model is not offered by name until the library can apply that window, a corrected copy is published and a fresh check is recorded."
         }
       },
       "verify": {

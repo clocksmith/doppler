@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T07:23:03.502Z",
+  "generatedAt": "2026-12-27T07:49:54.071Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "a507886ccef9bdc9ed048794314e9c907c67443e",
+    "commitSha": "2ed92099be018682def630d1ea44625dce646c1a",
     "dirty": true
   },
   "sources": {
@@ -28,8 +28,8 @@
     },
     "compareConfig": {
       "path": "benchmarks/vendors/compare-engines.config.json",
-      "sha256": "0eb445144e9e722535e3232ecc74b1bd9c7953f81946377048e571d57f605d04",
-      "bytes": 8482,
+      "sha256": "20d4a970924155cd706e4b789c2833102caaa75a7271847e71327cf60efed30f",
+      "bytes": 8471,
       "updated": "2026-06-15"
     },
     "compareMetricContract": {
@@ -52,8 +52,8 @@
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "2adc491cdbf6c8670a6619427c68649377dfe9c746c5114fb7166d282a6a4182",
-      "bytes": 66359,
+      "sha256": "ba962be2ebabba1da6d559d0995d2c8251a817ce9d718055d93a6e418a3fae34",
+      "bytes": 67390,
       "updated": "2026-11-09"
     },
     "harness:doppler": {
@@ -167,7 +167,7 @@
   },
   "summary": {
     "targetCount": 18,
-    "modelCoverageCount": 29,
+    "modelCoverageCount": 28,
     "compareProfileCount": 13,
     "catalogModelCount": 34,
     "workloadCount": 5,
@@ -1418,22 +1418,6 @@
       ],
       "catalogBaseUrl": null,
       "catalogSizeBytes": 4009916310
-    },
-    {
-      "dopplerModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
-      "dopplerModelBaseDir": null,
-      "dopplerSource": "quickstart-registry",
-      "defaultTjsModelId": "onnx-community/embeddinggemma-300m-ONNX",
-      "defaultDopplerSurface": "auto",
-      "compareLane": "capability-only",
-      "compareLaneReason": "Embedding models use a separate workload contract and are not part of the text-generation compare lane.",
-      "inCatalog": true,
-      "catalogLabel": "EmbeddingGemma 300M (Q4K)",
-      "catalogModes": [
-        "embedding"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 480563695
     },
     {
       "dopplerModelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
