@@ -17,12 +17,13 @@ assert.equal(resolveContextLength(/** @type {any} */ ({})), Infinity);
 
 assert.doesNotThrow(() => assertPromptFitsContext(state(32768, 4096, 4096), 4096));
 assert.throws(() => assertPromptFitsContext(state(32768, 4096, 4096), 4097), {
-  message: 'The prompt has 4097 tokens and this session holds 4096. The model allows 32768: '
+  code: 'DOPPLER_PROMPT_TOO_LONG', promptTokens: 4097, contextTokens: 4096,
+  message: '[DOPPLER_PROMPT_TOO_LONG] The prompt has 4097 tokens and this session holds 4096. The model allows 32768: '
     + 'set runtimeConfig.inference.session.kvcache.maxSeqLen, which takes more memory.',
 });
 // What the session already holds counts, and a full model has no setting to offer.
 assert.throws(() => assertPromptFitsContext(state(2048, 4096, 4096, 2000), 49),
-  { message: 'The prompt has 2049 tokens and this session holds 2048.' });
+  { promptTokens: 2049, contextTokens: 2048, message: '[DOPPLER_PROMPT_TOO_LONG] The prompt has 2049 tokens and this session holds 2048.' });
 // The public list of reasons, its type and the canonical list, which knows one more.
 const contract = JSON.parse(await fs.readFile(new URL('../../src/config/generation-contract.json', import.meta.url), 'utf8'));
 const declared = await fs.readFile(new URL('../../src/config/generation-contract.d.ts', import.meta.url), 'utf8');

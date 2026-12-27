@@ -692,6 +692,8 @@ console.log('  ok: first-token public stopping classification across generation 
   const events = [];
   const basePrefill = generator._prefillPromptToLogits.bind(generator);
   generator._prefillPromptToLogits = async (...args) => {
+    // The real one reports the start once the prompt is known to fit; see context-limit-gpu.test.js.
+    args[1]._onPrefillStart?.();
     events.push(['prefill']);
     return basePrefill(...args);
   };

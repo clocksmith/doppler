@@ -92,6 +92,7 @@ export async function _prefillPromptToLogits(prompt, opts, contextLabel) {
     const inputStart = performance.now();
     const inputIds = this._resolvePromptOrInputIds(prompt, opts.useChatTemplate, contextLabel, opts.inputIds, opts.thinking);
     assertPromptFitsContext(this._state, generationContextInput(this._state, inputIds).length);
+    opts._onPrefillStart?.();
     const prefillStartSeqLen = this._state.currentSeqLen;
     const inputMs = performance.now() - inputStart;
     if (opts.debug) {

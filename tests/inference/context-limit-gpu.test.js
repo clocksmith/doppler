@@ -129,11 +129,16 @@ for (const slidingWindow of [16, null]) {
       await assert.rejects(async () => {
         for await (const event of session.stream('prompt', { inputIds: ids.slice(0, HOLDS + 1), useChatTemplate: false, maxTokens: 4 })) early.push(event.type);
       }, /has 65 tokens and this session holds 64/);
-      assert.ok(early.every((type) => type === 'phase'), `events before the refusal: ${early}`);
+      assert.deepEqual(early, [], 'no phase is reported for a prompt that is refused');
+      assert.equal(submissions, 0, `${label}: a refused prompt reached the GPU`);
+      const admitted = [];
+      short.resetGenerationState();
+      for await (const text of short.generate('', { inputIds: ids.slice(0, 20), useChatTemplate: false, maxTokens: 2,
+        suppressTokenIds: [0, 1], onPhase: (phase) => admitted.push([phase, submissions]) })) assert.ok(text);
+      assert.deepEqual(admitted[0], ['preparing', 0], 'a prompt that fits is reported before the GPU reads it');
     } finally {
       queue.submit = submit;
     }
-    assert.equal(submissions, 0, `${label}: a refused prompt reached the GPU`);
     assert.equal((await answer(short, 20, 4)).tokens.length, 4, 'the session answers again after a refusal');
 
     // The public session accepts the reason and keeps the text.
@@ -158,6 +163,14 @@ for (const slidingWindow of [16, null]) {
         const chunks = streamed.text.split('\n\n').filter((line) => line.startsWith('data: {')).map((line) => JSON.parse(line.slice(6)));
         assert.equal(chunks.at(-1).choices?.[0].finish_reason, 'length', streamed.text);
         assert.equal(chunks.map((chunk) => chunk.choices[0].delta.content ?? '').join(''), JSON.parse(whole.text).choices[0].message.content);
+      }
+      // A prompt that does not fit is the caller's fault, in both forms.
+      for (const stream of [false, true]) {
+        const refused = await ask(HOLDS + 1, { max_tokens: 4, stream });
+        assert.equal(refused.status, 400, refused.text);
+        const { message, type } = JSON.parse(refused.text).error;
+        assert.equal(type, 'invalid_request_error');
+        assert.equal(message, 'The prompt has 65 tokens and the context holds 64. Shorten the prompt.');
       }
     });
   } finally {

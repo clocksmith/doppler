@@ -1,3 +1,4 @@
+import { ERROR_CODES, createDopplerError } from '../../../../../errors/doppler-error.js';
 import { getKernelThresholdSnapshot } from "../../../../../config/schema/index.js";
 
 export { releasePerLayerInputBuffer } from "../../per-layer/per-layer-buffer.js";
@@ -30,11 +31,12 @@ export function assertPromptFitsContext(state, numTokens) {
   const total = state.currentSeqLen + numTokens;
   if (total <= length) return;
   const allowed = state.modelConfig?.maxSeqLen;
-  throw new Error(
+  throw Object.assign(createDopplerError(
+    ERROR_CODES.PROMPT_TOO_LONG,
     `The prompt has ${total} tokens and this session holds ${length}.` +
     (allowed != null && allowed > length
       ? ` The model allows ${allowed}: set runtimeConfig.inference.session.kvcache.maxSeqLen, which takes more memory.` : '')
-  );
+  ), { promptTokens: total, contextTokens: length });
 }
 
 /** @type {typeof import('./prefill-policy.js').resolveEffectivePrefillTokenChunkSize} */

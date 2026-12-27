@@ -211,6 +211,12 @@ function requestError(message, statusCode = 400, type = 'invalid_request_error')
   return new ServeRequestError(message, statusCode, type);
 }
 
+// A user of the server cannot change the length of the context, so the advice is the server's own.
+function asRequestError(error) {
+  if (error?.code !== 'DOPPLER_PROMPT_TOO_LONG') return error;
+  return requestError(`The prompt has ${error.promptTokens} tokens and the context holds ${error.contextTokens}. Shorten the prompt.`);
+}
+
 async function readRequestBody(req) {
   const chunks = [];
   let totalBytes = 0;
@@ -435,20 +441,21 @@ async function handleNonStreamingCompletion(
       result = await dependencies.dopplerClient.chatText(messages, { model: runtimeModel, ...generationOptions });
     }
     completed = true;
-  } catch (error) {
+  } catch (cause) {
+    const error = asRequestError(cause);
     if (includeReceipt) {
       return jsonError(
         res,
-        500,
+        error instanceof ServeRequestError ? error.statusCode : 500,
         error?.message || String(error),
-        'server_error',
+        error instanceof ServeRequestError ? error.type : 'server_error',
         {
           doppler_receipt: buildServeFailureReceipt({
             requestedModel,
             registryEntry,
             messages,
             generationOptions,
-            error,
+            error: cause,
             runtimeModel,
           }),
         }
@@ -530,6 +537,17 @@ async function handleStreamingCompletion(
     choices: [{ index: 0, delta, finish_reason: finishReason }],
   });
 
+  const openStream = () => {
+    if (res.headersSent || isResponseClosed()) return;
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+    });
+    sendCompletionDelta({ role: 'assistant' });
+  };
+
   let lease = null;
   let completed = false;
   let stopReason = null;
@@ -539,6 +557,8 @@ async function handleStreamingCompletion(
     const effectiveOptions = {
       ...generationOptions,
       onStopReason: (reason) => { stopReason = reason; },
+      // The first phase says that the prompt fits. Until then a refusal can have its own status.
+      onPhase: openStream,
       ...(lease ? { generationContext: lease.context } : {}),
       signal: controller.signal,
     };
@@ -546,19 +566,13 @@ async function handleStreamingCompletion(
       ? acquired.modelHandle.chat(messages, effectiveOptions)
       : dependencies.dopplerClient.chat(messages, { model: runtimeModel, ...effectiveOptions });
 
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-      'Access-Control-Allow-Origin': '*',
-    });
-    sendCompletionDelta({ role: 'assistant' });
-
     for await (const token of stream) {
       if (isResponseClosed() || controller.signal.aborted) break;
+      openStream();
       sendCompletionDelta({ content: token });
     }
     if (!isResponseClosed() && !controller.signal.aborted) {
+      openStream();
       completed = true;
       sendCompletionDelta({}, finishReason(stopReason));
       res.write('data: [DONE]\n\n');
@@ -573,7 +587,8 @@ async function handleStreamingCompletion(
       }
       return;
     }
-    throw error;
+    if (isResponseClosed()) return;
+    throw asRequestError(error);
   } finally {
     if (typeof req?.off === 'function') req.off('close', abortStream);
     if (typeof res?.off === 'function') res.off('close', abortStream);

@@ -707,4 +707,89 @@ for (const [stopReason, expected] of [['max-tokens', 'length'], ['context-limit'
   assert.ok(body.error.message.includes('load blew up before stream'));
 }
 
+// A prompt that is too long is a 400, with a receipt too; any other failure before the first token is a 500,
+// not a stream that opens and then reports it.
+{
+  const tooLong = Object.assign(new Error('internal advice'), { code: 'DOPPLER_PROMPT_TOO_LONG', promptTokens: 65, contextTokens: 64 });
+  const ask = async (error, body) => {
+    const { handler: failing } = createMockHandler({
+      dopplerClient: {
+        async chatText() { throw error; },
+        async *chat() { throw error; },
+      },
+    });
+    const res = createMockRes();
+    await failing(createMockReq('POST', '/v1/chat/completions', {
+      model: 'gemma3-270m', messages: [{ role: 'user', content: 'hi' }], ...body,
+    }), res);
+    return { status: res.state.statusCode, body: parseBody(res) };
+  };
+  for (const body of [{}, { stream: true }, { include_receipt: true }]) {
+    const refused = await ask(tooLong, body);
+    assert.equal(refused.status, 400);
+    assert.equal(refused.body.error.type, 'invalid_request_error');
+    assert.equal(refused.body.error.message, 'The prompt has 65 tokens and the context holds 64. Shorten the prompt.');
+    assert.equal(refused.body.doppler_receipt !== undefined, body.include_receipt === true);
+    const failed = await ask(new Error('device gone'), body);
+    assert.equal(failed.status, 500);
+    assert.equal(failed.body.error.type, 'server_error');
+  }
+}
+
+// A stream opens when the prompt is admitted, however long the reading takes.
+{
+  let read;
+  const reading = new Promise((resolve) => { read = resolve; });
+  const { handler: slow } = createMockHandler({
+    dopplerClient: {
+      async chatText() { return {}; },
+      async *chat(messages, options) {
+        options.onPhase('preparing');
+        await reading;
+        options.onPhase('writing');
+        yield 'late';
+        options.onStopReason('eos-token');
+      },
+    },
+  });
+  const res = createMockRes();
+  const answered = slow(createMockReq('POST', '/v1/chat/completions', {
+    model: 'gemma3-270m', messages: [{ role: 'user', content: 'hi' }], stream: true,
+  }), res);
+  for (let i = 0; i < 100 && !res.state.headersSent; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(res.state.statusCode, 200, 'the headers wait for the prompt to be read');
+  assert.equal(res.state.chunks.length, 1);
+  assert.ok(res.state.chunks[0].includes('"role":"assistant"'));
+  read();
+  await answered;
+  const text = res.state.chunks.join('');
+  assert.equal(text.split('"role":"assistant"').length, 2, 'the stream opens once');
+  assert.ok(text.includes('late') && text.endsWith('data: [DONE]\n\n'));
+}
+
+// A client that leaves while the prompt is read gets nothing, and the generation is told.
+{
+  let ended = false;
+  let res;
+  const { handler: leaving } = createMockHandler({
+    dopplerClient: {
+      async chatText() { return {}; },
+      async *chat() {
+        try {
+          res.state.destroyed = true;
+          yield 'late';
+        } finally {
+          ended = true;
+        }
+      },
+    },
+  });
+  res = createMockRes();
+  await leaving(createMockReq('POST', '/v1/chat/completions', {
+    model: 'gemma3-270m', messages: [{ role: 'user', content: 'hi' }], stream: true,
+  }), res);
+  assert.equal(res.state.statusCode, null);
+  assert.equal(ended, true);
+}
+
 console.log('doppler-serve-handler.test: ok');
