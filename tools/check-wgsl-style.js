@@ -40,6 +40,12 @@ function maskComments(source) {
 function unsetLoopVariables(code) {
   const found = [];
   const scopes = [];
+  // An "=" inside parentheses belongs to a type, as in array<f32, select(4u, 8u, N == 2u)>.
+  const hasValue = (declaration) => {
+    let rest = declaration;
+    while (/\([^()]*\)/.test(rest)) rest = rest.replace(/\([^()]*\)/g, '');
+    return rest.includes('=');
+  };
   let parens = 0;
   let start = 0;
   for (let index = 0; index < code.length; index++) {
@@ -57,8 +63,8 @@ function unsetLoopVariables(code) {
       start = index + 1;
     } else if (char === ';' && !parens) {
       const statement = code.slice(start, index);
-      const variable = /^\s*var(?:\s*<\s*function\s*>)?\s+(\w+)\s*:[^=]*$/.exec(statement);
-      if (variable && scopes.includes(true)) found.push({ name: variable[1], index: start + statement.search(/\S/) });
+      const variable = /^\s*var(?:\s*<\s*function\s*>)?\s+(\w+)\s*:/.exec(statement);
+      if (variable && scopes.includes(true) && !hasValue(statement)) found.push({ name: variable[1], index: start + statement.search(/\S/) });
       start = index + 1;
     }
   }

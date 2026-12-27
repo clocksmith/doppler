@@ -21,6 +21,7 @@ const cases = [
   ['fn main() { for (var i = 0u; i < 4u; i++) { var v: f32; v += 1.0; } }', 'wgsl-loop-variable-value'],
   ['fn main() { while (busy()) { if (ready()) { var v: array<f32, 8>; v[0] += 1.0; } } }', 'wgsl-loop-variable-value'],
   ['fn main() { loop { var<function> v: f32; v += 1.0; if (v > 1.0) { break; } } }', 'wgsl-loop-variable-value'],
+  ['fn main() { loop { var v: array<f32, select(4u, max(8u, 2u), N == 2u)>; v[0] += 1.0; } }', 'wgsl-loop-variable-value'],
   ['fn main() { for (var i = 0u; i < 4u; i++) { for (var j: u32; j < 4u; j++) {} } }', 'wgsl-loop-variable-value'],
 ];
 assert.deepEqual([...new Set(cases.map(([, id]) => id))].sort(), [...RULE_IDS].sort());
@@ -36,7 +37,7 @@ assert.equal(check('// first line\nfn badName() {}')[0].line, 2);
 assert.deepEqual(check('@group(0) @binding(1) var<storage> a: f32; @group(1) @binding(1) var<storage> b: f32;'), []);
 assert.deepEqual(check(`fn main() {
   var before: f32;
-  for (var i: u32; i < 4u; i++) { var v = array<f32, 8>(); var w: f32 = 0.0; v[i] += w; }
+  for (var i: u32; i < 4u; i++) { var v = array<f32, 8>(); var w: f32 = 0.0; var x: array<f32, (N)> = array<f32, (N)>(); v[i] += w; }
   { var after: f32; } // var in_comment: f32;
 }`), []);
 assert.equal(check('fn main() {\n  loop {\n    var v: f32;\n  }\n}')[0].line, 3);
