@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { resolveGatedDeltaNormGateKernel } from '../../src/gpu/kernels/gated-delta-norm-gate.js';
+import { supportsNumberedSubgroups } from '../../src/gpu/kernels/kernel-geometry.js';
 
 // Real rule consumer and wrapper validation; mock device stops before allocation.
 const select = context => resolveGatedDeltaNormGateKernel('gated_delta_recurrent', 'gatedDeltaRecurrent',
@@ -9,12 +10,16 @@ assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: false }).vari
 assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true }).variant, 'gguf_register_prefill');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: true }).variant, 'register_prefill');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: false }).variant, 'default');
+assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: true, useSubgroupLanes: true }).variant, 'lanes_prefill');
+const LANE_DEVICE = { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 32 } };
+assert.equal(supportsNumberedSubgroups(LANE_DEVICE, 32), true);
 
 const target = new URL('../../src/gpu/kernels/linear-attention-core.js', import.meta.url).href;
 globalThis.GPUBuffer = class { size = 4 * 4 * 128 * 128; };
 globalThis.GPUShaderStage = { COMPUTE: 4 };
 const modulesSeen = [];
 globalThis.gdnSelectionProbe = {
+  capabilities: null,
   module(name) { modulesSeen.push(name); return { name }; },
   device: { createComputePipeline(descriptor) {
     if (descriptor.label.startsWith('linear_attention_recurrent_pipeline')) throw Error('selected recurrent pipeline');
@@ -22,7 +27,7 @@ globalThis.gdnSelectionProbe = {
   } },
 };
 const modules = {
-  '../device.js': 'export const getDevice = () => gdnSelectionProbe.device;',
+  '../device.js': 'export const getDevice = () => gdnSelectionProbe.device; export const getKernelCapabilities = () => gdnSelectionProbe.capabilities;',
   './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0;',
   './shader-cache.js': 'export const getShaderModule = async (_device, name) => gdnSelectionProbe.module(name);',
   './pipeline-cache.js': 'export const getOrCreateBindGroupLayout = () => ({}); export const getOrCreatePipelineLayout = () => ({});',
@@ -56,9 +61,12 @@ try {
   await assert.rejects(() => run(state, { ...options, normGateActivation: 'sigmoid' }), /selected recurrent pipeline/);
   assert(modulesSeen.includes('gated_delta_recurrent_gguf_register_prefill_sigmoid_gate.wgsl'));
   // Register decode runs the GGUF register program at one token; register prefill alone does not.
-  for (const [enabled, numTokens, decode, expected] of [[true, 3, false, 'gguf_register_prefill'], [false, 3, false, 'gguf_f32'],
+  // A device that qualifies for the subgroup-lane program keeps the GGUF programs too.
+  for (const capabilities of [null, LANE_DEVICE]) for (const [enabled, numTokens, decode, expected] of [
+    [true, 3, false, 'gguf_register_prefill'], [false, 3, false, 'gguf_f32'],
     [true, 1, false, 'gguf_f32'], [false, 1, true, 'gguf_register_prefill']]) {
     modulesSeen.length = 0;
+    gdnSelectionProbe.capabilities = capabilities;
     await assert.rejects(() => run(state, { ...options, numTokens, runtimeSession: { ...session,
       useLinearAttentionRegisterPrefill: enabled, useLinearAttentionRegisterDecode: decode } }), /selected recurrent pipeline/);
     assert(modulesSeen.includes(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: expected === 'gguf_register_prefill' }).shaderFile));
