@@ -14,7 +14,9 @@ Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No ve
   sliding window of 512 tokens; so did Gemma 3 1B when loaded by path. The window reached layers that
   have none and cut away too much. Against the reference, E2B int4ple was off by a KL divergence of 1.2
   to 4.8 at 840 tokens and is now at 0.0000. E2B's cache grows from 70 to 168 MiB at 4,096 tokens
-  (b085a2d72).
+  (b085a2d72). Gemma 3 270M, which 0.2.18 offers by name, was compared again between 0.2.18 and `main`,
+  whose scores agree with the reference: no difference on 30 texts up to 512 tokens, and a KL divergence of
+  0.41 to 2.63 on five of six texts of 567 to 858 tokens, two of which begin with another token.
 - On a GPU with 16-bit floats and without subgroups an answer ended with an error once the context
   passed 2,048 tokens. That was on `main` only, for Gemma 3 270M since b085a2d72 and for the Qwen 3.5
   files since 488e2c015. No release has it: 0.2.18 does not throw there for Gemma because it reads the
@@ -154,6 +156,13 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
 - One kernel test needs the repository; from the installed package it is reported as skipped
   (d4b0c0d76).
 
+- A manifest states a model's attention window in one field, `inference.attention.window: { size, sides }`,
+  and the converter and the tools that rewrite a manifest use it. Manifests with `slidingWindow` are read as
+  before; one with both is refused. 0.2.18 refuses a manifest with the new field, and that is the purpose: it
+  would answer long prompts wrongly without an error (the first entry above). Its message says
+  "attention.slidingWindow must be explicitly set" and advises to convert the model again. That does not
+  help; a newer release does (2478a7241).
+
 ### Known fault
 
 - Long prompts are not safe on every GPU. On an AMD `rdna-3` laptop GPU under Windows, Qwen 3.5 0.8B
@@ -185,7 +194,9 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
   Qwen 3 Embedding is not affected.
 - A manifest with a periodic layer pattern must state a whole period and offset (a2b244938).
 - A manifest of a model that is not causal and has a sliding window must say `slidingWindowSides:
-  "both"`, and its cache must be contiguous (a96e33876).
+  "both"`, or `sides: "both"` in the new field, and its cache must be contiguous (a96e33876, 2478a7241).
+- A manifest of a format version other than 1 is refused, as a file and as an object. A file was read with
+  a warning, an object without one (cccd63677).
 - A tiered cache without compression and the `bdpa` cache layout are refused at load when the cache may
   hold more than 2,048 tokens. They worked while a context stayed under that and ended an answer with an
   error past it. With `kvcache.maxSeqLen` at 2,048 they load as before. A custom configuration that names
