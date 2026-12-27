@@ -504,7 +504,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-04-22",
           "source": "runtime-verify",
-          "notes": "Committed program-bundle reference reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json decodes the sky prompt to blue with executionContractOk=true. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted. Checked on 2026-12-27 in Node on an Apple M6 with the published file: it loads by name and answers. Prompts of up to 1365 tokens run, longer ones stop with an error. Loaded with a runtimeConfig, even an empty one, it fails at the first question: the file asks for flash prefill and its graph names no kernel for it. A plain load is not affected.",
+          "notes": "Committed program-bundle reference reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json decodes the sky prompt to blue with executionContractOk=true. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted. Checked on 2026-12-27 in Node on an Apple M6 with the published file: it loads by name and answers. Prompts of up to 1365 tokens run, longer ones stop with an error. Loaded with a runtimeConfig, even an empty one, it failed at the first question until the library was repaired that day: the file asks for flash prefill and its graph names no kernel for it. A plain load was not affected.",
           "contracts": {
             "executionContractOk": true,
             "layerPatternContractOk": true

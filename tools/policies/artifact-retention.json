@@ -420,9 +420,9 @@
     },
     "reports/gemma4-preflight": {
       "retentionClass": "frozen-evidence",
-      "files": 10,
-      "bytes": 16493,
-      "inventoryHash": "sha256:0c6667b93e7f1d4c0576397e6afac41e0ae5681689ef2ecb7c03af8acb9e761a"
+      "files": 11,
+      "bytes": 18217,
+      "inventoryHash": "sha256:d79152a30fc7b959fb50d32b72ac96527506f2e81f11f2ebbba552324dbca43c"
     },
     "reports/gemma4-serve": {
       "retentionClass": "frozen-evidence",

@@ -7,6 +7,7 @@ import { log } from '../../../debug/index.js';
 import { configurePerfGuards } from '../../../debug/perf-guards.js';
 import { MoERouter } from '../../moe-router.js';
 import { applyPipelineContexts } from '../context.js';
+import { resolveFlashPrefill } from './attention/flash-prefill.js';
 import { parseModelConfig } from './config.js';
 import {
   createKVCache,
@@ -135,7 +136,8 @@ export async function loadModel(manifest, options = {}) {
     //   Reads: manifest, modelConfig.kernelPath, runtimeConfig.inference.kernelPath
     //   Mutates: runtimeConfig.inference.compute.activationDtype,
     //            runtimeConfig.inference.session.kvcache.kvDtype,
-    //            runtimeConfig.inference.session.compute.defaults.outputDtype
+    //            runtimeConfig.inference.session.compute.defaults.outputDtype,
+    //            runtimeConfig.inference.session.useFlashPrefillAttention (resolveFlashPrefill)
     //
     // Phase 4 — _resolveLayerPipeline
     //   Reads: runtimeConfig.inference.pipeline, modelConfig.layerPipeline,
@@ -259,7 +261,9 @@ export async function loadModel(manifest, options = {}) {
     });
     this.resolvedKernelPath = kernelPathState.resolvedKernelPath;
     this.kernelPathSource = kernelPathState.kernelPathSource;
-    this.runtimeConfig = kernelPathState.runtimeConfig;
+    this.runtimeConfig = resolveFlashPrefill(
+      kernelPathState.runtimeConfig, this.runtimeOverrides, this.modelConfig, this.resolvedKernelPath
+    );
 
     // Phase 4: layer pipeline resolution
     configResolutionPhase = 4;

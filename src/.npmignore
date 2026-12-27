@@ -751,6 +751,7 @@ inference/pipelines/text/attention/cache-cast.d.ts
 inference/pipelines/text/attention/dispatch-params.d.ts
 inference/pipelines/text/attention/executor-immediate.d.ts
 inference/pipelines/text/attention/executor-recorded.d.ts
+inference/pipelines/text/attention/flash-prefill.d.ts
 inference/pipelines/text/attention/gate-projection.d.ts
 inference/pipelines/text/attention/interpreter.d.ts
 inference/pipelines/text/attention/interpreter/immediate.d.ts

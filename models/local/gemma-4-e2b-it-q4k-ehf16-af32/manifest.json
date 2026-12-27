@@ -195,7 +195,7 @@
         }
       },
       "prefillChunkSubmitMode": "async",
-      "useFlashPrefillAttention": true,
+      "useFlashPrefillAttention": false,
       "useWideTileQ4KPrefill": true,
       "retainQ4KMaterialization": false
     },
