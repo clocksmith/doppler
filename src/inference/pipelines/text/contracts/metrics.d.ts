@@ -24,6 +24,16 @@ import type { LoaderLoadTiming, PerLayerInputWeights } from '../../../../loader/
 import type { UniformCacheStats } from '../../../../gpu/uniform-cache.js';
 import type { Tensor } from '../../../../gpu/tensor.js';
 
+export interface PreparedDecodeWorkspaceReport {
+  /** 'off': not asked for. 'not-used': asked for, and every step took ordinary decode. */
+  status: 'off' | 'used' | 'partly-used' | 'not-used';
+  /** Recorded decode steps; a batch of several tokens is one step. */
+  usedSteps: number;
+  ordinarySteps: number;
+  /** Why the latest ordinary step could not use it. */
+  reason: string | null;
+}
+
 export interface WorkloadPhaseTiming {
   [key: string]: number | string | boolean | null | Record<string, number> | WorkloadPhaseTiming | WorkloadPhaseTiming[];
 }
@@ -115,6 +125,8 @@ export interface PipelineStats {
   decodeReadbackCopyMs?: number;
   decodeMode?: 'single-token' | 'batched-gpu' | 'batched-gpu-stepwise-ple' | null;
   batchGuardReason?: string | null;
+  /** Whether decode steps reused the session's decode workspace; null before the first step. */
+  preparedDecodeWorkspace?: PreparedDecodeWorkspaceReport | null;
   singleTokenSubmitWaitMs?: number;
   singleTokenReadbackWaitMs?: number;
   singleTokenReadbackMapWaitMs?: number;

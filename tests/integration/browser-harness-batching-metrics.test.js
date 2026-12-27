@@ -23,6 +23,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
         decodeTokens: 6,
         decodeMode: 'batched-gpu-stepwise-ple',
         batchGuardReason: null,
+        preparedDecodeWorkspace: { status: 'partly-used', usedSteps: 2, ordinarySteps: 1, reason: 'lora' },
         singleTokenReadbackWaitMs: 7,
         singleTokenReadbackMapWaitMs: 1,
         singleTokenReadbackCleanupMs: 2,
@@ -86,6 +87,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
   });
 
   assert.equal(result.phase.decodeMode, 'batched-gpu-stepwise-ple');
+  assert.deepEqual(result.phase.preparedDecodeWorkspace, { status: 'partly-used', usedSteps: 2, ordinarySteps: 1, reason: 'lora' });
   assert.equal(result.phase.batching?.batchedForwardCalls, 9);
   assert.equal(result.phase.batching?.unbatchedForwardCalls, 10);
   assert.equal(result.phase.batching?.totalBatchedTimeMs, 11);
@@ -292,6 +294,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
               decodeTokens: 1,
               decodeMode: 'batched-gpu-stepwise-ple',
               batchGuardReason: null,
+              preparedDecodeWorkspace: { status: 'partly-used', usedSteps: 2, ordinarySteps: 1, reason: 'lora' },
               singleTokenReadbackWaitMs: 4,
               singleTokenReadbackMapWaitMs: 1,
               singleTokenReadbackCleanupMs: 2,
@@ -368,6 +371,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
   assert.ok(benchGenerateBenchmarkFlags.length > 0);
   assert.equal(benchGenerateBenchmarkFlags.every((value) => value === true), true);
   assert.equal(result.metrics.decodeMode, 'batched-gpu-stepwise-ple');
+  assert.deepEqual(result.metrics.preparedDecodeWorkspace, { status: 'partly-used', usedSteps: 2, ordinarySteps: 1, reason: 'lora' });
   assert.deepEqual(result.metrics.decodeCadence, {
     batchSize: 8,
     readbackInterval: 4,

@@ -422,8 +422,7 @@ export async function runBenchSuite(options = {}) {
     let lastPromptLabel = benchRun.promptLabel;
     let lastMaxTokens = benchRun.maxTokens;
     let lastSeed = null;
-    let lastDecodeMode = null;
-    let lastBatchGuardReason = null;
+    let lastDecodePath = { decodeMode: null, batchGuardReason: null, preparedDecodeWorkspace: null };
     let lastExecutionPlan = null;
     let lastPrefillProfileSteps = null;
     let lastDecodeProfileSteps = null;
@@ -455,8 +454,8 @@ export async function runBenchSuite(options = {}) {
         lastSeed = run?.generationConfig?.seed ?? null;
         lastPromptLabel = run?.prompt ?? benchRun.promptLabel;
         lastMaxTokens = Number.isFinite(run?.maxTokens) ? run.maxTokens : benchRun.maxTokens;
-        lastDecodeMode = run?.phase?.decodeMode ?? null;
-        lastBatchGuardReason = run?.phase?.batchGuardReason ?? null;
+        const { decodeMode = null, batchGuardReason = null, preparedDecodeWorkspace = null } = run?.phase ?? {};
+        lastDecodePath = { decodeMode, batchGuardReason, preparedDecodeWorkspace };
         lastExecutionPlan = run?.phase?.executionPlan ?? null;
         lastPrefillProfileSteps = run?.phase?.prefillProfileSteps ?? null;
         lastDecodeProfileSteps = run?.phase?.decodeProfileSteps ?? null;
@@ -773,8 +772,7 @@ export async function runBenchSuite(options = {}) {
       batching: batchingPhaseStats,
       decodeCadence: resolveDecodeCadence(getRuntimeConfig(), lastExecutionPlan),
       plePreparedTokenCache: plePreparedTokenCacheStats,
-      decodeMode: lastDecodeMode,
-      batchGuardReason: lastBatchGuardReason,
+      ...lastDecodePath,
       executionPlan: lastExecutionPlan,
       prefillProfileSteps: lastPrefillProfileSteps,
       decodeProfileSteps: lastDecodeProfileSteps,

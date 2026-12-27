@@ -100,7 +100,7 @@ function reset(paired, recorded = false) {
     decodeBuffers: { resetPingPong() {}, swapPingPong() {}, getHiddenBuffer: () => null, getOutputHiddenBuffer: () => null, ownsBuffer: () => false },
   };
   return { state, plan, host: { _state: state, _getEffectiveActivationDtype: () => 'f32' },
-    helpers: { buildLayerContext: () => ({ decodeBuffers: state.decodeBuffers }), releaseSharedAttentionState() {}, getLogitsWeights:()=>({}), getLogitsConfig:()=>({}) } };
+    helpers: { buildLayerContext: () => ({ decodeBuffers: state.decodeBuffers, stats: {} }), releaseSharedAttentionState() {}, getLogitsWeights:()=>({}), getLogitsConfig:()=>({}) } };
 }
 try {
   const { _prefill, _commitPrefillHiddenChunk } = await import(prefillURL);

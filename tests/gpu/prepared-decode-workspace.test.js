@@ -43,6 +43,42 @@ for (const bindGroup of [keptGroup, slotGroup]) assert.deepEqual(describeCachedB
 assert.equal(describeCachedBindGroup({}), undefined);
 assert.equal(owner.ownsBuffer(a), true);
 assert.equal(owner.ownsBuffer({}), false);
+// Equal buffer and range keys are only candidates. A changed binding must miss.
+const rebound = { layout, entries: [{ ...descriptor.entries[0], binding: 1 }] };
+assert.notEqual(owner.getCachedBindGroup(descriptor), owner.getCachedBindGroup(rebound));
+
+// Keep every buffer live, as in a pool shared across requests. No GC timing
+// assumptions: a lookup of the oldest descriptor must miss after eviction.
+const pool = Array.from({ length: 2049 }, () => ({}));
+const varying = (buffer, offset = 0) => ({
+  layout, entries: [{ binding: 0, resource: { buffer, offset, size: 32 } }],
+});
+for (const read of [
+  (cache, i) => cache.getCachedBindGroup(varying(pool[i])),
+  (cache, i) => cache.getCachedBindGroup(varying(pool[0], i * 256)),
+  (cache, i) => cache.getBindGroup(`slot-${i}`, varying(pool[i])),
+]) {
+  const cache = new PreparedDecodeWorkspace(device);
+  const lookup = i => read(cache, i);
+  const oldest = lookup(0);
+  let latest;
+  for (let i = 1; i < pool.length; i++) latest = lookup(i);
+  assert.equal(lookup(pool.length - 1), latest, 'the current binding is reusable');
+  assert.notEqual(lookup(0), oldest, 'the workspace must evict old bindings even for live buffers');
+  assert.equal(cache.getStats().bindings, 2048);
+  cache.release();
+  assert.equal(cache.getStats().bindings, 0);
+}
+const iterableOwner = new PreparedDecodeWorkspace({
+  createBindGroup({ entries }) {
+    assert.deepEqual([...entries], descriptor.entries, 'cache lookup must not consume the device input');
+    return {};
+  },
+});
+const fromIterator = iterableOwner.getCachedBindGroup({ layout, entries: descriptor.entries.values() });
+assert.equal(iterableOwner.getCachedBindGroup(descriptor), fromIterator);
+iterableOwner.release();
+
 const secondOwner = new PreparedDecodeWorkspace(device);
 assert.notEqual(secondOwner.getBuffer('L0:q', 64), a, 'sessions cannot alias scratch');
 owner.release(); owner.release();

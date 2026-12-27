@@ -14,30 +14,55 @@ import { resolveMoeExecutionProfile } from "../moe-shape-validator.js";
 const PRIMARY_EXECUTION_PLAN_ID = 'primary';
 const FINITENESS_FALLBACK_EXECUTION_PLAN_ID = 'finiteness-fallback';
 
-export function assertPreparedDecodeWorkspaceCompatible(context) {
-  const preparedMoE = context.config.useMoE
-    && context.runtimeMoERoutingConfig?.activeExpertSelection === 'topk-route'
-    && resolveMoeExecutionProfile(context.config, { modelType: context.config.modelType }).supportsPreparedDecode === true;
-  if (!context.decodeBuffers || context.activationDtype !== 'f32' || context.activationPrecision === 'two-f32'
-      || (context.config.useMoE && !preparedMoE) || context.lora
-      || context.operatorDiagnostics || context.trainingCapture || context.channelGainRequest || context.debugProbes?.length) {
-    throw new Error('Prepared decode workspace requires dense or supported GPU-route MoE F32 buffers without training, LoRA or diagnostics.');
+// Why this step cannot reuse the session's decode workspace, or null when it can.
+function preparedDecodeWorkspaceObstacle(recorder, context) {
+  if (!recorder) return 'command-batching-disabled';
+  if (!context.decodeBuffers) return 'no-decode-buffers';
+  if (context.activationDtype !== 'f32' || context.activationPrecision === 'two-f32') return 'activations-not-f32';
+  if (context.config.useMoE && !(context.runtimeMoERoutingConfig?.activeExpertSelection === 'topk-route'
+    && resolveMoeExecutionProfile(context.config, { modelType: context.config.modelType }).supportsPreparedDecode === true)) {
+    return 'moe-route-unsupported';
   }
+  if (context.lora) return 'lora';
+  if (context.operatorDiagnostics) return 'operator-diagnostics';
+  if (context.trainingCapture) return 'training-capture';
+  if (context.channelGainRequest) return 'channel-gain-request';
+  if (context.debugProbes?.length) return 'debug-probes';
+  return null;
 }
 
-// Session-owned decode scratch is attached to the step recorder on every decode
-// path that requests it; an unrecorded path cannot honor the request.
+// A pipeline keeps one stats object, so each reason is logged once per session.
+const loggedWorkspaceObstacles = new WeakMap();
+
+function reportPreparedDecodeWorkspace(stats, enabled, obstacle) {
+  const report = stats.preparedDecodeWorkspace ??= { status: 'off', usedSteps: 0, ordinarySteps: 0, reason: null };
+  if (!enabled) return;
+  if (obstacle) {
+    report.ordinarySteps++;
+    report.reason = obstacle;
+    const logged = loggedWorkspaceObstacles.get(stats) ?? new Set();
+    if (!logged.has(obstacle)) {
+      loggedWorkspaceObstacles.set(stats, logged.add(obstacle));
+      log.warn('Decode', `usePreparedDecodeWorkspace is on, but this session uses ordinary decode: ${obstacle}.`);
+    }
+  } else {
+    report.usedSteps++;
+  }
+  report.status = !report.ordinarySteps ? 'used' : report.usedSteps ? 'partly-used' : 'not-used';
+}
+
+// The setting asks for reuse of decode scratch. A step that cannot reuse it takes ordinary decode,
+// which gives the same tokens; stats.preparedDecodeWorkspace says which of the two ran, as
+// batchGuardReason does for batching. Device and allocation errors on eligible steps still fail.
 export function attachPreparedDecodeWorkspace(enabled, recorder, context, device) {
   if (typeof enabled !== 'boolean') {
     throw new Error('Decode session requires boolean usePreparedDecodeWorkspace.');
   }
-  if (!enabled) return null;
-  if (!recorder) {
-    throw new Error('Prepared decode workspace requires a recorded decode step; the unrecorded decode path cannot use it.');
-  }
-  assertPreparedDecodeWorkspaceCompatible(context);
-  recorder.decodeWorkspace = context.decodeBuffers.getWorkspace(device);
-  return recorder.decodeWorkspace;
+  const obstacle = enabled ? preparedDecodeWorkspaceObstacle(recorder, context) : null;
+  const workspace = enabled && !obstacle ? context.decodeBuffers.getWorkspace(device) : null;
+  if (recorder) recorder.decodeWorkspace = workspace;
+  reportPreparedDecodeWorkspace(context.stats, enabled, obstacle);
+  return workspace;
 }
 
 function assertOptionalBoolean(value, label) {

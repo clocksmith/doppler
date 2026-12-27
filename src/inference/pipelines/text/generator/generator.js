@@ -155,6 +155,7 @@ export class PipelineGenerator {
       this._state.stats.plePreparedTokenCacheBytes = 0;
       this._state.stats.decodeMode = null;
       this._state.stats.batchGuardReason = null;
+      this._state.stats.preparedDecodeWorkspace = null;
       this._state.stats.stopReason = null;
       this._state.stats.stopTokenId = null;
       this._state.stats.ttftMs = 0;
@@ -302,6 +303,7 @@ export class PipelineGenerator {
     this._state.stats.prefillProfileSteps = [];
     this._state.stats.decodeMode = null;
     this._state.stats.batchGuardReason = null;
+    this._state.stats.preparedDecodeWorkspace = null;
     this._state.stats.decodeProfileSteps = [];
     this._state.stats.ttftMs = 0;
     this._state.stats.decodeTimeMs = 0;

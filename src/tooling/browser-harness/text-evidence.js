@@ -669,6 +669,7 @@ export function buildGenerationPhaseFromStats(pipeline, durationMs, tokenCount) 
         : null,
       decodeMode: stats.decodeMode ?? null,
       batchGuardReason: stats.batchGuardReason ?? null,
+      preparedDecodeWorkspace: stats.preparedDecodeWorkspace ?? null,
       stopReason: stats.stopReason ?? null,
       stopTokenId: Number.isInteger(stats.stopTokenId) ? stats.stopTokenId : null,
       batching: batchingPhase,

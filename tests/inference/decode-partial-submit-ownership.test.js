@@ -66,7 +66,7 @@ try {
       },
     };
     const helpers = {
-      buildLayerContext: () => ({ decodeBuffers: state.decodeBuffers }),
+      buildLayerContext: () => ({ decodeBuffers: state.decodeBuffers, stats: {} }),
       releaseSharedAttentionState() {},
     };
     const work = decodeStep(state, [1], {

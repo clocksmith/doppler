@@ -138,6 +138,7 @@ export class PipelineState {
       attentionInputs: [],
       decodeMode: null,
       batchGuardReason: null,
+      preparedDecodeWorkspace: null,
       singleTokenSubmitWaitMs: 0,
       singleTokenReadbackWaitMs: 0,
       singleTokenReadbackMapWaitMs: 0,

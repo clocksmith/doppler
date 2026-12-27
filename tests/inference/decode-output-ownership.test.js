@@ -28,7 +28,7 @@ try {
     weights: new Map([['embed', new Float32Array(16)]]), stats: {}, currentSeqLen: 0,
     decodeBuffers: { resetPingPong() {}, swapPingPong() {}, getHiddenBuffer: () => null, getOutputHiddenBuffer: () => null },
     useGPU: true, runtimeConfig: { inference: { session: { usePreparedDecodeWorkspace: false }, compute: { activationDtype: 'f32' } }, shared: { debug: { probes: null } } } };
-  const helpers = { buildLayerContext: () => ({}), getLogitsWeights: () => ({}), getLogitsConfig: () => ({}) };
+  const helpers = { buildLayerContext: () => ({ stats: {} }), getLogitsWeights: () => ({}), getLogitsConfig: () => ({}) };
   for (const failure of ['layer', 'readback']) {
     globalThis.decodeOwnershipProbe.fail = failure;
     globalThis.decodeOwnershipProbe.released.length = 0;

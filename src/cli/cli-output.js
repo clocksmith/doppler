@@ -298,7 +298,11 @@ function printGpuPhases(metrics) {
     const reason = typeof metrics?.batchGuardReason === 'string' && metrics.batchGuardReason.length > 0
       ? ` guard=${metrics.batchGuardReason}`
       : '';
-    console.log(`[decode] mode=${metrics.decodeMode}${reason}`);
+    const workspace = metrics?.preparedDecodeWorkspace;
+    const reuse = workspace && workspace.status !== 'off'
+      ? ` workspace=${workspace.status}${workspace.reason ? ` (${workspace.reason})` : ''}`
+      : '';
+    console.log(`[decode] mode=${metrics.decodeMode}${reason}${reuse}`);
   }
   const gpu = metrics?.gpu;
   if (!gpu) return;

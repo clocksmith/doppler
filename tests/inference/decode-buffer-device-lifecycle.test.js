@@ -27,7 +27,7 @@ function deviceFixture() {
 const config = { hiddenSize: 256, intermediateSize: 512, activationDtype: 'f32', enablePingPong: true };
 const first = deviceFixture(), second = deviceFixture();
 const manager = new DecodeBufferManager();
-const context = { decodeBuffers: manager, activationDtype: 'f32', config: { useMoE: false } };
+const context = { decodeBuffers: manager, activationDtype: 'f32', config: { useMoE: false }, stats: {} };
 try {
   setDevice(first.device, { platformConfig: null });
   assert.throws(() => manager.getWorkspace(first.device), /initialized decode buffers/);
@@ -82,8 +82,8 @@ try {
   const halfBuffers = manager.ensureBuffers({ ...config, activationDtype: 'f16' });
   assert.equal(halfBuffers.hidden.size, 512, 'Declared F16 activations retain their own storage size');
   const beforeRejectedAttachment = created.length;
-  assert.throws(() => attachPreparedDecodeWorkspace(true, {}, { ...context, activationDtype: 'f16' }, first.device),
-    /Prepared decode workspace requires/, 'Unqualified F16 execution cannot bypass admission');
+  assert.equal(attachPreparedDecodeWorkspace(true, {}, { ...context, activationDtype: 'f16' }, first.device),
+    null, 'F16 execution uses ordinary decode');
   assert.equal(created.length, beforeRejectedAttachment, 'Rejected F16 admission allocates no scratch');
 } finally {
   manager.release();

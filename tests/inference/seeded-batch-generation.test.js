@@ -93,7 +93,7 @@ try {
       stats: {},
     };
   }
-  const helpers = { buildLayerContext: () => ({}), getLogitsWeights: () => ({}), getLogitsConfig: () => ({}) };
+  const helpers = { buildLayerContext: () => ({ stats: {} }), getLogitsWeights: () => ({}), getLogitsConfig: () => ({}) };
   for (const rangeBacked of [false, true]) {
     fixture.rangeBacked = rangeBacked;
     for (const seed of [undefined, 0, 17, 0.25, 4294967295, Number.MAX_VALUE]) {

@@ -48,7 +48,7 @@ export async function auditSeededBatches() {
       weights: new Map([['embed', embed]]), useGPU: true, currentSeqLen: 4, decodeStepCount: 0,
       batchingStats: { batchedForwardCalls: 0, totalBatchedTimeMs: 0, gpuSubmissions: 0 }, stats: {} };
   }
-  const helpers = { buildLayerContext: () => ({ config: { hiddenSizePerLayerInput: 0 } }), getLogitsWeights: () => ({}), getLogitsConfig: () => ({}) };
+  const helpers = { buildLayerContext: () => ({ config: { hiddenSizePerLayerInput: 0 }, stats: {} }), getLogitsWeights: () => ({}), getLogitsConfig: () => ({}) };
   const executionPlan = Object.freeze({ activationDtype: 'f32', batchSize: 4, readbackInterval: 2,
     stopCheckMode: 'batch', disableCommandBatching: false, disableMultiTokenDecode: false,
     maxBatchDecodeTokens: null, maxTokens: 16 });
