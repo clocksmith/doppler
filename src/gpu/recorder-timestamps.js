@@ -3,7 +3,13 @@ import { log } from '../debug/index.js';
 
 let didLogQueryFallback = false;
 
-// One query set with its buffers, or null when the recorder has used up maxQueries.
+/**
+ * One query set with its buffers, or null when the recorder has used up maxQueries.
+ * @param {ConstructorParameters<typeof import('./recorder-timestamps.js').RecorderTimestamps>[0]} device
+ * @param {string} label
+ * @param {number} allocatedQueries
+ * @returns {import('./recorder-timestamps.js').TimestampQueryBlock | null}
+ */
 function createQueryBlock(device, label, allocatedQueries) {
   let querySet = null;
   let queryBuffer = null;
@@ -64,14 +70,21 @@ function createQueryBlock(device, label, allocatedQueries) {
 export class RecorderTimestamps {
   #device;
   #label;
-  #blocks;
+  /** @type {import('./recorder-timestamps.js').TimestampQueryBlock[]} */
+  #blocks = [];
+  /** @type {GPUBuffer[]} */
   #mapped = [];
   #exhausted = false;
 
+  /**
+   * @param {ConstructorParameters<typeof import('./recorder-timestamps.js').RecorderTimestamps>[0]} device
+   * @param {string} label
+   */
   constructor(device, label) {
     this.#device = device;
     this.#label = label;
-    this.#blocks = [createQueryBlock(device, label, 0)];
+    const first = createQueryBlock(device, label, 0);
+    if (first) this.#blocks.push(first);
   }
 
   #addBlock() {
@@ -89,6 +102,7 @@ export class RecorderTimestamps {
 
   takePair() {
     if (this.#exhausted) return null;
+    /** @type {import('./recorder-timestamps.js').TimestampQueryBlock | null} */
     let block = this.#blocks[this.#blocks.length - 1];
     if (block.used + 2 > block.capacity) block = this.#addBlock();
     if (!block) return null;
