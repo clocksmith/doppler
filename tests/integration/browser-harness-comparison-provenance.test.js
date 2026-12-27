@@ -58,9 +58,11 @@ const resolvedRuntimeSession = {
 };
 
 async function runFixture({ missingHash = false, missingTokenizer = false, changedPrompt = false,
-  changedPlan = false, changedRuntime = false, missingRuntime = false, instrumented = false, seed = null, missingAdapter = false } = {}) {
+  changedPlan = false, changedRuntime = false, missingRuntime = false, instrumented = false, seed = null, missingAdapter = false,
+  sampling = {}, runSampling = null } = {}) {
   let invocation = 0;
   let unloaded = false;
+  let executed = null;
   const pipeline = {
     resolvedRuntimeSession: missingRuntime ? null : structuredClone(resolvedRuntimeSession),
     tokenizer: missingTokenizer ? null : {
@@ -73,6 +75,7 @@ async function runFixture({ missingHash = false, missingTokenizer = false, chang
     async unload() { unloaded = true; },
     async *generate(_prompt, options) {
       invocation += 1;
+      executed = options;
       options.onToken(1, 'answer');
       yield 'answer';
       options.onToken(2, '.');
@@ -89,8 +92,9 @@ async function runFixture({ missingHash = false, missingTokenizer = false, chang
   };
   setRuntimeConfig({
     inference: { prompt: 'fixture prompt', generation: { maxTokens: 2 },
-      sampling: { temperature: 0, topK: 1, topP: 1, seed: null } },
+      sampling: { temperature: 0, topK: 1, topP: 1, seed: null, ...sampling } },
     shared: { benchmark: { run: { warmupRuns: 0, timedRuns: 2, maxNewTokens: 2, seed: null,
+      ...(runSampling ? { sampling: runSampling } : {}),
       executionObserver: { enabled: instrumented } } }, debug: { profiler: { enabled: false }, probes: [] } },
   });
   const result = await runBrowserSuite({
@@ -101,6 +105,7 @@ async function runFixture({ missingHash = false, missingTokenizer = false, chang
       manifestHash: missingHash ? null : sha256Hex(manifestText) },
   });
   assert.equal(unloaded, true);
+  result.executedOptions = executed;
   return result;
 }
 
@@ -132,6 +137,15 @@ try {
   assert.equal(seeded.metrics.seed, 31);
   assert.equal(seeded.comparisonFingerprint.identity.sampling.seed, 31);
   assert.throws(() => compareBenchResults(first, seeded), /comparison|fingerprint/i);
+  // What is recorded is what ran, wherever the value was set.
+  for (const options of [{ sampling: { presencePenalty: 1.5 } }, { runSampling: { presencePenalty: 1.5 } }]) {
+    const penalized = await runFixture(options);
+    assert.equal(penalized.executedOptions.presencePenalty, 1.5, JSON.stringify(options));
+    assert.equal(penalized.comparisonFingerprint.identity.sampling.presencePenalty, 1.5);
+    assert.throws(() => compareBenchResults(first, penalized), /comparison|fingerprint/i);
+  }
+  const ignored = await runFixture({ runSampling: { greedyThreshold: 0.3 } });
+  assert.equal(ignored.comparisonFingerprint.identity.sampling.greedyThreshold, 0.01, 'only the runtime config sets it');
   for (const options of [
     { missingHash: true }, { missingTokenizer: true }, { changedPrompt: true },
     { changedPlan: true }, { changedRuntime: true }, { missingRuntime: true },
