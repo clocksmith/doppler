@@ -186,7 +186,7 @@ export async function runNodeCommandExecution(commandRequest, options = {}) {
     const modules = await loadRuntimeModules();
     const runtimeBridge = createRuntimeBridge(modules);
 
-    return runWithRuntimeIsolation(runtimeBridge, async () => {
+    return await runWithRuntimeIsolation(runtimeBridge, async () => {
       await applyRuntimeInputs(request, runtimeBridge, validatedOptions.runtimeLoadOptions || {});
       const result = await modules.harness.runBrowserSuite(buildSuiteOptions(request, 'node'));
 

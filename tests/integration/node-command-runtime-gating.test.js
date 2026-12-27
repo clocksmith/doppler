@@ -18,6 +18,18 @@ try {
     }),
     /node command: WebGPU runtime is incomplete in Node\./
   );
+
+  // A failure inside the isolated run has the same error shape as in the browser runner.
+  process.env.DOPPLER_NODE_WEBGPU_MODULE = `data:text/javascript,${encodeURIComponent(`
+    export const globals = { GPUBufferUsage: { STORAGE: 128 }, GPUShaderStage: { COMPUTE: 4 }, GPUMapMode: { READ: 1 }, GPUTextureUsage: {} };
+    export const create = () => ({ getPreferredCanvasFormat: () => 'bgra8unorm', requestAdapter: async () => ({
+      features: new Set(), limits: {}, info: {}, requestDevice: async () => { throw new Error('no device'); } }) });
+  `)}`;
+  await assert.rejects(
+    () => runNodeCommand({ command: 'verify', workload: 'inference', modelId: 'm', runtimeProfile: 'profiles/does-not-exist' }),
+    (error) => error.name === 'ToolingCommandError' && error.code === 'runtime-config-not-found'
+      && error.details?.surface === 'node' && /Failed to load runtime config/.test(error.message)
+  );
 } finally {
   if (originalBufferUsage === undefined) {
     delete globalThis.GPUBufferUsage;
