@@ -23,7 +23,7 @@ const VARIANTS = [
   { variant: 'q4_fused_batched_f16', inputF16: false, outputF16: true },
   { variant: 'q4_fused_batched_f16a', inputF16: true, outputF16: true },
   { variant: 'q4_fused_batched_f16acc_f16a', inputF16: true, outputF16: true },
-];
+].filter(({ outputF16 }) => !outputF16 || device.features.has('shader-f16'));
 const BLOCK_BYTES = 144, N = 17;
 // One block; a last block that is only partly used; more blocks than the kernels have lanes.
 const WIDTHS = [256, 600, 65 * 256];
@@ -99,5 +99,6 @@ try {
       } finally { for (const created of owned) created.destroy(); }
     }
   }
-  console.log(`q4k-batched-rows: ${checked} outputs exact across ${VARIANTS.length} kernels`);
+  console.log(`q4k-batched-rows: ${checked} outputs exact across ${VARIANTS.length} of 4 kernels`
+    + (VARIANTS.length < 4 ? '; the device has no shader-f16, so the F16 kernels did not run' : ''));
 } finally { destroyDevice(); await releaseNodeWebGPU(); }

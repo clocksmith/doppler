@@ -1,6 +1,6 @@
 // WGSL does not say how a workgroup is cut into subgroups. In a workgroup of more than one row a subgroup
 // may cover several rows, so a per-row subgroup sum can mix them. No compute entry point may use subgroup
-// operations, ids or sizes there, whether directly or through a helper.
+// operations, ids or sizes there, whether directly, through a helper or through an input struct.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -24,12 +24,14 @@ function scanEntryPoints(source) {
   const code = stripComments(source);
   const functions = new Map([...code.matchAll(ATTRIBUTES)].map((match) => [match[2],
     { attributes: match[1], text: code.slice(match.index + match[1].length, functionEnd(code, match.index + match[0].length)) }]));
+  const structs = new Map([...code.matchAll(/\bstruct\s+(\w+)\s*\{([^}]*)\}/g)].map((match) => [match[1], match[2]]));
   const subgroupUses = (name, visited) => {
     if (visited.has(name)) return [];
     visited.add(name);
     const { text } = functions.get(name);
     const helpers = [...text.matchAll(/\b(\w+)\s*\(/g)].map((match) => match[1]).filter((helper) => functions.has(helper));
-    return [...(text.match(SUBGROUP_USE) ?? []), ...helpers.flatMap((helper) => subgroupUses(helper, visited))];
+    const inputs = [...text.slice(0, text.indexOf('{')).matchAll(/\w+/g)].map((match) => structs.get(match[0]) ?? '');
+    return [text, ...inputs].flatMap((part) => part.match(SUBGROUP_USE) ?? []).concat(helpers.flatMap((helper) => subgroupUses(helper, visited)));
   };
   const entries = [...functions].filter(([, { attributes }]) => /@compute\b/.test(attributes)).map(([name, { attributes }]) => {
     const size = /@workgroup_size\s*\(((?:[^()]|\([^()]*\))*)\)/.exec(attributes)?.[1].split(',').map((part) => part.trim()).filter(Boolean);
@@ -49,6 +51,10 @@ assert.equal(violations(entry('THREADS, TILE_M', 'let s = subgroupAdd(1.0);')).l
 assert.equal(violations(entry('64, 1, 2', 'let s = subgroupAdd(1.0);')).length, 1);
 assert.deepEqual(violations(helper + entry('64, 2', 'let s = total(1.0);')).map((found) => found.uses), [['subgroupAdd']]);
 assert.equal(violations('@compute @workgroup_size(8, 8) fn main(@builtin(subgroup_size) size: u32) { let s = size; }').length, 1);
+const input = 'struct In { @builtin(subgroup_size) size: u32, @builtin(local_invocation_id) lid: vec3<u32> }\n';
+assert.equal(violations(input + '@compute @workgroup_size(64, 4) fn main(in: In) { let s = in.size; }').length, 1);
+assert.equal(violations(input + '@compute @workgroup_size(64) fn main(in: In) { let s = in.size; }').length, 0);
+assert.equal(violations(input + entry('64, 4', 'let s = 1.0;')).length, 0, 'an unused struct is not a use');
 assert.equal(violations(entry('256', 'let s = subgroupAdd(1.0);')).length, 0);
 assert.equal(violations(entry('256, 1, 1u', 'let s = subgroupAdd(1.0);')).length, 0);
 assert.equal(violations(entry('64, 4, 1', 'let s = 1.0; // subgroupAdd(s) /* \n')).length, 0);
