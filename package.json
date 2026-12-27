@@ -337,6 +337,6 @@
   },
   "optionalDependencies": {
     "doe-gpu": "^0.4.2",
-    "webgpu": "^0.4.0"
+    "webgpu": "^0.6.2"
   }
 }

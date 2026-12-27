@@ -281,6 +281,11 @@ export function _shouldStreamUploadToGPU(location) {
     return location.size >= minStreamBytes;
   }
 
+// Uploading a large tensor in small chunks without a wait let the process grow by hundreds of
+// MiB on webgpu 0.6.2. A submit and wait every 64 MiB removed most of that for about 1% of the
+// load time.
+const UPLOAD_BYTES_PER_WAIT = 64 * 1024 * 1024;
+
 export async function _assembleShardDataToGpuBuffer(location, name) {
     const device = getDevice();
     if (!device) {
@@ -319,17 +324,27 @@ export async function _assembleShardDataToGpuBuffer(location, name) {
         const remainder = merged.byteLength - alignedLength;
         pendingBytes = remainder > 0 ? merged.slice(alignedLength) : null;
       };
+      let bytesSinceWait = 0;
+      const waitForUploads = async (byteLength) => {
+        bytesSinceWait += byteLength;
+        if (bytesSinceWait < UPLOAD_BYTES_PER_WAIT) return;
+        bytesSinceWait = 0;
+        device.queue.submit([]);
+        await device.queue.onSubmittedWorkDone();
+      };
       const streamRange = (idx, offset, length) => this.shardCache.streamRange(idx, offset, length, { chunkBytes });
 
       if (location.spans) {
         for (const span of location.spans) {
           for await (const chunk of streamRange(span.shardIndex, span.offset, span.size)) {
             uploadChunk(chunk);
+            await waitForUploads(chunk.byteLength);
           }
         }
       } else {
         for await (const chunk of streamRange(location.shardIndex, location.offset, location.size)) {
           uploadChunk(chunk);
+          await waitForUploads(chunk.byteLength);
         }
       }
 

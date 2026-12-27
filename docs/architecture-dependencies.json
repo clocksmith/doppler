@@ -6927,6 +6927,7 @@
         "tests/loader/tiered-expert-cache.test.js",
         "tests/loader/tiered-expert-plan.test.js",
         "tests/loader/tiered-loader-bindings.test.js",
+        "tests/loader/upload-wait.test.js",
         "tests/loader/w8a8-loader.test.js",
         "tests/loader/weight-downcast-failure.test.js",
         "tests/loader/weight-representation-plan.test.js",
