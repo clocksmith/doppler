@@ -133,6 +133,16 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
       this._recordStopReason('aborted');
       return true;
     };
+    // The one stop decision for a token: a stop token outranks a stop sequence, and callers
+    // ask before they look at the token budget.
+    const stopReasonAt = (token, context = generatedIds) => isStopToken(token, stopTokenIds, eosToken) ? 'stop-token'
+      : matchesStopSequence(this._state.tokenizer, context, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)
+        ? 'stop-sequence' : null;
+    const stopAtToken = (token) => {
+      const reason = stopReasonAt(token);
+      if (reason) this._recordStopReason(reason, token);
+      return reason !== null;
+    };
 
     if (logBatchPath && useBatchPath) {
       log.debug(
@@ -166,9 +176,8 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
         const remaining = opts.maxTokens - tokensGenerated;
         const proposal = remaining > 1 ? lookupDraft(generatedIds, Math.min(opts.speculation.tokens, remaining - 1), opts.speculation.maxMatchTokens, opts.speculation.minMatchTokens) : [];
         if (proposal.length) {
-          const stop = (context, token) => isStopToken(token, stopTokenIds, eosToken)
-            || matchesStopSequence(this._state.tokenizer, context, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput);
-          const result = await verifySpeculativeTokens(this, generatedIds, proposal, opts, options.signal, stop);
+          const result = await verifySpeculativeTokens(this, generatedIds, proposal, opts, options.signal,
+            (context, token) => stopReasonAt(token, context) !== null);
           if (result.accepted < proposal.length) rejectedDraftBlocks++;
           if (rejectedDraftBlocks >= opts.speculation.maxRejectedBlocks) useBatchPath = ordinaryBatchPath;
           this._state.stats.decodeMode = 'target-verified-lookup';
@@ -181,11 +190,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             yield emitMode === 'token' ? token : text;
             options.onToken?.(token, text);
           }
-          const last = generatedIds[generatedIds.length - 1];
-          if (isStopToken(last, stopTokenIds, eosToken)) { this._recordStopReason('stop-token', last); break; }
-          if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-            this._recordStopReason('stop-sequence', last); break;
-          }
+          if (stopAtToken(generatedIds[generatedIds.length - 1])) break;
           continue;
         }
       }
@@ -208,10 +213,8 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
               delivered.push({ id: token, text });
               yield emitMode === 'token' ? token : text;
               options.onToken?.(token, text);
-              if (isStopToken(token, stopTokenIds, eosToken)) { this._recordStopReason('stop-token', token); stopped = true; break; }
-              if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-                this._recordStopReason('stop-sequence', token); stopped = true; break;
-              }
+              stopped = stopAtToken(token);
+              if (stopped) break;
             }
             if (delivered.length) options.onBatch?.(delivered);
           } finally { await batch.settle(); }
@@ -295,16 +298,11 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             if (options.onToken) options.onToken(nextToken, tokenText);
           }
           this._consumeFinitenessFallbackToken(opts);
-          if (isStopToken(nextToken, stopTokenIds, eosToken)) {
-            this._recordStopReason('stop-token', nextToken);
-            break;
-          }
+          if (stopAtToken(nextToken)) break;
           continue;
         }
         let batchTokens = [];
-        let hitStop = false;
-        let hitStopSequence = false;
-        let stopTokenId = null;
+        let stopReason = null;
         for (const tokenId of batchResult.tokens) {
           if (options.signal?.aborted) break;
           generatedIds.push(tokenId);
@@ -323,27 +321,19 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             if (options.onBatch) options.onBatch(batchTokens);
             batchTokens = [];
           }
-          if (isStopToken(tokenId, stopTokenIds, eosToken)) {
-            hitStop = true;
-            stopTokenId = tokenId;
-          }
           // Checked per token: a stop sequence can complete anywhere in the batch,
           // and the tokens after it never belong to the transcript.
-          hitStopSequence = matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput);
-          if (hitStop || hitStopSequence) break;
+          stopReason = stopReasonAt(tokenId);
+          if (stopReason) break;
         }
         if (batchTokens.length > 0 && options.onBatch) options.onBatch(batchTokens);
         if (stopIfAborted()) break;
-        if (hitStopSequence) {
-          this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
-          break;
-        }
-        if (hitStop) {
-          this._recordStopReason('stop-token', stopTokenId);
+        if (stopReason) {
+          this._recordStopReason(stopReason, generatedIds[generatedIds.length - 1]);
           break;
         }
         if (shouldDisableBatchDecodeAfterShortBatch({
-          hitStop,
+          hitStop: false,
           actualCount: batchResult.actualCount,
           requestedCount: thisBatchSize,
         })) {
@@ -391,15 +381,8 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
         }
         this._consumeFinitenessFallbackToken(opts);
 
-        if (isStopToken(baseToken, stopTokenIds, eosToken)) {
-          this._recordStopReason('stop-token', baseToken);
-          break;
-        }
-        if (tokensGenerated >= opts.maxTokens) break;
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-          this._recordStopReason('stop-sequence', baseToken);
-          break;
-        }
+        if (stopAtToken(baseToken) || tokensGenerated >= opts.maxTokens) break;
+        let stopped = false;
 
         for (let specIndex = 0; specIndex < speculativeBurstTokens; specIndex += 1) {
           if (stopIfAborted()) break;
@@ -438,23 +421,10 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             log.debug('Decode', `#${tokensGenerated} speculation:self (${tokPerSec.toFixed(2)} tok/s avg)`);
           }
 
-          if (isStopToken(specToken, stopTokenIds, eosToken)) {
-            this._recordStopReason('stop-token', specToken);
-            break;
-          }
-          if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-            this._recordStopReason('stop-sequence', specToken);
-            break;
-          }
+          stopped = stopAtToken(specToken);
+          if (stopped) break;
         }
-        if (isStopToken(generatedIds[generatedIds.length - 1], stopTokenIds, eosToken)) {
-          this._recordStopReason('stop-token', generatedIds[generatedIds.length - 1]);
-          break;
-        }
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-          this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
-          break;
-        }
+        if (stopped) break;
       } else {
         const tokenStart = performance.now();
         let nextToken;
@@ -508,14 +478,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           log.debug('Decode', `#${tokensGenerated} "${tokenText}" ${tokenTime.toFixed(0)}ms (${tokPerSec.toFixed(2)} tok/s avg)`);
         }
 
-        if (isStopToken(nextToken, stopTokenIds, eosToken)) {
-          this._recordStopReason('stop-token', nextToken);
-          break;
-        }
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-          this._recordStopReason('stop-sequence', nextToken);
-          break;
-        }
+        if (stopAtToken(nextToken)) break;
       }
     }
 

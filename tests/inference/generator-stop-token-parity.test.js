@@ -104,6 +104,46 @@ try {
     assert.equal(state.stats.stopReason, 'stop-sequence');
     assert.equal(state.stats.stopTokenId, 3);
   }
+  // Every way through the loop decides alike: a stop token outranks a stop sequence, and
+  // both outrank a token budget that ends on the same token.
+  const self = { mode: 'self', tokens: 1 };
+  for (const [stopTokenIds, sequence, maxTokens, emittedTokens, reason] of [
+    [[], '[2]', 12, [2], 'stop-sequence'],
+    [[], '[2]', 2, [2], 'stop-sequence'],
+    [[2], '[2]', 12, [2], 'stop-token'],
+    [[2], '[2]', 2, [2], 'stop-token'],
+    [[], '[3]', 3, [2, 3], 'stop-sequence'],
+    [[3], '[3]', 3, [2, 3], 'stop-token'],
+    [[], '[9]', 3, [2, 3], 'max-tokens'],
+  ]) {
+    for (const [path, batchSize, failures, speculation] of [
+      ['single', 1, 0, null], ['batch', 4, 0, null], ['single after a failed batch', 4, 1, null], ['self', 1, 0, self],
+    ]) {
+      const state = { useGPU: true, modelConfig: { hiddenSize: 4, numLayers: 1, layerTypes: ['full_attention'] },
+        runtimeConfig: createDopplerConfig().runtime, weights: new Map(), kvCache: { layout: 'contiguous' }, currentSeqLen: 1,
+        batchingStats: {}, stats: {}, tokenizer: { getSpecialTokens: () => ({ eos: 99, pad: 0 }),
+          decode: tokens => tokens.map(token => `[${token}]`).join('') } };
+      let next = 2, failuresLeft = failures;
+      const pipeline = { _state: state, _hasFinitenessFallbackWindow: () => false,
+        _consumeFinitenessFallbackToken() {}, _shouldUseFinitenessFallback: () => false,
+        _recordStopReason(stopReason, stopTokenId) { Object.assign(state.stats, { stopReason, stopTokenId }); },
+        async _generateNTokensGPU(_last, count) {
+          if (failuresLeft-- > 0) throw new Error('batch failed');
+          return { tokens: Array.from({ length: count }, () => next++), actualCount: count };
+        },
+        async _decodeNextTokenViaLogits() { return next++; } };
+      const opts = { maxTokens, stopSequences: [sequence], suppressTokenIds: [], speculation,
+        executionPlan: { batchSize, readbackInterval: 1, disableMultiTokenDecode: false,
+          disableCommandBatching: false, maxBatchDecodeTokens: null, activationDtype: 'f32' } };
+      const emitted = [];
+      for await (const token of _runDecodeLoop.call(pipeline, [1], opts, {}, { stopTokenIds, eosToken: 99,
+        stopSequenceStart: 1, decodeToken: String, emitMode: 'token' })) emitted.push(token);
+      const label = `${path}: stop ids [${stopTokenIds}], sequence ${sequence}, budget ${maxTokens}`;
+      assert.deepEqual(emitted, emittedTokens, label);
+      assert.equal(state.stats.stopReason, reason, label);
+      assert.equal(state.stats.stopTokenId, reason === 'max-tokens' ? undefined : emittedTokens.at(-1), label);
+    }
+  }
   // A one-token budget is fulfilled by prefill without any decode invocation.
   const state = { useGPU: false, modelConfig: { hiddenSize: 4, numLayers: 1 },
     runtimeConfig: createDopplerConfig().runtime, weights: new Map(), stats: {}, batchingStats: {} };
