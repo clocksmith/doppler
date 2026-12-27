@@ -50,13 +50,15 @@ hardware, not by these.
 **What opens a GPU device.** A Node test gets a device only through the optional `webgpu`
 or `doe-gpu` package, so a checkout installed with `npm ci --omit=optional`, as CI installs,
 cannot open one (device tests fail there instead). The `unit-webgpu` suite in
-`tools/policies/test-coverage-policy.json` lists every test file outside `tests/kernels`
-that loads either package: `npm run test:unit:webgpu` runs those and `test:gpu` runs
-`tests/kernels`. The `unit`, `ci-smoke`, `tools-peer` and `tools-privacy` suites say
-`"gpuPackages": "blocked"`, and the runner refuses both packages there, so `npm test` and
-`check:behavior` open no device; a test that tries fails with the line to add to
-`unit-webgpu`. A file named alone (`node tools/run-node-tests.js <file>`) is not blocked:
-`node tools/run-node-tests.js --suite unit-webgpu --list` says whether it opens a device.
+`tools/policies/test-coverage-policy.json` lists the test files outside `tests/kernels`
+that can load either package, those that wait for a model folder or a variable included;
+`unit-browser` lists the ones that drive a browser. `npm run test:unit:webgpu`,
+`test:unit:browser` and `test:gpu` (`tests/kernels`) run them. The `unit`, `ci-smoke`,
+`tools-peer` and `tools-privacy` suites say `"gpuPackages": "blocked"`: the runner refuses
+both packages and any browser start in their Node processes, so `npm test` and
+`check:behavior` open no device, and a test that tries fails with a message naming the
+list to add it to. A file named alone (`node tools/run-node-tests.js <file>`) is not blocked: look for it in
+`--suite unit-webgpu --list` and `--suite unit-browser --list` first.
 
 There is no reading list: open the owner document for the change at hand.
 

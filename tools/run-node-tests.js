@@ -58,6 +58,9 @@ const GPU_BLOCK = new URL('./lib/block-gpu-packages.js', import.meta.url).href;
 // NODE_OPTIONS reaches the test and every process it starts.
 function suiteEnv(suite) {
   if (!blocksGpuPackages(suite)) return process.env;
+  if (process.env.DOPPLER_NODE_WEBGPU_MODULE) {
+    throw new Error(`The "${suite}" suite runs without a GPU device, and DOPPLER_NODE_WEBGPU_MODULE names a provider. Unset it, or run --suite unit-webgpu.`);
+  }
   return {
     ...process.env,
     DOPPLER_TEST_GPU_BLOCKED_SUITE: suite,

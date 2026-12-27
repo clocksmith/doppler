@@ -14,7 +14,7 @@ there is no pull-request or pre-merge gate.
 | Repository acceptance | `npm run check:green` | release, hardware work, or a change that justifies it |
 | Behavior checks only | `npm run check:behavior` | includes the whole unit suite; opens no GPU device |
 | Full check sweep | `npm run check:all` | release preparation or gate-policy changes |
-| Node tests | `npm run test:unit` | all non-kernel test directories, less the tests that load a GPU package; opens no GPU device |
+| Node tests | `npm run test:unit` | all non-kernel test directories, less the tests that load a GPU package or start a browser; opens no GPU device |
 | Node tests on a GPU | `npm run test:unit:webgpu` | hardware work and releases; opens a GPU device |
 | Kernel correctness | `tests/harness.html?workload=kernels` | after kernel changes |
 | Inference smoke | `tests/harness.html?workload=inference` | after pipeline changes |
@@ -37,13 +37,18 @@ them when those tools change. The gate refuses a test file that no suite runs, u
 `outsideSuites` in the same policy says what does run it. These are selection groups,
 not hardware evidence classes. Hardware-conditional tests report their own skips.
 
-`unit-webgpu` lists every test file outside `tests/kernels` that loads the optional
-`webgpu` or `doe-gpu` package, two of them beside the privacy tools. A suite that says
-`"gpuPackages": "blocked"` (`unit`, `ci-smoke`, `tools-peer`, `tools-privacy`) cannot
-load either package: `tools/run-node-tests.js` preloads
-`tools/lib/block-gpu-packages.js` into the test and every process it starts, and a load
-ends the test with the line to add to `unit-webgpu`. A file named without `--suite` is
-not blocked.
+`unit-webgpu` lists the test files outside `tests/kernels` that can load the optional
+`webgpu` or `doe-gpu` package, among them two beside the privacy tools and those that
+wait for a model folder or a variable. `unit-browser` lists the ones that start a
+browser. A suite that says `"gpuPackages": "blocked"` (`unit`, `ci-smoke`, `tools-peer`,
+`tools-privacy`) can neither load either package nor start a browser:
+`tools/run-node-tests.js` preloads `tools/lib/block-gpu-packages.js` into the test and
+the Node processes that inherit its environment, a load or a browser start ends the test
+with a message naming the list to add it to, and the suite refuses to start while
+`DOPPLER_NODE_WEBGPU_MODULE` names a provider.
+`tests/tooling/unit-suite-gpu-block.test.js` also refuses a blocked test file that
+imports Playwright, the GPU probe helper or either package, which catches a device test
+that waits for a model folder. A file named without `--suite` is not blocked.
 Coverage-specific exclusions and thresholds remain separate policy fields.
 
 Use `node tools/run-node-tests.js --suite unit --list` to inspect the exact JSON
