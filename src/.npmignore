@@ -523,7 +523,6 @@ formats/stable-sort-object.d.ts
 formats/tflite/types.d.ts
 formats/tokenizer/types.d.ts
 formats/tokenizer/types.js
-formats/weight-dtypes.d.ts
 gpu/buffer-identity.d.ts
 gpu/chunked-upload.d.ts
 gpu/constant-buffer.d.ts

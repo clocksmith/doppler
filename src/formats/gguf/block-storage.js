@@ -58,3 +58,13 @@ export function ggufBlockBytes(shape, dtype) {
   if (bytes > 0xffffffff) throw new Error('Packed GGUF storage exceeds addressable byte extents.');
   return bytes;
 }
+
+/** @type {readonly string[]} */
+const Q4K_RUNTIME_DTYPES = Object.freeze(['q4k', 'f16', 'f32']);
+
+/** @type {import('./block-storage.js').runtimeWeightDtypes} */
+export function runtimeWeightDtypes(storedDtype) {
+  if (storedDtype === 'q4k') return Q4K_RUNTIME_DTYPES;
+  if (isGgufBlockDtype(storedDtype)) return [storedDtype];
+  throw new Error(`No packed weight storage named "${storedDtype}".`);
+}

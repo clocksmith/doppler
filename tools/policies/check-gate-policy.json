@@ -141,14 +141,7 @@
         "package.json",
         "CHANGELOG.md",
         "models/catalog.json",
-        "src/index.js",
-        "src/index.d.ts",
-        "src/capsule-runtime.js",
-        "src/capsule-runtime.d.ts",
-        "src/client/provider.js",
-        "src/client/provider.d.ts",
-        "src/*.js",
-        "src/*.d.ts"
+        "src/**"
       ]
     },
     "kernels:check": {
