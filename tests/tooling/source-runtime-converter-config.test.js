@@ -194,4 +194,8 @@ assert.throws(() => createSourceRuntimeInference({
 // Families without the Qwen norm-gate meaning keep the recorded field unchanged.
 assert.equal(createSourceRuntimeInference({ model_type: 'gemma3', output_gate_type: 'Sigmoid' }).attention.outputGateType, 'sigmoid');
 
+// sliding_window_pattern 6 without layer_types: transformers makes layers 5, 11, 17, ... global.
+const { type, period, offset } = createSourceRuntimeInference({ model_type: 'gemma3_text', sliding_window_pattern: 6 }).layerPattern;
+assert.deepEqual([type, period, offset], ['every-n', 6, 5]);
+
 console.log('source-runtime-converter-config.test: ok');

@@ -26,11 +26,13 @@ export function computeGlobalLayers(
       return Array.from({ length: numLayers }, (_, i) => i).filter(i => i % 2 === 1);
     case 'every-n': {
       const n = pattern.period;
-      if (!Number.isFinite(n) || n <= 0) {
-        throw new Error('layerPattern.period must be a positive number for every-n patterns.');
+      if (!Number.isInteger(n) || n <= 0) {
+        throw new Error('layerPattern.period must be a whole number above 0 for every-n patterns.');
       }
-      const rawOffset = Number.isFinite(pattern.offset) ? Math.trunc(pattern.offset) : 0;
-      const offset = ((rawOffset % n) + n) % n;
+      const { offset } = pattern;
+      if (!Number.isInteger(offset)) {
+        throw new Error('layerPattern.offset must be a whole number for every-n patterns.');
+      }
       return Array.from({ length: numLayers }, (_, i) => i).filter(i => (((i - offset) % n + n) % n) === 0);
     }
     default:

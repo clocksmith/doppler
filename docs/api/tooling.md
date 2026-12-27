@@ -180,7 +180,7 @@ CLI notes:
   - `softTokenBudget`: per-request visual token budget when `image` is present
 - raw image payloads require `image.width` and `image.height`; `image.pixels` / `image.pixelDataBase64` must contain RGB or RGBA bytes
 - browser relay can rewrite a local `file://` `request.inferenceInput.image.url` onto the relay-owned static server; direct browser/Node surfaces otherwise require a decodable URL in the active runtime
-- a persisted direct-source manifest can be written with `node tools/materialize-source-manifest.js <source-dir-or-gguf>` and then loaded through `loadMode="http"` from a `file://` or hosted manifest root
+- a persisted direct-source manifest can be written with `node tools/materialize-source-manifest.js <source-dir-or-gguf>` and then loaded through `loadMode="http"` from a `file://` or hosted manifest root. On 2026-12-27 an original Gemma 3 checkpoint did not load this way; other families were not retried
 - in browser runs, a persisted direct-source artifact can now be cache-primed into OPFS and later reopened with `loadMode="opfs"` when the request includes `modelId` plus the explicit hosted `modelUrl`
 - debug runs and any run with active investigation instrumentation persist a `debugSnapshot` in the run result/report so probe and trace logs survive beyond live console output
 - prefer immutable Hugging Face revisions for reproducible hosted runs

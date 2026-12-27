@@ -205,20 +205,8 @@ function toParsedConfigFromMerged(merged, manifest) {
         );
       }
 
-      // Fail fast if every-n pattern lacks required period
-      if (patternType === 'every-n' && inf.layerPattern.period == null) {
-        throw new Error(
-          `Manifest "${merged.modelId}" has layerPattern.type='every-n' but period is missing. ` +
-          `Re-convert the model to include layerPattern.period.`
-        );
-      }
-      const period = inf.layerPattern.period;
-      const rawOffset = inf.layerPattern.offset;
-      const offset = (
-        Number.isFinite(rawOffset) && period != null && period > 0
-      )
-        ? ((Math.trunc(rawOffset) % period) + period) % period
-        : 0;
+      // Validated above: an every-n pattern has a whole period and offset.
+      const { period, offset } = inf.layerPattern;
       const pattern = inf.layerPattern.globalPattern;
       const patternKind = selectRuleValue(
         'inference',

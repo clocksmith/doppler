@@ -171,7 +171,7 @@ export interface ManifestLayerPatternSchema {
   globalPattern: 'odd' | 'even' | null;
   /** For every-n: period of global layers, null if not applicable */
   period: number | null;
-  /** For every-n: first global layer index modulo period, null if not applicable */
+  /** For every-n: first global layer, counted from 0 and taken modulo period; required there, null for other types */
   offset: number | null;
   /** For custom: explicit per-layer architecture tags, null if not applicable */
   layerTypes: LayerType[] | null;

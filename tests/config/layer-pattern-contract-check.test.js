@@ -52,5 +52,8 @@ assert.deepEqual(computeGlobalLayers({ type: 'alternating', globalPattern: 'even
 assert.deepEqual(computeGlobalLayers({ type: 'alternating', globalPattern: 'odd' }, 6), [1, 3, 5]);
 assert.deepEqual(computeGlobalLayers({ type: 'every-n', period: 6, offset: 5 }, 12), [5, 11]);
 assert.deepEqual(computeGlobalLayers({ type: 'every-n', period: 6, offset: -1 }, 12), [5, 11]);
+for (const offset of [undefined, null, '5']) {
+  assert.throws(() => computeGlobalLayers({ type: 'every-n', period: 6, offset }, 12), /offset must be a whole number/);
+}
 
 console.log('layer-pattern-contract-check.test: ok');

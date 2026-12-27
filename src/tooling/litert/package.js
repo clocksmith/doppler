@@ -209,11 +209,11 @@ export function isGemma4GlobalLayer(runtimeProfile, layerIndex) {
     return false;
   }
   const period = Number(layerPattern.period);
-  const rawOffset = Number(layerPattern.offset ?? 0);
-  if (!Number.isInteger(period) || period <= 0) {
-    return false;
+  const { offset } = layerPattern;
+  if (!Number.isInteger(period) || period <= 0) return false;
+  if (!Number.isInteger(offset)) {
+    throw new Error('direct-source runtime: layerPattern.offset must be a whole number for every-n patterns.');
   }
-  const offset = ((rawOffset % period) + period) % period;
   return (((layerIndex - offset) % period) + period) % period === 0;
 }
 

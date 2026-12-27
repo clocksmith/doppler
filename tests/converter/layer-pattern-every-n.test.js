@@ -145,4 +145,18 @@ assert.deepEqual(firstTwelveOffset, [
   'sliding_attention',
 ]);
 
+// A period or offset that is not a whole number is refused. An empty offset used to count as 0,
+// and a period given as text joined with the numbers: both named the wrong layers.
+const withPattern = (layerPattern) => ({
+  ...manifest,
+  inference: { ...manifest.inference, layerPattern: { ...manifest.inference.layerPattern, ...layerPattern } },
+});
+for (const offset of [undefined, null, '5', 5.5]) {
+  assert.throws(() => parseModelConfig(withPattern({ offset }), null), /layerPattern\.offset must be a whole number for every-n/);
+}
+for (const period of [undefined, null, '6', 0, 6.5, -6]) {
+  assert.throws(() => parseModelConfig(withPattern({ period }), null), /layerPattern\.period must be a whole number above 0 for every-n/);
+}
+assert.doesNotThrow(() => parseModelConfig(withPattern({ type: 'uniform', period: null, offset: null }), null));
+
 console.log('layer-pattern-every-n.test: ok');

@@ -206,8 +206,9 @@ function applyLayerPatternConfig(inference, rawConfig) {
   if (slidingWindowPattern != null) {
     inference.layerPattern.type = 'every-n';
     inference.layerPattern.globalPattern = null;
+    // The source counts from 1: layers period, 2 x period, ... are global.
     inference.layerPattern.period = Math.trunc(slidingWindowPattern);
-    inference.layerPattern.offset = null;
+    inference.layerPattern.offset = inference.layerPattern.period - 1;
     inference.layerPattern.layerTypes = null;
   }
 }

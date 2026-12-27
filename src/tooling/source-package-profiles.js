@@ -40,7 +40,7 @@ function resolveProfileLayerTypes(profile) {
   const layerPattern = manifestInference?.layerPattern ?? null;
   const numLayers = Number(profile?.runtime?.architecture?.numLayers ?? 0);
   const period = Number(layerPattern?.period ?? 0);
-  const offset = Number(layerPattern?.offset ?? 0);
+  const offset = layerPattern?.offset;
   if (
     layerPattern?.type !== 'every-n'
     || !Number.isInteger(numLayers)
