@@ -497,8 +497,13 @@ Measured on 2026-12-27 with the two Qwen 3.5 0.8B files:
   6.4 to 8.7% shorter. Two runs without the workspace differ by 0.4% at most, the gain is the same with the
   loading order reversed, and the workspace served every step. The first token is not shown to move.
 
-On that AMD GPU, answers of 256 tokens and Gemma 3 270M, which the rule leaves off, were measured without
-these controls. They are being taken again, so no figure is given.
+For answers of 256 tokens on that AMD GPU no figure is given. With one file the two loading orders disagree;
+with the other the gain is above the noise in both orders, but two runs without the workspace already differ
+by 2.3% and the pairs are few.
+
+The rule leaves Gemma 3 270M off. On that AMD GPU it decoded 2.5 to 2.7% faster with the setting for answers
+of 16 tokens, where two runs without it do not differ, and nothing is shown for 64 or 256. That is little for
+the memory the setting takes.
 
 On Apple GPUs the rule's other file, `qwen-3-5-0-8b-text-q4k-af32`, has only the decode pairs of
 commit 954871305 (+8.3%).
