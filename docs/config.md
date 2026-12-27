@@ -429,11 +429,16 @@ buffers above the loaded model, sync / async, in MiB:
 | Prompt tokens | AMD laptop GPU, D3D12 | Apple laptop GPU, Metal |
 | --- | --- | --- |
 | 232 | 169 / 288 | |
-| 796 | 579 / 1,106 | |
-| 1,400 | 1,180 / 2,244 | |
-| 2,000 | 2,073 / 3,096 | 1,609 / 3,157 |
-| 3,000 | 2,108 / 4,155 | 1,594 / 3,126 |
-| 4,000 | | 3,649 / stopped at a limit of 6,144 |
+| 796 | 459 / 867 | |
+| 1,400 | 769 / 1,484 | |
+| 2,000 | 1,077 / 2,097 | 1,096 / 2,117 |
+| 3,000 | 2,108 / 4,155 | 1,610 / 3,142 |
+| 4,000 | | 2,123 / 4,164 |
+
+Each cell is a process of its own that had read one short prompt before: 32 tokens on the AMD GPU, 80 on the
+Apple one. A process that has read longer ones can hold up to about 1 GiB more, because the pool keeps their
+buffers. Async takes 1.7 to 2 times as much at every length. Why the AMD figure doubles from 2,000 to 3,000
+tokens, and the Apple one does not, is not known.
 
 What async gains on that AMD GPU was measured without controlling Node's garbage collections, so no figure is
 given. At 3,000 tokens a request stayed without an answer in 4 of 5 processes, and no error was raised. The
@@ -467,17 +472,17 @@ It is one of the [speed settings](#speed-settings). Results report what a run di
 `preparedDecodeWorkspace`; a step that cannot reuse the workspace decodes the ordinary way and
 is counted there with its reason.
 
-Measured on 2026-12-27 with Qwen 3.5 0.8B (`qwen-3-5-0-8b-q4k-ehaf16`):
+Measured on 2026-12-27 with the two Qwen 3.5 0.8B files:
 
-- Apple M6, Metal, webgpu 0.4.0: the whole request is 3 to 8% shorter for answers of 8 to 256
-  tokens; decode alone is 7 to 9% faster.
-- An AMD laptop GPU, D3D12: decode is 3 to 11% faster for answers of up to 64 tokens. From 128
-  tokens on nothing is measurable, and the whole request does not change beyond the noise.
-- The time to the first token does not grow for answers of 1 to 256 tokens.
-- Gemma 3 270M, which the rule leaves off, decodes 16% slower with the setting on that AMD GPU.
+- Apple M6, Metal, webgpu 0.4.0, `qwen-3-5-0-8b-q4k-ehaf16`: the whole request is 3 to 8% shorter for
+  answers of 8 to 256 tokens; decode alone is 7 to 9% faster. The time to the first token does not grow.
+- An AMD laptop GPU, D3D12, both files, in Node with a collection forced before each request: decode is 4 to
+  6% faster for answers of 16 tokens and 8 to 11% for 64, in every pair. The whole request is 2.5 to 3.6% and
+  6.4 to 8.7% shorter. Two runs without the workspace differ by 0.4% at most, the gain is the same with the
+  loading order reversed, and the workspace served every step. The first token is not shown to move.
 
-The figures for that AMD GPU were measured without controlling Node's garbage collections and are being
-retaken.
+On that AMD GPU, answers of 256 tokens and Gemma 3 270M, which the rule leaves off, were measured without
+these controls. They are being taken again, so no figure is given.
 
 On Apple GPUs the rule's other file, `qwen-3-5-0-8b-text-q4k-af32`, has only the decode pairs of
 commit 954871305 (+8.3%).

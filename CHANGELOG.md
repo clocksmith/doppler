@@ -75,13 +75,14 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
 ### Faster
 
 - Under Windows, the two Qwen 3.5 0.8B files read prompts faster, with a shader that keeps the recurrent
-  state in registers. In Node the first token comes 21% sooner at 232 tokens and 27% at 796 on an AMD
-  `rdna-3` laptop GPU. On an Intel `xe-2lpg` one it comes 12% sooner at 232 tokens; at 796 it comes 15%
-  sooner with a pause between requests, and nothing is gained back to back, because Node's garbage
-  collections take the gain. Browsers are unmeasured (f024020ad, 1d3bd2ce6).
+  state in registers. In Node the first token comes 21% sooner at 232 tokens and 26 to 27% at 796 on an
+  AMD `rdna-3` laptop GPU. On an Intel `xe-2lpg` one it comes 15 to 17.5% sooner at 232 tokens, but
+  about 3% later at 796 when requests follow back to back, although the GPU works less. The reason is
+  not known. Browsers are unmeasured (f024020ad, 1d3bd2ce6).
 - The same two files decode faster by keeping their buffers between steps, at the cost of memory: 7 to
-  9% on an Apple M6, and not settled on an AMD laptop GPU, where Node's garbage collections were not
-  controlled (130163e8b, b36bdd3d2, 954871305; the figures in the last two are corrected in 304f4e85f).
+  9% on an Apple M6. On an AMD laptop GPU it is 4 to 6% for answers of 16 tokens and 8 to 11% for 64;
+  for 256 tokens it is not settled there (130163e8b, b36bdd3d2, 954871305; the figures in the last two
+  are corrected in 304f4e85f).
 - Gemma 3 270M decodes in groups of eight tokens: 44 to 46% faster on an Apple M6. Text arrives eight
   tokens at a time (9a4e07dd2).
 - Sampling on the GPU costs the same for every top-k: Qwen 3.5 0.8B at top-k 40 went from 97 to 128
