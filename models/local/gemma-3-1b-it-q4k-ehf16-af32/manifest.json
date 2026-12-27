@@ -25,6 +25,8 @@
   "inference": {
     "schema": "doppler.execution/v1",
     "attention": {
+      "queryKeyNormType": "rmsnorm",
+      "queryKeyNormAxis": "head",
       "queryPreAttnScalar": 256,
       "attnLogitSoftcapping": null,
       "slidingWindow": 512,
@@ -66,7 +68,10 @@
       "ropeLocalYarnOriginalMaxPos": null,
       "ropeLocalPartialRotaryFactor": null,
       "ropeFrequencyBaseDim": null,
-      "ropeLocalFrequencyBaseDim": null
+      "ropeLocalFrequencyBaseDim": null,
+      "longropeShortFactor": null,
+      "longropeLongFactor": null,
+      "longropeOriginalMaxPos": null
     },
     "output": {
       "finalLogitSoftcapping": null,
@@ -74,20 +79,36 @@
       "scaleEmbeddings": true,
       "embeddingTranspose": false,
       "embeddingVocabSize": null,
-      "embeddingPostprocessor": null
+      "embeddingPostprocessor": null,
+      "embeddingScale": null,
+      "logitInputScale": 1
     },
     "layerPattern": {
-      "type": "every_n",
+      "type": "every-n",
       "globalPattern": null,
       "period": 6,
       "offset": 5,
-      "layerTypes": null
+      "layerTypes": null,
+      "residualBranchScale": 1
     },
     "chatTemplate": {
       "type": "gemma",
       "enabled": true
     },
+    "supportsEmbedding": false,
+    "supportsSequence": false,
+    "supportsRerank": false,
+    "supportsTranscription": false,
+    "supportsVision": false,
+    "rerank": null,
+    "sequence": null,
+    "diffusionGemma": null,
+    "hyperConnections": null,
+    "indexedAttention": null,
+    "ngramEmbedding": null,
     "pipeline": null,
+    "executionSchedule": null,
+    "loopArchitecture": null,
     "session": {
       "compute": {
         "defaults": {
@@ -142,15 +163,15 @@
           "decodedDtype": "f32"
         },
         "prefetch": {
-          "mode": "next_token",
+          "mode": "next-token",
           "rowsAhead": 1
         },
         "gpuUpload": {
-          "mode": "per_step_slices",
+          "mode": "per-step-slices",
           "stagingRows": 2
         },
         "hotCache": {
-          "mode": "prepared_tokens",
+          "mode": "prepared-tokens",
           "maxTokens": 1024,
           "maxBytes": 134217728,
           "outputDtype": "f32"
@@ -194,7 +215,7 @@
         "residual": {
           "kernel": "residual.wgsl",
           "entry": "main",
-          "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+          "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
         },
         "gelu": {
           "kernel": "gelu.wgsl",
@@ -242,7 +263,7 @@
         "sample": {
           "kernel": "sample.wgsl",
           "entry": "sample_single_pass",
-          "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
+          "digest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615"
         }
       },
       "preLayer": [
@@ -412,12 +433,9 @@
       ],
       "policies": {
         "unsupportedPrecision": "error",
-        "dtypeTransition": "require_cast_step",
+        "dtypeTransition": "require-cast-step",
         "unresolvedKernel": "error"
       }
-    },
-    "largeWeights": {
-      "gpuResidentOverrides": null
     }
   },
   "shards": [
@@ -425,128 +443,128 @@
       "index": 0,
       "filename": "shard_00000.bin",
       "size": 67108864,
-      "hash": "7942ebdbfdc232d4d265551884baa0f57376d8c31411d26c484d87a8d785483f",
-      "blake3": "7942ebdbfdc232d4d265551884baa0f57376d8c31411d26c484d87a8d785483f",
+      "hash": "ec1a9fb76b8ce6bdd00e3eec0038953e4aae397f7d80a364c402a620c025d905",
+      "blake3": "ec1a9fb76b8ce6bdd00e3eec0038953e4aae397f7d80a364c402a620c025d905",
       "offset": 0
     },
     {
       "index": 1,
       "filename": "shard_00001.bin",
       "size": 67108864,
-      "hash": "d8c8da07da459e5b98b28fd7bb61bb86360e50dc6915d2490335dc57847bbb2a",
-      "blake3": "d8c8da07da459e5b98b28fd7bb61bb86360e50dc6915d2490335dc57847bbb2a",
+      "hash": "995e4c59e1c8e1f162f0e0c9468e3a810549e83804ede31f72eb87b7433b596a",
+      "blake3": "995e4c59e1c8e1f162f0e0c9468e3a810549e83804ede31f72eb87b7433b596a",
       "offset": 67108864
     },
     {
       "index": 2,
       "filename": "shard_00002.bin",
       "size": 67108864,
-      "hash": "ef667deb46b9209067b970053a46b5c45383ad5c7d1e837b2efd5c501ff3346d",
-      "blake3": "ef667deb46b9209067b970053a46b5c45383ad5c7d1e837b2efd5c501ff3346d",
+      "hash": "3123e7f041066f797d4ce002296b446fbe948a780b1163a0017ac07504814512",
+      "blake3": "3123e7f041066f797d4ce002296b446fbe948a780b1163a0017ac07504814512",
       "offset": 134217728
     },
     {
       "index": 3,
       "filename": "shard_00003.bin",
       "size": 67108864,
-      "hash": "3b3a3c8096ec36d27eb2478d70b63c0a39caf9296be84a856e693f2cd9006f6f",
-      "blake3": "3b3a3c8096ec36d27eb2478d70b63c0a39caf9296be84a856e693f2cd9006f6f",
+      "hash": "cbf286daee3eb2244217eeca043b1727a39c587284a1088f5f1701bc4b0faadd",
+      "blake3": "cbf286daee3eb2244217eeca043b1727a39c587284a1088f5f1701bc4b0faadd",
       "offset": 201326592
     },
     {
       "index": 4,
       "filename": "shard_00004.bin",
       "size": 67108864,
-      "hash": "8c81318065ec35a89d004cea743b75009809fdc5f01fee2d70b6a906ef2835bf",
-      "blake3": "8c81318065ec35a89d004cea743b75009809fdc5f01fee2d70b6a906ef2835bf",
+      "hash": "b72760086d262409df88d811c924e972d3393286b7a40005198539b6f4309d07",
+      "blake3": "b72760086d262409df88d811c924e972d3393286b7a40005198539b6f4309d07",
       "offset": 268435456
     },
     {
       "index": 5,
       "filename": "shard_00005.bin",
       "size": 67108864,
-      "hash": "655edcd7e804ae43ed219bf822915260523e866b2a6dcdcc3bf9549c61e122f6",
-      "blake3": "655edcd7e804ae43ed219bf822915260523e866b2a6dcdcc3bf9549c61e122f6",
+      "hash": "7c087c0d414df58d7f38f45da76add8dcdcaeca7b772db46fe93643d84e5475b",
+      "blake3": "7c087c0d414df58d7f38f45da76add8dcdcaeca7b772db46fe93643d84e5475b",
       "offset": 335544320
     },
     {
       "index": 6,
       "filename": "shard_00006.bin",
       "size": 67108864,
-      "hash": "20b3e8795a63cb877a63122c56a65758c7c80623d0bd5fbb15fb9a14ea0d659e",
-      "blake3": "20b3e8795a63cb877a63122c56a65758c7c80623d0bd5fbb15fb9a14ea0d659e",
+      "hash": "66d3e12f24baf7f7acbe82f54ece1541c6c684d04c75eee93911804b5d14d46d",
+      "blake3": "66d3e12f24baf7f7acbe82f54ece1541c6c684d04c75eee93911804b5d14d46d",
       "offset": 402653184
     },
     {
       "index": 7,
       "filename": "shard_00007.bin",
       "size": 67108864,
-      "hash": "403f62c9ac4184fd1123ea89a772b36657474b4e6a1191fb4c07fb25fe44be31",
-      "blake3": "403f62c9ac4184fd1123ea89a772b36657474b4e6a1191fb4c07fb25fe44be31",
+      "hash": "614089f1fc3f3d772e2f0fcf1a8197d5c48dbdbd4381580705bd4ed9c333da16",
+      "blake3": "614089f1fc3f3d772e2f0fcf1a8197d5c48dbdbd4381580705bd4ed9c333da16",
       "offset": 469762048
     },
     {
       "index": 8,
       "filename": "shard_00008.bin",
       "size": 67108864,
-      "hash": "200adb7ec4d486cc3bc837af6be8f2e6ba421d062f5a00476f34c0cb62afcf41",
-      "blake3": "200adb7ec4d486cc3bc837af6be8f2e6ba421d062f5a00476f34c0cb62afcf41",
+      "hash": "ba13683c72d98dd56cdf10e6c1244ea7d13e3aa9625f57c094186b54391a664c",
+      "blake3": "ba13683c72d98dd56cdf10e6c1244ea7d13e3aa9625f57c094186b54391a664c",
       "offset": 536870912
     },
     {
       "index": 9,
       "filename": "shard_00009.bin",
       "size": 67108864,
-      "hash": "58dde0231e8d41633ba13afd824cee261a5b5c799d45ab9a9c6d5fc7f645e967",
-      "blake3": "58dde0231e8d41633ba13afd824cee261a5b5c799d45ab9a9c6d5fc7f645e967",
+      "hash": "81d978f84e7819a82d9e8c4a86b86f4b06f13f64737f2f11b8c377fb55a090e4",
+      "blake3": "81d978f84e7819a82d9e8c4a86b86f4b06f13f64737f2f11b8c377fb55a090e4",
       "offset": 603979776
     },
     {
       "index": 10,
       "filename": "shard_00010.bin",
       "size": 67108864,
-      "hash": "8a7ff885352836f8fe53ee92ce8ed9ea1d56495f1077382241ddbbd4850d4aa3",
-      "blake3": "8a7ff885352836f8fe53ee92ce8ed9ea1d56495f1077382241ddbbd4850d4aa3",
+      "hash": "34551e374230f5f271f8649314e7d049c9e1a17b5d82ef6a391bcb3b9c7b0c26",
+      "blake3": "34551e374230f5f271f8649314e7d049c9e1a17b5d82ef6a391bcb3b9c7b0c26",
       "offset": 671088640
     },
     {
       "index": 11,
       "filename": "shard_00011.bin",
       "size": 67108864,
-      "hash": "23cdd46c97ba7a0e1434468db1b5ec82ea08eccb67744f813639040cd3ae9955",
-      "blake3": "23cdd46c97ba7a0e1434468db1b5ec82ea08eccb67744f813639040cd3ae9955",
+      "hash": "3fb09ac2906185e50d07c5a07a184c1f3fac212d708e7b1b5ed985e634bb4555",
+      "blake3": "3fb09ac2906185e50d07c5a07a184c1f3fac212d708e7b1b5ed985e634bb4555",
       "offset": 738197504
     },
     {
       "index": 12,
       "filename": "shard_00012.bin",
       "size": 67108864,
-      "hash": "227f2d627baef8934d6ba0d247fab4388cc9ba11c58d7f1d027233705a7911b9",
-      "blake3": "227f2d627baef8934d6ba0d247fab4388cc9ba11c58d7f1d027233705a7911b9",
+      "hash": "7ebf443a3978bcfe6abcb707375ea6b2c68b4e39c48a081fb73648b252859c4f",
+      "blake3": "7ebf443a3978bcfe6abcb707375ea6b2c68b4e39c48a081fb73648b252859c4f",
       "offset": 805306368
     },
     {
       "index": 13,
       "filename": "shard_00013.bin",
       "size": 67108864,
-      "hash": "f1902fdd3e7ddf9f1be22ecd9f26d17edf66fd2948d5b6e82199143ca53afb46",
-      "blake3": "f1902fdd3e7ddf9f1be22ecd9f26d17edf66fd2948d5b6e82199143ca53afb46",
+      "hash": "ba752141642b90b87c0f4c092eb7ef5f1f45adf56f9906c0df5aaa8da5c153b8",
+      "blake3": "ba752141642b90b87c0f4c092eb7ef5f1f45adf56f9906c0df5aaa8da5c153b8",
       "offset": 872415232
     },
     {
       "index": 14,
       "filename": "shard_00014.bin",
       "size": 67108864,
-      "hash": "ab0285b11a06bf3c937b64c5aef2246b1e5f5af4933c29c5c6fb85655de3c224",
-      "blake3": "ab0285b11a06bf3c937b64c5aef2246b1e5f5af4933c29c5c6fb85655de3c224",
+      "hash": "14b20b3e8b9bcafd68f797122e1dc9f2dfc9bffde92457ab8d8550254741c9dd",
+      "blake3": "14b20b3e8b9bcafd68f797122e1dc9f2dfc9bffde92457ab8d8550254741c9dd",
       "offset": 939524096
     },
     {
       "index": 15,
       "filename": "shard_00015.bin",
       "size": 18860288,
-      "hash": "da6cb2f3cbb3a032c9ffaf2acf3f724009ff8cdb9be2f4fd4715fef8d96f044f",
-      "blake3": "da6cb2f3cbb3a032c9ffaf2acf3f724009ff8cdb9be2f4fd4715fef8d96f044f",
+      "hash": "879139d461f01385e0bc9c6968a61c849b97d29ca8319933ecc0df57d6d38e5c",
+      "blake3": "879139d461f01385e0bc9c6968a61c849b97d29ca8319933ecc0df57d6d38e5c",
       "offset": 1006632960
     }
   ],
@@ -4433,7 +4451,7 @@
     "convertedAt": "2026-02-26T20:19:47.896Z",
     "hasTokenizer": true,
     "manifestRefresh": {
-      "at": "2026-04-09T01:07:09.823Z",
+      "at": "2026-12-27T06:44:30.181Z",
       "source": "local-hash-resync",
       "config": "gemma-3-1b-it-q4k-ehf16-af32.json"
     },
@@ -4449,11 +4467,20 @@
     "addBosToken": true
   },
   "artifactIdentity": {
-    "sourceCheckpointId": "google/gemma-3-1b-it",
-    "weightPackId": "gemma-3-1b-it-q4k-ehf16-af32-wp-catalog-v1",
-    "manifestVariantId": "gemma-3-1b-it-q4k-ehf16-af32-mv-exec-v1",
     "artifactCompleteness": "complete",
-    "conversionConfigDigest": "sha256:4cb436e6cef0ec34db547620facae3ab224162a649186aa66d7d4ff63badfe9a"
+    "conversionConfigDigest": "sha256:dcbdf58cb02dc895a90ecf74f47af71800320fda597921fe7c41915716b78d24",
+    "conversionConfigPath": "src/config/conversion/gemma3/gemma-3-1b-it-q4k-ehf16-af32.json",
+    "manifestVariantId": "gemma-3-1b-it-q4k-ehf16-af32-mv-exec-v1",
+    "materializationProfile": "auto",
+    "modalitySet": [
+      "text"
+    ],
+    "shardSetHash": "sha256:37772fdb609e39cd9e4d535198b48f1ca42d0c4219436f3469cfc187f6aa370b",
+    "sourceCheckpointId": "google/gemma-3-1b-it",
+    "sourceFormat": "safetensors",
+    "weightCapsuleHash": "sha256:a022d46e40daf663f5251d991938847f38142b4c6a3547141acdacdba0557199",
+    "weightCapsuleId": "gemma-3-1b-it-q4k-ehf16-af32-wp-catalog-v1",
+    "weightPackId": "gemma-3-1b-it-q4k-ehf16-af32-wp-catalog-v1"
   },
   "integrityExtensions": {
     "contractVersion": 1,
@@ -4816,10 +4843,10 @@
           "compilerVersion": "doe-tsir-bootstrap-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [
-              "reduction_order",
-              "accum_dtype"
+              "reduction-order",
+              "accum-dtype"
             ],
-            "class": "algorithm_exact",
+            "class": "algorithm-exact",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },
@@ -4836,10 +4863,10 @@
           "compilerVersion": "doe-tsir-bootstrap-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [
-              "reduction_order",
-              "accum_dtype"
+              "reduction-order",
+              "accum-dtype"
             ],
-            "class": "algorithm_exact",
+            "class": "algorithm-exact",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },
@@ -4856,7 +4883,7 @@
           "compilerVersion": "doe-tsir-bootstrap-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [],
-            "class": "tolerance_bounded",
+            "class": "tolerance-bounded",
             "toleranceEpsilon": 0.000001,
             "toleranceMetric": "max_abs"
           },
@@ -4873,7 +4900,7 @@
           "compilerVersion": "doe-tsir-bootstrap-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [],
-            "class": "tolerance_bounded",
+            "class": "tolerance-bounded",
             "toleranceEpsilon": 0.000001,
             "toleranceMetric": "max_abs"
           },
@@ -4890,7 +4917,7 @@
           "compilerVersion": "doe-tsir-bootstrap-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [],
-            "class": "bit_exact_solo",
+            "class": "bit-exact-solo",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },
@@ -4907,7 +4934,7 @@
           "compilerVersion": "doe-tsir-bootstrap-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [],
-            "class": "bit_exact_solo",
+            "class": "bit-exact-solo",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },
@@ -4924,7 +4951,7 @@
           "compilerVersion": "doe-tsir-real-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [],
-            "class": "bit_exact_solo",
+            "class": "bit-exact-solo",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },
@@ -4941,7 +4968,7 @@
           "compilerVersion": "doe-tsir-real-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [],
-            "class": "bit_exact_solo",
+            "class": "bit-exact-solo",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },
@@ -4958,10 +4985,10 @@
           "compilerVersion": "doe-tsir-real-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [
-              "reduction_order",
-              "accum_dtype"
+              "reduction-order",
+              "accum-dtype"
             ],
-            "class": "algorithm_exact",
+            "class": "algorithm-exact",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },
@@ -4978,10 +5005,10 @@
           "compilerVersion": "doe-tsir-real-2026-04-24",
           "exactness": {
             "algorithmExactInvariants": [
-              "reduction_order",
-              "accum_dtype"
+              "reduction-order",
+              "accum-dtype"
             ],
-            "class": "algorithm_exact",
+            "class": "algorithm-exact",
             "toleranceEpsilon": 0,
             "toleranceMetric": ""
           },

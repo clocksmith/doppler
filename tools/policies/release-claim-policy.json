@@ -66,27 +66,6 @@
       }
     },
     {
-      "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
-      "mode": "text",
-      "surface": [
-        "node"
-      ],
-      "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-06-24",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "runtime-report",
-        "reportPath": "reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json",
-        "metricPath": "metrics.decodeTokensPerSec",
-        "minValue": 0,
-        "unit": "tokens/sec"
-      }
-    },
-    {
       "modelId": "gemma-3-270m-it-f16-af32",
       "mode": "text",
       "surface": [
@@ -250,27 +229,6 @@
       "performanceEvidence": {
         "kind": "runtime-report",
         "reportPath": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json",
-        "metricPath": "metrics.decodeTokensPerSec",
-        "minValue": 0,
-        "unit": "tokens/sec"
-      }
-    },
-    {
-      "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
-      "mode": "text",
-      "surface": [
-        "node"
-      ],
-      "verificationSource": "runtime-verify",
-      "lastVerifiedAt": "2026-04-18",
-      "artifactFormat": "rdrr",
-      "evidence": {
-        "kind": "runtime-verify",
-        "reportPath": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json"
-      },
-      "performanceEvidence": {
-        "kind": "runtime-report",
-        "reportPath": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json",
         "metricPath": "metrics.decodeTokensPerSec",
         "minValue": 0,
         "unit": "tokens/sec"

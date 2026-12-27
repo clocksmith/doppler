@@ -47,8 +47,8 @@
     {
       "dopplerModelId": "gemma-3-1b-it-q4k-ehf16-af32",
       "defaultTjsModelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
-      "defaultDopplerSource": "quickstart-registry",
-      "modelBaseDir": null,
+      "defaultDopplerSource": "local",
+      "modelBaseDir": "local",
       "defaultDopplerSurface": "auto",
       "defaultDopplerFormat": "rdrr",
       "defaultTjsFormat": "onnx",

@@ -1,0 +1,55 @@
+{
+  "receiptVersion": "doppler_gemma4_preflight_receipt_v1",
+  "schemaVersion": 1,
+  "surface": "node",
+  "runtime": "dopplerx",
+  "target": "gpuResidentEmbeddingLimit",
+  "scope": "Adapter limits for the GPU-resident embedding only. The model was not loaded or run.",
+  "status": "pass",
+  "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+  "generatedAt": "2026-12-27T07:28:07.403Z",
+  "observedWith": "node WebGPU provider plus resolveManifestGpuResidentEmbeddingLimitError",
+  "manifest": {
+    "path": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+    "sha256": "sha256:43feb6175edcdda23cf33cc580242e22c88b6eda870776efc81ae410dc262ea2"
+  },
+  "adapterInfo": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "apple-m6",
+    "description": "Metal driver on macOS Version 27.3.1 (Build 26C91)"
+  },
+  "capabilities": {
+    "hasF16": true,
+    "hasSubgroups": true
+  },
+  "deviceLimits": {
+    "maxStorageBufferBindingSize": 4294967295,
+    "maxBufferSize": 4294967295,
+    "maxStorageBuffersPerShaderStage": 10
+  },
+  "embedding": {
+    "tensorName": "model.language_model.embed_tokens.weight",
+    "dtype": "F16",
+    "shape": [
+      262144,
+      1536
+    ],
+    "tensorSizeBytes": 805306368,
+    "kernel": {
+      "kernel": "gather_split8_f16_vec4_f32_out.wgsl",
+      "entry": "gather_vec4_f32_out",
+      "digest": "sha256:bc88d2106f80121ccb1f91f1ee0980173fe88bec5fe04cc941bdbc59b28e8ae1"
+    }
+  },
+  "preflight": {
+    "ok": true,
+    "splitKernelExpected": true,
+    "activeSplitKernelMaxSections": 8,
+    "maxSplitEmbeddingSections": 8,
+    "requiredSplitSections": 1,
+    "requiredStorageBuffers": 10,
+    "largeWeightMaxBytes": 3865470565,
+    "rowsPerSplitSection": 1258291
+  }
+}

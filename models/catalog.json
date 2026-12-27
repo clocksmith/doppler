@@ -298,7 +298,7 @@
         "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
       },
       "baseUrl": null,
-      "quickstart": true,
+      "quickstart": false,
       "demoLabel": "Gemma 3 1B",
       "demoRole": "Larger Gemma text model",
       "sizeBytes": 1044786820,
@@ -319,17 +319,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-24",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU quickstart smoke is package-visible at reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json. The report produced coherent text, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04, its weight digests match none of its 16 weight files, and it names the wrong layers as global. The weights themselves are intact. Checked on 2026-12-27 on main. The last passing check was on 2026-06-24, before those fields were required: reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json. By the published history the stated digest of its first weight file has been wrong since 2026-03-12, so that check cannot have been a hash-checked load of the published copy. The model is not offered by name until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -385,7 +385,7 @@
         "path": "models/gemma-4-e2b-it-q4k-ehf16-af32"
       },
       "baseUrl": null,
-      "quickstart": true,
+      "quickstart": false,
       "demoVisible": false,
       "sizeBytes": 7094076955,
       "quickstartRequirements": {
@@ -405,17 +405,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-04-18",
-          "source": "runtime-verify",
-          "notes": "Package-visible runtime evidence is staged at reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. Checked on 2026-12-27 on main. The last passing check was on 2026-04-18, before that change: reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json. The model is not offered by name until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }

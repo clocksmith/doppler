@@ -112,7 +112,7 @@
     "sourceCheckpointCount": 23,
     "conversionOnlyConfigCount": 23,
     "hfPublishedModelCount": 22,
-    "verifiedModelCount": 31,
+    "verifiedModelCount": 29,
     "benchmarkSelectedSourceCount": 1,
     "benchmarkPendingSourceCount": 22,
     "tierCounts": {
@@ -1932,13 +1932,13 @@
       "tier": "small",
       "minSizeBytes": 1044786820,
       "minSizeLabel": "0.97 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "verification-failed",
       "preferredArchitecture": {
-        "status": "pending-benchmark-comparison",
-        "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
-        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
+        "status": "verification-failed",
+        "modelId": null,
+        "architecture": null,
         "evidence": {
-          "runtimeReport": "reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json",
+          "runtimeReport": null,
           "compareResult": null,
           "summarySvg": null
         }
@@ -1989,9 +1989,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-06-24",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
@@ -2002,11 +2002,11 @@
             "revision": "7c3d30e300bcb02cbd68fb0db3eee64fbf738f99",
             "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
           },
-          "quickstart": true,
+          "quickstart": false,
           "compare": {
             "profile": {
               "kind": "generation",
-              "dopplerSource": "quickstart-registry",
+              "dopplerSource": "local",
               "dopplerFormat": "rdrr",
               "tjsModelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
               "tjsDtype": null,
@@ -2018,13 +2018,13 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
             "summarySvgExists": false,
-            "localClaimLaneId": "gemma-3-1b-it-q4k-rdrr"
+            "localClaimLaneId": null
           },
           "actions": {
             "verifyCommand": "node tools/run-registry-verify.js gemma-3-1b-it-q4k-ehf16-af32 --surface auto",
@@ -2061,18 +2061,20 @@
                 "command": "node tools/compare-engines.js --model-id gemma-3-1b-it-q4k-ehf16-af32 --workload p512-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
               }
             ],
-            "primaryNextCommand": "node tools/compare-engines.js --model-id gemma-3-1b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-3-1b-it-q4k-ehf16-af32 --surface auto"
           },
           "missing": [
+            "runtime-verify",
+            "claim-lane",
             "compare-result",
             "summary-svg"
           ],
-          "nextGate": "compare-result"
+          "nextGate": "runtime-verify"
         }
       ],
-      "nextAction": "Run compare/bench receipts for gemma-3-1b-it-q4k-ehf16-af32.",
-      "nextGate": "compare-result",
-      "nextCommand": "node tools/compare-engines.js --model-id gemma-3-1b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextAction": "Fix failed runtime verification for gemma-3-1b-it-q4k-ehf16-af32; keep it unpromoted until a passing receipt exists.",
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-3-1b-it-q4k-ehf16-af32 --surface auto"
     },
     {
       "sourceCheckpointId": "biohub/ESMC-300M@a59b831785f907e96e6a246b1d142bfb76df31ee",
@@ -2903,9 +2905,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-04-18",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
@@ -2916,7 +2918,7 @@
             "revision": "2070777c77047d54e6eae105f6dcb1891cf6f21a",
             "path": "models/gemma-4-e2b-it-q4k-ehf16-af32"
           },
-          "quickstart": true,
+          "quickstart": false,
           "compare": {
             "profile": {
               "kind": "generation",
@@ -2932,13 +2934,13 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
             "summarySvgExists": false,
-            "localClaimLaneId": "gemma-4-e2b-it-q4k-rdrr"
+            "localClaimLaneId": null
           },
           "actions": {
             "verifyCommand": "node tools/run-registry-verify.js gemma-4-e2b-it-q4k-ehf16-af32 --surface auto",
@@ -2975,13 +2977,15 @@
                 "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af32 --workload p512-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
               }
             ],
-            "primaryNextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-4-e2b-it-q4k-ehf16-af32 --surface auto"
           },
           "missing": [
+            "runtime-verify",
+            "claim-lane",
             "compare-result",
             "summary-svg"
           ],
-          "nextGate": "compare-result"
+          "nextGate": "runtime-verify"
         }
       ],
       "nextAction": "Add a local inference claim lane for gemma-4-e2b-it-q4k-ehf16-af16-int4ple.",

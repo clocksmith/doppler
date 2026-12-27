@@ -1,7 +1,7 @@
 # Release Matrix
 
-Generated: 2026-12-27T06:54:01.596Z
-Release: channel=main-snapshot, version=0.2.18, commit=b6f95b244cdbb035d5877ac9c7686cef11b0744e, dirty=yes
+Generated: 2026-12-27T07:23:03.502Z
+Release: channel=main-snapshot, version=0.2.18, commit=a507886ccef9bdc9ed048794314e9c907c67443e, dirty=yes
 
 ## Engine Matrix
 
@@ -33,7 +33,6 @@ Release: channel=main-snapshot, version=0.2.18, commit=b6f95b244cdbb035d5877ac9c
 | `amplify-120m-f16-af32` | yes | embedding |  | auto |  |  |  |
 | `esm2-t12-35m-ur50d-f32-af32` | yes | embedding |  | auto |  |  |  |
 | `esmc-300m-f32-af32` | yes | embedding |  | auto |  |  |  |
-| `gemma-3-1b-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/gemma-3-1b-it-ONNX-GQA` | auto | quickstart-registry | performance-comparable |  |
 | `gemma-3-270m-it-f16-af32` | yes | run, translate | `onnx-community/gemma-3-270m-it-ONNX` | auto | local | performance-comparable |  |
 | `gemma-3-270m-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/gemma-3-270m-it-ONNX` | auto | quickstart-registry | performance-comparable |  |
 | `gemma-4-12b-it-text-q4k-ehf16-af16` | yes | run, translate |  | auto |  |  |  |
@@ -42,7 +41,6 @@ Release: channel=main-snapshot, version=0.2.18, commit=b6f95b244cdbb035d5877ac9c
 | `gemma-4-31b-it-text-q4k-ehf16-af16` | yes | run, translate |  | auto |  |  |  |
 | `gemma-4-31b-it-text-q4k-ehf16-af32` | yes | run, translate |  | auto |  |  |  |
 | `gemma-4-e2b-it-q4k-ehf16-af16-int4ple` | yes | run, translate | `onnx-community/gemma-4-E2B-it-ONNX` | browser | local | performance-comparable | Doppler uses the local AF16 INT4-PLE weights-ref sibling over the Gemma 4 E2B INT4 PLE weight capsule; TJS uses standard ONNX q4f16. This lane is local compute-throughput evidence, not hosted-release evidence. |
-| `gemma-4-e2b-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/gemma-4-E2B-it-ONNX` | browser | local | performance-comparable | Doppler and the paired Transformers.js ONNX q4f16 runner both produce coherent Gemma 4 output, but current greedy text is not exact-match; this lane is claimable for compute-throughput comparisons, not correctness-parity claims. |
 | `gemma-4-e2b-it-q4k-ehf16-af32-int4ple` | yes | run, translate | `onnx-community/gemma-4-E2B-it-ONNX` | browser | local | performance-comparable | Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance-comparable as compute-throughput comparison is meaningful. |
 | `google-embeddinggemma-300m-q4k-ehf16-af32` | yes | embedding | `onnx-community/embeddinggemma-300m-ONNX` | auto | quickstart-registry | capability-only | Embedding models use a separate workload contract and are not part of the text-generation compare lane. |
 | `lfm2-5-1-2b-instruct-q4k-ehf16-af32` | yes | run, translate | `LiquidAI/LFM2.5-1.2B-Instruct-ONNX` | auto | local | performance-comparable |  |
@@ -76,7 +74,6 @@ Release: channel=main-snapshot, version=0.2.18, commit=b6f95b244cdbb035d5877ac9c
 
 | Lane | Status | Gate gaps | Backend | Surface | Workload | Decode tok/s (Doppler/TJS) | Prompt tok/s (Doppler/TJS) | Leaders | Bottleneck | Evidence |
 |---|---|---|---|---|---|---:|---:|---|---|---|
-| `gemma-3-1b-it-q4k-rdrr (Gemma 3 1B Instruct (Q4K/F32a))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |
 | `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` | candidate | status candidate | bun-webgpu | bun | p064-d064-t0-k1 | 115.5 tok/s / 110.4 tok/s | 968.4 tok/s / 832.5 tok/s | decode Doppler; prompt Doppler | command recording (command-recording) | [compare](../benchmarks/vendors/results/compare_20260627T202736.json) |
 | `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` | candidate | status candidate | bun-webgpu | bun | p256-d128-t0-k1 | 108.4 tok/s / 109.9 tok/s | 1969.8 tok/s / 992.2 tok/s | decode TJS; prompt Doppler | command recording (command-recording) | [compare](../benchmarks/vendors/results/compare_20260627T203220.json) |
 | `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` | candidate | status candidate | bun-webgpu | bun | p512-d128-t0-k1 | 105.5 tok/s / 97.66 tok/s | 2323.7 tok/s / 1004 tok/s | decode Doppler; prompt Doppler | command recording (command-recording) | [compare](../benchmarks/vendors/results/compare_20260627T200603.json) / [svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-bun-p512-d128-t0-k1-strix-halo-20260627T200603.svg) |
@@ -87,7 +84,6 @@ Release: channel=main-snapshot, version=0.2.18, commit=b6f95b244cdbb035d5877ac9c
 | `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` | candidate | status candidate | node-webgpu | node | p256-d128-t0-k1 | 106 tok/s / 109.2 tok/s | 2156.3 tok/s / 1008.4 tok/s | decode TJS; prompt Doppler | command recording (command-recording) | [compare](../benchmarks/vendors/results/compare_20260627T203031.json) |
 | `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` | candidate | status candidate | node-webgpu | node | p512-d128-t0-k1 | 103 tok/s / 97.15 tok/s | 2453.3 tok/s / 1021.5 tok/s | decode Doppler; prompt Doppler | command recording (command-recording) | [compare](../benchmarks/vendors/results/compare_20260627T200323.json) / [svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-node-p512-d128-t0-k1-strix-halo-20260627T200323.svg) |
 | `gemma-4-e2b-it-int4ple-rdrr (Gemma 4 E2B Instruct (Q4K/F32a/INT4 PLE))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p256-d128-t0-k1, p512-d128-t0-k1; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | browser | p064-d064-t0-k1 | 16.32 tok/s / 9.237 tok/s | 125.1 tok/s / 299.5 tok/s | decode Doppler; prompt TJS | decode orchestration (orchestration) | [compare](../benchmarks/vendors/results/compare_20260707T170557.json) |
-| `gemma-4-e2b-it-q4k-rdrr (Gemma 4 E2B Instruct (Q4K/F32a))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |
 | `qwen-3-5-0-8b-q4k-rdrr (Qwen 3.5 0.8B (Q4K))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |
 | `qwen-3-5-2b-q4k-rdrr (Qwen 3.5 2B (Q4K))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |
 | `translategemma-4b-it-q4k-rdrr (TranslateGemma 4B Instruct (Q4K))` | candidate | status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 | not captured | not captured | not captured |  |  |  |  | missing |

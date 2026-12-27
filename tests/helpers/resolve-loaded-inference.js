@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { parseManifest } from '../../src/formats/rdrr/parsing.js';
 import { InferencePipeline } from '../../src/inference/pipelines/text/pipeline.js';
 
 const device = {
@@ -26,4 +27,18 @@ export async function resolveLoadedInference(manifest, runtimeConfig = {}, gpuDe
   await pipeline.initialize({ gpu: { device: gpuDevice }, storage: { loadTokenizerJson: async () => null }, runtimeConfig });
   await assert.rejects(pipeline.loadModel(manifest), /load phase "tokenizer" failed/);
   return pipeline.runtimeConfig.inference;
+}
+
+// Why the library refuses this manifest, as far as the tokenizer: loaded as load(name) does it,
+// without any settings (null), and with empty ones. An empty list means that it is accepted.
+export async function findLoadRefusals(manifestText) {
+  const refusals = [];
+  for (const [label, settings] of [['plain', null], ['with empty settings', {}]]) {
+    try {
+      await resolveLoadedInference(parseManifest(manifestText), settings, capableDevice);
+    } catch (error) {
+      refusals.push(`${label}: ${error.message.slice(0, 400)}`);
+    }
+  }
+  return refusals;
 }

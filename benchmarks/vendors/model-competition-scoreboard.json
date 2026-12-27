@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T06:54:01.596Z",
+  "updatedAt": "2026-12-27T07:23:03.502Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -13,20 +13,20 @@
   "summary": {
     "catalogModelCount": 34,
     "scoreboardRowCount": 45,
-    "runtimeVerifiedModelCount": 31,
+    "runtimeVerifiedModelCount": 29,
     "hfPublishedModelCount": 22,
-    "failedModelCount": 2,
+    "failedModelCount": 4,
     "verificationNeededModelCount": 1,
     "platformVerifiedModelCount": {
       "browser": 12,
-      "node": 30,
+      "node": 28,
       "bun": 0
     },
     "generationCompareRowCount": 15,
-    "generationCompareGapRowCount": 3,
+    "generationCompareGapRowCount": 1,
     "embeddingCompareRowCount": 2,
     "rerankCompareRowCount": 1,
-    "supportGapRowCount": 24,
+    "supportGapRowCount": 26,
     "dopplerDecodeLeaderRowCount": 13,
     "transformersjsDecodeLeaderRowCount": 2,
     "dopplerEmbeddingLatencyLeaderRowCount": 1,
@@ -324,7 +324,7 @@
       "nextCommand": null
     },
     {
-      "rowId": "gemma-3-1b-it-q4k-ehf16-af32:generation:pending",
+      "rowId": "gemma-3-1b-it-q4k-ehf16-af32:support",
       "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
       "label": "Gemma 3 1B Instruct (Q4K/F32a)",
       "family": "gemma3",
@@ -332,7 +332,7 @@
         "text"
       ],
       "sourceCheckpointId": "google/gemma-3-1b-it",
-      "workloadMode": "generation",
+      "workloadMode": "text",
       "surface": null,
       "workloadId": null,
       "decodeProfile": null,
@@ -350,7 +350,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -359,29 +359,24 @@
         "format": "onnx",
         "dtype": "q4f16"
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "candidate",
-      "claimReason": "Local execution is verified; promote only after fresh cross-engine compare receipts pin the competitor artifact hash and summary SVG.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for gemma-3-1b-it-q4k-ehf16-af32; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
-        "localClaimLaneId": "gemma-3-1b-it-q4k-rdrr"
+        "localClaimLaneId": null
       },
       "missing": [
-        "chromium-webgpu",
-        "p064-d064-t0-k1",
-        "p256-d128-t0-k1",
-        "p512-d128-t0-k1",
-        "parity",
-        "throughput",
-        "chromium-webgpu:p064-d064-t0-k1",
-        "chromium-webgpu:p256-d128-t0-k1",
-        "chromium-webgpu:p512-d128-t0-k1"
+        "runtime-verify",
+        "claim-lane",
+        "compare-result",
+        "summary-svg"
       ],
-      "nextGate": "compare-result",
-      "nextCommand": "node tools/compare-engines.js --model-id gemma-3-1b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-3-1b-it-q4k-ehf16-af32 --surface auto"
     },
     {
       "rowId": "gemma-3-270m-it-f16-af32:support",
@@ -1410,7 +1405,7 @@
       "nextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
     },
     {
-      "rowId": "gemma-4-e2b-it-q4k-ehf16-af32:generation:pending",
+      "rowId": "gemma-4-e2b-it-q4k-ehf16-af32:support",
       "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
       "label": "Gemma 4 E2B Instruct (Q4K/F32a)",
       "family": "gemma4",
@@ -1419,7 +1414,7 @@
         "vision"
       ],
       "sourceCheckpointId": "google/gemma-4-E2B-it",
-      "workloadMode": "generation",
+      "workloadMode": "support",
       "surface": null,
       "workloadId": null,
       "decodeProfile": null,
@@ -1437,7 +1432,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -1446,29 +1441,24 @@
         "format": "onnx",
         "dtype": "q4f16"
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "candidate",
-      "claimReason": "Local execution is verified; promote only after fresh cross-engine compare receipts pin the competitor artifact hash and summary SVG.",
+      "claimStatus": "failed",
+      "claimReason": "Add a local inference claim lane for gemma-4-e2b-it-q4k-ehf16-af16-int4ple.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
-        "localClaimLaneId": "gemma-4-e2b-it-q4k-rdrr"
+        "localClaimLaneId": null
       },
       "missing": [
-        "chromium-webgpu",
-        "p064-d064-t0-k1",
-        "p256-d128-t0-k1",
-        "p512-d128-t0-k1",
-        "parity",
-        "throughput",
-        "chromium-webgpu:p064-d064-t0-k1",
-        "chromium-webgpu:p256-d128-t0-k1",
-        "chromium-webgpu:p512-d128-t0-k1"
+        "runtime-verify",
+        "claim-lane",
+        "compare-result",
+        "summary-svg"
       ],
-      "nextGate": "compare-result",
-      "nextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af32 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-e2b-it-q4k-ehf16-af32 --surface auto"
     },
     {
       "rowId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple:generation:browser:p064-d064-t0-k1:parity",

@@ -152,6 +152,7 @@
     "verify": "node tools/run-registry-verify.js",
     "registry:hf:check": "node tools/check-hf-registry.js",
     "registry:hf:probe": "node tools/check-hf-registry.js --probe-artifacts",
+    "registry:by-name:published": "node tools/check-by-name-published.js",
     "registry:publish:hf": "node tools/publish-hf-registry-model.js",
     "registry:publish:hf:all": "node tools/publish-hf-registry-model.js --all-approved",
     "support:matrix:sync": "node tools/sync-model-support-matrix.js",

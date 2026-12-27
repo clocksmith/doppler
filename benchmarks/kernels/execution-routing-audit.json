@@ -24,16 +24,6 @@
       "status": "digest-mismatch"
     },
     {
-      "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
-      "kernelId": "residual",
-      "status": "digest-mismatch"
-    },
-    {
-      "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
-      "kernelId": "sample",
-      "status": "digest-mismatch"
-    },
-    {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
@@ -120,16 +110,6 @@
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
-      "kernelId": "sample",
-      "status": "digest-mismatch"
-    },
-    {
-      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
-      "kernelId": "residual",
-      "status": "digest-mismatch"
-    },
-    {
-      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
       "kernelId": "sample",
       "status": "digest-mismatch"
     },
@@ -995,7 +975,7 @@
       "schema": "doppler.execution-routing-audit/v1",
       "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
       "artifactDigest": null,
-      "executionGraphDigest": "sha256:f26aeddce791775a2095a13c1518bb6f8b9e25e9a322aed57ff50710917169b7",
+      "executionGraphDigest": "sha256:b47c1bc510f64b6662712e0eb03fbd4e2806ddc70b76348e3146615b8c2d3b21",
       "integrity": [
         {
           "kernelId": "attn_decode",
@@ -1081,12 +1061,12 @@
         {
           "kernelId": "residual",
           "key": "residual.wgsl#main",
-          "declaredDigest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+          "declaredDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
           "expectedDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
           "registeredVariants": [
             "residual/default"
           ],
-          "status": "digest-mismatch"
+          "status": "verified"
         },
         {
           "kernelId": "rmsnorm",
@@ -1111,12 +1091,12 @@
         {
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
-          "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "declaredDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "digest-mismatch"
+          "status": "verified"
         },
         {
           "kernelId": "tiled",
@@ -1259,7 +1239,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:206c20f6c9a25ec3fa61581f482d61b1696c2d71dd35ecafe0b9546f9aa53cb9"
+      "digest": "sha256:3fefc46ef521111f4e0f6370ca021ab075fe492b5b4b11252bc0d931ef126e45"
     },
     {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
@@ -3450,7 +3430,7 @@
       "schema": "doppler.execution-routing-audit/v1",
       "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
       "artifactDigest": null,
-      "executionGraphDigest": "sha256:ad7e7089ee91a1aec42ff1b0e3399d85c44e0ad274b5d2d1cc8dfebdc7622849",
+      "executionGraphDigest": "sha256:9134fdaa208cd4b3d31c4bf882c7caa0ecaff41ed8479e7af5c3c6082440370f",
       "integrity": [
         {
           "kernelId": "attn_decode",
@@ -3587,12 +3567,12 @@
         {
           "kernelId": "residual",
           "key": "residual.wgsl#main",
-          "declaredDigest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117",
+          "declaredDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
           "expectedDigest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
           "registeredVariants": [
             "residual/default"
           ],
-          "status": "digest-mismatch"
+          "status": "verified"
         },
         {
           "kernelId": "rmsnorm",
@@ -3617,12 +3597,12 @@
         {
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
-          "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "declaredDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "digest-mismatch"
+          "status": "verified"
         },
         {
           "kernelId": "tiled",
@@ -3728,7 +3708,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:911795846d6ddd7e87dce63b1a9eb3fca0962febf0a97fbb89fdf1a396f137fc"
+      "digest": "sha256:d33c96b3c47ab547cecac92d4e8264016c6d0497e6637b77d77b8637b812ee66"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
@@ -11370,5 +11350,5 @@
       "digest": "sha256:aa4a8c5342eb0c1d2a5f60322a54ace7a3038c98c8b7722819aab52cc71f18ee"
     }
   ],
-  "digest": "sha256:c3e28b03d1705c46f7087b266fa9ef8edd4f68a214c6aec6c3ee4353de627d0b"
+  "digest": "sha256:463ee1182341bf8ad22ad9a3d898ab909d6b4afd26e580eeb089f1b9bbeaa19c"
 }

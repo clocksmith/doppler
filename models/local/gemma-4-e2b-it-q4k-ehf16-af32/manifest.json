@@ -36,6 +36,8 @@
   "inference": {
     "schema": "doppler.execution/v1",
     "attention": {
+      "queryKeyNormType": "rmsnorm",
+      "queryKeyNormAxis": "head",
       "queryPreAttnScalar": 1,
       "attnLogitSoftcapping": null,
       "slidingWindow": 512,
@@ -78,7 +80,10 @@
       "yarnOriginalMaxPos": null,
       "ropeLocalYarnBetaFast": null,
       "ropeLocalYarnBetaSlow": null,
-      "ropeLocalYarnOriginalMaxPos": null
+      "ropeLocalYarnOriginalMaxPos": null,
+      "longropeShortFactor": null,
+      "longropeLongFactor": null,
+      "longropeOriginalMaxPos": null
     },
     "output": {
       "finalLogitSoftcapping": 30,
@@ -86,20 +91,41 @@
       "scaleEmbeddings": true,
       "embeddingTranspose": false,
       "embeddingVocabSize": null,
-      "embeddingPostprocessor": null
+      "embeddingPostprocessor": null,
+      "embeddingScale": null,
+      "logitInputScale": 1
     },
     "layerPattern": {
-      "type": "every_n",
+      "type": "every-n",
       "globalPattern": null,
       "period": 5,
       "offset": 4,
-      "layerTypes": null
+      "layerTypes": null,
+      "residualBranchScale": 1
     },
     "chatTemplate": {
       "type": "gemma4",
       "enabled": true
     },
+    "supportsEmbedding": false,
+    "supportsSequence": false,
+    "supportsRerank": false,
+    "supportsTranscription": false,
+    "supportsVision": false,
+    "rerank": null,
+    "sequence": null,
+    "diffusionGemma": null,
+    "hyperConnections": null,
+    "indexedAttention": null,
+    "ngramEmbedding": null,
     "pipeline": null,
+    "executionSchedule": null,
+    "loopArchitecture": null,
+    "largeWeights": {
+      "gpuResidentOverrides": [
+        "model.language_model.embed_tokens.weight"
+      ]
+    },
     "session": {
       "compute": {
         "defaults": {
@@ -146,7 +172,7 @@
         "disableCommandBatching": false
       },
       "perLayerInputs": {
-        "materialization": "gpu_split_tables",
+        "materialization": "gpu-split-tables",
         "rowCache": {
           "mode": "lru",
           "maxRows": 512,
@@ -154,15 +180,15 @@
           "decodedDtype": "f32"
         },
         "prefetch": {
-          "mode": "next_token",
+          "mode": "next-token",
           "rowsAhead": 1
         },
         "gpuUpload": {
-          "mode": "per_step_slices",
+          "mode": "per-step-slices",
           "stagingRows": 2
         },
         "hotCache": {
-          "mode": "prepared_tokens",
+          "mode": "prepared-tokens",
           "maxTokens": 4096,
           "maxBytes": 268435456,
           "outputDtype": "f32"
@@ -172,11 +198,6 @@
       "useFlashPrefillAttention": true,
       "useWideTileQ4KPrefill": true,
       "retainQ4KMaterialization": false
-    },
-    "largeWeights": {
-      "gpuResidentOverrides": [
-        "model.language_model.embed_tokens.weight"
-      ]
     },
     "execution": {
       "kernels": {
@@ -220,7 +241,7 @@
         "residual": {
           "kernel": "residual.wgsl",
           "entry": "main",
-          "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+          "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
         },
         "gelu": {
           "kernel": "gelu.wgsl",
@@ -306,7 +327,7 @@
         "sample": {
           "kernel": "sample.wgsl",
           "entry": "sample_single_pass",
-          "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
+          "digest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615"
         }
       },
       "preLayer": [
@@ -545,7 +566,7 @@
       ],
       "policies": {
         "unsupportedPrecision": "error",
-        "dtypeTransition": "require_cast_step",
+        "dtypeTransition": "require-cast-step",
         "unresolvedKernel": "error"
       }
     }
@@ -26016,7 +26037,7 @@
     "convertedAt": "2026-04-05T14:21:15.326Z",
     "hasTokenizer": true,
     "manifestRefresh": {
-      "at": "2026-04-15T01:30:01.972Z",
+      "at": "2026-12-27T06:49:00.540Z",
       "config": "gemma-4-e2b-it-q4k-ehf16-af32.json"
     },
     "integrityRefresh": {
@@ -26030,11 +26051,22 @@
     "file": "tokenizer.json"
   },
   "artifactIdentity": {
-    "sourceCheckpointId": "google/gemma-4-E2B-it",
-    "weightPackId": "gemma-4-e2b-it-q4k-ehf16-af32-wp-catalog-v1",
-    "manifestVariantId": "gemma-4-e2b-it-q4k-ehf16-af32-mv-exec-v1",
     "artifactCompleteness": "complete",
-    "conversionConfigDigest": "sha256:41debaf6792fc28638e7a86622eec7800059d81c4b162416a758e7071b48bc97"
+    "conversionConfigDigest": "sha256:45693f31550b2b829995203e2e909d1383057a8ef5d4b2288cde995a634f11d4",
+    "conversionConfigPath": "src/config/conversion/gemma4/gemma-4-e2b-it-q4k-ehf16-af32.json",
+    "manifestVariantId": "gemma-4-e2b-it-q4k-ehf16-af32-mv-exec-v1",
+    "materializationProfile": "gpu-split-tables",
+    "modalitySet": [
+      "audio",
+      "text",
+      "vision"
+    ],
+    "shardSetHash": "sha256:e51833f4114a9ed40e53497e8af8a2b6e5a1d8a1e7bef5373f278eec8ff88c32",
+    "sourceCheckpointId": "google/gemma-4-E2B-it",
+    "sourceFormat": "safetensors",
+    "weightCapsuleHash": "sha256:9c4a74393702da53fe17b305d77c48532f01fec1527cf6efd9c7acbcb627167e",
+    "weightCapsuleId": "gemma-4-e2b-it-q4k-ehf16-af32-wp-catalog-v1",
+    "weightPackId": "gemma-4-e2b-it-q4k-ehf16-af32-wp-catalog-v1"
   },
   "integrityExtensions": {
     "contractVersion": 1,

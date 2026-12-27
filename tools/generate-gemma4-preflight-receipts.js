@@ -285,6 +285,7 @@ export function buildGemma4PreflightReceipt({
     surface,
     runtime: 'dopplerx',
     target: 'gpuResidentEmbeddingLimit',
+    scope: 'Adapter limits for the GPU-resident embedding only. The model was not loaded or run.',
     status: limitError ? 'diagnostic' : 'pass',
     modelId,
     generatedAt: normalizeIsoTimestamp(generatedAt, 'generatedAt'),

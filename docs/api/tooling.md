@@ -280,7 +280,7 @@ const embeddingDebug = normalizeToolingCommandRequest({
 const imageVerify = normalizeToolingCommandRequest({
   command: 'verify',
   workload: 'inference',
-  modelId: 'gemma-4-e2b-it-q4k-ehf16-af32',
+  modelId: 'gemma-4-e2b-it-q4k-ehf16-af32-int4ple',
   inferenceInput: {
     prompt: 'Describe the image in one short sentence.',
     maxTokens: 16,

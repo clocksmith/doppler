@@ -255,8 +255,6 @@ function createLoadFailure() {
   const modelIds = body.data.map((m) => m.id);
   const expectedTextModelIds = [
     'gemma-3-270m-it-q4k-ehf16-af32',
-    'gemma-3-1b-it-q4k-ehf16-af32',
-    'gemma-4-e2b-it-q4k-ehf16-af32',
     'gemma-4-e2b-it-q4k-ehf16-af32-int4ple',
     'qwen-3-5-0-8b-q4k-ehaf16',
     'qwen-3-5-2b-q4k-ehaf16',

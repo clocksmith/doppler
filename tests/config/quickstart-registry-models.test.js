@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   listQuickstartModels,
   resolveQuickstartModel,
 } from '../../src/client/doppler-registry.js';
 
-const BROKEN_GEMMA_1B_QUICKSTART_REVISION = 'dfbe333a262f00050eebb6704827cad4839c6825';
 const models = await listQuickstartModels();
 assert.ok(models.length > 0, 'quickstart registry must list hosted models');
 
@@ -19,26 +19,22 @@ for (const entry of models) {
   assert.ok(entry.typeCluster?.id, `${entry.modelId}: type cluster missing`);
 }
 
+// Not offered while the published copy cannot be loaded. The catalog says why.
+{
+  const catalog = JSON.parse(fs.readFileSync('models/catalog.json', 'utf8')).models;
+  for (const [alias, modelId] of [
+    ['gemma3-1b', 'gemma-3-1b-it-q4k-ehf16-af32'],
+    ['gemma4-e2b', 'gemma-4-e2b-it-q4k-ehf16-af32'],
+  ]) {
+    const { quickstart, aliases, lifecycle } = catalog.find((entry) => entry.modelId === modelId);
+    assert.ok(aliases.includes(alias));
+    assert.deepEqual([quickstart, lifecycle.status.tested, lifecycle.tested.result], [false, 'failed', 'fail']);
+    assert.match(lifecycle.tested.notes, /published copy cannot be loaded/);
+    await assert.rejects(resolveQuickstartModel(alias), /Unknown quickstart model/);
+  }
+}
+
 // Alias resolution
-{
-  const entry = await resolveQuickstartModel('gemma3-1b');
-  assert.equal(entry.modelId, 'gemma-3-1b-it-q4k-ehf16-af32');
-  assert.ok(entry.modes.includes('text'));
-  assert.ok(entry.hf);
-  assert.notEqual(
-    entry.hf.revision,
-    BROKEN_GEMMA_1B_QUICKSTART_REVISION,
-    'gemma3-1b quickstart registry must not point at the broken HF revision'
-  );
-}
-
-{
-  const entry = await resolveQuickstartModel('gemma4-e2b');
-  assert.equal(entry.modelId, 'gemma-4-e2b-it-q4k-ehf16-af32');
-  assert.ok(entry.modes.includes('text'));
-  assert.ok(entry.modes.includes('vision'));
-}
-
 {
   const entry = await resolveQuickstartModel('gemma4-e2b-int4ple');
   assert.equal(entry.modelId, 'gemma-4-e2b-it-q4k-ehf16-af32-int4ple');

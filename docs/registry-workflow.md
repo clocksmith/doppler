@@ -79,6 +79,18 @@ Validation guarantees:
 - each manifest declares shard filenames, positive sizes, and digests
 - required sidecars such as tokenizer and tensor metadata resolve
 
+Before a release, and after publishing a manifest or adding a required field, also run:
+
+```bash
+npm run registry:by-name:published
+```
+
+It downloads the published manifest of every model that `load()` offers by name and sends it
+through the real load path as far as the tokenizer, without a GPU or weights. It fails when one
+is refused, when its weight digests differ from the SHA-256 that the hub lists, or when they
+cannot be compared and the script does not name the model as an exception. It does not show that
+a model answers well. It needs the network, so CI does not run it.
+
 ## Audit external volume artifact identity
 
 After adding or removing models on the external volume:

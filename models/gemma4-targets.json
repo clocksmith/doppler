@@ -20,7 +20,7 @@
         {
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
           "role": "complete-q4k-text-vision-weight-capsule",
-          "claimStatus": "verified"
+          "claimStatus": "experimental"
         },
         {
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
@@ -35,7 +35,6 @@
       ],
       "serveStatus": "verified",
       "servedLanes": [
-        "gemma-4-e2b-it-q4k-ehf16-af32",
         "gemma-4-e2b-it-q4k-ehf16-af32-int4ple"
       ],
       "evidence": {
@@ -79,7 +78,7 @@
             "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
             "surface": "node",
             "status": "pass",
-            "path": "reports/gemma4-preflight/gemma-4-e2b-it-q4k-ehf16-af32/2026-11-09T130443Z.preflight.json"
+            "path": "reports/gemma4-preflight/gemma-4-e2b-it-q4k-ehf16-af32/2026-12-27T072807Z.preflight.json"
           },
           {
             "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
@@ -133,6 +132,12 @@
           "surface": "browser",
           "state": "incomplete",
           "reason": "Browser evidence covers current text/vision weight-capsule lanes, but no complete multimodal receipt is listed."
+        },
+        {
+          "code": "published-copy-refused",
+          "surface": "model",
+          "state": "incomplete",
+          "reason": "The published manifest of gemma-4-e2b-it-q4k-ehf16-af32 lacks fields that the library has required since July 2026, so it cannot be loaded until a completed manifest is published."
         }
       ],
       "officialMtp": true,
