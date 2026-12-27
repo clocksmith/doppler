@@ -86,4 +86,15 @@ assert.throws(
   /Unexpected positional/
 );
 
+// A model's address: a Windows drive path is a folder, not an address with a one-letter protocol.
+for (const [value, expected] of [
+  ['C:\\models\\a b', 'file:///C:/models/a%20b'],
+  ['c:/models/x', 'file:///c:/models/x'],
+  ['https://example.com/models/x', 'https://example.com/models/x'],
+  ['file:///C:/models/x', 'file:///C:/models/x'],
+]) {
+  assert.equal(parseServeArgs(['--model', 'x', '--model-url', value]).modelUrl, expected);
+}
+assert.match(parseServeArgs(['--model', 'x', '--model-url', 'models/x']).modelUrl, /^file:\/\/\/.+\/models\/x$/);
+
 console.log('doppler-serve-args.test: ok');

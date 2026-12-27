@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { DOPPLER_VERSION, doppler } from '../index.js';
+import { isAbsoluteUrl, isWindowsDrivePath, windowsDrivePathToFileUrl } from '../formats/absolute-url.js';
 import { getCachedModel } from '../client/doppler-api.js';
 import { listQuickstartModels, resolveQuickstartModel } from '../client/doppler-registry.js';
 import {
@@ -168,7 +169,10 @@ function normalizeModelUrl(value) {
   if (!value) {
     throw new Error('--model-url must be non-empty.');
   }
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) {
+  if (isWindowsDrivePath(value)) {
+    return windowsDrivePathToFileUrl(value);
+  }
+  if (isAbsoluteUrl(value)) {
     return value;
   }
   return pathToFileURL(path.resolve(value)).href;
