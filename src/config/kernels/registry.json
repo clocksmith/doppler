@@ -13440,9 +13440,9 @@
       "wgslOnDisk": true
      }
     },
-    "find_topk_phase1": {
+    "select_start": {
      "wgsl": "sample.wgsl",
-     "entryPoint": "find_topk_phase1",
+     "entryPoint": "select_start",
      "workgroup": [256,1,1],
      "requires": [],
      "reachability": {
@@ -13452,9 +13452,9 @@
       "wgslOnDisk": true
      }
     },
-    "find_topk_phase1_f16": {
+    "select_start_f16": {
      "wgsl": "sample_f16.wgsl",
-     "entryPoint": "find_topk_phase1",
+     "entryPoint": "select_start",
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "reachability": {
@@ -13464,9 +13464,9 @@
       "wgslOnDisk": true
      }
     },
-    "find_topk_phase2": {
+    "select_maximum": {
      "wgsl": "sample.wgsl",
-     "entryPoint": "find_topk_phase2",
+     "entryPoint": "select_maximum",
      "workgroup": [256,1,1],
      "requires": [],
      "reachability": {
@@ -13476,9 +13476,9 @@
       "wgslOnDisk": true
      }
     },
-    "find_topk_phase2_f16": {
+    "select_maximum_f16": {
      "wgsl": "sample_f16.wgsl",
-     "entryPoint": "find_topk_phase2",
+     "entryPoint": "select_maximum",
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "reachability": {
@@ -13488,9 +13488,9 @@
       "wgslOnDisk": true
      }
     },
-    "softmax_and_sample": {
+    "select_count": {
      "wgsl": "sample.wgsl",
-     "entryPoint": "softmax_and_sample",
+     "entryPoint": "select_count",
      "workgroup": [256,1,1],
      "requires": [],
      "reachability": {
@@ -13500,9 +13500,81 @@
       "wgslOnDisk": true
      }
     },
-    "softmax_and_sample_f16": {
+    "select_count_f16": {
      "wgsl": "sample_f16.wgsl",
-     "entryPoint": "softmax_and_sample",
+     "entryPoint": "select_count",
+     "workgroup": [256,1,1],
+     "requires": ["shader-f16"],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "select_bin": {
+     "wgsl": "sample.wgsl",
+     "entryPoint": "select_bin",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "select_bin_f16": {
+     "wgsl": "sample_f16.wgsl",
+     "entryPoint": "select_bin",
+     "workgroup": [256,1,1],
+     "requires": ["shader-f16"],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "select_ties": {
+     "wgsl": "sample.wgsl",
+     "entryPoint": "select_ties",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "select_ties_f16": {
+     "wgsl": "sample_f16.wgsl",
+     "entryPoint": "select_ties",
+     "workgroup": [256,1,1],
+     "requires": ["shader-f16"],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "select_token": {
+     "wgsl": "sample.wgsl",
+     "entryPoint": "select_token",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "select_token_f16": {
+     "wgsl": "sample_f16.wgsl",
+     "entryPoint": "select_token",
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "reachability": {

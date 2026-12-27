@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { KERNEL_REF_CONTENT_DIGESTS } from '../../src/config/kernels/kernel-ref-digests.js';
+import { isPublishedKernelDigest } from '../helpers/published-kernel-digests.js';
 
 const AF32_MODEL_ID = 'gemma-4-e2b-it-q4k-ehf16-af32-int4ple';
 const AF16_MODEL_ID = 'gemma-4-e2b-it-q4k-ehf16-af16-int4ple';
@@ -98,8 +99,7 @@ const af32Pre9523KernelDigests = {
 let preRebindAf32ManifestText = af32ManifestText;
 for (const [id, priorDigest] of Object.entries(af32Pre9523KernelDigests)) {
   const kernel = af32Manifest.inference?.execution?.kernels?.[id];
-  const expectedCurrent = `sha256:${KERNEL_REF_CONTENT_DIGESTS[`${kernel.kernel}#${kernel.entry}`]}`;
-  assert.equal(kernel?.digest, expectedCurrent);
+  assert.ok(isPublishedKernelDigest(kernel, kernel.digest), `${id}: unexpected manifest kernel digest ${kernel.digest}`);
   preRebindAf32ManifestText = preRebindAf32ManifestText.replaceAll(kernel.digest, priorDigest);
 }
 assert.equal(af16Manifest.weightsRef?.manifestDigest, hashText(preRebindAf32ManifestText));

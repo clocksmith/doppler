@@ -349,7 +349,7 @@
       "sample": {
         "kernel": "sample.wgsl",
         "entry": "sample_single_pass",
-        "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
+        "digest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615"
       },
       "q4_decode_gemv": {
         "kernel": "fused_matmul_q4.wgsl",

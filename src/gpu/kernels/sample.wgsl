@@ -8,11 +8,7 @@
  *
  * Reduces readback from 1MB (256K vocab × 4 bytes) to 4 bytes.
  *
- * Algorithm:
- * 1. Temperature scaling: logits = logits / temperature
- * 2. Parallel top-k: Each workgroup finds local top-k, then merge
- * 3. Softmax on top-k candidates
- * 4. Multinomial sampling with provided random value
+ * Every lane takes part in top-k, top-p and the draw: see "Selection without a sort".
  */
 
 // Configuration
@@ -59,12 +55,11 @@ fn finite_candidate(value: f32) -> bool {
 @group(0) @binding(0) var<uniform> u: Uniforms;
 @group(0) @binding(1) var<storage, read> logits: array<f32>;              // [vocabSize]
 @group(0) @binding(2) var<storage, read_write> output: array<u32>;         // [N] - selected tokens
-@group(0) @binding(3) var<storage, read_write> topk_indices: array<atomic<u32>>;    // [topK] - intermediate
-@group(0) @binding(4) var<storage, read_write> topk_logits: array<atomic<u32>>;     // [topK] - intermediate
+@group(0) @binding(3) var<storage, read_write> topk_indices: array<atomic<u32>>;    // search state
+@group(0) @binding(4) var<storage, read_write> topk_logits: array<atomic<u32>>;     // bins
 
 
-// Explicit scratch loads/stores preserve heap mutations across Metal compilers.
-// Scores retain their F32 bits; indices and buffer sizes are unchanged.
+// Scores retain their F32 bits.
 fn load_score(i: u32) -> f32 { return bitcast<f32>(atomicLoad(&topk_logits[i])); }
 fn store_score(i: u32, value: f32) { atomicStore(&topk_logits[i], bitcast<u32>(value)); }
 
@@ -75,136 +70,299 @@ fn store_index(i: u32, value: u32) { atomicStore(&topk_indices[i], value); }
 var<workgroup> shared_values: array<f32, MAX_WORKGROUP_SIZE>;
 var<workgroup> shared_indices: array<u32, MAX_WORKGROUP_SIZE>;
 
-// Each partition retains its exact top-k in a min-heap. The merge has a
-// separate output region, so retaining a winner cannot overwrite unread input.
-// Scratch holds at most two vocabularies; top_k is resolved to [1, vocab_size].
+// Selection without a sort. The candidates are ranked by score, then by token index. Every
+// pass adds the weights of all candidates into 256 bins by one byte of their score, and
+// one lane picks the bin that holds the target; four passes give the exact score.
+// Up to three searches run: the top-k limit, the top-p limit, then the drawn token.
+// Weights are integers of 3 x 13 bits, so a sum does not depend on the order of adding.
+// The top-k search only counts; the later searches skip every token below its limit.
+const BINS: u32 = 256u;
+const BIN_WORDS: u32 = 4u; // three weight parts and the number of candidates
+const LAST_DIGIT: u32 = 3u;
+const MARK_WORDS: u32 = 64u;
+const NO_TOKEN: u32 = 0xffffffffu;
+
+// Search state in topk_indices; the bins are in topk_logits.
+const MAXIMUM: u32 = 0u;    // highest key, 0 when there is no candidate
+const PREFIX: u32 = 1u;     // leading bytes of the key found so far
+const DIGIT: u32 = 2u;
+const STAGE: u32 = 3u;
+const TARGET: u32 = 4u;     // two words: what is still to be passed over
+const BEFORE: u32 = 6u;     // two words: weight ranked before the current bin
+const TOTAL: u32 = 8u;      // two words: weight within the limits, 0 before the first one
+const TIE_RANK: u32 = 10u;
+const LIMIT: u32 = 11u;     // lowest key within the limits
+const EXCESS: u32 = 12u;    // candidates with that key that top-k leaves out
+const TIE_COUNTS: u32 = 16u; // one word for each workgroup
+
+const STAGE_TOP_K: u32 = 0u;
+const STAGE_TOP_P: u32 = 1u;
+const STAGE_DRAW: u32 = 2u;
+
+var<workgroup> group_bins: array<atomic<u32>, 1024>;
+var<workgroup> read_bins: array<vec4<u32>, 256>;
+var<workgroup> group_result: atomic<u32>;
+var<workgroup> group_marks: array<atomic<u32>, MARK_WORDS>;
+var<workgroup> chosen_group: u32;
+var<workgroup> chosen_rank: u32;
+
 fn sample_group_count() -> u32 {
-    return max(1u, min(min(WORKGROUP_SIZE, (u.vocab_size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE),
-        u.vocab_size / u.top_k));
+    return min(256u, (u.vocab_size + 255u) / 256u);
 }
 
-fn heap_swap(base: u32, a: u32, b: u32) {
-    let value = load_score(base + a);
-    let token = load_index(base + a);
-    store_score(base + a, load_score(base + b));
-    store_index(base + a, load_index(base + b));
-    store_score(base + b, value);
-    store_index(base + b, token);
+fn group_tokens() -> u32 {
+    let groups = sample_group_count();
+    return (u.vocab_size + groups - 1u) / groups;
 }
 
-fn heap_better(base: u32, a: u32, b: u32) -> bool {
-    return candidate_beats(load_score(base + a), load_index(base + a),
-        load_score(base + b), load_index(base + b));
+// Keys order like the scores; 0 marks a token that is not a candidate.
+fn score_key(token: u32) -> u32 {
+    let raw = logits[token];
+    if (token == u.pad_token_id || !finite_candidate(raw)) { return 0u; }
+    let value = apply_softcap(raw, u.logit_softcap);
+    if (value == 0.0) { return 0x80000000u; }
+    let bits = bitcast<u32>(value);
+    return select(bits | 0x80000000u, ~bits, bits >= 0x80000000u);
 }
 
-fn heap_down(base: u32, count: u32) {
-    var root = 0u;
-    loop {
-        let left = root * 2u + 1u;
-        if (left >= count) { break; }
-        var worst = left;
-        let right = left + 1u;
-        if (right < count && heap_better(base, left, right)) { worst = right; }
-        if (!heap_better(base, root, worst)) { break; }
-        heap_swap(base, root, worst);
-        root = worst;
-    }
+fn key_score(key: u32) -> f32 {
+    return bitcast<f32>(select(~key, key & 0x7fffffffu, key >= 0x80000000u));
 }
 
-fn heap_offer(base: u32, count: u32, value: f32, token: u32) -> u32 {
-    if (count < u.top_k) {
-        store_score(base + count, value);
-        store_index(base + count, token);
-        var child = count;
-        loop {
-            if (child == 0u) { break; }
-            let parent = (child - 1u) / 2u;
-            if (!heap_better(base, parent, child)) { break; }
-            heap_swap(base, parent, child);
-            child = parent;
-        }
-        return count + 1u;
-    }
-    if (candidate_beats(value, token, load_score(base), load_index(base))) {
-        store_score(base, value);
-        store_index(base, token);
-        heap_down(base, count);
-    }
-    return count;
+// exp((score - maximum) / temperature) in units of 2^-39, as three 13-bit parts.
+fn weight_parts(key: u32) -> vec3<u32> {
+    let maximum = key_score(load_index(MAXIMUM));
+    let score = key_score(key);
+    if (score < maximum - 100.0 * u.temperature) { return vec3<u32>(0u); }
+    let high = min(exp((score - maximum) / u.temperature), 1.0) * 8192.0;
+    let middle = fract(high) * 8192.0;
+    return vec3<u32>(u32(high), u32(middle), u32(fract(middle) * 8192.0));
+}
+
+// 64-bit integers as (low, high).
+fn wide_add(a: vec2<u32>, b: vec2<u32>) -> vec2<u32> {
+    let low = a.x + b.x;
+    return vec2<u32>(low, a.y + b.y + select(0u, 1u, low < a.x));
+}
+
+fn wide_sub(a: vec2<u32>, b: vec2<u32>) -> vec2<u32> {
+    return vec2<u32>(a.x - b.x, a.y - b.y - select(0u, 1u, a.x < b.x));
+}
+
+fn wide_less(a: vec2<u32>, b: vec2<u32>) -> bool {
+    return a.y < b.y || (a.y == b.y && a.x < b.x);
+}
+
+fn wide_parts(parts: vec3<u32>) -> vec2<u32> {
+    let high = vec2<u32>(parts.x << 26u, parts.x >> 6u);
+    let middle = vec2<u32>(parts.y << 13u, parts.y >> 19u);
+    return wide_add(wide_add(high, middle), vec2<u32>(parts.z, 0u));
+}
+
+fn wide_to_f32(a: vec2<u32>) -> f32 { return f32(a.y) * 4294967296.0 + f32(a.x); }
+
+fn wide_from_f32(value: f32) -> vec2<u32> {
+    let high = floor(value / 4294967296.0);
+    return vec2<u32>(u32(value - high * 4294967296.0), u32(high));
+}
+
+fn load_wide(i: u32) -> vec2<u32> { return vec2<u32>(load_index(i), load_index(i + 1u)); }
+
+fn store_wide(i: u32, value: vec2<u32>) {
+    store_index(i, value.x);
+    store_index(i + 1u, value.y);
+}
+
+fn begin_stage(previous: u32) {
+    var stage = previous;
+    if (stage == STAGE_TOP_K && u.top_k >= u.vocab_size) { stage = STAGE_TOP_P; }
+    if (stage == STAGE_TOP_P && u.top_p >= 1.0) { stage = STAGE_DRAW; }
+    store_index(STAGE, stage);
+    store_index(DIGIT, 0u);
+    store_index(PREFIX, 0u);
+    store_wide(BEFORE, vec2<u32>(0u));
 }
 
 @compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
-fn find_topk_phase1(
-    @builtin(local_invocation_id) lid: vec3<u32>,
-    @builtin(workgroup_id) wgid: vec3<u32>,
-    @builtin(num_workgroups) num_wg: vec3<u32>
-) {
+fn select_start(@builtin(local_invocation_id) lid: vec3<u32>) {
+    for (var i = lid.x; i < BINS * BIN_WORDS; i += WORKGROUP_SIZE) { atomicStore(&topk_logits[i], 0u); }
     if (lid.x != 0u) { return; }
-    let base = wgid.x * u.top_k;
-    for (var k = 0u; k < u.top_k; k++) { store_index(base + k, 0xffffffffu); }
-    var count = 0u;
-    for (var token = wgid.x; token < u.vocab_size; token += num_wg.x) {
-        let raw = logits[token];
-        // Non-finite and padding logits never enter the candidate distribution.
-        if (token != u.pad_token_id && finite_candidate(raw)) {
-            let value = apply_softcap(raw, u.logit_softcap);
-            count = heap_offer(base, count, value, token);
-        }
-    }
+    store_index(LIMIT, 1u);
+    store_index(EXCESS, 0u);
+    store_index(MAXIMUM, 0u);
+    store_wide(TOTAL, vec2<u32>(0u));
+    begin_stage(STAGE_TOP_K);
 }
 
 @compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
-fn find_topk_phase2(@builtin(local_invocation_id) lid: vec3<u32>) {
-    if (lid.x != 0u) { return; }
-    let base = sample_group_count() * u.top_k;
-    for (var k = 0u; k < u.top_k; k++) { store_index(base + k, 0xffffffffu); }
-    var count = 0u;
-    for (var i = 0u; i < base; i++) {
-        if (load_index(i) != 0xffffffffu) {
-            count = heap_offer(base, count, load_score(i), load_index(i));
+fn select_maximum(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup_id) wgid: vec3<u32>) {
+    let end = min(u.vocab_size, (wgid.x + 1u) * group_tokens());
+    var best = 0u;
+    for (var token = wgid.x * group_tokens() + lid.x; token < end; token += WORKGROUP_SIZE) {
+        best = max(best, score_key(token));
+    }
+    atomicMax(&group_result, best);
+    workgroupBarrier();
+    if (lid.x == 0u) { atomicMax(&topk_indices[MAXIMUM], atomicLoad(&group_result)); }
+}
+
+@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
+fn select_count(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup_id) wgid: vec3<u32>) {
+    let shift = 24u - 8u * load_index(DIGIT);
+    let prefix = load_index(PREFIX);
+    let lowest = load_index(LIMIT);
+    let weighted = load_index(STAGE) != STAGE_TOP_K;
+    let end = min(u.vocab_size, (wgid.x + 1u) * group_tokens());
+    for (var token = wgid.x * group_tokens() + lid.x; token < end; token += WORKGROUP_SIZE) {
+        let key = score_key(token);
+        // The two shifts keep each below 32 bits.
+        if (key < lowest || ((key >> shift) >> 8u) != prefix) { continue; }
+        let base = ((key >> shift) & 255u) * BIN_WORDS;
+        atomicAdd(&group_bins[base + 3u], 1u);
+        if (weighted) {
+            let parts = weight_parts(key);
+            atomicAdd(&group_bins[base], parts.x);
+            atomicAdd(&group_bins[base + 1u], parts.y);
+            atomicAdd(&group_bins[base + 2u], parts.z);
         }
+    }
+    workgroupBarrier();
+    for (var i = lid.x; i < BINS * BIN_WORDS; i += WORKGROUP_SIZE) {
+        let value = atomicLoad(&group_bins[i]);
+        if (value != 0u) { atomicAdd(&topk_logits[i], value); }
     }
 }
 
-// Sort the retained heap, normalize top-k, retain the minimal top-p prefix,
-// then sample from that renormalized prefix. F16 inputs use F32 accumulation.
+// What a search passes over: the first position whose cumulative count or weight exceeds it.
+fn stage_target(stage: u32) -> vec2<u32> {
+    var counted = vec4<u32>(0u);
+    for (var bin = 0u; bin < BINS; bin++) { counted += read_bins[bin]; }
+    if (stage == STAGE_TOP_K) { return vec2<u32>(min(u.top_k, counted.w) - 1u, 0u); }
+    var total = load_wide(TOTAL);
+    if (all(total == vec2<u32>(0u))) {
+        total = wide_sub(wide_parts(counted.xyz),
+            wide_parts(weight_parts(load_index(LIMIT)) * load_index(EXCESS)));
+        store_wide(TOTAL, total);
+    }
+    let last = wide_sub(total, vec2<u32>(1u, 0u));
+    var goal = wide_from_f32(u.random_value * wide_to_f32(total));
+    if (stage == STAGE_TOP_P) {
+        // The shortest prefix that reaches top_p exceeds one unit less than it.
+        goal = wide_from_f32(ceil(u.top_p * wide_to_f32(total)));
+        if (any(goal != vec2<u32>(0u))) { goal = wide_sub(goal, vec2<u32>(1u, 0u)); }
+    }
+    return select(last, goal, wide_less(goal, last));
+}
+
 @compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
-fn softmax_and_sample(@builtin(local_invocation_id) lid: vec3<u32>) {
-    if (lid.x != 0u) { return; }
-    let base = sample_group_count() * u.top_k;
-    var count = 0u;
-    while (count < u.top_k && load_index(base + count) != 0xffffffffu) { count++; }
-    if (count == 0u) {
-        output[u.output_index] = 0xffffffffu;
+fn select_bin(@builtin(local_invocation_id) lid: vec3<u32>) {
+    for (var bin = lid.x; bin < BINS; bin += WORKGROUP_SIZE) {
+        let base = bin * BIN_WORDS;
+        for (var part = 0u; part < BIN_WORDS; part++) {
+            read_bins[bin][part] = atomicExchange(&topk_logits[base + part], 0u);
+        }
+    }
+    workgroupBarrier();
+    if (lid.x != 0u || load_index(MAXIMUM) == 0u) { return; }
+    let stage = load_index(STAGE);
+    let digit = load_index(DIGIT);
+    var goal = load_wide(TARGET);
+    if (digit == 0u) { goal = stage_target(stage); }
+    var before = load_wide(BEFORE);
+    var chosen = 0u;
+    var counted = vec4<u32>(0u);
+    for (var bin = BINS; bin > 0u; bin--) {
+        counted = read_bins[bin - 1u];
+        if (counted.w == 0u) { continue; }
+        let weight = wide_parts(counted.xyz);
+        let size = select(weight, vec2<u32>(counted.w, 0u), stage == STAGE_TOP_K);
+        chosen = bin - 1u;
+        if (wide_less(goal, size)) { break; }
+        goal = wide_sub(goal, size);
+        before = wide_add(before, weight);
+    }
+    let key = (load_index(PREFIX) << 8u) | chosen;
+    store_index(PREFIX, key);
+    if (digit < LAST_DIGIT) {
+        store_index(DIGIT, digit + 1u);
+        store_wide(TARGET, goal);
+        store_wide(BEFORE, before);
         return;
     }
-    var remaining = count;
-    while (remaining > 1u) {
-        remaining--;
-        heap_swap(base, 0u, remaining);
-        heap_down(base, remaining);
+    // The candidates in this bin have one score, so each part is a multiple of their number.
+    let parts = counted.xyz / counted.w;
+    var rank = goal.x;
+    if (stage != STAGE_TOP_K) {
+        rank = 0u;
+        var end = counted.w;
+        while (end - rank > 1u) {
+            let middle = (rank + end) / 2u;
+            if (wide_less(goal, wide_parts(parts * middle))) { end = middle; } else { rank = middle; }
+        }
     }
-    let maximum = load_score(base);
-    var total = 0.0;
-    for (var i = 0u; i < count; i++) {
-        let weight = exp((load_score(base + i) - maximum) / u.temperature);
-        store_score(base + i, weight);
-        total += weight;
+    if (stage == STAGE_DRAW) {
+        store_index(TIE_RANK, rank);
+        return;
     }
-    var retained = 0u;
-    var retained_total = 0.0;
-    loop {
-        retained_total += load_score(base + retained);
-        retained++;
-        if (retained >= count || retained_total >= u.top_p * total) { break; }
+    store_index(LIMIT, key);
+    if (stage == STAGE_TOP_K) {
+        store_index(EXCESS, counted.w - rank - 1u);
+    } else {
+        store_wide(TOTAL, wide_add(before, wide_parts(parts * (rank + 1u))));
     }
-    let threshold = u.random_value * retained_total;
-    var cumulative = 0.0;
-    var selected = load_index(base + retained - 1u);
-    for (var i = 0u; i < retained; i++) {
-        cumulative += load_score(base + i);
-        if (cumulative > threshold) {
-            selected = load_index(base + i);
+    begin_stage(stage + 1u);
+}
+
+@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
+fn select_ties(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup_id) wgid: vec3<u32>) {
+    let key = load_index(PREFIX);
+    let end = min(u.vocab_size, (wgid.x + 1u) * group_tokens());
+    var ties = 0u;
+    for (var token = wgid.x * group_tokens() + lid.x; token < end; token += WORKGROUP_SIZE) {
+        ties += select(0u, 1u, score_key(token) == key);
+    }
+    atomicAdd(&group_result, ties);
+    workgroupBarrier();
+    if (lid.x == 0u) { store_index(TIE_COUNTS + wgid.x, atomicLoad(&group_result)); }
+}
+
+@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
+fn select_token(@builtin(local_invocation_id) lid: vec3<u32>) {
+    for (var i = lid.x; i < sample_group_count(); i += WORKGROUP_SIZE) {
+        atomicStore(&group_bins[i], load_index(TIE_COUNTS + i));
+    }
+    workgroupBarrier();
+    if (lid.x == 0u) {
+        var rank = load_index(TIE_RANK);
+        var group = 0u;
+        while (group + 1u < sample_group_count() && rank >= atomicLoad(&group_bins[group])) {
+            rank -= atomicLoad(&group_bins[group]);
+            group++;
+        }
+        chosen_group = group;
+        chosen_rank = rank;
+    }
+    let first = workgroupUniformLoad(&chosen_group) * group_tokens();
+    // One bit for each token of the group; the sampling code bounds a group to 2048 tokens.
+    let key = load_index(PREFIX);
+    let size = min(u.vocab_size - first, group_tokens());
+    for (var i = lid.x; i < size; i += WORKGROUP_SIZE) {
+        if (score_key(first + i) == key) { atomicOr(&group_marks[i / 32u], 1u << (i % 32u)); }
+    }
+    workgroupBarrier();
+    if (lid.x != 0u) { return; }
+    var selected = NO_TOKEN;
+    if (load_index(MAXIMUM) != 0u) {
+        var rank = chosen_rank;
+        for (var word = 0u; word < MARK_WORDS; word++) {
+            var marks = atomicLoad(&group_marks[word]);
+            let ties = countOneBits(marks);
+            if (rank >= ties) {
+                rank -= ties;
+                continue;
+            }
+            for (; rank > 0u; rank--) { marks &= marks - 1u; }
+            selected = first + word * 32u + firstTrailingBit(marks);
             break;
         }
     }

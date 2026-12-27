@@ -1,6 +1,6 @@
 {
   "schema": "doppler.execution-routing-audit-index/v1",
-  "registryDigest": "sha256:0f3c8240ec815d19474ab4c14d50945631f17388c93efc73cad836aa219b9908",
+  "registryDigest": "sha256:924f1847438157ef910df5c1de237067ef5965f21ab6d742d1878e5b1a7af5fb",
   "manifestCount": 32,
   "integrityFailures": [
     {
@@ -9,8 +9,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/create-gemma-3-1b-qualification/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -19,8 +29,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -29,8 +49,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -39,8 +69,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -49,8 +89,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -59,8 +109,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -69,8 +129,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -81,6 +151,11 @@
     {
       "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -100,12 +175,22 @@
     },
     {
       "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
       "kernelId": "silu",
       "status": "digest-mismatch"
     },
     {
       "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -116,6 +201,11 @@
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-bf16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/muse-glimmer-30b-text-bf16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -126,6 +216,11 @@
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -191,6 +286,11 @@
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-q4k-ehaf16/manifest.json",
       "kernelId": "silu",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -260,12 +360,22 @@
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
       "kernelId": "silu",
       "status": "digest-mismatch"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -290,12 +400,22 @@
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
       "kernelId": "silu",
       "status": "digest-mismatch"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -320,6 +440,11 @@
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
       "kernelId": "silu",
       "status": "digest-mismatch"
     },
@@ -336,6 +461,11 @@
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     },
     {
@@ -349,8 +479,18 @@
       "status": "digest-mismatch"
     },
     {
+      "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
       "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
       "kernelId": "residual",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "sample",
       "status": "digest-mismatch"
     }
   ],
@@ -478,11 +618,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -625,7 +765,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:03d5e3d0918b7f4bb93c3f22830bb038851edfc784103052c4fc93505c19f73d"
+      "digest": "sha256:206c20f6c9a25ec3fa61581f482d61b1696c2d71dd35ecafe0b9546f9aa53cb9"
     },
     {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
@@ -830,11 +970,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -848,7 +988,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:ec17601d8e94a5f95527d0c492e8cc52169fd410f1a04d46dd9623bff74b9efd"
+      "digest": "sha256:0a616c60c09738c0fdc7a24c88dbc31345df04aa1a51714bd44df6bfb2f70a61"
     },
     {
       "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
@@ -972,11 +1112,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -1119,7 +1259,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:03d5e3d0918b7f4bb93c3f22830bb038851edfc784103052c4fc93505c19f73d"
+      "digest": "sha256:206c20f6c9a25ec3fa61581f482d61b1696c2d71dd35ecafe0b9546f9aa53cb9"
     },
     {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
@@ -1233,11 +1373,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -1350,7 +1490,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:37cea47f3e40cfa464344ff4da337cffc9c92fbd90ed09e267a31c5f4a846b26"
+      "digest": "sha256:f29bd3520cbda7ebaa074fd324eb10eae8eb55e8698d10a4aa86205dc8ac8014"
     },
     {
       "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
@@ -1464,11 +1604,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -1581,7 +1721,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:5045f9a7b3092e7d1be8ae2169c570d380e04347a4652f4482e1d89ac8ddcf4d"
+      "digest": "sha256:6d676f500ebf9f9005a299d9f0dd6f70b5ba2077857997f7271199d7031da7ee"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
@@ -1776,11 +1916,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -1794,7 +1934,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:17addddae66c82fd4f5b67162b83395e3848ff24c1fe04b8f08b856fe72ffcd7"
+      "digest": "sha256:9cc99a4f284b3ad27735e98a39f0467b3093d8950d78f4086c1f5d7a2e77d121"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
@@ -1989,11 +2129,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -2101,7 +2241,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:3c058fcc4c3efa901fd0a2ff61fc09a2524d14dec72754f000df09136b5032ae"
+      "digest": "sha256:07c390a332d81650c8282a6c6986316d24b6a757abfbb6f7b9004e93ac4b3c4a"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
@@ -2267,11 +2407,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -2285,7 +2425,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:aed3856e380c9d47e21bd59a7a848db1ff423156cf62a95ef38ac6a4cfeb6e46"
+      "digest": "sha256:913b27db3964f7a039d7f4ead7dac39b3b3783b1e37525e7ed0b1749105a8ac9"
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
@@ -2480,11 +2620,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -2498,7 +2638,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:dc2aacebe7d78bfea9d05b943105b87317e8152b4c8b9ce3ba12dbff430780ed"
+      "digest": "sha256:3514f372825b3bfabb81a338898036934b4b89ac87d09c09823cf764f77e7c62"
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
@@ -2693,11 +2833,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -2805,7 +2945,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:b94e2c1ef40e0496fe61c4768883758301b826fd737294b3cf26eeb41ac7e732"
+      "digest": "sha256:91629e1192b3e66a261e037fcd8f693179c32ea4e32906f44f430721cfad34a2"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
@@ -3000,11 +3140,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -3018,7 +3158,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:30dcdd91d9f23ec2894dd4e9a5b1f2d20a2db3631e8042ffb979e791d868645a"
+      "digest": "sha256:71598ab211a244bb367805e042222da77c13f1d935a44246442ccc2c3ce3f068"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
@@ -3193,11 +3333,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -3303,7 +3443,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:875e7f8a1b191e354c10e9ecac2b9715d1cd55345cc86b9daf7eec5fd6db4ba6"
+      "digest": "sha256:c358f098ec31140981bb31eff9cc16e2180714af5600c37a9f8b8420c89c01fc"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
@@ -3478,11 +3618,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -3588,7 +3728,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:fbce4e0bc520911f94d8153af81529c62c197d3e18dc792656c817eb9212fcee"
+      "digest": "sha256:911795846d6ddd7e87dce63b1a9eb3fca0962febf0a97fbb89fdf1a396f137fc"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
@@ -3681,11 +3821,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -3832,7 +3972,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:d6aed4ffcdb2b5e0a7e4705fbe9baf1417671d26f8774edc11ffb68995f0a45d"
+      "digest": "sha256:e4c3a369493c2dda47ca3d737d7c05fbb729af17f25ffa42fa5c5142139ea806"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
@@ -3925,11 +4065,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -4133,7 +4273,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:2f8225718a7a2efde075be0cc138aa50d678d57b4edb4e492af0dc4376e67a8f"
+      "digest": "sha256:5ef169c50ab9261cce7253eb4644c386cb8cd5d49b5f5c341fbe69689881ae83"
     },
     {
       "manifestPath": "models/local/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json",
@@ -4668,11 +4808,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -4997,7 +5137,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:8e3f46ffaff362be85ce27993ae0971a0ba829e0f635c1a5509d2caa22754a99"
+      "digest": "sha256:dbe7034e4c9245295054b8fa154eb113a20f50cbd7c725cc76e86280ff5e1640"
     },
     {
       "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
@@ -5091,11 +5231,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -5454,7 +5594,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:2a0e42e4a01458faff8fa6822f492af8ddbe2e459970e8d770719ef32f142362"
+      "digest": "sha256:6470df0f8da7990fcf791b921c02f16ac106989855ee99b8ad7db12ad02ca449"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-bf16-af32/manifest.json",
@@ -5558,11 +5698,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -5787,7 +5927,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:82fce3beb2d50087dc7fe8214bf145e756c3a957320159b390a2a8eb87b2b568"
+      "digest": "sha256:b3837ec991255683ff2ec70ed45c8b185ff8e309f0fb3ed0f818aae70fa833c9"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
@@ -5891,11 +6031,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -6252,7 +6392,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:cdc494b92a8dfa8470217389f04f692eb34982939307741b8f29dfef63d48009"
+      "digest": "sha256:1dcf00434de33fa41b5e5e713a69de9d533649f25b0228e4c5d6b5360ede1e58"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-q4k-ehaf16/manifest.json",
@@ -6396,7 +6536,7 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:7ff3dd675b4737d920e0b3889e15c4fedde8410a353bbc6d4651db76ce69eb9b",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
@@ -6553,7 +6693,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:924fbbf07c4c11f153a902807d7b1a3e031d71737078bdbfcc98d6e6ff468cab"
+      "digest": "sha256:6f6f234bd8fd19e5e308e44f91900464459f15ee444f18924c3fac9a775819b4"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
@@ -6697,11 +6837,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -6854,7 +6994,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:428c0da6b8b88ac89701b914c0ebc8e6a81e8b588d109cb9d9b2a354d9ea3c91"
+      "digest": "sha256:2daa9ab2a290c46e40b01fa55a4f162801cfc3dc9e530d9afbad2adc21436973"
     },
     {
       "manifestPath": "models/local/qwen-3-5-2b-q4k-ehaf16/manifest.json",
@@ -6998,7 +7138,7 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:7ff3dd675b4737d920e0b3889e15c4fedde8410a353bbc6d4651db76ce69eb9b",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
@@ -7155,7 +7295,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:838512cc59f3722e012f5aaabcb21be0046b0935ef68d321824498f1f0a2c78a"
+      "digest": "sha256:958441458615c27fd1cadfb76e9bdcb0e941be057ea7840c199138a828ee945f"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
@@ -7299,11 +7439,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -7327,7 +7467,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:df70a6ac226a2191593a3cb4c551f6d4a0a9a251306068f47d7556d94612fd32"
+      "digest": "sha256:ead53bfd7b4d12b4e4de842a336989b945b20c46446992e3f8c220cea23a0358"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
@@ -7471,11 +7611,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -7628,7 +7768,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:d3a8590628bda978860c416e2533813993f9b51150a49d5d851cfbc8469821bc"
+      "digest": "sha256:841c28f3f9efe198ba4c2563883e459c7a7dc955bac69e49fc09cc3ae4700b74"
     },
     {
       "manifestPath": "models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/manifest.json",
@@ -8094,11 +8234,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -8455,7 +8595,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:758dcf227e0d1bf470b05602de0b895014151609d752c8fb55757f26f7f32483"
+      "digest": "sha256:41a126da762131842f38cd4dfad2d2bffbc48ba11eb6ecee14d63041a6bd0784"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
@@ -8600,11 +8740,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -9012,7 +9152,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:799027f74db83ab396f7b6d01c4f02c51baebda1f4dfba0dfe3c602c3e4d211e"
+      "digest": "sha256:5502221a6ecb40c9e67f551f70a04c5e7fb1849d7e68512abeb10102ff3b2ec9"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
@@ -9196,11 +9336,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -9388,7 +9528,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:a5236e253252a1637d33bc4b8cc6b628a2534cfa59d41252e1bf4e95595be81a"
+      "digest": "sha256:8cb84d474fe53e277896f0bbd5773accd896ecb6811847842d0d1b40a0d673fb"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
@@ -9562,11 +9702,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "silu",
@@ -9719,7 +9859,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:eff56a652f87cca0dfdf41dba8bf97ae9e7373ba3727b2f061d50d947e4b7151"
+      "digest": "sha256:118ae167b5a5c31283b274db33961e0096c0e7d01a0eee945ff8bdfd56f69cd8"
     },
     {
       "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
@@ -9823,11 +9963,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -10520,7 +10660,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:25b2b3cb8d4b22219548a0d3027ebb579aa17211879aeafc6f782bce90a6bc23"
+      "digest": "sha256:02040bdfd2221d32f685ec2a78db994c94f67b7c6b4ac410d7a7863db90e50e3"
     },
     {
       "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
@@ -10634,11 +10774,11 @@
           "kernelId": "sample",
           "key": "sample.wgsl#sample_single_pass",
           "declaredDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
-          "expectedDigest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870",
+          "expectedDigest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615",
           "registeredVariants": [
             "sample/single_pass"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "tiled",
@@ -11227,8 +11367,8 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:c95103ecafbeaaa89aeacc8d2f71ac0069122ebf24cc1a916cf726cf202826b3"
+      "digest": "sha256:aa4a8c5342eb0c1d2a5f60322a54ace7a3038c98c8b7722819aab52cc71f18ee"
     }
   ],
-  "digest": "sha256:cf9ab008f03e92ba16ac6b6ceab50727c1b9f1e9f249265633f10b4508dce9fb"
+  "digest": "sha256:c3e28b03d1705c46f7087b266fa9ef8edd4f68a214c6aec6c3ee4353de627d0b"
 }

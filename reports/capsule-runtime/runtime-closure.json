@@ -3,7 +3,7 @@
   "entrypoint": "src/capsule-runtime.js",
   "scope": "injected-capsule-core; excludes host-supplied program executors",
   "fileCount": 93,
-  "sourceBytes": 1175817,
+  "sourceBytes": 1177515,
   "forbiddenPatterns": [
     "/src/converter/",
     "/src/training/",
@@ -262,8 +262,8 @@
     },
     {
       "path": "src/config/kernels/registry.json",
-      "sizeBytes": 677048,
-      "hash": "sha256:d332bd5ce340a35d7086e6f43959608111b01c15e777092a38e94bc33e30d240"
+      "sizeBytes": 678746,
+      "hash": "sha256:5da8b4a4180ce702745b11b16eb029f5998941c1135513cab66a07c5f6ac438d"
     },
     {
       "path": "src/config/layer-partition-plan.js",

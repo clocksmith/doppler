@@ -5,15 +5,15 @@
 +// sample_f16.wgsl: F16 storage, F32 sampling accumulation.
 +
 +enable f16;
-@@ -54 +56 @@
+@@ -56 +58 @@
 -@group(0) @binding(1) var<storage, read> logits: array<f32>;              // [vocabSize]
 +@group(0) @binding(1) var<storage, read> logits: array<f16>;              // [vocabSize]
-@@ -132 +134 @@
--        let raw = logits[token];
-+        let raw = f32(logits[token]);
-@@ -222 +224 @@
+@@ -120 +122 @@
+-    let raw = logits[token];
++    let raw = f32(logits[token]);
+@@ -395 +397 @@
 -            let val = apply_softcap(logits[idx], softcap) / temperature;
 +            let val = apply_softcap(f32(logits[idx]), softcap) / temperature;
-@@ -286 +288 @@
+@@ -459 +461 @@
 -            let val = apply_softcap(logits[idx], softcap);
 +            let val = apply_softcap(f32(logits[idx]), softcap);

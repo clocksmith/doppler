@@ -252,7 +252,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // measured 3,985,523 packed bytes plus the 2,158-byte cross-npm allowance.
   // Since DopplerX 0.2.16 (3,987,520 packed), the partial Inkling expert pool, two attention kernels, the worker
   // storage readers and rotary conversion fixes: measured 4,000,004 packed bytes (npm 10.9.3) plus the same allowance.
-  maxPackedSize: 4_002_162,
+  // Sampling without a sort: twelve kernel entries and the shader's exact sums replace the top-k heaps;
+  // measured 4,004,358 packed bytes plus the same allowance.
+  maxPackedSize: 4_006_516,
   // Capsule naming changes identifiers and declarations, not the shipped file count.
   // Measured 0.6.0 payload: 2,097,039 packed / 10,835,420 unpacked bytes.
   // The remaining GPU diagnostic label adds three uncompressed bytes.

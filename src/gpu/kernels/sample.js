@@ -48,9 +48,12 @@ function resolveSampleVariants(logitsDtype) {
   return {
     argmax: `argmax${suffix}`,
     argmaxReduce: `argmax_reduce${suffix}`,
-    phase1: `find_topk_phase1${suffix}`,
-    phase2: `find_topk_phase2${suffix}`,
-    phase3: `softmax_and_sample${suffix}`,
+    start: `select_start${suffix}`,
+    maximum: `select_maximum${suffix}`,
+    count: `select_count${suffix}`,
+    bin: `select_bin${suffix}`,
+    ties: `select_ties${suffix}`,
+    token: `select_token${suffix}`,
     singlePass: `single_pass${suffix}`,
   };
 }
@@ -174,12 +177,23 @@ async function readTokenFromOutput(outputBuffer, outputIndex) {
   return token;
 }
 
-function resolveSampleGeometry(vocabSize, requestedTopK) {
+// sample.wgsl searches the scores one byte at a time, once for each limit and once for the
+// draw. Its sums of 13-bit weight parts fit 32 bits up to this vocabulary size.
+const MAX_SAMPLE_VOCABULARY = 2 ** 19 - 1;
+const SCORE_BYTES = 4;
+const SELECT_BINS_BYTES = 256 * 4 * Uint32Array.BYTES_PER_ELEMENT;
+const SELECT_STATE_BYTES = (16 + 256) * Uint32Array.BYTES_PER_ELEMENT;
+
+function resolveSampleSteps(vocabSize, requestedTopK, topP) {
   if (!Number.isSafeInteger(vocabSize) || vocabSize < 1) throw new Error('[Sample] Positive vocabSize required.');
+  if (vocabSize > MAX_SAMPLE_VOCABULARY) throw new Error(`[Sample] vocabSize ${vocabSize} exceeds ${MAX_SAMPLE_VOCABULARY}.`);
   const topK = requestedTopK === 0 ? vocabSize : Math.min(requestedTopK, vocabSize);
-  const numWorkgroups = Math.max(1, Math.min(WORKGROUP_SIZES.DEFAULT,
-    Math.ceil(vocabSize / WORKGROUP_SIZES.DEFAULT), Math.floor(vocabSize / topK)));
-  return { topK, numWorkgroups, scratchBytes: (numWorkgroups + 1) * topK * Uint32Array.BYTES_PER_ELEMENT };
+  const groups = Math.min(256, Math.ceil(vocabSize / 256));
+  const searches = 1 + (topK < vocabSize ? 1 : 0) + (topP < 1 ? 1 : 0);
+  const steps = [['start', 1], ['maximum', groups]];
+  for (let i = 0; i < searches * SCORE_BYTES; i++) steps.push(['count', groups], ['bin', 1]);
+  steps.push(['ties', groups], ['token', 1]);
+  return { topK, steps };
 }
 
 async function executeArgmax(recorder, logits, vocabSize, options) {
@@ -317,7 +331,7 @@ async function executeGPUSample(
   } = options;
   const logitsDtype = resolveLogitsDtype(options.logitsDtype);
 
-  const { topK, numWorkgroups, scratchBytes } = resolveSampleGeometry(vocabSize, requestedTopK);
+  const { topK, steps } = resolveSampleSteps(vocabSize, requestedTopK, topP);
   if (isGreedySampling(temperature, topK, greedyThreshold)) {
     return executeArgmax(recorder, logits, vocabSize, {
       padTokenId,
@@ -336,19 +350,18 @@ async function executeGPUSample(
     : unseededRandom();
 
   const variants = resolveSampleVariants(logitsDtype);
-  const phase1Pipeline = await createSamplePipeline(device, variants.phase1);
-  const phase2Pipeline = await createSamplePipeline(device, variants.phase2);
-  const phase3Pipeline = await createSamplePipeline(device, variants.phase3);
+  const pipelines = Object.fromEntries(await Promise.all(['start', 'maximum', 'count', 'bin', 'ties', 'token']
+    .map(async (step) => [step, await createSamplePipeline(device, variants[step])])));
 
-  let topkLogits = null;
-  let topkIndices = null;
+  let selectBins = null;
+  let selectState = null;
   let outputBuffer = null;
   let ownsOutputBuffer = false;
   let uniformBuffer = null;
   let completed = false;
   try {
-    topkLogits = acquireBuffer(scratchBytes, undefined, 'topk_logits');
-    topkIndices = acquireBuffer(scratchBytes, undefined, 'topk_indices');
+    selectBins = acquireBuffer(SELECT_BINS_BYTES, undefined, 'sample_bins');
+    selectState = acquireBuffer(SELECT_STATE_BYTES, undefined, 'sample_state');
     const minOutputBytes = Math.max(4, (outputIndex + 1) * 4);
     outputBuffer = outputBufferOverride ?? acquireBuffer(minOutputBytes, undefined, 'sample_output');
     ownsOutputBuffer = !outputBufferOverride;
@@ -357,7 +370,7 @@ async function executeGPUSample(
     uniformBuffer = createSampleUniformBuffer(
       device,
       recorder,
-      variants.phase1,
+      variants.start,
       vocabSize,
       topK,
       temperature,
@@ -368,41 +381,29 @@ async function executeGPUSample(
       topP
     );
 
-    const bindGroupLayout = getSampleBindGroupLayout(device, variants.phase1);
+    const bindGroupLayout = getSampleBindGroupLayout(device, variants.start);
     const bindGroup = device.createBindGroup({
       label: 'sample_bind_group',
       layout: bindGroupLayout,
-      entries: sampleBindingEntries(variants.phase1, uniformBuffer, logits, outputBuffer, topkIndices, topkLogits),
+      entries: sampleBindingEntries(variants.start, uniformBuffer, logits, outputBuffer, selectState, selectBins),
     });
 
     if (recorder) {
-      recordDispatch(recorder, phase1Pipeline, bindGroup, numWorkgroups, 'sample_phase1');
-      recordDispatch(recorder, phase2Pipeline, bindGroup, 1, 'sample_phase2');
-      recordDispatch(recorder, phase3Pipeline, bindGroup, 1, 'sample_phase3');
-      recorder.trackTemporaryBuffer(topkLogits);
-      recorder.trackTemporaryBuffer(topkIndices);
+      for (const [step, groups] of steps) recordDispatch(recorder, pipelines[step], bindGroup, groups, `sample_${step}`);
+      recorder.trackTemporaryBuffer(selectBins);
+      recorder.trackTemporaryBuffer(selectState);
       completed = true;
       return outputBuffer;
     }
     const encoder = device.createCommandEncoder({ label: 'sample_encoder' });
 
-    const pass1 = encoder.beginComputePass({ label: 'sample_phase1' });
-    pass1.setPipeline(phase1Pipeline);
-    pass1.setBindGroup(0, bindGroup);
-    pass1.dispatchWorkgroups(numWorkgroups);
-    pass1.end();
-
-    const pass2 = encoder.beginComputePass({ label: 'sample_phase2' });
-    pass2.setPipeline(phase2Pipeline);
-    pass2.setBindGroup(0, bindGroup);
-    pass2.dispatchWorkgroups(1);
-    pass2.end();
-
-    const pass3 = encoder.beginComputePass({ label: 'sample_phase3' });
-    pass3.setPipeline(phase3Pipeline);
-    pass3.setBindGroup(0, bindGroup);
-    pass3.dispatchWorkgroups(1);
-    pass3.end();
+    const pass = encoder.beginComputePass({ label: 'sample_select' });
+    pass.setBindGroup(0, bindGroup);
+    for (const [step, groups] of steps) {
+      pass.setPipeline(pipelines[step]);
+      pass.dispatchWorkgroups(groups);
+    }
+    pass.end();
 
     device.queue.submit([encoder.finish()]);
 
@@ -411,7 +412,7 @@ async function executeGPUSample(
     if (!recorder || !completed) {
       releaseRunResources(
         recorder ? null : uniformBuffer,
-        [topkLogits, topkIndices, ownsOutputBuffer ? outputBuffer : null]
+        [selectBins, selectState, ownsOutputBuffer ? outputBuffer : null]
       );
     }
   }
