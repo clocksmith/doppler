@@ -1,4 +1,5 @@
 import { isGgufBlockDtype } from "../../../../formats/gguf/block-storage.js";
+import { runtimeWeightDtypes } from "../../../../formats/weight-dtypes.js";
 import { kernelPathRequiresWeightDtype } from "../../../../config/kernel-path-loader.js";
 import { isLinearLayerType, layerTypeTag, normalizeLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
 
@@ -6,11 +7,12 @@ function isFullAttentionExecutionLayerType(layerType) {
   return normalizeLayerType(layerType) === 'full_attention' || layerTypeTag(layerType) === 'standard';
 }
 
-// Linear-attention layers alias q_proj/o_proj: global programs must match packed storage.
-function isPackedProjectionKernel(kernelEntry, packedDtype) {
-  return kernelEntry != null && kernelPathRequiresWeightDtype(
-    { decode: { steps: [kernelEntry] } }, packedDtype, 'matmul'
-  );
+// Linear-attention layers borrow q_proj/o_proj, so a global kernel must read a form
+// that the loader can give those layers' weights.
+function readsStoredWeights(kernelEntry, storedDtype) {
+  return kernelEntry != null && runtimeWeightDtypes(storedDtype).some((dtype) => kernelPathRequiresWeightDtype(
+    { decode: { steps: [kernelEntry] } }, dtype, 'matmul'
+  ));
 }
 
 function collectPhaseOpEntries(phaseEntries, kernels, ops) {
@@ -73,7 +75,7 @@ export function assertHybridLinearProjectionIsolation(execution, layerTypes, mod
   if (normalizedWeightDtype === 'f16' || normalizedWeightDtype === 'f32') {
     return;
   }
-  const packedDtype = isGgufBlockDtype(normalizedWeightDtype) ? normalizedWeightDtype : 'q4k';
+  const storedDtype = isGgufBlockDtype(normalizedWeightDtype) ? normalizedWeightDtype : 'q4k';
 
   const linearLayers = layerTypes
     .map((layerType, layerIdx) => ({ layerType, layerIdx }))
@@ -117,17 +119,17 @@ export function assertHybridLinearProjectionIsolation(execution, layerTypes, mod
       continue;
     }
 
-    const hasUnsafeGlobalEntry = entries.some(
-      (entry) => entry.layers === 'all' && !isPackedProjectionKernel(entry.kernelEntry, packedDtype)
+    const mismatch = entries.find(
+      (entry) => entry.layers === 'all' && !readsStoredWeights(entry.kernelEntry, storedDtype)
     );
-    if (!hasUnsafeGlobalEntry) {
+    if (!mismatch) {
       continue;
     }
 
     const coveredLinearLayers = collectCoveredLayers(
       entries,
       linearLayers,
-      (kernelEntry) => isPackedProjectionKernel(kernelEntry, packedDtype)
+      (kernelEntry) => readsStoredWeights(kernelEntry, storedDtype)
     );
     const missingLinearLayers = linearLayers.filter((layerIdx) => !coveredLinearLayers.has(layerIdx));
     if (missingLinearLayers.length === 0) {
@@ -135,10 +137,10 @@ export function assertHybridLinearProjectionIsolation(execution, layerTypes, mod
     }
 
     throw new Error(
-      `[ExecutionV1] Hybrid linear-attention model "${modelId}" cannot apply a global non-Q4 ` +
-      `${guard.phase} ${guard.label} kernel because linear-attention layers alias that role. ` +
-      `Missing declared Q4 coverage for linear layers [${missingLinearLayers.join(', ')}]. ` +
-      'Keep the linear-attention path on registered Q4 weight kernels or isolate those layers with explicit execution-v1 overrides.'
+      `[ExecutionV1] Model "${modelId}" stores its weights as ${storedDtype}, which the ${guard.phase} ` +
+      `${guard.label} kernel ${mismatch.kernelEntry?.kernel ?? '(undeclared)'} cannot read. ` +
+      `Linear-attention layers [${missingLinearLayers.join(', ')}] use that kernel. ` +
+      `Declare one that reads ${runtimeWeightDtypes(storedDtype).join(', ')} weights, or override those layers.`
     );
   }
 }

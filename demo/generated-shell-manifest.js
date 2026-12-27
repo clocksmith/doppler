@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:441e3da89be91b45b3e6bbeb5318ff5621d5f57ccb17a42fffbf27695abdf16d';
-export const CACHE_NAME = 'doppler-demo-shell-441e3da89be91b45';
+export const SHELL_MANIFEST_DIGEST = 'sha256:d0dc9c9e542e9d2d79fd8941153c65480a6ad64390e4ff41fe2b243141b92ab3';
+export const CACHE_NAME = 'doppler-demo-shell-d0dc9c9e542e9d2d';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -273,6 +273,7 @@ export const APP_SHELL = Object.freeze([
   "/src/formats/sorted-json.js",
   "/src/formats/source-runtime.js",
   "/src/formats/stable-sort-object.js",
+  "/src/formats/weight-dtypes.js",
   "/src/gpu/bind-group-cache.js",
   "/src/gpu/buffer-identity.js",
   "/src/gpu/chunked-upload.js",
@@ -491,6 +492,7 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/execution/layer-plan-gpu.js",
   "/src/inference/pipelines/text/execution/layer-plan.js",
   "/src/inference/pipelines/text/execution/layer.js",
+  "/src/inference/pipelines/text/execution/missing-features.js",
   "/src/inference/pipelines/text/execution/operator-identity.js",
   "/src/inference/pipelines/text/execution/ops.js",
   "/src/inference/pipelines/text/execution/paired-execution.js",

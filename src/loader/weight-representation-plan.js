@@ -1,4 +1,5 @@
 import { ggufBlockFormat, isGgufBlockSourceDtype } from '../formats/gguf/block-storage.js';
+import { runtimeWeightDtypes } from '../formats/weight-dtypes.js';
 import { getKernelPathMatmulVariant } from '../config/kernel-path-loader.js';
 import { selectRuleValue } from '../rules/rule-registry.js';
 import { getKernelConfigs } from '../config/kernel-registry-contract.js';
@@ -121,7 +122,7 @@ export function compileWeightRepresentationPlan(locations, manifest, paths, defa
     if (!group) throw new Error(`Unknown tensor ${name}`);
     if ((isGgufBlockSourceDtype(location.dtype) && location.dtype !== 'Q6_K') || (location.dtype === 'Q6_K' && manifest.quantizationInfo?.preserveSourceTensors === true)) {
       const packedDtype=ggufBlockFormat(location.dtype).variant;
-      const incompatible = group.consumers.filter(consumer => consumer.weightDtype != null && consumer.weightDtype !== packedDtype);
+      const incompatible = group.consumers.filter(consumer => consumer.weightDtype != null && !runtimeWeightDtypes(packedDtype).includes(consumer.weightDtype));
       if (incompatible.length) throw new Error(`Q4_0 tensor ${name} has consumers declaring another storage encoding.`);
       result[name] = Object.freeze({ mode: 'packed-only', primaryDtype: null, complete: !group.unresolved,
         dtypes: Object.freeze([packedDtype]), aliases: Object.freeze([...group.names]),
@@ -146,7 +147,7 @@ export function compileWeightRepresentationPlan(locations, manifest, paths, defa
     const packed = q4 && (dtypes.includes('q4k') || (!complete && defaults.useFusedQ4K));
     const dense = !q4 || dtypes.some(dtype => dtype !== 'q4k') || !complete;
     const denseDtypes = dtypes.filter(dtype => dtype !== 'q4k');
-    if (q4 && denseDtypes.some(dtype => !['f16', 'f32'].includes(dtype))) {
+    if (q4 && denseDtypes.some(dtype => !runtimeWeightDtypes('q4k').includes(dtype))) {
       throw new Error(`Tensor "${name}" requires unsupported Q4 dense representations: ${denseDtypes.join(', ')}.`);
     }
     if (packed && defaults.q4kLayout !== 'row') throw new Error(`Tensor "${name}" requires row-packed Q4 storage.`);

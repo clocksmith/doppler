@@ -523,6 +523,7 @@ formats/stable-sort-object.d.ts
 formats/tflite/types.d.ts
 formats/tokenizer/types.d.ts
 formats/tokenizer/types.js
+formats/weight-dtypes.d.ts
 gpu/buffer-identity.d.ts
 gpu/chunked-upload.d.ts
 gpu/constant-buffer.d.ts
@@ -792,6 +793,7 @@ inference/pipelines/text/execution/layer-execution-contract.d.ts
 inference/pipelines/text/execution/layer-input-execution.d.ts
 inference/pipelines/text/execution/layer-plan-gpu.d.ts
 inference/pipelines/text/execution/layer.d.ts
+inference/pipelines/text/execution/missing-features.d.ts
 inference/pipelines/text/execution/operator-identity.d.ts
 inference/pipelines/text/execution/ops.d.ts
 inference/pipelines/text/execution/paired-execution.d.ts

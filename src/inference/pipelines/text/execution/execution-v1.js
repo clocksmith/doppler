@@ -11,6 +11,7 @@ import { resolveRangeAwareSelectiveWideningConfig } from "../policy/finiteness-p
 import { applyExecutionPatch } from "./execution-v1-patches.js";
 import { preserveConfiguredKernelPath, preserveRuntimeDecodeLoop, resolveRuntimeInferenceOverrideSection } from "./execution-v1-overrides.js";
 import { assertHybridLinearProjectionIsolation } from "./hybrid-projection-contract.js";
+import { nameMissingFeatures } from "./missing-features.js";
 import { DENSE_Q4_PREFILL_FILES } from '../../../../config/transforms/execution-graph/validation.js';
 import { LAYER_PROJECTION_OPS } from '../../../../config/transforms/execution-graph/fusion.js';
 
@@ -268,6 +269,15 @@ function buildFinitenessFallbackKernelPath({
 }
 
 export function compileExecutionV1(options = {}) {
+  try {
+    return compileForDevice(options);
+  } catch (error) {
+    throw nameMissingFeatures(error, options, (trial) => compileForDevice(trial, true));
+  }
+}
+
+// A trial compile describes a device that is not there, so it stays out of the log.
+function compileForDevice(options, trial = false) {
   const manifestInference = options.manifestInference;
   const modelId = options.modelId ?? 'model';
   const numLayers = options.numLayers ?? 0;
@@ -390,13 +400,13 @@ export function compileExecutionV1(options = {}) {
       if (sessionTransformNames.length > 0) {
         appliedTransformNames.push(...sessionTransformNames);
       }
-      if (appliedTransformNames.length > 0) {
+      if (appliedTransformNames.length > 0 && !trial) {
         log.info(
           'ExecutionV1',
           `Capability transforms applied: [${appliedTransformNames.join(', ')}] (${resolved.reason})`
         );
       }
-    } else {
+    } else if (!trial) {
       log.debug('ExecutionV1', `No capability transforms needed (${resolved.reason})`);
     }
 
