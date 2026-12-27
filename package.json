@@ -106,6 +106,7 @@
     "commands:surface:check": "node tools/check-command-surface-contract.js",
     "check:behavior": "node tools/run-check-gate.js --behavior",
     "check:changed": "node tools/run-check-gate.js --changed",
+    "check:smoke": "node tools/run-smoke-steps.js",
     "check:green": "node tools/run-check-gate.js --behavior --changed",
     "check:all": "node tools/run-check-gate.js --all",
     "sync:changed": "node tools/run-check-gate.js --sync",

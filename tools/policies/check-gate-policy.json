@@ -585,6 +585,7 @@
     "artifact-identity:check": "Compares model weights on a disk or volume; a checkout holds only their manifests.",
     "capsule:check": "A named part of the unit suite, for running those tests alone.",
     "check:fast": "Runs before every push and in CI.",
+    "check:smoke": "Runs the steps of CI Smoke before a push.",
     "ci:contracts:check": "Needs the Lean toolchain and a converted manifest for every conversion config.",
     "js-only:check": "check:fast runs it.",
     "lean:check": "Needs the Lean toolchain.",
