@@ -32,7 +32,11 @@ export function resolveTextGenerationRequest(options, runtimeConfig, modelConfig
   if (options.seed !== undefined && (!Number.isFinite(options.seed) || options.seed < 0)) {
     throw new Error('Generation seed must be a non-negative finite number when supplied.');
   }
-  const speculation = resolveSelfSpeculationConfig(runtimeConfig.inference.session?.speculation, options.speculation);
+  // A logit mask needs every token's logits. Speculation that is only the session's default
+  // steps aside for it; speculation that the request asks for is refused with it.
+  const speculation = options.logitMaskFn != null && options.speculation === undefined && useSpeculative !== true
+    ? null
+    : resolveSelfSpeculationConfig(runtimeConfig.inference.session?.speculation, options.speculation);
   if (useSpeculative === true && !speculation) {
     throw new Error('Generation useSpeculative=true requires an explicit supported speculation policy.');
   }

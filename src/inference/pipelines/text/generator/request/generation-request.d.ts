@@ -9,6 +9,7 @@ export interface GenerationRequestOptions extends SamplingCallOptions {
   useChatTemplate?: boolean;
   thinking?: boolean;
   stopSequences?: readonly string[];
+  logitMaskFn?: unknown;
 }
 export interface GenerationRequestRuntime {
   inference: {

@@ -25,6 +25,19 @@ const sample = (options) => PipelineGenerator.prototype._sampleNextTokenFromLogi
 const mask = (logits, context) => { assert.deepEqual(context.generatedIds, [1]); logits[1] = -Infinity; };
 assert.equal(resolveGenerateOptions(state, { logitMaskFn: mask }).logitMaskFn, mask);
 assert.throws(() => resolveGenerateOptions(state, { logitMaskFn: 'not a function' }), /logitMaskFn/);
+{
+  // Qwen 3.5 manifests set self speculation for the session. A mask overrides that default,
+  // but not speculation that the request itself asks for.
+  const runtimeConfig = createDopplerConfig({ runtime: { inference: { session: { speculation: { mode: 'self', tokens: 1, verify: 'greedy', threshold: null, rollbackOnReject: true } } } } }).runtime;
+  const speculating = { ...state, runtimeConfig };
+  assert.equal(resolveGenerateOptions(speculating, {}).speculation.mode, 'self');
+  const masked = resolveGenerateOptions(speculating, { logitMaskFn: mask });
+  assert.equal(masked.logitMaskFn, mask);
+  assert.equal(masked.speculation, null);
+  for (const asked of [{ speculation: { mode: 'self' } }, { speculation: { tokens: 2 } }, { useSpeculative: true }]) {
+    assert.throws(() => resolveGenerateOptions(speculating, { logitMaskFn: mask, ...asked }), /incompatible with speculative/);
+  }
+}
 assert.equal(sample({ logitMaskFn: mask }), 2);
 const original = new Error('constraint rejected state');
 assert.throws(() => sample({ logitMaskFn: () => { throw original; } }), error => error === original);
