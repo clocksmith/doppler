@@ -236,7 +236,8 @@ function excludesResource(packageJson, repoPath) {
 async function collectPublicResourceFiles(resourceFiles, packageJson, policy) {
   if (policy.schemaVersion !== 1 || !Array.isArray(policy.resourceDirectories)
     || !Array.isArray(policy.runtimeResources)
-    || !Array.isArray(policy.workingDirectoryResources)) throw new Error('Invalid package resource policy');
+    || !Array.isArray(policy.workingDirectoryResources)
+    || !Array.isArray(policy.repositoryResources)) throw new Error('Invalid package resource policy');
   const output = new Set(resourceFiles.keys());
   // A 'src/...' literal opened relative to process.cwd() names the caller's repository,
   // never the installed package. Anything an import or a module-relative URL reaches still ships.
@@ -248,6 +249,16 @@ async function collectPublicResourceFiles(resourceFiles, packageJson, policy) {
     if (resourceFiles.get(resource) !== 'package-root-literal') {
       throw new Error(`Working-directory resource is not named only by package-root literals: ${resource}`);
     }
+    output.delete(resource);
+  }
+  // Test data that its reader skips when the installed package lacks it. It must exist here, so
+  // that the test cannot stop running in the repository without notice.
+  for (const resource of policy.repositoryResources) {
+    if (!resource.startsWith('tests/fixtures/') || resource.split('/').includes('..')
+      || resourceFiles.get(resource) !== 'module') {
+      throw new Error(`Repository resource is not a test fixture that a packaged module reads: ${resource}`);
+    }
+    if (packageJson.files.includes(resource)) throw new Error(`Repository resource is published: ${resource}`);
     output.delete(resource);
   }
   for (const resourceDir of policy.resourceDirectories) {

@@ -309,7 +309,6 @@
     "tests/kernels/browser/test-page.js",
     "tests/fixtures/rmsnorm-inverse-root.json",
     "tests/fixtures/q4k-ordered-accumulation.json",
-    "tests/fixtures/linear-core-refined-accuracy.json",
     "tests/fixtures/linear-core-activation-accuracy.json",
     "tests/kernels/harness/benchmark.js",
     "tests/kernels/harness/tolerance.js",

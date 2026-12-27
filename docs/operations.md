@@ -26,7 +26,9 @@ the [Debug Playbook](debug-playbook.md). Two Doppler-specific first steps:
 
 1. Run the `verify` command with workload `kernels` (command metadata normalizes
    `request.intent = "verify"`). Fix any failing kernel first. If `scatter_add`
-   is the only failure, treat it as a targeted MoE kernel issue.
+   is the only failure, treat it as a targeted MoE kernel issue. From the npm package,
+   `linear_attention_captured_prefill_and_continuation_accuracy` is skipped, because its
+   reference data is only in the repository.
 2. Run the inference workload in the demo diagnostics UI with the
    `profiles/verbose-trace` runtime profile.
 

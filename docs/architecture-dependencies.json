@@ -5976,6 +5976,7 @@
         "tests/fixtures/installed-capability-lifecycle.js",
         "tests/fixtures/installed-capability-memory.js",
         "tests/fixtures/installed-reploid-acceptance.js",
+        "tests/fixtures/kernel-suite-without-gpu.js",
         "tests/fixtures/packed-browser-host-consumer.js",
         "tests/fixtures/packed-electron-consumer.js",
         "tests/fixtures/packed-embedding-consumer.js",
@@ -7052,6 +7053,7 @@
         "tests/tooling/kernel-negative-results.test.js",
         "tests/tooling/kernel-path-builder-entry.test.js",
         "tests/tooling/kernel-review-lint.test.js",
+        "tests/tooling/kernel-suite-repository-data.test.js",
         "tests/tooling/kernel-uniform-generation.test.js",
         "tests/tooling/lean-execution-contract.test.js",
         "tests/tooling/litert-package-runtime.test.js",
@@ -8722,6 +8724,12 @@
       "kind": "dynamic",
       "line": 115,
       "expression": "import(pathToFileURL(fixture))"
+    },
+    {
+      "file": "tests/fixtures/kernel-suite-without-gpu.js",
+      "kind": "dynamic",
+      "line": 8,
+      "expression": "import(suiteUrl)"
     },
     {
       "file": "tests/fixtures/packed-electron-consumer.js",

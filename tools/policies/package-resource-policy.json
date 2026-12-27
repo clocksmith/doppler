@@ -7,6 +7,9 @@
   "workingDirectoryResources": [
     "src/experimental/training/workload-capsules/registry.json"
   ],
+  "repositoryResources": [
+    "tests/fixtures/linear-core-refined-accuracy.json"
+  ],
   "runtimeResources": [
     "src/config/runtime/compute/f16-activations.json",
     "src/config/runtime/compute/f16-batched.json",

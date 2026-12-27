@@ -30,6 +30,8 @@ export interface SuiteTestResult {
   duration: number;
   error?: string;
   skipped?: boolean;
+  /** Why the test was skipped */
+  reason?: string;
 }
 
 export interface SuiteSummary {

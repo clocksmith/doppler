@@ -304,6 +304,16 @@ async function assertInstalledFiles(consumerDir, packageJson) {
   for (const relativePath of required) {
     await fs.access(path.join(packageDir, relativePath));
   }
+  const fixture = path.join(ROOT_DIR, 'tests/fixtures/kernel-suite-without-gpu.js');
+  const suite = path.join(packageDir, 'tests/kernels/browser/kernel-suite.js');
+  const skipped = run(process.execPath, ['--input-type=module', '--eval',
+    `const { kernelResultWithoutGpu } = await import(${JSON.stringify(pathToFileURL(fixture).href)});
+     const result = await kernelResultWithoutGpu(${JSON.stringify(pathToFileURL(suite).href)},
+       'linear_attention_captured_prefill_and_continuation_accuracy');
+     console.log(result.skipped === true && result.reason);`], { cwd: consumerDir });
+  if (!skipped.includes('run this test from the Doppler repository')) {
+    throw new Error(`installed kernel suite must skip the test whose data it lacks: ${skipped}`);
+  }
   for (const optionalName of Object.keys(packageJson.optionalDependencies ?? {})) {
     try {
       await fs.access(path.join(consumerDir, 'node_modules', optionalName));

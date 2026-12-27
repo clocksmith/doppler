@@ -57,6 +57,20 @@ for (const [resource, message] of [
   }), message);
 }
 
+// Test data that stays in the repository must exist, be read by a packaged module and not ship.
+const [repositoryFixture] = resourcePolicy.repositoryResources;
+assert(!closure.packageResourceFiles.has(repositoryFixture));
+for (const [resource, message] of [
+  ['tests/fixtures/no-such-fixture.json', /not a test fixture that a packaged module reads/u],
+  ['src/config/kernels/registry.json', /not a test fixture that a packaged module reads/u],
+]) {
+  await assert.rejects(buildPackageSourceClosure(packageJson, { ...resourcePolicy, repositoryResources: [resource] }), message);
+}
+await assert.rejects(buildPackageSourceClosure({ ...packageJson, files: [...packageJson.files, repositoryFixture] }),
+  /Repository resource is published/u);
+assert((await buildPackageSourceClosure(packageJson, { ...resourcePolicy, repositoryResources: [] }))
+  .packageResourceFiles.has(repositoryFixture));
+
 // The archive npm would publish must hold exactly the closure resources.
 const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'doppler-closure-pack-'));
 try {
