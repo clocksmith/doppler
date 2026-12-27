@@ -423,6 +423,17 @@ models that were measured with it. Results report what a run did as
 `preparedDecodeWorkspace`; a step that cannot reuse the workspace decodes the
 ordinary way and is counted there with its reason.
 
+## Measured decode batching
+
+`src/config/runtime/model-sessions.json` can replace the decode-loop values that
+a model was published with, when others were measured to be better. `run` applies
+only while the manifest declares exactly the values under `manifest`, so new
+values in a republished manifest win. The caller's runtime config always wins.
+
+A group of `batchSize` x `readbackInterval` tokens is computed and delivered
+together. An answer that ends inside a group discards the rest of it, so larger
+groups make long answers faster and very short ones slower.
+
 ## Matmul workgroup geometry
 
 Opt-in matmul variants may declare `variantMetadata.workgroupConstants` as

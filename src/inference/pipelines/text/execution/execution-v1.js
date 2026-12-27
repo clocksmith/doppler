@@ -1,3 +1,4 @@
+import { applyModelSessionDeclaration } from '../../../../config/model-session-declarations.js';
 import { expandExecutionV1, EXECUTION_V1_SCHEMA_ID } from "../../../../config/schema/index.js";
 import { buildInlineKernelPath, buildLayerPipelineFromExecution, buildSessionRuntimePatch, requireSessionActivationDtype, requireSessionKVDtype } from "./execution-runtime-builders.js";
 import { allowsKernelRemap, mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
@@ -603,7 +604,7 @@ export function applyExecutionV1RuntimeConfig(options = {}) {
   }
 
   const executionV1State = compileExecutionV1({
-    manifestInference: manifest.inference,
+    manifestInference: { ...manifest.inference, session: applyModelSessionDeclaration(manifest) },
     modelId: manifest.modelId ?? options.modelId,
     numLayers: options.numLayers ?? manifest.architecture?.numLayers ?? 0,
     headDim: options.headDim ?? manifest.architecture?.headDim ?? null,

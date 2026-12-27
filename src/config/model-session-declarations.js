@@ -1,15 +1,25 @@
 import declarations from './runtime/model-sessions.json' with { type: 'json' };
 
 // Per-model runtime session declarations for published manifests that do not
-// declare inference.session.kvcache.maxSeqLen. The file is data keyed by exact
-// modelId; nothing here derives a value, and an unlisted model still fails fast
-// at KV allocation.
+// declare inference.session.kvcache.maxSeqLen, or whose published decode loop
+// has since been measured slower than another one. The file is data keyed by
+// exact modelId; nothing here derives a value, and an unlisted model still
+// fails fast at KV allocation.
 export const MODEL_SESSION_DECLARATIONS_SCHEMA_ID = 'doppler.model-session-declarations/v1';
 export const MODEL_SESSION_DECLARATIONS_PATH = 'src/config/runtime/model-sessions.json';
 
 /** @param {unknown} value @returns {value is number} */
 function isPositiveSafeInteger(value) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
+// "run" replaces the decode-loop values that the manifest was published with, "manifest".
+/** @param {any} decodeLoop @returns {boolean} */
+function isDecodeLoopReplacement(decodeLoop) {
+  const fields = Object.keys(decodeLoop?.manifest ?? {});
+  return fields.length > 0
+    && fields.join() === Object.keys(decodeLoop.run ?? {}).join()
+    && [...Object.values(decodeLoop.manifest), ...Object.values(decodeLoop.run)].every(isPositiveSafeInteger);
 }
 
 /**
@@ -29,14 +39,20 @@ function validateDeclarations(document) {
   }
   const entries = new Map();
   for (const [modelId, entry] of Object.entries(models)) {
-    const { contextLength, maxSeqLen } = entry ?? {};
+    const { contextLength, maxSeqLen, decodeLoop = null } = entry ?? {};
     if (!isPositiveSafeInteger(contextLength) || !isPositiveSafeInteger(maxSeqLen) || maxSeqLen > contextLength) {
       throw new Error(
         `${MODEL_SESSION_DECLARATIONS_PATH} "${modelId}" needs positive integer contextLength and maxSeqLen ` +
         `with maxSeqLen <= contextLength; got ${JSON.stringify(entry)}.`
       );
     }
-    entries.set(modelId, Object.freeze({ contextLength, maxSeqLen }));
+    if (decodeLoop !== null && !isDecodeLoopReplacement(decodeLoop)) {
+      throw new Error(
+        `${MODEL_SESSION_DECLARATIONS_PATH} "${modelId}" decodeLoop needs the same positive integer fields ` +
+        `under "manifest" and "run"; got ${JSON.stringify(decodeLoop)}.`
+      );
+    }
+    entries.set(modelId, Object.freeze({ contextLength, maxSeqLen, decodeLoop }));
   }
   return entries;
 }
@@ -52,8 +68,18 @@ export function listModelSessionDeclarations() {
   return Object.freeze([...DECLARED_MODEL_SESSIONS.keys()]);
 }
 
-// Returns the manifest session with the declared KV length filled in when the
-// manifest itself declares none. A manifest declaration is model-owned and is
+/** @param {any} session @param {any} replacement @returns {Record<string, any>} */
+function applyDecodeLoopReplacement(session, replacement) {
+  const published = Object.entries(replacement?.manifest ?? {});
+  if (published.length === 0 || published.some(([field, value]) => session.decodeLoop?.[field] !== value)) {
+    return session;
+  }
+  return { ...session, decodeLoop: { ...session.decodeLoop, ...replacement.run } };
+}
+
+// Returns the manifest session with the declared decode-loop values, while the
+// manifest still has the published ones they replace, and with the declared KV
+// length filled in when the manifest itself declares none. A manifest declaration is model-owned and is
 // returned unchanged. The declaration binds to the manifest context it was
 // computed from; a different context fails instead of applying a stale length.
 /**
@@ -61,12 +87,12 @@ export function listModelSessionDeclarations() {
  * @returns {Record<string, any>}
  */
 export function applyModelSessionDeclaration(manifest) {
-  const session = manifest?.inference?.session ?? {};
+  const modelId = typeof manifest?.modelId === 'string' ? manifest.modelId : null;
+  const declaration = modelId ? getModelSessionDeclaration(modelId) : null;
+  const session = applyDecodeLoopReplacement(manifest?.inference?.session ?? {}, declaration?.decodeLoop);
   if (isPositiveSafeInteger(session?.kvcache?.maxSeqLen)) {
     return session;
   }
-  const modelId = typeof manifest?.modelId === 'string' ? manifest.modelId : null;
-  const declaration = modelId ? getModelSessionDeclaration(modelId) : null;
   if (!declaration) {
     return session;
   }

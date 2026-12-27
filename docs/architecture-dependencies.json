@@ -5816,6 +5816,7 @@
         "tests/config/merge-contract-check.test.js",
         "tests/config/merge-helpers.test.js",
         "tests/config/model-competition-lifecycle-contract.test.js",
+        "tests/config/model-decode-loop-declaration.test.js",
         "tests/config/model-ir-v2.test.js",
         "tests/config/model-ir.test.js",
         "tests/config/model-kv-declaration-contract.test.js",
@@ -8670,6 +8671,12 @@
       "kind": "asset",
       "line": 11,
       "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
+    },
+    {
+      "file": "tests/config/model-decode-loop-declaration.test.js",
+      "kind": "unresolved",
+      "line": 6,
+      "expression": "../helpers/resolve-loaded-inference.js"
     },
     {
       "file": "tests/config/revocation-policy.test.js",
