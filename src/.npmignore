@@ -487,6 +487,7 @@ experimental/training/workload-capsules/registry.json
 experimental/training/workload-capsules/ul-training-medium.json
 experimental/training/workload-capsules/ul-training-tiny.json
 experimental/turboquant/codebook.d.ts
+formats/absolute-url.d.ts
 formats/array-buffer.d.ts
 formats/canonical-hash.d.ts
 formats/clone-json.d.ts

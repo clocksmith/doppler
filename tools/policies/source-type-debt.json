@@ -628,7 +628,7 @@
     "src/cli/browser-report-output.d.ts": 3,
     "src/cli/cli-model-resolution.d.ts": 7,
     "src/cli/cli-output.d.ts": 13,
-    "src/cli/commands/bundle.d.ts": 22,
+    "src/cli/commands/bundle.d.ts": 21,
     "src/cli/output/manifest.d.ts": 15,
     "src/client/fault-injection.d.ts": 1,
     "src/client/runtime/capsule-operation-adapters.d.ts": 1,

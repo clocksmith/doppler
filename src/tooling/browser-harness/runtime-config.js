@@ -1,5 +1,6 @@
 export { installDebugGlobal } from '../../debug/index.js';
 import { mergeRuntimeValues } from '../../config/runtime-merge.js';
+import { isAbsoluteUrl, isWindowsDrivePath, windowsDrivePathToFileUrl } from '../../formats/absolute-url.js';
 import { getRuntimeConfig, setRuntimeConfig } from '../../config/runtime.js';
 import { validateRuntimeProfileMetadata } from "../../config/schema/runtime/runtime-profile.schema.js";
 import { resolveCommandRuntimeContract } from '../command-request-normalization.js';
@@ -77,10 +78,6 @@ function resolveAbsoluteUrl(target, base) {
   }
 }
 
-function isAbsoluteUrl(value) {
-  return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value);
-}
-
 function joinUrl(base, path) {
   if (!base) return path;
   if (isAbsoluteUrl(base)) {
@@ -94,6 +91,7 @@ function joinUrl(base, path) {
 function resolveExtendCandidates(ref, context) {
   const normalized = normalizeExtendsPath(ref);
   if (!normalized) return [];
+  if (isWindowsDrivePath(normalized)) return [windowsDrivePathToFileUrl(normalized)];
   if (isAbsoluteUrl(normalized) || normalized.startsWith('/')) {
     return [normalized];
   }

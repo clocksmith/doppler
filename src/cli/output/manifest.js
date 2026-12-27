@@ -7,8 +7,9 @@ import { createToolingErrorEnvelope } from '../../tooling/command-envelope.js';
 import {
   asStringOrNull,
 } from '../cli-model-resolution.js';
+import { isAbsoluteUrl } from '../../formats/absolute-url.js';
 import { isPlainObject } from '../../formats/plain-object.js';
-import { isAbsoluteUrl, runCommandOnSurface } from '../commands/bundle.js';
+import { runCommandOnSurface } from '../commands/bundle.js';
 
 export const NODE_WEBGPU_INCOMPLETE_MESSAGE = 'node command: WebGPU runtime is incomplete in Node';
 

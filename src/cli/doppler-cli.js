@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { writeProgramBundle } from '../tooling/program-bundle.js';
 import { TOOLING_COMMANDS, normalizeToolingCommandRequest } from '../tooling/command-api.js';
 import { asStringOrNull } from './cli-model-resolution.js';
+import { isAbsoluteUrl, isWindowsDrivePath } from '../formats/absolute-url.js';
 import { isPlainObject } from '../formats/plain-object.js';
 import {
   toSummary,
@@ -20,7 +21,6 @@ import {
 } from './cli-output.js';
 import { formatRuntimeProfiles, listRuntimeProfiles } from './runtime-profiles.js';
 import {
-  isAbsoluteUrl,
   normalizeModelUrl,
   parseJsonObjectFlag,
   performIntake,
@@ -147,7 +147,7 @@ function parseRuntimeProfileFlag(value) {
   if (!trimmed) {
     throw new Error('--runtime-profile must be a non-empty runtime profile id.');
   }
-  if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../')) {
+  if (/^(?:\.{0,2}[\\/])/u.test(trimmed) || isWindowsDrivePath(trimmed)) {
     throw new Error('--runtime-profile must be a runtime profile id, not a file path. Use --runtime-config for files.');
   }
   return trimmed.includes('/') ? trimmed : `profiles/${trimmed}`;

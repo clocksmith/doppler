@@ -12,6 +12,7 @@ import {
   resolveNodeModelUrl,
   resolveRdrrRoot,
 } from '../cli-model-resolution.js';
+import { isAbsoluteUrl, isWindowsDrivePath, windowsDrivePathToFileUrl } from '../../formats/absolute-url.js';
 import { isPlainObject } from '../../formats/plain-object.js';
 import { persistBrowserRelayReport } from '../browser-report-output.js';
 
@@ -25,17 +26,6 @@ export function parseJsonObjectFlag(value, label) {
     return parsed;
   } catch (error) {
     throw new Error(`Invalid ${label}: ${error.message}`);
-  }
-}
-
-export function isAbsoluteUrl(value) {
-  const normalized = asStringOrNull(value);
-  if (normalized === null) return false;
-  try {
-    const parsed = new URL(normalized);
-    return typeof parsed.protocol === 'string' && parsed.protocol.length > 0;
-  } catch {
-    return false;
   }
 }
 
@@ -688,6 +678,7 @@ export function normalizeModelUrl(value) {
   if (/^[a-z][a-z0-9+.-]*:\/\//u.test(trimmed)) {
     return trimmed;
   }
+  if (isWindowsDrivePath(trimmed)) return windowsDrivePathToFileUrl(trimmed).replace(/\/$/, '');
   if (trimmed.startsWith('/') || trimmed.startsWith('.')) {
     return pathToFileURL(path.resolve(trimmed)).href.replace(/\/$/, '');
   }

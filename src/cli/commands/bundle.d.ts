@@ -7,7 +7,6 @@ export declare const buildNodeRunOptions: any;
 export declare const checkCapturePrecondition: any;
 export declare const emitBundleSummary: any;
 export declare const finalizeCliCommandResponse: any;
-export declare const isAbsoluteUrl: any;
 export declare const normalizeModelUrl: any;
 export declare const parseBooleanFlag: any;
 export declare const parseBrowserArgs: any;
