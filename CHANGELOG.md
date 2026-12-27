@@ -15,6 +15,11 @@ Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No ve
   have none and cut away too much. Against the reference, E2B int4ple was off by a KL divergence of 1.2
   to 4.8 at 840 tokens and is now at 0.0000. E2B's cache grows from 70 to 168 MiB at 4,096 tokens
   (b085a2d72).
+- On a GPU with 16-bit floats and without subgroups an answer ended with an error once the context
+  passed 2,048 tokens. That was on `main` only, for Gemma 3 270M since b085a2d72 and for the Qwen 3.5
+  files since 488e2c015. No release has it: 0.2.18 does not throw there for Gemma because it reads the
+  wrong length, and it does not load the Qwen files there. The decode kernel for such GPUs now has no
+  limit (8b2b047c5).
 - The wide-tile Q4_K kernel gave wrong prompt results on Vulkan (7060f24cc).
 - Four batched Q4_K kernels could add neighbouring prompt rows together where a subgroup spans two rows,
   as on an AMD GPU under Direct3D 12 (ac9de1798). They are also faster (623ff84b2).
@@ -85,6 +90,14 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
   are corrected in 304f4e85f).
 - Gemma 3 270M decodes in groups of eight tokens: 44 to 46% faster on an Apple M6. Text arrives eight
   tokens at a time (9a4e07dd2).
+- On GPUs with 16-bit floats and without subgroups, Gemma 3 270M and Qwen 3.5 0.8B decode with long
+  contexts about three times faster. At 1,950 tokens Gemma 3 270M went from 148 to 47 ms a token and
+  Qwen 3.5 0.8B text from 149 to 56, in both orders, with the same arm run again within 1.6 ms; just
+  past 2,048 tokens the times are the same. This was measured only on an Apple M6 with subgroups
+  hidden. The kernel is as close to a calculation in 64-bit floats as the old one, but does not give
+  its bits. Against a third kernel the scores, of up to 28, are at most 0.0049 off, where the old
+  kernel's were at most 0.0080 off; for Qwen 3.5 0.8B ehaf16 it is 0.0006 against 0.0005. So two tokens
+  that nearly tie can swap (8b2b047c5).
 - Sampling on the GPU costs the same for every top-k: Qwen 3.5 0.8B at top-k 40 went from 97 to 128
   tokens a second on an Apple M6. Vocabularies above 524,287 tokens are refused (1414a873a). Seeds keep
   their text: on an Apple M6, 27 seeded requests of 48 tokens each on Gemma 3 270M and on Qwen 3.5 0.8B
@@ -128,13 +141,9 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
   takes 1.8 s there by calculation; that this was the cause is not proven. For the two Qwen 3.5 0.8B
   files on that GPU and on Intel `xe-2lpg` ones such a prompt is now split. Both files answered 4,000
   tokens three times on each, and no submission took longer than 0.58 s and 0.91 s (93666d745,
-  3b9f52287). Every other GPU and model still reads a prompt in one piece. By calculation one layer of these files passes 2 s above about 1,300 tokens on an
-  Intel `gen-12lp` GPU. [docs/config.md](docs/config.md#speed-settings) says how to set a budget and what
-  it costs.
-- On a GPU with 16-bit floats and without subgroups an answer ends with an error once the context
-  passes 2,048 tokens: on `main` only, for Gemma 3 270M since b085a2d72 and for the Qwen 3.5 files since
-  488e2c015. No release has it: 0.2.18 does not throw there for Gemma because it reads the wrong length,
-  and it does not load the Qwen files there. The repair is being checked.
+  3b9f52287). Every other GPU, and nearly every other model, still reads a prompt in one piece. By
+  calculation one layer of these files passes 2 s above about 1,300 tokens on an Intel `gen-12lp` GPU.
+  [docs/config.md](docs/config.md#speed-settings) says how to set a budget and what it costs.
 
 ### Refused or withdrawn
 
@@ -149,6 +158,10 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
 - A manifest with a periodic layer pattern must state a whole period and offset (a2b244938).
 - A manifest of a model that is not causal and has a sliding window must say `slidingWindowSides:
   "both"`, and its cache must be contiguous (a96e33876).
+- A tiered cache without compression and the `bdpa` cache layout are refused at load when the cache may
+  hold more than 2,048 tokens. They worked while a context stayed under that and ended an answer with an
+  error past it. With `kvcache.maxSeqLen` at 2,048 they load as before. A custom configuration that names
+  one of three other decode kernels with that limit is refused in the same way (8b2b047c5).
 - A caller's `useFlashPrefillAttention: true` is refused at load where the model's graph has no such
   kernel (96093c505).
 - Seven models that were not offered by name are no longer called verified (91922c547, d80afb900).
