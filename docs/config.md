@@ -419,9 +419,32 @@ the same for a load without a configuration, with an empty one, with `setRuntime
 through a command. A model's manifest may name these fields, but they are not followed: a load
 logs each one that runs differently. A rule's `basis` says what its value rests on.
 
-`prefillChunkSubmitMode` is `"async"` for the two Qwen 3.5 0.8B files on AMD and Intel GPUs, and
-`"sync"` everywhere else. `"async"` keeps the temporary buffers of two prefill chunks alive at
-once: it costs memory, more with larger models, and gains time only where that was measured.
+`prefillChunkSubmitMode` is `"sync"` for every model and GPU. A caller may choose `"async"`, with care
+for long prompts: it records the next prefill chunk while the GPU still computes the one before, so the
+temporary buffers of two chunks are alive at once. Without a `prefillTokenChunkSize` a chunk is a few
+layers over the whole prompt, so that memory grows with the prompt. Qwen 3.5 0.8B, peak of all GPU
+buffers above the loaded model, sync / async, in MiB:
+
+| Prompt tokens | AMD laptop GPU, D3D12 | Apple laptop GPU, Metal |
+| --- | --- | --- |
+| 232 | 169 / 288 | |
+| 796 | 579 / 1,106 | |
+| 1,400 | 1,180 / 2,244 | |
+| 2,000 | 2,073 / 3,096 | 1,609 / 3,157 |
+| 3,000 | 2,108 / 4,155 | 1,594 / 3,126 |
+| 4,000 | | 3,649 / stopped at a limit of 6,144 |
+
+On that AMD GPU async brought the first token 7 to 10% sooner at about 800 tokens and 6% at 2,000. At 3,000
+tokens a request stayed without an answer in 4 of 5 processes, and no error was raised. The same holds for
+whoever picks the `throughput` prefill scheduling policy, which submits async, or a named runtime profile
+that sets it.
+
+Sync does not make long prompts safe there either. It answered 12 of 12 requests at 3,000 tokens, in 11.6 to
+12.4 s. At 4,000 the first request answered in 20.1 s and the second lost the GPU device. These model files
+allow 8,192 tokens. The cause is not known. One chunk took up to 1.4 s at 2,000 tokens, 1.8 to 2.1 s at 3,000
+and 3.0 to 3.4 s at 4,000, and Windows by default resets a GPU that does not yield for 2 s. A bound on what one
+submission holds is being built. Measured on 2026-12-27.
+
 `prefillTokenChunkSize: null` is no choice either; to read a prompt whole where the rule names
 a size, set a number at least as large as the prompt. `speculation: null` switches it off.
 

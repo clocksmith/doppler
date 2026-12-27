@@ -1,26 +1,9 @@
 {
   "prefillChunkSubmitMode": [
     {
-      "match": {
-        "gpuVendor": {
-          "in": [
-            "amd",
-            "intel"
-          ]
-        },
-        "modelId": {
-          "in": [
-            "qwen-3-5-0-8b-q4k-ehaf16",
-            "qwen-3-5-0-8b-text-q4k-af32"
-          ]
-        }
-      },
-      "value": "async",
-      "basis": "Measured 2026-12-27 under D3D12 at about 800 prompt tokens. The first token of a plain load comes 7 to 10% sooner at the median on an AMD laptop GPU (Radeon 760M, both files) and 15% sooner on an Intel one (Arc 140V, qwen-3-5-0-8b-text-q4k-af32). At 15 tokens nothing is reliable. Cost: 416 MiB more at the peak for the long prompt, 8 MiB for the short one. Slow decodes after the prefill were seen in one run on the AMD GPU (17 of 80 requests, against 1 of 80 with sync) and not repeated in the next (3 of 80 against 9 of 160). Not measured: these vendors under Linux, where the rule applies too, NVIDIA, and larger files. On an Apple M6 a 700-word prompt gained under 1% for 598 MiB, so Apple stays sync."
-    },
-    {
       "match": {},
-      "value": "sync"
+      "value": "sync",
+      "basis": "Sync for every model and GPU; async is the caller's choice alone. Measured 2026-12-27 with Qwen 3.5 0.8B on a Radeon 760M under D3D12, with a chunk of four layers over the whole prompt. Async: at 3,000 tokens a request stayed without an answer in 4 of 5 processes, with either prefill shader, and no error. A sixth process that held both modes stopped too, and its log does not say in which. Sync: 12 of 12 logged requests answered at 3,000 tokens in 11.6 to 12.4 s, but at 4,000 one answer in 20.1 s and then a lost device (DXGI_ERROR_DEVICE_HUNG). So sync does not make long prompts safe there. The cause is not known; a chunk took 1.8 to 2.1 s at 3,000 tokens and 3.0 to 3.4 s at 4,000. Async also costs memory, because the temporary buffers of two chunks are alive: the peak of all GPU buffers above the loaded model, sync and async, is 579 and 1,106 MiB at 796 tokens and 2,108 and 4,155 at 3,000. Its gain was 7 to 10% of the first token at about 800 tokens and 6% at 2,000 there, 15% at about 800 on an Arc 140V under D3D12, 1% on an Intel gen-12lp GPU under Linux and under 1% on an Apple M6."
     }
   ],
   "prefillTokenChunkSize": [

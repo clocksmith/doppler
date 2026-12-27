@@ -59,19 +59,19 @@ for (const [field, modelId, wish, expected, choice] of CASES) {
     resetRuntimeConfig();
   }
 }
-// The one rule that also looks at the GPU, as the adapter names it.
-const on = async (vendor, modelId, config = null) => (await resolveLoadedInference(
-  parseManifest(JSON.stringify(read(modelId))), config, capableDevice, vendor
-)).session.prefillChunkSubmitMode;
-for (const config of [null, {}]) {
-  for (const vendor of ['amd', 'intel', 'Intel']) {
-    assert.equal(await on(vendor, QWEN, config), 'async', vendor);
-    assert.equal(await on(vendor, 'qwen-3-5-0-8b-text-q4k-af32', config), 'async', vendor);
-    assert.equal(await on(vendor, E2B, config), 'sync', `${vendor}: another model`);
+// Async submission once was the rule for two of these models on AMD and Intel GPUs, and a prompt of 3,000
+// tokens did not answer. It is the caller's choice alone, whatever the model and the GPU.
+const offered = JSON.parse(fs.readFileSync('src/config/quickstart-registry.json', 'utf8')).models.map((model) => model.modelId);
+assert.ok(offered.includes(QWEN) && offered.length >= 8);
+for (const modelId of offered) {
+  // Rules go by the model's name. Two offered files have no manifest here and borrow Qwen's.
+  const manifest = asking(fs.existsSync(`models/local/${modelId}/manifest.json`) ? read(modelId) : { ...read(QWEN), modelId }, { prefillChunkSubmitMode: 'async' });
+  for (const gpu of ['amd/rdna-2', 'amd/rdna-3', 'amd', 'intel/xe-2lpg', 'intel/gen-12lp', 'intel', 'nvidia/lovelace', 'apple/metal-3', 'unknown']) {
+    const mode = async (config) => (await resolveLoadedInference(parseManifest(JSON.stringify(manifest)), config, capableDevice, gpu)).session.prefillChunkSubmitMode;
+    for (const config of [null, {}]) assert.equal(await mode(config), 'sync', `${modelId}, ${gpu}, ${JSON.stringify(config)}`);
+    assert.equal(await mode({ inference: { session: { prefillChunkSubmitMode: 'async' } } }), 'async', `${modelId}, ${gpu}: chosen`);
   }
-  for (const vendor of ['apple', 'nvidia', 'unknown']) assert.equal(await on(vendor, QWEN, config), 'sync', vendor);
 }
-assert.equal(await on('amd', QWEN, { inference: { session: { prefillChunkSubmitMode: 'sync' } } }), 'sync');
 
 // null switches speculation off, also where the rule says self.
 assert.equal((await load(read(QWEN), { inference: { session: { speculation: null } } })).session.speculation, null);

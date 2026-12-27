@@ -22,10 +22,12 @@ export const capableDevice = {
 };
 
 // Loads a model as far as its tokenizer, which is missing, and returns the inference
-// settings that the load resolved. No GPU and no weights. gpuVendor is what the adapter reports.
+// settings that the load resolved. No GPU and no weights. gpuVendor is what the adapter reports,
+// and after a slash its architecture: "intel/xe-2lpg".
 export async function resolveLoadedInference(manifest, runtimeConfig = {}, gpuDevice = device, gpuVendor = null) {
   const pipeline = new InferencePipeline();
-  const gpu = { device: gpuDevice, ...(gpuVendor ? { adapterInfo: { ...gpuDevice.adapterInfo, vendor: gpuVendor } } : {}) };
+  const [vendor, architecture = ''] = gpuVendor?.split('/') ?? [];
+  const gpu = { device: gpuDevice, ...(vendor ? { adapterInfo: { ...gpuDevice.adapterInfo, vendor, architecture } } : {}) };
   await pipeline.initialize({ gpu, storage: { loadTokenizerJson: async () => null }, runtimeConfig });
   try {
     await assert.rejects(pipeline.loadModel(manifest), /load phase "tokenizer" failed/);
