@@ -128,7 +128,9 @@ function usesMixedGeometryKVCache(modelConfig) {
 function resolveMixedGeometrySlidingLayerLayout(modelConfig) {
   const diffusionGemmaContract = modelConfig?.diffusionGemma ?? null;
   if (diffusionGemmaContract == null) {
-    return 'ring';
+    // A ring holds one window, too few keys for a prefill of more than one token past it. Only the
+    // fixed-loop executor adds the chunk's own keys to the ring.
+    return modelConfig?.executionSchedule?.kind === 'fixed-loop' ? 'ring' : 'contiguous';
   }
   if (diffusionGemmaContract.decoderCacheMode === 'encoder-kv-readonly-canvas-concat') {
     return 'contiguous';

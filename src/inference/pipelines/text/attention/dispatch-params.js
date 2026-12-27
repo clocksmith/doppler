@@ -343,8 +343,8 @@ export function buildAttentionDispatchParams(config, state, kTensor, vTensor, kv
 
   // Sliding window
   const hasSlidingWindow = Number.isFinite(slidingWindow) && slidingWindow > 0;
-  const hasLayerTypes = Array.isArray(config.layerTypes);
-  const isLayerSliding = isSlidingLayerType(layerType) || (!hasLayerTypes && hasSlidingWindow);
+  // A model without layer types gives every layer the window; with them, only its sliding layers.
+  const isLayerSliding = layerType == null ? hasSlidingWindow : isSlidingLayerType(layerType);
   const effectiveSlidingWindow = isLayerSliding ? slidingWindow : null;
   const canWindow = kvState.hasCache && effectiveSlidingWindow;
 
@@ -371,8 +371,17 @@ export function buildAttentionDispatchParams(config, state, kTensor, vTensor, kv
   }
 
   if (attentionKernelVariant !== 'tiered' && attentionKernelVariant !== 'tieredQuant') {
-    if (canWindow && kvState.kvLenForAttention > effectiveSlidingWindow) {
-      kvState.kvLenForAttention = effectiveSlidingWindow;
+    // The oldest of numTokens queries reaches back a whole window, so a prefill needs that many
+    // more keys than one token does; the shader masks each query's own window.
+    const reach = effectiveSlidingWindow + numTokens - 1;
+    if (canWindow && kvState.kvLayout === 'ring' && numTokens > 1 && kvState.totalSeqLen > effectiveSlidingWindow) {
+      throw new Error(
+        `Layer ${config.layerIdx}: a ring KV cache of ${effectiveSlidingWindow} rows cannot serve a prefill of ` +
+        `${numTokens} tokens that ends at ${kvState.totalSeqLen}; its older queries would miss keys.`
+      );
+    }
+    if (canWindow && kvState.kvLenForAttention > reach) {
+      kvState.kvLenForAttention = reach;
     }
     if (kvState.hasCache && (kvState.kvLayout === 'ring' || (canWindow && kvState.kvLenForAttention < kvState.totalSeqLen))) {
       kvState.kvStart = Math.max(0, kvState.totalSeqLen - kvState.kvLenForAttention);

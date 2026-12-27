@@ -146,7 +146,9 @@ const runtimeKV = {
 {
   const cache = createKVCache(modelConfig, true, false, runtimeKV);
   assert.ok(cache instanceof MixedGeometryKVCache);
-  assert.equal(cache.getGPUBuffers(0)?.layout, 'ring');
+  // Local layers keep every row: a ring of one window lacks keys for a prefill longer than it.
+  assert.equal(cache.getGPUBuffers(0)?.layout, 'contiguous');
+  assert.equal(cache.layerSpecs[0].capacityTokens, runtimeKV.maxSeqLen);
   assert.equal(cache.getGPUBuffers(4)?.layout, 'contiguous');
   assert.equal(cache.getGPUBuffers(0)?.seqLen, 0);
   assert.equal(cache.getGPUBuffers(4)?.seqLen, 0);
@@ -155,7 +157,12 @@ const runtimeKV = {
 {
   const device = createMockDevice();
   setDevice(device, { platformConfig: null });
-  const ringCache = createKVCache(modelConfig, true, false, runtimeKV);
+  // The ring itself, as fixed-loop models use it.
+  const ringOf = () => new MixedGeometryKVCache({
+    ...runtimeKV, numLayers: 35, numHeads: 1, globalNumHeads: 4, headDim: 256, globalHeadDim: 512,
+    useGPU: true, slidingWindow: 512, slidingLayerLayout: 'ring', layerTypes,
+  });
+  const ringCache = ringOf();
   const ringSpec = ringCache.layerSpecs[0];
   const fullSpec = ringCache.layerSpecs[4];
   assert.equal(ringSpec.numHeads, 1);
@@ -178,7 +185,7 @@ const runtimeKV = {
   assert.equal(cloned.getGPUBuffers(4)?.seqLen, 4);
   // Exercise the actual owner on a simulated byte-addressable queue. This is
   // copy/restoration contract evidence, not physical GPU qualification.
-  const scratch = createKVCache(modelConfig, true, false, runtimeKV);
+  const scratch = ringOf();
   await scratch.copyFrom(ringCache);
   assert.equal(scratch.currentSeqLen, 600);
   assert.equal(scratch.totalTokensSeen, ringCache.totalTokensSeen);

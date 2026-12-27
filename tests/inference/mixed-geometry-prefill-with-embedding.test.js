@@ -398,7 +398,7 @@ try {
   assert.ok(result.embedding instanceof Float32Array);
   assert.equal(result.embedding.length, modelConfig.hiddenSize);
   assert.ok(result.cache instanceof MixedGeometryKVCache);
-  assert.equal(result.cache.getGPUBuffers(0)?.layout, 'ring');
+  assert.equal(result.cache.getGPUBuffers(0)?.layout, 'contiguous');
   assert.equal(result.cache.getGPUBuffers(0)?.seqLen, 3);
   assert.equal(result.cache.getGPUBuffers(4)?.layout, 'contiguous');
   assert.equal(result.cache.getGPUBuffers(4)?.seqLen, 3);

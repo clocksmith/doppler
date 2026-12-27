@@ -102,6 +102,7 @@
         "tests/inference/qwen-rope-runtime-config.test.js",
         "tests/inference/repeat-channels-gpu.test.js",
         "tests/inference/rmsnorm-f16-small-race.test.js",
+        "tests/inference/sliding-window-prefill-gpu.test.js",
         "tests/inference/split-f32-lmhead-parity.test.js",
         "tests/integration/doppler-bundle-capture-precondition.test.js",
         "tests/integration/doppler-bundle-cli.test.js",
