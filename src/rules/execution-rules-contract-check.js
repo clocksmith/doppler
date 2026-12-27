@@ -11,7 +11,18 @@ const DECODE_RECORDER_CONTEXT = Object.freeze(['hasDevice', 'debug', 'disableCom
 
 // inference.session fields that Doppler decides when the caller does not (loading/speed-settings.js).
 const speedSetting = (/** @type {(value: unknown) => boolean} */ isValue, /** @type {string} */ valueType) => ({
-  contextKeys: Object.freeze(['modelId', 'modelType', 'causalAttention', 'gpuVendor']),
+  contextKeys: Object.freeze([
+    'modelId',
+    'modelType',
+    'causalAttention',
+    'gpuArchitecture',
+    'hasF16',
+    'hasNumberedSubgroupsOf32',
+    'activationDtype',
+    'requestedActivationDtype',
+    'kvDtype',
+    'statePrecision',
+  ]),
   isValue,
   valueType,
   catchAll: true,
@@ -25,6 +36,7 @@ const EXECUTION_RULE_SPECS = Object.freeze({
   retainQ4KMaterialization: speedSetting(isBoolean, 'a boolean'),
   skipEmbeddingKVCacheWrites: speedSetting(isBoolean, 'a boolean'),
   usePreparedDecodeWorkspace: speedSetting(isBoolean, 'a boolean'),
+  useLinearAttentionRegisterPrefill: speedSetting(isBoolean, 'a boolean'),
   decodeRecorderEnabled: {
     contextKeys: DECODE_RECORDER_CONTEXT,
     isValue: isBoolean,

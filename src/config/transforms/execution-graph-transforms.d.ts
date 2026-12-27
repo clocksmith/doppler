@@ -224,4 +224,3 @@ export declare const useGemma431BTextF16Activations: ExecutionGraphTransform;
 
 /** Drop the retain-Q4K materialization flag (used by perf investigations). */
 export declare const disableRetainQ4KMaterialization: ExecutionGraphTransform;
-export declare const useSubgroupLinearAttentionPrefill: ExecutionGraphTransform;

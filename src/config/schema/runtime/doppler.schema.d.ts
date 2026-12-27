@@ -30,7 +30,8 @@ export interface LargeWeightConfigSchema {
 
 /** Session fields that only say how fast to run, besides speculation. */
 type RuntimeSpeedSetting = 'prefillChunkSubmitMode' | 'prefillTokenChunkSize' | 'useWideTileQ4KPrefill'
-  | 'retainQ4KMaterialization' | 'skipEmbeddingKVCacheWrites' | 'usePreparedDecodeWorkspace';
+  | 'retainQ4KMaterialization' | 'skipEmbeddingKVCacheWrites' | 'usePreparedDecodeWorkspace'
+  | 'useLinearAttentionRegisterPrefill';
 
 export interface RuntimeInferenceConfigSchema {
   prompt?: string | null;

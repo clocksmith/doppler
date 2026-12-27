@@ -171,7 +171,8 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // conv1d state update and recurrent scan when qRep=1 and head dims fit
       // one workgroup, eliminating the conv_out intermediate dispatch.
       useLinearAttentionFusedDecodeCore: false,
-      useLinearAttentionRegisterPrefill: false,
+      // null: Doppler's rule decides. Keeps linear-attention state in registers across the prompt.
+      useLinearAttentionRegisterPrefill: null,
       useLinearAttentionRegisterDecode: false,
       linearRecurrentStatePrecision: 'f32',
       intermediatePrecision: 'f32',

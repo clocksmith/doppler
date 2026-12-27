@@ -330,14 +330,12 @@
       "transforms": [
         "useLanesPrefillAttention",
         "useF16ProductPrefillProjections",
-        "useF16ProductDecodeProjections",
-        "useSubgroupLinearAttentionPrefill"
+        "useF16ProductDecodeProjections"
       ],
-      "reason": "Faster kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections for prefill and decode. Linear-attention state stays in registers across the prompt.",
+      "reason": "Faster kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections for prefill and decode.",
       "evidence": [
         "tests/kernels/attention-prefill-lanes.test.js",
-        "tests/kernels/fused-matmul-q4-widetile-parity.test.js",
-        "tests/kernels/gated-delta-lanes-prefill.test.js"
+        "tests/kernels/fused-matmul-q4-widetile-parity.test.js"
       ]
     },
     {

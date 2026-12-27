@@ -87,9 +87,11 @@ async function createPipelines(device, inputDtype, stateComponents, normGateActi
   );
   const convConfig = recurrentConfig.variantMetadata?.convVariant
     ? getKernelConfig('gated_delta_conv', recurrentConfig.variantMetadata.convVariant) : null;
+  // Three shaders can do this step; the labels tell a profile which one ran.
+  const recurrentShader = recurrentConfig.shaderFile.replace('.wgsl', '');
   const [convModule, recurrentModule, fusedDecodeModule] = await Promise.all([
     getShaderModule(device, convConfig?.shaderFile ?? `gated_delta_conv${suffix}.wgsl`, `gated_delta_conv_${variant}`),
-    getShaderModule(device, recurrentConfig.shaderFile, `gated_delta_recurrent_${variant}`),
+    getShaderModule(device, recurrentConfig.shaderFile, recurrentShader),
     getShaderModule(device, fusedDecodeConfig.shaderFile, `gated_delta_fused_decode_${variant}`),
   ]);
 
@@ -114,7 +116,7 @@ async function createPipelines(device, inputDtype, stateComponents, normGateActi
     });
   }
   const recurrentPipeline = device.createComputePipeline({
-    label: `linear_attention_recurrent_pipeline_${variant}`,
+    label: `linear_attention_recurrent_pipeline:${recurrentShader}`,
     layout: getOrCreatePipelineLayout('linear_attention_recurrent_pipeline_layout', [recurrentBindGroupLayout], device),
     compute: {
       module: recurrentModule,

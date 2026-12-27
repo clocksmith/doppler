@@ -1,4 +1,5 @@
 import type { RuntimeConfigSchema, ManifestSchema } from '../../../../config/schema/index.js';
+import type { KernelCapabilities } from '../../../../gpu/device.js';
 
 /**
  * Settles the session fields that only say how fast to run: the caller's value, else the library's
@@ -8,6 +9,6 @@ export function settleSpeedSettings<Overrides extends Partial<RuntimeConfigSchem
   runtimeConfig: RuntimeConfigSchema,
   runtimeOverrides: Overrides,
   manifest: ManifestSchema,
-  /** As the adapter reports it, such as "amd"; null without a device. */
-  gpuVendor: string | null
+  /** The GPU's; null without a device. */
+  capabilities: KernelCapabilities | null
 ): { runtimeConfig: RuntimeConfigSchema; runtimeOverrides: Overrides; manifest: ManifestSchema };

@@ -242,7 +242,17 @@ async function runCase(inputDtype, fixture = smallFixture, statePrecision = 'f32
       createTensor(aBuffer, inputDtype, [numTokens, layerState.numVHeads], `linear_a_${inputDtype}`),
       createTensor(bBuffer, inputDtype, [numTokens, layerState.numVHeads], `linear_b_${inputDtype}`),
       gpuLayerState,
-      { numTokens, qkL2NormEps, outputDtype: 'f32', normGateActivation }
+      {
+        numTokens,
+        qkL2NormEps,
+        outputDtype: 'f32',
+        normGateActivation,
+        runtimeSession: {
+          useLinearAttentionRegisterPrefill: false,
+          useLinearAttentionRegisterDecode: false,
+          useLinearAttentionFusedDecodeCore: false,
+        },
+      }
     );
 
     const gpuOutput = new Float32Array(await readBuffer(outputTensor.buffer, reference.output.byteLength));

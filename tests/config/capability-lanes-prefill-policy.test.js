@@ -14,7 +14,7 @@ const embedding = 'qwen-3-embedding-0-6b-q4k-ehf16-af32', text = 'qwen-3-5-0-8b-
 const kernels = ['useLanesPrefillAttention', 'useF16ProductPrefillProjections'];
 
 assert.deepEqual(select(embedding, fixed32), kernels);
-assert.deepEqual(select(text, fixed32), [...kernels, 'useF16ProductDecodeProjections', 'useSubgroupLinearAttentionPrefill']);
+assert.deepEqual(select(text, fixed32), [...kernels, 'useF16ProductDecodeProjections']);
 assert.deepEqual(select(narrowHeads, fixed32), ['useLanesPrefillAttention', 'useLanesDecodeAttention']);
 // The kernels need exactly 32 lanes: a range, another size or an unknown size keeps the manifest graph.
 for (const adapterInfo of [{ vendor: 'any', subgroupMinSize: 16, subgroupMaxSize: 32 }, { vendor: 'any', subgroupMinSize: 64, subgroupMaxSize: 64 }, { vendor: 'any' }]) {

@@ -17,10 +17,7 @@ import { nameMissingFeatures } from "./missing-features.js";
 import { DENSE_Q4_PREFILL_FILES } from '../../../../config/transforms/execution-graph/validation.js';
 import { LAYER_PROJECTION_OPS } from '../../../../config/transforms/execution-graph/fusion.js';
 
-const SESSION_CAPABILITY_TRANSFORMS = new Set([
-  'disableRetainQ4KMaterialization',
-  'useSubgroupLinearAttentionPrefill',
-]);
+const SESSION_CAPABILITY_TRANSFORMS = new Set(['disableRetainQ4KMaterialization']);
 
 export function hasExecutionV1(manifestInference) {
   return manifestInference?.schema === EXECUTION_V1_SCHEMA_ID
@@ -439,10 +436,8 @@ function compileForDevice(options, trial = false) {
     && !appliedTransformNames.includes('narrowToF16Activations');
   const retainQ4KMaterializationDisabled =
     appliedTransformNames.includes('disableRetainQ4KMaterialization');
-  const linearAttentionPrefillSelected =
-    appliedTransformNames.includes('useSubgroupLinearAttentionPrefill');
   let effectiveSession = session;
-  if (activationWidened || useSelectiveF16Primary || retainQ4KMaterializationDisabled || linearAttentionPrefillSelected) {
+  if (activationWidened || useSelectiveF16Primary || retainQ4KMaterializationDisabled) {
     const f32Defaults = fullF32
       ? { activationDtype: 'f32', mathDtype: 'f32', accumDtype: 'f32', outputDtype: 'f32' }
       : useSelectiveF16Primary
@@ -451,7 +446,6 @@ function compileForDevice(options, trial = false) {
     effectiveSession = {
       ...session,
       ...(retainQ4KMaterializationDisabled ? { retainQ4KMaterialization: false } : {}),
-      ...(linearAttentionPrefillSelected ? { useLinearAttentionRegisterPrefill: true } : {}),
       ...(activationWidened || useSelectiveF16Primary ? {
         compute: {
           ...session.compute,
@@ -579,6 +573,32 @@ function withoutDefaultCacheFormat(session, manifestSession) {
   return { ...session, kvcache };
 }
 
+function selectRuntimeSession(runtimeConfig, runtimeOverrides, manifest) {
+  return runtimeOverrides != null
+    ? resolveRuntimeInferenceOverrideSection(runtimeOverrides, 'session')
+    : withoutDefaultCacheFormat(runtimeConfig.inference?.session ?? null, manifest.inference.session);
+}
+
+// The number formats a load starts from, before any capability transform.
+export function resolveExecutionDtypes(runtimeConfig, runtimeOverrides, manifest, capabilities) {
+  if (!hasExecutionV1(manifest.inference)) {
+    return { activationDtype: null, requestedActivationDtype: null, kvDtype: null, statePrecision: null };
+  }
+  const session = resolveExecutionSessionKVDtype(
+    mergeExecutionV1Session(applyModelSessionDeclaration(manifest), selectRuntimeSession(runtimeConfig, runtimeOverrides, manifest)),
+    manifest.inference,
+    capabilities,
+    capabilities ? true : null
+  );
+  const activationDtype = session.compute?.defaults?.activationDtype ?? null;
+  return {
+    activationDtype,
+    requestedActivationDtype: runtimeConfig.inference?.compute?.activationDtype ?? activationDtype,
+    kvDtype: session.kvcache?.kvDtype ?? null,
+    statePrecision: [session.intermediatePrecision, session.linearRecurrentStatePrecision].includes('two-f32') ? 'two-f32' : 'f32',
+  };
+}
+
 // Patch order contract for applyExecutionV1RuntimeConfig:
 //   1. compileExecutionV1 — resolves execution graph, applies capability transforms,
 //      builds inline kernel path and layer pipeline from the execution graph.
@@ -598,7 +618,6 @@ function withoutDefaultCacheFormat(session, manifestSession) {
 export function applyExecutionV1RuntimeConfig(options = {}) {
   const runtimeConfig = options.runtimeConfig ?? null;
   const runtimeOverrides = options.runtimeOverrides;
-  const hasExplicitRuntimeOverrides = runtimeOverrides != null;
   const manifest = options.manifest ?? null;
   if (!runtimeConfig || !manifest?.inference) {
     return { runtimeConfig, executionV1State: null };
@@ -623,9 +642,7 @@ export function applyExecutionV1RuntimeConfig(options = {}) {
     weightDtype: manifest.quantizationInfo?.weights ?? null,
     capabilities: options.capabilities ?? null,
     platform: options.platform ?? null,
-    runtimeSession: hasExplicitRuntimeOverrides
-      ? resolveRuntimeInferenceOverrideSection(runtimeOverrides, 'session')
-      : withoutDefaultCacheFormat(runtimeConfig.inference?.session ?? null, manifest.inference.session),
+    runtimeSession: selectRuntimeSession(runtimeConfig, runtimeOverrides, manifest),
     runtimeCompute: runtimeConfig.inference?.compute ?? null,
     kernelPathPolicy: runtimeConfig.inference?.kernelPathPolicy ?? null,
     executionPatch: runtimeConfig.inference?.executionPatch ?? null,

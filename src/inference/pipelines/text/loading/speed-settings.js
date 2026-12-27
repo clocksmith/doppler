@@ -1,6 +1,8 @@
 import { DEFAULT_SELF_SPECULATION_CONFIG } from '../../../../config/schema/execution/speculation-self.schema.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { log } from '../../../../debug/index.js';
+import { supportsNumberedSubgroups } from '../../../../gpu/kernels/kernel-geometry.js';
+import { resolveExecutionDtypes } from '../execution/execution-v1.js';
 
 // inference.session fields that say how fast to run, not what the model is. Each has a rule of
 // the same name in rules/inference/execution.rules.json. The caller's value stands; null or
@@ -13,6 +15,7 @@ const SPEED_SETTINGS = Object.freeze([
   'retainQ4KMaterialization',
   'skipEmbeddingKVCacheWrites',
   'usePreparedDecodeWorkspace',
+  'useLinearAttentionRegisterPrefill',
 ]);
 
 /** @type {(field: string, value: any) => unknown} */
@@ -27,14 +30,17 @@ function settle(field, chosen, context) {
 }
 
 /** @type {typeof import('./speed-settings.js').settleSpeedSettings} */
-export function settleSpeedSettings(runtimeConfig, runtimeOverrides, manifest, gpuVendor) {
+export function settleSpeedSettings(runtimeConfig, runtimeOverrides, manifest, capabilities) {
   const session = /** @type {Record<string, unknown>} */ (runtimeConfig.inference.session);
   const wishes = /** @type {Record<string, unknown>} */ (manifest.inference?.session ?? {});
   const context = {
     modelId: manifest.modelId ?? 'model',
     modelType: manifest.modelType ?? null,
     causalAttention: manifest.inference?.attention?.causal ?? null,
-    gpuVendor: gpuVendor?.toLowerCase() ?? null,
+    gpuArchitecture: capabilities?.adapterInfo?.architecture?.toLowerCase() ?? null,
+    hasF16: capabilities?.hasF16 === true,
+    hasNumberedSubgroupsOf32: supportsNumberedSubgroups(capabilities, 32),
+    ...resolveExecutionDtypes(runtimeConfig, runtimeOverrides, manifest, capabilities),
   };
   const settled = Object.fromEntries(SPEED_SETTINGS.map((field) => [field, settle(field, session[field], context)]));
 

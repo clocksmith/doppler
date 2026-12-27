@@ -157,7 +157,7 @@ export async function loadModel(manifest, options = {}) {
     } catch {
       // Device not yet initialized — transforms will be skipped
     }
-    const settled = settleSpeedSettings(this.runtimeConfig, this.runtimeOverrides, manifest, capabilities?.adapterInfo?.vendor ?? null);
+    const settled = settleSpeedSettings(this.runtimeConfig, this.runtimeOverrides, manifest, capabilities);
     this.runtimeConfig = settled.runtimeConfig;
     // Phase 1: execution-v1 runtime config
     configResolutionPhase = 1;

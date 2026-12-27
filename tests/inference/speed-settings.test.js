@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { resetRuntimeConfig, resolveRuntimeConfig, setRuntimeConfig } from '../../src/config/runtime.js';
 import { parseManifest } from '../../src/formats/rdrr/parsing.js';
+import { settleSpeedSettings } from '../../src/inference/pipelines/text/loading/speed-settings.js';
 import { capableDevice, resolveLoadedInference } from '../helpers/resolve-loaded-inference.js';
 
 const read = (modelId) => JSON.parse(fs.readFileSync(`models/local/${modelId}/manifest.json`, 'utf8'));
@@ -31,6 +32,8 @@ const CASES = [
   ['skipEmbeddingKVCacheWrites', 'google-embeddinggemma-300m-q4k-ehf16-af32', false, true, false],
   ['usePreparedDecodeWorkspace', SMALL, true, false, true],
   ['usePreparedDecodeWorkspace', QWEN, false, true, false],
+  ['useLinearAttentionRegisterPrefill', SMALL, true, false, true],
+  ['useLinearAttentionRegisterPrefill', QWEN, true, false, true],
 ];
 const valueOf = (field, inference) => (field === 'speculation' ? inference.session.speculation?.mode : inference.session[field]);
 
@@ -71,6 +74,43 @@ for (const modelId of offered) {
     for (const config of [null, {}]) assert.equal(await mode(config), 'sync', `${modelId}, ${gpu}, ${JSON.stringify(config)}`);
     assert.equal(await mode({ inference: { session: { prefillChunkSubmitMode: 'async' } } }), 'async', `${modelId}, ${gpu}: chosen`);
   }
+}
+
+// One rule also looks at the GPU, as the adapter names it.
+const loadOn = async (vendor, modelId, config = null) => (await resolveLoadedInference(
+  parseManifest(JSON.stringify(read(modelId))), config, capableDevice, vendor
+)).session;
+const registers = async (...load) => (await loadOn(...load)).useLinearAttentionRegisterPrefill;
+for (const config of [null, {}]) {
+  for (const gpu of ['amd/rdna-3', 'intel/xe-2lpg', 'Intel/Xe-2LPG']) {
+    assert.equal(await registers(gpu, QWEN, config), true, gpu);
+    assert.equal(await registers(gpu, 'qwen-3-5-0-8b-text-q4k-af32', config), true, gpu);
+    assert.equal(await registers(gpu, E2B, config), false, `${gpu}: another model`);
+  }
+  for (const vendor of ['apple', 'nvidia', 'unknown']) {
+    assert.equal(await registers(vendor, QWEN, config), false, vendor);
+  }
+  // Another architecture of the same vendor, or none reported, keeps the default.
+  for (const gpu of ['amd', 'amd/rdna-2', 'intel', 'intel/gen-12lp', 'intel/unknown']) {
+    assert.equal(await registers(gpu, QWEN, config), false, gpu);
+  }
+}
+assert.equal(await registers('amd/rdna-3', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: false } } }), false);
+assert.equal(await registers('intel/xe-2lpg', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: false } } }), false);
+assert.equal(await registers('intel/gen-12lp', QWEN, { inference: { session: { useLinearAttentionRegisterPrefill: true } } }), true);
+// The register shaders take 32-bit activations and state only.
+assert.equal(await registers('amd/rdna-3', QWEN, { inference: { compute: { activationDtype: 'f16' } } }), false);
+assert.equal(await registers('amd/rdna-3', QWEN, { inference: { session: { linearRecurrentStatePrecision: 'two-f32' } } }), false);
+
+// 32 numbered lanes switch the register prefill on for any vendor. The caller can still refuse it.
+const lanes = { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { vendor: 'apple', subgroupMinSize: 32, subgroupMaxSize: 32 } };
+const settled = (session, capabilities) => settleSpeedSettings(
+  resolveRuntimeConfig({ inference: { session } }), { inference: { session } }, parseManifest(JSON.stringify(read(QWEN))), capabilities
+).runtimeConfig.inference.session.useLinearAttentionRegisterPrefill;
+assert.equal(settled({}, lanes), true);
+assert.equal(settled({ useLinearAttentionRegisterPrefill: false }, lanes), false);
+for (const lack of [{ hasSubgroups: false }, { hasF16: false }, { wgslLanguageFeatures: [] }, { adapterInfo: { vendor: 'apple', subgroupMinSize: 16, subgroupMaxSize: 32 } }]) {
+  assert.equal(settled({}, { ...lanes, ...lack }), false, JSON.stringify(lack));
 }
 
 // null switches speculation off, also where the rule says self.

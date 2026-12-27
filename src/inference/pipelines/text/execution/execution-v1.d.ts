@@ -4,7 +4,8 @@ import type {
   ExecutionV1PoliciesSchema,
   ExecutionV1ExpandedStepSchema,
 } from "../../../../config/schema/execution/execution-v1.schema.js";
-import type { KernelPathSchema } from "../../../../config/schema/index.js";
+import type { KernelPathSchema, ManifestSchema, RuntimeConfigSchema } from "../../../../config/schema/index.js";
+import type { KernelCapabilities } from "../../../../gpu/device.js";
 
 export interface ExecutionV1LaneIntegrity {
   declared: {
@@ -73,6 +74,14 @@ export declare function compileExecutionV1(options?: {
     architecture?: string;
   } | null;
 }): ExecutionV1CompiledState;
+
+/** The number formats a load starts from, before any capability transform; null without an execution graph. */
+export declare function resolveExecutionDtypes(
+  runtimeConfig: RuntimeConfigSchema,
+  runtimeOverrides: Partial<RuntimeConfigSchema> | null | undefined,
+  manifest: ManifestSchema,
+  capabilities: KernelCapabilities | null
+): { activationDtype: string | null; requestedActivationDtype: string | null; kvDtype: string | null; statePrecision: string | null };
 
 export declare function applyExecutionV1RuntimeConfig(options?: {
   runtimeConfig: Record<string, unknown>;

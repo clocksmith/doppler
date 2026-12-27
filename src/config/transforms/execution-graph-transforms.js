@@ -85,12 +85,6 @@ export function disableRetainQ4KMaterialization() {
   return null;
 }
 
-// Session-only: keep linear-attention state in registers during prefill, which selects
-// the 32-lane recurrent kernel where the GPU supports it.
-export function useSubgroupLinearAttentionPrefill() {
-  return null;
-}
-
 /*
  * Fail-closed sentinel transform. A capability rule installs this when the
  * matched (modelId, runtime profile) combination is contradictory — for
@@ -127,7 +121,6 @@ export const TRANSFORMS = Object.freeze({
   useF16ProductDecodeProjections,
   useF16ProductPrefillProjections,
   disableRetainQ4KMaterialization,
-  useSubgroupLinearAttentionPrefill,
   useQwenF16PrimaryMatmuls,
   useQwen36F16Activations,
   useGemma4Int4PleSelectiveF16Decode,
