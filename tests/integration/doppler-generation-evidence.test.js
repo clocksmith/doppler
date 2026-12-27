@@ -48,6 +48,7 @@ const runtimeConfig = {
 };
 
 const stats = {
+  prefillTokens: 3,
   kernelPathId: 'qwen35-webgpu',
   kernelPathSource: 'execution-v1',
   executionPlan: {
@@ -557,6 +558,12 @@ console.log('doppler-generation-evidence exact-prefix replay: ok');
   }
   await assert.rejects(chat.inspect.generate({ messages: [{ role: 'unknown', content: 'bad' }] }), /role/);
   assert.equal(calls, 2, 'Malformed chat must fail before pipeline execution');
+  // Usage counts the prompt that ran, whatever the options made of the messages.
+  const counted = createModelHandle({ ...chatPipeline, async generateTokenIds(_prompt, options) {
+    return { tokenIds: [1], inputTokenIds: options.useChatTemplate ? [5, 6, 7, 8] : [5, 6], stats: { ...stats, prefillTokens: 99 } };
+  } }, { modelId: 'chat-usage', manifestHash: 'a'.repeat(64) });
+  assert.equal((await counted.chatText(messages, { useChatTemplate: true })).usage.promptTokens, 4);
+  assert.equal((await counted.chatText(messages, { useChatTemplate: false })).usage.promptTokens, 2);
   const legacy = createModelHandle({ ...chatPipeline, async generateTokenIds() { return { tokenIds: [1], stats }; } },
     { modelId: 'legacy-chat-inspection', manifestHash: 'a'.repeat(64) });
   const fallback = await legacy.inspect.generate({ messages }, { generation: { useChatTemplate: true } });

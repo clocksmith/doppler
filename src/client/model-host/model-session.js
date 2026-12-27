@@ -38,11 +38,6 @@ export function assertSupportedGenerationOptions(options = {}) {
   }
 }
 
-function countTokens(pipeline, text) {
-  if (!text || typeof text !== 'string') return 0;
-  try { return pipeline?.tokenizer?.encode(text)?.length ?? 0; } catch { return 0; }
-}
-
 function tokenizeText(pipeline, text) {
   if (typeof text !== 'string') {
     throw new Error('Doppler advanced.tokenizeText requires a string.');
@@ -85,17 +80,6 @@ function tokenizePrompt(pipeline, prompt, options = {}) {
     text = formatChatMessages(messages, templateType, chatOptions);
   }
   return Array.from(pipeline.tokenizer.encode(text));
-}
-
-function resolveChatPromptForUsage(pipeline, messages) {
-  const templateType = pipeline?.manifest?.inference?.chatTemplate?.enabled === false
-    ? null
-    : (pipeline?.manifest?.inference?.chatTemplate?.type ?? null);
-  try {
-    return formatChatMessages(messages, templateType);
-  } catch {
-    return messages.map((message) => String(message?.content ?? '')).join('\n');
-  }
 }
 
 async function collectText(iterable) {
@@ -352,10 +336,9 @@ export function createModelHandle(pipeline, resolved) {
     },
     async chatText(messages, options = {}) {
       assertSupportedGenerationOptions(options);
-      const evidence = await generateWithEvidence(messages, options);
+      const { evidence, inputTokenIds } = await runEvidenceGeneration(messages, options);
       const content = evidence.outputText;
-      const promptText = resolveChatPromptForUsage(pipeline, messages);
-      const promptTokens = countTokens(pipeline, promptText);
+      const promptTokens = inputTokenIds?.length ?? evidence.stats.prefillTokens;
       const completionTokens = evidence.tokenIds.length;
       return {
         content,
