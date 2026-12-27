@@ -31,6 +31,8 @@ Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No ve
 - A request's `logitMaskFn` is no longer refused because the model's defaults ask for speculation
   (e95365466).
 - `chatText()` reports the prompt tokens that ran (f387592ce).
+- `doppler-serve` says `finish_reason: "length"` for an answer cut by `max_tokens` or by the end of the
+  context, whole and streamed. It said `"stop"` for every answer (9d2bffc68).
 - No model's prompt is submitted async by default any more (95609a05e). With 0.2.18 a load with any
   `runtimeConfig`, even `{}`, submits async for five Qwen 3.5 files and Gemma 4 E2B int4ple. With async
   set by the caller, a prompt of 3,000 tokens stayed without an answer in 4 of 5 processes on an AMD
@@ -105,6 +107,19 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
 
 ### Changed
 
+- The public generation contract has a fifth stop reason, `context-limit`, its first change since 0.2.18.
+  A consumer that keeps a copy of the contract and compares it exactly has to regenerate the copy when it
+  updates; until then it refuses to generate. A consumer that accepts only the four earlier reasons has
+  to add this one (9d2bffc68).
+- An answer that reaches the end of the session's context stops there with the reason `context-limit` and
+  keeps its text. A prompt longer than the session holds is refused before any output, and the
+  message names both lengths and the setting, `runtimeConfig.inference.session.kvcache.maxSeqLen`. Where
+  the caller does not set it, the model file does, or else the library's list of published models: 4,096
+  for 16 of them, 2,048 for `google-embeddinggemma-300m-q4k-ehf16-af32`. A model with none of the three is
+  refused at load, as before. 0.2.18 threw an error about a buffer in both
+  cases, in the middle of an answer too. Where `max_tokens` ends exactly at the end of the context the
+  reason is `context-limit`; the stateful session path still reports
+  `max-tokens` there, as in 0.2.18, because its signed records are checked against that order (9d2bffc68).
 - The name `qwen-3-5-0-8b-text-q4k-af32` loads newly converted files, 11.5 MB smaller, so answers can
   differ from 0.2.18. On 296 short questions with checkable answers the new files answered 269 and the
   earlier ones 255, both run in the original software. Their configuration agrees with the source in
@@ -144,6 +159,13 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
   3b9f52287). Every other GPU, and nearly every other model, still reads a prompt in one piece. By
   calculation one layer of these files passes 2 s above about 1,300 tokens on an Intel `gen-12lp` GPU.
   [docs/config.md](docs/config.md#speed-settings) says how to set a budget and what it costs.
+
+- A prompt near the longest context a file allows was run on an Apple laptop GPU, with 16-bit floats and
+  subgroups each switched on and off, and stopped at 6 GiB of GPU buffers (9d2bffc68). Gemma 3 270M, Qwen 3.5
+  0.8B and Qwen 3.5 2B end there with `context-limit` and their text. Not reached within 6 GiB: 8,192 tokens
+  on `qwen-3-5-0-8b-q4k-ehaf16` and `qwen-3-5-0-8b-q4k-ef16-af32-vf16` without both features (6,140 were), and
+  on the 2B file without subgroups (4,092 with 16-bit floats; without them it was not run). Qwen 3 Embedding
+  0.6B fails near 8,192 tokens unless the GPU has both features: "Attention parameters exceed device limits".
 
 ### Refused or withdrawn
 
