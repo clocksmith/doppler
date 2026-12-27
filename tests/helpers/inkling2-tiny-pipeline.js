@@ -124,6 +124,8 @@ export async function createInkling2TinyPipeline() {
 
   const baseRuntime = structuredClone(getRuntimeConfig());
   baseRuntime.inference.compute.activationDtype = 'f32';
+  // A load settles this; the pipeline here is assembled without one.
+  baseRuntime.inference.session.usePreparedDecodeWorkspace = false;
   baseRuntime.inference.session.prefillTokenChunkSize = null;
   baseRuntime.inference.session.prefillMaxInFlightChunks = 1;
   baseRuntime.inference.session.kvcache = {
