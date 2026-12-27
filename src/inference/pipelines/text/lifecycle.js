@@ -28,7 +28,7 @@ import {
 import { resolvePerLayerInputsSession } from "./generator/session/session-context.js";
 import { getKernelPathActivationDtype } from '../../../config/kernel-path-loader.js';
 import { applyPipelineDebugConfig } from './debug-utils/config.js';
-import { compileExecutionPlanState, resolvePreparedDecodeWorkspace, resolveActiveExecutionPlan } from "./execution/execution-plan.js";
+import { compileExecutionPlanState, resolveActiveExecutionPlan } from "./execution/execution-plan.js";
 import { assertDtypeConsistency } from "./policy/dtype-contract.js";
 import { applyExecutionV1RuntimeConfig, hasExecutionV1 } from "./execution/execution-v1.js";
 import { getPlatform } from '../../../config/platforms/loader.js';
@@ -50,6 +50,7 @@ import {
 import { resolveVisionWeightLoader } from '../vision/weight-loading.js';
 import { resolveVisionCapability, describeVisionUnavailable } from '../vision/support.js';
 import { resolveKVCacheAllocation } from "./loading/load-policy.js";
+import { settleSpeedSettings } from "./loading/speed-settings.js";
 import { runWarmGeneration } from "./generator/session/warm-generation.js";
 import { isConvLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
 import { roundLoadTimingMs } from '../../../loader/load-timing.js';
@@ -123,6 +124,9 @@ export async function loadModel(manifest, options = {}) {
     // mutate its own documented subset. Reordering passes may change
     // resolved values.
     //
+    // Before them, settleSpeedSettings puts the same speed settings into the runtime config,
+    // the caller's overrides and the manifest that these passes read.
+    //
     // Phase 1 — applyExecutionV1RuntimeConfig
     //   Reads: manifest.inference.execution, kernelCapabilities, platform
     //   Mutates: runtimeConfig.inference (kernelPath, pipeline, compute,
@@ -147,17 +151,19 @@ export async function loadModel(manifest, options = {}) {
     // ========================================================================
     let configResolutionPhase = 0;
     const configResolutionStart = performance.now();
+    let capabilities = null;
+    try {
+      capabilities = getKernelCapabilities();
+    } catch {
+      // Device not yet initialized — transforms will be skipped
+    }
+    const settled = settleSpeedSettings(this.runtimeConfig, this.runtimeOverrides, manifest, capabilities?.adapterInfo?.vendor ?? null);
+    this.runtimeConfig = settled.runtimeConfig;
     // Phase 1: execution-v1 runtime config
     configResolutionPhase = 1;
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: applyExecutionV1RuntimeConfig`);
     if (hasExecutionV1(manifest.inference)) {
-      let capabilities = null;
       let platform = null;
-      try {
-        capabilities = getKernelCapabilities();
-      } catch {
-        // Device not yet initialized — transforms will be skipped
-      }
       try {
         platform = getPlatform();
       } catch {
@@ -166,8 +172,8 @@ export async function loadModel(manifest, options = {}) {
 
       const executionV1Runtime = applyExecutionV1RuntimeConfig({
         runtimeConfig: this.runtimeConfig,
-        runtimeOverrides: this.runtimeOverrides,
-        manifest,
+        runtimeOverrides: settled.runtimeOverrides,
+        manifest: settled.manifest,
         modelId: manifest.modelId ?? 'model',
         numLayers: Number(manifest.architecture?.numLayers ?? 0),
         capabilities,
@@ -197,18 +203,16 @@ export async function loadModel(manifest, options = {}) {
       }
     }
 
-    this.runtimeConfig = resolvePreparedDecodeWorkspace(this.runtimeConfig, manifest.modelId ?? 'model');
-
     // Phase 2: model config + batching defaults
     configResolutionPhase = 2;
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: parseModelConfig + applyModelBatchingRuntimeDefaults`);
     const modelOverrides = (this.runtimeConfig.inference.modelOverrides);
-    this.modelConfig = parseModelConfig(manifest, modelOverrides);
+    this.modelConfig = parseModelConfig(settled.manifest, modelOverrides);
     this.runtimeConfig = applyModelBatchingRuntimeDefaults(
       this.runtimeConfig,
-      manifest,
+      settled.manifest,
       this.modelConfig,
-      this.runtimeOverrides
+      settled.runtimeOverrides
     );
     this.useTiedEmbeddings = this.modelConfig.useTiedEmbeddings;
     this.embeddingVocabSize = this.modelConfig.embeddingVocabSize;

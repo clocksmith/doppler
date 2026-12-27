@@ -62,9 +62,12 @@ See [the runtime contract](../config.md#whole-token-replay-windows).
 | Generation | call → runtime | ✓ | ✓ | n/a | temperature, topK, topP, repetitionPenalty, maxTokens, stopSequences |
 | Model | manifest; allowlisted multimodal runtime overlay only | ✗ (throw) | allowlist only | ✓ | slidingWindow, attnLogitSoftcapping, ropeTheta, rmsNormEps, activation |
 | Session | runtime → manifest | ✗ (throw) | ✓ | n/a¹ | activationDtype, kvDtype, batchSize, logLevel |
+| Speed | runtime → Doppler's rule | ✗ (throw)² | ✓ | ✗ (logged)² | prefillChunkSubmitMode, useWideTileQ4KPrefill, usePreparedDecodeWorkspace |
 | Hybrid | call → runtime → manifest | ✓ | ✓ | ✓ | useChatTemplate, kernelPath |
 
-¹ `resolvedSession = merge(manifest.inference.session, runtime.inference.session)`: the manifest owns the baseline (including the decode loop); runtime session overrides win field-by-field.
+¹ `resolvedSession = merge(manifest.inference.session, runtime.inference.session)`: the manifest owns the baseline for what the model is (number formats, KV cache format and length, per-layer inputs) and for the decode loop, where Doppler has no policy of its own; runtime session overrides win field-by-field. Speed fields are not part of that baseline.
+
+² Speed fields say how fast to run, not what the model is. The complete list is in `src/inference/pipelines/text/loading/speed-settings.js`. The runtime default is `null` (for `speculation`, its `mode`): nobody chose. Then the rule of the same name in `src/rules/inference/execution.rules.json` decides, for a plain load, an empty configuration and a command alike. A manifest may still carry these fields; a load logs the ones that it does not follow. Only `speculation` can also be given per request.
 
 ## Fallback Rule: What Is Allowed
 

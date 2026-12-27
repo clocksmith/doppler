@@ -116,7 +116,8 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // attention/flash-prefill.js, which settles the flash prefill setting at load (+1 runtime entry): 2136 entries.
   // converter/attention-window.js, attention/window-shaders.js and attention_small_two_sided.wgsl, the
   // window that is cut on both sides (+3 runtime entries): measured 2139 entries.
-  maxEntryCount: 2139,
+  // loading/speed-settings.js, the one place that settles the speed settings of a load (+1 runtime entry): 2140 entries.
+  maxEntryCount: 2140,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.

@@ -21,8 +21,8 @@ import { createDopplerConfig } from "../../src/config/schema/runtime/doppler.sch
   const defaults = createDopplerConfig();
   assert.strictEqual(
     defaults.runtime.inference.session.prefillChunkSubmitMode,
-    'sync',
-    'Default prefillChunkSubmitMode must be "sync" to preserve pre-opt-in behavior.'
+    null,
+    'Nobody chose: Doppler settles prefillChunkSubmitMode at load.'
   );
   assert.strictEqual(
     defaults.runtime.inference.session.prefillTokenChunkSize,

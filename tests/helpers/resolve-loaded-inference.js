@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { parseManifest } from '../../src/formats/rdrr/parsing.js';
+import { restorePipelineContexts } from '../../src/inference/pipelines/context.js';
 import { InferencePipeline } from '../../src/inference/pipelines/text/pipeline.js';
 
 const device = {
@@ -21,12 +22,18 @@ export const capableDevice = {
 };
 
 // Loads a model as far as its tokenizer, which is missing, and returns the inference
-// settings that the load resolved. No GPU and no weights.
-export async function resolveLoadedInference(manifest, runtimeConfig = {}, gpuDevice = device) {
+// settings that the load resolved. No GPU and no weights. gpuVendor is what the adapter reports.
+export async function resolveLoadedInference(manifest, runtimeConfig = {}, gpuDevice = device, gpuVendor = null) {
   const pipeline = new InferencePipeline();
-  await pipeline.initialize({ gpu: { device: gpuDevice }, storage: { loadTokenizerJson: async () => null }, runtimeConfig });
-  await assert.rejects(pipeline.loadModel(manifest), /load phase "tokenizer" failed/);
-  return pipeline.runtimeConfig.inference;
+  const gpu = { device: gpuDevice, ...(gpuVendor ? { adapterInfo: { ...gpuDevice.adapterInfo, vendor: gpuVendor } } : {}) };
+  await pipeline.initialize({ gpu, storage: { loadTokenizerJson: async () => null }, runtimeConfig });
+  try {
+    await assert.rejects(pipeline.loadModel(manifest), /load phase "tokenizer" failed/);
+    return pipeline.runtimeConfig.inference;
+  } finally {
+    // Otherwise the next load without settings of its own would get the ones of this load.
+    restorePipelineContexts(pipeline);
+  }
 }
 
 // Why the library refuses this manifest, as far as the tokenizer: loaded as load(name) does it,

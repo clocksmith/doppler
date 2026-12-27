@@ -83,7 +83,7 @@
           "pageSize": 256
         },
         "useLargeBatchF16F32FusedGateUp": false,
-        "skipEmbeddingKVCacheWrites": false
+        "skipEmbeddingKVCacheWrites": null
       },
       "kernelPathPolicy": {
         "mode": "capability-aware",

@@ -105,8 +105,11 @@ export function validateRuleGroupStructure(rules, spec, label) {
       errors.push(`${where} must be an object.`);
       return;
     }
-    const extraKeys = Object.keys(rule).filter((key) => key !== 'match' && key !== 'value');
+    const extraKeys = Object.keys(rule).filter((key) => !['match', 'value', 'basis'].includes(key));
     if (extraKeys.length > 0) errors.push(`${where} has unknown keys: ${extraKeys.join(', ')}.`);
+    if (Object.hasOwn(rule, 'basis') && (typeof rule.basis !== 'string' || rule.basis.trim() === '')) {
+      errors.push(`${where}.basis must say in words what the value rests on.`);
+    }
     if (!isPlainObject(rule.match)) {
       errors.push(`${where}.match must be an object.`);
     } else {

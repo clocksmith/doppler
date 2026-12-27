@@ -537,8 +537,8 @@ if (createDopplerConfig().runtime.inference.session.useLargeBatchF16F32FusedGate
 if (greedyLmHeadFusionConfig.runtime.inference.session.useLargeBatchF16F32FusedGateUp !== true) {
   throw new Error('runtime session override must enable useLargeBatchF16F32FusedGateUp');
 }
-if (createDopplerConfig().runtime.inference.session.skipEmbeddingKVCacheWrites !== false) {
-  throw new Error('skipEmbeddingKVCacheWrites must default false');
+if (createDopplerConfig().runtime.inference.session.skipEmbeddingKVCacheWrites !== null) {
+  throw new Error('skipEmbeddingKVCacheWrites must default null: Doppler decides at load');
 }
 if (greedyLmHeadFusionConfig.runtime.inference.session.skipEmbeddingKVCacheWrites !== true) {
   throw new Error('runtime session override must enable skipEmbeddingKVCacheWrites');

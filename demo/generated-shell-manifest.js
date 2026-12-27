@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:dbbdf617d6a1c2d3ea9d1f8441a3cfada9771f02b16d4e3e4d12c323ea438fdf';
-export const CACHE_NAME = 'doppler-demo-shell-dbbdf617d6a1c2d3';
+export const SHELL_MANIFEST_DIGEST = 'sha256:8aabadd3e084b002cd42467513c4d027a6b8d65f07e6e996c3e4f0d1d207f845';
+export const CACHE_NAME = 'doppler-demo-shell-8aabadd3e084b002';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -600,6 +600,7 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/loading/load-policy.js",
   "/src/inference/pipelines/text/loading/model-load.js",
   "/src/inference/pipelines/text/loading/pipeline-load-timing.js",
+  "/src/inference/pipelines/text/loading/speed-settings.js",
   "/src/inference/pipelines/text/loading/weight-loading-config.js",
   "/src/inference/pipelines/text/loading/weights.js",
   "/src/inference/pipelines/text/logits/cpu-output.js",

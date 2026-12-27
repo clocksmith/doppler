@@ -1,5 +1,120 @@
 {
-  "preparedDecodeWorkspace": [
+  "prefillChunkSubmitMode": [
+    {
+      "match": {
+        "gpuVendor": {
+          "in": [
+            "amd",
+            "intel"
+          ]
+        },
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32"
+          ]
+        }
+      },
+      "value": "async",
+      "basis": "Measured 2026-12-27 under D3D12 at about 800 prompt tokens. The first token of a plain load comes 7 to 10% sooner at the median on an AMD laptop GPU (Radeon 760M, both files) and 15% sooner on an Intel one (Arc 140V, qwen-3-5-0-8b-text-q4k-af32). At 15 tokens nothing is reliable. Cost: 416 MiB more at the peak for the long prompt, 8 MiB for the short one. Slow decodes after the prefill were seen in one run on the AMD GPU (17 of 80 requests, against 1 of 80 with sync) and not repeated in the next (3 of 80 against 9 of 160). Not measured: these vendors under Linux, where the rule applies too, NVIDIA, and larger files. On an Apple M6 a 700-word prompt gained under 1% for 598 MiB, so Apple stays sync."
+    },
+    {
+      "match": {},
+      "value": "sync"
+    }
+  ],
+  "prefillTokenChunkSize": [
+    {
+      "match": {
+        "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16"
+      },
+      "value": 64,
+      "basis": "carried over from the model files, not measured"
+    },
+    {
+      "match": {},
+      "value": null
+    }
+  ],
+  "speculation": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-canonical-f32",
+            "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32",
+            "qwen-3-5-2b-q4k-ef16-af32",
+            "qwen-3-5-2b-q4k-ehaf16",
+            "qwen-3-5-9b-f16-af32",
+            "qwen-3-5-9b-q4k-ehaf16",
+            "qwen-3-6-27b-q4k-eaf16",
+            "qwen-3-6-27b-q4k-ehaf16"
+          ]
+        }
+      },
+      "value": "self",
+      "basis": "carried over from the model files, not measured"
+    },
+    {
+      "match": {},
+      "value": "none"
+    }
+  ],
+  "useWideTileQ4KPrefill": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
+            "gemma-4-e2b-it-q4k-ehf16-af32",
+            "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
+            "gemma-4-e2b-it-q4k-ehf16-af16-int4ple"
+          ]
+        }
+      },
+      "value": true,
+      "basis": "carried over from the model files, not measured"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
+  "retainQ4KMaterialization": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
+            "gemma-4-e2b-it-q4k-ehf16-af16-int4ple"
+          ]
+        }
+      },
+      "value": true,
+      "basis": "carried over from the model files, not measured; the weight loader reads the process configuration, so this has not reached it yet"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
+  "skipEmbeddingKVCacheWrites": [
+    {
+      "match": {
+        "modelType": "embedding",
+        "causalAttention": false
+      },
+      "value": true,
+      "basis": "embed() never reads the cache; causal embedding models keep it because packed batches need it. Without it createGenerationContext() and advanced.prefillKV() refuse"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
+  "usePreparedDecodeWorkspace": [
     {
       "match": {
         "modelId": "qwen-3-5-0-8b-q4k-ehaf16"
@@ -11,6 +126,18 @@
         "modelId": "qwen-3-5-0-8b-text-q4k-af32"
       },
       "value": true
+    },
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+            "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple"
+          ]
+        }
+      },
+      "value": true,
+      "basis": "carried over from the model files, not measured"
     },
     {
       "match": {},

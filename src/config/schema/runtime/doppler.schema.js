@@ -74,8 +74,10 @@ export const DEFAULT_RUNTIME_CONFIG = {
     chatTemplate: DEFAULT_CHAT_TEMPLATE_CONFIG,
     session: {
       kvcache: DEFAULT_KVCACHE_CONFIG,
-      speculation: { ...DEFAULT_SELF_SPECULATION_CONFIG },
-      // "sync" (default): wait for each prefill chunk to finish on GPU before
+      // null in the session, here in mode: nobody chose, and Doppler settles it at load with the
+      // rule of that name (rules/inference/execution.rules.json). A model's manifest is not asked.
+      speculation: { ...DEFAULT_SELF_SPECULATION_CONFIG, mode: null },
+      // "sync" (Doppler's rule for most models and GPUs): wait for each prefill chunk to finish on GPU before
       //   recording the next. Required when profile timings are being
       //   resolved and when low-memory constraints demand deterministic
       //   buffer release per chunk.
@@ -83,7 +85,7 @@ export const DEFAULT_RUNTIME_CONFIG = {
       //   keeps commands correct and deferred cleanup releases tracked
       //   buffers when work completes. Reduces CPU-GPU roundtrips; profile
       //   paths override to sync automatically.
-      prefillChunkSubmitMode: 'sync',
+      prefillChunkSubmitMode: null,
       // Number of transformer layers recorded per prefill command recorder
       // before a chunk boundary fires. Larger values → fewer chunk
       // transitions but longer intermediate-buffer lifetime. Default 4 is
@@ -93,7 +95,7 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // Wait for the oldest submitted chunk before recording beyond this limit.
       prefillMaxInFlightChunks: 2,
       prefillTokenChunkSize: null,
-      skipEmbeddingKVCacheWrites: false,
+      skipEmbeddingKVCacheWrites: null,
       // Opt into the flash-attention prefill kernel (head_dim=256, f16 KV,
       // contiguous layout). Two-pass dispatch raises RDNA3 workgroup
       // occupancy by KV-axis splitting. The kernel itself enforces head_dim
@@ -123,15 +125,13 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // is "dense" which drops the Q4_K buffer after dequant — preventing the
       // FFN fusion rule from firing its `hasQ4KMaterialization=true` branch.
       // Memory cost: ~50% extra weight storage for Q4_K matmul weights.
-      retainQ4KMaterialization: false,
+      retainQ4KMaterialization: null,
       // Opt into the WideTile Q4_K prefill matmul (adapted from ORT
       // MatMulNBitsWideTile). Register-tiled accumulation, 1 thread per
       // output column, TILE_M rows accumulated simultaneously. Dramatically
       // fewer workgroups launched vs q4_fused_batched_f16 at prefill shapes.
       // Requires f32 activations + Q4_K weights + shader-f16 + M >= TILE_M.
-      // Default false until correctness + perf parity validated on target
-      // hardware.
-      useWideTileQ4KPrefill: false,
+      useWideTileQ4KPrefill: null,
       // Opt into the WideTile Q4_K decode matmul. This reuses the WideTile
       // register kernel for one-row decode matmuls when explicitly enabled.
       // Default false until correctness + perf parity validated on target
@@ -198,7 +198,7 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // diagnostics do not need intermediate Q/K stage readbacks.
       useFusedQKVSplitQKNormRoPE: false,
       useGreedyLmHeadArgmaxFusion: false,
-      // null: Doppler decides at load, see preparedDecodeWorkspace in execution.rules.json.
+      // null: Doppler decides at load, see usePreparedDecodeWorkspace in execution.rules.json.
       usePreparedDecodeWorkspace: null,
     },
     executionPatch: {},

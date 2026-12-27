@@ -70,7 +70,9 @@ export function resolveSelfSpeculationConfig(session, override) {
     throw new Error('[Pipeline] options.speculation requires runtime.inference.session.speculation defaults.');
   }
   if (session === null) return null;
-  const resolved = { ...session, ...override };
+  // Nobody chose, and no model load settled it.
+  if (session.mode === null && override?.mode === undefined) return null;
+  const resolved = /** @type {import('./speculation-self.schema.js').SelfSpeculationConfig} */ ({ ...session, ...override });
   validateSelfSpeculationConfig(resolved);
   return resolved.mode === 'none' ? null : Object.freeze(resolved);
 }

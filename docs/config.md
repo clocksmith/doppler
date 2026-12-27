@@ -406,22 +406,31 @@ replay the published prefix when needed. Extra tentative tokens are never
 published. Checkpoint, readback and recovery costs belong to request wall time.
 Cancellation waits for already queued GPU work; the configured window bounds it.
 
+## Speed settings
+
+These `runtime.inference.session` fields say how fast to run, not what the model is:
+`prefillChunkSubmitMode`, `prefillTokenChunkSize`, `speculation`, `useWideTileQ4KPrefill`,
+`retainQ4KMaterialization`, `skipEmbeddingKVCacheWrites`, `usePreparedDecodeWorkspace`.
+
+The caller's value stands. The default `null` (for `speculation`, a null `mode`) means that
+nobody chose; then Doppler's rule of the same name in
+[execution.rules.json](../src/rules/inference/execution.rules.json) decides, by model and GPU. That is
+the same for a load without a configuration, with an empty one, with `setRuntimeConfig()` and
+through a command. A model's manifest may name these fields, but they are not followed: a load
+logs each one that runs differently. A rule's `basis` says what its value rests on.
+
+`prefillChunkSubmitMode` is `"async"` for the two Qwen 3.5 0.8B files on AMD and Intel GPUs, and
+`"sync"` everywhere else. `"async"` keeps the temporary buffers of two prefill chunks alive at
+once: it costs memory, more with larger models, and gains time only where that was measured.
+`prefillTokenChunkSize: null` is no choice either; to read a prompt whole where the rule names
+a size, set a number at least as large as the prompt. `speculation: null` switches it off.
+
 ## Prepared decode workspace
 
-`session.usePreparedDecodeWorkspace` keeps the decode steps' buffers and bind
-groups for reuse. The value comes from the first of these that sets it:
-
-1. the caller's runtime config: `true` or `false`;
-2. the model's manifest or conversion config;
-3. Doppler's rule for the model, `preparedDecodeWorkspace` in
-   [execution.rules.json](../src/rules/inference/execution.rules.json).
-
-The runtime default `null` means that nobody set it. A run configured globally with
-`setRuntimeConfig()` skips the second step, because the runtime defaults replace
-the manifest's session values there. The rule is `true` only for
-models that were measured with it. Results report what a run did as
-`preparedDecodeWorkspace`; a step that cannot reuse the workspace decodes the
-ordinary way and is counted there with its reason.
+`session.usePreparedDecodeWorkspace` keeps the decode steps' buffers and bind groups for reuse.
+It is one of the [speed settings](#speed-settings). Results report what a run did as
+`preparedDecodeWorkspace`; a step that cannot reuse the workspace decodes the ordinary way and
+is counted there with its reason.
 
 Measured on 2026-12-27 with Qwen 3.5 0.8B (`qwen-3-5-0-8b-q4k-ehaf16`):
 

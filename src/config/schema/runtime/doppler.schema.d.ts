@@ -15,7 +15,7 @@
  */
 
 import type { LoadingConfigSchema } from './loading.schema.js';
-import type { ExecutionV1PatchSchema, ExecutionV1SessionSchema } from "../execution/execution-v1.schema.js";
+import type { ExecutionV1PatchSchema, ExecutionV1SelfSpeculationSchema, ExecutionV1SessionSchema } from "../execution/execution-v1.schema.js";
 import type { SharedRuntimeConfigSchema } from './shared-runtime.schema.js';
 import type { EmulationConfigSchema } from "../platform/emulation.schema.js";
 import type { KernelPathSchema } from "../execution/kernel-path.schema.js";
@@ -27,6 +27,10 @@ export interface LargeWeightConfigSchema {
   lmHeadChunkRows: number | null;
   gpuResidentOverrides: string[] | null;
 }
+
+/** Session fields that only say how fast to run, besides speculation. */
+type RuntimeSpeedSetting = 'prefillChunkSubmitMode' | 'prefillTokenChunkSize' | 'useWideTileQ4KPrefill'
+  | 'retainQ4KMaterialization' | 'skipEmbeddingKVCacheWrites' | 'usePreparedDecodeWorkspace';
 
 export interface RuntimeInferenceConfigSchema {
   prompt?: string | null;
@@ -48,8 +52,10 @@ export interface RuntimeInferenceConfigSchema {
   speculative: Record<string, unknown>;
   generation: Record<string, unknown>;
   chatTemplate: Record<string, unknown>;
-  /** usePreparedDecodeWorkspace null: Doppler decides at load. */
-  session: Omit<Partial<ExecutionV1SessionSchema>, 'usePreparedDecodeWorkspace'> & { usePreparedDecodeWorkspace?: boolean | null };
+  /** A speed setting that is null: nobody chose, Doppler decides at load. */
+  session: Omit<Partial<ExecutionV1SessionSchema>, RuntimeSpeedSetting | 'speculation'>
+    & { [Field in RuntimeSpeedSetting]?: ExecutionV1SessionSchema[Field] | null }
+    & { speculation?: (Omit<ExecutionV1SelfSpeculationSchema, 'mode'> & { mode: ExecutionV1SelfSpeculationSchema['mode'] | null }) | null };
   executionPatch: ExecutionV1PatchSchema | Record<string, unknown>;
   kernelPath?: KernelPathSchema | null;
   kernelPathSource?: 'config' | 'model' | 'manifest' | 'execution-v1' | 'execution-v1-transform' | 'none';

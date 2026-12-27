@@ -60,7 +60,9 @@ export function resolveExecutionPlanCadence(executionPlan) {
   return isPlainObject(executionPlan.primary) ? executionPlan.primary : null;
 }
 
-export function resolveDecodeCadence(runtimeConfig, executionPlan = null) {
+// loadedSession: the session settings that the model's load resolved. The command's own
+// configuration does not say what the library decided.
+export function resolveDecodeCadence(runtimeConfig, executionPlan = null, loadedSession = null) {
   const inference = runtimeConfig?.inference;
   const batching = inference?.batching;
   const session = inference?.session;
@@ -82,7 +84,7 @@ export function resolveDecodeCadence(runtimeConfig, executionPlan = null) {
     readbackMode: executionPlanCadence?.readbackMode ?? decodeLoop.readbackMode ?? batching.readbackMode ?? null,
     disableCommandBatching: executionPlanCadence?.disableCommandBatching ?? decodeLoop.disableCommandBatching ?? null,
     disableMultiTokenDecode: inference?.generation?.disableMultiTokenDecode === true,
-    speculationMode: session?.speculation?.mode ?? null,
+    speculationMode: (loadedSession ?? session)?.speculation?.mode ?? null,
     tokensPerReadback: Number.isFinite(batchSize) && Number.isFinite(readbackInterval)
       ? batchSize * readbackInterval
       : null,

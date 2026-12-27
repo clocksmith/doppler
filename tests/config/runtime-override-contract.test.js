@@ -166,8 +166,8 @@ try {
   }
   assert.equal(
     runtimeConfig.inference.session.skipEmbeddingKVCacheWrites,
-    false,
-    'Default runtime config must not skip embedding KV cache writes.'
+    null,
+    'Default runtime config must leave embedding KV cache writes to Doppler.'
   );
   assert.equal(
     runtimeConfig.inference.session.useLargeBatchF16F32FusedGateUp,

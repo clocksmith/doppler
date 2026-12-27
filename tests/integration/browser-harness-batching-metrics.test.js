@@ -207,6 +207,8 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
           },
         },
         pipeline: {
+          // What the load resolved; the command's configuration leaves the mode to Doppler.
+          runtimeConfig: { inference: { session: { speculation: { mode: 'self' } } } },
           async *generate(_promptInput, options = {}) {
             benchGenerateBenchmarkFlags.push(options.benchmark);
             options.onToken?.(1, 'Blue');
@@ -380,7 +382,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
     readbackMode: 'sequential',
     disableCommandBatching: false,
     disableMultiTokenDecode: false,
-    speculationMode: 'none',
+    speculationMode: 'self',
     tokensPerReadback: 32,
     runtimeMirror: {
       batching: {

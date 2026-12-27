@@ -204,7 +204,7 @@ export interface ExecutionV1SessionSchema {
   /** Hashed n-gram table cache, staging and read bounds; required with inference.ngramEmbedding, else null. */
   ngramEmbedding?: NgramEmbeddingSessionSchema | null;
   speculation: ExecutionV1SelfSpeculationSchema | null;
-  /** "sync" (default): wait each prefill chunk. "async": queue within the runtime in-flight limit. */
+  /** "sync": wait each prefill chunk. "async": queue within the runtime in-flight limit. */
   prefillChunkSubmitMode: 'sync' | 'async';
   /** Optional resolved runtime limit on layers retained by one prefill recorder. */
   prefillChunkLayers?: number;

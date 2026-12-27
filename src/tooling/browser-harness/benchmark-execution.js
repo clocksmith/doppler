@@ -770,7 +770,7 @@ export async function runBenchSuite(options = {}) {
       },
       gpu: gpuPhaseStats,
       batching: batchingPhaseStats,
-      decodeCadence: resolveDecodeCadence(getRuntimeConfig(), lastExecutionPlan),
+      decodeCadence: resolveDecodeCadence(getRuntimeConfig(), lastExecutionPlan, harness.pipeline?.runtimeConfig?.inference?.session),
       plePreparedTokenCache: plePreparedTokenCacheStats,
       ...lastDecodePath,
       executionPlan: lastExecutionPlan,

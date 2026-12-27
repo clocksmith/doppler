@@ -9,13 +9,22 @@ const isPositiveInteger = (/** @type {unknown} */ value) => typeof value === 'nu
 
 const DECODE_RECORDER_CONTEXT = Object.freeze(['hasDevice', 'debug', 'disableCommandBatching', 'kvLayout']);
 
+// inference.session fields that Doppler decides when the caller does not (loading/speed-settings.js).
+const speedSetting = (/** @type {(value: unknown) => boolean} */ isValue, /** @type {string} */ valueType) => ({
+  contextKeys: Object.freeze(['modelId', 'modelType', 'causalAttention', 'gpuVendor']),
+  isValue,
+  valueType,
+  catchAll: true,
+});
+
 const EXECUTION_RULE_SPECS = Object.freeze({
-  preparedDecodeWorkspace: {
-    contextKeys: Object.freeze(['modelId']),
-    isValue: isBoolean,
-    valueType: 'a boolean',
-    catchAll: true,
-  },
+  prefillChunkSubmitMode: speedSetting((value) => value === 'sync' || value === 'async', '"sync" or "async"'),
+  prefillTokenChunkSize: speedSetting((value) => value === null || isPositiveInteger(value), 'null or a positive integer'),
+  speculation: speedSetting((value) => value === 'none' || value === 'self', '"none" or "self"'),
+  useWideTileQ4KPrefill: speedSetting(isBoolean, 'a boolean'),
+  retainQ4KMaterialization: speedSetting(isBoolean, 'a boolean'),
+  skipEmbeddingKVCacheWrites: speedSetting(isBoolean, 'a boolean'),
+  usePreparedDecodeWorkspace: speedSetting(isBoolean, 'a boolean'),
   decodeRecorderEnabled: {
     contextKeys: DECODE_RECORDER_CONTEXT,
     isValue: isBoolean,

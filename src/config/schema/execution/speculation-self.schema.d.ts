@@ -18,4 +18,4 @@ export const DEFAULT_SELF_SPECULATION_CONFIG: Readonly<SelfSpeculationConfig>;
 
 export function validateSelfSpeculationConfig(config: SelfSpeculationConfig): void;
 
-export function resolveSelfSpeculationConfig(session: SelfSpeculationConfig | null | undefined, override: Partial<SelfSpeculationConfig> | null | undefined): Readonly<SelfSpeculationConfig> | null;
+export function resolveSelfSpeculationConfig(session: (Omit<SelfSpeculationConfig, 'mode'> & { mode: SelfSpeculationMode | null }) | null | undefined, override: Partial<SelfSpeculationConfig> | null | undefined): Readonly<SelfSpeculationConfig> | null;
