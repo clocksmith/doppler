@@ -11,7 +11,8 @@ import { buildVariantTag } from '../src/converter/quantization-info.js';
 import { Q4_0_BLOCK_BYTES, Q4_0_BLOCK_SIZE } from '../src/config/schema/manifest/quantization.schema.js';
 import { ngramTableRowBytes } from '../src/config/schema/execution/ngram-embedding.schema.js';
 import { buildIntegrityExtensions } from '../src/formats/rdrr/integrity.js';
-import { generateShardFilename, parseManifest } from '../src/formats/rdrr/index.js';
+import { generateShardFilename, parseManifest, serializeManifest } from '../src/formats/rdrr/index.js';
+import { readManifestFormat } from '../src/config/manifest-format.js';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const CHUNK_ROWS = 65536;
@@ -102,7 +103,7 @@ export async function describeQuantizedArtifact(manifestText, { modelId, shards,
   });
   const merkle = manifest.integrityExtensions?.blockMerkle;
   if (merkle) next.integrityExtensions = { ...manifest.integrityExtensions, blockMerkle: { ...merkle, roots: { ...merkle.roots, ...roots } } };
-  const text = `${JSON.stringify(next, null, 2)}\n`;
+  const text = `${serializeManifest(next)}\n`;
   parseManifest(text);
   return { manifest: next, manifestText: text, manifestHash: sha256(text) };
 }
@@ -110,7 +111,7 @@ export async function describeQuantizedArtifact(manifestText, { modelId, shards,
 /** @param {{ sourceDir: string, destinationDir: string, modelId: string, onProgress?: (done: number, total: number) => void }} options */
 export async function quantizeNgramTable({ sourceDir, destinationDir, modelId, onProgress }) {
   const manifestText = await readFile(path.join(sourceDir, 'manifest.json'), 'utf8');
-  const manifest = JSON.parse(manifestText);
+  const manifest = readManifestFormat(JSON.parse(manifestText));
   const contract = manifest.inference?.ngramEmbedding;
   if (contract?.tableDtype !== 'bf16' || manifest.hashAlgorithm !== 'sha256') throw new Error('Expected a SHA-256 artifact with a BF16 n-gram table.');
   if (modelId === manifest.modelId) throw new Error('The new artifact needs its own model ID.');

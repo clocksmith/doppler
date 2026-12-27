@@ -1,4 +1,5 @@
 import { canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
+import { readManifestFormat } from '../../config/manifest-format.js';
 import { log } from '../../debug/index.js';
 import { isCancellation } from '../../errors/doppler-error.js';
 import { getManifestUrl, parseManifest } from '../../formats/rdrr/index.js';
@@ -278,7 +279,8 @@ export async function resolveModelSource(model) {
       );
     }
     // An inline manifest object written before 0.2.0 is read like manifest text (legacy spellings canonicalized).
-    const manifest = manifestText ? parseManifest(manifestText) : canonicalizeLegacyEnumValues(model.manifest);
+    const manifest = manifestText ? parseManifest(manifestText)
+      : canonicalizeLegacyEnumValues(readManifestFormat(model.manifest));
     const declaredModelId = typeof model.manifest.modelId === 'string' ? model.manifest.modelId : '';
     if (declaredModelId && manifest.modelId && declaredModelId !== manifest.modelId) {
       throw new Error(

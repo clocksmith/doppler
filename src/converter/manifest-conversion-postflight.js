@@ -1,6 +1,7 @@
 import { isPlainObject as isObject } from '../formats/plain-object.js';
 import { hashSortedJson as digest } from '../formats/sorted-json.js';
 import { validateConversionReport } from "../config/schema/manifest/conversion-report.schema.js";
+import { readManifestFormat } from "../config/manifest-format.js";
 import { createConverterConfig } from "../config/schema/manifest/converter.schema.js";
 import { sanitizeModelId } from './core.js';
 import { requirePlainObject } from '../formats/require-value.js';
@@ -199,7 +200,7 @@ export function createManifestConversionPostflightReceipt({
   conversionConfig,
   conversionReport,
   conversionReportDigest,
-  manifest,
+  manifest: manifestFile,
   manifestDigest,
   preflightReceipt,
   shardObservations,
@@ -212,7 +213,8 @@ export function createManifestConversionPostflightReceipt({
   }
   requireAuthor(policy.author, 'Manifest conversion postflight');
   requirePlainObject(conversionConfig, 'Conversion config');
-  requirePlainObject(manifest, 'Converted manifest');
+  requirePlainObject(manifestFile, 'Converted manifest');
+  const manifest = readManifestFormat(manifestFile);
   requirePlainObject(preflightReceipt, 'Manifest conversion preflight receipt');
   if (preflightReceipt.schema !== 'doppler.manifest-conversion-preflight-receipt/v1'
     || preflightReceipt.dispositions?.headerPreflightPassed !== true

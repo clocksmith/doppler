@@ -166,6 +166,19 @@ At minimum, manifests must include:
 - quantization metadata when quantized
 - inference defaults needed for runtime selection
 
+### Attention window
+
+A model whose layers see only part of the context states it once, in `inference.attention.window`:
+
+- `{ "size": 512, "sides": "past" }`: the last `size` tokens, ending with the token itself
+- `{ "size": 257, "sides": "both" }`: every token less than `size` away, for a model that is not causal
+
+Both fields are required. A model without a window states `slidingWindow: null`, and `window: null` is refused.
+Earlier manifests state the size as `slidingWindow`, with `slidingWindowSides`; they are still read, but a
+manifest with both spellings is refused. The tools that write manifests use `window`. DopplerX 0.2.18 refuses
+such a manifest ("attention.slidingWindow must be explicitly set"). That is intended: with the earlier
+spelling it computes Gemma 3 and Gemma 4 E2B prompts longer than the window wrongly, without an error.
+
 ## Invariants
 
 - Manifest is validated before runtime dispatch.

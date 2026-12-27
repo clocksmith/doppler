@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:284ffa0af8d1dbc7d8864d13283ce5136c6b6268eecedb05b81b2d251aaa7d3d';
-export const CACHE_NAME = 'doppler-demo-shell-284ffa0af8d1dbc7';
+export const SHELL_MANIFEST_DIGEST = 'sha256:b7a1abb20014036a68f70b894e8f1aaaa81f0858f576bf81c4006ba4dd8c3643';
+export const CACHE_NAME = 'doppler-demo-shell-b7a1abb20014036a';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -97,6 +97,7 @@ export const APP_SHELL = Object.freeze([
   "/src/config/legacy-enum-values.js",
   "/src/config/lora-layouts.js",
   "/src/config/lora-layouts.json",
+  "/src/config/manifest-format.js",
   "/src/config/manifest-inference-validation.js",
   "/src/config/merge.js",
   "/src/config/merge/execution-patches.js",

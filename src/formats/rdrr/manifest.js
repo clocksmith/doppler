@@ -1,6 +1,7 @@
 
 
 import { RDRR_VERSION } from './types.js';
+import { writeManifestFormat } from '../../config/manifest-format.js';
 import { validateManifest } from './validation.js';
 import { createDopplerError, ERROR_CODES } from '../../errors/doppler-error.js';
 
@@ -49,7 +50,7 @@ export function createManifest(options) {
 
 /** @type {typeof import('./manifest.js').serializeManifest} */
 export function serializeManifest(manifest) {
-  return JSON.stringify(manifest, null, 2);
+  return JSON.stringify(writeManifestFormat(manifest), null, 2);
 }
 
 /** @type {typeof import('./manifest.js').getManifestUrl} */

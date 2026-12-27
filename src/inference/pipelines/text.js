@@ -1,4 +1,5 @@
 import { canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
+import { readManifestFormat } from '../../config/manifest-format.js';
 import { InferencePipeline, EmbeddingPipeline } from './text/pipeline.js';
 export * from './text/pipeline.js';
 import { createInitializedPipeline } from './factory.js';
@@ -40,7 +41,8 @@ function resolveLazyPipelineModules(modelType, ruleRegistry) {
 export async function createPipeline(input, contexts = {}) {
   // Manifest objects (not only manifest text) written before 0.2.0 carry snake_case values;
   // they are read throughout 0.x, so canonicalize here as parseManifest does for text.
-  const manifest = /** @type {import('../../config/schema/index.js').ManifestSchema} */ (canonicalizeLegacyEnumValues(input));
+  const manifest = /** @type {import('../../config/schema/index.js').ManifestSchema} */ (
+    canonicalizeLegacyEnumValues(readManifestFormat(input)));
   const { ruleRegistry, kernelRegistry } = resolvePipelineRegistries(contexts);
   const modelType = manifest?.modelType;
   if (typeof modelType !== 'string' || modelType.length === 0) {

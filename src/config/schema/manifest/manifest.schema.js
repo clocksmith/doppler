@@ -1,5 +1,6 @@
 export const DEFAULT_LINEAR_ATTENTION_SOURCE_LAYOUT = 'hf';
 import { MB } from "../runtime/units.schema.js";
+import { readManifestFormat } from "../../manifest-format.js";
 import {
   assertSupportedManifestInference,
   LINEAR_NORM_GATE_ACTIVATIONS,
@@ -230,9 +231,10 @@ export function validateManifestInference(
     return;
   }
 
+  const read = readManifestFormat(manifest).inference;
   const inference = typeof structuredClone === 'function'
-    ? structuredClone(manifest.inference)
-    : JSON.parse(JSON.stringify(manifest.inference));
+    ? structuredClone(read)
+    : JSON.parse(JSON.stringify(read));
   validateRequiredInferenceFields(
     inference,
     manifest.modelId ?? 'unknown'

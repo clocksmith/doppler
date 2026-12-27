@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildArtifactIdentity } from '../src/converter/artifact-identity.js';
 import { buildIntegrityExtensions } from '../src/formats/rdrr/integrity.js';
-import { parseManifest } from '../src/formats/rdrr/index.js';
+import { parseManifest, serializeManifest } from '../src/formats/rdrr/index.js';
+import { readManifestFormat } from '../src/config/manifest-format.js';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -64,7 +65,7 @@ export async function prepareRdrrShardHashMigration(options) {
     return record;
   }
   await verify('manifest.json');
-  const manifest = structuredClone(original);
+  const manifest = structuredClone(readManifestFormat(original));
   manifest.hashAlgorithm = 'sha256';
   for (const shard of manifest.shards) {
     const file = await verify(shard.filename);
@@ -109,7 +110,7 @@ export async function prepareRdrrShardHashMigration(options) {
   } finally {
     await Promise.all([...handles.values()].map((handle) => handle.close()));
   }
-  const text = `${JSON.stringify(manifest, null, 2)}\n`;
+  const text = `${serializeManifest(manifest)}\n`;
   const receipt = {
     contractVersion: 1,
     migration: 'legacy-shard-digests-to-standard-sha256',

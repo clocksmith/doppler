@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
 import { canonicalizeLegacyEnumValues } from '../src/config/legacy-enum-values.js';
+import { readManifestFormat } from '../src/config/manifest-format.js';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { serializeManifest } from '../src/formats/rdrr/manifest.js';
 import { parseManifest, parseTensorMap } from '../src/formats/rdrr/parsing.js';
 import { createConverterConfig } from '../src/config/schema/index.js';
 import { buildModelNameSuffix } from '../src/converter/quantization-info.js';
@@ -433,7 +435,7 @@ async function main() {
 
   // Published manifests may predate the kebab-case enum migration; refreshed
   // manifests are written only in the kebab-case form.
-  const manifest = canonicalizeLegacyEnumValues(await readJson(manifestPath, 'manifest.json'));
+  const manifest = canonicalizeLegacyEnumValues(readManifestFormat(await readJson(manifestPath, 'manifest.json')));
   const rawConversionConfig = await readJson(conversionConfigPath, 'conversion config');
   const converterConfig = createConverterConfig(rawConversionConfig);
 
@@ -547,7 +549,7 @@ async function main() {
     return;
   }
 
-  await fs.writeFile(manifestPath, JSON.stringify(validated, null, 2), 'utf8');
+  await fs.writeFile(manifestPath, serializeManifest(validated), 'utf8');
   console.log(`[refresh-manifest] wrote ${manifestPath}`);
   console.log(`[refresh-manifest] modelId=${validated.modelId} quantization=${validated.quantization}`);
 }

@@ -8,7 +8,7 @@ import {
   CONVERSION_REPORT_SCHEMA_VERSION,
   validateConversionReport,
 } from "../../config/schema/manifest/conversion-report.schema.js";
-import { generateShardFilename } from '../../formats/rdrr/manifest.js';
+import { generateShardFilename, serializeManifest } from '../../formats/rdrr/manifest.js';
 
 export function asPositiveInteger(value, label) {
   if (!Number.isInteger(value) || value < 1) {
@@ -220,7 +220,7 @@ export function createNodeConvertIO(outputDir, options) {
     async writeManifest(manifest) {
       await fs.writeFile(
         path.join(outputDir, 'manifest.json'),
-        JSON.stringify(manifest, null, 2),
+        serializeManifest(manifest),
         'utf8'
       );
     },

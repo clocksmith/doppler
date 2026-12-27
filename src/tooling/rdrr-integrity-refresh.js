@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 import { buildIntegrityExtensions } from '../formats/rdrr/integrity.js';
+import { serializeManifest } from '../formats/rdrr/manifest.js';
 import { parseManifest, parseTensorMap } from '../formats/rdrr/parsing.js';
 import { requirePlainObject } from '../formats/require-value.js';
 import { LOWERING_EXACTNESS_CLASSES } from '../formats/rdrr/validation.js';
@@ -247,7 +248,7 @@ export async function refreshManifestIntegrity(options) {
   }));
 
   if (!dryRun) {
-    await fs.writeFile(manifestPath, JSON.stringify(refreshed, null, 2), 'utf8');
+    await fs.writeFile(manifestPath, serializeManifest(refreshed), 'utf8');
   }
 
   return {

@@ -15,7 +15,7 @@ import { downloadModel, estimateTimeRemaining, formatSpeed } from './downloader.
 import { createAbortError, isCancellation } from './download/retry.js';
 import { normalizeExpectedManifestHash, resolveManifestReference, assertManifestHash } from './download/integrity.js';
 import { isOPFSAvailable, formatBytes, requestPersistence as requestStoragePersistence, resolveAdvisoryQuotaOptions } from './quota.js';
-import { parseManifest, getExpectedShardHash } from '../formats/rdrr/index.js';
+import { parseManifest, getExpectedShardHash, serializeManifest } from '../formats/rdrr/index.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { log } from '../debug/index.js';
@@ -456,7 +456,7 @@ async function ensureModelCachedUnlocked(modelId, modelBaseUrl, onProgress = nul
                 ? { manifest: remoteManifest, changed: false }
                 : preserveCachedSourceRuntimeMetadata(remoteManifest, cachedManifest);
               const manifestTextToSave = preservedManifest.changed
-                ? JSON.stringify(preservedManifest.manifest)
+                ? serializeManifest(preservedManifest.manifest)
                 : remoteManifestText;
               const refreshManifest = preservedManifest.changed
                 ? parseManifest(manifestTextToSave)

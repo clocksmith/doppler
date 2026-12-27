@@ -24,7 +24,7 @@ import {
   createStreamingHasher,
   getStorageBackendType,
 } from '../../storage/shard-manager.js';
-import { classifyTensorRole } from '../../formats/rdrr/index.js';
+import { classifyTensorRole, serializeManifest } from '../../formats/rdrr/index.js';
 import { registerModel } from '../../storage/registry.js';
 import {
   checkSpaceAvailable,
@@ -717,7 +717,7 @@ export async function convertModel(files, options = {}) {
     }
 
     // Save manifest
-    await saveManifest(JSON.stringify(manifest, null, 2));
+    await saveManifest(serializeManifest(manifest));
 
     try {
       await registerModel({

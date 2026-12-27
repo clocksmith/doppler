@@ -922,7 +922,7 @@ EXECUTION TIME:
 
 | Section | Fields | Example (Gemma 2) |
 |---------|--------|-------------------|
-| `attention` | `queryPreAttnScalar`, `attnLogitSoftcapping`, `slidingWindow`, `slidingWindowSides`, `queryKeyNorm` | `256`, `50`, `4096`, `null`, `false` |
+| `attention` | `queryPreAttnScalar`, `attnLogitSoftcapping`, `window` (or `slidingWindow: null`), `queryKeyNorm` | `256`, `50`, `{ size: 4096, sides: 'past' }`, `false` |
 | `normalization` | `rmsNormWeightOffset`, `postAttentionNorm`, `preFeedforwardNorm`, `postFeedforwardNorm` | `true`, `true`, `true`, `false` |
 | `ffn` | `activation`, `gatedActivation` | `"gelu"`, `true` |
 | `rope` | `ropeTheta`, `ropeLocalTheta`, `ropeScalingType`, `ropeScalingFactor` | `10000`, `null`, `null`, `1.0` |

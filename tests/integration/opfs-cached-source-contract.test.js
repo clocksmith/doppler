@@ -350,6 +350,21 @@ try {
   );
   assert.equal(await loadPersistentModelSource(interruptedId), null,
     'cancelled partial download must not become a loadable source');
+
+  // A refreshed cache entry is stored in the spelling that releases before the window field refuse.
+  const windowedId = `${modelId}-windowed`;
+  const windowed = await createManifest(windowedId, shardBytes);
+  windowed.inference.attention.slidingWindow = 8;
+  let served = JSON.stringify({ ...windowed, metadata: { ...windowed.metadata, sourceRuntime: { note: 'kept' } } });
+  globalThis.fetch = async (url) => new Response(String(url).endsWith('manifest.json') ? served : shardBytes);
+  await (await ensureModelCachedSource(windowedId, modelBaseUrl)).storageContext.close();
+  served = JSON.stringify(windowed);
+  const refreshed = await ensureModelCachedSource(windowedId, modelBaseUrl);
+  await refreshed.storageContext.close();
+  const stored = JSON.parse(refreshed.manifestText);
+  assert.deepEqual(stored.metadata.sourceRuntime, { note: 'kept' }, 'the refresh must have kept the cached metadata');
+  assert.deepEqual(stored.inference.attention.window, { size: 8, sides: 'past' });
+  assert.equal(stored.inference.attention.slidingWindow, undefined);
 } finally {
   globalThis.fetch = originalFetch;
   if (originalNavigator === undefined) {

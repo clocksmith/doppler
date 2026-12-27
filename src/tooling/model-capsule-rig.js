@@ -1,4 +1,5 @@
 import { assertOrderedResidentQualificationSet } from '../config/ordered-resident-qualification.js';
+import { readManifestFormat } from '../config/manifest-format.js';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
@@ -423,7 +424,8 @@ export async function rigModelCapsule(options) {
   const manifestPath = path.resolve(
     options.manifestPath ?? path.join(repoRoot, source.bundle.sources.manifest.path)
   );
-  const manifest = await readJsonFile(manifestPath, 'manifest');
+  const manifestFile = await readJsonFile(manifestPath, 'manifest');
+  const manifest = { ...manifestFile, json: readManifestFormat(manifestFile.json) };
   const release = (await readJsonFile(options.releaseManifestPath, 'Capsule release contract')).json;
   const signer = await resolveSigner(options);
   let modelIR = null;

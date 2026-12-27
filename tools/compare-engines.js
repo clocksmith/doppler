@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildExecutionContractArtifact } from '../src/config/execution-contract-check.js';
+import { readManifestFormat } from '../src/config/manifest-format.js';
 import { buildManifestRequiredInferenceFieldsArtifact } from '../src/config/required-inference-fields-contract-check.js';
 import { mergeKernelPathPolicy } from '../src/config/merge/kernel-path-policy.js';
 import { buildDecodeBottleneckDiagnostics } from '../src/tooling/browser-harness/decode-diagnostics.js';
@@ -2542,7 +2543,7 @@ async function resolveDopplerManifestFreshnessArtifact(dopplerModelSource, doppl
 
 async function preflightDopplerManifestContract(dopplerModelSource, dopplerModelId, options = {}) {
   const manifestBundle = await loadManifestForCompareSource(dopplerModelSource);
-  const manifest = manifestBundle.payload;
+  const manifest = readManifestFormat(manifestBundle.payload);
   const requiredInferenceFieldsArtifact = buildManifestRequiredInferenceFieldsArtifact(
     manifest?.inference ?? null,
     `${dopplerModelId}.manifest.inference`
