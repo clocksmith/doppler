@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T07:51:18.173Z",
+  "generatedAt": "2026-12-27T09:18:58.378Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "abef1d64a1126651dc6790707acd8bd666bac70e",
+    "commitSha": "b84e86cfcc232d71a0b4010dbf41bd7cca99b706",
     "dirty": true
   },
   "sources": {
@@ -52,8 +52,8 @@
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "98214d2b626e759e0b3d7ea8885cad0556031cd558e0847b402534b5da4a0bef",
-      "bytes": 68288,
+      "sha256": "a612f69cce3b1469a326d7bd397a526216d64b0c409a16d5281056494303bfde",
+      "bytes": 69319,
       "updated": "2026-11-09"
     },
     "harness:doppler": {
@@ -167,7 +167,7 @@
   },
   "summary": {
     "targetCount": 18,
-    "modelCoverageCount": 23,
+    "modelCoverageCount": 21,
     "compareProfileCount": 13,
     "catalogModelCount": 34,
     "workloadCount": 5,
@@ -1299,40 +1299,6 @@
       ],
       "catalogBaseUrl": null,
       "catalogSizeBytes": 418518521
-    },
-    {
-      "dopplerModelId": "gemma-4-12b-it-text-q4k-ehf16-af16",
-      "dopplerModelBaseDir": null,
-      "dopplerSource": null,
-      "defaultTjsModelId": null,
-      "defaultDopplerSurface": "auto",
-      "compareLane": null,
-      "compareLaneReason": null,
-      "inCatalog": true,
-      "catalogLabel": "Gemma 4 12B Instruct Text (Q4K/F16a)",
-      "catalogModes": [
-        "run",
-        "translate"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 8159955902
-    },
-    {
-      "dopplerModelId": "gemma-4-12b-it-text-q4k-ehf16-af32",
-      "dopplerModelBaseDir": null,
-      "dopplerSource": null,
-      "defaultTjsModelId": null,
-      "defaultDopplerSurface": "auto",
-      "compareLane": null,
-      "compareLaneReason": null,
-      "inCatalog": true,
-      "catalogLabel": "Gemma 4 12B Instruct Text (Q4K/F32a)",
-      "catalogModes": [
-        "run",
-        "translate"
-      ],
-      "catalogBaseUrl": null,
-      "catalogSizeBytes": 8159955902
     },
     {
       "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",

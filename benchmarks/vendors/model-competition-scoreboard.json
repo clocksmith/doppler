@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T07:51:18.173Z",
+  "updatedAt": "2026-12-27T09:18:58.378Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -13,13 +13,13 @@
   "summary": {
     "catalogModelCount": 34,
     "scoreboardRowCount": 45,
-    "runtimeVerifiedModelCount": 23,
+    "runtimeVerifiedModelCount": 21,
     "hfPublishedModelCount": 22,
-    "failedModelCount": 10,
+    "failedModelCount": 12,
     "verificationNeededModelCount": 1,
     "platformVerifiedModelCount": {
       "browser": 11,
-      "node": 22,
+      "node": 20,
       "bun": 0
     },
     "generationCompareRowCount": 15,
@@ -1081,14 +1081,14 @@
         "sizeLabel": "7.60 GiB",
         "hf": {
           "published": false,
-          "repoId": "clocksmith/rdrr",
+          "repoId": null,
           "revision": null,
-          "path": "models/gemma-4-12b-it-text-q4k-ehf16-af16"
+          "path": null
         }
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -1097,22 +1097,23 @@
         "format": null,
         "dtype": null
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "verified-no-compare",
-      "claimReason": "Publish or refresh the Hugging Face manifest/weights for gemma-4-12b-it-text-q4k-ehf16-af16.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for gemma-4-12b-it-text-q4k-ehf16-af16; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
         "localClaimLaneId": null
       },
       "missing": [
+        "runtime-verify",
         "hf-publish",
         "compare-profile"
       ],
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-q4k-ehf16-af16 --dry-run --bootstrap"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-q4k-ehf16-af16 --surface auto"
     },
     {
       "rowId": "gemma-4-12b-it-text-q4k-ehf16-af32:support",
@@ -1134,14 +1135,14 @@
         "sizeLabel": "7.60 GiB",
         "hf": {
           "published": false,
-          "repoId": "clocksmith/rdrr",
+          "repoId": null,
           "revision": null,
-          "path": "models/gemma-4-12b-it-text-q4k-ehf16-af32"
+          "path": null
         }
       },
       "platforms": {
         "browser": "missing",
-        "node": "verified",
+        "node": "missing",
         "bun": "missing"
       },
       "competitor": {
@@ -1150,22 +1151,23 @@
         "format": null,
         "dtype": null
       },
-      "correctness": "pass",
+      "correctness": "fail",
       "metrics": null,
-      "claimStatus": "verified-no-compare",
-      "claimReason": "Publish or refresh the Hugging Face manifest/weights for gemma-4-12b-it-text-q4k-ehf16-af16.",
+      "claimStatus": "failed",
+      "claimReason": "Fix failed runtime verification for gemma-4-12b-it-text-q4k-ehf16-af16; keep it unpromoted until a passing receipt exists.",
       "evidence": {
-        "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af32/2026-06-29T22-13-57.102Z.json",
+        "runtimeReport": null,
         "compareResult": null,
         "summarySvg": null,
         "localClaimLaneId": null
       },
       "missing": [
+        "runtime-verify",
         "hf-publish",
         "compare-profile"
       ],
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-q4k-ehf16-af32 --dry-run --bootstrap"
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-q4k-ehf16-af32 --surface auto"
     },
     {
       "rowId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16:support",

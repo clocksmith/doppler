@@ -22,7 +22,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 - Source checkpoints: 23
 - Conversion-only configs: 23
 - HF-published catalog models: 22
-- Runtime-verified catalog models: 23
+- Runtime-verified catalog models: 21
 - Benchmark-selected source architectures: 1
 - Sources pending benchmark-selected architecture: 22
 - Model type counts: text-generators=20, multimodal-generators=3, diffusion-language-models=1, translation-specialists=2, language-embedders=2, rerankers=2, protein-encoders=3, nucleotide-encoders=1
@@ -47,7 +47,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 | small | Text generators | Qwen/Qwen3.5-2B | 1.94 GiB | benchmark-comparison-needed | qwen-3-5-2b-q4k-ef16-af32 candidate; benchmark comparison pending | reports/release-claims/qwen-3-5-2b-q4k-ef16-af32/2026-11-21T15-25-19.225Z.json |
 | medium | Translation specialists | google/translategemma-4b-it | 2.95 GiB | verification-failed | failed verification | none |
 | medium | Multimodal generators | google/gemma-4-E2B-it | 3.73 GiB | benchmark-receipts-incomplete | gemma-4-e2b-it-q4k-ehf16-af32-int4ple candidate; benchmark comparison pending | reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json |
-| medium | Text generators | google/gemma-4-12B-it | 7.60 GiB | benchmark-comparison-needed | gemma-4-12b-it-text-q4k-ehf16-af16 candidate; benchmark comparison pending | reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json |
+| medium | Text generators | google/gemma-4-12B-it | 7.60 GiB | verification-failed | failed verification | none |
 | large | Text generators | google/gemma-4-12B-it-qat-w4a16-ct | 9.47 GiB | verification-failed | failed verification | none |
 | large | Diffusion language models | google/diffusiongemma-26B-A4B-it | 14.6 GiB | runtime-verification-needed | pending verification | none |
 | large | Text generators | Qwen/Qwen3.6-27B | 15.8 GiB | benchmark-comparison-needed | qwen-3-6-27b-q4k-eaf16 candidate; benchmark comparison pending | reports/program-bundles/qwen-3-6-27b-q4k-eaf16/capture.node.reference.json |
@@ -88,8 +88,8 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 | gemma-4-e2b-it-q4k-ehf16-af16-int4ple | Multimodal generators | gemma4 | 3.73 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-12-27 failed | clocksmith/rdrr@2d326649ae3d04b83323de0e6247e1e42fb1d9af | performance-comparable / onnx-community/gemma-4-E2B-it-ONNX | missing | runtime-verify |
 | gemma-4-e2b-it-q4k-ehf16-af32-int4ple | Multimodal generators | gemma4 | 3.73 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-04-22 (node) | clocksmith/rdrr@16256bf16dc8f92b8fe5105b07628cef91587f0a | performance-comparable / onnx-community/gemma-4-E2B-it-ONNX | missing | summary-svg |
 | gemma-4-e2b-it-q4k-ehf16-af32 | Multimodal generators | gemma4 | 6.61 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-12-27 failed | clocksmith/rdrr@2070777c77047d54e6eae105f6dcb1891cf6f21a | performance-comparable / onnx-community/gemma-4-E2B-it-ONNX | missing | runtime-verify |
-| gemma-4-12b-it-text-q4k-ehf16-af16 | Text generators | gemma4 | 7.60 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-06-29 (node) | missing | missing | missing | hf-publish |
-| gemma-4-12b-it-text-q4k-ehf16-af32 | Text generators | gemma4 | 7.60 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-06-29 (node) | missing | missing | missing | hf-publish |
+| gemma-4-12b-it-text-q4k-ehf16-af16 | Text generators | gemma4 | 7.60 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout | 2026-12-27 failed | missing | missing | missing | runtime-verify |
+| gemma-4-12b-it-text-q4k-ehf16-af32 | Text generators | gemma4 | 7.60 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-12-27 failed | missing | missing | missing | runtime-verify |
 
 ## Large Models
 

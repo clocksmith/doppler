@@ -138,6 +138,12 @@
           "surface": "model",
           "state": "incomplete",
           "reason": "The published manifest of gemma-4-e2b-it-q4k-ehf16-af32 lacks fields that the library has required since July 2026, so it cannot be loaded until a completed manifest is published."
+        },
+        {
+          "code": "prompt-over-1365-tokens-refused",
+          "surface": "model",
+          "state": "incomplete",
+          "reason": "Measured on 2026-12-27 with gemma-4-e2b-it-q4k-ehf16-af32 and gemma-4-e2b-it-q4k-ehf16-af32-int4ple on an Apple M6: a prompt of 1366 tokens stops with an error, because the gelu dispatch passes the device's limit of 65535 workgroups. 1365 tokens run. The af16 file was not run."
         }
       ],
       "officialMtp": true,
@@ -249,18 +255,18 @@
       "surfaceStatus": {
         "browser": "unsupported",
         "electron": "unsupported",
-        "node": "verified"
+        "node": "unverified"
       },
       "currentLanes": [
         {
           "modelId": "gemma-4-12b-it-text-q4k-ehf16-af32",
           "role": "complete-q4k-text-weight-capsule",
-          "claimStatus": "verified"
+          "claimStatus": "experimental"
         },
         {
           "modelId": "gemma-4-12b-it-text-q4k-ehf16-af16",
           "role": "f16-activation-manifest-variant",
-          "claimStatus": "verified"
+          "claimStatus": "experimental"
         },
         {
           "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
@@ -319,7 +325,7 @@
           "code": "serve-quickstart-lane-missing",
           "surface": "serve",
           "state": "unsupported",
-          "reason": "The verified 12B W4A16 lane is not listed in the doppler-serve quickstart registry."
+          "reason": "No 12B lane is listed in the doppler-serve quickstart registry."
         },
         {
           "code": "q4k-benchmark-receipt-missing",
@@ -338,6 +344,12 @@
           "surface": "model",
           "state": "incomplete",
           "reason": "The published manifest of gemma-4-12b-it-text-w4a16-ct-ehf16-af16 does not state fields that the library requires, so it cannot be loaded until a completed manifest is published."
+        },
+        {
+          "code": "repository-manifest-refused",
+          "surface": "node",
+          "state": "unverified",
+          "reason": "The repository's manifests of gemma-4-12b-it-text-q4k-ehf16-af32 and gemma-4-12b-it-text-q4k-ehf16-af16, which are not published, do not state fields that the library requires, so they cannot be loaded until they are remade."
         }
       ],
       "officialMtp": true,

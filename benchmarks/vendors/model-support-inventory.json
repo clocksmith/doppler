@@ -112,7 +112,7 @@
     "sourceCheckpointCount": 23,
     "conversionOnlyConfigCount": 23,
     "hfPublishedModelCount": 22,
-    "verifiedModelCount": 23,
+    "verifiedModelCount": 21,
     "benchmarkSelectedSourceCount": 1,
     "benchmarkPendingSourceCount": 22,
     "tierCounts": {
@@ -3006,13 +3006,13 @@
       "tier": "medium",
       "minSizeBytes": 8159955902,
       "minSizeLabel": "7.60 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "verification-failed",
       "preferredArchitecture": {
-        "status": "pending-benchmark-comparison",
-        "modelId": "gemma-4-12b-it-text-q4k-ehf16-af16",
-        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f16 compute, row Q4K layout",
+        "status": "verification-failed",
+        "modelId": null,
+        "architecture": null,
         "evidence": {
-          "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json",
+          "runtimeReport": null,
           "compareResult": null,
           "summarySvg": null
         }
@@ -3063,18 +3063,18 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-06-29",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
           },
           "hf": {
             "published": false,
-            "repoId": "clocksmith/rdrr",
+            "repoId": null,
             "revision": null,
-            "path": "models/gemma-4-12b-it-text-q4k-ehf16-af16"
+            "path": null
           },
           "quickstart": false,
           "compare": {
@@ -3083,8 +3083,8 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
@@ -3095,13 +3095,14 @@
             "verifyCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-q4k-ehf16-af16 --surface auto",
             "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-q4k-ehf16-af16 --dry-run --bootstrap",
             "compareCommands": [],
-            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-q4k-ehf16-af16 --dry-run --bootstrap"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-q4k-ehf16-af16 --surface auto"
           },
           "missing": [
+            "runtime-verify",
             "hf-publish",
             "compare-profile"
           ],
-          "nextGate": "hf-publish"
+          "nextGate": "runtime-verify"
         },
         {
           "modelId": "gemma-4-12b-it-text-q4k-ehf16-af32",
@@ -3148,18 +3149,18 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "verified",
-            "result": "pass",
-            "lastVerifiedAt": "2026-06-29",
+            "tested": "failed",
+            "result": "fail",
+            "lastVerifiedAt": "2026-12-27",
             "surfaces": [
               "node"
             ]
           },
           "hf": {
             "published": false,
-            "repoId": "clocksmith/rdrr",
+            "repoId": null,
             "revision": null,
-            "path": "models/gemma-4-12b-it-text-q4k-ehf16-af32"
+            "path": null
           },
           "quickstart": false,
           "compare": {
@@ -3168,8 +3169,8 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": "reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af32/2026-06-29T22-13-57.102Z.json",
-            "runtimeReportExists": true,
+            "runtimeReport": null,
+            "runtimeReportExists": false,
             "compareResult": null,
             "compareResultExists": false,
             "summarySvg": null,
@@ -3180,18 +3181,19 @@
             "verifyCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-q4k-ehf16-af32 --surface auto",
             "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-q4k-ehf16-af32 --dry-run --bootstrap",
             "compareCommands": [],
-            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-q4k-ehf16-af32 --dry-run --bootstrap"
+            "primaryNextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-q4k-ehf16-af32 --surface auto"
           },
           "missing": [
+            "runtime-verify",
             "hf-publish",
             "compare-profile"
           ],
-          "nextGate": "hf-publish"
+          "nextGate": "runtime-verify"
         }
       ],
-      "nextAction": "Publish or refresh the Hugging Face manifest/weights for gemma-4-12b-it-text-q4k-ehf16-af16.",
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-12b-it-text-q4k-ehf16-af16 --dry-run --bootstrap"
+      "nextAction": "Fix failed runtime verification for gemma-4-12b-it-text-q4k-ehf16-af16; keep it unpromoted until a passing receipt exists.",
+      "nextGate": "runtime-verify",
+      "nextCommand": "node tools/run-registry-verify.js gemma-4-12b-it-text-q4k-ehf16-af16 --surface auto"
     },
     {
       "sourceCheckpointId": "google/gemma-4-12B-it-qat-w4a16-ct",

@@ -1393,7 +1393,11 @@ function summarizeGemma4Evidence(entries) {
     return 'none';
   }
   return entries
-    .map((entry) => `${entry.modelId} (${entry.surface}, ${entry.status})`)
+    .map((entry) => {
+      // A receipt tells what happened on its day, not what the model does now.
+      const day = /\d{4}-\d{2}-\d{2}/.exec(path.basename(entry.path ?? ''))?.[0];
+      return `${entry.modelId} (${entry.surface}, ${entry.status}${day ? ` on ${day}` : ''})`;
+    })
     .join('<br>');
 }
 
