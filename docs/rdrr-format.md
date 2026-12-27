@@ -159,6 +159,8 @@ Rules:
 
 ## Required manifest fields (v1)
 
+`version` is 1. A manifest with another number is refused, so a later format cannot be misread by this one.
+
 At minimum, manifests must include:
 - model identity
 - architecture/modelType

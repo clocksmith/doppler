@@ -12,6 +12,15 @@ function clone(value) {
 
 const canonicalManifest = createRDRRManifestFixture();
 
+// A manifest of a later format is refused, not read as if it were this one. One without a number is refused by the validator.
+for (const version of [2, 0, 1.1, '2.0', 'next', null]) {
+  assert.throws(() => parseManifest(JSON.stringify({ ...canonicalManifest, version })), /has format version .*; this release of Doppler reads version 1\./, `version ${JSON.stringify(version)}`);
+}
+assert.throws(() => parseManifest(JSON.stringify({ ...canonicalManifest, version: undefined })), /Invalid version: undefined/);
+for (const version of [1, '1', '1.0']) {
+  assert.equal(parseManifest(JSON.stringify({ ...canonicalManifest, version })).modelId, canonicalManifest.modelId);
+}
+
 {
   const missingSession = clone(canonicalManifest);
   delete missingSession.inference.session;

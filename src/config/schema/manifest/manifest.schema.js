@@ -11,7 +11,7 @@ import {
 // Hash & Versioning
 // =============================================================================
 
-export const RDRR_VERSION = 1;
+export { RDRR_VERSION } from "../../manifest-format.js";
 
 export const SHARD_SIZE = 64 * MB;
 

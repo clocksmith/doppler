@@ -83,6 +83,15 @@ const both = createRDRRManifestFixture();
 Object.assign(both.inference.attention, { slidingWindow: 512, window: { size: 512, sides: 'past' } });
 assert.throws(() => serializeManifest(both), /state the same thing/);
 
+// A later format is refused by its number, whatever it does with this field, at every way in.
+const later = { ...JSON.parse(readLocal(causalId)), version: 2, modelType: 'window-probe' };
+later.inference.attention = { ...later.inference.attention, slidingWindow: undefined, window: { size: 512, sides: 'past', stride: 2 } };
+const refusesVersion = /has format version 2; this release of Doppler reads version 1\. A newer release may read it\./;
+assert.throws(() => parseManifest(JSON.stringify(later)), refusesVersion);
+assert.throws(() => validateManifestInference(later), refusesVersion);
+await assert.rejects(resolveModelSource({ manifest: later }), refusesVersion);
+await assert.rejects(createPipeline(later), refusesVersion);
+
 // A model without a window keeps the field that every release reads, and nothing is copied for it.
 const plain = createRDRRManifestFixture();
 assert.equal(plain.inference.attention.slidingWindow, null);

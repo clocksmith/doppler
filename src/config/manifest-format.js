@@ -1,5 +1,8 @@
 // The one place that turns a manifest file into what the runtime reads, and back.
 
+/** The format this release writes and reads. */
+export const RDRR_VERSION = 1;
+
 // How a manifest file states its attention window. The runtime reads attention.slidingWindow and
 // attention.slidingWindowSides; a file with a window states the two as one field instead:
 //   window: { size: 512, sides: 'past' }      the last `size` tokens, ending with the token itself
@@ -25,6 +28,17 @@ function withAttention(manifest, attention) {
   return { ...manifest, inference: { ...inference, attention } };
 }
 
+// Looked at before anything is interpreted: a later format may mean something this release does not know.
+/** @param {unknown} manifest */
+function assertKnownVersion(manifest) {
+  const version = isRecord(manifest) ? manifest.version : undefined;
+  if (version === undefined || (typeof version === 'string' ? Number(version) : version) === RDRR_VERSION) return;
+  throw new Error(
+    `Manifest "${isRecord(manifest) ? manifest.modelId ?? 'unknown' : 'unknown'}" has format version ${JSON.stringify(version)}; ` +
+    `this release of Doppler reads version ${RDRR_VERSION}. A newer release may read it.`
+  );
+}
+
 /** @param {unknown} manifest */
 function findAttention(manifest) {
   const inference = isRecord(manifest) ? manifest.inference : null;
@@ -34,6 +48,7 @@ function findAttention(manifest) {
 
 /** @type {typeof import('./manifest-format.js').readManifestFormat} */
 export function readManifestFormat(manifest) {
+  assertKnownVersion(manifest);
   const attention = findAttention(manifest);
   if (!attention || attention.window === undefined) return manifest;
   const record = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (manifest));
