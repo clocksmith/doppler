@@ -224,7 +224,7 @@
         "quantization": "Q4_K_M",
         "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
         "manifestSha256": "4bb1af0de9a0367a3d036e485622917209b54b4ed2f877048b9ce015ea8c1511",
-        "manifestGitRevision": "26a0043786b01f9273ae07027c96fd37679bc1b3",
+        "manifestGitRevision": "bc7291ea6e990d562e28a0370741c65f7631e350",
         "weightCapsuleId": "gemma-3-270m-it-q4k-ehf16-af32-wp-catalog-v1",
         "weightCapsuleHash": null,
         "manifestVariantId": "gemma-3-270m-it-q4k-ehf16-af32-mv-exec-v1",
@@ -412,7 +412,7 @@
         "shardSetHash": "sha256:76ded25226c2ce4ae77229866d3fb8305e033fd0f96a0a0d28febe264ade7b3e",
         "sizeBytes": 1044786820,
         "compressionRatio": null,
-        "manifestGitRevision": "5ee6c52b7c7f1d157e33374ab4e6f5a26ce18d63"
+        "manifestGitRevision": "bc7291ea6e990d562e28a0370741c65f7631e350"
       },
       "run": {
         "contextLengths": [
@@ -493,7 +493,7 @@
         "compression": "q4k-ehaf16",
         "quantization": "Q4_K_M",
         "manifestPath": "models/local/qwen-3-5-0-8b-q4k-ehaf16/manifest.json",
-        "manifestGitRevision": "e9d7216dd33840f69864b5c9bc76334a599d6974",
+        "manifestGitRevision": "3dd556614f3b2cd4105113dfbe7461d06c5aba69",
         "manifestSha256": "af47de9173b29e370c7301be0212814e912f67c1e1205ce199302b701f05602e",
         "weightCapsuleId": "qwen-3-5-0-8b-q4k-ehaf16-wp-catalog-v1",
         "weightCapsuleHash": "sha256:fab133e49d6dc67912fc3a087222ec44ca1941d9b7bc36c60cb1379863a6dd4f",
@@ -600,7 +600,7 @@
         "shardSetHash": "sha256:f417b798da84ba5232807dc0a3b664f1a5e20dd9016cf3b7b550c09fce62d987",
         "sizeBytes": 2496068973,
         "compressionRatio": null,
-        "manifestGitRevision": "a4d4382967ead71ce3f88ec0f8b81cf445935c8b"
+        "manifestGitRevision": "9e60614dbac5223b6ad90267f595cac54fc10f3a"
       },
       "run": {
         "contextLengths": [
@@ -705,7 +705,7 @@
         "shardSetHash": "sha256:5975cdd5789c951bd91ec189592fee2bcd2cc92b669a8f6e5c3afe9c7dc73949",
         "sizeBytes": 3167500395,
         "compressionRatio": null,
-        "manifestGitRevision": "88ce971e8b9cbbb2451690c805b1038bab8321c2"
+        "manifestGitRevision": "bf0ff3ae14f91b2626934885dd6a2062c1f1d577"
       },
       "run": {
         "contextLengths": [
@@ -793,7 +793,7 @@
         "shardSetHash": "sha256:87998a5b537e64b8127adbf8909dd9caded5503ee8a424651d5d630dd5a2c268",
         "sizeBytes": 7094076955,
         "compressionRatio": null,
-        "manifestGitRevision": "5ee6c52b7c7f1d157e33374ab4e6f5a26ce18d63"
+        "manifestGitRevision": "bc7291ea6e990d562e28a0370741c65f7631e350"
       },
       "run": {
         "contextLengths": [
@@ -875,7 +875,7 @@
         "quantization": "Q4_K_M",
         "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
         "manifestSha256": "512d6e16602071cccff4cbe576bf3b2c20bd43fd32aefc271db4bb95cc9c7f17",
-        "manifestGitRevision": "575ffeb3a7ac66a070db2bd4c58cc68f2448a529",
+        "manifestGitRevision": "ea3271a4c01d677492764ce58b65994e667bf500",
         "weightCapsuleId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple-wp-catalog-v1",
         "weightCapsuleHash": null,
         "manifestVariantId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple-mv-exec-v1",
