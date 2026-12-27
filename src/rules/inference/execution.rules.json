@@ -7,6 +7,12 @@
       "value": true
     },
     {
+      "match": {
+        "modelId": "qwen-3-5-0-8b-text-q4k-af32"
+      },
+      "value": true
+    },
+    {
       "match": {},
       "value": false
     }
