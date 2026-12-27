@@ -1,6 +1,6 @@
 {
   "schema": "doppler.execution-routing-audit-index/v1",
-  "registryDigest": "sha256:924f1847438157ef910df5c1de237067ef5965f21ab6d742d1878e5b1a7af5fb",
+  "registryDigest": "sha256:1004662f9ee7ad5a810f4daac95ab4b26d6620ff41595f678d4935eefc3a4662",
   "manifestCount": 32,
   "integrityFailures": [
     {
@@ -4255,16 +4255,16 @@
       "schema": "doppler.execution-routing-audit/v1",
       "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
       "artifactDigest": null,
-      "executionGraphDigest": "sha256:ae912fa65b2c1b3261215dc1577ba0ee62e5775eb52b72e1af94af3042d63a03",
+      "executionGraphDigest": "sha256:e4f33540147838a25c84b2d87ea8cc8f841d8ceff28b2cc764190f09c2674135",
       "integrity": [
         {
           "kernelId": "attn_small",
-          "key": "attention_small.wgsl#main",
-          "declaredDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
-          "expectedDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+          "key": "attention_small_two_sided.wgsl#main",
+          "declaredDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
+          "expectedDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
           "registeredVariants": [
-            "attention/prefill_small",
-            "attention/decode_small"
+            "attention/prefill_small_two_sided",
+            "attention/decode_small_two_sided"
           ],
           "status": "verified"
         },
@@ -4373,9 +4373,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "prefill_small",
-            "descriptorDigest": "sha256:1ae49c707c386f83d94326884d730a9577f2c2cb36668d25efb7d0e19eda1178",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "prefill_small_two_sided",
+            "descriptorDigest": "sha256:4bb8ffbdfd30f6aa683486296b72aaf7ee4d5b7beeb494204c0d4e30c05382ac",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4399,9 +4399,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "decode_small",
-            "descriptorDigest": "sha256:cf97f6591c32621e5e790213b3785006ed2a05249b8fc28977c0d24da5dc5ff8",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "decode_small_two_sided",
+            "descriptorDigest": "sha256:d7314f78250880643d8cee23c3ed2f9442a5d485bc216c6c7eef080aaa25a280",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4425,9 +4425,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "prefill_small",
-            "descriptorDigest": "sha256:1ae49c707c386f83d94326884d730a9577f2c2cb36668d25efb7d0e19eda1178",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "prefill_small_two_sided",
+            "descriptorDigest": "sha256:4bb8ffbdfd30f6aa683486296b72aaf7ee4d5b7beeb494204c0d4e30c05382ac",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4449,9 +4449,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "decode_small",
-            "descriptorDigest": "sha256:cf97f6591c32621e5e790213b3785006ed2a05249b8fc28977c0d24da5dc5ff8",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "decode_small_two_sided",
+            "descriptorDigest": "sha256:d7314f78250880643d8cee23c3ed2f9442a5d485bc216c6c7eef080aaa25a280",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4473,9 +4473,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "prefill_small",
-            "descriptorDigest": "sha256:1ae49c707c386f83d94326884d730a9577f2c2cb36668d25efb7d0e19eda1178",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "prefill_small_two_sided",
+            "descriptorDigest": "sha256:4bb8ffbdfd30f6aa683486296b72aaf7ee4d5b7beeb494204c0d4e30c05382ac",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4499,9 +4499,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "decode_small",
-            "descriptorDigest": "sha256:cf97f6591c32621e5e790213b3785006ed2a05249b8fc28977c0d24da5dc5ff8",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "decode_small_two_sided",
+            "descriptorDigest": "sha256:d7314f78250880643d8cee23c3ed2f9442a5d485bc216c6c7eef080aaa25a280",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4525,9 +4525,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "prefill_small",
-            "descriptorDigest": "sha256:1ae49c707c386f83d94326884d730a9577f2c2cb36668d25efb7d0e19eda1178",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "prefill_small_two_sided",
+            "descriptorDigest": "sha256:4bb8ffbdfd30f6aa683486296b72aaf7ee4d5b7beeb494204c0d4e30c05382ac",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4551,9 +4551,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "decode_small",
-            "descriptorDigest": "sha256:cf97f6591c32621e5e790213b3785006ed2a05249b8fc28977c0d24da5dc5ff8",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "decode_small_two_sided",
+            "descriptorDigest": "sha256:d7314f78250880643d8cee23c3ed2f9442a5d485bc216c6c7eef080aaa25a280",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4577,9 +4577,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "prefill_small",
-            "descriptorDigest": "sha256:1ae49c707c386f83d94326884d730a9577f2c2cb36668d25efb7d0e19eda1178",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "prefill_small_two_sided",
+            "descriptorDigest": "sha256:4bb8ffbdfd30f6aa683486296b72aaf7ee4d5b7beeb494204c0d4e30c05382ac",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4603,9 +4603,9 @@
           "reason": "exact-head-prefill-available",
           "selected": {
             "operation": "attention",
-            "variantId": "decode_small",
-            "descriptorDigest": "sha256:cf97f6591c32621e5e790213b3785006ed2a05249b8fc28977c0d24da5dc5ff8",
-            "kernelDigest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+            "variantId": "decode_small_two_sided",
+            "descriptorDigest": "sha256:d7314f78250880643d8cee23c3ed2f9442a5d485bc216c6c7eef080aaa25a280",
+            "kernelDigest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
             "requires": []
           },
           "candidate": {
@@ -4689,7 +4689,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:e37445a4725655a0f06b50fb85c0e64cf7a5d4c06ccc3c14f2dde804805c6fab"
+      "digest": "sha256:672fc3df72920924b521190048013e503d53ec9826ee444d124f273a78e7652c"
     },
     {
       "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
@@ -11345,5 +11345,5 @@
       "digest": "sha256:aa4a8c5342eb0c1d2a5f60322a54ace7a3038c98c8b7722819aab52cc71f18ee"
     }
   ],
-  "digest": "sha256:7f24f879e29128fd92f986f0c7c2ef7992707a38765ceb4e0949510d63548ce7"
+  "digest": "sha256:162aa464eebd8b5f8ad71d7e85f311e0fff6a2f7e0e0d1fff0403c24cd1bd390"
 }

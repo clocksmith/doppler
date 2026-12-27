@@ -109,6 +109,7 @@ const EXECUTION_V1_F32_ACTIVATION_NARROWING_FILES = new Set([
   'attention_streaming_f16kv.wgsl',
   'attention_decode.wgsl',
   'attention_small.wgsl',
+  'attention_small_two_sided.wgsl',
   'attention_streaming.wgsl',
   'silu.wgsl',
 ]);

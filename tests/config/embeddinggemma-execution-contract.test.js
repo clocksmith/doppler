@@ -41,4 +41,13 @@ for (const { layerPattern } of [conversionConfig.inference, localManifest.infere
   assert.deepEqual([layerPattern.period, layerPattern.offset], [6, 5]);
 }
 
+// The source says sliding_window 512 with use_bidirectional_attention: 257 in both directions
+// (src/converter/attention-window.js), which only a two-sided shader can cut.
+for (const { attention, execution } of [
+  { ...conversionConfig.inference, execution: conversionConfig.execution }, localManifest.inference,
+]) {
+  assert.deepEqual([attention.causal, attention.slidingWindow, attention.slidingWindowSides], [false, 257, 'both']);
+  assert.equal(execution.kernels.attn_small.kernel, 'attention_small_two_sided.wgsl');
+}
+
 console.log('embeddinggemma-execution-contract.test: ok');

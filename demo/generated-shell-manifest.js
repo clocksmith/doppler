@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:8582d5633027f635db059bdc303714184416b423c5ed1df33ce2c1094f9b3ca5';
-export const CACHE_NAME = 'doppler-demo-shell-8582d5633027f635';
+export const SHELL_MANIFEST_DIGEST = 'sha256:dbbdf617d6a1c2d3ea9d1f8441a3cfada9771f02b16d4e3e4d12c323ea438fdf';
+export const CACHE_NAME = 'doppler-demo-shell-dbbdf617d6a1c2d3';
 export const APP_SHELL = Object.freeze([
   "/demo/assets/pwa/icon-192.png",
   "/demo/assets/pwa/icon-512.png",
@@ -463,6 +463,7 @@ export const APP_SHELL = Object.freeze([
   "/src/inference/pipelines/text/attention/rmsnorm-fusion-gate.js",
   "/src/inference/pipelines/text/attention/rope-observation.js",
   "/src/inference/pipelines/text/attention/types.js",
+  "/src/inference/pipelines/text/attention/window-shaders.js",
   "/src/inference/pipelines/text/config.js",
   "/src/inference/pipelines/text/config/config-components.js",
   "/src/inference/pipelines/text/config/model-geometry.js",

@@ -26,6 +26,8 @@ export interface ManifestAttentionSchema {
   attnLogitSoftcapping: number | null;
   /** Sliding window size for local attention (null = full attention) */
   slidingWindow: number | null;
+  /** Which way the window reaches: null or 'past' looks back only, 'both' means |query - key| < slidingWindow */
+  slidingWindowSides?: 'past' | 'both' | null;
   /** Query-key normalization */
   queryKeyNorm: boolean;
   /** Numerical family used for Q/K normalization. */

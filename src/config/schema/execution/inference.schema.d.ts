@@ -85,6 +85,8 @@ export interface AttentionSchema {
   queryScale?: number;
   /** Use sliding window attention */
   slidingWindow?: number | null;
+  /** Which way the window reaches: null or 'past' looks back only, 'both' means |query - key| < slidingWindow */
+  slidingWindowSides?: 'past' | 'both' | null;
   /** Softcap attention logits before softmax */
   attnLogitSoftcapping?: number | null;
   /** Use query-key normalization */

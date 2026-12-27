@@ -53,6 +53,12 @@ function mergeAttention(
       runtime?.slidingWindow,
       sources
     ),
+    slidingWindowSides: overlay(
+      `${prefix}.slidingWindowSides`,
+      manifest.slidingWindowSides,
+      runtime?.slidingWindowSides,
+      sources
+    ),
     queryKeyNorm: overlay(
       `${prefix}.queryKeyNorm`,
       manifest.queryKeyNorm,

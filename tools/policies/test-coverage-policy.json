@@ -75,6 +75,7 @@
         "tests/inference/attention-f32kv-online-gpu-regression.test.js",
         "tests/inference/attention-flash-prefill-gpu-regression.test.js",
         "tests/inference/attention-partitioned-prefill-gpu-regression.test.js",
+        "tests/inference/attention-two-sided-window-gpu.test.js",
         "tests/inference/diffusion-gemma-canvas-stats-gpu-regression.test.js",
         "tests/inference/diffusion-text-context.test.js",
         "tests/inference/flash-control-gemv-gpu.test.js",

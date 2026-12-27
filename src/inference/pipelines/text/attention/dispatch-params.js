@@ -346,7 +346,15 @@ export function buildAttentionDispatchParams(config, state, kTensor, vTensor, kv
   // A model without layer types gives every layer the window; with them, only its sliding layers.
   const isLayerSliding = layerType == null ? hasSlidingWindow : isSlidingLayerType(layerType);
   const effectiveSlidingWindow = isLayerSliding ? slidingWindow : null;
-  const canWindow = kvState.hasCache && effectiveSlidingWindow;
+  // A model that is not causal needs keys on both sides of every query: its cache is never cut to
+  // the window, and only the contiguous attention shaders can mask both sides.
+  const isTwoSidedWindow = effectiveSlidingWindow > 0 && config.causalAttention === false;
+  if (isTwoSidedWindow && kvState.kvLayout !== 'contiguous') {
+    throw new Error(
+      `Layer ${config.layerIdx} has a two-sided attention window, which needs a contiguous KV cache, not "${kvState.kvLayout}".`
+    );
+  }
+  const canWindow = kvState.hasCache && effectiveSlidingWindow && !isTwoSidedWindow;
 
   // Kernel variant selection
   const attentionKernelVariant = selectRuleValue('inference', 'attention', 'attentionKernelVariant', {

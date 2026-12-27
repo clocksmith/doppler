@@ -220,6 +220,17 @@ export function validateRequiredInferenceFields(inf, modelId) {
   if (inf.attention.slidingWindow === undefined) {
     errors.push('attention.slidingWindow must be explicitly set (null for no sliding window, or number)');
   }
+  const windowSides = inf.attention.slidingWindowSides ?? null;
+  const hasWindow = inf.attention.slidingWindow > 0;
+  if (![null, 'past', 'both'].includes(windowSides)) {
+    errors.push('attention.slidingWindowSides must be null, "past" or "both"');
+  } else if (windowSides !== null && !hasWindow) {
+    errors.push('attention.slidingWindowSides needs attention.slidingWindow');
+  } else if (hasWindow && inf.attention.causal === false && windowSides !== 'both') {
+    errors.push('attention.slidingWindowSides must be "both" for a model that is not causal and has a sliding window');
+  } else if (inf.attention.causal === true && windowSides === 'both') {
+    errors.push('attention.slidingWindowSides "both" contradicts attention.causal=true');
+  }
   if (inf.attention.attnLogitSoftcapping === undefined) {
     errors.push('attention.attnLogitSoftcapping must be explicitly set (null for no softcapping, or number)');
   }

@@ -50,6 +50,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "attention_relative.wgsl#main": "11d3efe46e42e2c1957c58a29ac42605a546c5282b0adc44d1f39cc2e4ab9f9d",
   "attention_small_f16.wgsl#main": "b8280518cf475a6dce78760f545cd00579ccd7a4f8a42681dd62e888e6557ee9",
   "attention_small_f16kv.wgsl#main": "ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
+  "attention_small_two_sided.wgsl#main": "b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b",
   "attention_small.wgsl#main": "6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
   "attention_streaming_f16.wgsl#main": "d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
   "attention_streaming_f16kv.wgsl#main": "c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",

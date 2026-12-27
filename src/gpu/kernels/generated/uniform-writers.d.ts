@@ -197,6 +197,8 @@ export interface KernelUniformValues {
   "attention/decode": Parameters<typeof writers0.write_attention_decode>[1];
   "attention/prefill_small": Parameters<typeof writers0.write_attention_decode>[1];
   "attention/decode_small": Parameters<typeof writers0.write_attention_decode>[1];
+  "attention/prefill_small_two_sided": Parameters<typeof writers0.write_attention_decode>[1];
+  "attention/decode_small_two_sided": Parameters<typeof writers0.write_attention_decode>[1];
   "attention/prefill_streaming": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/decode_streaming": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_f16": Parameters<typeof writers0.write_attention_prefill>[1];

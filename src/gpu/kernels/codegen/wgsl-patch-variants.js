@@ -87,6 +87,12 @@ export const WGSL_PATCH_VARIANTS = Object.freeze([
     patch: 'src/gpu/kernels/codegen/patches/attention_small_f16.from.attention_small.diff',
   },
   {
+    id: 'attention-small-two-sided',
+    source: 'src/gpu/kernels/attention_small.wgsl',
+    target: 'src/gpu/kernels/attention_small_two_sided.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/attention_small_two_sided.from.attention_small.diff',
+  },
+  {
     id: 'attention-streaming-f16',
     source: 'src/gpu/kernels/attention_streaming.wgsl',
     target: 'src/gpu/kernels/attention_streaming_f16.wgsl',

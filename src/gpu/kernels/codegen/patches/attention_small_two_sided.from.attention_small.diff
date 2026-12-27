@@ -1,0 +1,37 @@
+--- src/gpu/kernels/attention_small.wgsl
++++ src/gpu/kernels/attention_small_two_sided.wgsl
+@@ -1,5 +1,8 @@
+-// Fused Multi-Head Attention Kernel (small tiles)
++// Fused Multi-Head Attention Kernel (small tiles, window in both directions)
+ //
++// attention_small.wgsl for models that are not causal and have a sliding window: a query sees the
++// keys less than sliding_window positions before or after it.
++//
+ // Compatibility-focused variant for devices with limited workgroup storage
+ // and for models with larger head_dim (up to MAX_HEAD_DIM).
+ //
+@@ -62,9 +65,9 @@
+     let abs_key = u.kv_start + key_pos;
+     // Causal mask
+     if (u.is_causal != 0u && abs_key > abs_query) { return true; }
+-    // Sliding window mask
+-    if (u.sliding_window > 0u && abs_query >= u.sliding_window) {
+-        if (abs_key < abs_query - u.sliding_window + 1u) { return true; }
++    // Window in both directions: |query - key| < sliding_window
++    if (u.sliding_window > 0u) {
++        return max(abs_query, abs_key) - min(abs_query, abs_key) >= u.sliding_window;
+     }
+     return false;
+ }
+@@ -133,10 +136,7 @@
+     for (var kv_block: u32 = 0u; kv_block < num_kv_blocks; kv_block = kv_block + 1u) {
+         let kv_block_start = kv_block * BLOCK_SIZE;
+ 
+-        var scores: array<f32, BLOCK_SIZE>;
+-        for (var k_init: u32 = 0u; k_init < BLOCK_SIZE; k_init = k_init + 1u) {
+-            scores[k_init] = 0.0;
+-        }
++        var scores = array<f32, BLOCK_SIZE>();
+ 
+         // Compute dot products for this KV block by tiling head_dim.
+         for (var ht: u32 = 0u; ht < num_head_tiles; ht = ht + 1u) {

@@ -1,5 +1,6 @@
 import { createHyperConnectionSession } from './hyper-connection/session.js';
 import { assertHyperConnectionLoad } from './hyper-connection/sequence-transaction.js';
+import { assertAttentionWindowShaders } from './attention/window-shaders.js';
 import { createLoopSlotSession } from './loop/loop-session.js';
 export { _initRoPE } from "./initialization/init-rope.js";
 import { getDevice, initDevice, getKernelCapabilities } from '../../../gpu/device.js';
@@ -270,6 +271,7 @@ export async function loadModel(manifest, options = {}) {
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: _resolveLayerPipeline`);
     this._resolveLayerPipeline();
     assertHyperConnectionLoad(this);
+    assertAttentionWindowShaders(this.modelConfig, this.resolvedKernelPath);
     log.debug('Pipeline', `Config resolution complete (${configResolutionPhase} phases)`);
 
     const cfg = this.modelConfig;

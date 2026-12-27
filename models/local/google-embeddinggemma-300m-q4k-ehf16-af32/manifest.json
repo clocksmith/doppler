@@ -12,7 +12,7 @@
   },
   "artifactIdentity": {
     "artifactCompleteness": "complete",
-    "conversionConfigDigest": "sha256:a59c147be0ced7c432153b7202a3b339c7768c1b5d0f500bff64a0f3abf53ea4",
+    "conversionConfigDigest": "sha256:6691edd004602872e41f1681beb19d8a5a870cafa9aa01edf865ebef3e7ec70a",
     "conversionConfigPath": "src/config/conversion/embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32.json",
     "manifestVariantId": "google-embeddinggemma-300m-q4k-ehf16-af32-mv-exec-v1",
     "materializationProfile": "auto",
@@ -55,7 +55,8 @@
       "queryKeyNormAxis": "head",
       "queryPreAttnScalar": 256,
       "attnLogitSoftcapping": null,
-      "slidingWindow": null,
+      "slidingWindow": 257,
+      "slidingWindowSides": "both",
       "queryKeyNorm": true,
       "valueNorm": false,
       "causal": false,
@@ -251,9 +252,9 @@
           "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416"
         },
         "attn_small": {
-          "kernel": "attention_small.wgsl",
+          "kernel": "attention_small_two_sided.wgsl",
           "entry": "main",
-          "digest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4"
+          "digest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b"
         },
         "residual": {
           "kernel": "residual.wgsl",
@@ -4364,7 +4365,7 @@
     "convertedAt": "2026-07-03T23:31:45.564Z",
     "hasTokenizer": true,
     "manifestRefresh": {
-      "at": "2026-12-27T07:31:23.919Z",
+      "at": "2026-12-27T10:06:10.814Z",
       "config": "google-embeddinggemma-300m-q4k-ehf16-af32.json"
     }
   },

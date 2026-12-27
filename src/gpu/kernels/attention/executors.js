@@ -13,7 +13,7 @@ import { hasRequiredFeatures } from '../feature-check.js';
 import { dispatchIndirect, recordDispatchIndirect } from '../dispatch.js';
 import { trace } from '../../../debug/index.js';
 import { getRuntimeConfig } from '../../../config/runtime.js';
-import { declareDecodeAttentionLimit, resolveAttentionPlan, resolveOnlineDecodePipelineConstants } from './plan.js';
+import { assertTwoSidedWindowVariant, declareDecodeAttentionLimit, resolveAttentionPlan, resolveOnlineDecodePipelineConstants } from './plan.js';
 import {
   F32_BYTES,
   getKvLenFallbackBuffer,
@@ -259,6 +259,7 @@ export async function executeAttention(
     ?.some((field) => field.name === 'bidirectional_span_length')) {
     throw new Error(`[Attention] Variant "${plan.variant}" has no bidirectional-span mask; select a span-capable attention kernel.`);
   }
+  if (!causal && slidingWindow > 0) assertTwoSidedWindowVariant(plan.variant);
   if (kvLayout === 'packed') {
     if (getKernelConfig('attention', plan.variant).variantMetadata?.packedSequences !== true) {
       throw new Error(`[Attention] Variant "${plan.variant}" cannot separate packed sequences.`);

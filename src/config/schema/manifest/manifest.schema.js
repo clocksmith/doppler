@@ -75,6 +75,10 @@ export const DEFAULT_MANIFEST_INFERENCE = {
     queryScale: 1,
     attnLogitSoftcapping: null,  // No softcapping (null = disabled)
     slidingWindow: null,  // Full attention (null = no sliding window)
+    // Which way the window reaches: null or 'past' (slidingWindow tokens ending with the token
+    // itself) or 'both' (|query - key| < slidingWindow). Causal models look back only; a model that
+    // is not causal and has a window must say 'both'.
+    slidingWindowSides: null,
     queryKeyNorm: false,
     // Q/K normalization is normally per attention head RMSNorm (Qwen/Gemma).
     // Encoder families such as ESMC normalize the complete Q/K projection with

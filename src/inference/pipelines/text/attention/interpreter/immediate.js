@@ -86,7 +86,10 @@ export function resolveRecordedAttentionDispatch(options) {
     cachedKDtype, cachedVDtype, cachedKTensor, cachedVTensor,
     prefillFallbackNeedsCast, causalForAttention,
   } = dispatchParams;
-  const attentionKernelPath = skipKVCacheWrites ? null : kernelPath;
+  // Without cache writes the shader is chosen by capability, except where only the manifest's
+  // shader can mask a two-sided window.
+  const keepsManifestShader = config.causalAttention === false && effectiveSlidingWindow > 0;
+  const attentionKernelPath = skipKVCacheWrites && !keepsManifestShader ? null : kernelPath;
 
   // 5. Attention
 

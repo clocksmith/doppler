@@ -13,6 +13,7 @@ import {
 } from './quantization-info.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { resolveManifestMoEConfig, sanitizeModelId } from './core.js';
+import { applySourceAttentionWindow } from './attention-window.js';
 import { assertConvertedLinearNormGateActivation } from './linear-norm-gate.js';
 import {
   assertSupportedInkling2LoopConversion,
@@ -185,6 +186,7 @@ function resolveConversionPlanV1(options) {
   }
 
   const modelId = converterConfig?.output?.modelBaseId ?? rawConfig?.model_id ?? 'unknown';
+  inference.attention = applySourceAttentionWindow(inference.attention, rawConfig, modelId);
   validateV1InferenceFields(inference, modelId);
   assertConvertedLinearNormGateActivation(inference, rawConfig, modelId, options?.establishedLinearNormGateActivation ?? null);
   assertConvertedQwen4ExpContracts(inference, rawConfig, modelId);

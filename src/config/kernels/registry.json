@@ -7257,7 +7257,6 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
-       "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
        "esm/esm2-t12-35m-ur50d-f32-af32",
        "esmc/esmc-300m-f32-af32",
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
@@ -7276,11 +7275,38 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
-       "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
        "esm/esm2-t12-35m-ur50d-f32-af32",
        "esmc/esmc-300m-f32-af32",
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
       ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "prefill_small_two_sided": {
+     "wgsl": "attention_small_two_sided.wgsl",
+     "entryPoint": "main",
+     "workgroup": [32,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {"tier":"tiled_small","slidingWindowSides":"both"},
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "decode_small_two_sided": {
+     "wgsl": "attention_small_two_sided.wgsl",
+     "entryPoint": "main",
+     "workgroup": [32,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {"tier":"tiled_small","slidingWindowSides":"both"},
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32"],
       "ruleChains": [],
       "wgslOnDisk": true
      }

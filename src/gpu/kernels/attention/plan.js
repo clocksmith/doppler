@@ -241,6 +241,17 @@ export function inferAttentionTierFromVariant(variant) {
   return tier;
 }
 
+// An ordinary attention shader cuts the window behind the query only, so with a model that is not
+// causal it would let every later token through.
+export function assertTwoSidedWindowVariant(variant) {
+  if (getKernelConfig('attention', variant).variantMetadata?.slidingWindowSides !== 'both') {
+    throw new Error(
+      `Attention kernel "${variant}" can cut a sliding window only behind the query, but this model is not causal ` +
+      'and its window reaches both ways. Its execution graph must name a two-sided attention shader.'
+    );
+  }
+}
+
 export function validateAttentionVariant(
   variant,
   isDecode,

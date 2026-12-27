@@ -82,6 +82,12 @@ function hasFullAttentionLayers(layerTypes) {
 }
 
 function resolveContiguousKVPolicy(modelConfig) {
+  if (modelConfig.causalAttention === false) {
+    return {
+      forceContiguousKVCache: true,
+      reason: 'notCausal',
+    };
+  }
   if (hasFullAttentionLayers(modelConfig.layerTypes)) {
     return {
       forceContiguousKVCache: true,

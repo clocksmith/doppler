@@ -17,6 +17,7 @@ export const PARAM_CATEGORIES = Object.freeze({
 
   // Model params (manifest-primary, runtime-overridable)
   slidingWindow: ParamCategory.MODEL,
+  slidingWindowSides: ParamCategory.MODEL,
   attnLogitSoftcapping: ParamCategory.MODEL,
   queryPreAttnScalar: ParamCategory.MODEL,
   queryKeyNorm: ParamCategory.MODEL,

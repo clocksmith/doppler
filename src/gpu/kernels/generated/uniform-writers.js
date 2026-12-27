@@ -197,6 +197,8 @@ export const UNIFORM_WRITERS = Object.freeze({
   "attention/decode": { size: 60, write: writers0.write_attention_decode },
   "attention/prefill_small": { size: 60, write: writers0.write_attention_decode },
   "attention/decode_small": { size: 60, write: writers0.write_attention_decode },
+  "attention/prefill_small_two_sided": { size: 60, write: writers0.write_attention_decode },
+  "attention/decode_small_two_sided": { size: 60, write: writers0.write_attention_decode },
   "attention/prefill_streaming": { size: 76, write: writers0.write_attention_prefill },
   "attention/decode_streaming": { size: 76, write: writers0.write_attention_prefill },
   "attention/prefill_f16": { size: 76, write: writers0.write_attention_prefill },

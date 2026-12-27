@@ -232,6 +232,7 @@ config/transforms/execution-graph/prefill-attention.d.ts
 config/transforms/execution-graph/validation.d.ts
 config/wgsl-language-contract.d.ts
 converter/artifact-identity.d.ts
+converter/attention-window.d.ts
 converter/chronos-bolt-graph.d.ts
 converter/chronos-bolt-graph.js
 converter/conversion-plan.d.ts
@@ -771,6 +772,7 @@ inference/pipelines/text/attention/recorded-health.d.ts
 inference/pipelines/text/attention/rmsnorm-fusion-gate.d.ts
 inference/pipelines/text/attention/rope-observation.d.ts
 inference/pipelines/text/attention/types.d.ts
+inference/pipelines/text/attention/window-shaders.d.ts
 inference/pipelines/text/config/config-components.d.ts
 inference/pipelines/text/config/model-geometry.d.ts
 inference/pipelines/text/config/normalization.d.ts
