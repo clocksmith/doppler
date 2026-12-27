@@ -101,7 +101,15 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
 - Node uses `webgpu` 0.6.2. A finished program no longer hung at its end in our runs. Generation was up
   to 4% slower than with 0.4.0, and loading Qwen 3.5 0.8B takes about 66 MiB more memory (f7aaefd57).
 - Qwen 3.5, 3.6 and 3.8 run on devices without subgroups. Tried only on an Apple GPU with the feature
-  hidden (488e2c015).
+  hidden (488e2c015). They need much memory there: the 0.8B files, half a GiB each, peaked at 3.3 to
+  3.8 GiB of GPU buffers for 2,100 tokens, and at 4.2 to 5.7 GiB without 16-bit floats as well.
+- A prompt submitted sync goes to the GPU in shorter pieces where its layers take long: a submission
+  holds the layers that should take half a second together, at most four. In pairs on five model files
+  and three GPUs the first token came between 0.1% sooner and 1.6% later at 232 and 796 tokens
+  (07ebe2dab).
+- New: `prefillChunkWork` splits a long prompt so that no single layer holds the GPU for long. Doppler
+  sets it for the two Qwen 3.5 0.8B files under Windows: on AMD `rdna-3` GPUs above 2,000 tokens
+  (93666d745), on Intel `xe-2lpg` ones above 3,000 (3b9f52287). A caller can set it anywhere.
 - Pipeline labels of the recurrent shader name the variant that ran (f024020ad).
 - Known, not new: the same prompt split differently, for example by a kept generation context, can give
   logits up to 0.012 apart on Apple GPUs with the two Qwen 3.5 0.8B files that use 16-bit products. Two
@@ -116,9 +124,17 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
 
 - Long prompts are not safe on every GPU. On an AMD `rdna-3` laptop GPU under Windows, Qwen 3.5 0.8B
   answered 12 of 12 requests of 3,000 tokens; at 4,000 tokens the first was answered after 20 s and the
-  second lost the GPU device. The files allow 8,192. The cause is not known; the program waited over 3 s
-  for one submission there, of which up to about 0.4 s can be Node's garbage collection, and Windows by
-  default resets a GPU after 2 s. A bound on what one submission holds is being built.
+  second lost the GPU device. Windows by default resets a GPU that does not yield for 2 s, and one layer
+  takes 1.8 s there by calculation; that this was the cause is not proven. For the two Qwen 3.5 0.8B
+  files on that GPU and on Intel `xe-2lpg` ones such a prompt is now split. Both files answered 4,000
+  tokens three times on each, and no submission took longer than 0.58 s and 0.91 s (93666d745,
+  3b9f52287). Every other GPU and model still reads a prompt in one piece. By calculation one layer of these files passes 2 s above about 1,300 tokens on an
+  Intel `gen-12lp` GPU. [docs/config.md](docs/config.md#speed-settings) says how to set a budget and what
+  it costs.
+- On a GPU with 16-bit floats and without subgroups an answer ends with an error once the context
+  passes 2,048 tokens: on `main` only, for Gemma 3 270M since b085a2d72 and for the Qwen 3.5 files since
+  488e2c015. No release has it: 0.2.18 does not throw there for Gemma because it reads the wrong length,
+  and it does not load the Qwen files there. The repair is being checked.
 
 ### Refused or withdrawn
 
