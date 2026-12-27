@@ -3,9 +3,8 @@ import type { CapsuleAdapterArtifactStore } from './capsule-adapter-execution.js
 import type { CapsuleV2Artifact } from "../../config/capsule/capsule-v2.js";
 import type { DopplerCapsule, CapsuleIdentity, verifyCapsule } from "../../config/capsule/capsule.js";
 import type { CapsuleReleaseEvent, CapsuleReleasePolicy, ReleaseCheckpoint } from "../../config/capsule/capsule-release-events.js";
-import type { TargetPlan, TargetPlanSelectionPolicy } from '../../config/target-plan.js';
+import type { TargetPlan, TargetPlanDeviceProfile, TargetPlanSelectionPolicy } from '../../config/target-plan.js';
 import type { InitialExecutionIdentity } from '../../config/initial-execution-identity.js';
-import type { DeviceProfile } from './target-selector.js';
 import type { GenerationRunOptions, GenerationResult } from './session-controller.js';
 import type { GenerationOutput } from '../../config/generation-contract.js';
 import type { GENERATION_CONTRACT } from '../../config/generation-contract.js';
@@ -46,7 +45,7 @@ export interface RunPorts {
   programFactory(args: {
     capsule: DopplerCapsule; targetPlan: TargetPlan;
     artifactStore: ReturnType<typeof createVerifiedCapsuleArtifactStore>;
-    deviceProfile: DeviceProfile; options: CapsuleSessionOptions;
+    deviceProfile: TargetPlanDeviceProfile; options: CapsuleSessionOptions;
     registries: ResolvedExecutionRegistries | null;
     observer: RunPorts['observer'];
   }): Promise<object>;
@@ -70,7 +69,7 @@ export interface DopplerRunSession {
   selectedTargetPlanDigest: string;
   selectedPlan: TargetPlan;
   observedInitialExecutionIdentity: InitialExecutionIdentity | null;
-  deviceProfile: DeviceProfile;
+  deviceProfile: TargetPlanDeviceProfile;
   verification: Awaited<ReturnType<typeof verifyCapsule>> & {
     artifactVerificationScope?: 'resident-pieces';
     pieceVerification?: NonNullable<ReturnType<ReturnType<typeof import('./verified-capsule-artifact-store.js').createVerifiedCapsuleArtifactStore>['getPieceVerification']>> & { observation: 'resident-opening' };

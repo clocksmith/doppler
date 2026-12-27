@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { selectTargetPlan } from '../../src/client/runtime/target-selector.js';
 import { createSignedCapsuleFixture } from '../helpers/capsule-v2-fixture.js';
-import { hashTargetPlan } from '../../src/config/target-plan.js';
+import { hashTargetPlan, selectQualifiedTargetPlan as selectTargetPlan } from '../../src/config/target-plan.js';
 
 const { targetPlan } = await createSignedCapsuleFixture();
 assert.equal(

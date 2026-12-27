@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { createDopplerRuntime } from '../../src/client/runtime/composition-root.js';
-import { selectTargetPlan } from '../../src/client/runtime/target-selector.js';
-import { createTargetPlan } from '../../src/config/target-plan.js';
+import { createTargetPlan, selectQualifiedTargetPlan as selectTargetPlan } from '../../src/config/target-plan.js';
 import { createSignedCapsuleFixture, TEST_CAPSULE_AUTHORITY, TEST_CAPSULE_PUBLIC_KEY } from '../helpers/capsule-v2-fixture.js';
 
 // Signed fixture and injected device; these tests prove the authority boundary,

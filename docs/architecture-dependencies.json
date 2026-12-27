@@ -7234,7 +7234,6 @@
         "src/client/runtime/scoped-session.js",
         "src/client/runtime/session-controller.js",
         "src/client/runtime/storage.js",
-        "src/client/runtime/target-selector.js",
         "src/client/runtime/types.js",
         "src/client/runtime/verified-capsule-artifact-store.js",
         "src/client/wrap-pipeline-handle.js",
@@ -8446,7 +8445,6 @@
   "testOnly": [
     "src/cli/serve/capsule-handler.js",
     "src/cli/serve/capsule-http.js",
-    "src/client/runtime/target-selector.js",
     "src/config/capsule-serve.schema.json",
     "src/config/capsule/capsule-serve.js",
     "src/config/conversion/diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16.json",

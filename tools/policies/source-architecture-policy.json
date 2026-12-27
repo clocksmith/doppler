@@ -1,6 +1,6 @@
 {
   "schemaVersion": 4,
-  "debtAuthorization": "sha256:ea060d2b41e2b40b824cc34cd45956e882b65049cf23b1cb96fae0fe8deb86ab",
+  "debtAuthorization": "sha256:eff9587338347ecc81e93d34c1d97763b812709c6ec993d0e7d5edc07aac1945",
   "facadeDependencies": {
     "index.js": [
       "client/doppler-api.js",
@@ -440,7 +440,6 @@
       "client/runtime/resource-binder.js",
       "client/runtime/command-executor.js",
       "client/runtime/session-controller.js",
-      "client/runtime/target-selector.js",
       "client/runtime/capsule-rerank.js",
       "client/runtime/capsule-program-adapter.js",
       "client/runtime/fetch-capsule-artifact-store.js"

@@ -144,8 +144,7 @@
         "id": "runtime-device-capabilities",
         "implementationState": "implemented",
         "evidencePaths": [
-          "src/config/target-plan.js",
-          "src/client/runtime/target-selector.js"
+          "src/config/target-plan.js"
         ],
         "blockerCode": null
       },

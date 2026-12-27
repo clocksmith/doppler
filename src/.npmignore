@@ -41,7 +41,6 @@ client/runtime/capsule-session-execution.d.ts
 client/runtime/model-rerank.d.ts
 client/runtime/node-quickstart-cache.d.ts
 client/runtime/storage.d.ts
-client/runtime/target-selector.js
 config/backward-registry-loader.d.ts
 config/capsule-serve.schema.json
 config/capsule/capsule-adapter-policy.d.ts

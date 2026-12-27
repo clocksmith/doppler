@@ -152,6 +152,13 @@ When comparing this change against its old policy baseline, the maintainer's
 remote branch, publication, trust key or release claim is changed by local
 validation.
 
+On 2026-12-26 the owner approved one further change. The digest in the policy is the
+SHA-256 of this sentence:
+
+```text
+Owner, 2026-12-26: remove the unused forwarder src/client/runtime/target-selector.js and its entry in the runtime domain. No other boundary changes.
+```
+
 ### Operational errors and command envelopes
 
 Runtime error factories and domain subclasses share `DopplerErrorBase` locally.
