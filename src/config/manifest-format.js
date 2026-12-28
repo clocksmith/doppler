@@ -8,8 +8,9 @@ export const RDRR_VERSION = 1;
 //   window: { size: 512, sides: 'past' }      the last `size` tokens, ending with the token itself
 //   window: { size: 257, sides: 'both' }      |query - key| < size
 // A file without a window keeps slidingWindow: null, which every release reads.
-// DopplerX 0.2.18 computes Gemma 3 and Gemma 4 E2B wrongly, without an error, once a prompt is longer than the
-// window. It refuses a manifest without attention.slidingWindow, so a file written with `window` stops it.
+// DopplerX 0.2.18 computed every such file measured under it (Gemma 3 270M and 1B, EmbeddingGemma) wrongly,
+// without an error, once a prompt was longer than the window. It refuses a manifest without
+// attention.slidingWindow, so a file written with `window` stops it.
 // Manifests that carry slidingWindow are read as before.
 
 const SIDES = ['past', 'both'];

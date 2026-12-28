@@ -12,16 +12,17 @@ Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No ve
 
 - Gemma 3 270M and Gemma 4 E2B answered wrongly, without an error, once a prompt was longer than their
   sliding window of 512 tokens; so did Gemma 3 1B when loaded by path. The window reached layers that
-  have none and cut away too much. Against the reference, E2B int4ple was off by a KL divergence of 1.2
-  to 4.8 at 840 tokens and is now at 0.0000. E2B's cache grows from 70 to 168 MiB at 4,096 tokens
-  (b085a2d72). Gemma 3 270M, which 0.2.18 offers by name, was compared again between 0.2.18 and `main`,
-  whose scores agree with the reference: no difference on 30 texts up to 512 tokens, and a KL divergence of
-  0.41 to 2.63 on five of six texts of 567 to 858 tokens, two of which begin with another token.
+  have none and cut away too much. The repaired 270M gives the scores of Transformers 4.57.0 with the same
+  4-bit weights, at 200 to 2,000 tokens (b085a2d72). Between 0.2.18 and `main` that file does not differ on
+  30 texts up to 512 tokens, and by a KL divergence of 0.41 to 2.63 on five of six texts of 567 to 858
+  tokens, two of which begin with another token. For E2B there was no outside reference: E2B int4ple on
+  `main` before the repair was 1.2 to 4.8 away at 840 tokens from the repaired code fed one token at a time,
+  and is now at 0.0000. No E2B file was run under 0.2.18. E2B's cache grows from 70 to 168 MiB at 4,096 tokens.
 - On a GPU with 16-bit floats and without subgroups an answer ended with an error once the context
   passed 2,048 tokens. That was on `main` only, for Gemma 3 270M since b085a2d72 and for the Qwen 3.5
   files since 488e2c015. No release has it: 0.2.18 does not throw there for Gemma because it reads the
   wrong length, and it does not load the Qwen files there. The decode kernel for such GPUs now has no
-  limit (8b2b047c5).
+  limit (8b2b047c5, 5a7c48ab6).
 - The wide-tile Q4_K kernel gave wrong prompt results on Vulkan (7060f24cc).
 - Four batched Q4_K kernels could add neighbouring prompt rows together where a subgroup spans two rows,
   as on an AMD GPU under Direct3D 12 (ac9de1798). They are also faster (623ff84b2).
@@ -33,6 +34,32 @@ Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No ve
 - A request's `logitMaskFn` is no longer refused because the model's defaults ask for speculation
   (e95365466).
 - `chatText()` reports the prompt tokens that ran (f387592ce).
+- Attention lost accuracy with the length of the context where a model runs with 16-bit activations. Three
+  kernels added their softmax weights and values up in 16 bits, where small terms vanish, so the error grew with
+  every key: by 0.4 to 5% of the largest value at 256 keys, by 1.2 to 260% at 4,000. Scores and sums are now
+  32-bit, and the output is right to its own rounding, 0.05%, at 256 to 8,192 keys (f8c7aa547). 0.2.18 has the
+  fault. The two kernels that read a prompt take 12 to 42% less GPU time than 0.2.18's on an Apple laptop GPU at
+  256 to 2,000 tokens. On an AMD laptop GPU at 256 and 512 tokens, one takes 42 to 46% less and the other 2 to
+  18% less. The kernel that decodes, timed on the Apple GPU only, takes the same time. A whole prompt was timed
+  on the Apple GPU only, with the weights of a 0.8B model run through the 27B file's graph: 942 ms where it was
+  984 at 1,000 tokens, and 2,021 where it was 2,137 at 2,000. That is no figure for the 27B. Who reached it: by
+  default `qwen-3-6-27b-q4k-eaf16`, which loads to the reading of the weights and was not run, because it fits
+  no machine used here. With `runtimeConfig.inference.compute.activationDtype: "f16"` and subgroups, while
+  decoding: `qwen-3-5-0-8b-q4k-ehaf16`, `qwen-3-5-2b-q4k-ehaf16` and `gemma-4-e2b-it-q4k-ehf16-af32-int4ple`
+  (`hf: true` in the catalog), and `qwen-3-5-0-8b-q4k-ef16-af32-vf16` and `qwen-3-5-2b-q4k-ef16-af32` (`hf:
+  false`). No other file of the 30 that were loaded; the four protein and nucleotide files were not checked.
+- Three decode kernels gave the weight of one key to the value of another once the cache no longer started at
+  position 0 or was split into pages. The rules choose them without subgroups for heads of 64 values or fewer;
+  none of the 30 catalog files that were loaded uses them. 0.2.18 has the fault (2e2991450).
+- The packaged runtime configuration `default` loads a model again, and so do the four Gemma 4 tiers that
+  extend it. It stated 16-bit activations and a 16-bit cache for every model, and a load refuses number formats
+  that are not the file's own: `default` loaded 1 of 18 hosted files, now 17, as many as without a profile;
+  the tiers loaded none, now 15 (98ff39f84). 0.2.18 refuses in the same way.
+- Three kernels are refused on a GPU that can run fewer subgroup lanes than they add up over: the split decode
+  attention needs 32, two Q4_K kernels for Apple GPUs need 16. The first gave wrong sums there and the other two
+  wrote nothing, without an error. Only two runtime profiles choose them, `qwen3-6-35b-a3b-q4_0-candidate` and
+  `qwen-3-5-2b-metal-throughput`. A GPU that reports no lane range is refused too, where it ran until now. The
+  fault was found by reading and not run on such a GPU. 0.2.18 has it (0c09e3492).
 - `doppler-serve` says `finish_reason: "length"` for an answer cut by `max_tokens` or by the end of the
   context, whole and streamed. It said `"stop"` for every answer (9d2bffc68).
 - `doppler-serve` answers a prompt that is longer than the context with 400 and both lengths, whole and
@@ -220,7 +247,7 @@ Type checks, tests, tools, documents and removed code that no export reached: 8f
 dd3404990, 8055fc111, 9de439385, 0a14c3dce, 5d0a3f31f, a39197964, c95090a85, 6820249e1, e5c32fd41,
 fecc99d16, 987f6e9a3, 0bf1849a9, 7d7fb0d5f, 731acf6de, 26dbef272, 255bc4a7e, fa677e435, bece344bc,
 d1a99732f, 0220bf618, ecbd2a944, 4e2c1998a, 5f81acaba, 2e10e3d4f, b6f95b244 (undone by 418871b74),
-34d2438e9, a507886cc, fc8e9d12c, 4e1363d78.
+34d2438e9, a507886cc, fc8e9d12c, 4e1363d78, 3a349f34b, eff3e57dc, a4d6ce82d.
 
 ## DopplerX 0.2.18 (2026-12-25)
 

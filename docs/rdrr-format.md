@@ -179,7 +179,8 @@ Both fields are required. A model without a window states `slidingWindow: null`,
 Earlier manifests state the size as `slidingWindow`, with `slidingWindowSides`; they are still read, but a
 manifest with both spellings is refused. The tools that write manifests use `window`. DopplerX 0.2.18 refuses
 such a manifest ("attention.slidingWindow must be explicitly set"). That is intended: with the earlier
-spelling it computes Gemma 3 and Gemma 4 E2B prompts longer than the window wrongly, without an error.
+spelling it computes prompts longer than the window wrongly, without an error, on every such file measured
+under it: Gemma 3 270M and 1B, and EmbeddingGemma.
 
 ## Invariants
 
