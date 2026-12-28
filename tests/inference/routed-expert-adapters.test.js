@@ -10,7 +10,9 @@ const buffer = (size, label = 'test') => {
 };
 const state = globalThis.routedAdapterTest = {
   buffer, released, fail: false, aborted: false, reads: 0,
-  device: { queue: { submit() {}, async onSubmittedWorkDone() {} }, createCommandEncoder() {
+  device: { queue: { submit() {}, writeBuffer(target, offset, data) {
+    target.data.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength), offset);
+  }, async onSubmittedWorkDone() {} }, createCommandEncoder() {
     return { copyBufferToBuffer(source, from, destination, to, length) {
       destination.data.set(source.data.subarray(from, from + length), to);
     }, finish() { return {}; } };
@@ -30,6 +32,20 @@ const state = globalThis.routedAdapterTest = {
     new Uint32Array(result.data.buffer).set(Array.from(sourceIds, id => mapping[id]));
     return result;
   },
+  async scatter(input, weights, { numTokens, hiddenSize, topK, outputBuffer }) {
+    const out = outputBuffer ?? buffer(numTokens * hiddenSize * 4, 'scattered');
+    const src = new Float32Array(input.buffer.data.buffer);
+    const w = new Float32Array(weights.data.buffer);
+    const dst = new Float32Array(out.data.buffer);
+    for (let t = 0; t < numTokens; t++) {
+      for (let c = 0; c < hiddenSize; c++) {
+        let sum = 0;
+        for (let k = 0; k < topK; k++) sum += w[t * topK + k] * src[(t * topK + k) * hiddenSize + c];
+        dst[t * hiddenSize + c] = sum;
+      }
+    }
+    return { buffer: out };
+  },
 };
 const modules = {
   '../../../../config/runtime.js': 'export const getRuntimeConfig=()=>({shared:{debug:{profiler:{enabled:false}}}});',
@@ -38,7 +54,8 @@ const modules = {
     export const readBufferSlice=(...a)=>routedAdapterTest.read(...a);`,
   '../../../../gpu/device.js': 'export const getDevice=()=>routedAdapterTest.device;',
   '../../../../gpu/tensor.js': 'export const createTensor=(buffer,dtype,shape)=>({buffer,dtype,shape});',
-  '../../../../gpu/kernels/moe-route.js': 'export const runRouteRemap=(...a)=>routedAdapterTest.remap(...a);',
+  '../../../../gpu/kernels/moe-route.js': `export const runRouteRemap=(...a)=>routedAdapterTest.remap(...a);
+    export const runRouteScatter=(...a)=>routedAdapterTest.scatter(...a);`,
   './qwen-route-executor.js': `export const runQwenRouteExperts=o=>routedAdapterTest.execute(null,o);
     export const recordQwenRouteExperts=(r,o)=>routedAdapterTest.execute(r,o);`,
 };
@@ -96,9 +113,11 @@ try {
   assert.equal(calls[0].options.indicesBuffer, indices, 'resident execution uses original GPU source IDs');
   assert.equal(calls[0].options.numTokens, 3);
   const tieredInput = buffer(5 * 2 * 4, 'tiered input');
-  tieredInput.data.set(Uint8Array.from({ length: tieredInput.size }, (_, i) => i + 1));
+  new Float32Array(tieredInput.data.buffer).set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const tieredIndices = buffer(5 * 4, 'tiered indices');
   new Uint32Array(tieredIndices.data.buffer).set([3, 1, 2, 0, 3]);
+  const tieredRouteWeights = buffer(5 * 4, 'tiered route weights');
+  new Float32Array(tieredRouteWeights.data.buffer).fill(1.0);
   const map = buffer(4 * 4, 'tiered source map');
   const tieredPrepared = [];
   const streamed = { getResidentRoutedExpertWeights: () => null, getRoutedExpertCapacity: () => 2,
@@ -109,16 +128,17 @@ try {
       return { numExperts: 2, sourceNumExperts: 4, sourceExpertToSlot: map };
     } };
   const tieredOptions = { ...options, numTokens: 5, inputTensor: { buffer: tieredInput }, indicesBuffer: tieredIndices,
-    weightsBuffer: buffer(5 * 4, 'tiered route weights') };
+    weightsBuffer: tieredRouteWeights };
   calls.length = 0;
   const tieredOutput = await execute(tieredOptions, streamed, tieredPolicy);
   assert.deepEqual(tieredOutput.buffer.data, tieredInput.data);
-  assert.deepEqual(tieredPrepared.map(row => row.ids), [[3, 1], [2, 0], [3]]);
+  // Disjoint expert waves: [3, 1] covers tokens [0, 1, 4] and [2, 0] covers [2, 3] — expert 3 loaded ONCE, not twice!
+  assert.deepEqual(tieredPrepared.map(row => row.ids), [[3, 1], [2, 0]]);
   assert.ok(tieredPrepared.every(row => row.phase === 'prefill'));
   const chunks = calls.filter(row => row.options);
-  assert.deepEqual(chunks.map(row => row.options.numTokens), [2, 2, 1], 'capacity/topK bounds streamed prefill');
-  assert.deepEqual(chunks.map(row => [...new Uint32Array(row.options.indicesBuffer.data.buffer)]), [[0, 1], [0, 1], [0]],
-    'every multi-token chunk receives compact slot IDs, never original source IDs');
+  assert.deepEqual(chunks.map(row => row.options.numTokens), [3, 2], 'expert-grouped waves dispatch only active routes per disjoint expert wave');
+  assert.deepEqual(chunks.map(row => [...new Uint32Array(row.options.indicesBuffer.data.buffer)]), [[0, 1, 0], [0, 1]],
+    'every wave receives compact slot IDs, never original source IDs');
   assert.ok(chunks.every(row => released.includes(row.options.indicesBuffer)), 'temporary remaps follow chunk ownership');
   await assert.rejects(execute(tieredOptions, { ...streamed, getRoutedExpertCapacity: undefined }, tieredPolicy), /explicit admitted capacity/);
   calls.length = 0;
@@ -135,24 +155,24 @@ try {
   await assert.rejects(execute(options, loader, policy, aborted.signal), /abort/i);
   assert.equal(prepared.length, count);
 
-  // Single readback per routeChunkTokens + dynamic greedy expert packing (> floor(capacity / topK) tokens when experts overlap)
+  // Single readback per routeChunkTokens + expert-grouped disjoint waves (each unique expert loaded once per window)
   {
     state.fail = false;
     const sharedInput = buffer(6 * 2 * 4, 'shared input');
-    sharedInput.data.set(Uint8Array.from({ length: sharedInput.size }, (_, i) => i + 11));
-    // 6 tokens, topK=2, capacity=4 (static floor(4/2)=2 tokens/chunk -> 3 readbacks, [2,2,2]).
-    // Tokens 0..3 route only within {0,1,2,3} (4 unique <= 4), tokens 4..5 route within {3,4,5} (3 unique <= 4):
-    // dynamic packing must use 1 readback and pack into [4, 2] tokens.
+    new Float32Array(sharedInput.data.buffer).set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    // 6 tokens, topK=2, capacity=4, 6 unique experts {0,1,2,3,4,5} scattered across non-adjacent tokens.
+    // Contiguous packing took 3 subchunks loading 10 experts; disjoint waves take 2 waves loading 6 experts (1.0x).
     const sharedIndices = buffer(6 * 2 * 4, 'shared indices');
     new Uint32Array(sharedIndices.data.buffer).set([
       0, 1,
-      1, 2,
       2, 3,
-      0, 3,
-      3, 4,
       4, 5,
+      0, 4,
+      1, 5,
+      2, 3,
     ]);
     const sharedWeights = buffer(6 * 2 * 4, 'shared route weights');
+    new Float32Array(sharedWeights.data.buffer).fill(0.5); // 2 routes * 0.5 == 1.0 -> scatter sum reproduces exact input
     const sharedMap = buffer(8 * 4, 'shared source map');
     const sharedPrepared = [];
     const sharedLoader = {
@@ -177,19 +197,22 @@ try {
       indicesBuffer: sharedIndices,
       weightsBuffer: sharedWeights,
     }, sharedLoader, tieredPolicy);
-    assert.deepEqual(sharedOut.buffer.data, sharedInput.data, 'dynamic packing preserves exact per-token output');
+    assert.deepEqual(sharedOut.buffer.data, sharedInput.data, 'expert-grouped wave execution preserves exact per-token output');
     assert.equal(state.reads - readsBeforeShared, 1, 'single CPU route readback per routeChunkTokens window');
-    assert.deepEqual(sharedPrepared.map(row => row.ids), [[0, 1, 2, 3], [3, 4, 5]]);
+    assert.deepEqual(sharedPrepared.map(row => row.ids), [[0, 1, 2, 3], [4, 5]], 'each unique expert is prepared once across 2 disjoint waves');
     const sharedChunks = calls.filter(row => row.options);
-    assert.deepEqual(sharedChunks.map(row => row.options.numTokens), [4, 2], 'dynamic packing packs > floor(capacity/topK) tokens when experts overlap');
+    // Wave 0 ({0,1,2,3}) covers 8 routes; Wave 1 ({4,5}) covers 4 routes; total = 12 = 6*2 (zero wasted FLOPs).
+    assert.deepEqual(sharedChunks.map(row => row.options.numTokens), [8, 4]);
+    assert.ok(sharedChunks.every(row => row.options.topK === 1));
 
-    // Single-subchunk fast path when all tokens (> floor(capacity/topK)) fit within capacity unique experts:
-    // zero chunk-copy buffers allocated and single readback.
+    // Single-wave zero-copy fast path when all tokens (> floor(capacity/topK)) fit within capacity unique experts:
+    // zero chunk/wave copy buffers allocated and single readback.
     const fastInput = buffer(4 * 2 * 4, 'fast input');
-    fastInput.data.set(Uint8Array.from({ length: fastInput.size }, (_, i) => i + 31));
+    new Float32Array(fastInput.data.buffer).set([11, 12, 13, 14, 15, 16, 17, 18]);
     const fastIndices = buffer(4 * 2 * 4, 'fast indices');
     new Uint32Array(fastIndices.data.buffer).set([0, 1, 1, 2, 2, 3, 0, 3]);
     const fastWeights = buffer(4 * 2 * 4, 'fast route weights');
+    new Float32Array(fastWeights.data.buffer).fill(0.5);
     const readsBeforeFast = state.reads;
     const allocBeforeFast = buffers.length;
     calls.length = 0;
@@ -205,8 +228,8 @@ try {
     assert.equal(state.reads - readsBeforeFast, 1);
     assert.equal(calls.filter(row => row.options).length, 1);
     assert.equal(calls.filter(row => row.options)[0].options.numTokens, 4);
-    assert.ok(!buffers.slice(allocBeforeFast).some(b => b.label === 'routed_prefill_output' || b.label === 'routed_chunk_input'),
-      'single packed sub-chunk takes zero-copy fast path');
+    assert.ok(!buffers.slice(allocBeforeFast).some(b => b.label === 'routed_prefill_output' || b.label === 'routed_wave_down_all'),
+      'single wave takes zero-copy fast path');
 
     // Multi-routeChunkTokens pipelining: routeChunkTokens=4 over 6 tokens uses 2 readbacks and preserves exact output.
     const readsBeforePipe = state.reads;
@@ -221,9 +244,8 @@ try {
     }, sharedLoader, { routeChunkTokens: 4, storageMode: 'tiered-compact' });
     assert.deepEqual(pipeOut.buffer.data, sharedInput.data);
     assert.equal(state.reads - readsBeforePipe, 2, 'one readback per routeChunkTokens window');
-    assert.deepEqual(calls.filter(row => row.options).map(row => row.options.numTokens), [4, 2]);
 
-    // Clean abort between dynamic subchunks releases all temporary chunk and output buffers without leak.
+    // Clean abort between expert waves releases all temporary wave, window, and output buffers without leak.
     const midAbort = new AbortController();
     let prepCount = 0;
     const abortStart = buffers.length;
@@ -241,7 +263,7 @@ try {
         return sharedLoader.prepareRoutedExperts(layer, ids, signal, phase);
       },
     }, tieredPolicy, midAbort.signal), /abort/i);
-    assert.ok(buffers.slice(abortStart).every(value => released.includes(value)), 'mid-subchunk abort releases all temporary buffers');
+    assert.ok(buffers.slice(abortStart).every(value => released.includes(value)), 'mid-wave abort releases all temporary buffers');
   }
 
   console.log('routed grouped prefill and non-residual shared-slot decode adapters passed (CPU contract doubles)');

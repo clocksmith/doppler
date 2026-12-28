@@ -68,6 +68,74 @@ try {
     assert.equal(getBufferPool().getStats().activeBuffers, before);
     console.log(JSON.stringify({ dtype, exact: true, routingFlushed: true, previousConsumerBeforeReuse: true, cancellationCleanup: true }));
   }
+
+  // Physical GPU bit-exactness check for expert-grouped multi-wave prefill (8 experts, 6 tokens, topK=2, capacity=3 -> 3 waves).
+  {
+    const fullE = 8, cap = 3, T = 6, topK = 2;
+    const fullGateRaw = packedFixture('q4_0', fullE * I, H);
+    const fullUpRaw = packedFixture('q4_0', fullE * I, H);
+    const fullDownRaw = packedFixture('q4_0', fullE * H, I);
+    const fullGate = createWeightBuffer(upload(fullGateRaw), 'q4_0', 'row', [fullE, I, H]);
+    const fullUp = createWeightBuffer(upload(fullUpRaw), 'q4_0', 'row', [fullE, I, H]);
+    const fullDown = createWeightBuffer(upload(fullDownRaw), 'q4_0', 'row', [fullE, H, I]);
+    const waveInput = createTensor(upload(Float32Array.from({ length: T * H }, (_, i) => Math.sin(i * 0.13) * 0.25)), 'f32', [T, H]);
+    // All 8 unique experts spread across non-adjacent tokens so contiguous packing would reload experts,
+    // while disjoint expert waves load each expert exactly once across ceil(8 / 3) = 3 waves.
+    const routeIds = new Uint32Array([0, 4, 1, 5, 2, 6, 3, 7, 0, 6, 2, 5]);
+    const routeWeightsArr = Float32Array.from({ length: T * topK }, (_, i) => 0.25 + (i % 4) * 0.15);
+    const waveIndicesBuf = upload(routeIds);
+    const waveWeightsBuf = upload(routeWeightsArr);
+    const baseOpts = {
+      inputTensor: waveInput, indicesBuffer: waveIndicesBuf, weightsBuffer: waveWeightsBuf,
+      expectedExpertFormat: 'qwen3_5', numTokens: T, topK, hiddenSize: H, intermediateSize: I,
+      activationDtype: 'f32', hiddenActivation: 'silu', swigluLimit: null, layerIdx: 0, phase: 'prefill',
+    };
+    const residentOutTensor = await runQwenRouteExperts({
+      ...baseOpts, weights: { numExperts: fullE, expertFormat: 'qwen3_5', gate: fullGate, up: fullUp, down: fullDown },
+    });
+    const residentOut = new Float32Array(await readBuffer(residentOutTensor.buffer, T * H * 4));
+    releaseBuffer(residentOutTensor.buffer);
+
+    const expertGateBytes = fullGateRaw.byteLength / fullE;
+    const expertUpBytes = fullUpRaw.byteLength / fullE;
+    const expertDownBytes = fullDownRaw.byteLength / fullE;
+    const capGate = upload(new Uint8Array(cap * expertGateBytes));
+    const capUp = upload(new Uint8Array(cap * expertUpBytes));
+    const capDown = upload(new Uint8Array(cap * expertDownBytes));
+    const capMap = upload(new Uint32Array(fullE).fill(0xffffffff));
+    const preparedWaves = [];
+    const waveLoader = {
+      getResidentRoutedExpertWeights: () => null,
+      getRoutedExpertCapacity: () => cap,
+      async prepareRoutedExperts(_layer, ids) {
+        preparedWaves.push([...ids]);
+        const slots = new Uint32Array(fullE).fill(0xffffffff);
+        ids.forEach((id, slot) => {
+          slots[id] = slot;
+          device.queue.writeBuffer(capGate, slot * expertGateBytes, fullGateRaw.subarray(id * expertGateBytes, (id + 1) * expertGateBytes));
+          device.queue.writeBuffer(capUp, slot * expertUpBytes, fullUpRaw.subarray(id * expertUpBytes, (id + 1) * expertUpBytes));
+          device.queue.writeBuffer(capDown, slot * expertDownBytes, fullDownRaw.subarray(id * expertDownBytes, (id + 1) * expertDownBytes));
+        });
+        device.queue.writeBuffer(capMap, 0, slots);
+        return {
+          numExperts: cap, sourceNumExperts: fullE, sourceExpertToSlot: capMap, expertFormat: 'qwen3_5',
+          gate: createWeightBuffer(capGate, 'q4_0', 'row', [cap, I, H]),
+          up: createWeightBuffer(capUp, 'q4_0', 'row', [cap, I, H]),
+          down: createWeightBuffer(capDown, 'q4_0', 'row', [cap, H, I]),
+        };
+      },
+    };
+    const poolBefore = getBufferPool().getStats().activeBuffers;
+    const tieredPolicy = { storageMode: 'tiered-compact', compactLayerBytes: null, compactPrefillBytes: 0, routeChunkTokens: 256 };
+    const waveOutTensor = await executeRoutedExpertChunks(baseOpts, waveLoader, tieredPolicy);
+    const waveOut = new Float32Array(await readBuffer(waveOutTensor.buffer, T * H * 4));
+    releaseBuffer(waveOutTensor.buffer);
+    assert.equal(getBufferPool().getStats().activeBuffers, poolBefore, 'multi-wave prefill leaks zero pool buffers');
+    assert.equal(preparedWaves.length, 3, '8 unique experts with capacity=3 execute in 3 disjoint waves');
+    assert.equal(preparedWaves.flat().length, 8, 'every unique expert is prepared exactly once');
+    assert.deepEqual(waveOut, residentOut, 'multi-wave expert-grouped prefill is bit-exact against full resident');
+    console.log(JSON.stringify({ multiWavePrefill: true, waves: preparedWaves.length, preparedExperts: preparedWaves.flat().length, bitExact: true }));
+  }
   assert.deepEqual(errors, []);
 } finally {
   await device.queue.onSubmittedWorkDone(); for (const buffer of owned) releaseBuffer(buffer); destroyDevice();

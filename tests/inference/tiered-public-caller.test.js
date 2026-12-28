@@ -28,17 +28,28 @@ const device = state.device = { limits: { maxBufferSize: 1 << 20, maxStorageBuff
 state.make = bytes => device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
 state.remap = (indices, map, count) => { const result = state.make(count * 4), ids = new Uint32Array(indices.data.buffer), slots = new Uint32Array(map.data.buffer);
   new Uint32Array(result.data.buffer).set(Array.from(ids.subarray(0, count), id => slots[id])); return result; };
+state.scatter = (input, weights, { numTokens, hiddenSize, topK, outputBuffer }) => {
+  const out = outputBuffer ?? state.make(numTokens * hiddenSize * 4);
+  const src = new Float32Array(input.buffer.data.buffer), w = new Float32Array(weights.data.buffer), dst = new Float32Array(out.data.buffer);
+  for (let t = 0; t < numTokens; t++) for (let c = 0; c < hiddenSize; c++) {
+    let sum = 0;
+    for (let k = 0; k < topK; k++) sum += w[t * topK + k] * src[(t * topK + k) * hiddenSize + c];
+    dst[t * hiddenSize + c] = sum;
+  }
+  return { buffer: out };
+};
 state.execute = options => {
   const slots = new Uint32Array(options.indicesBuffer.data.buffer);
-  for (let i = 0; i < options.numTokens * options.topK; i++) {
-    const expert = state.expectedIds[state.tokenCursor * options.topK + i];
+  const count = options.numTokens * options.topK;
+  for (let i = 0; i < count; i++) {
+    const expert = state.expectedIds[state.routeCursor + i];
     for (const [plane, role] of ['gate', 'up', 'down'].entries()) {
       const start = options.layerIdx * 13824 + plane * 4608 + expert * 576;
       assert.deepEqual(options.weights[role].buffer.data.slice(slots[i] * 576, slots[i] * 576 + 576),
         state.source.slice(start, start + 576), 'remapped slots preserve exact original expert bytes');
     }
   }
-  state.tokenCursor += options.numTokens;
+  state.routeCursor += count;
   const result = state.make(options.numTokens * options.hiddenSize * 4);
   result.data.set(options.inputTensor.buffer.data.subarray(0, result.size)); return { buffer: result };
 };
@@ -60,7 +71,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   if (context.parentURL === chunkTarget && specifier.endsWith('/memory/buffer-pool.js')) source = `export const acquireBuffer=bytes=>tieredPublicCaller.make(bytes);
     export const releaseBuffer=buffer=>{buffer.destroy();};
     export const readBufferSlice=async(buffer,offset,bytes)=>{tieredPublicCaller.readbacks++;return buffer.data.slice(offset,offset+bytes).buffer;};`;
-  if (context.parentURL === chunkTarget && specifier.endsWith('/gpu/kernels/moe-route.js')) source = 'export const runRouteRemap=(indices,map,count)=>tieredPublicCaller.remap(indices,map,count);';
+  if (context.parentURL === chunkTarget && specifier.endsWith('/gpu/kernels/moe-route.js')) source = 'export const runRouteRemap=(indices,map,count)=>tieredPublicCaller.remap(indices,map,count);export const runRouteScatter=(...a)=>tieredPublicCaller.scatter(...a);';
   if (context.parentURL === chunkTarget && specifier === './qwen-route-executor.js') source = 'export const runQwenRouteExperts=async options=>tieredPublicCaller.execute(options);export const recordQwenRouteExperts=async(_recorder,options)=>tieredPublicCaller.execute(options);';
   return source ? { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true } : next(specifier, context);
 } });
@@ -91,9 +102,11 @@ try {
   assert.equal(loaded.loader, loader); assert.equal(state.reads, 16, 'public setup reads resident and parked experts once');
   const input = state.make(3 * 32 * 4), indices = state.make(6 * 4), routes = state.make(6 * 4);
   state.source = source; state.expectedIds = [7, 1, 3, 2, 0, 4];
-  input.data.fill(9); new Uint32Array(indices.data.buffer).set(state.expectedIds);
+  new Float32Array(input.data.buffer).fill(9.0);
+  new Uint32Array(indices.data.buffer).set(state.expectedIds);
+  new Float32Array(routes.data.buffer).fill(0.5);
   for (const layerIdx of [0, 1, 2]) {
-    state.tokenCursor = 0;
+    state.routeCursor = 0;
     const beforeReadbacks = state.readbacks, beforeReads = state.reads;
     const result = await executeRoutedExpertChunks({ layerIdx, phase: 'prefill', numTokens: 3, topK: 2, hiddenSize: 32,
       inputTensor: { buffer: input }, indicesBuffer: indices, weightsBuffer: routes, activationDtype: 'f32', groupedPrefill: true }, loader, policy);

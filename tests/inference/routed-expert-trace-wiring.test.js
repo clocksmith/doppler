@@ -26,7 +26,7 @@ const substitutions = {
   '../../../../memory/buffer-pool.js': 'export const acquireBuffer = n => ({data:new ArrayBuffer(n)}); export const releaseBuffer = () => {}; export const readBufferSlice = (...a) => routedTraceFixture.read(...a);',
   '../../../../gpu/device.js': 'export const getDevice = () => routedTraceFixture.device;',
   '../../../../gpu/tensor.js': 'export const createTensor = buffer => ({buffer});',
-  '../../../../gpu/kernels/moe-route.js': 'export const runRouteRemap = () => { throw new Error("Unexpected remap"); };',
+  '../../../../gpu/kernels/moe-route.js': 'export const runRouteRemap = () => { throw new Error("Unexpected remap"); }; export const runRouteScatter = () => { throw new Error("Unexpected scatter"); };',
   './qwen-route-executor.js': 'export const runQwenRouteExperts = o => routedTraceFixture.run(o); export const recordQwenRouteExperts = (r,o) => routedTraceFixture.run(o,r);',
 };
 const hooks = registerHooks({ resolve(name, context, next) {

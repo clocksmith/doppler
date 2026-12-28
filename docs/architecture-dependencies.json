@@ -9261,7 +9261,7 @@
     {
       "file": "tests/inference/routed-expert-adapters.test.js",
       "kind": "dynamic",
-      "line": 50,
+      "line": 67,
       "expression": "import(target)"
     },
     {
@@ -9297,19 +9297,19 @@
     {
       "file": "tests/inference/tiered-public-caller.test.js",
       "kind": "dynamic",
-      "line": 68,
+      "line": 79,
       "expression": "import(bindingTarget)"
     },
     {
       "file": "tests/inference/tiered-public-caller.test.js",
       "kind": "dynamic",
-      "line": 68,
+      "line": 79,
       "expression": "import(initTarget)"
     },
     {
       "file": "tests/inference/tiered-public-caller.test.js",
       "kind": "dynamic",
-      "line": 68,
+      "line": 79,
       "expression": "import(chunkTarget)"
     },
     {

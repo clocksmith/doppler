@@ -4,7 +4,7 @@ import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { acquireBuffer, readBufferSlice, releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { getDevice } from '../../../../gpu/device.js';
 import { createTensor } from '../../../../gpu/tensor.js';
-import { runRouteRemap } from '../../../../gpu/kernels/moe-route.js';
+import { runRouteRemap, runRouteScatter } from '../../../../gpu/kernels/moe-route.js';
 import { runQwenRouteExperts, recordQwenRouteExperts } from './qwen-route-executor.js';
 
 /** @param {import('../../../../loader/experts/routed-expert-cache.js').RoutedExpertWeights} weights
@@ -23,49 +23,48 @@ async function remapCompactIndices(weights, indices, numTokens, topK, ids, allow
     sourceNumExperts, weights.numExperts, recorder);
 }
 
-// Partition a readback window into contiguous token sub-chunks whose unique
-// routed expert set fits within the layer's admitted slot capacity.
-/** @type {typeof import('./routed-expert-chunks.js').planRoutedExpertSubchunks} */
-export function planRoutedExpertSubchunks(rawIndices, startOffset, numTokens, topK, capacity) {
+// Partition a readback window's unique routed experts into ceil(U / capacity)
+// disjoint expert waves so every expert is loaded at most once per window.
+/** @type {typeof import('./routed-expert-chunks.js').planRoutedExpertWaves} */
+export function planRoutedExpertWaves(rawIndices, numTokens, topK, capacity) {
+  const numRoutes = numTokens * topK;
   if (capacity === undefined) {
-    return [{ start: startOffset, count: numTokens, ids: [...new Set(rawIndices)] }];
+    return [{ ids: [...new Set(rawIndices.subarray(0, numRoutes))], routes: null, experts: null }];
   }
-  /** @type {Array<{ start: number, count: number, ids: number[] }>} */
-  const subchunks = [];
-  let offset = 0;
-  while (offset < numTokens) {
-    /** @type {Set<number>} */
-    const seen = new Set();
-    let count = 0;
-    while (offset + count < numTokens) {
-      const base = (offset + count) * topK;
-      let added = 0;
-      for (let k = 0; k < topK; k++) {
-        const id = rawIndices[base + k];
-        if (!seen.has(id)) {
-          let duplicate = false;
-          for (let j = 0; j < k; j++) {
-            if (rawIndices[base + j] === id) {
-              duplicate = true;
-              break;
-            }
-          }
-          if (!duplicate) added++;
-        }
-      }
-      if (count > 0 && seen.size + added > capacity) break;
-      for (let k = 0; k < topK; k++) seen.add(rawIndices[base + k]);
-      count++;
+  /** @type {number[]} */
+  const unique = [];
+  /** @type {Map<number, number>} */
+  const waveOf = new Map();
+  for (let r = 0; r < numRoutes; r++) {
+    const id = rawIndices[r];
+    if (!waveOf.has(id)) {
+      waveOf.set(id, Math.floor(unique.length / capacity));
+      unique.push(id);
     }
-    subchunks.push({ start: startOffset + offset, count, ids: [...seen] });
-    offset += count;
   }
-  return subchunks;
+  if (unique.length <= capacity) {
+    return [{ ids: unique, routes: null, experts: null }];
+  }
+  const numWaves = Math.ceil(unique.length / capacity);
+  /** @type {Array<{ ids: number[], routes: number[], experts: number[] }>} */
+  const waves = Array.from({ length: numWaves }, (_, w) => ({
+    ids: unique.slice(w * capacity, (w + 1) * capacity),
+    routes: [],
+    experts: [],
+  }));
+  for (let r = 0; r < numRoutes; r++) {
+    const id = rawIndices[r];
+    const wave = waves[/** @type {number} */ (waveOf.get(id))];
+    wave.routes.push(r);
+    wave.experts.push(id);
+  }
+  return waves;
 }
 
 // Actual GPU selections, not predictions. Read back one full routeChunkTokens
-// window per GPU->CPU sync, dynamically pack contiguous sub-chunks within
-// capacity, and overlap the next window's readback with execution.
+// window per GPU->CPU sync, partition unique routed experts into disjoint waves
+// within capacity (loading each expert at most once per window), and overlap
+// the next window's readback with execution.
 /** @type {typeof import('./routed-expert-chunks.js').executeRoutedExpertChunks} */
 export async function executeRoutedExpertChunks(options, loader, policy, signal, recorder = null) {
   if (options.activationDtype !== 'f32') {
@@ -127,13 +126,14 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
     if (!data) throw new Error('Routed paging requires selection readback.');
     if (profile) loader.recordRoutedReadback?.(options.phase, performance.now() - started, count * topK * 4);
     signal?.throwIfAborted();
-    return planRoutedExpertSubchunks(new Uint32Array(data), start, count, topK, capacity);
+    return { start, count, waves: planRoutedExpertWaves(new Uint32Array(data), count, topK, capacity) };
   };
   let waitStart = waits ? performance.now() : 0;
-  let subchunks = await selections(0);
+  /** @type {{ start: number, count: number, waves: ReturnType<typeof planRoutedExpertWaves> } | null} */
+  let currentWindow = await selections(0);
   if (waits) waits.selectionAwaitMs += performance.now() - waitStart;
-  if (numTokens <= readChunkTokens && subchunks.length === 1) {
-    const ids = subchunks[0].ids;
+  if (numTokens <= readChunkTokens && currentWindow.waves.length === 1) {
+    const ids = currentWindow.waves[0].ids;
     if (waits) waitStart = performance.now();
     const weights = await loader.prepareRoutedExperts(layerIdx, ids, signal, options.phase);
     if (waits) waits.preparationAwaitMs += performance.now() - waitStart;
@@ -158,6 +158,7 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
     }
   }
   const output = acquireBuffer(numTokens * hiddenSize * 4, undefined, 'routed_prefill_output');
+  const rowBytes = hiddenSize * 4;
   let completed = false;
   let failure;
   try {
@@ -167,12 +168,10 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
       const next = readStart + readCount < numTokens ? selections(readStart + readCount) : null;
       // A rejection is observed immediately even if weight preparation fails.
       next?.catch(() => undefined);
-      const currentSubchunks = subchunks;
+      const activeWindow = /** @type {NonNullable<typeof currentWindow>} */ (currentWindow);
       try {
-        for (let subIndex = 0; subIndex < currentSubchunks.length; subIndex++) {
-          signal?.throwIfAborted();
-          const { start, count, ids: selectedIds } = currentSubchunks[subIndex];
-          const isLastSubchunk = subIndex === currentSubchunks.length - 1;
+        if (activeWindow.waves.length === 1) {
+          const selectedIds = activeWindow.waves[0].ids;
           const preparing = loader.prepareRoutedExperts(layerIdx, selectedIds, signal, options.phase);
           preparing.catch(() => undefined);
           /** @type {GPUBuffer | null} */
@@ -181,13 +180,13 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
           let chunkComplete = false;
           let chunkFailure;
           try {
-            input = acquireBuffer(count * hiddenSize * 4, undefined, 'routed_chunk_input');
-            indices = acquireBuffer(count * topK * 4, undefined, 'routed_chunk_indices');
-            routes = acquireBuffer(count * topK * 4, undefined, 'routed_chunk_weights');
+            input = acquireBuffer(readCount * rowBytes, undefined, 'routed_chunk_input');
+            indices = acquireBuffer(readCount * topK * 4, undefined, 'routed_chunk_indices');
+            routes = acquireBuffer(readCount * topK * 4, undefined, 'routed_chunk_weights');
             const copy = device.createCommandEncoder({ label: 'routed_chunk_inputs' });
-            copy.copyBufferToBuffer(inputTensor.buffer, start * hiddenSize * 4, input, 0, count * hiddenSize * 4);
-            copy.copyBufferToBuffer(indicesBuffer, start * topK * 4, indices, 0, count * topK * 4);
-            copy.copyBufferToBuffer(weightsBuffer, start * topK * 4, routes, 0, count * topK * 4);
+            copy.copyBufferToBuffer(inputTensor.buffer, readStart * rowBytes, input, 0, readCount * rowBytes);
+            copy.copyBufferToBuffer(indicesBuffer, readStart * topK * 4, indices, 0, readCount * topK * 4);
+            copy.copyBufferToBuffer(weightsBuffer, readStart * topK * 4, routes, 0, readCount * topK * 4);
             device.queue.submit([copy.finish()]);
             // Measure the caller's outstanding wait, after scheduling the parallel selection and input copies.
             if (waits) waitStart = performance.now();
@@ -197,24 +196,22 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
               waits.preparationAwaitMs += now - waitStart;
               waitStart = now;
             }
-            if (isLastSubchunk) {
-              subchunks = next ? await next : [];
-              if (waits && next) waits.selectionAwaitMs += performance.now() - waitStart;
-            }
+            currentWindow = next ? await next : null;
+            if (waits && next) waits.selectionAwaitMs += performance.now() - waitStart;
             signal?.throwIfAborted();
-            remapped = await remapCompactIndices(weights, indices, count, topK, selectedIds, tiered, options.phase, null);
-            chunkOutput = await runQwenRouteExperts({ ...options, numTokens: count, weights,
-              inputTensor: createTensor(input, 'f32', [count, hiddenSize], 'routed_chunk'),
+            remapped = await remapCompactIndices(weights, indices, readCount, topK, selectedIds, tiered, options.phase, null);
+            chunkOutput = await runQwenRouteExperts({ ...options, numTokens: readCount, weights,
+              inputTensor: createTensor(input, 'f32', [readCount, hiddenSize], 'routed_chunk'),
               indicesBuffer: remapped ?? indices, weightsBuffer: routes });
             const combine = device.createCommandEncoder({ label: 'routed_chunk_output' });
-            combine.copyBufferToBuffer(chunkOutput.buffer, 0, output, start * hiddenSize * 4, count * hiddenSize * 4);
+            combine.copyBufferToBuffer(chunkOutput.buffer, 0, output, readStart * rowBytes, readCount * rowBytes);
             device.queue.submit([combine.finish()]);
             chunkComplete = true;
           } catch (error) {
             chunkFailure = error;
             throw error;
           } finally {
-            await Promise.allSettled([preparing, isLastSubchunk ? next : null]);
+            await Promise.allSettled([preparing, next]);
             const cleanup = [];
             if (!chunkComplete) {
               try { await device.queue.onSubmittedWorkDone(); } catch (error) { cleanup.push(error); }
@@ -223,6 +220,115 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
               if (buffer) { try { releaseBuffer(buffer); } catch (error) { cleanup.push(error); } }
             }
             if (cleanup.length) throw new AggregateError([chunkFailure, ...cleanup].filter(Boolean), 'Routed chunk cleanup failed.');
+          }
+        } else {
+          // Expert-grouped wave execution: load each unique expert once per
+          // readChunkTokens window, compute only the routes hitting that wave's
+          // experts with topK=1 and unit weights, scatter unweighted route
+          // outputs into downAll[route], then run the exact scatter_add_routes.
+          const waves = activeWindow.waves;
+          const directOutput = readStart === 0 && readCount === numTokens;
+          const maxWaveRoutes = Math.max(...waves.map(wave => /** @type {number[]} */ (wave.routes).length));
+          /** @type {GPUBuffer | null} */
+          let downAll = null, onesWeights = null, slicedWeights = null;
+          let windowOut = null;
+          let windowComplete = false;
+          let windowFailure;
+          try {
+            downAll = acquireBuffer(readCount * topK * rowBytes, undefined, 'routed_wave_down_all');
+            onesWeights = acquireBuffer(maxWaveRoutes * 4, undefined, 'routed_wave_unit_weights');
+            device.queue.writeBuffer(onesWeights, 0, new Float32Array(maxWaveRoutes).fill(1.0));
+            if (!directOutput) {
+              slicedWeights = acquireBuffer(readCount * topK * 4, undefined, 'routed_wave_route_weights');
+              const copyWeights = device.createCommandEncoder({ label: 'routed_wave_route_weights' });
+              copyWeights.copyBufferToBuffer(weightsBuffer, readStart * topK * 4, slicedWeights, 0, readCount * topK * 4);
+              device.queue.submit([copyWeights.finish()]);
+            }
+            for (let waveIndex = 0; waveIndex < waves.length; waveIndex++) {
+              signal?.throwIfAborted();
+              const wave = waves[waveIndex];
+              const waveRoutes = /** @type {number[]} */ (wave.routes);
+              const waveExperts = /** @type {number[]} */ (wave.experts);
+              const waveCount = waveRoutes.length;
+              const isLastWave = waveIndex === waves.length - 1;
+              const preparing = loader.prepareRoutedExperts(layerIdx, wave.ids, signal, options.phase);
+              preparing.catch(() => undefined);
+              /** @type {GPUBuffer | null} */
+              let waveInput = null, waveIndices = null, waveRemapped = null;
+              let waveOutput = null;
+              let waveComplete = false;
+              let waveFailure;
+              try {
+                waveInput = acquireBuffer(waveCount * rowBytes, undefined, 'routed_wave_input');
+                waveIndices = acquireBuffer(waveCount * 4, undefined, 'routed_wave_indices');
+                device.queue.writeBuffer(waveIndices, 0, new Uint32Array(waveExperts));
+                const gather = device.createCommandEncoder({ label: 'routed_wave_gather' });
+                for (let r = 0; r < waveCount; r++) {
+                  const srcToken = readStart + Math.floor(waveRoutes[r] / topK);
+                  gather.copyBufferToBuffer(inputTensor.buffer, srcToken * rowBytes, waveInput, r * rowBytes, rowBytes);
+                }
+                device.queue.submit([gather.finish()]);
+                if (waits) waitStart = performance.now();
+                const weights = await preparing;
+                if (waits) {
+                  const now = performance.now();
+                  waits.preparationAwaitMs += now - waitStart;
+                  waitStart = now;
+                }
+                if (isLastWave) {
+                  currentWindow = next ? await next : null;
+                  if (waits && next) waits.selectionAwaitMs += performance.now() - waitStart;
+                }
+                signal?.throwIfAborted();
+                waveRemapped = await remapCompactIndices(weights, waveIndices, waveCount, 1, wave.ids, tiered, options.phase, null);
+                waveOutput = await runQwenRouteExperts({ ...options, numTokens: waveCount, topK: 1, weights,
+                  inputTensor: createTensor(waveInput, 'f32', [waveCount, hiddenSize], 'routed_wave_input'),
+                  indicesBuffer: waveRemapped ?? waveIndices, weightsBuffer: onesWeights });
+                const scatterCopy = device.createCommandEncoder({ label: 'routed_wave_scatter' });
+                for (let r = 0; r < waveCount; r++) {
+                  scatterCopy.copyBufferToBuffer(waveOutput.buffer, r * rowBytes, downAll, waveRoutes[r] * rowBytes, rowBytes);
+                }
+                device.queue.submit([scatterCopy.finish()]);
+                waveComplete = true;
+              } catch (error) {
+                waveFailure = error;
+                throw error;
+              } finally {
+                await Promise.allSettled([preparing, isLastWave ? next : null]);
+                const cleanup = [];
+                if (!waveComplete) {
+                  try { await device.queue.onSubmittedWorkDone(); } catch (error) { cleanup.push(error); }
+                }
+                for (const buffer of [waveOutput?.buffer, waveRemapped, waveInput, waveIndices]) {
+                  if (buffer) { try { releaseBuffer(buffer); } catch (error) { cleanup.push(error); } }
+                }
+                if (cleanup.length) throw new AggregateError([waveFailure, ...cleanup].filter(Boolean), 'Routed wave cleanup failed.');
+              }
+            }
+            windowOut = await runRouteScatter(
+              createTensor(downAll, 'f32', [readCount * topK, hiddenSize], 'routed_wave_down'),
+              slicedWeights ?? weightsBuffer,
+              { numTokens: readCount, hiddenSize, topK, outputBuffer: directOutput ? output : null }
+            );
+            if (!directOutput) {
+              const combine = device.createCommandEncoder({ label: 'routed_wave_window_output' });
+              combine.copyBufferToBuffer(windowOut.buffer, 0, output, readStart * rowBytes, readCount * rowBytes);
+              device.queue.submit([combine.finish()]);
+            }
+            windowComplete = true;
+          } catch (error) {
+            windowFailure = error;
+            throw error;
+          } finally {
+            const cleanup = [];
+            if (!windowComplete) {
+              try { await device.queue.onSubmittedWorkDone(); } catch (error) { cleanup.push(error); }
+            }
+            const windowBuffers = [!directOutput ? windowOut?.buffer : null, downAll, onesWeights, slicedWeights];
+            for (const buffer of windowBuffers) {
+              if (buffer) { try { releaseBuffer(buffer); } catch (error) { cleanup.push(error); } }
+            }
+            if (cleanup.length) throw new AggregateError([windowFailure, ...cleanup].filter(Boolean), 'Routed wave window cleanup failed.');
           }
         }
       } finally {
