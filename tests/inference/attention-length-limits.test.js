@@ -45,4 +45,21 @@ for (const variant of ['decode_chunked_f16', 'decode_chunked_f16kv']) {
     assert.deepEqual([plan.variant, plan.workgroups], [variant, 8]);
   }
 }
+
+// Capability selection for single-token attention (decode or a 1-token trailing prefill chunk)
+// must never select prefill-only streaming/small variants when subgroup decode is ineligible.
+const fullCaps = { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: ['subgroup_id'] };
+const noSubgroupCaps = { hasSubgroups: false, hasF16: true };
+for (const [label, args, expected] of [
+  ['f32 kvLen > decode_subgroup maxKVLen', [1, 2049, 256, 16, 'f32', 'f32', 32768, fullCaps, 3, false, null], ['streaming', 'decode_streaming', 16]],
+  ['f32 headDim > subgroupMaxHeadDim', [1, 257, 512, 16, 'f32', 'f32', 32768, fullCaps, 3, false, null], ['streaming', 'decode_streaming', 16]],
+  ['f32 without subgroups (tiled_small)', [1, 257, 256, 16, 'f32', 'f32', 32768, noSubgroupCaps, 3, false, null], ['tiled_small', 'decode_small', 16]],
+  ['f16kv without subgroups (tiled_small)', [1, 257, 256, 16, 'f16', 'f32', 32768, noSubgroupCaps, 3, false, null], ['tiled_small', 'decode_small_f16kv', 16]],
+  ['f16 without subgroups (tiled_small)', [1, 257, 256, 16, 'f16', 'f16', 32768, noSubgroupCaps, 3, false, null], ['tiled_small', 'decode_small_f16', 16]],
+  ['f32 multi-token prefill still uses prefill_small', [4, 260, 256, 16, 'f32', 'f32', 32768, fullCaps, 3, false, null], ['tiled_small', 'prefill_small', 16]],
+  ['f32 multi-token prefill headDim=512 uses prefill_streaming', [4, 260, 512, 16, 'f32', 'f32', 32768, fullCaps, 3, false, null], ['streaming', 'prefill_streaming', 64]],
+]) {
+  const plan = resolveAttentionPlanForTest(...args);
+  assert.deepEqual([plan.tier, plan.variant, plan.workgroups], expected, label);
+}
 console.log(`attention-length-limits.test: ok (${limited.map(({ variant }) => variant).join(', ')})`);

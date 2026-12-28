@@ -1,6 +1,6 @@
 {
   "schema": "doppler.execution-routing-audit-index/v1",
-  "registryDigest": "sha256:3bd31d2f285a763f3c4b506ec57ccc1407b8396ab7e94030f0f823cc495dd9c7",
+  "registryDigest": "sha256:4dfa09cf7b611d7516fa10b77a97da3ea6627cc0fa2c709b13b1b34d1fed01aa",
   "manifestCount": 32,
   "integrityFailures": [
     {
@@ -4964,7 +4964,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_small_f16kv",
-            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "descriptorDigest": "sha256:f0698eb33282ce8874d46f46a9cc2a238087277c6eb0b47748af1b96177e7dd7",
             "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
             "requires": [
               "shader-f16"
@@ -5022,7 +5022,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_small_f16kv",
-            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "descriptorDigest": "sha256:f0698eb33282ce8874d46f46a9cc2a238087277c6eb0b47748af1b96177e7dd7",
             "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
             "requires": [
               "shader-f16"
@@ -5051,7 +5051,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_small_f16kv",
-            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "descriptorDigest": "sha256:f0698eb33282ce8874d46f46a9cc2a238087277c6eb0b47748af1b96177e7dd7",
             "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
             "requires": [
               "shader-f16"
@@ -5060,7 +5060,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_small_f16",
-            "descriptorDigest": "sha256:73e287b1b9d72231282e03a82325e9c6dd72cabd3a5a242c3c4614bfbc58a8f8",
+            "descriptorDigest": "sha256:6b7f66e8557a030c2be34f54272830680b0162c291b0bbfbafc08a62299d5826",
             "kernelDigest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
             "requires": [
               "shader-f16"
@@ -5132,7 +5132,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:fb42cd8770857e3001552fd21b62f97ef0dcfba0b9cb22d6d96f1da52335e196"
+      "digest": "sha256:7087bf3c4adbc58bebdd7177d90065a85eadcaf3c369a68f92fa51e825d84a92"
     },
     {
       "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
@@ -5387,7 +5387,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -5445,7 +5445,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -5474,7 +5474,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -5483,7 +5483,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_streaming_f16",
-            "descriptorDigest": "sha256:a2263320624bbeb39f7a3a036c47cd7b8c50eacd41a54182bff19d7bd05ac6d0",
+            "descriptorDigest": "sha256:28b08b0fad94d8232a1afdb25a7348455897e81ad6766593c8447f9d516d7b76",
             "kernelDigest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
             "requires": [
               "shader-f16"
@@ -5589,7 +5589,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:08c14e023cac31351b3f35ef51651a335da787431bbbd806e5d7c94d93ef418c"
+      "digest": "sha256:727003776613ef46ba7d84f879d29905320f6deb27f4f4a7249aeaea0957d93a"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-bf16-af32/manifest.json",
@@ -5789,7 +5789,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -5846,7 +5846,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -5875,7 +5875,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -5884,7 +5884,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_streaming_f16",
-            "descriptorDigest": "sha256:a2263320624bbeb39f7a3a036c47cd7b8c50eacd41a54182bff19d7bd05ac6d0",
+            "descriptorDigest": "sha256:28b08b0fad94d8232a1afdb25a7348455897e81ad6766593c8447f9d516d7b76",
             "kernelDigest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
             "requires": [
               "shader-f16"
@@ -5922,7 +5922,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:faa219907e85ad11ec1e5240f3d9071fd6678700534e77b29874cef150dc235f"
+      "digest": "sha256:dbba650e0c934e51389b74c064ad6654380d0200ff4e03747d26fdbc1a886644"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
@@ -6186,7 +6186,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -6243,7 +6243,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -6272,7 +6272,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -6281,7 +6281,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_streaming_f16",
-            "descriptorDigest": "sha256:a2263320624bbeb39f7a3a036c47cd7b8c50eacd41a54182bff19d7bd05ac6d0",
+            "descriptorDigest": "sha256:28b08b0fad94d8232a1afdb25a7348455897e81ad6766593c8447f9d516d7b76",
             "kernelDigest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
             "requires": [
               "shader-f16"
@@ -6387,7 +6387,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:3086fa0930579072b95f5816359e268ab270aea161e405c7de18fc5f10c5a868"
+      "digest": "sha256:6a0541f96e61aae7e5968dac087b3b38a8ef024dc1adfc37785d07a5aafd4bc5"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-q4k-ehaf16/manifest.json",
@@ -7968,7 +7968,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -8025,7 +8025,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -8054,7 +8054,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -8063,7 +8063,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_streaming_f16",
-            "descriptorDigest": "sha256:a2263320624bbeb39f7a3a036c47cd7b8c50eacd41a54182bff19d7bd05ac6d0",
+            "descriptorDigest": "sha256:28b08b0fad94d8232a1afdb25a7348455897e81ad6766593c8447f9d516d7b76",
             "kernelDigest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
             "requires": [
               "shader-f16"
@@ -8135,7 +8135,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:ba01ec063f62730e6be4c1fcc105377535c36b23fa4d902c7434c7d424ebae37"
+      "digest": "sha256:b411f6b161258f79b98f71de490a5624e263fb69d6de6f4b960932f32047b027"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
@@ -8389,7 +8389,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -8446,7 +8446,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -8475,7 +8475,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -8484,7 +8484,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_streaming_f16",
-            "descriptorDigest": "sha256:a2263320624bbeb39f7a3a036c47cd7b8c50eacd41a54182bff19d7bd05ac6d0",
+            "descriptorDigest": "sha256:28b08b0fad94d8232a1afdb25a7348455897e81ad6766593c8447f9d516d7b76",
             "kernelDigest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
             "requires": [
               "shader-f16"
@@ -8590,7 +8590,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:4f37d5f6f70cfd3a09cfab49e0291a7aa993f88b9d1a8e8a0cd20961294b8e3e"
+      "digest": "sha256:180980dae307fe5d5d5f2df9cf26bb5d2f279d67a245c7a03bb05c12fef167ae"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
@@ -8923,7 +8923,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_small_f16kv",
-            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "descriptorDigest": "sha256:f0698eb33282ce8874d46f46a9cc2a238087277c6eb0b47748af1b96177e7dd7",
             "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
             "requires": [
               "shader-f16"
@@ -8980,7 +8980,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_small_f16kv",
-            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "descriptorDigest": "sha256:f0698eb33282ce8874d46f46a9cc2a238087277c6eb0b47748af1b96177e7dd7",
             "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
             "requires": [
               "shader-f16"
@@ -9009,7 +9009,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_small_f16kv",
-            "descriptorDigest": "sha256:e111da3076b0d2d55591ed68b65000ca25f9c5c295307afbc6d69f5a50ee1ddf",
+            "descriptorDigest": "sha256:f0698eb33282ce8874d46f46a9cc2a238087277c6eb0b47748af1b96177e7dd7",
             "kernelDigest": "sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668",
             "requires": [
               "shader-f16"
@@ -9018,7 +9018,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_small_f16",
-            "descriptorDigest": "sha256:73e287b1b9d72231282e03a82325e9c6dd72cabd3a5a242c3c4614bfbc58a8f8",
+            "descriptorDigest": "sha256:6b7f66e8557a030c2be34f54272830680b0162c291b0bbfbafc08a62299d5826",
             "kernelDigest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
             "requires": [
               "shader-f16"
@@ -9147,7 +9147,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:453c66256975f8f915f049c60993c75e553f03b780a683cf336e588f375acfb9"
+      "digest": "sha256:6e26530eef96157b6d1d7c2e70cf919870d5cc419b7ad4e1d2bd3d1f157dd50a"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
@@ -10109,7 +10109,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10167,7 +10167,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10224,7 +10224,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10280,7 +10280,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10337,7 +10337,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10395,7 +10395,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10453,7 +10453,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10511,7 +10511,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10540,7 +10540,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10549,7 +10549,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_streaming_f16",
-            "descriptorDigest": "sha256:a2263320624bbeb39f7a3a036c47cd7b8c50eacd41a54182bff19d7bd05ac6d0",
+            "descriptorDigest": "sha256:28b08b0fad94d8232a1afdb25a7348455897e81ad6766593c8447f9d516d7b76",
             "kernelDigest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
             "requires": [
               "shader-f16"
@@ -10655,7 +10655,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:bf644a8c92f973fb593f4bdf6775a9672e78b7c724f395fe4abb4090f65b5929"
+      "digest": "sha256:9935325f35c548bb3eb1fd0d8cf7b7e366f29529353ad76d4b15fa36b21cee44"
     },
     {
       "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
@@ -10884,7 +10884,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10942,7 +10942,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -10999,7 +10999,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -11055,7 +11055,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -11112,7 +11112,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -11170,7 +11170,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -11228,7 +11228,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -11286,7 +11286,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -11315,7 +11315,7 @@
           "selected": {
             "operation": "attention",
             "variantId": "decode_streaming_f16kv",
-            "descriptorDigest": "sha256:95dd3460aefbdda8a73fed1e717b2440b9cb7021ca59cb352a1be62b94555ae3",
+            "descriptorDigest": "sha256:448892ab094c3018bb74366d56632a1070d1728803657c2a16bfb8d8403caed0",
             "kernelDigest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
             "requires": [
               "shader-f16"
@@ -11324,7 +11324,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_streaming_f16",
-            "descriptorDigest": "sha256:a2263320624bbeb39f7a3a036c47cd7b8c50eacd41a54182bff19d7bd05ac6d0",
+            "descriptorDigest": "sha256:28b08b0fad94d8232a1afdb25a7348455897e81ad6766593c8447f9d516d7b76",
             "kernelDigest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
             "requires": [
               "shader-f16"
@@ -11362,8 +11362,8 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:3da09d90645acb839d95d30db4f12b5056e89b16669ae58c0ccc9128bdd41431"
+      "digest": "sha256:3a09149c9c216ce30692d7730a054395f504fbd28f6af36d1ea358e9b4f9cd1b"
     }
   ],
-  "digest": "sha256:091419475312e0c60c883173a5da5d4b495d8a11226bc9e02862520c6322e22a"
+  "digest": "sha256:11ccdcdf5f1e9b671a29d087cde9f91bf0c693e3610f24936f14fa41fd5f7eea"
 }

@@ -7280,7 +7280,7 @@
        "esmc/esmc-300m-f32-af32",
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
       ],
-      "ruleChains": [],
+      "ruleChains": ["attention.rules.json#variant"],
       "wgslOnDisk": true
      }
     },
@@ -7358,9 +7358,9 @@
      "outputDtype": "f32",
      "variantMetadata": {"tier":"streaming"},
      "reachability": {
-      "status": "code-dispatched",
+      "status": "model-selectable",
       "inlineConfigs": [],
-      "ruleChains": [],
+      "ruleChains": ["attention.rules.json#variant"],
       "wgslOnDisk": true
      },
      "uniformsOverride": {
@@ -7464,7 +7464,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16"],
-      "ruleChains": [],
+      "ruleChains": ["attention.rules.json#variant"],
       "wgslOnDisk": true
      }
     },
@@ -7516,7 +7516,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16"],
-      "ruleChains": [],
+      "ruleChains": ["attention.rules.json#variant"],
       "wgslOnDisk": true
      },
      "uniformsOverride": {
@@ -7658,7 +7658,7 @@
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32"
       ],
-      "ruleChains": [],
+      "ruleChains": ["attention.rules.json#variant"],
       "wgslOnDisk": true
      }
     },
@@ -8022,7 +8022,7 @@
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
-      "ruleChains": [],
+      "ruleChains": ["attention.rules.json#variant"],
       "wgslOnDisk": true
      },
      "uniformsOverride": {

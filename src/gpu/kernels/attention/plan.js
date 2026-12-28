@@ -442,13 +442,14 @@ export function resolveAttentionPlan(
         caps,
         sharedLimit
       );
-      const workgroups = calculateAttentionWorkgroups(adaptiveSelection.tier, seqLen, numHeads, adaptiveVariant);
+      const adaptiveTier = inferAttentionTierFromVariant(adaptiveVariant);
+      const workgroups = calculateAttentionWorkgroups(adaptiveTier, seqLen, numHeads, adaptiveVariant);
       logKernelSelectionOnce('attention', {
         variant: adaptiveVariant,
-        reason: `path-override-fallback:${adaptiveSelection.tier}`,
+        reason: `path-override-fallback:${adaptiveTier}`,
       });
       return {
-        tier: adaptiveSelection.tier,
+        tier: adaptiveTier,
         variant: adaptiveVariant,
         workgroups,
         useF16KV,
@@ -516,12 +517,13 @@ export function resolveAttentionPlan(
     kvLen,
     sharedLimit
   );
-  const workgroups = calculateAttentionWorkgroups(tier, seqLen, numHeads, variant);
+  const resolvedTier = inferAttentionTierFromVariant(validatedVariant);
+  const workgroups = calculateAttentionWorkgroups(resolvedTier, seqLen, numHeads, validatedVariant);
 
   logKernelSelectionOnce('attention', {
     variant: validatedVariant,
     reason: selection.reason,
   });
 
-  return { tier, variant: validatedVariant, workgroups, useF16KV, isDecode };
+  return { tier: resolvedTier, variant: validatedVariant, workgroups, useF16KV, isDecode };
 }
