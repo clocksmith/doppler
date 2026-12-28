@@ -42,7 +42,7 @@ const CASES = [...LENGTHS.flatMap((keys) => [{ keys }, { keys, sharp: 16 }, { ke
 // These give an unseen row the weight 0, so an infinite one spoils their answer. No finite value does it.
 const WEIGHTS_UNSEEN_ROWS = /^decode_(online|paged|subgroup)|^prefill_query_tile/;
 // These answer with a plain 0 where a key that the query sees is infinite.
-const HIDES_BROKEN_KEY = /^decode_(lanes64|chunked)_|^prefill_(lanes\d+|query_tile(16)?)_/;
+const HIDES_BROKEN_KEY = /^decode_lanes64_|^prefill_(lanes\d+|query_tile(16)?)_/;
 // The first five leave out a key whose weight is 0, and so an infinite value of it. The last two let it spoil
 // the answers of queries that do not see it.
 const LOSES_WEIGHT_0 = /^prefill_(small|head\d+|partitioned_head256)_f16kv$|^prefill_query_tile16_/;

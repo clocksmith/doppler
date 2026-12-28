@@ -151,7 +151,9 @@ fn main(
     }
 
     if (tid < head_dim) {
-        let value = select(0.0, acc / sum_exp, sum_exp > 0.0);
+        // Without any weight acc is 0. A broken sum, which no comparison finds, leaves a broken acc, and that
+        // has to reach the output: a plain 0 goes unnoticed.
+        let value = select(acc, acc / sum_exp, sum_exp > 0.0);
         output[q_offset + tid] = f16(value);
     }
 }
