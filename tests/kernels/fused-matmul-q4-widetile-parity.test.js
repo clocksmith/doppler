@@ -38,7 +38,9 @@ if (!probe.ready) {
     [64, 1024, 1024],
   ].map((shape) => ['q4_fused_widetile_f16_products', source, ...shape]);
   // The decode kernel splits a column over lanes of one subgroup, so it needs their numbers.
-  if (supportsNumberedSubgroups(getKernelCapabilities(), 32)) {
+  const decodeKernelRuns = supportsNumberedSubgroups(getKernelCapabilities(), 32);
+  const leftOut = decodeKernelRuns ? [] : [{ variant: 'q4_fused_gemv_f16_products', reason: 'this GPU has no numbered subgroups of 32 lanes' }];
+  if (decodeKernelRuns) {
     for (const [N, K] of [[1, 256], [127, 256], [129, 768], [1024, 1024], [300, 4096]]) {
       shapes.push(['q4_fused_gemv_f16_products', vectorSource, 1, N, K]);
     }
@@ -127,7 +129,8 @@ if (!probe.ready) {
       }
     }
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ passed: true, shaderSha256: createHash('sha256').update(source).digest('hex'),
+    console.log(JSON.stringify({ passed: true, kernelsRun: [...new Set(rows.map((row) => row.variant))], leftOut,
+      shaderSha256: createHash('sha256').update(source).digest('hex'),
       provider: probe.providerReceipt, rows }, null, 2));
   } finally {
     destroyDevice();

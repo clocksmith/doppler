@@ -24,6 +24,10 @@ const constants = { TILE_M, TILE_N };
 const outputBytes = Math.ceil(M * N * 2 / 4) * 4;
 const numBlocksPerRow = Math.ceil(K / 256);
 const blockBytes = 144;
+// The kernel adds up in 16 bits. WGSL lets a GPU add the terms of a dot product in any order and fuse them, so
+// correct GPUs differ: the largest error seen was 7.8e-3 on an Apple GPU and 1.4e-2 on an AMD GPU.
+const MAX_ABS_ERROR = 0.03;
+const MAX_RMS_ERROR = 4e-3;
 
 const gpu = await probeNodeGPU();
 if (!gpu.ready) {
@@ -160,6 +164,7 @@ for (let i = 0; i < actualF32.length; i++) actualF32[i] = f16ToF32Bits(actualU16
 
 let maxAbsDiff = 0;
 let maxRelDiff = 0;
+let squares = 0;
 let nanCount = 0;
 let infCount = 0;
 let firstDiff = -1;
@@ -177,15 +182,17 @@ for (let i = 0; i < expectedF32.length; i++) {
   }
   const d = Math.abs(actualF32[i] - expectedF32[i]);
   if (d > maxAbsDiff) maxAbsDiff = d;
+  squares += d * d;
   const denom = Math.max(Math.abs(expectedF32[i]), 1e-3);
   const rd = d / denom;
   if (rd > maxRelDiff) maxRelDiff = rd;
-  if (d > 0.5 && firstDiff < 0) firstDiff = i;
+  if (d > MAX_ABS_ERROR && firstDiff < 0) firstDiff = i;
 }
+const rmsDiff = Math.sqrt(squares / expectedF32.length);
 
 console.log(`fused-matmul-q4-widetile-f16a-parity:`);
 console.log(`  shape M=${M} K=${K} N=${N} TILE_M=${TILE_M} TILE_N=${TILE_N}`);
-console.log(`  max_abs_diff=${maxAbsDiff.toExponential(3)} max_rel_diff=${maxRelDiff.toExponential(3)}`);
+console.log(`  max_abs_diff=${maxAbsDiff.toExponential(3)} limit=${MAX_ABS_ERROR} rms_diff=${rmsDiff.toExponential(3)} limit=${MAX_RMS_ERROR} max_rel_diff=${maxRelDiff.toExponential(3)}`);
 console.log(`  nan_count=${nanCount} inf_count=${infCount} first_nan_idx=${firstNan} first_diff_idx=${firstDiff}`);
 console.log(`  actual[0..6]=${Array.from(actualF32.subarray(0, 6)).map(x => x.toFixed(4))}`);
 console.log(`  expected[0..6]=${Array.from(expectedF32.subarray(0, 6)).map(x => x.toFixed(4))}`);
@@ -199,6 +206,7 @@ destroyDevice();
 
 assert.equal(nanCount, 0, `widetile_f16a produced ${nanCount} NaN outputs at first idx=${firstNan}`);
 assert.equal(infCount, 0, `widetile_f16a produced ${infCount} Inf outputs at first idx=${firstDiff}`);
-assert.ok(maxAbsDiff < 1.0, `widetile_f16a max_abs_diff=${maxAbsDiff} exceeds f16 matmul tolerance`);
+assert.ok(maxAbsDiff <= MAX_ABS_ERROR, `widetile_f16a max_abs_diff=${maxAbsDiff}, limit ${MAX_ABS_ERROR}, first at ${firstDiff}`);
+assert.ok(rmsDiff <= MAX_RMS_ERROR, `widetile_f16a rms_diff=${rmsDiff}, limit ${MAX_RMS_ERROR}`);
 
 console.log('fused-matmul-q4-widetile-f16a-parity.test: ok');

@@ -16,6 +16,8 @@ const K = 1536;
 const N = 6144;
 const numBlocksPerRow = Math.ceil(K / 256);
 const blockBytes = 144;
+// Ten times the largest error seen on the Apple, AMD and Intel GPUs it was measured on, 5.2e-8.
+const MAX_ABS_ERROR = 5.2e-7;
 
 const gpu = await probeNodeGPU();
 if (!gpu.ready) {
@@ -168,7 +170,7 @@ for (let i = 0; i < expected.length; i++) {
   if (!Number.isFinite(actual[i])) { infCount++; if (firstDiff < 0) firstDiff = i; continue; }
   const d = Math.abs(actual[i] - expected[i]);
   if (d > maxAbsDiff) maxAbsDiff = d;
-  if (d > 5e-2 && firstDiff < 0) firstDiff = i;
+  if (d > MAX_ABS_ERROR && firstDiff < 0) firstDiff = i;
 }
 
 let gateModified = 0;
@@ -178,7 +180,7 @@ for (let i = 0; i < 256; i++) {
 
 console.log(`fused-ffn-q4k-parity:`);
 console.log(`  shape M=${M} K=${K} N=${N} numBlocksPerRow=${numBlocksPerRow}`);
-console.log(`  max_abs_diff=${maxAbsDiff.toExponential(3)} nan_count=${nanCount} inf_count=${infCount} first_diff_idx=${firstDiff}`);
+console.log(`  max_abs_diff=${maxAbsDiff.toExponential(3)} limit=${MAX_ABS_ERROR} nan_count=${nanCount} inf_count=${infCount} first_diff_idx=${firstDiff}`);
 console.log(`  actual[0..6]=${Array.from(actual.subarray(0, 6)).map(x => x.toFixed(5))}`);
 console.log(`  expected[0..6]=${Array.from(expected.subarray(0, 6)).map(x => x.toFixed(5))}`);
 console.log(`  gate_buffer_modified_bytes=${gateModified} (of 256 probed)`);
@@ -195,6 +197,6 @@ destroyDevice();
 assert.equal(nanCount, 0, `fused_ffn_q4k produced ${nanCount} NaN outputs at first idx=${firstDiff}`);
 assert.equal(infCount, 0, `fused_ffn_q4k produced ${infCount} Inf outputs`);
 assert.equal(gateModified, 0, `gate buffer (read-only binding) was modified by ${gateModified} bytes — kernel writes outside its output binding`);
-assert.ok(maxAbsDiff < 5e-2, `fused_ffn_q4k diverges from CPU reference: max_abs_diff=${maxAbsDiff}`);
+assert.ok(maxAbsDiff <= MAX_ABS_ERROR, `fused_ffn_q4k diverges from CPU reference: max_abs_diff=${maxAbsDiff}, limit ${MAX_ABS_ERROR}`);
 
 console.log('fused-ffn-q4k-parity.test: ok');

@@ -17,6 +17,8 @@ const capabilities = getKernelCapabilities();
 assert.ok(!/swiftshader|llvmpipe|lavapipe/.test(JSON.stringify(capabilities?.adapterInfo ?? {}).toLowerCase()));
 
 const u = 2 ** -24;
+// The derived bound allows every rounding to go the same way. The Apple and AMD GPUs measured used 0.0009 of it.
+const MAX_BOUND_SHARE = 0.01;
 const gamma = (n) => (n * u) / (1 - n * u);
 const numHeads = 24;
 const numKVHeads = 2;
@@ -143,7 +145,7 @@ try {
           const error = Math.abs(actual[t * numHeads * headDim + i] - expected[t].value[i]);
           worst = Math.max(worst, error / expected[t].bound[i]);
         }
-        assert.ok(Number.isFinite(worst) && worst <= 1, `${mode}/${entry.name}: error/bound=${worst}`);
+        assert.ok(Number.isFinite(worst) && worst <= MAX_BOUND_SHARE, `${mode}/${entry.name}: error/bound=${worst}, limit ${MAX_BOUND_SHARE}`);
         results.push({ kvDtype, mode, case: entry.name, ratio: worst });
       });
     }
@@ -174,5 +176,6 @@ try {
   for (const buffer of owned) releaseBuffer(buffer);
   destroyDevice();
 }
-console.log(JSON.stringify({ test: 'indexed-attention-gpu', adapter: capabilities?.adapterInfo ?? null, results,
+console.log(JSON.stringify({ test: 'indexed-attention-gpu', adapter: capabilities?.adapterInfo ?? null,
+  largestShareOfBound: Math.max(...results.map((entry) => entry.ratio)), limit: MAX_BOUND_SHARE, results,
   scope: 'Physical indexed attention arithmetic on synthetic exact inputs; no learned weights or timing' }));

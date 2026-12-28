@@ -27,6 +27,9 @@ if (!gpu.ready) {
   process.exit(0);
 }
 
+// 19 values of at most 0.2, added in 32 bits, are off by about 2.5e-7 if every rounding goes the same way.
+// 8e-9 was seen on an Apple GPU, the only one measured.
+const MAX_ABS_ERROR = 1e-6;
 const seqLen = 19;
 const kvLen = 19;
 const numHeads = 32;
@@ -60,14 +63,18 @@ function makeBuffer(data, label) {
   return buffer;
 }
 
-function expectedUniformCausal(token, head, dim) {
+// Queries and keys are zero, so each token's answer is the plain average of the values up to it. That shows
+// that every block of queries, head and value is reached; attention-reference-gpu.test.js checks the scores.
+const expected = new Float64Array(seqLen * numHeads * headDim);
+for (let head = 0; head < numHeads; head += 1) {
   const kvHead = Math.floor(head / (numHeads / numKVHeads));
-  let sum = 0;
-  for (let pos = 0; pos <= token; pos += 1) {
-    const raw = vF16[(pos * numKVHeads + kvHead) * headDim + dim];
-    sum += f16ToF32Bits(raw);
+  for (let dim = 0; dim < headDim; dim += 1) {
+    let sum = 0;
+    for (let token = 0; token < seqLen; token += 1) {
+      sum += f16ToF32Bits(vF16[(token * numKVHeads + kvHead) * headDim + dim]);
+      expected[(token * numHeads + head) * headDim + dim] = sum / (token + 1);
+    }
   }
-  return sum / (token + 1);
 }
 
 const qBuffer = makeBuffer(qValues, 'attention_head512_q');
@@ -105,13 +112,15 @@ try {
   ];
   const output = await runAttention(...attentionArgs);
   const actual = new Float32Array(await readBuffer(output.buffer, seqLen * numHeads * headDim * 4));
-  const checkedToken = 18;
-  const checkedOffset = (checkedToken * numHeads) * headDim;
-  const expected = expectedUniformCausal(checkedToken, 0, 0);
-  assert.ok(
-    Math.abs(actual[checkedOffset] - expected) < 1e-3,
-    `head512 prefill must dispatch tail query block: got ${actual[checkedOffset]}, expected ${expected}`
-  );
+  let worst = 0;
+  for (let i = 0; i < expected.length; i += 1) {
+    const error = Math.abs(actual[i] - expected[i]);
+    if (!(error <= worst)) worst = error;
+    assert.ok(error <= MAX_ABS_ERROR,
+      `token ${Math.floor(i / headDim / numHeads)} head ${Math.floor(i / headDim) % numHeads} dim ${i % headDim}: ` +
+      `got ${actual[i]}, expected ${expected[i]}`);
+  }
+  console.log(`attention-head512-workgroups: ${expected.length} values, largest error ${worst.toExponential(2)}, limit ${MAX_ABS_ERROR}`);
   const defaultValidator = getDefaultKernelRegistry().getKernelValidator('attention', 'prefill');
   assert.throws(() => defaultValidator({
     operation: 'attention', variant: 'prefill', bindings: [], workgroups: 1,
