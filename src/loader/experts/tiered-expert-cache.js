@@ -1,6 +1,7 @@
 import { createWeightBuffer } from '../../gpu/weight-buffer.js';
 import { isDeviceLost, observeDeviceLoss } from '../../memory/device-residency.js';
 import { CompactExpertCache } from './compact-expert-cache.js';
+import { destroyMappedExpertStaging } from './mapped-expert-staging.js';
 import { MappedExpertUploadCache } from './mapped-expert-upload-cache.js';
 import { planTieredExpertPlacement } from './tiered-expert-plan.js';
 import { assertExpertReadShape, createRoutedExpertCounters, readRoutedExpertLease, readRoutedExpertPayload } from './routed-expert-source.js';
@@ -60,29 +61,61 @@ export class TieredExpertCache {
       throw new Error('Tiered expert placement and existing weights exceed the GPU reserve.');
     }
     const mappedBytes = this.#placement.parkedBytes + this.#placement.mappedCacheBytes;
+    const compactLayerCount = [...this.#placement.layers.values()].filter(row => row.mode !== 'resident').length;
+    const lanes = Math.min(options.policy.readConcurrency, lease?.concurrency ?? 1);
+    const maxExpertBytes = Math.max(...plans.map(plan => plan.expertBytes));
+    const mappedWriterBudget = mappedBytes
+      ? (compactLayerCount ? Math.min(mappedLimit, mappedBytes, maxExpertBytes * lanes) : Math.min(mappedLimit, mappedBytes))
+      : 0;
     if (mappedBytes) this.#mapped = new MappedExpertUploadCache({ device: options.device,
-      maxBytes: mappedBytes, maxMappedBytes: Math.min(mappedLimit, mappedBytes),
+      maxBytes: mappedBytes, maxMappedBytes: mappedWriterBudget,
       maxEntries: plans.reduce((sum, plan) => sum + plan.numExperts, 0),
       admission: options.policy.hostCacheAdmission,
       protectedShare: options.policy.tiered?.mappedProtectedShare,
       maxGhostEntries: Math.max(1, Math.floor(this.#placement.mappedCacheBytes / Math.min(...plans.map(plan => plan.expertBytes)))),
       allocate: descriptor => this.#allocate(descriptor), dispose: buffer => this.#retire(buffer) });
-    const compactLayerCount = [...this.#placement.layers.values()].filter(row => row.mode !== 'resident').length;
     if (compactLayerCount) {
       const policy = { ...options.policy, storageMode: /** @type {const} */ ('compact-decode'), tiered: null,
         cacheBytes: this.#placement.compactBytes, compactLayerBytes: this.#placement.compactLayerBytes };
-      this.#compact = new CompactExpertCache({ ...options, policy, compactLayerCount,
-        copyCachedExpert: (plan, expert, planes, slot, signal) => this.#copy(plan, expert, planes, slot, signal),
-        copyCachedExperts: (plan, items, planes, signal) => this.#copyMany(plan, items, planes, signal),
-        rememberExpert: (plan, expert, bytes, signal) => this.#remember(plan, expert, bytes, signal) }, this.#stats);
+      const mappedCallbacks = this.#mapped ? {
+        copyCachedExpert: (
+          /** @type {import('./routed-expert-plan.js').RoutedExpertBankPlan} */ plan,
+          /** @type {number} */ expert,
+          /** @type {ReadonlyMap<string, GPUBuffer>} */ planes,
+          /** @type {number} */ slot,
+          /** @type {AbortSignal} */ signal,
+        ) => this.#copy(plan, expert, planes, slot, signal),
+        copyCachedExperts: (
+          /** @type {import('./routed-expert-plan.js').RoutedExpertBankPlan} */ plan,
+          /** @type {ReadonlyArray<{ expert: number; slot: number }>} */ items,
+          /** @type {ReadonlyMap<string, GPUBuffer>} */ planes,
+          /** @type {AbortSignal} */ signal,
+        ) => this.#copyMany(plan, items, planes, signal),
+        rememberExpert: (
+          /** @type {import('./routed-expert-plan.js').RoutedExpertBankPlan} */ plan,
+          /** @type {number} */ expert,
+          /** @type {Uint8Array} */ bytes,
+          /** @type {AbortSignal} */ signal,
+        ) => this.#remember(plan, expert, bytes, signal),
+      } : {};
+      this.#compact = new CompactExpertCache({
+        ...options,
+        policy,
+        compactLayerCount,
+        reservedCacheGpuBytes: this.#placement.cacheUpperBytes,
+        reservedStagingBytes: mappedWriterBudget,
+        externalStagingBytes: () => (this.#mapped?.getStats().mappedBytes ?? 0) + this.#uploadingBytes,
+        ...mappedCallbacks,
+      }, this.#stats);
     }
   }
 
   /** @param {GPUBufferDescriptor} descriptor */
   #allocate(descriptor) {
     const bytes = Number(descriptor.size), { device, policy } = this.#options;
+    const cacheResidentBytes = this.#stats.residentBytes - (this.#compact?.stagingRingBytes ?? 0);
     if (!Number.isSafeInteger(bytes) || bytes < 4 || bytes > device.limits.maxBufferSize
-      || this.#stats.residentBytes + bytes > this.#placement.cacheUpperBytes
+      || cacheResidentBytes + bytes > this.#placement.cacheUpperBytes
       || this.#options.otherGpuBytes() + this.#stats.residentBytes + bytes > policy.gpuBudgetBytes - policy.reserveBytes) {
       throw new Error('Tiered expert allocation exceeds admitted cache or device budget.');
     }
@@ -184,7 +217,10 @@ export class TieredExpertCache {
 
   #sampleStaging() {
     this.#stats.peakStagingBytes = Math.max(this.#stats.peakStagingBytes,
-      (this.#options.rangeLease?.memoryBytes ?? 0) + (this.#mapped?.getStats().mappedBytes ?? 0) + this.#uploadingBytes);
+      (this.#options.rangeLease?.memoryBytes ?? 0)
+      + (this.#compact?.stagingRingBytes ?? 0)
+      + (this.#mapped?.getStats().mappedBytes ?? 0)
+      + this.#uploadingBytes);
   }
 
   /** @type {import('./tiered-expert-cache.js').TieredExpertCache['preload']} */
@@ -338,6 +374,7 @@ export class TieredExpertCache {
     const errors = [];
     try { await this.#mapped?.close(); } catch (error) { errors.push(error); }
     try { await this.#compact?.destroy(); } catch (error) { errors.push(error); }
+    try { await destroyMappedExpertStaging(this.#options); } catch (error) { errors.push(error); }
     try { await this.#options.device.queue.onSubmittedWorkDone(); }
     catch (error) { if (!isDeviceLost(this.#options.device)) errors.push(error); }
     // Mapped allocations retain their own retryable ownership if close failed.

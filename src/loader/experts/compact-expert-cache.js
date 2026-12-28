@@ -2,7 +2,7 @@ import { DEFAULT_EXPERT_CACHE_CONFIG, validateQwen35RoutedConfig } from "../../c
 import { createWeightBuffer } from '../../gpu/weight-buffer.js';
 import { isDeviceLost } from '../../memory/device-residency.js';
 import { readRoutedExpertRange, readRoutedExpertPayload, readRoutedExpertsLease, readRoutedExpertPlaneLeases, recordRoutedExpertSourceTimings, assertExpertReadShape } from './routed-expert-source.js';
-import { getMappedExpertStaging, stageRoutedExperts } from './mapped-expert-staging.js';
+import { CompactStagingRing, getMappedExpertStaging, stageRoutedExperts } from './mapped-expert-staging.js';
 
 /** @type {typeof import('./compact-expert-cache.js').compactExpertCapacity} */
 export function compactExpertCapacity(plan, options) {
@@ -35,6 +35,8 @@ export class CompactExpertCache {
   #staging = 0;
   /** @type {Array<{ bytes: Uint8Array | null }>} */
   #readers = [];
+  /** @type {CompactStagingRing} */
+  #ring;
 
   /** @param {import('./compact-expert-cache.js').CompactExpertCacheOptions} options
    * @param {import('./routed-expert-source.js').RoutedExpertCounters} stats */
@@ -51,6 +53,15 @@ export class CompactExpertCache {
     }
     this.#staging = lease?.memoryBytes ?? 0;
     this.#stats.peakStagingBytes = Math.max(this.#stats.peakStagingBytes, this.#staging);
+    this.#ring = new CompactStagingRing({
+      options, stats,
+      getStaging: () => this.#staging,
+      addStaging: bytes => { this.#staging += bytes; },
+      subStaging: bytes => { this.#staging -= bytes; },
+      reservedCacheGpuBytes: options.reservedCacheGpuBytes ?? options.policy.cacheBytes,
+      reservedStagingBytes: options.reservedStagingBytes ?? 0,
+      externalStagingBytes: options.externalStagingBytes ?? (() => 0),
+    });
   }
 
   #chunkBytes() {
@@ -124,17 +135,19 @@ export class CompactExpertCache {
     let failure;
     try {
       signal.throwIfAborted();
-      for (const [index, plane] of plan.planes.entries()) {
-        signal.throwIfAborted();
-        const buffer = pool.planes.get(plane.role);
-        if (!buffer) throw new Error('Compact expert plane is missing.');
-        const uploadStart = performance.now();
-        this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes, leases[index].bytes);
-        const elapsed = performance.now() - uploadStart;
-        this.#stats.uploadEnqueueMs += elapsed;
-        pool.stats.uploadEnqueueMs += elapsed;
-        this.#stats.uploadBytes += plane.expertBytes;
-        pool.stats.uploadBytes += plane.expertBytes;
+      if (!(await this.#ring.uploadPlaneLeases(plan, pool, slot, leases, signal))) {
+        for (const [index, plane] of plan.planes.entries()) {
+          signal.throwIfAborted();
+          const buffer = pool.planes.get(plane.role);
+          if (!buffer) throw new Error('Compact expert plane is missing.');
+          const uploadStart = performance.now();
+          this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes, leases[index].bytes);
+          const elapsed = performance.now() - uploadStart;
+          this.#stats.uploadEnqueueMs += elapsed;
+          pool.stats.uploadEnqueueMs += elapsed;
+          this.#stats.uploadBytes += plane.expertBytes;
+          pool.stats.uploadBytes += plane.expertBytes;
+        }
       }
     } catch (error) { failure = error; throw error; }
     finally {
@@ -270,6 +283,34 @@ export class CompactExpertCache {
 
   /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
    * @param {import('./compact-expert-cache.js').CompactExpertPool} pool
+   * @param {Uint8Array} leaseBytes
+   * @param {ReadonlyArray<{expert: number, slot: number}>} items
+   * @param {ReadonlyMap<number, number>} indexByExpert @param {AbortSignal} signal */
+  #writeBatchFallback(plan, pool, leaseBytes, items, indexByExpert, signal) {
+    for (const { expert, slot } of items) {
+      const index = indexByExpert.get(expert);
+      if (index === undefined) throw new Error('Compact expert fallback source index is missing.');
+      const bytes = leaseBytes.subarray(index * plan.expertBytes, (index + 1) * plan.expertBytes);
+      let offset = 0;
+      for (const plane of plan.planes) {
+        signal.throwIfAborted();
+        const buffer = pool.planes.get(plane.role);
+        if (!buffer) throw new Error('Compact expert plane is missing.');
+        const uploadStart = performance.now();
+        this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes,
+          bytes.subarray(offset, offset + plane.expertBytes));
+        const elapsed = performance.now() - uploadStart;
+        this.#stats.uploadEnqueueMs += elapsed;
+        pool.stats.uploadEnqueueMs += elapsed;
+        this.#stats.uploadBytes += plane.expertBytes;
+        pool.stats.uploadBytes += plane.expertBytes;
+        offset += plane.expertBytes;
+      }
+    }
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
+   * @param {import('./compact-expert-cache.js').CompactExpertPool} pool
    * @param {Array<{expert: number, slot: number}>} misses @param {AbortSignal} signal */
   async #fillBatch(plan, pool, misses, signal) {
     if (await this.#stage(plan, pool, misses, signal)) return;
@@ -277,24 +318,23 @@ export class CompactExpertCache {
     const started = performance.now();
     const lease = await readRoutedExpertsLease(this.#options, this.#stats, plan, misses.map(row => row.expert), signal, pool.stats);
     try {
-      for (const [index, { expert, slot }] of misses.entries()) {
-        const bytes = lease.bytes.subarray(index * plan.expertBytes, (index + 1) * plan.expertBytes);
-        await this.#options.rememberExpert?.(plan, expert, bytes, signal);
-        if (this.#copyCached(plan, pool, expert, slot, signal)) continue;
-        let offset = 0;
-        for (const plane of plan.planes) {
+      const indexByExpert = new Map(misses.map((row, index) => [row.expert, index]));
+      let unadmitted = misses;
+      if (this.#options.rememberExpert) {
+        for (const [index, { expert }] of misses.entries()) {
           signal.throwIfAborted();
-          const buffer = pool.planes.get(plane.role);
-          if (!buffer) throw new Error('Compact expert plane is missing.');
-          const uploadStart = performance.now();
-          this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes,
-            bytes.subarray(offset, offset + plane.expertBytes));
-          const elapsed = performance.now() - uploadStart;
-          this.#stats.uploadEnqueueMs += elapsed;
-          pool.stats.uploadEnqueueMs += elapsed;
-          this.#stats.uploadBytes += plane.expertBytes;
-          pool.stats.uploadBytes += plane.expertBytes;
-          offset += plane.expertBytes;
+          const bytes = lease.bytes.subarray(index * plan.expertBytes, (index + 1) * plan.expertBytes);
+          await this.#options.rememberExpert(plan, expert, bytes, signal);
+        }
+        signal.throwIfAborted();
+        unadmitted = this.#copyCachedBatch(plan, pool, misses, signal);
+      }
+      if (unadmitted.length) {
+        signal.throwIfAborted();
+        const fallback = (/** @type {ReadonlyArray<{expert: number, slot: number}>} */ remaining) =>
+          this.#writeBatchFallback(plan, pool, lease.bytes, remaining, indexByExpert, signal);
+        if (!(await this.#ring.uploadBatch(plan, pool, lease.bytes, unadmitted, indexByExpert, fallback, signal))) {
+          fallback(unadmitted);
         }
       }
     } finally {
@@ -515,7 +555,9 @@ export class CompactExpertCache {
   /** @param {number} layer */
   hasLayer(layer) { return (this.#pools.get(layer)?.entries.size ?? 0) > 0; }
 
-  get residentBytes() { return this.#bytes; }
+  get residentBytes() { return this.#bytes + this.#ring.bytes; }
+
+  get stagingRingBytes() { return this.#ring.bytes; }
 
   getStats() {
     return { cacheBytes: this.#bytes, workingBytes: 0,
@@ -525,13 +567,16 @@ export class CompactExpertCache {
 
   async destroy() {
     const errors = [];
+    await this.#ring.beginDestroy();
     try { await this.#options.device.queue.onSubmittedWorkDone(); }
     catch (error) { if (!isDeviceLost(this.#options.device)) errors.push(error); }
     this.#clearReaderStaging();
-    for (const buffer of this.#owned) {
+    this.#ring.retireAll(errors);
+    for (const buffer of [...this.#owned]) {
       try { this.#retire(buffer); } catch (error) { errors.push(error); }
     }
     if (!this.#owned.size) this.#pools.clear();
+    if (!this.#ring.liveSlots && !this.#owned.size) this.#staging = 0;
     if (errors.length) throw new AggregateError(errors, 'Compact expert cleanup failed.');
   }
 }

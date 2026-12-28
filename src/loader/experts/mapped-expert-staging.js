@@ -1,5 +1,12 @@
+import { DEFAULT_EXPERT_CACHE_CONFIG } from '../../config/schema/runtime/loading.schema.js';
+import { isDeviceLost } from '../../memory/device-residency.js';
 import { recordRoutedExpertSourceTimings } from './routed-expert-source.js';
 import { trace, isTraceEnabled } from '../../debug/index.js';
+
+/** @param {Uint8Array} destination @param {number} offset @param {Uint8Array} source */
+function copyBytesInto(destination, offset, source) {
+  destination.set(source, offset);
+}
 
 /*
  * Staged expert uploads for policy.uploadStaging === 'mapped'.
@@ -396,4 +403,335 @@ export async function stageRoutedExperts(staging, stats, plan, experts, targetOf
     layerStats.sourceReadBytes += at; layerStats.uploadBytes += at; layerStats.sourceReadWaitMs += elapsed;
   }
   return true;
+}
+
+/** @typedef {{ buffer: GPUBuffer, view: Uint8Array | null, usable: boolean }} CompactStagingSlot */
+
+export class CompactStagingRing {
+  /** @type {import('./mapped-expert-staging.js').CompactStagingRingHost} */
+  #host;
+  #closed = false;
+  #disabled = false;
+  #slotBytes = 0;
+  #maxSlots = 0;
+  #bytes = 0;
+  /** @type {CompactStagingSlot[]} */
+  #slots = [];
+  /** @type {CompactStagingSlot[]} */
+  #free = [];
+  /** @type {Array<(slot: CompactStagingSlot | null) => void>} */
+  #waiters = [];
+  /** @type {Set<Promise<void>>} */
+  #remapping = new Set();
+
+  /** @param {import('./mapped-expert-staging.js').CompactStagingRingHost} host */
+  constructor(host) {
+    this.#host = host;
+  }
+
+  get bytes() { return this.#bytes; }
+
+  get liveSlots() { return this.#slots.length; }
+
+  #canUse() {
+    const { device } = this.#host.options;
+    if (this.#closed || this.#disabled || isDeviceLost(device)) return false;
+    if (typeof GPUBufferUsage === 'undefined' || typeof GPUBufferUsage.MAP_WRITE !== 'number'
+      || typeof GPUMapMode === 'undefined' || typeof GPUMapMode.WRITE !== 'number') {
+      return false;
+    }
+    return typeof device.createCommandEncoder === 'function' && typeof device.queue?.submit === 'function';
+  }
+
+  /** @param {number} slotBytes */
+  #canAllocate(slotBytes) {
+    const { options, stats, getStaging, reservedCacheGpuBytes, reservedStagingBytes, externalStagingBytes } = this.#host;
+    const { device, policy } = options;
+    const effectiveStaging = getStaging() + Math.max(reservedStagingBytes, externalStagingBytes());
+    const effectiveGpu = Math.max(stats.residentBytes, reservedCacheGpuBytes + this.#bytes);
+    return slotBytes >= 4 && slotBytes <= device.limits.maxBufferSize
+      && effectiveStaging + slotBytes <= policy.stagingBytes
+      && options.otherGpuBytes() + effectiveGpu + slotBytes <= policy.gpuBudgetBytes - policy.reserveBytes;
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan @param {number} requestedExperts */
+  #resolveSlotBytes(plan, requestedExperts) {
+    if (this.#slotBytes > 0) return this.#slotBytes;
+    const { options, stats, getStaging, reservedCacheGpuBytes, reservedStagingBytes, externalStagingBytes } = this.#host;
+    const { device, policy } = options;
+    const minSlotBytes = Math.ceil(plan.expertBytes / 4) * 4;
+    const availStaging = policy.stagingBytes - (getStaging() + Math.max(reservedStagingBytes, externalStagingBytes()));
+    const availGpu = policy.gpuBudgetBytes - policy.reserveBytes
+      - (options.otherGpuBytes() + Math.max(stats.residentBytes, reservedCacheGpuBytes + this.#bytes));
+    const maxFitting = Math.min(availStaging, availGpu, device.limits.maxBufferSize);
+    if (maxFitting < minSlotBytes) return 0;
+    const requestedBatch = policy.expertBatchSize ?? DEFAULT_EXPERT_CACHE_CONFIG.qwen35Routed.expertBatchSize;
+    const leaseMaxExperts = options.rangeLease
+      ? Math.max(1, Math.floor(options.rangeLease.maxPartBytes / plan.expertBytes))
+      : 1;
+    const desiredBatchExperts = Math.max(1, Math.max(requestedExperts, Math.min(requestedBatch, leaseMaxExperts)));
+    const expertsPerSlot = Math.max(1, Math.min(desiredBatchExperts, Math.floor(maxFitting / minSlotBytes)));
+    const slotBytes = Math.ceil((expertsPerSlot * plan.expertBytes) / 4) * 4;
+    if (!this.#canAllocate(slotBytes)) return 0;
+    this.#slotBytes = slotBytes;
+    const totalStagingBudget = Math.max(0, policy.stagingBytes - (options.rangeLease?.memoryBytes ?? 0) - reservedStagingBytes);
+    this.#maxSlots = Math.min(MAX_SLOTS, Math.max(1, Math.floor(totalStagingBudget / slotBytes)));
+    return slotBytes;
+  }
+
+  /** @param {number} slotBytes */
+  #allocate(slotBytes) {
+    const { options, stats, addStaging, getStaging, externalStagingBytes } = this.#host;
+    const buffer = options.device.createBuffer({
+      label: 'compact_expert_staging_ring',
+      size: slotBytes,
+      usage: GPUBufferUsage.MAP_WRITE | GPUBufferUsage.COPY_SRC,
+      mappedAtCreation: true,
+    });
+    if (typeof buffer.getMappedRange !== 'function' || typeof buffer.unmap !== 'function'
+      || typeof buffer.mapAsync !== 'function') {
+      buffer.destroy();
+      this.#disabled = true;
+      return null;
+    }
+    /** @type {Uint8Array} */
+    let view;
+    try {
+      view = new Uint8Array(buffer.getMappedRange(0, slotBytes));
+    } catch {
+      buffer.destroy();
+      this.#disabled = true;
+      return null;
+    }
+    const slot = { buffer, view, usable: true };
+    this.#slots.push(slot);
+    addStaging(buffer.size);
+    this.#bytes += buffer.size;
+    stats.residentBytes += buffer.size;
+    stats.peakStagingBytes = Math.max(stats.peakStagingBytes, getStaging() + externalStagingBytes());
+    stats.peakResidentBytes = Math.max(stats.peakResidentBytes, stats.residentBytes);
+    stats.peakAccountedGpuBytes = Math.max(stats.peakAccountedGpuBytes,
+      options.otherGpuBytes() + stats.residentBytes);
+    return slot;
+  }
+
+  /** @param {CompactStagingSlot} slot */
+  #retire(slot) {
+    slot.usable = false;
+    slot.view = null;
+    slot.buffer.destroy();
+    const index = this.#slots.indexOf(slot);
+    if (index !== -1) {
+      this.#slots.splice(index, 1);
+      this.#host.subStaging(slot.buffer.size);
+      this.#bytes -= slot.buffer.size;
+      this.#host.stats.residentBytes -= slot.buffer.size;
+    }
+  }
+
+  #drainWaitersIfEmpty() {
+    if (!this.#slots.some(candidate => candidate.usable)) {
+      for (const waiter of this.#waiters.splice(0)) waiter(null);
+    }
+  }
+
+  /** @param {CompactStagingSlot} slot */
+  #poison(slot) {
+    slot.usable = false;
+    slot.view = null;
+    try { this.#retire(slot); } catch { /* retryable on destroy */ }
+    this.#drainWaitersIfEmpty();
+  }
+
+  /** @param {CompactStagingSlot} slot */
+  #give(slot) {
+    if (this.#closed || !slot.usable || !slot.view) return;
+    const waiter = this.#waiters.shift();
+    if (waiter) waiter(slot);
+    else this.#free.push(slot);
+  }
+
+  /** @param {CompactStagingSlot} slot */
+  #remap(slot) {
+    if (this.#closed) return;
+    const operation = slot.buffer.mapAsync(GPUMapMode.WRITE).then(() => {
+      if (this.#closed || !slot.usable) return;
+      slot.view = new Uint8Array(slot.buffer.getMappedRange(0, slot.buffer.size));
+      this.#give(slot);
+    }).catch(() => this.#poison(slot));
+    this.#remapping.add(operation);
+    operation.finally(() => this.#remapping.delete(operation));
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
+   * @param {number} requestedExperts @param {AbortSignal} signal
+   * @returns {Promise<CompactStagingSlot | null>} */
+  #take(plan, requestedExperts, signal) {
+    if (this.#closed || this.#disabled || signal.aborted) return Promise.resolve(null);
+    const ready = this.#free.pop();
+    if (ready) return Promise.resolve(ready);
+    const slotBytes = this.#resolveSlotBytes(plan, requestedExperts);
+    if (slotBytes > 0 && this.#slots.length < this.#maxSlots && this.#canAllocate(slotBytes)) {
+      const slot = this.#allocate(slotBytes);
+      if (slot) return Promise.resolve(slot);
+      if (this.#disabled) return Promise.resolve(null);
+    }
+    if (!this.#slots.some(candidate => candidate.usable)) return Promise.resolve(null);
+    return new Promise(resolve => {
+      const onAbort = () => {
+        const index = this.#waiters.indexOf(entry);
+        if (index !== -1) this.#waiters.splice(index, 1);
+        resolve(null);
+      };
+      /** @param {CompactStagingSlot | null} slot */
+      const entry = (slot) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(slot);
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      this.#waiters.push(entry);
+    });
+  }
+
+  /** @param {CompactStagingSlot} slot
+   * @param {ReadonlyArray<{ sourceOffset: number, target: GPUBuffer, targetOffset: number, bytes: number }>} copies
+   * @param {import('./compact-expert-cache.js').CompactExpertPool} pool
+   * @param {number} chunkBytes @param {number} uploadStart */
+  #submitCopies(slot, copies, pool, chunkBytes, uploadStart) {
+    const { options, stats } = this.#host;
+    const encoder = options.device.createCommandEncoder({ label: 'compact_expert_staging_upload' });
+    for (const copy of copies) {
+      encoder.copyBufferToBuffer(slot.buffer, copy.sourceOffset, copy.target, copy.targetOffset, copy.bytes);
+    }
+    options.device.queue.submit([encoder.finish()]);
+    const elapsed = performance.now() - uploadStart;
+    stats.uploadEnqueueMs += elapsed;
+    pool.stats.uploadEnqueueMs += elapsed;
+    stats.uploadBytes += chunkBytes;
+    pool.stats.uploadBytes += chunkBytes;
+    stats.expertCopySubmissions++;
+  }
+
+  /** @type {import('./mapped-expert-staging.js').CompactStagingRing['uploadBatch']} */
+  async uploadBatch(plan, pool, leaseBytes, items, indexByExpert, fallback, signal) {
+    if (!items.length || !this.#canUse()) return false;
+    if (plan.expertBytes % 4 !== 0 || plan.planes.some(plane => plane.expertBytes % 4 !== 0)) return false;
+    if (this.#slotBytes > 0 && plan.expertBytes > this.#slotBytes) return false;
+    let cursor = 0;
+    while (cursor < items.length) {
+      signal.throwIfAborted();
+      const slot = await this.#take(plan, items.length - cursor, signal);
+      if (!slot) {
+        signal.throwIfAborted();
+        if (cursor === 0) return false;
+        fallback(items.slice(cursor));
+        return true;
+      }
+      let unmapped = false;
+      let poisoned = false;
+      try {
+        signal.throwIfAborted();
+        const maxExperts = !this.#closed && slot.view ? Math.floor(slot.buffer.size / plan.expertBytes) : 0;
+        if (maxExperts < 1 || !slot.view) {
+          if (cursor === 0) return false;
+          fallback(items.slice(cursor));
+          return true;
+        }
+        const chunk = items.slice(cursor, cursor + maxExperts);
+        const uploadStart = performance.now();
+        let chunkBytes = 0;
+        /** @type {Array<{ sourceOffset: number, target: GPUBuffer, targetOffset: number, bytes: number }>} */
+        const copies = [];
+        for (const { expert, slot: targetSlot } of chunk) {
+          signal.throwIfAborted();
+          const sourceIndex = indexByExpert.get(expert);
+          if (sourceIndex === undefined) throw new Error('Compact expert staging source index is missing.');
+          const expertOffset = sourceIndex * plan.expertBytes;
+          const slotBase = chunkBytes;
+          copyBytesInto(slot.view, slotBase, leaseBytes.subarray(expertOffset, expertOffset + plan.expertBytes));
+          let planeOffset = 0;
+          for (const plane of plan.planes) {
+            const target = pool.planes.get(plane.role);
+            if (!target) throw new Error('Compact expert plane is missing.');
+            copies.push({
+              sourceOffset: slotBase + planeOffset,
+              target,
+              targetOffset: targetSlot * plane.expertBytes,
+              bytes: plane.expertBytes,
+            });
+            planeOffset += plane.expertBytes;
+          }
+          chunkBytes += plan.expertBytes;
+        }
+        signal.throwIfAborted();
+        try { slot.view = null; slot.buffer.unmap(); unmapped = true; }
+        catch (error) { poisoned = true; throw error; }
+        this.#submitCopies(slot, copies, pool, chunkBytes, uploadStart);
+        cursor += chunk.length;
+      } finally {
+        if (unmapped) this.#remap(slot);
+        else if (poisoned || !slot.view) this.#poison(slot);
+        else this.#give(slot);
+      }
+    }
+    return true;
+  }
+
+  /** @type {import('./mapped-expert-staging.js').CompactStagingRing['uploadPlaneLeases']} */
+  async uploadPlaneLeases(plan, pool, targetSlot, leases, signal) {
+    if (!this.#canUse()) return false;
+    if (plan.expertBytes % 4 !== 0 || plan.planes.some(plane => plane.expertBytes % 4 !== 0)) return false;
+    if (this.#slotBytes > 0 && plan.expertBytes > this.#slotBytes) return false;
+    const slot = await this.#take(plan, 1, signal);
+    if (!slot) {
+      signal.throwIfAborted();
+      return false;
+    }
+    let unmapped = false;
+    let poisoned = false;
+    try {
+      signal.throwIfAborted();
+      if (this.#closed || !slot.view || slot.buffer.size < plan.expertBytes) return false;
+      const uploadStart = performance.now();
+      let offset = 0;
+      /** @type {Array<{ sourceOffset: number, target: GPUBuffer, targetOffset: number, bytes: number }>} */
+      const copies = [];
+      for (const [index, plane] of plan.planes.entries()) {
+        signal.throwIfAborted();
+        const target = pool.planes.get(plane.role);
+        if (!target) throw new Error('Compact expert plane is missing.');
+        copyBytesInto(slot.view, offset, leases[index].bytes);
+        copies.push({
+          sourceOffset: offset,
+          target,
+          targetOffset: targetSlot * plane.expertBytes,
+          bytes: plane.expertBytes,
+        });
+        offset += plane.expertBytes;
+      }
+      signal.throwIfAborted();
+      try { slot.view = null; slot.buffer.unmap(); unmapped = true; }
+      catch (error) { poisoned = true; throw error; }
+      this.#submitCopies(slot, copies, pool, offset, uploadStart);
+      return true;
+    } finally {
+      if (unmapped) this.#remap(slot);
+      else if (poisoned || !slot.view) this.#poison(slot);
+      else this.#give(slot);
+    }
+  }
+
+  async beginDestroy() {
+    this.#closed = true;
+    for (const waiter of this.#waiters.splice(0)) waiter(null);
+    this.#free.length = 0;
+    await Promise.allSettled([...this.#remapping]);
+  }
+
+  /** @param {unknown[]} errors */
+  retireAll(errors) {
+    for (const slot of [...this.#slots]) {
+      try { this.#retire(slot); } catch (error) { errors.push(error); }
+    }
+  }
 }

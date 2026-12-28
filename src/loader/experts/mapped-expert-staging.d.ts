@@ -1,3 +1,4 @@
+import type { CompactExpertCacheOptions, CompactExpertPool } from './compact-expert-cache.js';
 import type { CompactLayerStats, RoutedExpertCacheOptions } from './routed-expert-cache.js';
 import type { RoutedExpertBankPlan, RoutedExpertPlane } from './routed-expert-plan.js';
 import type { RoutedExpertCounters } from './routed-expert-source.js';
@@ -53,3 +54,39 @@ export function destroyMappedExpertStaging(options: RoutedExpertCacheOptions): P
 export function stageRoutedExperts(staging: MappedExpertStaging, stats: RoutedExpertCounters, plan: RoutedExpertBankPlan,
   experts: ReadonlyArray<number>, targetOf: (expert: number, plane: RoutedExpertPlane) => { buffer: GPUBuffer; offset: number },
   signal: AbortSignal, beforeSubmit: (() => void) | null, layerStats: CompactLayerStats | null): Promise<boolean>;
+
+export interface CompactStagingRingHost {
+  options: CompactExpertCacheOptions;
+  stats: RoutedExpertCounters;
+  getStaging: () => number;
+  addStaging: (bytes: number) => void;
+  subStaging: (bytes: number) => void;
+  reservedCacheGpuBytes: number;
+  reservedStagingBytes: number;
+  externalStagingBytes: () => number;
+}
+
+/** Bounded reusable MAP_WRITE staging ring for unadmitted compact expert batches. */
+export declare class CompactStagingRing {
+  constructor(host: CompactStagingRingHost);
+  readonly bytes: number;
+  readonly liveSlots: number;
+  uploadBatch(
+    plan: RoutedExpertBankPlan,
+    pool: CompactExpertPool,
+    leaseBytes: Uint8Array,
+    items: ReadonlyArray<{ expert: number; slot: number }>,
+    indexByExpert: ReadonlyMap<number, number>,
+    fallback: (remaining: ReadonlyArray<{ expert: number; slot: number }>) => void,
+    signal: AbortSignal,
+  ): Promise<boolean>;
+  uploadPlaneLeases(
+    plan: RoutedExpertBankPlan,
+    pool: CompactExpertPool,
+    targetSlot: number,
+    leases: ReadonlyArray<{ bytes: Uint8Array }>,
+    signal: AbortSignal,
+  ): Promise<boolean>;
+  beginDestroy(): Promise<void>;
+  retireAll(errors: unknown[]): void;
+}
