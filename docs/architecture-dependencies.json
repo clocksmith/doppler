@@ -6040,6 +6040,7 @@
         "tests/formats/tflite-types.test.js",
         "tests/gpu/adam-logical-shape-contract.test.js",
         "tests/gpu/attention-decode-chunked-gpu.test.js",
+        "tests/gpu/attention-decode-splitk-gpu.test.js",
         "tests/gpu/attention-online-constants.test.js",
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
