@@ -1,7 +1,8 @@
 // Fused Multi-Head Attention Kernel (head_dim 512, f16 QKV + f16 output)
 //
 // Pure-f16 activation twin of attention_head512_f16kv.wgsl for Gemma-4 global
-// prefill layers. Q/K/V, softmax state, and output buffers are f16.
+// prefill layers. Q/K/V and output buffers are f16.
+// Scores and sums are f32: in f16 a sum drops every weight below 2^-11 of it, more with each key.
 
 enable f16;
 
@@ -9,7 +10,7 @@ const BLOCK_SIZE: u32 = 16u;
 const WORKGROUP_SIZE: u32 = BLOCK_SIZE;
 const HEAD_DIM: u32 = 512u;
 const HEAD_DIM_VECS: u32 = 128u;
-const NEG_INF = f16(-65504.0);
+const NEG_INF: f32 = -3.402823e+38;
 
 struct Uniforms {
     num_heads: u32,
@@ -87,15 +88,14 @@ fn main(
     let kv_head_idx = get_kv_head_idx(head_idx);
     let seq_len = get_kv_len();
     let query_len = u.query_len;
-    let scale = f16(u.scale);
-    let softcap = f16(u.attn_softcap);
+    let scale = u.scale;
 
     let query_pos = query_block_idx * BLOCK_SIZE + thread_idx;
     let valid_query = query_pos < query_len;
     let abs_query = query_pos + u.start_pos;
 
     var q_local: array<vec4<f16>, HEAD_DIM_VECS>;
-    var acc: array<vec4<f16>, HEAD_DIM_VECS>;
+    var acc: array<vec4<f32>, HEAD_DIM_VECS>;
 
     if (valid_query) {
         let q_offset = query_pos * num_heads * HEAD_DIM + head_idx * HEAD_DIM;
@@ -107,12 +107,12 @@ fn main(
                 Q[base + 2u],
                 Q[base + 3u]
             );
-            acc[d4] = vec4<f16>(f16(0.0));
+            acc[d4] = vec4<f32>(0.0);
         }
     }
 
-    var m_i: f16 = NEG_INF;
-    var l_i: f16 = f16(0.0);
+    var m_i: f32 = NEG_INF;
+    var l_i: f32 = 0.0;
 
     let num_kv_blocks = (seq_len + BLOCK_SIZE - 1u) / BLOCK_SIZE;
     var min_key_pos: u32 = 0u;
@@ -139,13 +139,14 @@ fn main(
     for (var kv_block: u32 = 0u; kv_block < num_kv_blocks; kv_block = kv_block + 1u) {
         let kv_block_start = kv_block * BLOCK_SIZE;
 
-        var scores: array<f16, BLOCK_SIZE>;
-        var key_active: array<u32, BLOCK_SIZE>;
-        var probs: array<f16, BLOCK_SIZE>;
+        var scores: array<f32, BLOCK_SIZE> = array<f32, BLOCK_SIZE>();
+        var key_active: array<u32, BLOCK_SIZE> = array<u32, BLOCK_SIZE>();
+        // A weight is never negative: -1 stands for a key that this query does not see.
+        var probs: array<f32, BLOCK_SIZE> = array<f32, BLOCK_SIZE>();
         for (var k_init: u32 = 0u; k_init < BLOCK_SIZE; k_init = k_init + 1u) {
-            scores[k_init] = f16(0.0);
+            scores[k_init] = 0.0;
             key_active[k_init] = 0u;
-            probs[k_init] = f16(0.0);
+            probs[k_init] = -1.0;
         }
 
         if (valid_query) {
@@ -179,24 +180,24 @@ fn main(
 
         workgroupBarrier();
 
-        var m_new: f16 = m_i;
+        var m_new: f32 = m_i;
         if (valid_query) {
-            var block_max: f16 = NEG_INF;
+            var block_max: f32 = NEG_INF;
             for (var k: u32 = 0u; k < BLOCK_SIZE; k = k + 1u) {
                 if (key_active[k] == 0u) { continue; }
 
                 let key_row = k * HEAD_DIM_VECS;
-                var dot_partial: f16 = f16(0.0);
+                var dot_partial: f32 = 0.0;
                 for (var d4: u32 = 0u; d4 < HEAD_DIM_VECS; d4 = d4 + 1u) {
                     dot_partial = dot_partial + dot(
-                        q_local[d4],
-                        shared_block[key_row + d4]
+                        vec4<f32>(q_local[d4]),
+                        vec4<f32>(shared_block[key_row + d4])
                     );
                 }
 
                 var s = dot_partial * scale;
-                if (softcap > f16(0.0)) {
-                    s = tanh(s / softcap) * softcap;
+                if (u.attn_softcap > 0.0) {
+                    s = tanh(s / u.attn_softcap) * u.attn_softcap;
                 }
                 scores[k] = s;
                 block_max = max(block_max, s);
@@ -240,14 +241,16 @@ fn main(
         workgroupBarrier();
 
         if (valid_query) {
-            for (var k: u32 = 0u; k < BLOCK_SIZE; k = k + 1u) {
-                let p = probs[k];
-                if (p == f16(0.0)) { continue; }
-
-                let value_row = k * HEAD_DIM_VECS;
-                for (var d4: u32 = 0u; d4 < HEAD_DIM_VECS; d4 = d4 + 1u) {
-                    acc[d4] = acc[d4] + p * shared_block[value_row + d4];
+            // One value of the output at a time over the keys, so acc is read and written once a block and not once a
+            // key. A key that this query does not see is left out: its value may not be finite. Any other is added, and
+            // one with a broken score or value has to spoil the output, or nobody notices it.
+            for (var d4: u32 = 0u; d4 < HEAD_DIM_VECS; d4 = d4 + 1u) {
+                var sum = acc[d4];
+                for (var k: u32 = 0u; k < BLOCK_SIZE; k = k + 1u) {
+                    let p = probs[k];
+                    sum = select(sum, sum + p * vec4<f32>(shared_block[k * HEAD_DIM_VECS + d4]), p != -1.0);
                 }
+                acc[d4] = sum;
             }
             m_i = m_new;
         }
@@ -257,9 +260,9 @@ fn main(
 
     if (valid_query) {
         let out_offset = query_pos * num_heads * HEAD_DIM + head_idx * HEAD_DIM;
-        let inv_l_i = select(f16(0.0), f16(1.0) / l_i, l_i > f16(0.0));
+        let inv_l_i = select(0.0, 1.0 / l_i, l_i > 0.0);
         for (var d4: u32 = 0u; d4 < HEAD_DIM_VECS; d4 = d4 + 1u) {
-            let out_vec = acc[d4] * inv_l_i;
+            let out_vec = vec4<f16>(acc[d4] * inv_l_i);
             let base = out_offset + d4 * 4u;
             output[base] = out_vec.x;
             output[base + 1u] = out_vec.y;

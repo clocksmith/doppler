@@ -57,13 +57,15 @@ internal arithmetic across the model path:
 - Q4K projection reductions:
   `fused_matmul_q4_multicol_f16a.wgsl`,
   `fused_matmul_q4_widetile_f16a.wgsl`
-- Attention reductions and softmax:
-  `attention_decode_online_f16.wgsl`, `attention_small_f16.wgsl`,
-  `attention_head512_f16.wgsl`
 - Utility math:
   `rmsnorm_f16.wgsl`, `rope_f16.wgsl`, `gelu_f16.wgsl`,
   `residual_f16.wgsl`, `matmul_f16_tiled.wgsl`,
   `matmul_gemv_subgroup_f16a.wgsl`, `sample_f16.wgsl`
+
+The attention kernels `attention_decode_online_f16.wgsl`, `attention_small_f16.wgsl` and
+`attention_head512_f16.wgsl` take and give f16 but compute scores and sums in f32. Until 0.2.18 they
+summed in f16, where every weight below 2^-11 of the sum is lost: the output was off by several per cent
+at 1,000 tokens and the error grew with the context.
 
 Uniform ABI fields and packed-weight decode helpers still carry f32-compatible
 host encodings where the surrounding API requires it, but the selected shader

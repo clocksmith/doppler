@@ -6042,6 +6042,7 @@
         "tests/gpu/attention-online-constants.test.js",
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
+        "tests/gpu/attention-reference-gpu.test.js",
         "tests/gpu/attention-uniform-bytes.test.js",
         "tests/gpu/bind-group-cache.test.js",
         "tests/gpu/cast-large-dispatch-contract.test.js",
@@ -8843,6 +8844,12 @@
       "kind": "asset",
       "line": 12,
       "expression": "new URL(`../../src/gpu/kernels/attention_prefill_query_tile_${suffix}.wgsl`, import.meta.url)"
+    },
+    {
+      "file": "tests/gpu/attention-reference-gpu.test.js",
+      "kind": "asset",
+      "line": 181,
+      "expression": "new URL(`../../src/gpu/kernels/${shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/fused-ffn-uniform-layout.test.js",

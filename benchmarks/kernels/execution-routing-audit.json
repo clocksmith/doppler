@@ -15,6 +15,11 @@
     },
     {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
+      "kernelId": "attn_head512",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -61,6 +66,21 @@
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
       "kernelId": "sample",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
+      "kernelId": "attn_decode",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
+      "kernelId": "attn_head512",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
+      "kernelId": "attn_small",
       "status": "digest-mismatch"
     },
     {
@@ -632,7 +652,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -740,7 +760,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:206c20f6c9a25ec3fa61581f482d61b1696c2d71dd35ecafe0b9546f9aa53cb9"
+      "digest": "sha256:9fab3b242b7bfd27bd1c8cdeefa2b0333746225314d30f7a36f41227491469bd"
     },
     {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
@@ -773,11 +793,11 @@
           "kernelId": "attn_head512",
           "key": "attention_head512_f16.wgsl#main",
           "declaredDigest": "sha256:e6d5ad9ebeb226524a9f9e664110b3ecd37374e11201f36b8d2683e28254ee0a",
-          "expectedDigest": "sha256:e6d5ad9ebeb226524a9f9e664110b3ecd37374e11201f36b8d2683e28254ee0a",
+          "expectedDigest": "sha256:53c50d3a39c8469b136aafb1267a73127e37620c28cba40dc4f4b35f26b6e866",
           "registeredVariants": [
             "attention/prefill_head512_f16"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "attn_small",
@@ -963,7 +983,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:0a616c60c09738c0fdc7a24c88dbc31345df04aa1a51714bd44df6bfb2f70a61"
+      "digest": "sha256:ac88834043a0d15e7305204d538b6971dbc7590bca3cc1c4ae2346356ce6731b"
     },
     {
       "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
@@ -1126,7 +1146,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -1234,7 +1254,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:3fefc46ef521111f4e0f6370ca021ab075fe492b5b4b11252bc0d931ef126e45"
+      "digest": "sha256:cd157c5794762eb370766c79b6ee86061bb8a365ad81904f72d10afc52fd6e44"
     },
     {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
@@ -2143,7 +2163,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -2216,7 +2236,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:07c390a332d81650c8282a6c6986316d24b6a757abfbb6f7b9004e93ac4b3c4a"
+      "digest": "sha256:f02a90132757754ab3d52ca381bdc2b40357db91acf0adeb86a7965f898fb2de"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
@@ -2229,11 +2249,11 @@
           "kernelId": "attn_decode",
           "key": "attention_decode_online_f16.wgsl#main",
           "declaredDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
-          "expectedDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+          "expectedDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
           "registeredVariants": [
             "attention/decode_online_f16"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "attn_head256",
@@ -2250,22 +2270,22 @@
           "kernelId": "attn_head512",
           "key": "attention_head512_f16.wgsl#main",
           "declaredDigest": "sha256:e6d5ad9ebeb226524a9f9e664110b3ecd37374e11201f36b8d2683e28254ee0a",
-          "expectedDigest": "sha256:e6d5ad9ebeb226524a9f9e664110b3ecd37374e11201f36b8d2683e28254ee0a",
+          "expectedDigest": "sha256:53c50d3a39c8469b136aafb1267a73127e37620c28cba40dc4f4b35f26b6e866",
           "registeredVariants": [
             "attention/prefill_head512_f16"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "attn_small",
           "key": "attention_small_f16.wgsl#main",
           "declaredDigest": "sha256:b8280518cf475a6dce78760f545cd00579ccd7a4f8a42681dd62e888e6557ee9",
-          "expectedDigest": "sha256:b8280518cf475a6dce78760f545cd00579ccd7a4f8a42681dd62e888e6557ee9",
+          "expectedDigest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
           "registeredVariants": [
             "attention/prefill_small_f16",
             "attention/decode_small_f16"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "attn_stream",
@@ -2400,7 +2420,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:913b27db3964f7a039d7f4ead7dac39b3b3783b1e37525e7ed0b1749105a8ac9"
+      "digest": "sha256:efd52ba4267cf3ae3ec458f250deb744f1ca43126e254cb4defab3cff61731f8"
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
@@ -2847,7 +2867,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -2920,7 +2940,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:91629e1192b3e66a261e037fcd8f693179c32ea4e32906f44f430721cfad34a2"
+      "digest": "sha256:035bd39bb0fe7f531a8a8347e34323d87dc1629a0e93d15692edcaf8b99bc365"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
@@ -3347,7 +3367,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -3418,7 +3438,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:c358f098ec31140981bb31eff9cc16e2180714af5600c37a9f8b8420c89c01fc"
+      "digest": "sha256:b1a91c9178f9557cdf4b32d78d5e12855d2b6a08b685ef844f59afbe82071a7f"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
@@ -3632,7 +3652,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -3703,7 +3723,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:d33c96b3c47ab547cecac92d4e8264016c6d0497e6637b77d77b8637b812ee66"
+      "digest": "sha256:27c6e11a5f8c1f393c6092bbbbf0a3672d3a86187003773bbeae6dd5078570ef"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
@@ -3845,7 +3865,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -3947,7 +3967,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:e4c3a369493c2dda47ca3d737d7c05fbb729af17f25ffa42fa5c5142139ea806"
+      "digest": "sha256:d090392d25cbe001c4d9b770c735cfba55bdbd11814a61026dd3acd5916c91e3"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
@@ -4089,7 +4109,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -4248,7 +4268,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:5ef169c50ab9261cce7253eb4644c386cb8cd5d49b5f5c341fbe69689881ae83"
+      "digest": "sha256:7ac7db17cb71fe6576b1115b4516e87cddc609e0999714c8d5e8490080d48e92"
     },
     {
       "manifestPath": "models/local/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json",
@@ -4832,7 +4852,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -5041,7 +5061,7 @@
             "operation": "attention",
             "variantId": "decode_small_f16",
             "descriptorDigest": "sha256:73e287b1b9d72231282e03a82325e9c6dd72cabd3a5a242c3c4614bfbc58a8f8",
-            "kernelDigest": "sha256:b8280518cf475a6dce78760f545cd00579ccd7a4f8a42681dd62e888e6557ee9",
+            "kernelDigest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
             "requires": [
               "shader-f16"
             ]
@@ -5069,7 +5089,7 @@
             "operation": "attention",
             "variantId": "prefill_small_f16",
             "descriptorDigest": "sha256:5ce72bf74d4efd554cc6094de310b28657019ccd44c3abe88b03421af63d59a9",
-            "kernelDigest": "sha256:b8280518cf475a6dce78760f545cd00579ccd7a4f8a42681dd62e888e6557ee9",
+            "kernelDigest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
             "requires": [
               "shader-f16"
             ]
@@ -5112,7 +5132,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:dbe7034e4c9245295054b8fa154eb113a20f50cbd7c725cc76e86280ff5e1640"
+      "digest": "sha256:fb42cd8770857e3001552fd21b62f97ef0dcfba0b9cb22d6d96f1da52335e196"
     },
     {
       "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
@@ -5255,7 +5275,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -5569,7 +5589,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:6470df0f8da7990fcf791b921c02f16ac106989855ee99b8ad7db12ad02ca449"
+      "digest": "sha256:08c14e023cac31351b3f35ef51651a335da787431bbbd806e5d7c94d93ef418c"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-bf16-af32/manifest.json",
@@ -5722,7 +5742,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -5902,7 +5922,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:b3837ec991255683ff2ec70ed45c8b185ff8e309f0fb3ed0f818aae70fa833c9"
+      "digest": "sha256:faa219907e85ad11ec1e5240f3d9071fd6678700534e77b29874cef150dc235f"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
@@ -6055,7 +6075,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -6367,7 +6387,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:1dcf00434de33fa41b5e5e713a69de9d533649f25b0228e4c5d6b5360ede1e58"
+      "digest": "sha256:3086fa0930579072b95f5816359e268ab270aea161e405c7de18fc5f10c5a868"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-q4k-ehaf16/manifest.json",
@@ -6560,7 +6580,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -6668,7 +6688,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:6f6f234bd8fd19e5e308e44f91900464459f15ee444f18924c3fac9a775819b4"
+      "digest": "sha256:050972fd6ecfbe007524b7c7dee1dd9657a9e8e7328f48842f9da4a011fd0cbe"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
@@ -6861,7 +6881,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -6969,7 +6989,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:2daa9ab2a290c46e40b01fa55a4f162801cfc3dc9e530d9afbad2adc21436973"
+      "digest": "sha256:71ee52b6c6c5373c445d20f76601ea8c3b8fae7b44423ed1232c05b3773786f6"
     },
     {
       "manifestPath": "models/local/qwen-3-5-2b-q4k-ehaf16/manifest.json",
@@ -7162,7 +7182,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -7270,7 +7290,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:958441458615c27fd1cadfb76e9bdcb0e941be057ea7840c199138a828ee945f"
+      "digest": "sha256:d22ad4aef1a18ff892ccd846d90c33e8f06a4c0949e0898dedaba1c07d8c8170"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
@@ -7635,7 +7655,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -7743,7 +7763,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:841c28f3f9efe198ba4c2563883e459c7a7dc955bac69e49fc09cc3ae4700b74"
+      "digest": "sha256:56aed7701cca4875e114346d00244e01c24dfed019eb6b842d3896a1615efc76"
     },
     {
       "manifestPath": "models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/manifest.json",
@@ -7866,7 +7886,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -8115,7 +8135,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:e2a22ba93f1b27ddf236df934cf013683f13d49c6e7cd309d32b97b2683cb7ae"
+      "digest": "sha256:ba01ec063f62730e6be4c1fcc105377535c36b23fa4d902c7434c7d424ebae37"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
@@ -8258,7 +8278,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -8570,7 +8590,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:41a126da762131842f38cd4dfad2d2bffbc48ba11eb6ecee14d63041a6bd0784"
+      "digest": "sha256:4f37d5f6f70cfd3a09cfab49e0291a7aa993f88b9d1a8e8a0cd20961294b8e3e"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
@@ -8764,7 +8784,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -8999,7 +9019,7 @@
             "operation": "attention",
             "variantId": "decode_small_f16",
             "descriptorDigest": "sha256:73e287b1b9d72231282e03a82325e9c6dd72cabd3a5a242c3c4614bfbc58a8f8",
-            "kernelDigest": "sha256:b8280518cf475a6dce78760f545cd00579ccd7a4f8a42681dd62e888e6557ee9",
+            "kernelDigest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
             "requires": [
               "shader-f16"
             ]
@@ -9027,7 +9047,7 @@
             "operation": "attention",
             "variantId": "prefill_small_f16",
             "descriptorDigest": "sha256:5ce72bf74d4efd554cc6094de310b28657019ccd44c3abe88b03421af63d59a9",
-            "kernelDigest": "sha256:b8280518cf475a6dce78760f545cd00579ccd7a4f8a42681dd62e888e6557ee9",
+            "kernelDigest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
             "requires": [
               "shader-f16"
             ]
@@ -9127,7 +9147,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:5502221a6ecb40c9e67f551f70a04c5e7fb1849d7e68512abeb10102ff3b2ec9"
+      "digest": "sha256:453c66256975f8f915f049c60993c75e553f03b780a683cf336e588f375acfb9"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
@@ -9360,7 +9380,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -9503,7 +9523,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:8cb84d474fe53e277896f0bbd5773accd896ecb6811847842d0d1b40a0d673fb"
+      "digest": "sha256:f4a3e8d8438a25c39f3ec5eb3af2ada5379b4f69529e8cfab62e404ac091bd61"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
@@ -9726,7 +9746,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -9834,7 +9854,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:118ae167b5a5c31283b274db33961e0096c0e7d01a0eee945ff8bdfd56f69cd8"
+      "digest": "sha256:88e622abb0f822e07245dab3476736721809cd09de1ab41d28b7dd17653dd057"
     },
     {
       "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
@@ -9977,7 +9997,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -10635,7 +10655,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:02040bdfd2221d32f685ec2a78db994c94f67b7c6b4ac410d7a7863db90e50e3"
+      "digest": "sha256:bf644a8c92f973fb593f4bdf6775a9672e78b7c724f395fe4abb4090f65b5929"
     },
     {
       "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
@@ -10788,7 +10808,7 @@
             "operation": "attention",
             "variantId": "decode_online_f16",
             "descriptorDigest": "sha256:b01c40a683808e432e83f7163ed25ced4684b1fc7ac86dae50289adb7ef06c55",
-            "kernelDigest": "sha256:b1a3b2f6366d36e119f5ba0c0b1c9bcd7d830f4a053dea9f60505fa91c6e67b0",
+            "kernelDigest": "sha256:263f394092b8460458d6f1d134261eab019475cec4cc95094899d66f70a27f63",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -11342,8 +11362,8 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:aa4a8c5342eb0c1d2a5f60322a54ace7a3038c98c8b7722819aab52cc71f18ee"
+      "digest": "sha256:3da09d90645acb839d95d30db4f12b5056e89b16669ae58c0ccc9128bdd41431"
     }
   ],
-  "digest": "sha256:bd1c73f40b60128e740d1ae1ea067605c2f80dd050654ea2ff64e3c399d91a14"
+  "digest": "sha256:07180401bd5b4e09b8030020bc5c73eebbbfd531b6885b4be7fc43fceafe4f3d"
 }

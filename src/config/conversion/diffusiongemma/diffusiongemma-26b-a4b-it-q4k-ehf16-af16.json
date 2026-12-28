@@ -330,7 +330,7 @@
       "attn_head512": {
         "kernel": "attention_head512_f16.wgsl",
         "entry": "main",
-        "digest": "sha256:e6d5ad9ebeb226524a9f9e664110b3ecd37374e11201f36b8d2683e28254ee0a",
+        "digest": "sha256:53c50d3a39c8469b136aafb1267a73127e37620c28cba40dc4f4b35f26b6e866",
         "precision": {
           "activationDtype": "f16",
           "kvDtype": "f16"

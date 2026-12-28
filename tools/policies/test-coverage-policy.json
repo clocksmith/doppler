@@ -49,6 +49,7 @@
         "tests/training/suite-artifact-dir-cleanup.test.js",
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-decode-chunked-gpu.test.js",
+        "tests/gpu/attention-reference-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
         "tests/gpu/compiled-greedy-window-gpu.test.js",
         "tests/gpu/gated-delta-conv-grid-gpu.test.js",

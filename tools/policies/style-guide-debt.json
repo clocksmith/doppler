@@ -226,30 +226,6 @@
       "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
     },
     {
-      "file": "src/gpu/kernels/attention_head512_f16.wgsl",
-      "ruleId": "wgsl-loop-variable-value",
-      "sourceLine": "var scores: array<f16, BLOCK_SIZE>;",
-      "count": 1,
-      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
-      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
-    },
-    {
-      "file": "src/gpu/kernels/attention_head512_f16.wgsl",
-      "ruleId": "wgsl-loop-variable-value",
-      "sourceLine": "var key_active: array<u32, BLOCK_SIZE>;",
-      "count": 1,
-      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
-      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
-    },
-    {
-      "file": "src/gpu/kernels/attention_head512_f16.wgsl",
-      "ruleId": "wgsl-loop-variable-value",
-      "sourceLine": "var probs: array<f16, BLOCK_SIZE>;",
-      "count": 1,
-      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
-      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
-    },
-    {
       "file": "src/gpu/kernels/attention_head512_f16kv.wgsl",
       "ruleId": "wgsl-loop-variable-value",
       "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
@@ -341,14 +317,6 @@
       "file": "src/gpu/kernels/attention_small.wgsl",
       "ruleId": "wgsl-loop-variable-value",
       "sourceLine": "var scores: array<f32, BLOCK_SIZE>;",
-      "count": 1,
-      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
-      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
-    },
-    {
-      "file": "src/gpu/kernels/attention_small_f16.wgsl",
-      "ruleId": "wgsl-loop-variable-value",
-      "sourceLine": "var scores: array<f16, BLOCK_SIZE>;",
       "count": 1,
       "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
       "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
