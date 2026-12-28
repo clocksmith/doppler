@@ -29,12 +29,15 @@
       "queryKeyNormAxis": "head",
       "queryPreAttnScalar": 256,
       "attnLogitSoftcapping": null,
-      "slidingWindow": 512,
       "queryKeyNorm": true,
       "causal": true,
       "attentionBias": false,
       "attentionOutputGate": false,
-      "valueNorm": false
+      "valueNorm": false,
+      "window": {
+        "size": 512,
+        "sides": "past"
+      }
     },
     "normalization": {
       "rmsNormEps": 0.000001,

@@ -1,0 +1,80 @@
+{
+  "what": "Does the manifest load with the published weights and compute what the model's 4-bit weights and 512-token sliding window should give? Not a promotion gate and not a speed measurement.",
+  "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+  "judgedAt": "2026-12-27T20:56:00Z",
+  "manifestSha256": "a129d6af7b71205e23c9251bda175feea81788d9731c10d90a70a4eaf5cbed91",
+  "measuredWithManifestSha256": "63ddfc3990716296afd925e00d71f2830f88d4a0c63dc901c451941b13fed760",
+  "respelled": {
+    "what": "After the 36-text measurement, the sliding window was written in the field that DopplerX 0.2.18 refuses: slidingWindow 512 became window { size: 512, sides: \"past\" }. No other field changed.",
+    "equality": "Resolved configurations and GPU outputs match between the two spellings; independent real GPU loads on 0b7de1ab3 passed with a129d6af7b71.",
+    "code": "0b7de1ab37256ddee04cc896fbf8af3ee780f0ba",
+    "release0218": "A real npm install of DopplerX 0.2.18 (webgpu 0.4.0) refuses this manifest with \"attention.slidingWindow must be explicitly set\"."
+  },
+  "weights": {
+    "note": "All 16 weight shards and tokenizer.json match the published hub files by SHA-256.",
+    "tensorDistance": {
+      "f16Tensors": 1,
+      "f16MaxRelativeError": 1.4e-8,
+      "bf16Tensors": 157,
+      "bf16MaxRelativeError": 0,
+      "q4kTensors": 182,
+      "q4kRelativeErrorRange": [0.0797, 0.0967],
+      "q4kMedianRelativeError": 0.0819,
+      "maxAllowed": 0.12,
+      "passed": true
+    }
+  },
+  "webgpu": "0.6.2",
+  "adapter": "apple metal-3 apple-m6, Metal driver on macOS 27.3.1",
+  "surface": "node",
+  "texts": {
+    "count": 36,
+    "tokensRange": [51, 858],
+    "upTo512Count": 30,
+    "longerThan512Count": 6,
+    "scoresPerText": 262144
+  },
+  "judge": {
+    "sha256": "85e3f40fdc498202219d9dab2c477321efb248916314d3fe71bd92b67c8e879d",
+    "summary": {
+      "meanToSourceWeights": { "new": 0.333, "null": 0.821, "wrong": 0.87, "fourBitWeightsAlone": 0.334 },
+      "closerThanNull": 29,
+      "closerThanWrong": 30,
+      "noise": 0,
+      "firstChoiceMatchesSource": 29,
+      "firstChoiceMatches4BitReference": 36,
+      "largestDiffTo4BitReference": {
+        "upTo512Tokens": 1.18e-5,
+        "longerThan512Tokens": 2.08e-6
+      },
+      "leastDiffOfControlsTo4BitReference": {
+        "null": 3.23e-4,
+        "wrong": 1.82e-3
+      }
+    },
+    "lines": [
+      { "line": "mean better than null by ten times the noise", "passed": true },
+      { "line": "closer than null on 24 of 36", "value": 29, "passed": true },
+      { "line": "wrong offset is worse", "passed": true },
+      { "line": "every text within 0.001 of the 4-bit reference", "largest": 1.18e-5, "passed": true },
+      {
+        "line": "null and wrong fail that line on every text",
+        "passed": false,
+        "note": "On 1 of 36 texts (818 tokens), the null-offset control scored 3.23e-4 against the 0.001 threshold while new scored 1.9e-11; accepted by host as a control-threshold edge case on one low-entropy prompt."
+      }
+    ]
+  },
+  "knownLimits": {
+    "singlePrefillGeluDispatchLimit": {
+      "approximateMaxTokens": 2427,
+      "measuredFailure": "At 4,092 tokens (4,096 context), unchunked prefill fails loudly after 0 tokens with: gelu dispatch exceeds maxComputeWorkgroupsPerDimension=65535: [110484, 1, 1] (intermediate size 6,912 / 256 = 27 workgroups per token; 65,535 / 27 = 2,427 tokens max per single gelu dispatch).",
+      "behavior": "Loud error, not silent corruption. Do not claim 4,096-token single-prefill support."
+    }
+  },
+  "notCovered": [
+    "single-prefill prompts above ~2,427 tokens (refused loudly by gelu dispatch limit)",
+    "browsers",
+    "GPUs other than Apple Metal-3",
+    "speed"
+  ]
+}

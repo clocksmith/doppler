@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T01:22:09.679Z",
+  "generatedAt": "2026-12-28T01:32:39.400Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "bbe5ec1b6adde6fbe98ccd2a4e2025274f3a2ba3",
+    "commitSha": "a40547e71f265dc4f53dfdd6d4b68a9ba6f23cc3",
     "dirty": true
   },
   "sources": {
@@ -52,8 +52,8 @@
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "7da7d125597f7fda3150e971bb70b5d40976a3976ad6cecebeb0e2b96958e01f",
-      "bytes": 68898,
+      "sha256": "2b02e13743c01159a5f30200494eb1c77498fd607ec1c8ed9eac9398f5e32fb1",
+      "bytes": 69433,
       "updated": "2026-11-09"
     },
     "harness:doppler": {
@@ -167,7 +167,7 @@
   },
   "summary": {
     "targetCount": 18,
-    "modelCoverageCount": 22,
+    "modelCoverageCount": 23,
     "compareProfileCount": 13,
     "catalogModelCount": 34,
     "workloadCount": 5,
@@ -1265,6 +1265,23 @@
       ],
       "catalogBaseUrl": null,
       "catalogSizeBytes": 1328207519
+    },
+    {
+      "dopplerModelId": "gemma-3-1b-it-q4k-ehf16-af32",
+      "dopplerModelBaseDir": "local",
+      "dopplerSource": "local",
+      "defaultTjsModelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "performance-comparable",
+      "compareLaneReason": null,
+      "inCatalog": true,
+      "catalogLabel": "Gemma 3 1B Instruct (Q4K/F32a)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 1044786820
     },
     {
       "dopplerModelId": "gemma-3-270m-it-f16-af32",

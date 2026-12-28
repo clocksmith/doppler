@@ -66,6 +66,27 @@
       }
     },
     {
+      "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+      "mode": "text",
+      "surface": [
+        "node"
+      ],
+      "verificationSource": "runtime-verify",
+      "lastVerifiedAt": "2026-12-28",
+      "artifactFormat": "rdrr",
+      "evidence": {
+        "kind": "runtime-verify",
+        "reportPath": "reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-12-28T00-51-30.000Z.json"
+      },
+      "performanceEvidence": {
+        "kind": "runtime-report",
+        "reportPath": "reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-12-28T00-51-30.000Z.json",
+        "metricPath": "metrics.decodeTokensPerSec",
+        "minValue": 0,
+        "unit": "tokens/sec"
+      }
+    },
+    {
       "modelId": "gemma-3-270m-it-f16-af32",
       "mode": "text",
       "surface": [

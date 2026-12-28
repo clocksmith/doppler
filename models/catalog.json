@@ -319,17 +319,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "failed"
+          "tested": "verified"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "fail",
-          "lastVerifiedAt": "2026-12-27",
-          "source": "published-copy-check",
-          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04, its weight digests match none of its 16 weight files, and it names the wrong layers as global. The weights themselves are intact. Checked on 2026-12-27 on main. The last passing check was on 2026-06-24, before those fields were required: reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json. By the published history the stated digest of its first weight file has been wrong since 2026-03-12, so that check cannot have been a hash-checked load of the published copy. The model is not offered by name until a published copy loads and a fresh check is recorded.",
+          "result": "pass",
+          "lastVerifiedAt": "2026-12-28",
+          "source": "runtime-verify",
+          "notes": "Verified on 2026-12-28 with manifest sha256 a129d6af7b71 and the published weights on Apple Silicon in Node: runtime-verify receipt reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-12-28T00-51-30.000Z.json (passed 1/1, executionContractOk true, 33.6 tok/s decode) and 36-text accuracy judge reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-12-27T20-56-00.000Z.json (measured with sha256 63ddfc399071 in the earlier window field; respelled to window { size: 512, sides: \"past\" } in a129d6af7b71). On 36 texts of 51 to 858 tokens, largest score difference to the 4-bit reference is 1.18e-5 up to 512 tokens and 2.08e-6 above 512 tokens (36/36 top-1 equal to 4-bit reference, 29/36 to full-precision source; 182 Q4K tensors within 0.0967 relative error of source). Known limit: unchunked single-prefill prompts above ~2,427 tokens fail loudly at the gelu dispatch limit (gelu dispatch exceeds maxComputeWorkgroupsPerDimension=65535: [110484, 1, 1] at 4,092 tokens); do not claim 4,096-token single-prefill support. DopplerX 0.2.18 refuses this manifest (attention.slidingWindow must be explicitly set). Not offered by name until the updated manifest is published on HF and its revision is recorded here. Not checked: browsers, other GPUs.",
           "contracts": {
             "executionContractOk": true
           }

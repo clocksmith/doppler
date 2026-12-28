@@ -1,0 +1,2661 @@
+{
+  "suite": "inference",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "duration": 3937.0739169999997,
+  "results": [
+    {
+      "name": "generation",
+      "passed": true,
+      "duration": 902.2671660000001
+    }
+  ],
+  "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+  "cacheMode": "warm",
+  "loadMode": "file",
+  "env": {
+    "library": "doppler",
+    "runtime": "browser",
+    "device": "webgpu",
+    "browserUserAgent": "Node.js/22",
+    "browserPlatform": "MacIntel",
+    "browserLanguage": "en-US",
+    "browserVendor": null
+  },
+  "timing": {
+    "modelLoadMs": 3023.63,
+    "firstTokenMs": 125.29,
+    "firstResponseMs": 3148.92,
+    "prefillMs": 120.54,
+    "decodeMs": 774.45,
+    "decodeMsPerTokenP50": null,
+    "decodeMsPerTokenP95": null,
+    "decodeMsPerTokenP99": null,
+    "decodeTokensPerSec": 33.57,
+    "prefillTokensPerSec": 149.33,
+    "totalRunMs": 894.99,
+    "cacheMode": "warm",
+    "loadMode": "file"
+  },
+  "timingDiagnostics": {
+    "schemaVersion": 1,
+    "source": "doppler",
+    "semantics": {
+      "modelLoadMs": "model initialization/load before generation",
+      "firstTokenMs": "ttft from generation start",
+      "firstResponseMs": "modelLoadMs + firstTokenMs",
+      "prefillMs": "internal-prefill-phase",
+      "decodeMs": "time after first token",
+      "totalRunMs": "prefillMs + decodeMs"
+    },
+    "componentsMs": {
+      "modelLoadMs": 3023.63,
+      "firstTokenMs": 125.29,
+      "firstResponseMs": 3148.92,
+      "prefillMs": 120.54,
+      "decodeMs": 774.45,
+      "totalRunMs": 894.99
+    },
+    "sumsMs": {
+      "firstResponseFromLoadAndFirstTokenMs": 3148.92,
+      "runFromPrefillAndDecodeMs": 894.99
+    },
+    "residualsMs": {
+      "firstResponseResidualMs": 0,
+      "runResidualMs": 0
+    },
+    "consistent": {
+      "firstResponse": true,
+      "totalRun": true
+    },
+    "load": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "semantics": {
+        "modelLoadMs": "suite initialization time before generation",
+        "loaderTotalMs": "DopplerLoader.load() weight-loader wall time",
+        "pipelineTotalMs": "InferencePipeline.loadModel() wall time",
+        "modelLoadMinusPipelineMs": "modelLoadMs - pipeline.totalMs; harness, storage, manifest, GPU init, and pipeline construction",
+        "pipelineMinusLoaderMs": "pipeline.totalMs - loader.totalMs; config, tokenizer, KV, RoPE, and other pipeline setup",
+        "modelLoadMinusLoaderMs": "modelLoadMs - loader.totalMs"
+      },
+      "modelLoadMs": 3023.63,
+      "loader": {
+        "schemaVersion": 1,
+        "source": "doppler-loader",
+        "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+        "status": "complete",
+        "customShardLoader": true,
+        "byteAccountingMode": "custom-loader-read-progress",
+        "totalBytes": 1025493248,
+        "totalShards": 16,
+        "bytesLoaded": 1025493248,
+        "shardsLoaded": 16,
+        "bytesPerSecond": 387230741,
+        "phasesMs": {
+          "preflight": 0.79,
+          "tensorLocations": 13.48,
+          "embeddings": 1465.27,
+          "layers": 1167.66,
+          "finalWeights": 0.77,
+          "cleanup": 0.03
+        },
+        "layers": {
+          "count": 26,
+          "totalMs": 1124.74,
+          "meanMs": 43.26,
+          "maxMs": 321.58,
+          "maxLayer": 2
+        },
+        "totalMs": 2648.27,
+        "failedPhase": null,
+        "error": null
+      },
+      "pipeline": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.05,
+          "configResolution": 4.31,
+          "kernelWarmup": 0.02,
+          "tokenizer": 257.64,
+          "executionSetup": 3.51,
+          "loadWeights": 2736.39,
+          "rope": 3.46,
+          "convStates": 0.11,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0.01,
+              "cacheLookup": 0.02,
+              "backendCreate": 0.03,
+              "assetLoad": 104.81,
+              "assetParse": 0.03,
+              "backendLoad": 152.5,
+              "cacheStore": 0
+            },
+            "totalMs": 257.47,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 3005.57
+      },
+      "residualsMs": {
+        "modelLoadMinusLoaderMs": 375.36,
+        "modelLoadMinusPipelineMs": 18.06,
+        "pipelineMinusLoaderMs": 357.3
+      },
+      "consistent": {
+        "loaderWithinModelLoad": true,
+        "pipelineWithinModelLoad": true,
+        "loaderWithinPipeline": true
+      }
+    },
+    "decodeBottleneck": {
+      "schemaVersion": 2,
+      "source": "doppler",
+      "dominant": {
+        "id": "readback-map-wait",
+        "label": "readback map wait",
+        "ms": 527.818,
+        "shareOfDecode": 0.6815
+      },
+      "bottleneckClass": null,
+      "attribution": {
+        "status": "unresolved",
+        "reason": "Aggregate intervals may overlap and do not establish a critical path or causal bottleneck."
+      },
+      "decodeWallMs": 774.45,
+      "componentsMs": {
+        "commandRecordMs": 233.418,
+        "submitWaitMs": 533.762,
+        "readbackWaitMs": 533.379,
+        "effectiveSubmitReadbackWaitMs": 533.762,
+        "readbackMapWaitMs": 527.818,
+        "readbackCleanupMs": 5.284,
+        "readbackCopyMs": 0.065,
+        "readbackUnattributedMs": null,
+        "gpuTimestampMs": null,
+        "submitReadbackSlackMs": null,
+        "orchestrationMs": 7.27,
+        "residualMs": null
+      },
+      "recording": {
+        "opCount": 10416,
+        "passCount": 63,
+        "uniqueOpLabels": null,
+        "msPerOp": 0.022,
+        "msPerPass": 3.705,
+        "passesPerOp": 0.006,
+        "msPerExecutedBatchToken": 8.336,
+        "opsPerExecutedBatchToken": 372,
+        "passesPerExecutedBatchToken": 2.25,
+        "topOps": [],
+        "topOpGroups": [],
+        "uniformCache": {
+          "hits": 9854,
+          "misses": 198,
+          "totalLookups": 10052,
+          "hitRateRatio": 0.9803024273776363,
+          "evictions": 0,
+          "currentSize": 198,
+          "pendingDestruction": 0,
+          "hitRate": "98.0%"
+        }
+      },
+      "shares": {
+        "commandRecord": 0.3014,
+        "submitWait": 0.6892,
+        "readbackWait": 0.6887,
+        "effectiveSubmitReadbackWait": 0.6892,
+        "readbackMapWait": 0.6815,
+        "readbackCleanup": 0.0068,
+        "readbackCopy": 0.0001,
+        "readbackUnattributed": null,
+        "gpuTimestamp": null,
+        "submitReadbackSlack": null,
+        "orchestration": 0.0094,
+        "residual": null
+      },
+      "semantics": {
+        "dominant": "Largest observed aggregate interval, not a causal bottleneck or recoverable fraction of decode time.",
+        "shares": "Each interval divided by decode wall; intervals overlap and shares are not additive.",
+        "effectiveSubmitReadbackWaitMs": "Maximum aggregate submit/readback wait, not a measured union of intervals.",
+        "submitReadbackSlackMs": "Unknown without aligned GPU/host intervals and complete timestamp coverage.",
+        "readbackUnattributedMs": "Unknown: independently aggregated subcomponent medians are not subtractable.",
+        "residualMs": "Unknown: overlapping aggregate intervals cannot partition decode wall.",
+        "readbackMapWaitMs": "Wall time awaiting staging-buffer mapAsync; usually includes GPU completion behind the readback.",
+        "gpuTimestampMs": "Elapsed timestamped GPU intervals when available; may include scheduling/preemption, omit unmeasured passes, and overlap host recording. Null means not captured.",
+        "topOps": "Highest-count exact compute-pass labels observed during command recording.",
+        "topOpGroups": "Highest-count compute-pass labels after grouping repeated per-layer labels.",
+        "uniformCache": "Current uniform-buffer cache counters at the end of the measured suite."
+      }
+    }
+  },
+  "firstLoad": {
+    "schemaVersion": 1,
+    "semantics": {
+      "browserLaunchMs": "node launch request -> browser/context ready",
+      "pageReadyMs": "runner navigation + startup",
+      "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+      "modelLoadMs": "model initialization/load before generation",
+      "firstTokenMs": "ttft from generation start",
+      "firstResponseMs": "modelLoadMs + firstTokenMs",
+      "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+      "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+    },
+    "componentsMs": {
+      "browserLaunchMs": null,
+      "pageReadyMs": null,
+      "cachePrimeMs": null,
+      "modelLoadMs": 3023.63,
+      "firstTokenMs": 125.29,
+      "firstResponseMs": 3148.92
+    },
+    "sumsMs": {
+      "firstResponseFromLoadAndFirstTokenMs": 3148.92,
+      "harnessWarmStartToFirstResponseMs": null,
+      "endToEndFirstResponseMs": null
+    },
+    "residualsMs": {
+      "firstResponseResidualMs": 0
+    },
+    "consistent": {
+      "firstResponse": true
+    }
+  },
+  "output": "WebGPU compute shaders leverage the GPU's parallel processing capabilities for highly efficient and accelerated computations, unlike traditional CPU-based shaders.",
+  "metrics": {
+    "prompt": "Explain WebGPU compute shaders in one sentence.",
+    "maxTokens": 256,
+    "tokensGenerated": 26,
+    "tokensPerSec": 29.92,
+    "totalRunMs": 894.99,
+    "firstTokenMs": 125.29,
+    "firstResponseMs": 3148.92,
+    "prefillMs": 120.54,
+    "decodeMs": 774.45,
+    "wallRunMs": 900.34,
+    "requestTiming": {
+      "scope": "generation-call-through-completion",
+      "firstTokenMs": 127.1332080000002,
+      "lastTokenMs": 901.8769580000003,
+      "firstToLastTokenMs": 774.7437500000001,
+      "totalRunMs": 902.2671660000001,
+      "decodeMs": 775.1339579999999,
+      "decodeTokens": 26,
+      "postFirstTokenTokensPerSec": 33.559483377568384,
+      "tokensGenerated": 27,
+      "decodeTokensPerSec": 33.54258929267553,
+      "perTokenMs": [
+        160.75179200000002,
+        0.04637499999989814,
+        0.008125000000291038,
+        0.005749999999807187,
+        107.24775,
+        0.020582999999987805,
+        0.05654199999980847,
+        0.061833000000206084,
+        102.25683299999992,
+        0.02033400000027541,
+        0.05716599999959726,
+        0.006542000000081316,
+        101.02745800000002,
+        0.014292000000295957,
+        0.00437499999998181,
+        0.04004199999963021,
+        101.27416600000015,
+        0.054500000000189175,
+        0.0053339999999479915,
+        0.0048750000000836735,
+        101.03591599999982,
+        0.013625000000047294,
+        0.004167000000052212,
+        0.003541999999924883,
+        100.71079099999997,
+        0.011042000000088592
+      ]
+    },
+    "prefillTokens": 18,
+    "decodeTokens": 26,
+    "stopReason": "stop-token",
+    "stopTokenId": 106,
+    "prefillTokensPerSec": 149.33,
+    "prefillTokensPerSecTtft": 143.67,
+    "decodeTokensPerSec": 33.57,
+    "modelLoadMs": 3023.63,
+    "gpu": {
+      "decodeRecordMs": 233.41816700000027,
+      "decodeRecordOps": 10416,
+      "decodeRecordPasses": 63,
+      "decodeRecordMsPerOp": 0.022409578245007705,
+      "decodeRecordMsPerPass": 3.705050269841274,
+      "decodeRecordPassesPerOp": 0.006048387096774193,
+      "decodeRecordPassesPerExecutedBatchToken": 2.25,
+      "decodeRecordMsPerExecutedBatchToken": 8.336363107142867,
+      "decodeRecordOpsPerExecutedBatchToken": 372,
+      "uniformCache": {
+        "hits": 9854,
+        "misses": 198,
+        "totalLookups": 10052,
+        "hitRateRatio": 0.9803024273776363,
+        "hitRate": "98.0%",
+        "evictions": 0,
+        "currentSize": 198,
+        "pendingDestruction": 0
+      },
+      "decodeSubmitWaitMs": 533.762248,
+      "decodeReadbackWaitMs": 533.3794590000002,
+      "decodeReadbackMapWaitMs": 527.8184159999992,
+      "decodeReadbackCleanupMs": 5.284001000000899,
+      "decodeReadbackCopyMs": 0.06504100000074686,
+      "prefillRecordMs": 35.262624999999844,
+      "prefillRecordOps": 392,
+      "prefillRecordPasses": 7,
+      "prefillSubmitWaitMs": 59.48512299999993,
+      "decodeOrchestrationMs": 7.269835000000057,
+      "singleTokenSubmitWaitMs": 0,
+      "singleTokenReadbackWaitMs": 0,
+      "singleTokenReadbackMapWaitMs": 0,
+      "singleTokenReadbackCleanupMs": 0,
+      "singleTokenReadbackCopyMs": 0,
+      "singleTokenOrchestrationMs": 0,
+      "singleTokenLogitsSteps": 0,
+      "singleTokenRecordMs": 0,
+      "singleTokenLogitsMs": 0,
+      "loopSnapshotMs": 0,
+      "loopSnapshotCount": 0,
+      "loopSnapshotBytes": 0,
+      "loopBindGroupHits": 0,
+      "loopBindGroupMisses": 0
+    },
+    "batching": {
+      "batchedForwardCalls": 7,
+      "unbatchedForwardCalls": 0,
+      "totalBatchedTimeMs": 773.0067509999994,
+      "totalUnbatchedTimeMs": 0,
+      "gpuSubmissions": 7,
+      "requestedBatchTokens": 4,
+      "effectiveBatchTokens": 4,
+      "executedBatchTokens": 28,
+      "resolvedBatchTokens": 26,
+      "batchClampCount": 0
+    },
+    "plePreparedTokenCache": {
+      "hits": 0,
+      "misses": 0,
+      "entries": 0,
+      "bytes": 0
+    },
+    "prefillProfileSteps": [],
+    "decodeProfileSteps": [],
+    "executionPlan": {
+      "primary": {
+        "id": "primary",
+        "kernelPathId": "gemma-3-1b-it-q4k-ehf16-af32-execution-inline",
+        "kernelPathSource": "execution-v1",
+        "activationDtype": "f32",
+        "readbackInterval": 1,
+        "readbackMode": "sequential",
+        "maxBatchDecodeTokens": null,
+        "batchSize": 4,
+        "stopCheckMode": "batch",
+        "disableCommandBatching": false,
+        "ringTokens": 1,
+        "ringStop": 1,
+        "ringStaging": 1
+      },
+      "fallback": null,
+      "activePlanIdAtStart": "primary",
+      "finalActivePlanId": "primary",
+      "transitions": []
+    },
+    "kernelPathId": "gemma-3-1b-it-q4k-ehf16-af32-execution-inline",
+    "kernelPathSource": "execution-v1",
+    "generationDiagnostics": {
+      "preview": [
+        {
+          "id": 6721,
+          "text": "Web",
+          "fallbackText": "Web"
+        },
+        {
+          "id": 88477,
+          "text": "GPU",
+          "fallbackText": "GPU"
+        },
+        {
+          "id": 16333,
+          "text": " compute",
+          "fallbackText": " compute"
+        },
+        {
+          "id": 188015,
+          "text": " shaders",
+          "fallbackText": " shaders"
+        },
+        {
+          "id": 30990,
+          "text": " leverage",
+          "fallbackText": " leverage"
+        },
+        {
+          "id": 506,
+          "text": " the",
+          "fallbackText": " the"
+        },
+        {
+          "id": 39937,
+          "text": " GPU",
+          "fallbackText": " GPU"
+        },
+        {
+          "id": 236789,
+          "text": "'",
+          "fallbackText": "'"
+        },
+        {
+          "id": 236751,
+          "text": "s",
+          "fallbackText": "s"
+        },
+        {
+          "id": 10616,
+          "text": " parallel",
+          "fallbackText": " parallel"
+        },
+        {
+          "id": 8487,
+          "text": " processing",
+          "fallbackText": " processing"
+        },
+        {
+          "id": 15858,
+          "text": " capabilities",
+          "fallbackText": " capabilities"
+        },
+        {
+          "id": 573,
+          "text": " for",
+          "fallbackText": " for"
+        },
+        {
+          "id": 6112,
+          "text": " highly",
+          "fallbackText": " highly"
+        },
+        {
+          "id": 8143,
+          "text": " efficient",
+          "fallbackText": " efficient"
+        },
+        {
+          "id": 532,
+          "text": " and",
+          "fallbackText": " and"
+        },
+        {
+          "id": 36477,
+          "text": " accelerated",
+          "fallbackText": " accelerated"
+        },
+        {
+          "id": 55191,
+          "text": " computations",
+          "fallbackText": " computations"
+        },
+        {
+          "id": 236764,
+          "text": ",",
+          "fallbackText": ","
+        },
+        {
+          "id": 21304,
+          "text": " unlike",
+          "fallbackText": " unlike"
+        },
+        {
+          "id": 6672,
+          "text": " traditional",
+          "fallbackText": " traditional"
+        },
+        {
+          "id": 20974,
+          "text": " CPU",
+          "fallbackText": " CPU"
+        },
+        {
+          "id": 236772,
+          "text": "-",
+          "fallbackText": "-"
+        },
+        {
+          "id": 5140,
+          "text": "based",
+          "fallbackText": "based"
+        },
+        {
+          "id": 188015,
+          "text": " shaders",
+          "fallbackText": " shaders"
+        },
+        {
+          "id": 236761,
+          "text": ".",
+          "fallbackText": "."
+        },
+        {
+          "id": 106,
+          "text": "",
+          "fallbackText": "<end_of_turn>"
+        }
+      ],
+      "total": 27,
+      "omitted": 0,
+      "emptyTextCount": 1,
+      "specialLikeTextCount": 0,
+      "specialLikeFallbackCount": 1
+    },
+    "generationConfig": {
+      "maxTokens": 256,
+      "temperature": 1,
+      "topP": 0.95,
+      "topK": 50,
+      "repetitionPenalty": 1.1,
+      "repetitionPenaltyWindow": 100,
+      "presencePenalty": 0,
+      "greedyThreshold": 0.01,
+      "suppressSpecialTokens": false,
+      "suppressSpecialLikeTokens": false,
+      "suppressTokenIds": [],
+      "seed": null,
+      "useChatTemplate": true
+    },
+    "initialExecutionIdentity": {
+      "schema": "doppler.initial-execution-identity/v2",
+      "executionGraphHash": "sha256:5145e65fb2853cc14720c0bf071e87b551bd1614518bcbca407dcd0b50b3d4b8",
+      "resolvedGraphHash": "sha256:be9fbbd89b15f21962a27a1033aa17b86a28d7f4f018a2d216ac1459673fd167",
+      "kernelClosure": [
+        {
+          "moduleId": "attn_decode",
+          "file": "attention_decode_online_f16kv.wgsl",
+          "entry": "main",
+          "digest": "sha256:c6d9f8c614a2a088cb533958007896391efb3e348377dc8095c409944c562912"
+        },
+        {
+          "moduleId": "attn_head256",
+          "file": "attention_head256_f16kv.wgsl",
+          "entry": "main",
+          "digest": "sha256:4e1eafa0a5e407c99714d04f0e75f3834e1156bcb25579892f248d95aae197da"
+        },
+        {
+          "moduleId": "embed",
+          "file": "gather_f16.wgsl",
+          "entry": "main",
+          "digest": "sha256:a2c318bc362d676769d8cb751d61a4d7777e1068be0456eff634e0821d783c10"
+        },
+        {
+          "moduleId": "gelu",
+          "file": "gelu.wgsl",
+          "entry": "main",
+          "digest": "sha256:db864455ec72070d7d8729c8744e2eac377a4939a9bc2ecb26eb086d866e16b0"
+        },
+        {
+          "moduleId": "gemv",
+          "file": "matmul_gemv_subgroup.wgsl",
+          "entry": "main_vec4",
+          "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
+        },
+        {
+          "moduleId": "lm_head_gemv",
+          "file": "matmul_gemv_subgroup.wgsl",
+          "entry": "main_multicol",
+          "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f"
+        },
+        {
+          "moduleId": "residual",
+          "file": "residual.wgsl",
+          "entry": "main",
+          "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
+        },
+        {
+          "moduleId": "rmsnorm",
+          "file": "rmsnorm.wgsl",
+          "entry": "main",
+          "digest": "sha256:4f4d144735bdff86b8567346ba7ea7b82fe68a2ac9656ba1577106158af9bc7c"
+        },
+        {
+          "moduleId": "rope",
+          "file": "rope.wgsl",
+          "entry": "main",
+          "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416"
+        },
+        {
+          "moduleId": "sample",
+          "file": "sample.wgsl",
+          "entry": "sample_single_pass",
+          "digest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615"
+        },
+        {
+          "moduleId": "tiled",
+          "file": "matmul_f16w_f32a_tiled.wgsl",
+          "entry": "main",
+          "digest": "sha256:5dada68240a47e2fcf916ae1467d89010a27a22588f097c1523f7ee6c9e9377a"
+        }
+      ],
+      "kernelClosureHash": "sha256:39dc89d10f8faa5c50f60d30385c0137f377dbf6b1184c9a812871c4c9607703",
+      "dtypeLane": {
+        "activation": "f32",
+        "output": "f32",
+        "kv": "f16",
+        "math": "f32",
+        "accumulation": "f32"
+      },
+      "fusionSet": [],
+      "fusionSetHash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "kvLayout": {
+        "gpuPagedFallbackMaxSeqLen": 4096,
+        "kvDtype": "f16",
+        "forceF32Softcap": false,
+        "layout": "contiguous",
+        "pageSize": 256,
+        "bdpaVocabSize": 2048,
+        "windowSize": 1024,
+        "tiering": {
+          "mode": "off",
+          "hotWindow": 1024,
+          "coldPageSize": 256,
+          "coldDtype": "f16",
+          "compression": {
+            "mode": "none",
+            "blockSize": 1,
+            "bitWidth": 4,
+            "prodMode": false
+          },
+          "gating": {
+            "mode": "auto",
+            "minAluBwRatio": 0
+          }
+        },
+        "quantization": {
+          "mode": "none",
+          "bitWidth": 4,
+          "prodMode": false
+        },
+        "maxSeqLen": 4096
+      },
+      "kvLayoutHash": "sha256:7914573e9a94b6cf6525dbd027e2da398c4c808a08a66e90ea544822f0087c80",
+      "memoryPolicy": {
+        "kvcache": {
+          "gpuPagedFallbackMaxSeqLen": 4096,
+          "kvDtype": "f16",
+          "forceF32Softcap": false,
+          "layout": "contiguous",
+          "pageSize": 256,
+          "bdpaVocabSize": 2048,
+          "windowSize": 1024,
+          "tiering": {
+            "mode": "off",
+            "hotWindow": 1024,
+            "coldPageSize": 256,
+            "coldDtype": "f16",
+            "compression": {
+              "mode": "none",
+              "blockSize": 1,
+              "bitWidth": 4,
+              "prodMode": false
+            },
+            "gating": {
+              "mode": "auto",
+              "minAluBwRatio": 0
+            }
+          },
+          "quantization": {
+            "mode": "none",
+            "bitWidth": 4,
+            "prodMode": false
+          },
+          "maxSeqLen": 4096
+        },
+        "perLayerInputs": {
+          "materialization": "auto",
+          "rowCache": {
+            "mode": "lru",
+            "maxRows": 256,
+            "maxBytes": 134217728,
+            "decodedDtype": "f32"
+          },
+          "prefetch": {
+            "mode": "next-token",
+            "rowsAhead": 1
+          },
+          "gpuUpload": {
+            "mode": "per-step-slices",
+            "stagingRows": 2
+          },
+          "hotCache": {
+            "mode": "prepared-tokens",
+            "maxTokens": 1024,
+            "maxBytes": 134217728,
+            "outputDtype": "f32"
+          }
+        },
+        "largeWeights": null
+      },
+      "memoryPolicyHash": "sha256:7163c87bed2c054399f944cbd1693857c94814e62892012c5fb334be95a8e9c6",
+      "executionPlanDigest": "sha256:4eccfab7e41804dd89737c19eb8a37b773a87b16cfd555659ce7beee8e953619",
+      "runtimeEngine": {
+        "resolvedRuntimeSessionId": "sha256:558d25ae7ca46bab888f1b33d81c82c0af7f479161a3089c3e023eaf063648e5",
+        "resolvedRuntimeSchema": "doppler.resolved-runtime-session/v1",
+        "kernelPath": {
+          "id": "gemma-3-1b-it-q4k-ehf16-af32-execution-inline",
+          "source": "execution-v1",
+          "hash": "sha256:70e5397fe0d370737b6ba81921375268a30a62a4b9ec5e9046fe336e32ab5d96",
+          "definition": {
+            "id": "gemma-3-1b-it-q4k-ehf16-af32-execution-inline",
+            "name": "Execution inline kernel path",
+            "description": "Generated from manifest.inference.execution",
+            "activationDtype": "f32",
+            "kvDtype": "f16",
+            "decode": {
+              "steps": [
+                {
+                  "op": "input_norm",
+                  "kernel": "rmsnorm.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "q_proj",
+                  "kernel": "matmul_gemv_subgroup.wgsl",
+                  "entry": "main_vec4",
+                  "weights": "layer.{L}.self_attn.q_proj"
+                },
+                {
+                  "op": "k_proj",
+                  "kernel": "matmul_gemv_subgroup.wgsl",
+                  "entry": "main_vec4",
+                  "weights": "layer.{L}.self_attn.k_proj"
+                },
+                {
+                  "op": "v_proj",
+                  "kernel": "matmul_gemv_subgroup.wgsl",
+                  "entry": "main_vec4",
+                  "weights": "layer.{L}.self_attn.v_proj"
+                },
+                {
+                  "op": "rope_q",
+                  "kernel": "rope.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "rope_k",
+                  "kernel": "rope.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "attention",
+                  "kernel": "attention_decode_online_f16kv.wgsl",
+                  "entry": "main",
+                  "precision": {
+                    "kvDtype": "f16"
+                  }
+                },
+                {
+                  "op": "o_proj",
+                  "kernel": "matmul_gemv_subgroup.wgsl",
+                  "entry": "main_vec4",
+                  "weights": "layer.{L}.self_attn.o_proj"
+                },
+                {
+                  "op": "attn_residual",
+                  "kernel": "residual.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "post_attn_norm",
+                  "kernel": "rmsnorm.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "gate_proj",
+                  "kernel": "matmul_gemv_subgroup.wgsl",
+                  "entry": "main_vec4",
+                  "weights": "layer.{L}.mlp.gate_proj"
+                },
+                {
+                  "op": "up_proj",
+                  "kernel": "matmul_gemv_subgroup.wgsl",
+                  "entry": "main_vec4",
+                  "weights": "layer.{L}.mlp.up_proj"
+                },
+                {
+                  "op": "activation",
+                  "kernel": "gelu.wgsl",
+                  "entry": "main",
+                  "constants": {
+                    "HAS_GATE": true
+                  }
+                },
+                {
+                  "op": "down_proj",
+                  "kernel": "matmul_gemv_subgroup.wgsl",
+                  "entry": "main_vec4",
+                  "weights": "layer.{L}.mlp.down_proj"
+                },
+                {
+                  "op": "ffn_residual",
+                  "kernel": "residual.wgsl",
+                  "entry": "main"
+                }
+              ]
+            },
+            "prefill": {
+              "steps": [
+                {
+                  "op": "input_norm",
+                  "kernel": "rmsnorm.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "q_proj",
+                  "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                  "entry": "main",
+                  "weights": "layer.{L}.self_attn.q_proj"
+                },
+                {
+                  "op": "k_proj",
+                  "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                  "entry": "main",
+                  "weights": "layer.{L}.self_attn.k_proj"
+                },
+                {
+                  "op": "v_proj",
+                  "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                  "entry": "main",
+                  "weights": "layer.{L}.self_attn.v_proj"
+                },
+                {
+                  "op": "rope_q",
+                  "kernel": "rope.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "rope_k",
+                  "kernel": "rope.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "attention",
+                  "kernel": "attention_head256_f16kv.wgsl",
+                  "entry": "main",
+                  "precision": {
+                    "kvDtype": "f16"
+                  }
+                },
+                {
+                  "op": "o_proj",
+                  "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                  "entry": "main",
+                  "weights": "layer.{L}.self_attn.o_proj"
+                },
+                {
+                  "op": "attn_residual",
+                  "kernel": "residual.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "post_attn_norm",
+                  "kernel": "rmsnorm.wgsl",
+                  "entry": "main"
+                },
+                {
+                  "op": "gate_proj",
+                  "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                  "entry": "main",
+                  "weights": "layer.{L}.mlp.gate_proj"
+                },
+                {
+                  "op": "up_proj",
+                  "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                  "entry": "main",
+                  "weights": "layer.{L}.mlp.up_proj"
+                },
+                {
+                  "op": "activation",
+                  "kernel": "gelu.wgsl",
+                  "entry": "main",
+                  "constants": {
+                    "HAS_GATE": true
+                  }
+                },
+                {
+                  "op": "down_proj",
+                  "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                  "entry": "main",
+                  "weights": "layer.{L}.mlp.down_proj"
+                },
+                {
+                  "op": "ffn_residual",
+                  "kernel": "residual.wgsl",
+                  "entry": "main"
+                }
+              ]
+            },
+            "preLayer": [
+              {
+                "op": "embed",
+                "kernel": "gather_f16.wgsl",
+                "entry": "main",
+                "weights": "embed_tokens"
+              }
+            ],
+            "postLayer": [
+              {
+                "op": "final_norm",
+                "kernel": "rmsnorm.wgsl",
+                "entry": "main"
+              },
+              {
+                "op": "lm_head",
+                "kernel": "matmul_gemv_subgroup.wgsl",
+                "entry": "main_multicol",
+                "weights": "lm_head",
+                "constants": {
+                  "MULTICOL_COLS_PER_WG": 64,
+                  "MULTICOL_THREADS_PER_COL": 4
+                }
+              },
+              {
+                "op": "lm_head_prefill",
+                "kernel": "matmul_f16w_f32a_tiled.wgsl",
+                "entry": "main",
+                "weights": "lm_head"
+              },
+              {
+                "op": "sample",
+                "kernel": "sample.wgsl",
+                "entry": "sample_single_pass"
+              }
+            ]
+          }
+        },
+        "capabilityPolicy": {
+          "kind": "default-noop",
+          "dtypeEffect": "none",
+          "reason": "GPU supports all required features.",
+          "evidence": []
+        },
+        "laneIntegrity": {
+          "declared": {
+            "activationDtype": "f32",
+            "mathDtype": "f32",
+            "accumDtype": "f32",
+            "kvDtype": "f16"
+          },
+          "executed": {
+            "activationDtype": "f32",
+            "mathDtype": "f32",
+            "accumDtype": "f32",
+            "kvDtype": "f16"
+          },
+          "status": "matches",
+          "transforms": [],
+          "policy": {
+            "kind": "default-noop",
+            "dtypeEffect": "none",
+            "reason": "GPU supports all required features.",
+            "evidence": []
+          }
+        }
+      },
+      "runtimeEngineDigest": "sha256:7b676bdc74c9c0be5d907208c41cf00c6ac8aaf222434fb5770f7944471ab954",
+      "programLoadPolicy": {
+        "schema": "doppler.capsule-program-load-policy/v2",
+        "runtimeConfig": {
+          "inference": {
+            "session": {
+              "kvcache": {
+                "gpuPagedFallbackMaxSeqLen": 4096,
+                "kvDtype": "f16",
+                "forceF32Softcap": false,
+                "layout": "contiguous",
+                "pageSize": 256,
+                "bdpaVocabSize": 2048,
+                "windowSize": 1024,
+                "tiering": {
+                  "mode": "off",
+                  "hotWindow": 1024,
+                  "coldPageSize": 256,
+                  "coldDtype": "f16",
+                  "compression": {
+                    "mode": "none",
+                    "blockSize": 1,
+                    "bitWidth": 4,
+                    "prodMode": false
+                  },
+                  "gating": {
+                    "mode": "auto",
+                    "minAluBwRatio": 0
+                  }
+                },
+                "quantization": {
+                  "mode": "none",
+                  "bitWidth": 4,
+                  "prodMode": false
+                },
+                "maxSeqLen": 4096
+              },
+              "speculation": {
+                "mode": "none",
+                "tokens": 1,
+                "verify": "greedy",
+                "threshold": null,
+                "rollbackOnReject": true
+              },
+              "prefillChunkSubmitMode": "sync",
+              "prefillChunkLayers": 4,
+              "prefillMaxInFlightChunks": 2,
+              "prefillTokenChunkSize": null,
+              "prefillChunkWork": null,
+              "skipEmbeddingKVCacheWrites": false,
+              "useFlashPrefillAttention": false,
+              "useFusedGateUpGelu": false,
+              "useLargeBatchF16F32FusedGateUp": false,
+              "useTiledQ4KPrefill": false,
+              "retainQ4KMaterialization": false,
+              "useWideTileQ4KPrefill": false,
+              "useWideTileQ4KDecode": false,
+              "useSandwichRMSNormPairFusion": false,
+              "usePostFfnNextInputRMSNormPairFusion": false,
+              "usePostAttnNormFusedGateUp": false,
+              "fusedFfnQ4K": null,
+              "lmHeadArgmaxQ4K": null,
+              "attentionDecodeOnline": null,
+              "useLinearAttentionABProjectionFusion": false,
+              "useLinearAttentionQKVZProjectionFusion": false,
+              "useLinearAttentionFusedDecodeCore": false,
+              "useLinearAttentionRegisterPrefill": false,
+              "useLinearAttentionRegisterDecode": false,
+              "linearRecurrentStatePrecision": "f32",
+              "intermediatePrecision": "f32",
+              "useWideTileResidualFusion": false,
+              "useFusedRmsnormWideTile": false,
+              "useFusedQKVSplitQKNorm": false,
+              "useFusedQKVSplitQKNormRoPE": false,
+              "useGreedyLmHeadArgmaxFusion": false,
+              "usePreparedDecodeWorkspace": false,
+              "compute": {
+                "defaults": {
+                  "activationDtype": "f32",
+                  "mathDtype": "f32",
+                  "accumDtype": "f32",
+                  "outputDtype": "f32"
+                }
+              },
+              "decodeLoop": {
+                "batchSize": 4,
+                "stopCheckMode": "batch",
+                "readbackInterval": 1,
+                "readbackMode": "sequential",
+                "ringTokens": 1,
+                "ringStop": 1,
+                "ringStaging": 1,
+                "disableCommandBatching": false,
+                "submitLatencyThresholdMs": null
+              },
+              "perLayerInputs": {
+                "materialization": "auto",
+                "rowCache": {
+                  "mode": "lru",
+                  "maxRows": 256,
+                  "maxBytes": 134217728,
+                  "decodedDtype": "f32"
+                },
+                "prefetch": {
+                  "mode": "next-token",
+                  "rowsAhead": 1
+                },
+                "gpuUpload": {
+                  "mode": "per-step-slices",
+                  "stagingRows": 2
+                },
+                "hotCache": {
+                  "mode": "prepared-tokens",
+                  "maxTokens": 1024,
+                  "maxBytes": 134217728,
+                  "outputDtype": "f32"
+                }
+              }
+            },
+            "compute": {
+              "activationDtype": "f32"
+            },
+            "generation": {
+              "disableMultiTokenDecode": false
+            }
+          }
+        }
+      },
+      "programLoadPolicyHash": "sha256:53f224329919752dfc60935feaeecdad4d86a584bce6bc351b6f57995dd5d0b3",
+      "digest": "sha256:282f0f341fdefa6b5f3b8f87f0543d341396d33895908abdafa743cd9f9fc5c7"
+    },
+    "kvCache": {
+      "layout": "contiguous",
+      "kvDtype": "f16",
+      "seqLen": 46,
+      "maxSeqLen": 4096,
+      "usedBytes": 1224704,
+      "allocatedBytes": 109051904,
+      "counters": {
+        "updateCalls": 0,
+        "gpuUpdateCalls": 0,
+        "recordedGpuUpdateCalls": 754,
+        "tokensWritten": 1196
+      }
+    },
+    "referenceTranscript": {
+      "schema": "doppler.reference-transcript/v1",
+      "source": {
+        "kind": "inline-browser-suite",
+        "path": "inline",
+        "hash": "sha256:4387c2b1c304018ca84f0a84d85b660e768104eadc1e962e24982f60bcaa0504"
+      },
+      "executionGraphHash": "sha256:5145e65fb2853cc14720c0bf071e87b551bd1614518bcbca407dcd0b50b3d4b8",
+      "surface": "node-webgpu",
+      "generationConfig": {
+        "maxTokens": 256,
+        "temperature": 1,
+        "topP": 0.95,
+        "topK": 50,
+        "repetitionPenalty": 1.1,
+        "repetitionPenaltyWindow": 100,
+        "presencePenalty": 0,
+        "greedyThreshold": 0.01,
+        "suppressSpecialTokens": false,
+        "suppressSpecialLikeTokens": false,
+        "suppressTokenIds": [],
+        "seed": null,
+        "useChatTemplate": true
+      },
+      "prompt": {
+        "identity": "Explain WebGPU compute shaders in one sentence.",
+        "hash": "sha256:1a46debfcde2ae6cebb3b77ffde1504d96062720cb9a6d191a760754d9477775",
+        "input": "Explain WebGPU compute shaders in one sentence.",
+        "ids": [
+          2,
+          105,
+          2364,
+          107,
+          155122,
+          6940,
+          88477,
+          16333,
+          188015,
+          528,
+          886,
+          13315,
+          236761,
+          106,
+          107,
+          105,
+          4368,
+          107
+        ],
+        "tokenIdsHash": "sha256:3d4d920fafc7afac3773f5094cbaa314a52b0ed59ecf2b61da5dc513d8ede187",
+        "tokenCount": 18
+      },
+      "output": {
+        "textHash": "sha256:e4608a84581348a3a7822b1ef86a64141952a2b3a80330c2df3be2ef4697ed79",
+        "tokensGenerated": 27,
+        "stopReason": "stop-token",
+        "stopTokenId": 106
+      },
+      "tokens": {
+        "ids": [
+          6721,
+          88477,
+          16333,
+          188015,
+          30990,
+          506,
+          39937,
+          236789,
+          236751,
+          10616,
+          8487,
+          15858,
+          573,
+          6112,
+          8143,
+          532,
+          36477,
+          55191,
+          236764,
+          21304,
+          6672,
+          20974,
+          236772,
+          5140,
+          188015,
+          236761,
+          106
+        ],
+        "generatedTokenIdsHash": "sha256:6cb3f8cb3858e69edf0c5f5fe7c3c9615cb33c1eb8379f0ae8ad61f2df88c1ed",
+        "generatedTextHash": "sha256:e4608a84581348a3a7822b1ef86a64141952a2b3a80330c2df3be2ef4697ed79",
+        "preview": [
+          {
+            "id": 6721,
+            "text": "Web",
+            "fallbackText": "Web"
+          },
+          {
+            "id": 88477,
+            "text": "GPU",
+            "fallbackText": "GPU"
+          },
+          {
+            "id": 16333,
+            "text": " compute",
+            "fallbackText": " compute"
+          },
+          {
+            "id": 188015,
+            "text": " shaders",
+            "fallbackText": " shaders"
+          },
+          {
+            "id": 30990,
+            "text": " leverage",
+            "fallbackText": " leverage"
+          },
+          {
+            "id": 506,
+            "text": " the",
+            "fallbackText": " the"
+          },
+          {
+            "id": 39937,
+            "text": " GPU",
+            "fallbackText": " GPU"
+          },
+          {
+            "id": 236789,
+            "text": "'",
+            "fallbackText": "'"
+          },
+          {
+            "id": 236751,
+            "text": "s",
+            "fallbackText": "s"
+          },
+          {
+            "id": 10616,
+            "text": " parallel",
+            "fallbackText": " parallel"
+          },
+          {
+            "id": 8487,
+            "text": " processing",
+            "fallbackText": " processing"
+          },
+          {
+            "id": 15858,
+            "text": " capabilities",
+            "fallbackText": " capabilities"
+          },
+          {
+            "id": 573,
+            "text": " for",
+            "fallbackText": " for"
+          },
+          {
+            "id": 6112,
+            "text": " highly",
+            "fallbackText": " highly"
+          },
+          {
+            "id": 8143,
+            "text": " efficient",
+            "fallbackText": " efficient"
+          },
+          {
+            "id": 532,
+            "text": " and",
+            "fallbackText": " and"
+          },
+          {
+            "id": 36477,
+            "text": " accelerated",
+            "fallbackText": " accelerated"
+          },
+          {
+            "id": 55191,
+            "text": " computations",
+            "fallbackText": " computations"
+          },
+          {
+            "id": 236764,
+            "text": ",",
+            "fallbackText": ","
+          },
+          {
+            "id": 21304,
+            "text": " unlike",
+            "fallbackText": " unlike"
+          },
+          {
+            "id": 6672,
+            "text": " traditional",
+            "fallbackText": " traditional"
+          },
+          {
+            "id": 20974,
+            "text": " CPU",
+            "fallbackText": " CPU"
+          },
+          {
+            "id": 236772,
+            "text": "-",
+            "fallbackText": "-"
+          },
+          {
+            "id": 5140,
+            "text": "based",
+            "fallbackText": "based"
+          },
+          {
+            "id": 188015,
+            "text": " shaders",
+            "fallbackText": " shaders"
+          },
+          {
+            "id": 236761,
+            "text": ".",
+            "fallbackText": "."
+          },
+          {
+            "id": 106,
+            "text": "",
+            "fallbackText": "<end_of_turn>"
+          }
+        ],
+        "perStep": [
+          {
+            "index": 0,
+            "tokenId": 6721,
+            "tokenHash": "sha256:61156d359a59f317f65c29ae4447b5191f7eb0495a3823c180f03be2673b8810"
+          },
+          {
+            "index": 1,
+            "tokenId": 88477,
+            "tokenHash": "sha256:973d117fa2430537cc0dcac75a2298b59fd643869ff864e0d1fe54b28738ca3f"
+          },
+          {
+            "index": 2,
+            "tokenId": 16333,
+            "tokenHash": "sha256:a5de623b21e2fc03f91a54e3743afb378e30584955f1e713b01c7a741c4da520"
+          },
+          {
+            "index": 3,
+            "tokenId": 188015,
+            "tokenHash": "sha256:fc490f552d4a8d213ce6de6a12584b19d69687e2efd27fed844cec5a572e38cc"
+          },
+          {
+            "index": 4,
+            "tokenId": 30990,
+            "tokenHash": "sha256:025e29755c1c3fbf0c459ed7dca477167d02e01d8e27a40476d5ccc31dba66f9"
+          },
+          {
+            "index": 5,
+            "tokenId": 506,
+            "tokenHash": "sha256:8dcc96b9e5b078c929096958aeeee299c8c3bd9b9bab887a5d8150609bf88337"
+          },
+          {
+            "index": 6,
+            "tokenId": 39937,
+            "tokenHash": "sha256:5af144a156d12690df0e36982a83d5502df8a9220eaf257583aa3c1e9eb1ca8d"
+          },
+          {
+            "index": 7,
+            "tokenId": 236789,
+            "tokenHash": "sha256:ab5d74dd5bfe38ac8339170303dcc015d7563d8b5d3df783d69653a59fa34a0d"
+          },
+          {
+            "index": 8,
+            "tokenId": 236751,
+            "tokenHash": "sha256:086cedcefd1fc043d8d07561f03677444afa24990163a9f5f2d6fd0686590f85"
+          },
+          {
+            "index": 9,
+            "tokenId": 10616,
+            "tokenHash": "sha256:3dd55356664f2f4f9f0f701a3e4755f1eb760c54fe779df3f75ee8814c4f2d95"
+          },
+          {
+            "index": 10,
+            "tokenId": 8487,
+            "tokenHash": "sha256:395d1c96f23a6525b831a2288d129f07890fa5a8d45bfaeb704ea027726c2297"
+          },
+          {
+            "index": 11,
+            "tokenId": 15858,
+            "tokenHash": "sha256:5e7a8f1ed4c5dff0107ffed61236efd6a003b1a101da93e83c62be78f19318df"
+          },
+          {
+            "index": 12,
+            "tokenId": 573,
+            "tokenHash": "sha256:e3c5491cd9de836a668384a154da414557fb9512691fbd6fb4b4193179b75250"
+          },
+          {
+            "index": 13,
+            "tokenId": 6112,
+            "tokenHash": "sha256:9e1b0413d0836c0a03254fae1590b155bf9ba9cec0afa072c91c33f85be25790"
+          },
+          {
+            "index": 14,
+            "tokenId": 8143,
+            "tokenHash": "sha256:40baa84833923f39087aa0cbb4bedb0422ef05ba6d0771e00c3451c3d8b89296"
+          },
+          {
+            "index": 15,
+            "tokenId": 532,
+            "tokenHash": "sha256:20448f55875493ce61393d1850710e96ed4ec15e0e963932e7475b42d353d983"
+          },
+          {
+            "index": 16,
+            "tokenId": 36477,
+            "tokenHash": "sha256:afdf1eab30dd734398d8695dc6f3068a7b077c31a4bddfc769a7ddc9c8d4defb"
+          },
+          {
+            "index": 17,
+            "tokenId": 55191,
+            "tokenHash": "sha256:b774728e3d91865e993cab6a71cda5e5f7ed291ad43f1ad0f12638276cbc478d"
+          },
+          {
+            "index": 18,
+            "tokenId": 236764,
+            "tokenHash": "sha256:08241d39cb24f84b18494dc2588bc2ac7ae7cccc4d1623f6855b7d3132c50cda"
+          },
+          {
+            "index": 19,
+            "tokenId": 21304,
+            "tokenHash": "sha256:82afcc3c7c0643dafc2214392e9ea3a44e8e242d8c56101b4aa6bda0541fbe71"
+          },
+          {
+            "index": 20,
+            "tokenId": 6672,
+            "tokenHash": "sha256:af7144d9d3a6648b8c4cd653d858650c647f6e57d2a60c00ad64a820217e3cfa"
+          },
+          {
+            "index": 21,
+            "tokenId": 20974,
+            "tokenHash": "sha256:4ef7ae1241c4615cdd2f0ff3835a3a2bd5e4148c6b0e4564e59818d6e7cee7c1"
+          },
+          {
+            "index": 22,
+            "tokenId": 236772,
+            "tokenHash": "sha256:28fafecf5c3fba1825569ed99fa3271ecf118d20b905d1571dbb274efae6ed18"
+          },
+          {
+            "index": 23,
+            "tokenId": 5140,
+            "tokenHash": "sha256:d609c8b4a9755db89a8a6970ea98e129f8d8605e6709f6a66ed2caee9d22e461"
+          },
+          {
+            "index": 24,
+            "tokenId": 188015,
+            "tokenHash": "sha256:66e4c165386a8887105601913088c4c606496e52f05e7635ada8ed4a54e8363d"
+          },
+          {
+            "index": 25,
+            "tokenId": 236761,
+            "tokenHash": "sha256:40391e57d931fa22881d59cf02272a846fce8d9f4c02e7b14b36aa427231b03e"
+          },
+          {
+            "index": 26,
+            "tokenId": 106,
+            "tokenHash": "sha256:b9dc5303245e0debf47da17004d26fea499b1309ef0975da3912a308b1ed79d5"
+          }
+        ],
+        "coverage": {
+          "mode": "full-token-ids",
+          "omitted": 0
+        }
+      },
+      "phase": {
+        "prefillMs": 120.53825000000006,
+        "decodeMs": 774.4502500000003,
+        "prefillTokens": 18,
+        "decodeTokens": 26
+      },
+      "kvCache": {
+        "mode": "stats",
+        "layout": "contiguous",
+        "kvDtype": "f16",
+        "seqLen": 46,
+        "maxSeqLen": 4096,
+        "usedBytes": 1224704,
+        "allocatedBytes": 109051904,
+        "counters": {
+          "updateCalls": 0,
+          "gpuUpdateCalls": 0,
+          "recordedGpuUpdateCalls": 754,
+          "tokensWritten": 1196
+        },
+        "byteDigestMode": null,
+        "byteDigest": null,
+        "byteDigests": null,
+        "stateHash": "sha256:1b4c10cf19e98b559cc62d0249679f8391125af4d8054ebd822f569a3f0de2a4"
+      },
+      "logits": {
+        "mode": "not-captured",
+        "reason": "Per-step logits digests were not requested for this browser harness run.",
+        "perStepDigests": null
+      },
+      "tolerance": {
+        "tokenPolicy": "exact generated token IDs",
+        "logitsPolicy": "not captured",
+        "kvPolicy": "metadata hash only; KV tensor bytes are not read back by default"
+      }
+    },
+    "operatorDiagnostics": null,
+    "modelCheckpoints": null,
+    "decodeBottleneck": {
+      "schemaVersion": 2,
+      "source": "doppler",
+      "dominant": {
+        "id": "readback-map-wait",
+        "label": "readback map wait",
+        "ms": 527.818,
+        "shareOfDecode": 0.6815
+      },
+      "bottleneckClass": null,
+      "attribution": {
+        "status": "unresolved",
+        "reason": "Aggregate intervals may overlap and do not establish a critical path or causal bottleneck."
+      },
+      "decodeWallMs": 774.45,
+      "componentsMs": {
+        "commandRecordMs": 233.418,
+        "submitWaitMs": 533.762,
+        "readbackWaitMs": 533.379,
+        "effectiveSubmitReadbackWaitMs": 533.762,
+        "readbackMapWaitMs": 527.818,
+        "readbackCleanupMs": 5.284,
+        "readbackCopyMs": 0.065,
+        "readbackUnattributedMs": null,
+        "gpuTimestampMs": null,
+        "submitReadbackSlackMs": null,
+        "orchestrationMs": 7.27,
+        "residualMs": null
+      },
+      "recording": {
+        "opCount": 10416,
+        "passCount": 63,
+        "uniqueOpLabels": null,
+        "msPerOp": 0.022,
+        "msPerPass": 3.705,
+        "passesPerOp": 0.006,
+        "msPerExecutedBatchToken": 8.336,
+        "opsPerExecutedBatchToken": 372,
+        "passesPerExecutedBatchToken": 2.25,
+        "topOps": [],
+        "topOpGroups": [],
+        "uniformCache": {
+          "hits": 9854,
+          "misses": 198,
+          "totalLookups": 10052,
+          "hitRateRatio": 0.9803024273776363,
+          "evictions": 0,
+          "currentSize": 198,
+          "pendingDestruction": 0,
+          "hitRate": "98.0%"
+        }
+      },
+      "shares": {
+        "commandRecord": 0.3014,
+        "submitWait": 0.6892,
+        "readbackWait": 0.6887,
+        "effectiveSubmitReadbackWait": 0.6892,
+        "readbackMapWait": 0.6815,
+        "readbackCleanup": 0.0068,
+        "readbackCopy": 0.0001,
+        "readbackUnattributed": null,
+        "gpuTimestamp": null,
+        "submitReadbackSlack": null,
+        "orchestration": 0.0094,
+        "residual": null
+      },
+      "semantics": {
+        "dominant": "Largest observed aggregate interval, not a causal bottleneck or recoverable fraction of decode time.",
+        "shares": "Each interval divided by decode wall; intervals overlap and shares are not additive.",
+        "effectiveSubmitReadbackWaitMs": "Maximum aggregate submit/readback wait, not a measured union of intervals.",
+        "submitReadbackSlackMs": "Unknown without aligned GPU/host intervals and complete timestamp coverage.",
+        "readbackUnattributedMs": "Unknown: independently aggregated subcomponent medians are not subtractable.",
+        "residualMs": "Unknown: overlapping aggregate intervals cannot partition decode wall.",
+        "readbackMapWaitMs": "Wall time awaiting staging-buffer mapAsync; usually includes GPU completion behind the readback.",
+        "gpuTimestampMs": "Elapsed timestamped GPU intervals when available; may include scheduling/preemption, omit unmeasured passes, and overlap host recording. Null means not captured.",
+        "topOps": "Highest-count exact compute-pass labels observed during command recording.",
+        "topOpGroups": "Highest-count compute-pass labels after grouping repeated per-layer labels.",
+        "uniformCache": "Current uniform-buffer cache counters at the end of the measured suite."
+      }
+    },
+    "load": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "semantics": {
+        "modelLoadMs": "suite initialization time before generation",
+        "loaderTotalMs": "DopplerLoader.load() weight-loader wall time",
+        "pipelineTotalMs": "InferencePipeline.loadModel() wall time",
+        "modelLoadMinusPipelineMs": "modelLoadMs - pipeline.totalMs; harness, storage, manifest, GPU init, and pipeline construction",
+        "pipelineMinusLoaderMs": "pipeline.totalMs - loader.totalMs; config, tokenizer, KV, RoPE, and other pipeline setup",
+        "modelLoadMinusLoaderMs": "modelLoadMs - loader.totalMs"
+      },
+      "modelLoadMs": 3023.63,
+      "loader": {
+        "schemaVersion": 1,
+        "source": "doppler-loader",
+        "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+        "status": "complete",
+        "customShardLoader": true,
+        "byteAccountingMode": "custom-loader-read-progress",
+        "totalBytes": 1025493248,
+        "totalShards": 16,
+        "bytesLoaded": 1025493248,
+        "shardsLoaded": 16,
+        "bytesPerSecond": 387230741,
+        "phasesMs": {
+          "preflight": 0.79,
+          "tensorLocations": 13.48,
+          "embeddings": 1465.27,
+          "layers": 1167.66,
+          "finalWeights": 0.77,
+          "cleanup": 0.03
+        },
+        "layers": {
+          "count": 26,
+          "totalMs": 1124.74,
+          "meanMs": 43.26,
+          "maxMs": 321.58,
+          "maxLayer": 2
+        },
+        "totalMs": 2648.27,
+        "failedPhase": null,
+        "error": null
+      },
+      "pipeline": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.05,
+          "configResolution": 4.31,
+          "kernelWarmup": 0.02,
+          "tokenizer": 257.64,
+          "executionSetup": 3.51,
+          "loadWeights": 2736.39,
+          "rope": 3.46,
+          "convStates": 0.11,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0.01,
+              "cacheLookup": 0.02,
+              "backendCreate": 0.03,
+              "assetLoad": 104.81,
+              "assetParse": 0.03,
+              "backendLoad": 152.5,
+              "cacheStore": 0
+            },
+            "totalMs": 257.47,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 3005.57
+      },
+      "residualsMs": {
+        "modelLoadMinusLoaderMs": 375.36,
+        "modelLoadMinusPipelineMs": 18.06,
+        "pipelineMinusLoaderMs": 357.3
+      },
+      "consistent": {
+        "loaderWithinModelLoad": true,
+        "pipelineWithinModelLoad": true,
+        "loaderWithinPipeline": true
+      }
+    },
+    "schemaVersion": 1,
+    "source": "doppler",
+    "suite": "inference",
+    "executionContractArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-3-1b-it-q4k-ehf16-af32.steps",
+          "ok": true
+        },
+        {
+          "id": "gemma-3-1b-it-q4k-ehf16-af32.session",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "session": {
+        "layout": "contiguous",
+        "disableCommandBatching": false,
+        "decodeBatchSize": 4,
+        "headDim": 256,
+        "kvLen": 32768,
+        "coldQuantMode": "none",
+        "contiguousQuantMode": "none"
+      },
+      "steps": {
+        "total": 35,
+        "attention": 2,
+        "attentionPhases": {
+          "prefill": 1,
+          "decode": 1,
+          "both": 0
+        }
+      }
+    },
+    "layerPatternContractArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "ok": true,
+      "checks": [
+        {
+          "id": "inference.layerPattern.groups",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.patternKind.structure",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.layerType.structure",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.layerType.coverage",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "stats": {
+        "patternKindRules": 4,
+        "layerTypeRules": 6
+      }
+    },
+    "requiredInferenceFieldsArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "scope": "manifest",
+      "label": "gemma-3-1b-it-q4k-ehf16-af32.inference",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-3-1b-it-q4k-ehf16-af32.inference.requiredInferenceFields",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "stats": {
+        "fieldCases": 51,
+        "nullableCases": 25,
+        "nonNullableCases": 26
+      }
+    }
+  },
+  "memoryStats": {
+    "used": 2162951424,
+    "pool": {
+      "allocations": 2118,
+      "reuses": 10977,
+      "totalBytesAllocated": 2053856512,
+      "peakBytesAllocated": 2053856512,
+      "currentBytesAllocated": 2053856512,
+      "totalBytesRequested": 2048987904,
+      "peakBytesRequested": 2021778944,
+      "currentBytesRequested": 2008429056,
+      "orderedReuse": {
+        "bytes": 0,
+        "peakBytes": 0
+      },
+      "resources": {
+        "retainedModel": {
+          "bytes": 2000416768,
+          "count": 340
+        },
+        "active": {
+          "bytes": 8388608,
+          "count": 4
+        },
+        "reusable": {
+          "bytes": 45051136,
+          "count": 1774
+        },
+        "deferredCleanup": {
+          "bytes": 0,
+          "count": 0
+        }
+      },
+      "activeBuffers": 344,
+      "pooledBuffers": 1774,
+      "budgetMaxBytes": 0,
+      "budgetUtilization": 0,
+      "hitRate": "83.8%"
+    },
+    "kvCache": {
+      "theoretical": 109051904,
+      "allocated": 109051904,
+      "used": 1224704,
+      "efficiency": 0.01123046875,
+      "seqLen": 46,
+      "maxSeqLen": 4096,
+      "layout": "contiguous",
+      "kvDtype": "f16",
+      "counters": {
+        "updateCalls": 0,
+        "gpuUpdateCalls": 0,
+        "recordedGpuUpdateCalls": 754,
+        "tokensWritten": 1196
+      }
+    },
+    "decodeBuffers": {
+      "hiddenBytes": 5120,
+      "intermediateBytes": 27648,
+      "totalBytes": 43008,
+      "activationDtype": "f32",
+      "workspace": null
+    }
+  },
+  "deviceInfo": {
+    "hasSubgroups": true,
+    "wgslLanguageFeatures": [
+      "texel_buffers",
+      "texture_formats_tier1",
+      "linear_indexing",
+      "sized_binding_array",
+      "fragment_depth",
+      "multisampled_array_textures",
+      "texture_and_sampler_let",
+      "pointer_composite_access",
+      "swizzle_assignment",
+      "readonly_and_readwrite_storage_textures",
+      "subgroup_id",
+      "unrestricted_pointer_parameters",
+      "chromium_print",
+      "buffer_view",
+      "immediate_address_space",
+      "packed_4x8_integer_dot_product",
+      "uniform_buffer_standard_layout",
+      "subgroup_uniformity"
+    ],
+    "hasSubgroupsF16": true,
+    "hasF16": true,
+    "hasTimestampQuery": true,
+    "maxBufferSize": 4294967292,
+    "maxWorkgroupSize": 1024,
+    "maxWorkgroupStorageSize": 32768,
+    "adapterInfo": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "apple-m6",
+      "description": "Metal driver on macOS Version 27.3.1 (Build 26C91)",
+      "subgroupMinSize": 32,
+      "subgroupMaxSize": 32
+    },
+    "submitProbeMs": 0.42349999999999
+  },
+  "pipeline": null,
+  "mode": "verify",
+  "workload": "inference",
+  "request": {
+    "runtimeProfile": null,
+    "runtimeConfigUrl": null,
+    "runtimeConfig": {
+      "shared": {
+        "debug": {
+          "logOutput": {
+            "stdout": true,
+            "file": null,
+            "append": true
+          },
+          "logHistory": {
+            "maxLogHistoryEntries": 1000
+          },
+          "logLevel": {
+            "defaultLogLevel": "info"
+          },
+          "trace": {
+            "enabled": false,
+            "categories": [
+              "all"
+            ],
+            "layers": null,
+            "maxDecodeSteps": 0,
+            "file": null
+          },
+          "pipeline": {
+            "enabled": false,
+            "categories": [],
+            "layers": null,
+            "maxDecodeSteps": 0,
+            "maxAbsThreshold": 10000,
+            "bufferStats": false,
+            "readbackSampleSize": 512
+          },
+          "loader": {
+            "enabled": false,
+            "forceGpuDequant": false,
+            "preferCpuDequant": false,
+            "failOnCpuDequantPath": false,
+            "runQ4KDequantParity": false,
+            "q4kDequantParitySamples": 256
+          },
+          "matmul": {
+            "enabled": false,
+            "forceSplitQKV": false,
+            "validateAttentionWeightBuffer": false,
+            "failOnSmallAttentionWeightBuffer": false,
+            "logAttentionWeightBuffer": false,
+            "logProjectionValues": false
+          },
+          "kernelTrace": {
+            "layers": [],
+            "breakOnAnomaly": false,
+            "explosionThreshold": 10,
+            "collapseThreshold": 0.000001,
+            "maxSteps": 5000
+          },
+          "probes": [],
+          "profiler": {
+            "enabled": false,
+            "queryCapacity": 256,
+            "maxQueries": 65536,
+            "defaultQueryLimit": 4096,
+            "maxDurationMs": 60000,
+            "logEveryDecodeSteps": 64
+          },
+          "perfGuards": {
+            "allowGPUReadback": true,
+            "trackSubmitCount": false,
+            "trackAllocations": false,
+            "logExpensiveOps": false,
+            "strictMode": false
+          }
+        },
+        "benchmark": {
+          "output": {
+            "schemaVersion": 1
+          },
+          "run": {
+            "promptName": "medium",
+            "customPrompt": null,
+            "maxNewTokens": 128,
+            "seed": null,
+            "runType": "warm",
+            "warmupRuns": 2,
+            "timedRuns": 3,
+            "sampling": {
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1
+            },
+            "debug": false,
+            "profile": false,
+            "executionObserver": {
+              "enabled": false
+            },
+            "captureMemoryTimeSeries": false
+          },
+          "stats": {
+            "outlierPolicy": "none",
+            "outlierIqrMultiplier": 1.5,
+            "warmupStabilityPercent": 10,
+            "thermalSlowdownPercent": 10
+          },
+          "comparison": {
+            "regressionThresholdPercent": 10
+          }
+        },
+        "harness": {
+          "mode": "verify",
+          "workload": "kernels",
+          "autorun": false,
+          "skipLoad": false,
+          "modelId": null,
+          "referenceTranscript": {
+            "enabled": false,
+            "captureLogits": false,
+            "captureKvBytes": false
+          },
+          "tsirFixture": null,
+          "trainingBench": {
+            "ebmRecorded": {
+              "dims": {
+                "M": 128,
+                "K": 512,
+                "H": 1024,
+                "O": 1
+              }
+            }
+          }
+        },
+        "tooling": {
+          "diagnostics": "on-failure",
+          "refactorReceipts": "off",
+          "converter": null
+        },
+        "platform": null,
+        "kernelRegistry": {
+          "url": null
+        },
+        "kernelThresholds": {
+          "matmul": {
+            "multicolThreshold": 256,
+            "tiledPrefillMinRows": 32
+          },
+          "rmsnorm": {
+            "smallThreshold": 256
+          },
+          "softmax": {
+            "smallThreshold": 256
+          },
+          "ffn": {
+            "multiOutputThreshold": 1024
+          },
+          "sample": {
+            "argmaxReduceVocabThreshold": 65536
+          },
+          "rope": {
+            "defaultTheta": 10000,
+            "uniformSize": 32,
+            "defaultStartPos": 0
+          },
+          "attention": {
+            "chunkedMaxKVLen": 2048,
+            "minHeadDimForChunked": 128,
+            "largeMaxHeadDim": 64,
+            "smallMaxHeadDim": 256,
+            "subgroupMaxHeadDim": 256,
+            "largeSharedF32": 20480,
+            "largeSharedF16": 49152,
+            "smallSharedF32": 8192,
+            "smallSharedF16": 4096,
+            "subgroupShared": 8192
+          },
+          "fusedMatmul": {
+            "maxMediumN": 4096,
+            "maxMediumK": 8192,
+            "colsPerWg": 4
+          },
+          "cast": {
+            "maxWorkgroupsPerDim": 65535
+          }
+        },
+        "kernelWarmup": {
+          "prewarm": false,
+          "prewarmMode": "parallel",
+          "warmGeneration": null,
+          "warmPartition": null
+        },
+        "bufferPool": {
+          "bucket": {
+            "minBucketSizeBytes": 256,
+            "largeBufferThresholdBytes": 65536,
+            "largeBufferStepBytes": 65536
+          },
+          "limits": {
+            "maxBuffersPerBucket": 1024,
+            "maxTotalPooledBuffers": 4096,
+            "maxIdleBytes": null
+          },
+          "alignment": {
+            "alignmentBytes": 256
+          },
+          "budget": {
+            "maxTotalBytes": 0,
+            "highWatermarkRatio": 0.9,
+            "emergencyTrimTargetRatio": 0.75,
+            "hardFailOnBudgetExceeded": true
+          }
+        },
+        "gpuCache": {
+          "uniformCacheMaxEntries": 4096
+        },
+        "memory": {
+          "heapTesting": {
+            "heapTestSizes": [
+              17179869184,
+              8589934592,
+              4294967296,
+              2147483648,
+              1073741824
+            ],
+            "fallbackMaxHeapBytes": 1073741824
+          },
+          "segmentTesting": {
+            "segmentTestSizes": [
+              1073741824,
+              536870912,
+              268435456,
+              134217728
+            ],
+            "safeSegmentSizeBytes": 268435456
+          },
+          "addressSpace": {
+            "targetAddressSpaceBytes": 8589934592
+          },
+          "segmentAllocation": {
+            "fallbackSegmentSizeBytes": 4294967296,
+            "segmentFallbackSizes": [
+              536870912,
+              268435456,
+              134217728
+            ]
+          },
+          "emulatedStorage": {
+            "vramBudgetBytes": 4294967296,
+            "ramBudgetBytes": 17179869184
+          }
+        },
+        "hotSwap": {
+          "enabled": false,
+          "localOnly": false,
+          "allowUnsignedLocal": false,
+          "policyVersion": 1,
+          "rollout": {
+            "mode": "shadow",
+            "canaryPercent": 0,
+            "cohortSalt": "doppler-hotswap-v1",
+            "optInAllowlist": []
+          },
+          "trustedSigners": [],
+          "manifestUrl": null
+        },
+        "intentBundle": {
+          "enabled": false,
+          "bundleUrl": null,
+          "bundle": null,
+          "requireBaseModelHash": true,
+          "requireKernelRegistryVersion": true,
+          "enforceDeterministicOutput": false
+        },
+        "bridge": {
+          "timeouts": {
+            "pingTimeoutMs": 5000,
+            "readTimeoutMs": 60000,
+            "listTimeoutMs": 30000,
+            "defaultTimeoutMs": 30000
+          }
+        }
+      },
+      "loading": {
+        "storage": {
+          "quota": {
+            "lowSpaceThresholdBytes": 524288000,
+            "criticalSpaceThresholdBytes": 104857600
+          },
+          "backend": {
+            "backend": "auto",
+            "opfs": {
+              "useSyncAccessHandle": false,
+              "maxConcurrentHandles": 2
+            },
+            "indexeddb": {
+              "dbName": "doppler-models",
+              "shardStore": "shards",
+              "metaStore": "meta",
+              "chunkSizeBytes": 4194304
+            },
+            "memory": {
+              "maxBytes": 536870912
+            },
+            "streaming": {
+              "readChunkBytes": 4194304,
+              "maxInFlightBytes": 67108864
+            }
+          }
+        },
+        "distribution": {
+          "concurrentDownloads": 3,
+          "maxRetries": 3,
+          "initialRetryDelayMs": 1000,
+          "maxRetryDelayMs": 30000,
+          "cdnBasePath": null,
+          "sourceOrder": [
+            "cache",
+            "p2p",
+            "http"
+          ],
+          "sourceMatrix": {
+            "cache": {
+              "onHit": "return",
+              "onMiss": "next",
+              "onFailure": "next"
+            },
+            "p2p": {
+              "onHit": "return",
+              "onMiss": "next",
+              "onFailure": "next"
+            },
+            "http": {
+              "onHit": "return",
+              "onMiss": "terminal",
+              "onFailure": "terminal"
+            }
+          },
+          "sourceDecision": {
+            "deterministic": true,
+            "trace": {
+              "enabled": false,
+              "includeSkippedSources": true,
+              "samplingRate": 1
+            }
+          },
+          "antiRollback": {
+            "enabled": true,
+            "requireExpectedHash": true,
+            "requireExpectedSize": false,
+            "requireManifestVersionSet": true
+          },
+          "p2p": {
+            "enabled": false,
+            "timeoutMs": 3000,
+            "maxRetries": 1,
+            "retryDelayMs": 250,
+            "contractVersion": 1,
+            "transport": null,
+            "controlPlane": {
+              "enabled": false,
+              "contractVersion": 1,
+              "tokenRefreshSkewMs": 5000,
+              "tokenProvider": null,
+              "policyEvaluator": null
+            },
+            "webrtc": {
+              "enabled": false,
+              "peerId": null,
+              "requestTimeoutMs": 2500,
+              "maxPayloadBytes": 67108864,
+              "selectPeer": null,
+              "getDataChannel": null
+            },
+            "security": {
+              "requireSessionToken": false,
+              "sessionToken": null,
+              "tokenExpiresAtMs": null
+            },
+            "abuse": {
+              "rateLimitPerMinute": 0,
+              "maxConsecutiveFailures": 3,
+              "quarantineMs": 30000
+            }
+          },
+          "progressUpdateIntervalMs": 100,
+          "requiredContentEncoding": null
+        },
+        "shardCache": {
+          "opfsEntries": 2,
+          "networkEntries": 16,
+          "moeMaxEntries": 16,
+          "verifyHashes": true,
+          "maxConcurrentLoads": 0,
+          "rangeCacheBlockBytes": 0,
+          "rangeCacheMaxBytes": 0,
+          "rangeCacheMinBytes": 0,
+          "verificationBufferBytes": 0,
+          "retainedVerifiedBytes": 268435456
+        },
+        "memoryManagement": {
+          "flushIntervalLayers": 4,
+          "flushThresholdBytes": 268435456,
+          "gpuQueueFlushLayers": 4,
+          "logIntervalMs": 30000,
+          "budget": {
+            "enabled": true,
+            "maxResidentBytes": null,
+            "systemMemoryFraction": 0.5,
+            "reserveBytes": 2147483648,
+            "minimumBudgetBytes": 1073741824
+          }
+        },
+        "prefetch": {
+          "enabled": true,
+          "layersAhead": 1,
+          "maxShards": 8,
+          "allowRangeLoaderPrefetch": false
+        },
+        "opfsPath": {
+          "opfsRootDir": "doppler-models"
+        },
+        "expertCache": {
+          "defaultSizeBytes": 2147483648,
+          "maxBufferPercentage": 0.25,
+          "maxBufferFallbackBytes": 268435456,
+          "evictionHighWatermark": 0.9,
+          "emergencyTrimToRatio": 0.75,
+          "gptOssPager": {
+            "enabled": true,
+            "maxResidentLayers": 2
+          },
+          "qwen35Pager": {
+            "enabled": false,
+            "maxResidentLayers": 2
+          },
+          "inkling2Pool": {
+            "enabled": false,
+            "cacheBytes": 8589934592,
+            "readConcurrency": 8
+          },
+          "qwen35Routed": {
+            "enabled": false,
+            "storageMode": "payload-copy",
+            "tiered": null,
+            "compactLayerBytes": null,
+            "compactPrefillBytes": 0,
+            "compactPrefillReuse": "none",
+            "prefillCompactAdmission": "none",
+            "sourceReadMode": "plane-serial",
+            "expertBatchSize": 1,
+            "prefillUploadMode": "expert-copy",
+            "uploadStaging": "queue",
+            "uploadVerification": "before-upload",
+            "evictionPolicy": "lru",
+            "cacheBytes": 2147483648,
+            "hostCacheBytes": 0,
+            "hostCacheAdmission": "all",
+            "hostCacheAdmissionPhase": "all",
+            "stagingBytes": 16777216,
+            "readConcurrency": 2,
+            "routeChunkTokens": 256,
+            "gpuBudgetBytes": 25769803776,
+            "reserveBytes": 4294967296
+          }
+        },
+        "expertPreparation": {
+          "mode": "on-demand"
+        },
+        "allowF32UpcastNonMatmul": false
+      },
+      "inference": {
+        "batching": {},
+        "sampling": {
+          "temperature": 1,
+          "topP": 0.95,
+          "topK": 50,
+          "repetitionPenalty": 1.1,
+          "presencePenalty": 0,
+          "greedyThreshold": 0.01,
+          "repetitionPenaltyWindow": 100,
+          "suppressSpecialTokens": false,
+          "suppressSpecialLikeTokens": false,
+          "suppressTokenIds": []
+        },
+        "compute": {},
+        "tokenizer": {},
+        "largeWeights": {
+          "enabled": true,
+          "safetyRatio": 0.9,
+          "preferF16": true,
+          "lmHeadChunkRows": null,
+          "gpuResidentOverrides": null
+        },
+        "kvcache": {
+          "gpuPagedFallbackMaxSeqLen": 4096,
+          "kvDtype": "f16",
+          "forceF32Softcap": false,
+          "layout": "contiguous",
+          "pageSize": 256,
+          "bdpaVocabSize": 2048,
+          "windowSize": 1024,
+          "tiering": {
+            "mode": "off",
+            "hotWindow": 1024,
+            "coldPageSize": 256,
+            "coldDtype": "f16",
+            "compression": {
+              "mode": "none",
+              "blockSize": 1,
+              "bitWidth": 4,
+              "prodMode": false
+            },
+            "gating": {
+              "mode": "auto",
+              "minAluBwRatio": 0
+            }
+          },
+          "quantization": {
+            "mode": "none",
+            "bitWidth": 4,
+            "prodMode": false
+          }
+        },
+        "diffusion": {},
+        "diffusionGemma": {},
+        "energy": {},
+        "moe": {
+          "routing": {
+            "numExperts": 8,
+            "topK": 2,
+            "normalizeWeights": true,
+            "routerDtype": "f32",
+            "maxTokensPerExpert": 0,
+            "maxTokensPerExpertHeadroom": 2,
+            "maxTokensPerExpertMin": 4,
+            "maxTokensPerExpertCap": 0,
+            "activeExpertSelection": "all"
+          },
+          "cache": {
+            "dequantCacheMaxEntries": 128
+          }
+        },
+        "speculative": {
+          "numDraftTokens": 5,
+          "maxRejectionRetries": 3,
+          "enableTreeDraft": false,
+          "temperature": 1,
+          "randomSeed": null
+        },
+        "generation": {
+          "maxTokens": 256,
+          "multimodalMaxTokens": 512,
+          "disableMultiTokenDecode": false
+        },
+        "kernelPathPolicy": {
+          "mode": "capability-aware",
+          "sourceScope": [
+            "model",
+            "manifest",
+            "config"
+          ],
+          "allowSources": [
+            "model",
+            "manifest",
+            "config"
+          ],
+          "onIncompatible": "remap"
+        },
+        "chatTemplate": {
+          "enabled": null,
+          "type": null,
+          "thinking": false
+        },
+        "session": {
+          "kvcache": {
+            "gpuPagedFallbackMaxSeqLen": 4096,
+            "kvDtype": "f16",
+            "forceF32Softcap": false,
+            "layout": "contiguous",
+            "pageSize": 256,
+            "bdpaVocabSize": 2048,
+            "windowSize": 1024,
+            "tiering": {
+              "mode": "off",
+              "hotWindow": 1024,
+              "coldPageSize": 256,
+              "coldDtype": "f16",
+              "compression": {
+                "mode": "none",
+                "blockSize": 1,
+                "bitWidth": 4,
+                "prodMode": false
+              },
+              "gating": {
+                "mode": "auto",
+                "minAluBwRatio": 0
+              }
+            },
+            "quantization": {
+              "mode": "none",
+              "bitWidth": 4,
+              "prodMode": false
+            }
+          },
+          "speculation": {
+            "mode": null,
+            "tokens": 1,
+            "verify": "greedy",
+            "threshold": null,
+            "rollbackOnReject": true
+          },
+          "prefillChunkSubmitMode": null,
+          "prefillChunkLayers": 4,
+          "prefillMaxInFlightChunks": 2,
+          "prefillTokenChunkSize": null,
+          "prefillChunkWork": null,
+          "skipEmbeddingKVCacheWrites": null,
+          "useFlashPrefillAttention": false,
+          "useFusedGateUpGelu": false,
+          "useLargeBatchF16F32FusedGateUp": false,
+          "useTiledQ4KPrefill": false,
+          "retainQ4KMaterialization": null,
+          "useWideTileQ4KPrefill": null,
+          "useWideTileQ4KDecode": false,
+          "useSandwichRMSNormPairFusion": false,
+          "usePostFfnNextInputRMSNormPairFusion": false,
+          "usePostAttnNormFusedGateUp": false,
+          "fusedFfnQ4K": null,
+          "lmHeadArgmaxQ4K": null,
+          "attentionDecodeOnline": null,
+          "useLinearAttentionABProjectionFusion": false,
+          "useLinearAttentionQKVZProjectionFusion": false,
+          "useLinearAttentionFusedDecodeCore": false,
+          "useLinearAttentionRegisterPrefill": null,
+          "useLinearAttentionRegisterDecode": false,
+          "linearRecurrentStatePrecision": "f32",
+          "intermediatePrecision": "f32",
+          "useWideTileResidualFusion": false,
+          "useFusedRmsnormWideTile": false,
+          "useFusedQKVSplitQKNorm": false,
+          "useFusedQKVSplitQKNormRoPE": false,
+          "useGreedyLmHeadArgmaxFusion": false,
+          "usePreparedDecodeWorkspace": null
+        },
+        "executionPatch": {
+          "addKernels": [],
+          "set": [],
+          "remove": [],
+          "add": []
+        },
+        "prompt": "Explain WebGPU compute shaders in one sentence."
+      },
+      "emulation": {
+        "enabled": false,
+        "targetChip": "gh200",
+        "timingMode": "functional",
+        "gpuSpec": {
+          "name": "H200",
+          "vramBytes": 154618822656,
+          "hbmBandwidthBytesPerSec": 4800000000000,
+          "fp16Tflops": 1979
+        },
+        "cpuSpec": {
+          "name": "Grace",
+          "cores": 72,
+          "memoryBytes": 515396075520,
+          "memoryBandwidthBytesPerSec": 546000000000
+        },
+        "topology": {
+          "gpuCount": 1,
+          "gpusPerNode": 1,
+          "nodeCount": 1,
+          "cpuCount": 1
+        },
+        "nvlink": {
+          "bandwidthBytesPerSec": 900000000000,
+          "latencyUs": 1
+        },
+        "nvlinkC2C": {
+          "bandwidthBytesPerSec": 900000000000,
+          "latencyUs": 0.5,
+          "coherent": true
+        },
+        "parallelism": {
+          "tensorParallel": {
+            "enabled": false,
+            "degree": 1
+          },
+          "pipelineParallel": {
+            "enabled": false,
+            "stages": 1,
+            "microBatches": 1
+          },
+          "dataParallel": {
+            "enabled": false,
+            "degree": 1
+          },
+          "expertParallel": {
+            "enabled": false,
+            "degree": 1
+          }
+        },
+        "timingScaling": {
+          "computeScale": 1,
+          "memoryScale": 1,
+          "nvlinkScale": 1
+        },
+        "opfsRootPath": "emulation",
+        "maxActiveWorkingSetBytes": 4294967296,
+        "statsEnabled": true,
+        "logOperations": false
+      }
+    }
+  },
+  "debugSnapshot": null,
+  "reportInfo": {
+    "backend": "node-fs",
+    "path": "reports/gemma-3-1b-it-q4k-ehf16-af32/2026-12-28T00-51-29.835Z.json"
+  }
+}

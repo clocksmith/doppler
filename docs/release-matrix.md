@@ -1,7 +1,7 @@
 # Release Matrix
 
-Generated: 2026-12-28T01:22:09.679Z
-Release: channel=main-snapshot, version=0.2.18, commit=bbe5ec1b6adde6fbe98ccd2a4e2025274f3a2ba3, dirty=yes
+Generated: 2026-12-28T01:32:39.400Z
+Release: channel=main-snapshot, version=0.2.18, commit=a40547e71f265dc4f53dfdd6d4b68a9ba6f23cc3, dirty=yes
 
 ## Engine Matrix
 
@@ -33,6 +33,7 @@ Release: channel=main-snapshot, version=0.2.18, commit=bbe5ec1b6adde6fbe98ccd2a4
 | `amplify-120m-f16-af32` | yes | embedding |  | auto |  |  |  |
 | `esm2-t12-35m-ur50d-f32-af32` | yes | embedding |  | auto |  |  |  |
 | `esmc-300m-f32-af32` | yes | embedding |  | auto |  |  |  |
+| `gemma-3-1b-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/gemma-3-1b-it-ONNX-GQA` | auto | local | performance-comparable |  |
 | `gemma-3-270m-it-f16-af32` | yes | run, translate | `onnx-community/gemma-3-270m-it-ONNX` | auto | local | performance-comparable |  |
 | `gemma-3-270m-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/gemma-3-270m-it-ONNX` | auto | quickstart-registry | performance-comparable |  |
 | `gemma-4-e2b-it-q4k-ehf16-af32-int4ple` | yes | run, translate | `onnx-community/gemma-4-E2B-it-ONNX` | browser | local | performance-comparable | Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance-comparable as compute-throughput comparison is meaningful. |

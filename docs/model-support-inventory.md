@@ -22,7 +22,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 - Source checkpoints: 23
 - Conversion-only configs: 23
 - HF-published catalog models: 22
-- Runtime-verified catalog models: 22
+- Runtime-verified catalog models: 23
 - Benchmark-selected source architectures: 1
 - Sources pending benchmark-selected architecture: 22
 - Model type counts: text-generators=20, multimodal-generators=3, diffusion-language-models=1, translation-specialists=2, language-embedders=2, rerankers=2, protein-encoders=3, nucleotide-encoders=1
@@ -42,7 +42,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 | small | Text generators | openbmb/MiniCPM4-0.5B | 0.81 GiB | benchmark-comparison-needed | minicpm4-0-5b-f16-af32 candidate; benchmark comparison pending | artifacts/model-repairs-20261109/minicpm/browser-proof.json |
 | small | Rerankers | Qwen/Qwen3-Reranker-0.6B | 0.87 GiB | benchmark-receipts-incomplete | qwen-3-reranker-0-6b-q4k-ehf16-af32 candidate; benchmark comparison pending | reports/release-claims/qwen-3-reranker-0-6b-q4k-ehf16-af32/2026-07-05T16-28-17.169Z.node.json |
 | small | Translation specialists | clocksmith/gamma-translategemma-4b-1b-enes-nativekd2@sha256:c567331d8eb9d3da65205b83f4e0af06568c47ba81a7927005c1c2e72444bc87 | 0.96 GiB | benchmark-comparison-needed | translategemma-4b-1b-enes-q4k-ehf16-af32 candidate; benchmark comparison pending | benchmarks/vendors/results/translategemma-nativekd2/hosted-browser/translategemma-4b-1b-enes-q4k-ehf16-af32_20260711T115839.json |
-| small | Text generators | google/gemma-3-1b-it | 0.97 GiB | verification-failed | failed verification | none |
+| small | Text generators | google/gemma-3-1b-it | 0.97 GiB | benchmark-comparison-needed | gemma-3-1b-it-q4k-ehf16-af32 candidate; benchmark comparison pending | reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-12-28T00-51-30.000Z.json |
 | small | Protein encoders | biohub/ESMC-300M@a59b831785f907e96e6a246b1d142bfb76df31ee | 1.24 GiB | benchmark-comparison-needed | esmc-300m-f32-af32 candidate; benchmark comparison pending | docs/status/esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json |
 | small | Text generators | Qwen/Qwen3.5-2B | 1.94 GiB | benchmark-comparison-needed | qwen-3-5-2b-q4k-ef16-af32 candidate; benchmark comparison pending | reports/release-claims/qwen-3-5-2b-q4k-ef16-af32/2026-11-21T15-25-19.225Z.json |
 | medium | Translation specialists | google/translategemma-4b-it | 2.95 GiB | verification-failed | failed verification | none |
@@ -75,7 +75,7 @@ Size tiers group recorded artifact bytes, not parameter classes or implementatio
 | qwen-3-reranker-0-6b-q4k-ehf16-af32 | Rerankers | qwen3 | 0.87 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-07-05 (browser+node) | clocksmith/rdrr@3a05b346b1c86abf02c7620f2369a9a7b82cb62f | performance-comparable / onnx-community/Qwen3-Reranker-0.6B-ONNX | missing | summary-svg |
 | qwen-3-reranker-0-6b-f16-af32 | Rerankers | qwen3 | 1.11 GiB | RDRR, f16 weights, f16 embeddings, f16 LM head, f32 compute | 2026-07-04 (node) | clocksmith/rdrr@3a05b346b1c86abf02c7620f2369a9a7b82cb62f | missing | missing | compare-profile |
 | translategemma-4b-1b-enes-q4k-ehf16-af32 | Translation specialists | translategemma | 0.96 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-07-11 (browser+node) | clocksmith/rdrr@1e2c047357f07dfe45a8effc2fa915acd73999ee | capability-only / no TJS mapping | missing | benchmark-lane-capability-only |
-| gemma-3-1b-it-q4k-ehf16-af32 | Text generators | gemma3 | 0.97 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-12-27 failed | clocksmith/rdrr@7c3d30e300bcb02cbd68fb0db3eee64fbf738f99 | performance-comparable / onnx-community/gemma-3-1b-it-ONNX-GQA | missing | runtime-verify |
+| gemma-3-1b-it-q4k-ehf16-af32 | Text generators | gemma3 | 0.97 GiB | RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout | 2026-12-28 (node) | clocksmith/rdrr@7c3d30e300bcb02cbd68fb0db3eee64fbf738f99 | performance-comparable / onnx-community/gemma-3-1b-it-ONNX-GQA | missing | claim-lane |
 | esmc-300m-f32-af32 | Protein encoders | esmc | 1.24 GiB | RDRR, f32 weights, f32 embeddings, f32 LM head, f32 compute, row Q4K layout | 2026-07-19 (node) | clocksmith/rdrr@8354795dc544798ca7a4419bf00f844648f4b6f0 | missing | missing | compare-profile |
 | qwen-3-5-2b-q4k-ef16-af32 | Text generators | qwen3 | 1.94 GiB | RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout | 2026-11-21 (node) | missing | missing | missing | hf-publish |
 | qwen-3-5-2b-q4k-ehaf16 | Text generators | qwen3 | 1.94 GiB | RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout | 2026-06-15 (browser+node) | clocksmith/rdrr@3a05b346b1c86abf02c7620f2369a9a7b82cb62f | performance-comparable / onnx-community/Qwen3.5-2B-ONNX-OPT | missing | compare-result |
