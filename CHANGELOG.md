@@ -4,9 +4,29 @@ The package was published as `doppler-gpu` through 0.7.8 and renamed to `doppler
 to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `package-changelog-*` files in
 `docs/status/archive/`, outside the runtime archive.
 
-## Unreleased
+## DopplerX 0.3.0 (2026-12-27)
 
-Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No version is decided yet.
+Changes since DopplerX 0.2.18 (dacde9b6d), each with its commit.
+
+### Compatibility notes
+
+- **Generation contract (`context-limit`)**: the public generation contract adds a fifth stop reason,
+  `context-limit`, its first change since 0.2.18 (9d2bffc68). A consumer that keeps a copy of the
+  contract and compares it strictly must regenerate its copy on upgrade; a consumer that switches on the
+  four earlier reasons must accept `context-limit`. Where `max_tokens` ends on the exact same token as
+  the context limit, non-stateful generation now reports `"context-limit"` where 0.2.18 reported
+  `"max-tokens"` (the stateful session path keeps `"max-tokens"` for signed-record compatibility).
+- **Manifest attention window (`inference.attention.window`)**: manifests now state a sliding window in
+  one field, `inference.attention.window: { size, sides }` (`"past"` or `"both"`), and the republished
+  EmbeddingGemma (`1653236ae6b9`) and Gemma 3 1B (`67a7bab09bf0`) manifests use it (2478a7241, bbe5ec1b6,
+  04f9b1195). DopplerX 0.2.18 refuses manifests using this field with
+  `"attention.slidingWindow must be explicitly set"` (by design, because 0.2.18 computes long prompts
+  wrongly without error on them); upgrading to 0.3.0 is the remedy. Manifests using `slidingWindow`
+  continue to load as before; a manifest with both fields is refused.
+- **Gemma 3 1B unchunked single-prefill limit**: Gemma 3 1B (`gemma3-1b`,
+  `gemma-3-1b-it-q4k-ehf16-af32`) fails loudly with a GPU dispatch limit error
+  (`gelu dispatch exceeds maxComputeWorkgroupsPerDimension=65535`) on unchunked single prompts above
+  about 2,427 tokens on devices capped at 65,535 workgroups per dimension (04f9b1195).
 
 ### Wrong answers and failures repaired
 
@@ -92,7 +112,7 @@ Changes on `main` since DopplerX 0.2.18 (dacde9b6d), each with its commit. No ve
   `useLinearAttentionRegisterPrefill: false`, which 0.2.18 ignored on Apple GPUs for two Qwen 3.5 0.8B
   files, is now followed.
 
-What changes against 0.2.18 for the eight models offered by name. "Plain" is a load without a
+What changes against 0.2.18 for the eight models it loaded by name. "Plain" is a load without a
 `runtimeConfig`. The rows for other hardware than Apple come from loads that were given its description,
 not from runs on it.
 
@@ -208,14 +228,20 @@ the 2B file; the first token for 700 words came after 941 instead of 902 ms and 
   on `qwen-3-5-0-8b-q4k-ehaf16` and `qwen-3-5-0-8b-q4k-ef16-af32-vf16` without both features (6,140 were), and
   on the 2B file without subgroups (4,092 with 16-bit floats; without them it was not run). Qwen 3 Embedding
   0.6B fails near 8,192 tokens unless the GPU has both features: "Attention parameters exceed device limits".
+  Gemma 3 1B (`gemma-3-1b-it-q4k-ehf16-af32`) fails loudly on unchunked single prefills above about 2,427
+  tokens on devices capped at 65,535 workgroups per dimension: "gelu dispatch exceeds
+  maxComputeWorkgroupsPerDimension=65535" (04f9b1195).
 
 ### Refused or withdrawn
 
-- `gemma3-1b` and `gemma4-e2b` are no longer offered by name. 0.2.18 already refused their published
-  copies after the download (908fd82a8).
-- EmbeddingGemma is no longer offered by name, and its newer published copy no longer loads by path: it
-  names the wrong layers as global. 0.2.18 answered with that copy when loaded by path with a
-  `runtimeConfig`; the older copy, which it fetched by name, it refused (418871b74, a2b244938).
+- `gemma4-e2b` (`gemma-4-e2b-it-q4k-ehf16-af32`) is no longer offered by name; 0.2.18 already refused
+  its published copy after the download (908fd82a8). `gemma3-1b` (`gemma-3-1b-it-q4k-ehf16-af32`) and
+  `embeddinggemma-300m` (`google-embeddinggemma-300m-q4k-ehf16-af32`) were temporarily withdrawn
+  (908fd82a8, 418871b74, a2b244938) and are restored by name in 0.3.0 with verified manifests using
+  `inference.attention.window` (`67a7bab09bf0` and `1653236ae6b9`; bbe5ec1b6, d9800d7e6, 04f9b1195,
+  cf87ce0f2). The older EmbeddingGemma published copy that names the wrong layers as global is still
+  refused by path; 0.2.18 answered with that copy when loaded by path with a `runtimeConfig` and refused
+  the older copy it fetched by name.
 - With a corrected EmbeddingGemma, `advanced.prefillKV()` and `embed()` with a `generationContext` are
   refused, because Doppler's rule no longer writes a cache that embedding does not read (ab7491aec).
   Qwen 3 Embedding is not affected.
