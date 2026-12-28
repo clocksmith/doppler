@@ -134,5 +134,115 @@ try {
   const count = prepared.length;
   await assert.rejects(execute(options, loader, policy, aborted.signal), /abort/i);
   assert.equal(prepared.length, count);
+
+  // Single readback per routeChunkTokens + dynamic greedy expert packing (> floor(capacity / topK) tokens when experts overlap)
+  {
+    state.fail = false;
+    const sharedInput = buffer(6 * 2 * 4, 'shared input');
+    sharedInput.data.set(Uint8Array.from({ length: sharedInput.size }, (_, i) => i + 11));
+    // 6 tokens, topK=2, capacity=4 (static floor(4/2)=2 tokens/chunk -> 3 readbacks, [2,2,2]).
+    // Tokens 0..3 route only within {0,1,2,3} (4 unique <= 4), tokens 4..5 route within {3,4,5} (3 unique <= 4):
+    // dynamic packing must use 1 readback and pack into [4, 2] tokens.
+    const sharedIndices = buffer(6 * 2 * 4, 'shared indices');
+    new Uint32Array(sharedIndices.data.buffer).set([
+      0, 1,
+      1, 2,
+      2, 3,
+      0, 3,
+      3, 4,
+      4, 5,
+    ]);
+    const sharedWeights = buffer(6 * 2 * 4, 'shared route weights');
+    const sharedMap = buffer(8 * 4, 'shared source map');
+    const sharedPrepared = [];
+    const sharedLoader = {
+      getResidentRoutedExpertWeights: () => null,
+      getRoutedExpertCapacity: () => 4,
+      prepareRoutedExperts: async (layer, ids, signal, phase) => {
+        signal?.throwIfAborted();
+        sharedPrepared.push({ layer, ids: [...ids], phase });
+        const slots = new Uint32Array(sharedMap.data.buffer);
+        slots.fill(0xffffffff);
+        ids.forEach((id, slot) => { slots[id] = slot; });
+        return { numExperts: 4, sourceNumExperts: 8, sourceExpertToSlot: sharedMap };
+      },
+    };
+    const readsBeforeShared = state.reads;
+    calls.length = 0;
+    const sharedOut = await execute({
+      ...options,
+      numTokens: 6,
+      topK: 2,
+      inputTensor: { buffer: sharedInput },
+      indicesBuffer: sharedIndices,
+      weightsBuffer: sharedWeights,
+    }, sharedLoader, tieredPolicy);
+    assert.deepEqual(sharedOut.buffer.data, sharedInput.data, 'dynamic packing preserves exact per-token output');
+    assert.equal(state.reads - readsBeforeShared, 1, 'single CPU route readback per routeChunkTokens window');
+    assert.deepEqual(sharedPrepared.map(row => row.ids), [[0, 1, 2, 3], [3, 4, 5]]);
+    const sharedChunks = calls.filter(row => row.options);
+    assert.deepEqual(sharedChunks.map(row => row.options.numTokens), [4, 2], 'dynamic packing packs > floor(capacity/topK) tokens when experts overlap');
+
+    // Single-subchunk fast path when all tokens (> floor(capacity/topK)) fit within capacity unique experts:
+    // zero chunk-copy buffers allocated and single readback.
+    const fastInput = buffer(4 * 2 * 4, 'fast input');
+    fastInput.data.set(Uint8Array.from({ length: fastInput.size }, (_, i) => i + 31));
+    const fastIndices = buffer(4 * 2 * 4, 'fast indices');
+    new Uint32Array(fastIndices.data.buffer).set([0, 1, 1, 2, 2, 3, 0, 3]);
+    const fastWeights = buffer(4 * 2 * 4, 'fast route weights');
+    const readsBeforeFast = state.reads;
+    const allocBeforeFast = buffers.length;
+    calls.length = 0;
+    const fastOut = await execute({
+      ...options,
+      numTokens: 4,
+      topK: 2,
+      inputTensor: { buffer: fastInput },
+      indicesBuffer: fastIndices,
+      weightsBuffer: fastWeights,
+    }, sharedLoader, tieredPolicy);
+    assert.deepEqual(fastOut.buffer.data, fastInput.data);
+    assert.equal(state.reads - readsBeforeFast, 1);
+    assert.equal(calls.filter(row => row.options).length, 1);
+    assert.equal(calls.filter(row => row.options)[0].options.numTokens, 4);
+    assert.ok(!buffers.slice(allocBeforeFast).some(b => b.label === 'routed_prefill_output' || b.label === 'routed_chunk_input'),
+      'single packed sub-chunk takes zero-copy fast path');
+
+    // Multi-routeChunkTokens pipelining: routeChunkTokens=4 over 6 tokens uses 2 readbacks and preserves exact output.
+    const readsBeforePipe = state.reads;
+    calls.length = 0;
+    const pipeOut = await execute({
+      ...options,
+      numTokens: 6,
+      topK: 2,
+      inputTensor: { buffer: sharedInput },
+      indicesBuffer: sharedIndices,
+      weightsBuffer: sharedWeights,
+    }, sharedLoader, { routeChunkTokens: 4, storageMode: 'tiered-compact' });
+    assert.deepEqual(pipeOut.buffer.data, sharedInput.data);
+    assert.equal(state.reads - readsBeforePipe, 2, 'one readback per routeChunkTokens window');
+    assert.deepEqual(calls.filter(row => row.options).map(row => row.options.numTokens), [4, 2]);
+
+    // Clean abort between dynamic subchunks releases all temporary chunk and output buffers without leak.
+    const midAbort = new AbortController();
+    let prepCount = 0;
+    const abortStart = buffers.length;
+    await assert.rejects(execute({
+      ...options,
+      numTokens: 6,
+      topK: 2,
+      inputTensor: { buffer: sharedInput },
+      indicesBuffer: sharedIndices,
+      weightsBuffer: sharedWeights,
+    }, {
+      ...sharedLoader,
+      prepareRoutedExperts: async (layer, ids, signal, phase) => {
+        if (++prepCount === 2) midAbort.abort();
+        return sharedLoader.prepareRoutedExperts(layer, ids, signal, phase);
+      },
+    }, tieredPolicy, midAbort.signal), /abort/i);
+    assert.ok(buffers.slice(abortStart).every(value => released.includes(value)), 'mid-subchunk abort releases all temporary buffers');
+  }
+
   console.log('routed grouped prefill and non-residual shared-slot decode adapters passed (CPU contract doubles)');
 } finally { hooks.deregister(); delete globalThis.routedAdapterTest; }

@@ -98,7 +98,8 @@ try {
     const result = await executeRoutedExpertChunks({ layerIdx, phase: 'prefill', numTokens: 3, topK: 2, hiddenSize: 32,
       inputTensor: { buffer: input }, indicesBuffer: indices, weightsBuffer: routes, activationDtype: 'f32', groupedPrefill: true }, loader, policy);
     assert.deepEqual(result.buffer.data, input.data); result.buffer.destroy();
-    assert.equal(state.readbacks - beforeReadbacks, layerIdx === 0 ? 0 : 2);
+    // Single route readback per routeChunkTokens window (3 tokens <= 256), even when unique experts split across 2 sub-chunks.
+    assert.equal(state.readbacks - beforeReadbacks, layerIdx === 0 ? 0 : 1);
     if (layerIdx < 2) assert.equal(state.reads, beforeReads, 'resident and parked requests never reread source');
   }
   await loader.unload(); input.destroy(); indices.destroy(); routes.destroy();

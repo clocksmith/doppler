@@ -23,8 +23,49 @@ async function remapCompactIndices(weights, indices, numTokens, topK, ids, allow
     sourceNumExperts, weights.numExperts, recorder);
 }
 
-// Actual GPU selections, not predictions. The next metadata read precedes the
-// current chunk's dispatch, so known-route I/O can overlap that dispatch.
+// Partition a readback window into contiguous token sub-chunks whose unique
+// routed expert set fits within the layer's admitted slot capacity.
+/** @type {typeof import('./routed-expert-chunks.js').planRoutedExpertSubchunks} */
+export function planRoutedExpertSubchunks(rawIndices, startOffset, numTokens, topK, capacity) {
+  if (capacity === undefined) {
+    return [{ start: startOffset, count: numTokens, ids: [...new Set(rawIndices)] }];
+  }
+  /** @type {Array<{ start: number, count: number, ids: number[] }>} */
+  const subchunks = [];
+  let offset = 0;
+  while (offset < numTokens) {
+    /** @type {Set<number>} */
+    const seen = new Set();
+    let count = 0;
+    while (offset + count < numTokens) {
+      const base = (offset + count) * topK;
+      let added = 0;
+      for (let k = 0; k < topK; k++) {
+        const id = rawIndices[base + k];
+        if (!seen.has(id)) {
+          let duplicate = false;
+          for (let j = 0; j < k; j++) {
+            if (rawIndices[base + j] === id) {
+              duplicate = true;
+              break;
+            }
+          }
+          if (!duplicate) added++;
+        }
+      }
+      if (count > 0 && seen.size + added > capacity) break;
+      for (let k = 0; k < topK; k++) seen.add(rawIndices[base + k]);
+      count++;
+    }
+    subchunks.push({ start: startOffset + offset, count, ids: [...seen] });
+    offset += count;
+  }
+  return subchunks;
+}
+
+// Actual GPU selections, not predictions. Read back one full routeChunkTokens
+// window per GPU->CPU sync, dynamically pack contiguous sub-chunks within
+// capacity, and overlap the next window's readback with execution.
 /** @type {typeof import('./routed-expert-chunks.js').executeRoutedExpertChunks} */
 export async function executeRoutedExpertChunks(options, loader, policy, signal, recorder = null) {
   if (options.activationDtype !== 'f32') {
@@ -68,14 +109,13 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
   if (capacity !== undefined && (!Number.isSafeInteger(capacity) || capacity < topK)) {
     throw new Error('Routed expert capacity cannot fit one complete top-K selection.');
   }
-  const chunkTokens = capacity === undefined ? policy.routeChunkTokens
-    : Math.min(policy.routeChunkTokens, Math.floor(capacity / topK));
+  const readChunkTokens = policy.routeChunkTokens;
   const profile = getRuntimeConfig().shared.debug.profiler.enabled;
   const waits = profile && options.phase === 'prefill' ? routedPrefillWaits(loader) : null;
   /** @param {number} start */
   const selections = async start => {
     signal?.throwIfAborted();
-    const count = Math.min(chunkTokens, numTokens - start);
+    const count = Math.min(readChunkTokens, numTokens - start);
     const started = profile ? performance.now() : 0;
     // Append the selection copy to routing's encoder and submit that prefix once.
     // Mapping still settles all earlier bank consumers before cache reuse. The
@@ -87,12 +127,13 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
     if (!data) throw new Error('Routed paging requires selection readback.');
     if (profile) loader.recordRoutedReadback?.(options.phase, performance.now() - started, count * topK * 4);
     signal?.throwIfAborted();
-    return [...new Set(new Uint32Array(data))];
+    return planRoutedExpertSubchunks(new Uint32Array(data), start, count, topK, capacity);
   };
   let waitStart = waits ? performance.now() : 0;
-  let ids = await selections(0);
+  let subchunks = await selections(0);
   if (waits) waits.selectionAwaitMs += performance.now() - waitStart;
-  if (numTokens <= chunkTokens) {
+  if (numTokens <= readChunkTokens && subchunks.length === 1) {
+    const ids = subchunks[0].ids;
     if (waits) waitStart = performance.now();
     const weights = await loader.prepareRoutedExperts(layerIdx, ids, signal, options.phase);
     if (waits) waits.preparationAwaitMs += performance.now() - waitStart;
@@ -120,61 +161,72 @@ export async function executeRoutedExpertChunks(options, loader, policy, signal,
   let completed = false;
   let failure;
   try {
-    for (let start = 0; start < numTokens; start += chunkTokens) {
+    for (let readStart = 0; readStart < numTokens; readStart += readChunkTokens) {
       signal?.throwIfAborted();
-      const count = Math.min(chunkTokens, numTokens - start);
-      const next = start + count < numTokens ? selections(start + count) : null;
+      const readCount = Math.min(readChunkTokens, numTokens - readStart);
+      const next = readStart + readCount < numTokens ? selections(readStart + readCount) : null;
       // A rejection is observed immediately even if weight preparation fails.
       next?.catch(() => undefined);
-      const selectedIds = ids;
-      const preparing = loader.prepareRoutedExperts(layerIdx, selectedIds, signal, options.phase);
-      preparing.catch(() => undefined);
-      /** @type {GPUBuffer | null} */
-      let input = null, indices = null, routes = null, remapped = null;
-      let chunkOutput = null;
-      let chunkComplete = false;
-      let chunkFailure;
+      const currentSubchunks = subchunks;
       try {
-        input = acquireBuffer(count * hiddenSize * 4, undefined, 'routed_chunk_input');
-        indices = acquireBuffer(count * topK * 4, undefined, 'routed_chunk_indices');
-        routes = acquireBuffer(count * topK * 4, undefined, 'routed_chunk_weights');
-        const copy = device.createCommandEncoder({ label: 'routed_chunk_inputs' });
-        copy.copyBufferToBuffer(inputTensor.buffer, start * hiddenSize * 4, input, 0, count * hiddenSize * 4);
-        copy.copyBufferToBuffer(indicesBuffer, start * topK * 4, indices, 0, count * topK * 4);
-        copy.copyBufferToBuffer(weightsBuffer, start * topK * 4, routes, 0, count * topK * 4);
-        device.queue.submit([copy.finish()]);
-        // Measure the caller's outstanding wait, after scheduling the parallel selection and input copies.
-        if (waits) waitStart = performance.now();
-        const weights = await preparing;
-        if (waits) {
-          const now = performance.now();
-          waits.preparationAwaitMs += now - waitStart;
-          waitStart = now;
+        for (let subIndex = 0; subIndex < currentSubchunks.length; subIndex++) {
+          signal?.throwIfAborted();
+          const { start, count, ids: selectedIds } = currentSubchunks[subIndex];
+          const isLastSubchunk = subIndex === currentSubchunks.length - 1;
+          const preparing = loader.prepareRoutedExperts(layerIdx, selectedIds, signal, options.phase);
+          preparing.catch(() => undefined);
+          /** @type {GPUBuffer | null} */
+          let input = null, indices = null, routes = null, remapped = null;
+          let chunkOutput = null;
+          let chunkComplete = false;
+          let chunkFailure;
+          try {
+            input = acquireBuffer(count * hiddenSize * 4, undefined, 'routed_chunk_input');
+            indices = acquireBuffer(count * topK * 4, undefined, 'routed_chunk_indices');
+            routes = acquireBuffer(count * topK * 4, undefined, 'routed_chunk_weights');
+            const copy = device.createCommandEncoder({ label: 'routed_chunk_inputs' });
+            copy.copyBufferToBuffer(inputTensor.buffer, start * hiddenSize * 4, input, 0, count * hiddenSize * 4);
+            copy.copyBufferToBuffer(indicesBuffer, start * topK * 4, indices, 0, count * topK * 4);
+            copy.copyBufferToBuffer(weightsBuffer, start * topK * 4, routes, 0, count * topK * 4);
+            device.queue.submit([copy.finish()]);
+            // Measure the caller's outstanding wait, after scheduling the parallel selection and input copies.
+            if (waits) waitStart = performance.now();
+            const weights = await preparing;
+            if (waits) {
+              const now = performance.now();
+              waits.preparationAwaitMs += now - waitStart;
+              waitStart = now;
+            }
+            if (isLastSubchunk) {
+              subchunks = next ? await next : [];
+              if (waits && next) waits.selectionAwaitMs += performance.now() - waitStart;
+            }
+            signal?.throwIfAborted();
+            remapped = await remapCompactIndices(weights, indices, count, topK, selectedIds, tiered, options.phase, null);
+            chunkOutput = await runQwenRouteExperts({ ...options, numTokens: count, weights,
+              inputTensor: createTensor(input, 'f32', [count, hiddenSize], 'routed_chunk'),
+              indicesBuffer: remapped ?? indices, weightsBuffer: routes });
+            const combine = device.createCommandEncoder({ label: 'routed_chunk_output' });
+            combine.copyBufferToBuffer(chunkOutput.buffer, 0, output, start * hiddenSize * 4, count * hiddenSize * 4);
+            device.queue.submit([combine.finish()]);
+            chunkComplete = true;
+          } catch (error) {
+            chunkFailure = error;
+            throw error;
+          } finally {
+            await Promise.allSettled([preparing, isLastSubchunk ? next : null]);
+            const cleanup = [];
+            if (!chunkComplete) {
+              try { await device.queue.onSubmittedWorkDone(); } catch (error) { cleanup.push(error); }
+            }
+            for (const buffer of [chunkOutput?.buffer, remapped, input, indices, routes]) {
+              if (buffer) { try { releaseBuffer(buffer); } catch (error) { cleanup.push(error); } }
+            }
+            if (cleanup.length) throw new AggregateError([chunkFailure, ...cleanup].filter(Boolean), 'Routed chunk cleanup failed.');
+          }
         }
-        ids = next ? await next : [];
-        if (waits && next) waits.selectionAwaitMs += performance.now() - waitStart;
-        signal?.throwIfAborted();
-        remapped = await remapCompactIndices(weights, indices, count, topK, selectedIds, tiered, options.phase, null);
-        chunkOutput = await runQwenRouteExperts({ ...options, numTokens: count, weights,
-          inputTensor: createTensor(input, 'f32', [count, hiddenSize], 'routed_chunk'),
-          indicesBuffer: remapped ?? indices, weightsBuffer: routes });
-        const combine = device.createCommandEncoder({ label: 'routed_chunk_output' });
-        combine.copyBufferToBuffer(chunkOutput.buffer, 0, output, start * hiddenSize * 4, count * hiddenSize * 4);
-        device.queue.submit([combine.finish()]);
-        chunkComplete = true;
-      } catch (error) {
-        chunkFailure = error;
-        throw error;
       } finally {
-        await Promise.allSettled([preparing, next]);
-        const cleanup = [];
-        if (!chunkComplete) {
-          try { await device.queue.onSubmittedWorkDone(); } catch (error) { cleanup.push(error); }
-        }
-        for (const buffer of [chunkOutput?.buffer, remapped, input, indices, routes]) {
-          if (buffer) { try { releaseBuffer(buffer); } catch (error) { cleanup.push(error); } }
-        }
-        if (cleanup.length) throw new AggregateError([chunkFailure, ...cleanup].filter(Boolean), 'Routed chunk cleanup failed.');
+        if (next) await Promise.allSettled([next]);
       }
     }
     completed = true;
