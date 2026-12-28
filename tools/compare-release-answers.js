@@ -8,6 +8,7 @@
 //   node tools/compare-release-answers.js --release <package directory of the release> \
 //     [--tokens 2100] [--answer 8] [--max-gib 6] <model directory>...
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -121,6 +122,29 @@ function run(request) {
     : { outcome: 'no result', detail: `exit ${child.status ?? child.signal}: ${child.stderr?.trim().split('\n').find((text) => /Error/.test(text)) ?? ''}`, peakMiB: null };
 }
 
+const versionOf = (directory) => JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8')).version;
+
+/** The nearest folder at or above `from` in which `file` exists, or null. */
+function above(from, file) {
+  for (let directory = from; ; directory = path.dirname(directory)) {
+    if (existsSync(path.join(directory, file))) return directory;
+    if (directory === path.dirname(directory)) return null;
+  }
+}
+
+// The webgpu package decides how much memory a run holds, so both sides have to name theirs. With
+// DOPPLER_NODE_WEBGPU_MODULE set, both load the module it names and not the package beside them.
+function versions(tree) {
+  const named = process.env.DOPPLER_NODE_WEBGPU_MODULE?.trim();
+  if (named) {
+    const file = named.startsWith('file:') ? fileURLToPath(named) : named;
+    const home = path.isAbsolute(file) && existsSync(file) ? above(path.dirname(realpathSync(file)), 'package.json') : null;
+    return `${versionOf(tree)} with ${home ? `webgpu ${versionOf(home)}, ` : ''}DOPPLER_NODE_WEBGPU_MODULE=${named}`;
+  }
+  const home = above(realpathSync(tree), 'node_modules/webgpu/package.json');
+  return `${versionOf(tree)} with ${home ? `webgpu ${versionOf(path.join(home, 'node_modules/webgpu'))}` : 'no webgpu package'}`;
+}
+
 function compare(argv) {
   const options = { release: null, tokens: 2100, answer: 8, 'max-gib': 6 };
   const models = [];
@@ -131,6 +155,7 @@ function compare(argv) {
     else throw new Error(`Unknown flag: ${argv[index]}`);
   }
   if (!options.release || models.length === 0) throw new Error('Name --release <package directory> and at least one model directory.');
+  console.log(`release: ${versions(options.release)} | here: ${versions(HERE)}`);
   let [worse, wrong] = [0, 0];
   for (const model of models) {
     for (const hidden of HIDDEN) {
