@@ -65,6 +65,58 @@
       }
     },
     {
+      "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+      "label": "EmbeddingGemma 300M (Q4K)",
+      "sourceCheckpointId": "google/embeddinggemma-300m",
+      "weightCapsuleId": "google-embeddinggemma-300m-q4k-ehf16-af32-wp-catalog-v1",
+      "manifestVariantId": "google-embeddinggemma-300m-q4k-ehf16-af32-mv-exec-v1",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false,
+      "aliases": [
+        "embeddinggemma-300m",
+        "google/embeddinggemma-300m",
+        "google-embeddinggemma-300m-wq4k-ef16"
+      ],
+      "modes": [
+        "embedding"
+      ],
+      "classification": {
+        "domain": "language",
+        "tasks": [
+          "embedding"
+        ],
+        "architectureRole": "decoder-embedding-encoder",
+        "inputs": [
+          "text"
+        ],
+        "outputs": [
+          "pooled-embedding"
+        ]
+      },
+      "typeCluster": {
+        "id": "language-embedders",
+        "label": "Language embedders"
+      },
+      "hf": {
+        "repoId": "clocksmith/rdrr",
+        "revision": "1653236ae6b91e5819ebbd22ea6d3622c95880c8",
+        "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
+      },
+      "sizeBytes": 480563695,
+      "quickstartRequirements": {
+        "vramRequiredBytes": 1073741824,
+        "paramCount": "300M",
+        "quantization": "Q4K"
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/embeddinggemma-300m-ONNX",
+          "dtype": "q4"
+        }
+      }
+    },
+    {
       "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
       "label": "Gemma 4 E2B Instruct (Q4K/F32a/INT4 PLE)",
       "sourceCheckpointId": "google/gemma-4-E2B-it",

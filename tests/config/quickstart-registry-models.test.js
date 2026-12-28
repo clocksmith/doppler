@@ -32,8 +32,14 @@ for (const entry of models) {
     assert.match(lifecycle.tested.notes, reason);
     await assert.rejects(resolveQuickstartModel(alias), /Unknown quickstart model/);
   }
-  // A checked file is offered by name only once its published copy is the one that was checked.
-  await assert.rejects(resolveQuickstartModel('embeddinggemma-300m'), /Unknown quickstart model/);
+}
+
+// Restored EmbeddingGemma resolves by name to the updated HF revision
+{
+  const entry = await resolveQuickstartModel('embeddinggemma-300m');
+  assert.equal(entry.modelId, 'google-embeddinggemma-300m-q4k-ehf16-af32');
+  assert.equal(entry.hf.revision, '1653236ae6b91e5819ebbd22ea6d3622c95880c8');
+  assert.ok(entry.modes.includes('embedding'));
 }
 
 // Alias resolution

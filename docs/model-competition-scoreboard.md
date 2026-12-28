@@ -3,7 +3,7 @@
 Generated from the catalog, support inventory, release matrix, embedding/rerank compare configs, and saved compare receipts.
 This is an evidence ledger, not an implementation queue. It records scoped verification, publication metadata, comparable measurements, and missing acceptance. [GOALS.md](../GOALS.md#current-priorities) owns work selection.
 
-Source evidence timestamp: 2026-12-28T00:52:11.176Z
+Source evidence timestamp: 2026-12-28T01:22:09.679Z
 
 ## Current Qwen comparison
 
@@ -75,7 +75,7 @@ Baseline corrected on 2026-10-15. Old exports had a slow prefill path; their lar
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | amplify-120m-f16-af32 | embedding | clocksmith/rdrr@990de206946a0972cc92e9dbcc9726399d257cac<br>models/amplify-120m-f16-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>compare-profile | compare-profile | [amplify-120m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json](../docs/status/amplify-120m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json) |
 | diffusiongemma-26b-a4b-it-q4k-ehf16-af16 | support | missing | browser:missing<br>node:missing<br>bun:missing | transformersjs | verification-needed<br>runtime-verify | runtime-verify<br>hf-publish<br>compare-profile | none |
-| google-embeddinggemma-300m-q4k-ehf16-af32 | embedding | clocksmith/rdrr@45fc0cbb0288716d075a0057ff54e017d9fc908c<br>models/google-embeddinggemma-300m-q4k-ehf16-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs<br>onnx-community/embeddinggemma-300m-ONNX<br>onnx/q4 | compare-missing<br>compare-result | compare-result<br>summary-svg | [2026-12-28T00-51-00.000Z.json](../reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json) |
+| google-embeddinggemma-300m-q4k-ehf16-af32 | embedding | clocksmith/rdrr@1653236ae6b91e5819ebbd22ea6d3622c95880c8<br>models/google-embeddinggemma-300m-q4k-ehf16-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs<br>onnx-community/embeddinggemma-300m-ONNX<br>onnx/q4 | compare-missing<br>compare-result | compare-result<br>summary-svg | [2026-12-28T00-51-00.000Z.json](../reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json) |
 | esm2-t12-35m-ur50d-f32-af32 | embedding | clocksmith/rdrr@feea324bae6c06c9d129ce39e188a75478ccdbbc<br>models/esm2-t12-35m-ur50d-f32-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>compare-profile | compare-profile | [esm2-t12-35m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json](../docs/status/esm2-t12-35m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json) |
 | esmc-300m-f32-af32 | embedding | clocksmith/rdrr@8354795dc544798ca7a4419bf00f844648f4b6f0<br>models/esmc-300m-f32-af32 | browser:missing<br>node:verified<br>bun:missing | transformersjs | verified-no-compare<br>compare-profile | compare-profile | [esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json](../docs/status/esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json) |
 | gemma-3-1b-it-q4k-ehf16-af32 | text | clocksmith/rdrr@7c3d30e300bcb02cbd68fb0db3eee64fbf738f99<br>models/gemma-3-1b-it-q4k-ehf16-af32 | browser:missing<br>node:missing<br>bun:missing | transformersjs<br>onnx-community/gemma-3-1b-it-ONNX-GQA<br>onnx/q4f16 | failed<br>runtime-verify | runtime-verify<br>claim-lane<br>compare-result<br>summary-svg | none |

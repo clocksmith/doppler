@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-28T00:52:11.176Z",
+  "updatedAt": "2026-12-28T01:22:09.679Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -166,7 +166,7 @@
         "hf": {
           "published": true,
           "repoId": "clocksmith/rdrr",
-          "revision": "45fc0cbb0288716d075a0057ff54e017d9fc908c",
+          "revision": "1653236ae6b91e5819ebbd22ea6d3622c95880c8",
           "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
         }
       },
