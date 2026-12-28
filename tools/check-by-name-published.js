@@ -14,6 +14,7 @@ import { findLoadRefusals } from '../tests/helpers/resolve-loaded-inference.js';
 // The hub lists SHA-256 only. A model whose manifest uses another algorithm fails unless it is
 // named here with the SHA-256 of that manifest, after its digests were computed from its weights.
 const DIGESTS_COMPARED_BY_HAND = new Map([
+  ['gemma-3-1b-it-q4k-ehf16-af32', 'a129d6af7b71205e23c9251bda175feea81788d9731c10d90a70a4eaf5cbed91'],
   ['qwen-3-5-0-8b-text-q4k-af32', 'a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2'],
 ]);
 

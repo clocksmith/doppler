@@ -31,8 +31,6 @@ for (const entry of models) {
     assert.match(lifecycle.tested.notes, reason);
     await assert.rejects(resolveQuickstartModel(alias), /Unknown quickstart model/);
   }
-  // A verified file is offered by name only once its published copy is the one that was verified.
-  await assert.rejects(resolveQuickstartModel('gemma3-1b'), /Unknown quickstart model/);
 }
 
 // Restored EmbeddingGemma resolves by name to the updated HF revision
@@ -41,6 +39,14 @@ for (const entry of models) {
   assert.equal(entry.modelId, 'google-embeddinggemma-300m-q4k-ehf16-af32');
   assert.equal(entry.hf.revision, '1653236ae6b91e5819ebbd22ea6d3622c95880c8');
   assert.ok(entry.modes.includes('embedding'));
+}
+
+// Restored Gemma 3 1B resolves by name to the updated HF revision
+{
+  const entry = await resolveQuickstartModel('gemma3-1b');
+  assert.equal(entry.modelId, 'gemma-3-1b-it-q4k-ehf16-af32');
+  assert.equal(entry.hf.revision, '67a7bab09bf0d2ab879704c73990cf6f0e51a9ff');
+  assert.ok(entry.modes.includes('text'));
 }
 
 // Alias resolution

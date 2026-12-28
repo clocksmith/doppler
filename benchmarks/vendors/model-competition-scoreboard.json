@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-28T01:32:39.400Z",
+  "updatedAt": "2026-12-28T01:52:32.269Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -323,7 +323,7 @@
         "hf": {
           "published": true,
           "repoId": "clocksmith/rdrr",
-          "revision": "7c3d30e300bcb02cbd68fb0db3eee64fbf738f99",
+          "revision": "67a7bab09bf0d2ab879704c73990cf6f0e51a9ff",
           "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
         }
       },

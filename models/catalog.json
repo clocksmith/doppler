@@ -294,11 +294,11 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "7c3d30e300bcb02cbd68fb0db3eee64fbf738f99",
+        "revision": "67a7bab09bf0d2ab879704c73990cf6f0e51a9ff",
         "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
       },
       "baseUrl": null,
-      "quickstart": false,
+      "quickstart": true,
       "demoLabel": "Gemma 3 1B",
       "demoRole": "Larger Gemma text model",
       "sizeBytes": 1044786820,
