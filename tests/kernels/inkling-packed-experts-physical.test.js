@@ -4,6 +4,7 @@ import { bootstrapNodeWebGPU } from '../../src/tooling/node-webgpu.js';
 import { initDevice, getDevice } from '../../src/gpu/device.js';
 import { createWeightBuffer } from '../../src/gpu/weight-buffer.js';
 import { runInklingExpertDequant, runInklingMoE } from '../../src/gpu/kernels/inkling-ops.js';
+import { unifiedKernelWrapper } from '../../src/gpu/kernels/kernel-execution.js';
 
 const boot = await bootstrapNodeWebGPU();
 assert.equal(boot.ok, true, `Physical WebGPU required: ${boot.detail ?? 'unavailable'}`);
@@ -217,6 +218,61 @@ const mxMoeTensor = await runInklingMoE(
 const mxMoeOut = await readF32(mxMoeTensor.buffer, dims.numTokens * dims.hiddenSize);
 const mxMoeDiff = assertAllClose(mxMoeOut, decodeF32(mxfp8.goldenMoeOutF32), 1e-4, 1e-4, 'MXFP8 MoE');
 mxMoeTensor.buffer.destroy();
+
+// === 4. Overflow-Safe, NaN-Preserving Activation & Message-Gate Mix Regression Checks ===
+{
+  // Large |gate/softcap| = 100 and |up/softcap| = 100 must stay finite (D3D12/DXC tanh overflows at |x| > 88.72);
+  // NaN in gate or up must propagate as NaN rather than being masked by clamp().
+  const gateSoftcap = 4.0;
+  const upSoftcap = 25.0;
+  const gates = [400.0, -400.0, 0.0, Number.NaN, 1.0, 400.0];
+  const ups = [2500.0, -2500.0, 2500.0, 1.0, Number.NaN, -2500.0];
+  const gateUpBuf = uploadF32(new Float32Array([...gates, ...ups]));
+  const actOutBuf = uploadF32(new Float32Array(gates.length));
+  await unifiedKernelWrapper(
+    'inkling_softcapped_swiglu',
+    null,
+    'f32',
+    [gateUpBuf, actOutBuf],
+    {
+      num_rows: 1,
+      intermediate_size: gates.length,
+      gate_softcap: gateSoftcap,
+      up_softcap: upSoftcap,
+    },
+    1
+  );
+  const actOut = await readF32(actOutBuf, gates.length);
+  assert.ok(Number.isFinite(actOut[0]) && Math.abs(actOut[0] - 100.0) <= 1e-4, `swiglu +400/+2500 expected 100, got ${actOut[0]}`);
+  assert.ok(Number.isFinite(actOut[1]) && Math.abs(actOut[1] - 0.0) <= 1e-6, `swiglu -400/-2500 expected 0, got ${actOut[1]}`);
+  assert.ok(Number.isFinite(actOut[2]) && Math.abs(actOut[2] - 0.0) <= 1e-6, `swiglu 0/+2500 expected 0, got ${actOut[2]}`);
+  assert.ok(Number.isNaN(actOut[3]), `swiglu NaN gate must propagate NaN, got ${actOut[3]}`);
+  assert.ok(Number.isNaN(actOut[4]), `swiglu NaN up must propagate NaN, got ${actOut[4]}`);
+  assert.ok(Number.isFinite(actOut[5]) && Math.abs(actOut[5] - (-100.0)) <= 1e-4, `swiglu +400/-2500 expected -100, got ${actOut[5]}`);
+}
+
+{
+  // inkling_message_gate_mix: large +-100 logits stay finite and accurate; NaN propagates as NaN.
+  const hidden = new Float32Array([2.0, 3.0, 1.0, 1.0]);
+  const message = new Float32Array([5.0, 7.0, 2.0, 2.0]);
+  const forgetLogits = new Float32Array([100.0, -100.0, Number.NaN, 0.0]);
+  const messageLogits = new Float32Array([100.0, -100.0, 0.0, Number.NaN]);
+  const outBuf = uploadF32(new Float32Array(hidden.length));
+  await unifiedKernelWrapper(
+    'inkling_message_gate_mix',
+    null,
+    'f32',
+    [uploadF32(hidden), uploadF32(message), uploadF32(forgetLogits), uploadF32(messageLogits), outBuf],
+    { count: hidden.length },
+    1
+  );
+  const mixOut = await readF32(outBuf, hidden.length);
+  // idx 0: (1 - 1)*2 + 1*5 = 5; idx 1: (1 - (-1))*3 + (-1)*7 = -1
+  assert.ok(Number.isFinite(mixOut[0]) && Math.abs(mixOut[0] - 5.0) <= 1e-5, `mix +100/+100 expected 5, got ${mixOut[0]}`);
+  assert.ok(Number.isFinite(mixOut[1]) && Math.abs(mixOut[1] - (-1.0)) <= 1e-5, `mix -100/-100 expected -1, got ${mixOut[1]}`);
+  assert.ok(Number.isNaN(mixOut[2]), `mix NaN forget_logit must propagate NaN, got ${mixOut[2]}`);
+  assert.ok(Number.isNaN(mixOut[3]), `mix NaN message_logit must propagate NaN, got ${mixOut[3]}`);
+}
 
 for (const buf of allocated) buf.destroy();
 

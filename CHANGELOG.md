@@ -100,6 +100,9 @@ Changes since DopplerX 0.2.18 (dacde9b6d), each with its commit.
 - AMD chips with shared memory are recognized as such (a8b959ac6).
 - A long decode batch can be profiled; `shared.debug.profiler.maxQueries` is now 65,536 (309fb930e,
   c9adce8e5).
+- `inkling_softcapped_swiglu` and `inkling_message_gate_mix` no longer overflow `tanh` or `exp` on large
+  finite inputs (for example `|x| >= 89` on Intel Arc under D3D12, where `tanh` returned `NaN` in the
+  Inkling MXFP8 MoE test); both guard saturation without masking `NaN` inputs.
 
 ### Speed settings
 
