@@ -112,7 +112,7 @@
     "sourceCheckpointCount": 23,
     "conversionOnlyConfigCount": 23,
     "hfPublishedModelCount": 22,
-    "verifiedModelCount": 21,
+    "verifiedModelCount": 22,
     "benchmarkSelectedSourceCount": 1,
     "benchmarkPendingSourceCount": 22,
     "tierCounts": {
@@ -1081,13 +1081,13 @@
       "tier": "small",
       "minSizeBytes": 480563695,
       "minSizeLabel": "0.45 GiB",
-      "status": "benchmark-receipts-incomplete",
+      "status": "benchmark-comparison-needed",
       "preferredArchitecture": {
-        "status": "verification-failed",
-        "modelId": null,
-        "architecture": null,
+        "status": "pending-benchmark-comparison",
+        "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
         "evidence": {
-          "runtimeReport": null,
+          "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json",
           "compareResult": null,
           "summarySvg": null
         }
@@ -1138,9 +1138,9 @@
           "lifecycle": {
             "runtime": "active",
             "conversion": "ready",
-            "tested": "failed",
-            "result": "fail",
-            "lastVerifiedAt": "2026-12-27",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-12-28",
             "surfaces": [
               "node"
             ]
@@ -1167,10 +1167,10 @@
             "benchmarkEvidenceOk": false
           },
           "evidence": {
-            "runtimeReport": null,
-            "runtimeReportExists": false,
-            "compareResult": "benchmarks/vendors/results/embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json",
-            "compareResultExists": true,
+            "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": null
@@ -1185,18 +1185,18 @@
                 "command": "node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source local --doppler-surface auto --cache-mode warm --load-mode http --save --json"
               }
             ],
-            "primaryNextCommand": "node tools/run-registry-verify.js google-embeddinggemma-300m-q4k-ehf16-af32 --surface auto"
+            "primaryNextCommand": "node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source local --doppler-surface auto --cache-mode warm --load-mode http --save --json"
           },
           "missing": [
-            "runtime-verify",
+            "compare-result",
             "summary-svg"
           ],
-          "nextGate": "runtime-verify"
+          "nextGate": "compare-result"
         }
       ],
-      "nextAction": "Fix failed runtime verification for google-embeddinggemma-300m-q4k-ehf16-af32; keep it unpromoted until a passing receipt exists.",
-      "nextGate": "runtime-verify",
-      "nextCommand": "node tools/run-registry-verify.js google-embeddinggemma-300m-q4k-ehf16-af32 --surface auto"
+      "nextAction": "Run compare/bench receipts for google-embeddinggemma-300m-q4k-ehf16-af32.",
+      "nextGate": "compare-result",
+      "nextCommand": "node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source local --doppler-surface auto --cache-mode warm --load-mode http --save --json"
     },
     {
       "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",

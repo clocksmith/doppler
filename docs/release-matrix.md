@@ -1,7 +1,7 @@
 # Release Matrix
 
-Generated: 2026-12-27T09:29:09.159Z
-Release: channel=main-snapshot, version=0.2.18, commit=badbe3c4d06058c5708cf06c29045dc7e9588120, dirty=yes
+Generated: 2026-12-28T00:52:11.176Z
+Release: channel=main-snapshot, version=0.2.18, commit=0b7de1ab37256ddee04cc896fbf8af3ee780f0ba, dirty=yes
 
 ## Engine Matrix
 
@@ -36,6 +36,7 @@ Release: channel=main-snapshot, version=0.2.18, commit=badbe3c4d06058c5708cf06c2
 | `gemma-3-270m-it-f16-af32` | yes | run, translate | `onnx-community/gemma-3-270m-it-ONNX` | auto | local | performance-comparable |  |
 | `gemma-3-270m-it-q4k-ehf16-af32` | yes | run, translate | `onnx-community/gemma-3-270m-it-ONNX` | auto | quickstart-registry | performance-comparable |  |
 | `gemma-4-e2b-it-q4k-ehf16-af32-int4ple` | yes | run, translate | `onnx-community/gemma-4-E2B-it-ONNX` | browser | local | performance-comparable | Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance-comparable as compute-throughput comparison is meaningful. |
+| `google-embeddinggemma-300m-q4k-ehf16-af32` | yes | embedding | `onnx-community/embeddinggemma-300m-ONNX` | auto | local | capability-only | Embedding models use a separate workload contract and are not part of the text-generation compare lane. |
 | `lfm2-5-1-2b-instruct-q4k-ehf16-af32` | yes | run, translate | `LiquidAI/LFM2.5-1.2B-Instruct-ONNX` | auto | local | performance-comparable |  |
 | `minicpm4-0-5b-f16-af32` | yes | run, translate |  | auto |  |  |  |
 | `nucleotide-transformer-v2-50m-f32-af32` | yes | embedding |  | auto |  |  |  |

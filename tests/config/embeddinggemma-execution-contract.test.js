@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { readManifestFormat } from '../../src/config/manifest-format.js';
 import { validateRequiredInferenceFields } from '../../src/inference/pipelines/text/config.js';
 
 function readJson(relativePath) {
@@ -10,9 +11,9 @@ function readJson(relativePath) {
 const conversionConfig = readJson(
   'src/config/conversion/embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32.json'
 );
-const localManifest = readJson(
+const localManifest = readManifestFormat(readJson(
   'models/local/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json'
-);
+));
 
 assert.ok(
   !Object.hasOwn(conversionConfig.execution.kernels, 'lm_head_tiled'),

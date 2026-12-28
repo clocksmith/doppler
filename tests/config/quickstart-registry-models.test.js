@@ -25,7 +25,6 @@ for (const entry of models) {
   for (const [alias, modelId, reason] of [
     ['gemma3-1b', 'gemma-3-1b-it-q4k-ehf16-af32', /published copy cannot be loaded/],
     ['gemma4-e2b', 'gemma-4-e2b-it-q4k-ehf16-af32', /published copy cannot be loaded/],
-    ['embeddinggemma-300m', 'google-embeddinggemma-300m-q4k-ehf16-af32', /names the wrong layers as global/],
   ]) {
     const { quickstart, aliases, lifecycle } = catalog.find((entry) => entry.modelId === modelId);
     assert.ok(aliases.includes(alias));
@@ -33,6 +32,8 @@ for (const entry of models) {
     assert.match(lifecycle.tested.notes, reason);
     await assert.rejects(resolveQuickstartModel(alias), /Unknown quickstart model/);
   }
+  // A checked file is offered by name only once its published copy is the one that was checked.
+  await assert.rejects(resolveQuickstartModel('embeddinggemma-300m'), /Unknown quickstart model/);
 }
 
 // Alias resolution

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-28",
   "claims": [
     {
       "modelId": "amplify-120m-f16-af32",
@@ -127,6 +127,27 @@
         "metricPath": "metrics.decodeTokensPerSec",
         "minValue": 0,
         "unit": "tokens/sec"
+      }
+    },
+    {
+      "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+      "mode": "embedding",
+      "surface": [
+        "node"
+      ],
+      "verificationSource": "runtime-verify",
+      "lastVerifiedAt": "2026-12-28",
+      "artifactFormat": "rdrr",
+      "evidence": {
+        "kind": "runtime-verify",
+        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json"
+      },
+      "performanceEvidence": {
+        "kind": "embedding-runtime-report",
+        "reportPath": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json",
+        "metricPath": "metrics.embeddingMs",
+        "minValue": 0,
+        "unit": "ms"
       }
     },
     {

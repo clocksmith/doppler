@@ -1,0 +1,472 @@
+{
+  "what": "Does the manifest load with the published weights and compute what the model's weights and window should give? Not a promotion gate and not a speed measurement.",
+  "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+  "ranFrom": "2026-12-27T20:51:36Z",
+  "judgedAt": "2026-12-27T20:54:54Z",
+  "manifestSha256": "9f02ea493528eaba130e003652cb7020f80be6eae5f618d4e10c5266fa041ce5",
+  "measuredWithManifestSha256": "3c907756d6a772203b0d994272f8adde08344e3ef62a574cf7bd297cb6073a9b",
+  "respelled": {
+    "what": "After the measurement the window was written in the field that DopplerX 0.2.18 refuses: slidingWindow 257 with slidingWindowSides \"both\" became window { size: 257, sides: \"both\" }. No other field changed.",
+    "equality": "All 48 vectors of 768 numbers are equal bit for bit between the two files, loaded as an object and through the parser; the resolved configurations are equal. The reviewer repeated the vectors.",
+    "code": "19c4576a4eb0dcdf13736ce7fc3b991cbcfa2f73",
+    "soEveryFigureHoldsForBoth": "The figures below were measured with the earlier spelling. The judge gave them again, digit for digit, on the outputs of the new one.",
+    "release0218": "A real npm install of 0.2.18 refuses this file. By default it stops at the cache format, as it did for the earlier spelling; with kvDtype f32 set by hand it says that attention.slidingWindow must be explicitly set. With the earlier spelling and f32 set by hand it loads."
+  },
+  "weights": "All 8 weight files and both tokenizer files equal the published ones by SHA-256.",
+  "code": "2bc6860ab38c1e5ebfa00d7a9b07de2ac4fb4f00",
+  "webgpu": "0.6.2",
+  "adapter": "apple metal-3 apple-m6, Metal driver on macOS 27.3.1",
+  "surface": "node",
+  "references": {
+    "source": "onnx-community/embeddinggemma-300m-ONNX, 32-bit weights, ONNX Runtime on the processor. The graph is altered: the window (a key more than 256 places away is masked in the local layers) is added. Without the window the altered graph equals the unchanged export on 36 texts, largest difference 0.",
+    "fourBit": "The same altered graph with this model's published weights unpacked to 32 bits by Doppler's own decoder. A fault in packing or decoding would be on both sides; the distance of the tensors to the source weights is the check for that.",
+    "tensorDistance": "168 4-bit tensors, relative error 0.081 to 0.088.",
+    "sourceModelCode": {
+      "what": "The source model's own code (transformers 4.57.0, Gemma3TextModel), run by the reviewer on all 48 texts with the published weights, unpacked by a decoder of the reviewer's own, in 32-bit floats on the processor. It turns the configuration's 512 into 257, exclusive, and makes layers 5, 11, 17 and 23 global.",
+      "largestDistanceFromCosine1": {
+        "toTheAlteredGraph": {
+          "upTo257Tokens": 6.1e-12,
+          "longer": 3.6e-12
+        },
+        "toThisManifest": {
+          "upTo257Tokens": 1.48e-07,
+          "longer": 2.23e-07
+        }
+      },
+      "canFail": "A window one place narrower or wider is seen: at least 4.4e-6. No window: at least 6.2e-4.",
+      "notShown": "The source model at full precision by its own code; and that the weights are the right ones, which the tensors' distance to their source shows. The configuration came from an open copy with the same Git object as the original's."
+    }
+  },
+  "comparedWith": {
+    "hosted": "The copy on the hub when this ran, manifest e4774b095acbc9bc3425c1491b69afe2071c722554b84b5e76f8e29d8159c52d. Doppler's main refuses it as it is. It ran on the code of DopplerX 0.2.18 with webgpu 0.6.2 and kvDtype f32 set by hand; the reviewer also ran it on main with offset 0 written in, with the same figures.",
+    "wrongOffset": "This manifest with layerPattern.offset 2 in place of 5, as a control."
+  },
+  "texts": {
+    "count": 48,
+    "tokens": [
+      9,
+      1345
+    ],
+    "sha256": "895decb0146addd3fbaabaad70bcec961092e7fb31e029a2055a21ba27276007",
+    "tokenIdsEqualReference": true
+  },
+  "judge": {
+    "sha256": "10a2eecd798c91e09c5378d1329f0a28c21c11ebc7f84642438dc1d01cd94174",
+    "note": "The lines were written before this judgement. They are not blind: results for close relatives of this file were known, and the outputs had already passed the same lines with 0.9999 in place of 0.99999."
+  },
+  "lines": [
+    {
+      "line": "Two runs of one file differ by nothing, so any difference counts",
+      "value": 0,
+      "passed": true
+    },
+    {
+      "line": "Every one of 48 texts at a cosine of 0.99999 or more to the 4-bit reference",
+      "least": 0.99999978,
+      "hosted": 0.92761343,
+      "wrongOffset": 0.94870236,
+      "passed": true
+    },
+    {
+      "line": "The wrong offset fails that line",
+      "passed": true
+    },
+    {
+      "line": "Mean cosine to the source weights higher than the hosted copy's, 36 texts",
+      "new": 0.96563,
+      "hosted": 0.95909,
+      "wrongOffset": 0.95782,
+      "passed": true
+    },
+    {
+      "line": "Closer than the hosted copy on at least 27 of 36 texts",
+      "value": 34,
+      "of48": 46,
+      "passed": true
+    },
+    {
+      "line": "More nearest neighbours as in the source than with the hosted copy, 36 texts",
+      "new": 30,
+      "hosted": 26,
+      "of48": {
+        "new": 39,
+        "hosted": 34
+      },
+      "passed": true
+    },
+    {
+      "line": "No 4-bit tensor more than 0.12 from its source",
+      "largest": 0.088,
+      "status": "not repeated here: measured earlier the same day on the same weights by the reviewer"
+    }
+  ],
+  "notBetterEverywhere": "One of the first three texts whose nearest neighbour differs between the two copies has the source's neighbour with the hosted copy and not with this manifest.",
+  "notCovered": [
+    "the source model at full precision by its own code",
+    "speed",
+    "browsers",
+    "GPUs other than the one named",
+    "texts over 1,345 tokens"
+  ],
+  "texts48": [
+    {
+      "tokens": 13,
+      "newToSource": 0.984932,
+      "hostedToSource": 0.98241,
+      "wrongOffsetToSource": 0.982809,
+      "newTo4Bit": 0.999999936
+    },
+    {
+      "tokens": 9,
+      "newToSource": 0.985303,
+      "hostedToSource": 0.98427,
+      "wrongOffsetToSource": 0.984155,
+      "newTo4Bit": 0.99999994
+    },
+    {
+      "tokens": 12,
+      "newToSource": 0.980807,
+      "hostedToSource": 0.979901,
+      "wrongOffsetToSource": 0.9794,
+      "newTo4Bit": 0.999999922
+    },
+    {
+      "tokens": 16,
+      "newToSource": 0.981991,
+      "hostedToSource": 0.980767,
+      "wrongOffsetToSource": 0.980871,
+      "newTo4Bit": 0.999999924
+    },
+    {
+      "tokens": 12,
+      "newToSource": 0.984617,
+      "hostedToSource": 0.984028,
+      "wrongOffsetToSource": 0.984124,
+      "newTo4Bit": 0.999999923
+    },
+    {
+      "tokens": 18,
+      "newToSource": 0.973609,
+      "hostedToSource": 0.970334,
+      "wrongOffsetToSource": 0.97185,
+      "newTo4Bit": 0.999999891
+    },
+    {
+      "tokens": 35,
+      "newToSource": 0.974165,
+      "hostedToSource": 0.966463,
+      "wrongOffsetToSource": 0.968728,
+      "newTo4Bit": 0.999999896
+    },
+    {
+      "tokens": 21,
+      "newToSource": 0.975937,
+      "hostedToSource": 0.974279,
+      "wrongOffsetToSource": 0.971605,
+      "newTo4Bit": 0.999999909
+    },
+    {
+      "tokens": 31,
+      "newToSource": 0.972544,
+      "hostedToSource": 0.967603,
+      "wrongOffsetToSource": 0.969033,
+      "newTo4Bit": 0.999999905
+    },
+    {
+      "tokens": 27,
+      "newToSource": 0.974624,
+      "hostedToSource": 0.970826,
+      "wrongOffsetToSource": 0.971415,
+      "newTo4Bit": 0.999999903
+    },
+    {
+      "tokens": 32,
+      "newToSource": 0.969299,
+      "hostedToSource": 0.961614,
+      "wrongOffsetToSource": 0.962984,
+      "newTo4Bit": 0.99999987
+    },
+    {
+      "tokens": 40,
+      "newToSource": 0.970322,
+      "hostedToSource": 0.967733,
+      "wrongOffsetToSource": 0.965849,
+      "newTo4Bit": 0.999999901
+    },
+    {
+      "tokens": 43,
+      "newToSource": 0.975111,
+      "hostedToSource": 0.971991,
+      "wrongOffsetToSource": 0.971505,
+      "newTo4Bit": 0.999999906
+    },
+    {
+      "tokens": 20,
+      "newToSource": 0.98331,
+      "hostedToSource": 0.98219,
+      "wrongOffsetToSource": 0.982303,
+      "newTo4Bit": 0.999999921
+    },
+    {
+      "tokens": 35,
+      "newToSource": 0.960151,
+      "hostedToSource": 0.957548,
+      "wrongOffsetToSource": 0.95619,
+      "newTo4Bit": 0.999999894
+    },
+    {
+      "tokens": 25,
+      "newToSource": 0.971621,
+      "hostedToSource": 0.969429,
+      "wrongOffsetToSource": 0.967378,
+      "newTo4Bit": 0.99999991
+    },
+    {
+      "tokens": 23,
+      "newToSource": 0.97885,
+      "hostedToSource": 0.975636,
+      "wrongOffsetToSource": 0.971846,
+      "newTo4Bit": 0.999999923
+    },
+    {
+      "tokens": 51,
+      "newToSource": 0.970496,
+      "hostedToSource": 0.959946,
+      "wrongOffsetToSource": 0.959964,
+      "newTo4Bit": 0.999999883
+    },
+    {
+      "tokens": 103,
+      "newToSource": 0.962645,
+      "hostedToSource": 0.953414,
+      "wrongOffsetToSource": 0.951294,
+      "newTo4Bit": 0.999999868
+    },
+    {
+      "tokens": 59,
+      "newToSource": 0.96996,
+      "hostedToSource": 0.963943,
+      "wrongOffsetToSource": 0.964298,
+      "newTo4Bit": 0.999999893
+    },
+    {
+      "tokens": 81,
+      "newToSource": 0.961485,
+      "hostedToSource": 0.963534,
+      "wrongOffsetToSource": 0.952072,
+      "newTo4Bit": 0.999999887
+    },
+    {
+      "tokens": 72,
+      "newToSource": 0.961252,
+      "hostedToSource": 0.959006,
+      "wrongOffsetToSource": 0.958457,
+      "newTo4Bit": 0.999999881
+    },
+    {
+      "tokens": 55,
+      "newToSource": 0.964868,
+      "hostedToSource": 0.960754,
+      "wrongOffsetToSource": 0.961074,
+      "newTo4Bit": 0.999999894
+    },
+    {
+      "tokens": 51,
+      "newToSource": 0.961724,
+      "hostedToSource": 0.958658,
+      "wrongOffsetToSource": 0.959545,
+      "newTo4Bit": 0.99999988
+    },
+    {
+      "tokens": 79,
+      "newToSource": 0.961682,
+      "hostedToSource": 0.963022,
+      "wrongOffsetToSource": 0.961035,
+      "newTo4Bit": 0.999999886
+    },
+    {
+      "tokens": 124,
+      "newToSource": 0.955818,
+      "hostedToSource": 0.94368,
+      "wrongOffsetToSource": 0.948533,
+      "newTo4Bit": 0.999999868
+    },
+    {
+      "tokens": 60,
+      "newToSource": 0.972371,
+      "hostedToSource": 0.966026,
+      "wrongOffsetToSource": 0.960922,
+      "newTo4Bit": 0.999999914
+    },
+    {
+      "tokens": 321,
+      "newToSource": 0.952009,
+      "hostedToSource": 0.937092,
+      "wrongOffsetToSource": 0.936099,
+      "newTo4Bit": 0.999999841
+    },
+    {
+      "tokens": 278,
+      "newToSource": 0.952472,
+      "hostedToSource": 0.944036,
+      "wrongOffsetToSource": 0.939155,
+      "newTo4Bit": 0.99999987
+    },
+    {
+      "tokens": 327,
+      "newToSource": 0.942729,
+      "hostedToSource": 0.93621,
+      "wrongOffsetToSource": 0.915438,
+      "newTo4Bit": 0.999999847
+    },
+    {
+      "tokens": 228,
+      "newToSource": 0.951532,
+      "hostedToSource": 0.943648,
+      "wrongOffsetToSource": 0.943539,
+      "newTo4Bit": 0.999999852
+    },
+    {
+      "tokens": 360,
+      "newToSource": 0.951379,
+      "hostedToSource": 0.936488,
+      "wrongOffsetToSource": 0.934064,
+      "newTo4Bit": 0.999999854
+    },
+    {
+      "tokens": 311,
+      "newToSource": 0.952371,
+      "hostedToSource": 0.934492,
+      "wrongOffsetToSource": 0.935774,
+      "newTo4Bit": 0.999999857
+    },
+    {
+      "tokens": 298,
+      "newToSource": 0.950333,
+      "hostedToSource": 0.937151,
+      "wrongOffsetToSource": 0.931988,
+      "newTo4Bit": 0.999999867
+    },
+    {
+      "tokens": 557,
+      "newToSource": 0.929831,
+      "hostedToSource": 0.902956,
+      "wrongOffsetToSource": 0.906632,
+      "newTo4Bit": 0.99999981
+    },
+    {
+      "tokens": 356,
+      "newToSource": 0.940361,
+      "hostedToSource": 0.91608,
+      "wrongOffsetToSource": 0.919702,
+      "newTo4Bit": 0.999999824
+    },
+    {
+      "tokens": 288,
+      "newToSource": 0.947882,
+      "hostedToSource": 0.939956,
+      "wrongOffsetToSource": 0.932074,
+      "newTo4Bit": 0.999999856
+    },
+    {
+      "tokens": 405,
+      "newToSource": 0.936577,
+      "hostedToSource": 0.930547,
+      "wrongOffsetToSource": 0.92357,
+      "newTo4Bit": 0.999999829
+    },
+    {
+      "tokens": 528,
+      "newToSource": 0.924252,
+      "hostedToSource": 0.888135,
+      "wrongOffsetToSource": 0.869775,
+      "newTo4Bit": 0.999999809
+    },
+    {
+      "tokens": 616,
+      "newToSource": 0.929011,
+      "hostedToSource": 0.905438,
+      "wrongOffsetToSource": 0.901231,
+      "newTo4Bit": 0.999999801
+    },
+    {
+      "tokens": 519,
+      "newToSource": 0.932623,
+      "hostedToSource": 0.909339,
+      "wrongOffsetToSource": 0.907091,
+      "newTo4Bit": 0.999999834
+    },
+    {
+      "tokens": 708,
+      "newToSource": 0.921735,
+      "hostedToSource": 0.880457,
+      "wrongOffsetToSource": 0.88178,
+      "newTo4Bit": 0.999999826
+    },
+    {
+      "tokens": 711,
+      "newToSource": 0.925149,
+      "hostedToSource": 0.906461,
+      "wrongOffsetToSource": 0.904575,
+      "newTo4Bit": 0.999999831
+    },
+    {
+      "tokens": 864,
+      "newToSource": 0.927162,
+      "hostedToSource": 0.894894,
+      "wrongOffsetToSource": 0.891573,
+      "newTo4Bit": 0.999999826
+    },
+    {
+      "tokens": 949,
+      "newToSource": 0.917038,
+      "hostedToSource": 0.862416,
+      "wrongOffsetToSource": 0.874996,
+      "newTo4Bit": 0.9999998
+    },
+    {
+      "tokens": 978,
+      "newToSource": 0.917238,
+      "hostedToSource": 0.883533,
+      "wrongOffsetToSource": 0.887165,
+      "newTo4Bit": 0.99999982
+    },
+    {
+      "tokens": 1215,
+      "newToSource": 0.920886,
+      "hostedToSource": 0.856173,
+      "wrongOffsetToSource": 0.886301,
+      "newTo4Bit": 0.999999822
+    },
+    {
+      "tokens": 1345,
+      "newToSource": 0.904621,
+      "hostedToSource": 0.835014,
+      "wrongOffsetToSource": 0.861198,
+      "newTo4Bit": 0.999999776
+    }
+  ],
+  "linesWithoutTheWindow": {
+    "note": "On the 28 texts of at most 257 tokens the window cannot act. Computed from the kept vectors after the judgement by the builder and by the reviewer, with the same figures. The host set the lines before seeing the builder's figures.",
+    "lines": [
+      {
+        "line": "The reference with the window equals the unchanged export",
+        "largestDifference": 0,
+        "passed": true
+      },
+      {
+        "line": "This manifest is closer to the unchanged export than the hosted copy",
+        "meanCosine": {
+          "new": 0.971108,
+          "hosted": 0.967238,
+          "wrongOffset": 0.966528
+        },
+        "closerThanHosted": 26,
+        "closerThanWrongOffset": 28,
+        "of": 28,
+        "passed": true
+      }
+    ]
+  },
+  "repeatedBy": "The reviewer, with their own loader and judge and the manifest from the repository; the figures agree to every digit shown. The reference vectors are the reviewer's in both runs, so that part is not independent."
+}

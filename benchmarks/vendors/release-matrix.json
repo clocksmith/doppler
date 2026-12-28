@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T09:29:09.159Z",
+  "generatedAt": "2026-12-28T00:52:11.176Z",
   "release": {
     "channel": "main-snapshot",
     "version": "0.2.18",
-    "commitSha": "badbe3c4d06058c5708cf06c29045dc7e9588120",
+    "commitSha": "0b7de1ab37256ddee04cc896fbf8af3ee780f0ba",
     "dirty": true
   },
   "sources": {
@@ -52,8 +52,8 @@
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "ce4fce329c2fb09eb9828002f4c736d9038514e5ead80e35f5eb0b9cd656de4f",
-      "bytes": 69509,
+      "sha256": "f67f4c34bad5db6cec30883e9d092dc3e92108ceedf749924d220abff8d71fa8",
+      "bytes": 68899,
       "updated": "2026-11-09"
     },
     "harness:doppler": {
@@ -167,7 +167,7 @@
   },
   "summary": {
     "targetCount": 18,
-    "modelCoverageCount": 21,
+    "modelCoverageCount": 22,
     "compareProfileCount": 13,
     "catalogModelCount": 34,
     "workloadCount": 5,
@@ -1316,6 +1316,22 @@
       ],
       "catalogBaseUrl": null,
       "catalogSizeBytes": 4009916310
+    },
+    {
+      "dopplerModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+      "dopplerModelBaseDir": "local",
+      "dopplerSource": "local",
+      "defaultTjsModelId": "onnx-community/embeddinggemma-300m-ONNX",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "capability-only",
+      "compareLaneReason": "Embedding models use a separate workload contract and are not part of the text-generation compare lane.",
+      "inCatalog": true,
+      "catalogLabel": "EmbeddingGemma 300M (Q4K)",
+      "catalogModes": [
+        "embedding"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 480563695
     },
     {
       "dopplerModelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",

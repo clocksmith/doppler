@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T09:29:09.159Z",
+  "updatedAt": "2026-12-28T00:52:11.176Z",
   "sources": [
     "models/catalog.json",
     "benchmarks/vendors/model-support-inventory.json",
@@ -13,13 +13,13 @@
   "summary": {
     "catalogModelCount": 34,
     "scoreboardRowCount": 45,
-    "runtimeVerifiedModelCount": 21,
+    "runtimeVerifiedModelCount": 22,
     "hfPublishedModelCount": 22,
-    "failedModelCount": 12,
+    "failedModelCount": 11,
     "verificationNeededModelCount": 1,
     "platformVerifiedModelCount": {
       "browser": 11,
-      "node": 20,
+      "node": 21,
       "bun": 0
     },
     "generationCompareRowCount": 15,
@@ -146,7 +146,7 @@
       "nextCommand": "node tools/run-registry-verify.js diffusiongemma-26b-a4b-it-q4k-ehf16-af16 --surface auto"
     },
     {
-      "rowId": "google-embeddinggemma-300m-q4k-ehf16-af32:embedding:invalidated",
+      "rowId": "google-embeddinggemma-300m-q4k-ehf16-af32:support",
       "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
       "label": "EmbeddingGemma 300M (Q4K)",
       "family": "embeddinggemma",
@@ -172,7 +172,7 @@
       },
       "platforms": {
         "browser": "missing",
-        "node": "missing",
+        "node": "verified",
         "bun": "missing"
       },
       "competitor": {
@@ -181,20 +181,22 @@
         "format": "onnx",
         "dtype": "q4"
       },
-      "correctness": "fail",
+      "correctness": "pass",
       "metrics": null,
-      "claimStatus": "failed",
-      "claimReason": "Fix failed runtime verification for google-embeddinggemma-300m-q4k-ehf16-af32; keep it unpromoted until a passing receipt exists.",
+      "claimStatus": "compare-missing",
+      "claimReason": "Run compare/bench receipts for google-embeddinggemma-300m-q4k-ehf16-af32.",
       "evidence": {
-        "embeddingCompareResult": "benchmarks/vendors/results/embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json",
-        "embeddingCompareResultExists": true,
-        "timestamp": "2026-07-04T15:45:00.000Z"
+        "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json",
+        "compareResult": null,
+        "summarySvg": null,
+        "localClaimLaneId": null
       },
       "missing": [
-        "runtime-verify"
+        "compare-result",
+        "summary-svg"
       ],
-      "nextGate": "runtime-verify",
-      "nextCommand": "node tools/run-registry-verify.js google-embeddinggemma-300m-q4k-ehf16-af32 --surface auto"
+      "nextGate": "compare-result",
+      "nextCommand": "node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source local --doppler-surface auto --cache-mode warm --load-mode http --save --json"
     },
     {
       "rowId": "esm2-t12-35m-ur50d-f32-af32:support",
