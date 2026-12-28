@@ -7,7 +7,7 @@ globalThis.GPUBufferUsage = { MAP_WRITE: 2, COPY_SRC: 4, COPY_DST: 8 };
 const turn = () => new Promise(resolve => setImmediate(resolve));
 function fixture(overrides = {}) {
   const state = { buffers: [], failAllocate: false, failDispose: false, failUnmap: false, failFence: false,
-    failSubmit: false, fence: Promise.resolve(), submissions: 0, liveBytes: 0, failMap: false, mapFence: Promise.resolve(), pendingMaps: 0, mapRequests: 0 };
+    failSubmit: false, fence: Promise.resolve(), encoders: 0, submissions: 0, fences: 0, liveBytes: 0, failMap: false, mapFence: Promise.resolve(), pendingMaps: 0, mapRequests: 0 };
   let lose;
   const device = { limits: { maxBufferSize: 1024 * 1024 }, lost: new Promise(resolve => { lose = resolve; }),
     createBuffer(descriptor) {
@@ -41,6 +41,7 @@ function fixture(overrides = {}) {
       return buffer;
     },
     createCommandEncoder() {
+      state.encoders++;
       const commands = [];
       return { copyBufferToBuffer(source, from, target, to, bytes) {
         commands.push(() => { assert(!source.destroyed && !source.mapped); target.storage.set(source.storage.subarray(from, from + bytes), to); });
@@ -50,7 +51,7 @@ function fixture(overrides = {}) {
       state.submissions++;
       for (const list of commands) for (const op of list) op();
       if (state.failSubmit) throw new Error('submission uncertain');
-    }, onSubmittedWorkDone: () => state.failFence ? Promise.reject(new Error('fence failed')) : state.fence },
+    }, onSubmittedWorkDone: () => { state.fences++; return state.failFence ? Promise.reject(new Error('fence failed')) : state.fence; } },
   };
   const cache = new MappedExpertUploadCache({ device, maxBytes: 24, maxMappedBytes: 16, maxEntries: 3, ...overrides });
   const put = (key, value = 1, options = {}) => cache.admit(key, 8, destination => { destination.fill(value); return 8; }, options);
@@ -358,5 +359,120 @@ test('unconfirmed submission does not consume first-use credit or promote a sour
   assert.equal(cache.getStats().reuseHits, 1);
   assert.equal(cache.getStats().protectedEntries, 1);
   await cache.close(); target.destroy();
+  assert.equal(state.liveBytes, 0);
+});
+
+test('copyManyInto batches multiple hits into one encoder, one submit, and one shared fence while partitioning misses', async () => {
+  const { cache, state, put, destination, copies } = fixture({ maxBytes: 24, maxMappedBytes: 16, maxEntries: 3, protectedShare: 1 });
+  await put('A', 11);
+  await put('C', 33);
+  const targetA = destination(8), targetB = destination(8), targetC = destination(8);
+  const batch = cache.copyManyInto([
+    { key: 'A', copies: copies(targetA) },
+    { key: 'B', copies: copies(targetB) },
+    { key: 'C', copies: copies(targetC) },
+  ]);
+  assert.deepEqual(batch.hits, [0, 2]);
+  assert.deepEqual(batch.misses, [1]);
+  assert.equal(batch.bytes, 16);
+  assert.equal(state.encoders, 1, 'all hit copies share one command encoder');
+  assert.equal(state.submissions, 1, 'all hit copies share one queue.submit');
+  assert.equal(state.fences, 1, 'all hit copies share one onSubmittedWorkDone fence');
+  assert.deepEqual([...targetA.storage], new Array(8).fill(11));
+  assert.deepEqual([...targetB.storage], new Array(8).fill(0));
+  assert.deepEqual([...targetC.storage], new Array(8).fill(33));
+  await batch.settled;
+  assert.equal(cache.getStats().hits, 2);
+  assert.equal(cache.getStats().misses, 1);
+  assert.equal(cache.getStats().copySubmissions, 1);
+  assert.equal(cache.getStats().copyBytes, 16);
+  assert.equal(cache.getStats().reuseHits, 0);
+  assert.equal(cache.getStats().pendingCopies, 0);
+
+  // Second batched copy counts reuseHits and promotes both idle entries.
+  const second = cache.copyManyInto([
+    { key: 'A', copies: copies(targetA) },
+    { key: 'C', copies: copies(targetC) },
+  ]);
+  assert.deepEqual(second.hits, [0, 1]);
+  assert.deepEqual(second.misses, []);
+  await second.settled;
+  assert.equal(state.encoders, 2);
+  assert.equal(state.submissions, 2);
+  assert.equal(state.fences, 2);
+  assert.equal(cache.getStats().hits, 4);
+  assert.equal(cache.getStats().reuseHits, 2);
+  assert.equal(cache.getStats().protectedEntries, 2);
+
+  // All-misses batch emits zero GPU work.
+  const missed = cache.copyManyInto([
+    { key: 'X', copies: copies(targetB) },
+    { key: 'Y', copies: copies(targetB) },
+  ]);
+  assert.deepEqual(missed.hits, []);
+  assert.deepEqual(missed.misses, [0, 1]);
+  assert.equal(missed.bytes, 0);
+  await missed.settled;
+  assert.equal(state.encoders, 2);
+  assert.equal(state.submissions, 2);
+  assert.equal(state.fences, 2);
+  assert.equal(cache.getStats().misses, 3);
+
+  await cache.close();
+  targetA.destroy(); targetB.destroy(); targetC.destroy();
+  assert.equal(state.liveBytes, 0);
+});
+
+test('copyManyInto is atomic on validation/abort errors and retries shared fence on settle/close', async () => {
+  const { cache, state, put, destination, copies } = fixture({ maxBytes: 16, maxMappedBytes: 16, maxEntries: 2 });
+  await put('A', 21);
+  await put('B', 42);
+  const targetA = destination(8), targetB = destination(8);
+
+  // Invalid second item must throw before encoding, submitting, or mutating any counters.
+  assert.throws(() => cache.copyManyInto([
+    { key: 'A', copies: copies(targetA) },
+    { key: 'B', copies: [{ sourceOffset: 0, destination: targetB, destinationOffset: 0, bytes: 16 }] },
+  ]), /exceeds its owned/);
+  assert.equal(state.encoders, 0);
+  assert.equal(state.submissions, 0);
+  assert.equal(cache.getStats().hits, 0);
+  assert.equal(cache.getStats().misses, 0);
+  assert.equal(cache.getStats().pendingCopies, 0);
+  assert.deepEqual([...targetA.storage], new Array(8).fill(0));
+
+  // Aborted signal before submit leaves zero state changes.
+  const aborted = new AbortController();
+  aborted.abort(new Error('batch aborted'));
+  assert.throws(() => cache.copyManyInto([{ key: 'A', copies: copies(targetA) }], aborted.signal), /batch aborted/);
+  assert.equal(state.submissions, 0);
+  assert.equal(cache.getStats().pendingCopies, 0);
+
+  // Shared fence failure keeps BOTH batch entries pinned until settle()/close() retries cleanly.
+  state.failFence = true;
+  const failing = cache.copyManyInto([
+    { key: 'A', copies: copies(targetA) },
+    { key: 'B', copies: copies(targetB) },
+  ]);
+  await assert.rejects(failing.settled, /fence failed/);
+  assert.equal(cache.getStats().pendingCopies, 1);
+  assert.equal(await put('C', 99), false, 'neither pinned batch entry may be evicted while shared fence is unresolved');
+  await assert.rejects(cache.settle(), /did not settle/);
+  assert.equal(cache.getStats().allocatedBytes, 16);
+
+  state.failFence = false;
+  await cache.settle();
+  assert.equal(cache.getStats().pendingCopies, 0);
+  assert.equal(await put('C', 99), true, 'both entries become evictable once shared fence settles');
+
+  // Uncertain submit keeps all entries in the batch pinned and retryable through close().
+  state.failSubmit = true;
+  assert.throws(() => cache.copyManyInto([
+    { key: 'B', copies: copies(targetB) },
+    { key: 'C', copies: copies(targetA) },
+  ]), /submission uncertain/);
+  state.failSubmit = false;
+  await cache.close();
+  targetA.destroy(); targetB.destroy();
   assert.equal(state.liveBytes, 0);
 });

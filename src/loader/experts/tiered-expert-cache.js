@@ -73,6 +73,7 @@ export class TieredExpertCache {
         cacheBytes: this.#placement.compactBytes, compactLayerBytes: this.#placement.compactLayerBytes };
       this.#compact = new CompactExpertCache({ ...options, policy, compactLayerCount,
         copyCachedExpert: (plan, expert, planes, slot, signal) => this.#copy(plan, expert, planes, slot, signal),
+        copyCachedExperts: (plan, items, planes, signal) => this.#copyMany(plan, items, planes, signal),
         rememberExpert: (plan, expert, bytes, signal) => this.#remember(plan, expert, bytes, signal) }, this.#stats);
     }
   }
@@ -137,24 +138,48 @@ export class TieredExpertCache {
     this.#sampleStaging();
   }
 
-  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan @param {number} expert
-   * @param {ReadonlyMap<string, GPUBuffer>} planes @param {number} slot @param {AbortSignal} signal */
-  #copy(plan, expert, planes, slot, signal) {
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
+   * @param {ReadonlyMap<string, GPUBuffer>} planes @param {number} slot */
+  #ranges(plan, planes, slot) {
     let offset = 0;
-    const ranges = plan.planes.map(plane => {
+    return plan.planes.map(plane => {
       const destination = planes.get(plane.role);
       if (!destination) throw new Error('Tiered compact copy requires all declared destination planes.');
       const range = { sourceOffset: offset, destination, destinationOffset: slot * plane.expertBytes, bytes: plane.expertBytes };
       offset += plane.expertBytes;
       return range;
     });
-    const copy = this.#mapped?.copyInto(this.#key(plan, expert), ranges, signal);
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan @param {number} expert
+   * @param {ReadonlyMap<string, GPUBuffer>} planes @param {number} slot @param {AbortSignal} signal */
+  #copy(plan, expert, planes, slot, signal) {
+    const copy = this.#mapped?.copyInto(this.#key(plan, expert), this.#ranges(plan, planes, slot), signal);
     if (!copy) return false;
     // Queue ordering makes the data ready for subsequent kernels. The mapped
     // cache independently retains source ownership until this actual fence settles.
     this.#stats.uploadBytes += copy.bytes;
     this.#stats.expertCopySubmissions++;
     return true;
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
+   * @param {ReadonlyArray<{ expert: number, slot: number }>} items
+   * @param {ReadonlyMap<string, GPUBuffer>} planes @param {AbortSignal} signal */
+  #copyMany(plan, items, planes, signal) {
+    if (!this.#mapped || !items.length) return [...items];
+    const requests = items.map(({ expert, slot }) => ({
+      key: this.#key(plan, expert),
+      copies: this.#ranges(plan, planes, slot),
+    }));
+    const result = this.#mapped.copyManyInto(requests, signal);
+    if (result.hits.length) {
+      this.#stats.uploadBytes += result.bytes;
+      this.#stats.expertCopySubmissions++;
+      this.#stats.hitBatchSubmissions++;
+      this.#stats.batchedHitExperts += result.hits.length;
+    }
+    return result.misses.map(index => items[index]);
   }
 
   #sampleStaging() {

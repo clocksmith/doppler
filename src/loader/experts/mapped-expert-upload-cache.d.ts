@@ -24,11 +24,21 @@ export interface MappedExpertCopy {
   destinationOffset: number;
   bytes: number;
 }
+export interface MappedExpertCopyItem {
+  key: string;
+  copies: readonly MappedExpertCopy[];
+}
+export interface MappedExpertCopyBatchResult {
+  hits: number[];
+  misses: number[];
+  bytes: number;
+  settled: Promise<void>;
+}
 export interface MappedExpertEntry {
   key: string; bytes: number; buffer: GPUBuffer; mapped: boolean; mapping: boolean; pinned: boolean; protected: boolean; firstConsumption: boolean; users: number;
 }
 export interface MappedExpertUse {
-  entry: MappedExpertEntry; attempt: Promise<void> | null; failure: unknown;
+  entries: MappedExpertEntry[]; attempt: Promise<void> | null; failure: unknown;
 }
 export interface MappedExpertUploadStats {
   admission: 'all' | 'repeat-read'; protectedShare: number; maxGhostEntries: number;
@@ -53,6 +63,8 @@ export declare class MappedExpertUploadCache {
   admit(key: string, bytes: number, fill: MappedExpertFill, options?: { pinned?: boolean; signal?: AbortSignal | null }): Promise<boolean>;
   /** One owned submission. A miss returns null; its source stays pinned until actual queue settlement. */
   copyInto(key: string, copies: readonly MappedExpertCopy[], signal?: AbortSignal | null): { bytes: number; settled: Promise<void> } | null;
+  /** One batched submission for all hit items; misses are partitioned without GPU work. */
+  copyManyInto(items: readonly MappedExpertCopyItem[], signal?: AbortSignal | null): MappedExpertCopyBatchResult;
   /** Explicit retry of failed submitted-copy fences. */
   settle(): Promise<void>;
   getStats(): MappedExpertUploadStats;

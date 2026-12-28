@@ -257,7 +257,7 @@ export class CompactExpertCache {
    * @param {Array<{expert: number, slot: number}>} misses @param {AbortSignal} signal */
   async #stage(plan, pool, misses, signal) {
     // A host cache both supplies and remembers expert bytes; staged bytes never reach JavaScript memory.
-    if (this.#options.copyCachedExpert || this.#options.rememberExpert) return false;
+    if (this.#options.copyCachedExperts || this.#options.copyCachedExpert || this.#options.rememberExpert) return false;
     const staging = getMappedExpertStaging(this.#options, plan);
     if (!staging) return false;
     const slots = new Map(misses.map(({ expert, slot }) => [expert, slot]));
@@ -315,6 +315,31 @@ export class CompactExpertCache {
     pool.stats.uploadEnqueueMs += elapsed;
     this.#stats.uploadEnqueueMs += elapsed;
     return true;
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
+   * @param {import('./compact-expert-cache.js').CompactExpertPool} pool
+   * @param {Array<{expert: number, slot: number}>} misses @param {AbortSignal} signal */
+  #copyCachedBatch(plan, pool, misses, signal) {
+    if (!misses.length) return misses;
+    if (this.#options.copyCachedExperts) {
+      signal.throwIfAborted();
+      const start = performance.now();
+      const remaining = this.#options.copyCachedExperts(plan, misses, pool.planes, signal);
+      const copiedCount = misses.length - remaining.length;
+      if (copiedCount > 0) {
+        const elapsed = performance.now() - start;
+        pool.stats.uploadBytes += copiedCount * plan.expertBytes;
+        pool.stats.uploadEnqueueMs += elapsed;
+        this.#stats.uploadEnqueueMs += elapsed;
+      }
+      return remaining;
+    }
+    if (!this.#options.copyCachedExpert) return misses;
+    return misses.filter(({ expert, slot }) => {
+      signal.throwIfAborted();
+      return !this.#copyCached(plan, pool, expert, slot, signal);
+    });
   }
 
   /** @type {import('./compact-expert-cache.js').CompactExpertCache['prepare']} */
@@ -383,18 +408,13 @@ export class CompactExpertCache {
           this.#stats.prefillSeedSubmissions++;
         }
       } else {
-        // Issue host-cached GPU copies before awaiting storage reads so H2D copies
-        // overlap with storage I/O and batch sizing covers only true storage misses.
-        const storageMisses = this.#options.copyCachedExpert
-          ? misses.filter(({ expert, slot }) => {
-            controller.signal.throwIfAborted();
-            return !this.#copyCached(plan, pool, expert, slot, controller.signal);
-          })
-          : misses;
+        // Issue host-cached GPU copies in one batched submission before awaiting storage reads
+        // so H2D copies overlap with storage I/O and batch sizing covers only true storage misses.
+        const storageMisses = this.#copyCachedBatch(plan, pool, misses, controller.signal);
         if (storageMisses.length === 1
           && this.#options.policy.sourceReadMode === 'expert-lease-batch'
           && Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease?.concurrency ?? 1) >= plan.planes.length
-          && !this.#options.copyCachedExpert && !this.#options.rememberExpert) {
+          && !this.#options.copyCachedExperts && !this.#options.copyCachedExpert && !this.#options.rememberExpert) {
           await this.#fillSinglePlanes(plan, pool, storageMisses[0], controller.signal);
         } else if (storageMisses.length > 0) {
           // A small miss set must still use the admitted lease lanes. Flatten only

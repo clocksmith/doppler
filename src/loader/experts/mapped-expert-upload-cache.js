@@ -290,7 +290,9 @@ export class MappedExpertUploadCache {
       catch (error) {
         if (!isDeviceLost(this.#options.device)) { use.failure = error; throw error; }
       }
-      if (this.#uses.delete(use)) use.entry.users--;
+      if (this.#uses.delete(use)) {
+        for (const entry of use.entries) entry.users--;
+      }
       use.failure = null;
     })();
     use.attempt = attempt;
@@ -298,11 +300,9 @@ export class MappedExpertUploadCache {
     return attempt;
   }
 
-  /** @type {import('./mapped-expert-upload-cache.js').MappedExpertUploadCache['copyInto']} */
-  copyInto(key, copies, signal = null) {
-    this.#assertOpen(); this.#assertKey(key); signal?.throwIfAborted();
-    const entry = this.#entries.get(key);
-    if (!entry) { this.#misses++; return null; }
+  /** @param {import('./mapped-expert-upload-cache.js').MappedExpertEntry} entry
+   * @param {readonly import('./mapped-expert-upload-cache.js').MappedExpertCopy[]} copies */
+  #snapshotRanges(entry, copies) {
     // Snapshot descriptors before encoding; callers cannot mutate an outstanding copy.
     const ranges = Array.isArray(copies) ? copies.map(copy => ({ ...copy })) : [];
     if (!ranges.length || ranges.length > 6) throw new Error('Mapped expert copies require one to six bounded ranges.');
@@ -312,24 +312,78 @@ export class MappedExpertUploadCache {
         || range.destination === entry.buffer || !(range.destination?.usage & GPUBufferUsage.COPY_DST)
         || range.destinationOffset + range.bytes > range.destination.size) throw new Error('Mapped expert copy exceeds its owned source or destination.');
     }
-    const encoder = this.#options.device.createCommandEncoder({ label: 'mapped_expert_copy' });
-    for (const range of ranges) encoder.copyBufferToBuffer(entry.buffer, range.sourceOffset,
-      range.destination, range.destinationOffset, range.bytes);
+    return ranges;
+  }
+
+  /** @param {Array<{ entry: import('./mapped-expert-upload-cache.js').MappedExpertEntry, ranges: import('./mapped-expert-upload-cache.js').MappedExpertCopy[], bytes: number }>} matched
+   * @param {string} label @param {AbortSignal | null} signal */
+  #submitBatch(matched, label, signal) {
+    const encoder = this.#options.device.createCommandEncoder({ label });
+    for (const { entry, ranges } of matched) {
+      for (const range of ranges) encoder.copyBufferToBuffer(entry.buffer, range.sourceOffset,
+        range.destination, range.destinationOffset, range.bytes);
+    }
     signal?.throwIfAborted();
     const command = encoder.finish();
-    const use = { entry, attempt: null, failure: null };
-    const reusedPayload = !entry.firstConsumption;
-    const promote = reusedPayload && entry.users === 0;
-    entry.users++; this.#uses.add(use);
+    const entries = matched.map(row => row.entry);
+    const use = { entries, attempt: null, failure: null };
+    const hadUsers = new Set(entries.filter(entry => entry.users > 0));
+    for (const entry of entries) entry.users++;
+    this.#uses.add(use);
     try { this.#options.device.queue.submit([command]); }
     catch (error) { this.#startDrain(use); throw error; }
-    this.#touch(entry, promote);
-    entry.firstConsumption = false;
-    this.#hits++; this.#copySubmissions++;
-    if (reusedPayload) this.#reuseHits++;
+    let totalBytes = 0;
+    for (const { entry, bytes } of matched) {
+      const reusedPayload = !entry.firstConsumption;
+      const promote = reusedPayload && !hadUsers.has(entry);
+      this.#touch(entry, promote);
+      entry.firstConsumption = false;
+      this.#hits++;
+      if (reusedPayload) this.#reuseHits++;
+      totalBytes += bytes;
+    }
+    this.#copySubmissions++;
+    this.#copyBytes += totalBytes;
+    return { bytes: totalBytes, settled: this.#startDrain(use) };
+  }
+
+  /** @type {import('./mapped-expert-upload-cache.js').MappedExpertUploadCache['copyInto']} */
+  copyInto(key, copies, signal = null) {
+    this.#assertOpen(); this.#assertKey(key); signal?.throwIfAborted();
+    const entry = this.#entries.get(key);
+    if (!entry) { this.#misses++; return null; }
+    const ranges = this.#snapshotRanges(entry, copies);
     const bytes = ranges.reduce((sum, range) => sum + range.bytes, 0);
-    this.#copyBytes += bytes;
-    return { bytes, settled: this.#startDrain(use) };
+    return this.#submitBatch([{ entry, ranges, bytes }], 'mapped_expert_copy', signal);
+  }
+
+  /** @type {import('./mapped-expert-upload-cache.js').MappedExpertUploadCache['copyManyInto']} */
+  copyManyInto(items, signal = null) {
+    this.#assertOpen(); signal?.throwIfAborted();
+    if (!Array.isArray(items)) throw new Error('Mapped expert batch copy requires an item list.');
+    if (!items.length) return { hits: [], misses: [], bytes: 0, settled: Promise.resolve() };
+    /** @type {Array<{ index: number, entry: import('./mapped-expert-upload-cache.js').MappedExpertEntry, ranges: import('./mapped-expert-upload-cache.js').MappedExpertCopy[], bytes: number }>} */
+    const matched = [];
+    /** @type {number[]} */
+    const misses = [];
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index];
+      if (!item || typeof item !== 'object') throw new Error('Mapped expert batch copy item must be an object.');
+      this.#assertKey(item.key);
+      const entry = this.#entries.get(item.key);
+      if (!entry) { misses.push(index); continue; }
+      const ranges = this.#snapshotRanges(entry, item.copies);
+      const bytes = ranges.reduce((sum, range) => sum + range.bytes, 0);
+      matched.push({ index, entry, ranges, bytes });
+    }
+    signal?.throwIfAborted();
+    if (!matched.length) {
+      this.#misses += misses.length;
+      return { hits: [], misses, bytes: 0, settled: Promise.resolve() };
+    }
+    const { bytes, settled } = this.#submitBatch(matched, 'mapped_expert_copy_batch', signal);
+    this.#misses += misses.length;
+    return { hits: matched.map(row => row.index), misses, bytes, settled };
   }
 
   /** Retry failed fences explicitly; a rejected attempt never releases the source pin. */

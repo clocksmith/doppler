@@ -5,6 +5,8 @@ export interface CompactExpertCacheOptions extends RoutedExpertCacheOptions {
   compactLayerCount: number;
   /** Queue-ordered owned copy; true means all expert planes have been enqueued. */
   copyCachedExpert?: (plan: RoutedExpertBankPlan, expert: number, planes: ReadonlyMap<string, GPUBuffer>, slot: number, signal: AbortSignal) => boolean;
+  /** Queue-ordered batched owned copy; returns items that missed and must be read from storage. */
+  copyCachedExperts?: (plan: RoutedExpertBankPlan, items: ReadonlyArray<{ expert: number; slot: number }>, planes: ReadonlyMap<string, GPUBuffer>, signal: AbortSignal) => Array<{ expert: number; slot: number }>;
   /** Authenticated borrowed bytes are valid only through this awaited callback. */
   rememberExpert?: (plan: RoutedExpertBankPlan, expert: number, bytes: Uint8Array, signal: AbortSignal) => Promise<void>;
 }

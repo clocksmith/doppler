@@ -18,7 +18,7 @@ function fixture(change = {}) {
     planes: ['gate', 'up', 'down'].map((role, i) => ({ role, dtype: 'f32', name: `${layer}_${role}`,
       expertBytes: 8, bytes: 32, location: { shardIndex: 0, offset: layer * 96 + i * 32, size: 32, shape: [4, 2, 1] } })) }));
   const state = { live: 0, reads: 0, leases: 0, failRead: false, failDispose: false, waitRead: null,
-    submitted: 0, writes: 0, activeReads: 0, peakReads: 0, failFence: false, fence: Promise.resolve() };
+    encoders: 0, submitted: 0, fences: 0, writes: 0, activeReads: 0, peakReads: 0, failFence: false, fence: Promise.resolve() };
   const device = { limits: { maxBufferSize: 1024, maxStorageBufferBindingSize: 1024 },
     lost: new Promise(() => {}),
     createBuffer(descriptor) {
@@ -35,6 +35,7 @@ function fixture(change = {}) {
         } };
     },
     createCommandEncoder() {
+      state.encoders++;
       const ops = [];
       return { copyBufferToBuffer(source, from, target, to, bytes) {
         ops.push(() => { assert(!source.destroyed && !source.mapped); target.data.set(source.data.subarray(from, from + bytes), to); });
@@ -44,7 +45,7 @@ function fixture(change = {}) {
       state.writes++;
       target.data.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength), offset);
     }, submit(commands) { state.submitted++; for (const ops of commands) for (const op of ops) op(); },
-    onSubmittedWorkDone() { return state.failFence ? Promise.reject(Error('fence failed')) : state.fence; } } };
+    onSubmittedWorkDone() { state.fences++; return state.failFence ? Promise.reject(Error('fence failed')) : state.fence; } } };
   const options = { device, policy, otherGpuBytes: () => 0,
     readRange: async () => { throw Error('Unowned fallback must not run'); },
     rangeLease: { maxPartBytes: 24, memoryBytes: 80, concurrency: 2,
@@ -369,4 +370,30 @@ test('batch sizing divides only true storage misses across admitted lanes after 
     }
   }
   await batchCache.destroy();
+});
+
+test('prepare batches multiple mapped-L2 hits into one encoder, one submit, and one shared fence ahead of storage misses', async () => {
+  const { cache, state, plans, verify } = fixture({ readConcurrency: 2 });
+  await cache.preload();
+  // Layer 1 is parked (all 4 experts in mapped L2), compact capacity = 2.
+  const encodersBefore = state.encoders;
+  const submittedBefore = state.submitted;
+  const fencesBefore = state.fences;
+  const readsBefore = state.reads;
+  const weights = await cache.prepare(plans[1], [3, 1], undefined, 'decode');
+  verify(weights, 1, 3);
+  verify(weights, 1, 1);
+  assert.equal(state.reads, readsBefore, 'parked hits perform zero storage reads');
+  assert.equal(state.encoders - encodersBefore, 1, 'two parked L2 hits share one command encoder');
+  assert.equal(state.submitted - submittedBefore, 1, 'two parked L2 hits share one queue.submit');
+  assert.equal(state.fences - fencesBefore, 1, 'two parked L2 hits share one onSubmittedWorkDone fence');
+  const stats = cache.getStats();
+  assert.equal(stats.expertCopySubmissions, 1);
+  assert.equal(stats.hitBatchSubmissions, 1);
+  assert.equal(stats.batchedHitExperts, 2);
+  assert.equal(stats.tiered.mapped.hits, 2);
+  assert.equal(stats.tiered.mapped.misses, 0);
+  assert.equal(stats.tiered.mapped.copySubmissions, 1);
+  await cache.destroy();
+  assert.equal(state.live, 0);
 });
