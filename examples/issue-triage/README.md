@@ -28,7 +28,7 @@ not probabilities.
 
 ## Run
 
-`package.json` depends on the published `dopplerx@0.2.10`; install it with
+`package.json` depends on the published `dopplerx@0.3.0`; install it with
 `npm ci`. `engines.js` imports `dopplerx`, `dopplerx/host` and
 `dopplerx/tooling/storage`; the choice-scoring result check comes from
 `dopplerx/host`.

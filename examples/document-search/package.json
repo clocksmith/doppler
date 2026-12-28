@@ -10,6 +10,6 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "dopplerx": "file:vendor/dopplerx-0.2.10.tgz"
+    "dopplerx": "file:vendor/dopplerx-0.3.0.tgz"
   }
 }
