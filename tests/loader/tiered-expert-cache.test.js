@@ -234,3 +234,139 @@ test('all-resident expert-parallel setup preloads direct slab banks without rang
   assert(parallelCache.getStats().peakStagingBytes <= 192);
   await parallelCache.destroy();
 });
+
+test('mixed host-cached hits submit GPU copies before pending storage misses resolve (storage-aware overlap)', async () => {
+  // readConcurrency: 1 ensures a cold SSD miss placed before a host-cache hit would block the hit if mixed in one queue.
+  const { cache, state, plans, verify } = fixture({ readConcurrency: 1, hostCacheAdmissionPhase: 'decode' });
+  await cache.preload();
+  // Admit expert 3 into host L2 during decode, then evict it from GPU L1 during prefill (experts 0, 1 stay off host L2).
+  await cache.prepare(plans[2], [3], undefined, 'decode');
+  await cache.prepare(plans[2], [0, 1], undefined, 'prefill');
+  const readsBefore = state.reads;
+  const submittedBefore = state.submitted;
+  const mappedMissesBefore = cache.getStats().tiered.mapped.misses;
+  const mappedHitsBefore = cache.getStats().tiered.mapped.hits;
+
+  let releaseRead;
+  state.waitRead = new Promise(resolve => { releaseRead = resolve; });
+  // Expert 2 is a storage miss placed BEFORE expert 3 (host-cache hit).
+  const active = cache.prepare(plans[2], [2, 3], undefined, 'decode');
+  await turn();
+  assert.equal(state.activeReads, 1, 'storage miss read is in flight');
+  assert.equal(state.submitted, submittedBefore + 1, 'host-cached hit must submit its GPU copy before the storage read completes');
+
+  releaseRead();
+  const weights = await active;
+  verify(weights, 2, 2);
+  verify(weights, 2, 3);
+  assert.equal(state.reads, readsBefore + 1, 'only the true storage miss reads from storage');
+  assert.equal(state.leases, 0);
+  // Ensure host cache misses are counted once per true storage miss (never double-probed).
+  assert.equal(cache.getStats().tiered.mapped.misses, mappedMissesBefore + 1);
+  // Expert 3 hit upfront + expert 2 copied from mapped cache after admission.
+  assert.equal(cache.getStats().tiered.mapped.hits, mappedHitsBefore + 2);
+  await cache.destroy();
+  assert.equal(state.live, 0);
+});
+
+test('cancellation during mixed host-hit and storage-miss preparation drains copies, rolls back slots, and recovers', async () => {
+  const { cache, state, plans, verify } = fixture({ readConcurrency: 1, hostCacheAdmissionPhase: 'decode' });
+  await cache.preload();
+  await cache.prepare(plans[2], [3], undefined, 'decode');
+  await cache.prepare(plans[2], [0, 1], undefined, 'prefill');
+  const submittedBefore = state.submitted;
+
+  let releaseRead;
+  state.waitRead = new Promise(resolve => { releaseRead = resolve; });
+  const abort = new AbortController();
+  const active = cache.prepare(plans[2], [2, 3], abort.signal, 'decode');
+  await turn();
+  assert.equal(state.activeReads, 1);
+  assert.equal(state.submitted, submittedBefore + 1, 'host-hit copy already submitted before abort');
+
+  abort.abort();
+  releaseRead();
+  await assert.rejects(active, /abort/i);
+  assert.equal(state.activeReads, 0);
+  assert.equal(state.leases, 0);
+  assert.equal(cache.getStats().tiered.mapped.pendingCopies, 0);
+
+  state.waitRead = null;
+  const recovered = await cache.prepare(plans[2], [2, 3], undefined, 'decode');
+  verify(recovered, 2, 2);
+  verify(recovered, 2, 3);
+  await cache.destroy();
+  assert.equal(state.live, 0);
+});
+
+test('batch sizing divides only true storage misses across admitted lanes after draining host hits', async () => {
+  // 6 experts on layer 2 (map 24 + 3*24 = 96 -> capacity 3); two lanes with maxPartBytes=48 (up to 2 experts/batch).
+  // Requesting [ssdMiss(0), ssdMiss(1), hostHit(3)]: sizing batchSize over all 3 misses gives batchSize=2,
+  // serializing [0, 1] into one 6-part read on one lane; draining hostHit(3) upfront leaves 2 true storage
+  // misses so batchSize=1 and both lanes start their 3-part reads concurrently.
+  const policy = {
+    ...structuredClone(DEFAULT_EXPERT_CACHE_CONFIG.qwen35Routed),
+    enabled: true,
+    storageMode: 'tiered-compact',
+    tiered: { residentLayers: [], parkedLayers: [], mappedCacheBytes: 96, mappedProtectedShare: 0 },
+    sourceReadMode: 'expert-lease-batch',
+    expertBatchSize: 2,
+    hostCacheAdmissionPhase: 'decode',
+    cacheBytes: 192,
+    compactLayerBytes: { 0: 96 },
+    stagingBytes: 320,
+    readConcurrency: 2,
+    gpuBudgetBytes: 1024,
+    reserveBytes: 128,
+  };
+  const source = Uint8Array.from({ length: 144 }, (_, i) => (i + 7) % 251);
+  const plan = {
+    layer: 0, numLayers: 1, numExperts: 6, hiddenSize: 1, intermediateSize: 2, expertBytes: 24, bankBytes: 144,
+    planes: ['gate', 'up', 'down'].map((role, i) => ({
+      role, dtype: 'f32', name: `0_${role}`, expertBytes: 8, bytes: 48,
+      location: { shardIndex: 0, offset: i * 48, size: 48, shape: [6, 2, 1] },
+    })),
+  };
+  const { options: baseOptions } = fixture();
+  let tracking = false;
+  let startedCalls = 0;
+  const partCounts = [];
+  let releaseBoth;
+  const bothStarted = new Promise(resolve => { releaseBoth = resolve; });
+  const rangeLease = {
+    maxPartBytes: 48,
+    maxRanges: 6,
+    memoryBytes: 128,
+    concurrency: 2,
+    read: async () => { throw Error('Whole expert batches required'); },
+    async readMany(parts) {
+      if (tracking) {
+        partCounts.push(parts.length);
+        startedCalls++;
+        if (startedCalls === 2) releaseBoth();
+        await Promise.race([bothStarted, new Promise((_, reject) => setTimeout(() => reject(Error('storage misses did not start concurrently on 2 lanes')), 300))]);
+      }
+      const bytes = new Uint8Array(parts.reduce((sum, row) => sum + row.length, 0));
+      let offset = 0;
+      for (const part of parts) { bytes.set(source.subarray(part.offset, part.offset + part.length), offset); offset += part.length; }
+      return { bytes, release() { structuredClone(bytes.buffer, { transfer: [bytes.buffer] }); } };
+    },
+  };
+  const batchCache = new TieredExpertCache({ ...baseOptions, policy, rangeLease }, [plan], 3);
+  await batchCache.preload();
+  // Admit expert 3 into host L2 during decode, then fill GPU L1 with [2, 4, 5] in prefill (evicting 3 from GPU L1; 0 and 1 stay cold).
+  await batchCache.prepare(plan, [3], undefined, 'decode');
+  await batchCache.prepare(plan, [2, 4, 5], undefined, 'prefill');
+
+  tracking = true;
+  const weights = await batchCache.prepare(plan, [0, 1, 3], undefined, 'decode');
+  assert.deepEqual(partCounts, [3, 3], 'two true storage misses must split across both lanes (3 parts each), not batch into [6]');
+  const slotMap = new Uint32Array(weights.sourceExpertToSlot.data.buffer);
+  for (const expert of [0, 1, 3]) {
+    const slot = slotMap[expert];
+    for (const [i, role] of ['gate', 'up', 'down'].entries()) {
+      assert.deepEqual(weights[role].buffer.data.slice(slot * 8, slot * 8 + 8), source.slice(i * 48 + expert * 8, i * 48 + expert * 8 + 8));
+    }
+  }
+  await batchCache.destroy();
+});

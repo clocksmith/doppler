@@ -157,7 +157,6 @@ export class CompactExpertCache {
     if (this.#options.policy.sourceReadMode === 'expert-lease-batch') {
       return this.#fillBatch(plan, pool, [{ expert, slot }], signal);
     }
-    if (this.#copyCached(plan, pool, expert, slot, signal)) return;
     const chunkBytes = this.#chunkBytes();
     if (this.#options.policy.sourceReadMode === 'expert-parallel') {
       if (!reader.bytes) {
@@ -274,12 +273,11 @@ export class CompactExpertCache {
    * @param {Array<{expert: number, slot: number}>} misses @param {AbortSignal} signal */
   async #fillBatch(plan, pool, misses, signal) {
     if (await this.#stage(plan, pool, misses, signal)) return;
-    const pending = misses.filter(({ expert, slot }) => !this.#copyCached(plan, pool, expert, slot, signal));
-    if (!pending.length) return;
+    if (!misses.length) return;
     const started = performance.now();
-    const lease = await readRoutedExpertsLease(this.#options, this.#stats, plan, pending.map(row => row.expert), signal, pool.stats);
+    const lease = await readRoutedExpertsLease(this.#options, this.#stats, plan, misses.map(row => row.expert), signal, pool.stats);
     try {
-      for (const [index, { expert, slot }] of pending.entries()) {
+      for (const [index, { expert, slot }] of misses.entries()) {
         const bytes = lease.bytes.subarray(index * plan.expertBytes, (index + 1) * plan.expertBytes);
         await this.#options.rememberExpert?.(plan, expert, bytes, signal);
         if (this.#copyCached(plan, pool, expert, slot, signal)) continue;
@@ -384,42 +382,53 @@ export class CompactExpertCache {
           this.#stats.prefillSeedBytes += bytes;
           this.#stats.prefillSeedSubmissions++;
         }
-      } else if (this.#options.policy.sourceReadMode === 'expert-lease-batch' && misses.length === 1
-        && Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease?.concurrency ?? 1) >= plan.planes.length
-        && !this.#options.copyCachedExpert && !this.#options.rememberExpert) {
-        await this.#fillSinglePlanes(plan, pool, misses[0], controller.signal);
       } else {
-        // A small miss set must still use the admitted lease lanes. Flatten only
-        // the explicit leased mode; slots stay unpublished until every plane settles.
-        const lanes = this.#options.rangeLease
-          ? Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease.concurrency ?? 1)
-          : this.#options.policy.readConcurrency;
-        const parallelPlanes = this.#options.policy.sourceReadMode === 'lease-parallel';
-        const tasksPerExpert = parallelPlanes ? plan.planes.length : 1;
-        const requestedBatch = this.#options.policy.expertBatchSize ?? DEFAULT_EXPERT_CACHE_CONFIG.qwen35Routed.expertBatchSize;
-        // Keep admitted lanes busy before amortizing several experts in one job.
-        // A fixed maximum-sized group serializes small miss sets on one worker.
-        const batchSize = this.#options.policy.sourceReadMode === 'expert-lease-batch'
-          ? Math.max(1, Math.min(requestedBatch, Math.ceil(misses.length / lanes),
-            Math.floor(Number(this.#options.rangeLease?.maxPartBytes) / plan.expertBytes))) : 1;
-        const taskCount = batchSize > 1 ? Math.ceil(misses.length / batchSize) : misses.length * tasksPerExpert;
-        const outcomes = await Promise.allSettled(Array.from({ length: lanes }, async (_, index) => {
-          const reader = this.#readers[index] ??= { bytes: null };
-          while (cursor < taskCount) {
-            const task = cursor++;
-            try {
-              if (batchSize > 1) await this.#fillBatch(plan, pool, misses.slice(task * batchSize, (task + 1) * batchSize), controller.signal);
-              else {
-                const { expert, slot } = misses[Math.floor(task / tasksPerExpert)];
-                const plane = parallelPlanes ? plan.planes[task % tasksPerExpert] : null;
-                await this.#fill(plan, pool, expert, slot, controller.signal, reader, plane);
+        // Issue host-cached GPU copies before awaiting storage reads so H2D copies
+        // overlap with storage I/O and batch sizing covers only true storage misses.
+        const storageMisses = this.#options.copyCachedExpert
+          ? misses.filter(({ expert, slot }) => {
+            controller.signal.throwIfAborted();
+            return !this.#copyCached(plan, pool, expert, slot, controller.signal);
+          })
+          : misses;
+        if (storageMisses.length === 1
+          && this.#options.policy.sourceReadMode === 'expert-lease-batch'
+          && Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease?.concurrency ?? 1) >= plan.planes.length
+          && !this.#options.copyCachedExpert && !this.#options.rememberExpert) {
+          await this.#fillSinglePlanes(plan, pool, storageMisses[0], controller.signal);
+        } else if (storageMisses.length > 0) {
+          // A small miss set must still use the admitted lease lanes. Flatten only
+          // the explicit leased mode; slots stay unpublished until every plane settles.
+          const lanes = this.#options.rangeLease
+            ? Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease.concurrency ?? 1)
+            : this.#options.policy.readConcurrency;
+          const parallelPlanes = this.#options.policy.sourceReadMode === 'lease-parallel';
+          const tasksPerExpert = parallelPlanes ? plan.planes.length : 1;
+          const requestedBatch = this.#options.policy.expertBatchSize ?? DEFAULT_EXPERT_CACHE_CONFIG.qwen35Routed.expertBatchSize;
+          // Keep admitted lanes busy before amortizing several experts in one job.
+          // A fixed maximum-sized group serializes small miss sets on one worker.
+          const batchSize = this.#options.policy.sourceReadMode === 'expert-lease-batch'
+            ? Math.max(1, Math.min(requestedBatch, Math.ceil(storageMisses.length / lanes),
+              Math.floor(Number(this.#options.rangeLease?.maxPartBytes) / plan.expertBytes))) : 1;
+          const taskCount = batchSize > 1 ? Math.ceil(storageMisses.length / batchSize) : storageMisses.length * tasksPerExpert;
+          const outcomes = await Promise.allSettled(Array.from({ length: lanes }, async (_, index) => {
+            const reader = this.#readers[index] ??= { bytes: null };
+            while (cursor < taskCount) {
+              const task = cursor++;
+              try {
+                if (batchSize > 1) await this.#fillBatch(plan, pool, storageMisses.slice(task * batchSize, (task + 1) * batchSize), controller.signal);
+                else {
+                  const { expert, slot } = storageMisses[Math.floor(task / tasksPerExpert)];
+                  const plane = parallelPlanes ? plan.planes[task % tasksPerExpert] : null;
+                  await this.#fill(plan, pool, expert, slot, controller.signal, reader, plane);
+                }
               }
+              catch (error) { controller.abort(error); throw error; }
             }
-            catch (error) { controller.abort(error); throw error; }
-          }
-        }));
-        const failed = outcomes.find(result => result.status === 'rejected');
-        if (failed) throw failed.reason;
+          }));
+          const failed = outcomes.find(result => result.status === 'rejected');
+          if (failed) throw failed.reason;
+        }
       }
       signal.throwIfAborted();
       for (const { expert, slot } of misses) pool.entries.set(expert, slot);
