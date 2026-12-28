@@ -145,12 +145,8 @@ from `src/config/support-tiers/subsystems.json`; see
 
 See also: [INDEX.md](INDEX.md)
 
-The mainline product/technical goals are defined in [GOALS.md](../GOALS.md):
-
-1. earn standalone executable-model adoption through useful local execution and
-   a subsequent model release independently retained by an application;
-2. own the model artifact and runtime contract; and
-3. make correctness, performance, and support evidence-backed.
+The mainline product and technical goals are defined in [GOALS.md](../GOALS.md)
+(generated from [GOALS.json](../GOALS.json)).
 
 Source-truth Rig automation and an uncreative Doppler Run are the
 architecture used to deliver those goals, not a separate portfolio objective.

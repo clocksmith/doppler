@@ -58,21 +58,25 @@ maintainers sequence work separately; public contributors pick work from
 boundaries.
 
 Doppler is one independently useful JavaScript model-execution library. Prioritize
-useful outputs, straightforward installation, fast opening, bounded memory,
-reusable sessions, cancellation, and recovery. Generation, embeddings, reranking,
-[typed choice scoring](docs/api/choice-scoring.md), and supported partition execution
-use the same maintained implementation. Scoring uses contextual single-token
-labels and raw logits; calibration and task quality require separate evidence.
+useful outputs, straightforward installation, large local model capability and
+efficiency, fast opening, bounded memory, reusable sessions, cancellation, and
+recovery. Generation, embeddings, reranking,
+[typed choice scoring](docs/api/choice-scoring.md), and supported partition
+execution interfaces use the same maintained implementation; applications own
+placement and transport. Scoring uses contextual single-token labels and raw
+logits; calibration and task quality require separate evidence.
 
-Expand models and optimizations around demonstrated application needs. Rewriting
-requires new task-quality evidence; it is not an automatic next campaign. Doe is
-optional and does not replace a browser backend by download alone. Do not begin a
-Doe comparison, new modality, distributed architecture, training campaign, or
-model-catalog expansion merely because an older plan lists it. Verification
-supports dependable execution; retained independent use establishes product value.
-Numerical parity, useful answers, and ordinary application operation are separate
-acceptance claims; preserve failures and unchanged references. Keep Rig → Capsule
-→ Run, public compatibility contracts, explicit ownership, and
+Expand models and optimizations around demonstrated application needs, backed by
+exact numerical parity and fair local baseline comparisons against strong native
+and browser controls. Rewriting requires new task-quality evidence; it is not an
+automatic next campaign. Doe is optional and does not replace a browser backend
+by download alone. Do not begin a Doe comparison, new modality, speculative
+distributed architecture, training campaign, or model-catalog expansion merely
+because an older plan lists it. Verification supports dependable execution;
+retained independent use establishes product value. Numerical parity, useful
+answers, and ordinary application operation are separate acceptance claims;
+preserve failures and unchanged references. Keep Rig → Capsule → Run, stable
+public compatibility contracts for downstream consumers, explicit ownership, and
 application-controlled trust and upgrades intact.
 
 ## Operating Loops
