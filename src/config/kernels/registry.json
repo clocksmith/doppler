@@ -3400,7 +3400,7 @@
      "requires": ["subgroups"],
      "outputDtype": "f32",
      "weightDtype": "q4k",
-     "variantMetadata": {"colsPerWg":16,"dispatchGeometry":"column-block"},
+     "variantMetadata": {"colsPerWg":16,"dispatchGeometry":"column-block","subgroupPartitionLanes":16},
      "description": "Metal Q4_K GEMV with one 16-lane subgroup partition per output row.",
      "reachability": {
       "status": "pinned",
@@ -6721,6 +6721,7 @@
       ]
      },
      "variantMetadata": {
+      "subgroupPartitionLanes": 16,
       "fusedFfnDefaults": {"WORKGROUP_SIZE":256,"COLS_PER_WG":16,"THREADS_PER_COL":16}
      }
     },
@@ -8609,7 +8610,13 @@
      "workgroup": [256,1,1],
      "requires": ["subgroups"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"subgroup","exactHeadDim":256,"maxHeadDim":256,"requiredShared":10304},
+     "variantMetadata": {
+      "tier": "subgroup",
+      "exactHeadDim": 256,
+      "maxHeadDim": 256,
+      "requiredShared": 10304,
+      "subgroupPartitionLanes": 32
+     },
      "description": "Split-K single-query decode over f32 contiguous KV: one workgroup per (split, KV head) serving eight query heads; per-split partials merged by decode_gqa_splitk_combine",
      "reachability": {
       "status": "pinned",

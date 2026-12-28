@@ -1,6 +1,6 @@
 {
   "schema": "doppler.execution-routing-audit-index/v1",
-  "registryDigest": "sha256:209ebadd26235fd45000df5dae06c37de96bec62fc283c63e3bc817b9fc74e19",
+  "registryDigest": "sha256:3bd31d2f285a763f3c4b506ec57ccc1407b8396ab7e94030f0f823cc495dd9c7",
   "manifestCount": 32,
   "integrityFailures": [
     {
@@ -4401,7 +4401,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_gqa_splitk",
-            "descriptorDigest": "sha256:3afbbb235943e828b275359eac9affc9c032d0ba11a5a3b239e596d6a82aecc5",
+            "descriptorDigest": "sha256:b01f02cfafeecea8b26662aa5956cd6e7bf3390a02b7c5fd8410cc7685d649c9",
             "kernelDigest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
             "requires": [
               "subgroups"
@@ -4427,7 +4427,7 @@
           "candidate": {
             "operation": "attention",
             "variantId": "decode_gqa_splitk",
-            "descriptorDigest": "sha256:3afbbb235943e828b275359eac9affc9c032d0ba11a5a3b239e596d6a82aecc5",
+            "descriptorDigest": "sha256:b01f02cfafeecea8b26662aa5956cd6e7bf3390a02b7c5fd8410cc7685d649c9",
             "kernelDigest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
             "requires": [
               "subgroups"
@@ -4709,7 +4709,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:672fc3df72920924b521190048013e503d53ec9826ee444d124f273a78e7652c"
+      "digest": "sha256:95b6699e31ea35d74d4409d7b12c99aa4c0cda9358449f64c9ad9669337d1d8f"
     },
     {
       "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
@@ -11365,5 +11365,5 @@
       "digest": "sha256:3da09d90645acb839d95d30db4f12b5056e89b16669ae58c0ccc9128bdd41431"
     }
   ],
-  "digest": "sha256:07180401bd5b4e09b8030020bc5c73eebbbfd531b6885b4be7fc43fceafe4f3d"
+  "digest": "sha256:091419475312e0c60c883173a5da5d4b495d8a11226bc9e02862520c6322e22a"
 }

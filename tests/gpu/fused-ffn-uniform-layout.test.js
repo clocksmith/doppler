@@ -62,7 +62,7 @@ async function captureUniform(run, options) {
   destroyBufferPool();
   setDevice(device, {
     platformConfig: null,
-    adapterInfo: { vendor: 'test', subgroupMinSize: 8, subgroupMaxSize: 32 },
+    adapterInfo: { vendor: 'test', subgroupMinSize: 16, subgroupMaxSize: 32 },
   });
   const recorder = {
     device,
