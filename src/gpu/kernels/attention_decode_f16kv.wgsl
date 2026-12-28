@@ -172,9 +172,9 @@ fn attention_decode(
         if (key_pos >= seq_len) { break; }
         if (is_masked(query_pos, key_pos)) { continue; }
 
-        let k_offset = key_pos * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
-        let v_idx = get_kv_pos(key_pos);
-        let v_offset = v_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
+        let k_idx = get_kv_pos(key_pos);
+        let k_offset = k_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
+        let v_offset = k_offset;
 
         var score: f32 = 0.0;
         for (var d: u32 = 0u; d < head_dim; d = d + 1u) {

@@ -8848,7 +8848,7 @@
     {
       "file": "tests/gpu/attention-reference-gpu.test.js",
       "kind": "asset",
-      "line": 181,
+      "line": 178,
       "expression": "new URL(`../../src/gpu/kernels/${shaderFile}`, import.meta.url)"
     },
     {

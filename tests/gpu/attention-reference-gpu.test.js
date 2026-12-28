@@ -48,9 +48,6 @@ const HIDES_BROKEN_KEY = /^decode_(lanes64|chunked)_|^prefill_(lanes\d+|query_ti
 const LOSES_WEIGHT_0 = /^prefill_(small|head\d+|partitioned_head256)_f16kv$|^prefill_query_tile16_/;
 const knownWrong = (variant, { unseen, broken }) => (unseen === Infinity && WEIGHTS_UNSEEN_ROWS.test(variant))
   || (broken === 'key' && HIDES_BROKEN_KEY.test(variant)) || (broken === 'value' && LOSES_WEIGHT_0.test(variant));
-// These take the raw position for the key in their second pass, where the first asks the cache for its
-// row. No packaged file reaches them. A kernel that is put right has to leave this list.
-const WRONG_ROWS = new Set(['decode', 'decode_f16', 'decode_f16kv']);
 const KV = 1;
 const H = 2;
 
@@ -183,7 +180,10 @@ try {
     const same = JSON.stringify([shaderFile, entryPoint, wgslOverrides]);
     if (seen.has(same)) continue;
     seen.add(same);
-    // Kernels that split their work over two passes or take other buffers do not fit this test.
+    // Kernels that split their work over two passes or take other buffers do not fit this test. The split decode
+    // pair has attention-decode-splitk-gpu.test.js, the split query pair attention-query-splitk-gpu.test.js, the
+    // flash pair tests/inference/attention-flash-prefill-gpu-regression.test.js. The kernel with the output gate
+    // and the two paired ones are not compared with exact attention anywhere.
     if (!query || !cache || !output || /@binding\((7|8)\)/.test(code) || !/@binding\(6\)/.test(code)) { skipped.push(`${variant} (other buffers)`); continue; }
     const missing = requires.filter((feature) => !available[feature]);
     if (missing.length) { skipped.push(`${variant} (no ${missing.join(', ')})`); continue; }
@@ -208,7 +208,7 @@ try {
       if (shape.ring && variant.startsWith('decode_paged')) continue;
       const error = await run({ pipeline, layout, block }, wide, D, queries, shape);
       row.push(`${shape.keys}${shape.ring ? ' ring' : shape.pages ? ' paged' : shape.first ? ' moved' : shape.window ? ` unseen ${shape.unseen}` : shape.broken ? ` broken ${shape.broken}` : shape.ahead ? '+' : shape.sharp ? '*' : ''} ${error.toExponential(1)}`);
-      const known = shape.first ? WRONG_ROWS.has(variant) : knownWrong(variant, shape);
+      const known = knownWrong(variant, shape);
       if (known && error <= allowed(shape.keys)) failures.push(`${variant}: ${JSON.stringify(shape)} is right now; take it off its list`);
       if (!known && !(error <= allowed(shape.keys))) failures.push(`${variant}: ${JSON.stringify(shape, (_, value) => value === Infinity ? 'Infinity' : value)} is off by ${error.toExponential(2)} of the largest output, more than ${allowed(shape.keys).toExponential(2)}`);
     }
