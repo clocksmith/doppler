@@ -231,6 +231,91 @@
         "kernel": "sample.wgsl",
         "entry": "sample_single_pass",
         "digest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615"
+      },
+      "bf16_to_f32": {
+        "kernel": "bf16_to_f32.wgsl",
+        "entry": "main",
+        "digest": "sha256:af76a5df2921f3b9549629c84b928efd1256b5241724f384ab6836c31d1064d0"
+      },
+      "dequant_f16_rowwise": {
+        "kernel": "dequant_f16_rowwise.wgsl",
+        "entry": "main",
+        "digest": "sha256:f5bf7cef950b52d65cee6121dbaa176244d3221045b3b6386b3be47f23ce17dc"
+      },
+      "dequant_q4_f16": {
+        "kernel": "dequant_f16_out_vec4.wgsl",
+        "entry": "main_vec4",
+        "digest": "sha256:ff729cc220ba5425e17c4c537a9993f25b6541046b6c2553d2a43a8b40ed2ce9"
+      },
+      "rope_precompute": {
+        "kernel": "rope_precompute.wgsl",
+        "entry": "main",
+        "digest": "sha256:b1f06b2b3e95447fca5f8d72b452a21e2320dcfdb3660065fafe593c0d79d7d7"
+      },
+      "gather_vec4": {
+        "kernel": "gather_f16_vec4.wgsl",
+        "entry": "gather_vec4",
+        "digest": "sha256:33f3242e3cc1b4da30d0d11c0f288c5a710feb0776d660e23d0f2d834c219209"
+      },
+      "scale": {
+        "kernel": "scale.wgsl",
+        "entry": "main",
+        "digest": "sha256:8070894b1488c76bdf6685b99243e0fadd79a2511b52b22b91ba1ead9990831c"
+      },
+      "scale_inplace": {
+        "kernel": "scale.wgsl",
+        "entry": "main_inplace",
+        "digest": "sha256:c1dcc2a3c04fe3836457724ccc45dbbee9423ad3710febcf91107f3a23c46cb2"
+      },
+      "split_qkv": {
+        "kernel": "split_qkv.wgsl",
+        "entry": "main",
+        "digest": "sha256:57d1e55354e019598c7c39b98b9a48c99269a59506cca3a376fd690b96e15d54"
+      },
+      "rmsnorm_qk": {
+        "kernel": "rmsnorm_qk.wgsl",
+        "entry": "main",
+        "digest": "sha256:a9b02d353836934e2c560852fd16730d76231495d22b4219680d5f4048fc02d8"
+      },
+      "rope_qk": {
+        "kernel": "rope_qk.wgsl",
+        "entry": "main",
+        "digest": "sha256:40244daeacaa49ee9fdade0bce0e39320154b5597d09742b9f6f2a7942fa0964"
+      },
+      "kv_write_f32_f16": {
+        "kernel": "kv_cache_write_f32_to_f16.wgsl",
+        "entry": "main",
+        "digest": "sha256:d2e5459501320a767a33b12c6c088dda8527895e978338694463f2a4f286df8e"
+      },
+      "logit_finalize_f32": {
+        "kernel": "logit_finalize_f32.wgsl",
+        "entry": "main",
+        "digest": "sha256:11b4afe3f329082ae7d57481bb5cd32b29c7796f57ed1215007fdba1c47a2250"
+      },
+      "fused_ffn": {
+        "kernel": "fused_ffn.wgsl",
+        "entry": "main",
+        "digest": "sha256:ea3ce7c839423e31c285222da49f3223e4435ff7bf6b4be5ec6e158db25842ec"
+      },
+      "fused_ffn_multi": {
+        "kernel": "fused_ffn.wgsl",
+        "entry": "main_multi",
+        "digest": "sha256:c3914a4999e7ec0a4ebb6a96afac467b918bde04286dce7c79ec4f8895d7a9a3"
+      },
+      "fused_ffn_batched": {
+        "kernel": "fused_ffn.wgsl",
+        "entry": "main_batched",
+        "digest": "sha256:4e4f9ae6e404f92d0d29f32689f98158ad43cabb2adbcd2793e2551f4993505e"
+      },
+      "fused_ffn_f16": {
+        "kernel": "fused_ffn.wgsl",
+        "entry": "main_f16",
+        "digest": "sha256:4d6ff4d06743cd67c54f730cf64a15009b0cfc29b306a3fd955f28d0498af9a1"
+      },
+      "fused_ffn_f16_batched": {
+        "kernel": "fused_ffn_f16w_f32a_batched.wgsl",
+        "entry": "main",
+        "digest": "sha256:afe08fc54e78db75a73dc309eb76b60a065a264b4e859e96fd320f5bce06f1f6"
       }
     },
     "preLayer": [
@@ -402,7 +487,26 @@
       "unsupportedPrecision": "error",
       "dtypeTransition": "require-cast-step",
       "unresolvedKernel": "error"
-    }
+    },
+    "mechanismKernels": [
+      "bf16_to_f32",
+      "dequant_f16_rowwise",
+      "dequant_q4_f16",
+      "rope_precompute",
+      "gather_vec4",
+      "scale",
+      "scale_inplace",
+      "split_qkv",
+      "rmsnorm_qk",
+      "rope_qk",
+      "kv_write_f32_f16",
+      "logit_finalize_f32",
+      "fused_ffn",
+      "fused_ffn_multi",
+      "fused_ffn_batched",
+      "fused_ffn_f16",
+      "fused_ffn_f16_batched"
+    ]
   },
   "largeWeights": {
     "gpuResidentOverrides": null

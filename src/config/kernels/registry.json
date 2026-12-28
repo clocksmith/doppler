@@ -6589,8 +6589,8 @@
      "workgroup": [256,1,1],
      "requires": ["subgroups"],
      "reachability": {
-      "status": "model-selectable",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["fused-ffn.rules.json#variant","residual.rules.json#biasAddVariant"],
       "wgslOnDisk": true
      }
@@ -6601,8 +6601,8 @@
      "workgroup": [256,1,1],
      "requires": ["subgroups"],
      "reachability": {
-      "status": "model-selectable",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["fused-ffn.rules.json#variant"],
       "wgslOnDisk": true
      }
@@ -6613,8 +6613,8 @@
      "workgroup": [256,1,1],
      "requires": ["subgroups"],
      "reachability": {
-      "status": "model-selectable",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["fused-ffn.rules.json#variant","residual.rules.json#biasAddVariant"],
       "wgslOnDisk": true
      }
@@ -6626,8 +6626,8 @@
      "requires": ["subgroups"],
      "description": "Packed f16 gate/up weights with f32 activations and f32 output for prefill",
      "reachability": {
-      "status": "model-selectable",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["fused-ffn.rules.json#variant"],
       "wgslOnDisk": true
      }
@@ -6664,8 +6664,8 @@
      "workgroup": [256,1,1],
      "requires": ["subgroups"],
      "reachability": {
-      "status": "model-selectable",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["fused-ffn.rules.json#variant"],
       "wgslOnDisk": true
      }
@@ -6968,6 +6968,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32"
       ],
@@ -7111,8 +7112,8 @@
      "requires": ["shader-f16"],
      "description": "Q4_K dequantization with row-wise matrix layout for non-256-aligned K",
      "reachability": {
-      "status": "model-selectable",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["dequant.rules.json#rowwiseVariant"],
       "wgslOnDisk": true
      },
@@ -9992,6 +9993,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -10622,6 +10624,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "esm/esm2-t12-35m-ur50d-f32-af32",
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -10967,7 +10970,7 @@
      "requires": [],
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["esm/esm2-t12-35m-ur50d-f32-af32"],
+      "inlineConfigs": ["esm/esm2-t12-35m-ur50d-f32-af32","gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["scale.rules.json#variant"],
       "wgslOnDisk": true
      }
@@ -10991,7 +10994,7 @@
      "requires": [],
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["esm/esm2-t12-35m-ur50d-f32-af32"],
+      "inlineConfigs": ["esm/esm2-t12-35m-ur50d-f32-af32","gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": ["scale.rules.json#variant"],
       "wgslOnDisk": true
      }
@@ -11536,6 +11539,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -12874,6 +12878,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
@@ -13124,6 +13129,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "esm/esm2-t12-35m-ur50d-f32-af32",
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32"
       ],
@@ -13751,6 +13757,7 @@
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32",
        "qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32"
       ],
@@ -16846,8 +16853,8 @@
      "workgroup": [256,1,1],
      "requires": [],
      "reachability": {
-      "status": "code-dispatched",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["gemma3/gemma-3-270m-it-q4k-ehf16-af32"],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -16948,6 +16955,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "esm/esm2-t12-35m-ur50d-f32-af32",
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",

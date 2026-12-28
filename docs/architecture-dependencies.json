@@ -7093,6 +7093,7 @@
         "tests/tooling/export-w8a8-projection.test.js",
         "tests/tooling/forge-model-capsule.test.js",
         "tests/tooling/forge-source-truth.test.js",
+        "tests/tooling/gemma3-270m-kernel-closure.test.js",
         "tests/tooling/gemma4-preflight-receipts.test.js",
         "tests/tooling/generation-qualification-scenario.test.js",
         "tests/tooling/glimmer-hf-reference-contract.test.js",
