@@ -28,23 +28,11 @@ async function remapCompactIndices(weights, indices, numTokens, topK, ids, allow
 /** @type {typeof import('./routed-expert-chunks.js').planRoutedExpertWaves} */
 export function planRoutedExpertWaves(rawIndices, numTokens, topK, capacity) {
   const numRoutes = numTokens * topK;
-  if (capacity === undefined) {
-    return [{ ids: [...new Set(rawIndices.subarray(0, numRoutes))], routes: null, experts: null }];
-  }
-  /** @type {number[]} */
-  const unique = [];
-  /** @type {Map<number, number>} */
-  const waveOf = new Map();
-  for (let r = 0; r < numRoutes; r++) {
-    const id = rawIndices[r];
-    if (!waveOf.has(id)) {
-      waveOf.set(id, Math.floor(unique.length / capacity));
-      unique.push(id);
-    }
-  }
-  if (unique.length <= capacity) {
+  const unique = [...new Set(rawIndices.subarray(0, numRoutes))];
+  if (capacity === undefined || unique.length <= capacity) {
     return [{ ids: unique, routes: null, experts: null }];
   }
+  const waveOf = new Map(unique.map((id, index) => [id, Math.floor(index / capacity)]));
   const numWaves = Math.ceil(unique.length / capacity);
   /** @type {Array<{ ids: number[], routes: number[], experts: number[] }>} */
   const waves = Array.from({ length: numWaves }, (_, w) => ({
