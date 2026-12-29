@@ -71,6 +71,20 @@ export function supportsNumberedSubgroups(capabilities, lanes) {
     && capabilities.wgslLanguageFeatures?.includes('subgroup_id') === true;
 }
 
+/** @type {import('./kernel-geometry.js').supportsSubgroupPartitions} */
+export function supportsSubgroupPartitions(capabilities, lanes) {
+  if (capabilities?.hasSubgroups !== true
+      || capabilities.wgslLanguageFeatures?.includes('subgroup_id') !== true) {
+    return false;
+  }
+  const min = capabilities.adapterInfo?.subgroupMinSize;
+  const max = capabilities.adapterInfo?.subgroupMaxSize;
+  return Number.isSafeInteger(lanes) && lanes >= 1 && (lanes & (lanes - 1)) === 0
+    && typeof min === 'number' && typeof max === 'number'
+    && Number.isSafeInteger(min) && Number.isSafeInteger(max)
+    && min >= lanes && max >= min && min % lanes === 0 && max % lanes === 0;
+}
+
 /** @type {typeof import('./kernel-geometry.js').planSplitQKVDispatch} */
 export function planSplitQKVDispatch(totalElements) {
   if (!Number.isSafeInteger(totalElements) || totalElements <= 0) {

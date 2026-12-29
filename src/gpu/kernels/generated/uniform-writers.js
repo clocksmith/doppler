@@ -491,6 +491,7 @@ export const UNIFORM_WRITERS = Object.freeze({
   "gated_delta_recurrent/paired_gate": { size: 80, write: writers0.write_qwen_linear_attention_prepare_paired_beta },
   "gated_delta_recurrent/paired_gate_sigmoid": { size: 80, write: writers0.write_qwen_linear_attention_prepare_paired_beta },
   "gated_delta_recurrent/lanes_prefill": { size: 64, write: writers2.write_gated_delta_recurrent_default },
+  "gated_delta_recurrent/gguf_lanes_prefill": { size: 64, write: writers2.write_gated_delta_recurrent_default },
   "gated_delta_recurrent/register_prefill": { size: 64, write: writers2.write_gated_delta_recurrent_default },
   "gated_delta_recurrent/register_prefill_norm_gate": { size: 64, write: writers2.write_gated_delta_recurrent_default },
   "gated_delta_recurrent/gguf_register_prefill": { size: 64, write: writers2.write_gated_delta_recurrent_default },

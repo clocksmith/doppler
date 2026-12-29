@@ -182,34 +182,43 @@ const caps = (min, max, hasSubgroups = true) => ({
   assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, phaseSpecificKp, caps(8, 32), linearStage));
   assert.throws(() => assertKernelPathSubgroupRequirements(modelConfig, phaseSpecificKp, caps(8, 32), attnStage), /32 lanes/);
 
-  // Linear-attention exactSubgroupSize=32 kernel affects linear stage 0..2, NOT full_attention stage 3..3.
-  const linearExactKp = {
-    id: 'linear-exact-32',
-    activationDtype: 'f32',
-    prefill: { steps: [{ op: 'gated_delta_recurrent', kernel: 'gated_delta_recurrent_lanes_prefill.wgsl', entry: 'main' }] },
-    decode: { steps: [] },
-  };
-  assert.throws(() => assertKernelPathSubgroupRequirements(modelConfig, linearExactKp, caps(32, 64), linearStage), /fixed subgroup size of 32/);
-  assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, linearExactKp, caps(32, 64), attnStage));
+  // Linear-attention subgroupPartitionLanes=32 kernel (HF main & GGUF main_gguf) affects linear stage 0..2, NOT full_attention stage 3..3.
+  for (const entry of ['main', 'main_gguf']) {
+    const linearPartitionKp = {
+      id: `linear-partition-32-${entry}`,
+      activationDtype: 'f32',
+      prefill: { steps: [{ op: 'gated_delta_recurrent', kernel: 'gated_delta_recurrent_lanes_prefill.wgsl', entry }] },
+      decode: { steps: [] },
+    };
+    assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, linearPartitionKp, caps(32, 32), linearStage));
+    assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, linearPartitionKp, caps(32, 64), linearStage));
+    assert.throws(() => assertKernelPathSubgroupRequirements(modelConfig, linearPartitionKp, caps(8, 32), linearStage), /32 lanes/);
+    assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, linearPartitionKp, caps(8, 32), attnStage));
 
-  // Canonical layer type aliases ('gated_delta' = linear_attention, 'conv' = conv mixer, 'moe' = attention + MoE FFN).
+    // Canonical layer type aliases ('gated_delta' = linear_attention, 'conv' = conv mixer, 'moe' = attention + MoE FFN).
+    const aliasModelConfig = { numLayers: 3, layerTypes: ['gated_delta', 'conv', 'moe'] };
+    assert.deepEqual(
+      describeSubgroupRequirements({ kernelPath: runtimeOverrideKp, modelConfig: aliasModelConfig, layerRange: [0, 1] }).subgroupPartitionLanes,
+      []
+    );
+    assert.deepEqual(
+      describeSubgroupRequirements({ kernelPath: runtimeOverrideKp, modelConfig: aliasModelConfig, layerRange: [2, 2] }).subgroupPartitionLanes,
+      [32]
+    );
+    assert.deepEqual(
+      describeSubgroupRequirements({ kernelPath: linearPartitionKp, modelConfig: aliasModelConfig, layerRange: [0, 0] }).subgroupPartitionLanes,
+      [32]
+    );
+    assert.deepEqual(
+      describeSubgroupRequirements({ kernelPath: linearPartitionKp, modelConfig: aliasModelConfig, layerRange: [0, 0] }).exactSubgroupSizes,
+      []
+    );
+    assert.deepEqual(
+      describeSubgroupRequirements({ kernelPath: linearPartitionKp, modelConfig: aliasModelConfig, layerRange: [1, 2] }).subgroupPartitionLanes,
+      []
+    );
+  }
   const aliasModelConfig = { numLayers: 3, layerTypes: ['gated_delta', 'conv', 'moe'] };
-  assert.deepEqual(
-    describeSubgroupRequirements({ kernelPath: runtimeOverrideKp, modelConfig: aliasModelConfig, layerRange: [0, 1] }).subgroupPartitionLanes,
-    []
-  );
-  assert.deepEqual(
-    describeSubgroupRequirements({ kernelPath: runtimeOverrideKp, modelConfig: aliasModelConfig, layerRange: [2, 2] }).subgroupPartitionLanes,
-    [32]
-  );
-  assert.deepEqual(
-    describeSubgroupRequirements({ kernelPath: linearExactKp, modelConfig: aliasModelConfig, layerRange: [0, 0] }).exactSubgroupSizes,
-    [32]
-  );
-  assert.deepEqual(
-    describeSubgroupRequirements({ kernelPath: linearExactKp, modelConfig: aliasModelConfig, layerRange: [1, 2] }).exactSubgroupSizes,
-    []
-  );
   // Regression: single 'moe' layer with a phase-specific attention override must refuse Intel 8..32.
   const moeOnlyOverrideKp = {
     id: 'moe-layer-override',

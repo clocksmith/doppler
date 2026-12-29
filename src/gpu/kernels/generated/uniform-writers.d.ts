@@ -491,6 +491,7 @@ export interface KernelUniformValues {
   "gated_delta_recurrent/paired_gate": Parameters<typeof writers0.write_qwen_linear_attention_prepare_paired_beta>[1];
   "gated_delta_recurrent/paired_gate_sigmoid": Parameters<typeof writers0.write_qwen_linear_attention_prepare_paired_beta>[1];
   "gated_delta_recurrent/lanes_prefill": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];
+  "gated_delta_recurrent/gguf_lanes_prefill": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];
   "gated_delta_recurrent/register_prefill": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];
   "gated_delta_recurrent/register_prefill_norm_gate": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];
   "gated_delta_recurrent/gguf_register_prefill": Parameters<typeof writers2.write_gated_delta_recurrent_default>[1];

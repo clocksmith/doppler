@@ -15989,7 +15989,7 @@
       "valueSliceWidth": 64,
       "maxHeadVDim": 128,
       "headVDim": 128,
-      "exactSubgroupSize": 32,
+      "subgroupPartitionLanes": 32,
       "normGateVariant": "register_prefill_norm_gate",
       "convVariant": "prefill_prefix",
       "parallelConvVariant": "prefill_parallel",
@@ -16005,7 +16005,40 @@
       "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
       "wgslOnDisk": true
      },
-     "description": "F32 prefill for 128x128 heads: one 32-lane subgroup per eight value columns, state in registers, no barriers."
+     "description": "F32 prefill for 128x128 heads: one virtual 32-lane subgroup partition per eight value columns, state in registers, no barriers."
+    },
+    "gguf_lanes_prefill": {
+     "wgsl": "gated_delta_recurrent_lanes_prefill.wgsl",
+     "entryPoint": "main_gguf",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu",
+      "sourceLayout": "gguf-v1",
+      "headKDim": 128,
+      "stateComponents": 1,
+      "valueSliceWidth": 64,
+      "maxHeadVDim": 128,
+      "headVDim": 128,
+      "subgroupPartitionLanes": 32,
+      "normGateVariant": "register_prefill_norm_gate",
+      "convVariant": "prefill_prefix",
+      "parallelConvVariant": "prefill_parallel",
+      "mechanismKernels": [
+       {"operation":"gated_delta_recurrent","variant":"register_prefill_norm_gate"},
+       {"operation":"gated_delta_conv","variant":"prefill_prefix"},
+       {"operation":"gated_delta_conv","variant":"prefill_parallel"}
+      ]
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     },
+     "description": "GGUF-v1 F32 prefill for 128x128 heads: one virtual 32-lane subgroup partition per eight value columns, state in registers, no barriers."
     },
     "register_prefill": {
      "wgsl": "gated_delta_recurrent_register_prefill.wgsl",

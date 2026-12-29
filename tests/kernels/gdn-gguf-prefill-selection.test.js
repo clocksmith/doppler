@@ -1,28 +1,52 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { resolveGatedDeltaNormGateKernel } from '../../src/gpu/kernels/gated-delta-norm-gate.js';
-import { supportsNumberedSubgroups } from '../../src/gpu/kernels/kernel-geometry.js';
+import { supportsNumberedSubgroups, supportsSubgroupPartitions } from '../../src/gpu/kernels/kernel-geometry.js';
 
 // Real rule consumer and wrapper validation; mock device stops before allocation.
 const select = context => resolveGatedDeltaNormGateKernel('gated_delta_recurrent', 'gatedDeltaRecurrent',
   'scalarVariant', { inputDtype: 'f32', normGateActivation: 'silu', ...context });
 assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: false }).variant, 'gguf_f32');
 assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true }).variant, 'gguf_register_prefill');
+assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true, useSubgroupLanes: true }).variant, 'gguf_lanes_prefill');
+assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true, useSubgroupLanes: true }).entryPoint, 'main_gguf');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: true }).variant, 'register_prefill');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: false }).variant, 'default');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: true, useSubgroupLanes: true }).variant, 'lanes_prefill');
-const LANE_DEVICE = { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 32 } };
-assert.equal(supportsNumberedSubgroups(LANE_DEVICE, 32), true);
+assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: true, useSubgroupLanes: true }).entryPoint, 'main');
+
+const WAVE32_DEVICE = { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 32 } };
+const RDNA3_DEVICE = { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 64 } };
+const WAVE64_DEVICE = { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 64, subgroupMaxSize: 64 } };
+const INTEL_DEVICE = { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 8, subgroupMaxSize: 32 } };
+assert.equal(supportsNumberedSubgroups(WAVE32_DEVICE, 32), true);
+assert.equal(supportsNumberedSubgroups(RDNA3_DEVICE, 32), false);
+assert.equal(supportsNumberedSubgroups(WAVE64_DEVICE, 32), false);
+assert.equal(supportsSubgroupPartitions(WAVE32_DEVICE, 32), true);
+assert.equal(supportsSubgroupPartitions(RDNA3_DEVICE, 32), true);
+assert.equal(supportsSubgroupPartitions(WAVE64_DEVICE, 32), true);
+assert.equal(supportsSubgroupPartitions(INTEL_DEVICE, 32), false);
+assert.equal(supportsSubgroupPartitions({ hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 16, subgroupMaxSize: 32 } }, 32), false);
+assert.equal(supportsSubgroupPartitions({ hasSubgroups: true, wgslLanguageFeatures: [], adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 64 } }, 32), false);
+assert.equal(supportsSubgroupPartitions({ hasSubgroups: false, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 32 } }, 32), false);
 
 const target = new URL('../../src/gpu/kernels/linear-attention-core.js', import.meta.url).href;
 globalThis.GPUBuffer = class { size = 4 * 4 * 128 * 128; };
 globalThis.GPUShaderStage = { COMPUTE: 4 };
 const modulesSeen = [];
+const recurrentPipelines = [];
 globalThis.gdnSelectionProbe = {
   capabilities: null,
   module(name) { modulesSeen.push(name); return { name }; },
   device: { createComputePipeline(descriptor) {
-    if (descriptor.label.startsWith('linear_attention_recurrent_pipeline')) throw Error('selected recurrent pipeline');
+    if (descriptor.label.startsWith('linear_attention_recurrent_pipeline')) {
+      recurrentPipelines.push({
+        label: descriptor.label,
+        entryPoint: descriptor.compute.entryPoint,
+        module: descriptor.compute.module.name,
+      });
+      throw Error('selected recurrent pipeline');
+    }
     return {};
   } },
 };
@@ -60,18 +84,56 @@ try {
   assert.equal(modulesSeen.length, 0, 'all invalid requests rejected before shader preparation');
   await assert.rejects(() => run(state, { ...options, normGateActivation: 'sigmoid' }), /selected recurrent pipeline/);
   assert(modulesSeen.includes('gated_delta_recurrent_gguf_register_prefill_sigmoid_gate.wgsl'));
+  // Sigmoid norm-gate stays on gguf_register_prefill_sigmoid even on subgroup-lane devices.
+  modulesSeen.length = 0;
+  recurrentPipelines.length = 0;
+  gdnSelectionProbe.capabilities = RDNA3_DEVICE;
+  await assert.rejects(() => run(state, { ...options, normGateActivation: 'sigmoid' }), /selected recurrent pipeline/);
+  assert.equal(recurrentPipelines.at(-1)?.module, 'gated_delta_recurrent_gguf_register_prefill_sigmoid_gate.wgsl');
+  assert.equal(recurrentPipelines.at(-1)?.entryPoint, 'main');
+  // Recovery acceptance stays off gguf_lanes_prefill even on subgroup-lane devices.
+  modulesSeen.length = 0;
+  recurrentPipelines.length = 0;
+  gdnSelectionProbe.capabilities = RDNA3_DEVICE;
+  const mockRecorder = { getEncoder() { return {}; }, trackTemporaryBuffer() {} };
+  await assert.rejects(
+    () => run(state, { ...options, recorder: mockRecorder, recoveryAcceptance: { buffer: new GPUBuffer() } }),
+    /selected recurrent pipeline/
+  );
+  assert.equal(recurrentPipelines.at(-1)?.module, 'gated_delta_recurrent_gguf_register_prefill.wgsl');
+  assert.equal(recurrentPipelines.at(-1)?.entryPoint, 'main');
   // Register decode runs the GGUF register program at one token; register prefill alone does not.
-  // A device that qualifies for the subgroup-lane program keeps the GGUF programs too.
-  for (const capabilities of [null, LANE_DEVICE]) for (const [enabled, numTokens, decode, expected] of [
-    [true, 3, false, 'gguf_register_prefill'], [false, 3, false, 'gguf_f32'],
-    [true, 1, false, 'gguf_f32'], [false, 1, true, 'gguf_register_prefill']]) {
-    modulesSeen.length = 0;
-    gdnSelectionProbe.capabilities = capabilities;
-    await assert.rejects(() => run(state, { ...options, numTokens, runtimeSession: { ...session,
-      useLinearAttentionRegisterPrefill: enabled, useLinearAttentionRegisterDecode: decode } }), /selected recurrent pipeline/);
-    assert(modulesSeen.includes(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: expected === 'gguf_register_prefill' }).shaderFile));
+  // Wave32 (32..32) and RDNA-3 (32..64) devices select gguf_lanes_prefill / lanes_prefill for
+  // multi-token SiLU prefill, while null and Intel (8..32) stay on register_prefill.
+  for (const [capabilities, supportsLanes] of [
+    [null, false],
+    [INTEL_DEVICE, false],
+    [WAVE32_DEVICE, true],
+    [RDNA3_DEVICE, true],
+  ]) {
+    for (const [sourceLayout, enabled, numTokens, decode, expectedVariant] of [
+      ['gguf-v1', true, 3, false, supportsLanes ? 'gguf_lanes_prefill' : 'gguf_register_prefill'],
+      ['gguf-v1', false, 3, false, 'gguf_f32'],
+      ['gguf-v1', true, 1, false, 'gguf_f32'],
+      ['gguf-v1', false, 1, true, 'gguf_register_prefill'],
+      ['hf', true, 3, false, supportsLanes ? 'lanes_prefill' : 'register_prefill'],
+    ]) {
+      modulesSeen.length = 0;
+      recurrentPipelines.length = 0;
+      gdnSelectionProbe.capabilities = capabilities;
+      await assert.rejects(() => run({ ...state, sourceLayout }, { ...options, numTokens, runtimeSession: { ...session,
+        useLinearAttentionRegisterPrefill: enabled, useLinearAttentionRegisterDecode: decode } }), /selected recurrent pipeline/);
+      const expected = select({
+        sourceLayout,
+        useRegisterPrefill: expectedVariant !== 'gguf_f32' && expectedVariant !== 'default',
+        useSubgroupLanes: expectedVariant === 'gguf_lanes_prefill' || expectedVariant === 'lanes_prefill',
+      });
+      assert.equal(expected.variant, expectedVariant);
+      assert.equal(recurrentPipelines.at(-1)?.module, expected.shaderFile);
+      assert.equal(recurrentPipelines.at(-1)?.entryPoint, expected.entryPoint);
+    }
   }
 } finally {
   hooks.deregister(); delete globalThis.gdnSelectionProbe;
 }
-console.log('gdn-gguf-prefill-selection: opt-in, source-layout, state/geometry rejection and decode isolation passed (mock GPU)');
+console.log('gdn-gguf-prefill-selection: opt-in, source-layout, state/geometry rejection, subgroup-lane selection and decode isolation passed (mock GPU)');

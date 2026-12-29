@@ -15,6 +15,11 @@ export function supportsNumberedSubgroups(capabilities: {
   hasSubgroups?: boolean; wgslLanguageFeatures?: readonly string[];
   adapterInfo?: { subgroupMinSize?: number | null; subgroupMaxSize?: number | null } | null;
 } | null | undefined, lanes: number): boolean;
+/** True when every physical subgroup size in the adapter range is a positive multiple of `lanes` and `subgroup_id` is available. */
+export function supportsSubgroupPartitions(capabilities: {
+  hasSubgroups?: boolean; wgslLanguageFeatures?: readonly string[];
+  adapterInfo?: { subgroupMinSize?: number | null; subgroupMaxSize?: number | null } | null;
+} | null | undefined, lanes: number): boolean;
 export declare function planSplitQKVDispatch(totalElements: number): [number, number, 1];
 export declare function planRoPEPrecomputeDispatch(device: Pick<GPUDevice, 'limits'> | null | undefined, count: number): RoPEPrecomputeDispatchPlan;
 
