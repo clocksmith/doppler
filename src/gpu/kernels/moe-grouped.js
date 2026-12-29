@@ -118,7 +118,15 @@ export async function executeGroupedProjection(recorder, operation, input, weigh
   assertQ40Buffer(device, groups, geometry.groupBytes, GPUBufferUsage.STORAGE, 'grouped schedule');
   assertQ40Buffer(device, indirect, 24, GPUBufferUsage.INDIRECT, 'grouped indirect');
   const format = ggufBlockFormat(weights.dtype);
-  return withKernelOutput(recorder, null, geometry.numRoutes * N * 4, operation, async output => {
+  const outputBytes = geometry.numRoutes * N * 4;
+  if (options.outputBuffer != null) {
+    assertQ40Buffer(device, options.outputBuffer, outputBytes, GPUBufferUsage.STORAGE, operation);
+    const distinct = [options.outputBuffer, input.buffer, groups, indirect, weights.buffer, ...(upWeights ? [upWeights.buffer] : [])];
+    if (new Set(distinct).size !== distinct.length) {
+      throw new Error('[MoE grouped prefill] Projection outputBuffer must not alias inputs, weights, or schedule buffers.');
+    }
+  }
+  return withKernelOutput(recorder, options.outputBuffer ?? null, outputBytes, operation, async output => {
     await unifiedKernelWrapper(operation, recorder, config.variant,
       [input.buffer, weights.buffer, upWeights?.buffer ?? weights.buffer, groups, output], {
         num_routes: geometry.numRoutes, num_experts: options.numExperts, top_k: options.topK,

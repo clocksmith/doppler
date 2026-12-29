@@ -23,4 +23,4 @@ export declare function executeGroupedSort(recorder: CommandRecorder | null, ind
 export declare function executeGroupedProjection(recorder: CommandRecorder | null,
   operation: 'moe_grouped_gu' | 'moe_grouped_down', input: Tensor, weights: WeightBuffer,
   upWeights: WeightBuffer | null, groups: GPUBuffer, indirect: GPUBuffer,
-  options: GroupedPrefillGeometry): Promise<Tensor>;
+  options: GroupedPrefillGeometry & { outputBuffer?: GPUBuffer | null }): Promise<Tensor>;

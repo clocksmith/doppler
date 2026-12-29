@@ -144,6 +144,20 @@ export declare class CommandRecorder {
   trackTemporaryBuffer(buffer: GPUBuffer): void;
 
   /**
+   * Acquire a recorder-local pooled scratch buffer keyed by (key, exact byteLength, usage)
+   * on this recorder's device. Owned until submit/abort and immune to early retirement.
+   */
+  acquireScratchBuffer(
+    key: string,
+    byteLength: number,
+    usage?: GPUBufferUsageFlags,
+    label?: string
+  ): GPUBuffer;
+
+  /** Guard sequential recorder-local scratch reuse against overlapping async invocations. */
+  withScratchLease<T>(scope: string, fn: () => Promise<T>): Promise<T>;
+
+  /**
    * Track a pooled buffer that no later recorded command uses. After `submitPartial()` and a wait for that
    * work, `reclaimRetiredBuffers()` returns it to the pool; otherwise it is released with the other buffers.
    */

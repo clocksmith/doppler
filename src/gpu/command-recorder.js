@@ -1,7 +1,7 @@
 import { getDevice, hasFeature, FEATURES } from './device.js';
 import { allowReadback, trackAllocation } from '../debug/perf-guards.js';
 import { getUniformCache, toUniformArrayBuffer } from './uniform-cache.js';
-import { isBufferActive, isPersistentBuffer, releaseBuffer, discardBuffer } from '../memory/buffer-pool.js';
+import { BufferUsage, getBufferPool, isBufferActive, isPersistentBuffer, releaseBuffer, discardBuffer } from '../memory/buffer-pool.js';
 import { log } from '../debug/index.js';
 import { RecorderTimestamps } from './recorder-timestamps.js';
 import { getPipelineProvenance } from './kernels/pipeline-cache.js';
@@ -16,6 +16,9 @@ export class CommandRecorder {
   // Pooled buffers to release (not destroy) after submit
   #tempBufferSet;
   #pooledBufferSet;
+  #scratchBuffers = new Map();
+  #scratchBufferSet = new Set();
+  #scratchLeases = new Set();
   // Pooled buffers no later command uses, with the number of submissions made before each was retired.
   #retired = new Map();
   #cleanupPromise = null;
@@ -354,7 +357,32 @@ export class CommandRecorder {
     // Treating them as temporary would destroy weights at submit time.
   }
 
+  acquireScratchBuffer(key, byteLength, usage = BufferUsage.STORAGE, label = key) {
+    if (this.#submitted) throw new Error('[CommandRecorder] Cannot acquire scratch buffer after submit');
+    if (typeof key !== 'string' || !key || !Number.isSafeInteger(byteLength) || byteLength <= 0
+      || !Number.isSafeInteger(usage) || usage <= 0) {
+      throw new Error('[CommandRecorder] Scratch buffer requires a non-empty key, positive byteLength, and valid usage.');
+    }
+    const cacheKey = `${key}\0${byteLength}\0${usage}`;
+    const existing = this.#scratchBuffers.get(cacheKey);
+    if (existing) return existing;
+    const buffer = getBufferPool(this.device).acquire(byteLength, usage, label);
+    this.#pooledBufferSet.add(buffer);
+    this.#scratchBuffers.set(cacheKey, buffer);
+    this.#scratchBufferSet.add(buffer);
+    return buffer;
+  }
+
+  async withScratchLease(scope, fn) {
+    if (this.#submitted) throw new Error('[CommandRecorder] Cannot acquire scratch lease after submit');
+    if (typeof scope !== 'string' || !scope) throw new Error('[CommandRecorder] Scratch lease requires a non-empty scope.');
+    if (this.#scratchLeases.has(scope)) throw new Error(`[CommandRecorder] Overlapping scratch lease "${scope}" on the same recorder.`);
+    this.#scratchLeases.add(scope);
+    try { return await fn(); } finally { this.#scratchLeases.delete(scope); }
+  }
+
   retireBuffer(buffer) {
+    if (this.#scratchBufferSet.has(buffer)) return;
     this.trackTemporaryBuffer(buffer);
     if (this.#pooledBufferSet.has(buffer) && !this.#retired.has(buffer)) this.#retired.set(buffer, this.#submissionCount);
   }
@@ -427,6 +455,9 @@ export class CommandRecorder {
     this.#tempBuffers = [];
     this.#tempBufferSet.clear();
     this.#pooledBufferSet.clear();
+    this.#scratchBuffers.clear();
+    this.#scratchBufferSet.clear();
+    this.#scratchLeases.clear();
     this.#retired.clear();
     return { buffersToDestroy, buffersToRelease };
   }

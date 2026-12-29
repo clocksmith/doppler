@@ -29,7 +29,7 @@ globalThis.groupedOrderedExecutionTest = {
     if (this.fail === 'activate') throw Error('injected activate');
     assert.equal(input.shape[1], options.dim * 2);
     return { dtype: 'f32', shape: [options.numTokens, options.dim],
-      buffer: this.acquire(options.numTokens * options.dim * 4, GPUBufferUsage.STORAGE, 'activated') };
+      buffer: options.outputBuffer ?? this.acquire(options.numTokens * options.dim * 4, GPUBufferUsage.STORAGE, 'activated') };
   },
   scatter(input, _weights, options) {
     if (this.fail === 'scatter') throw Error('injected scatter');
@@ -119,6 +119,70 @@ try {
   await assert.rejects(executeGroupedPrefill(null, { ...options, kernelPath: ordered, phase: 'decode', layerIdx: 0 }),
     /Explicit prefill phase/);
   assert.equal(calls.length, 0); assert.equal(acquired.length, 0, 'Invalid selection must fail before allocation');
+
+  // Scratch-capable recorder closes the active pass at entry before reusing the 5 dead-after-scatter
+  // intermediates across sequential layers, preserves distinct caller-owned scatter outputs, never
+  // orphans scatter outputs on closeActiveComputePass failure, and releases the scratch lease cleanly
+  // after injected faults at close/sort/gu/activate/down/scatter.
+  {
+    const scratchMap = new Map();
+    const leases = new Set();
+    const events = [];
+    let failClose = false;
+    const scratchRecorder = {
+      device: groupedOrderedExecutionTest.device,
+      beginComputePass() {},
+      closeActiveComputePass() {
+        events.push('close');
+        if (failClose) throw new Error('injected closeActiveComputePass');
+      },
+      trackTemporaryBuffer(value) { disposed.push({ value, mode: 'track' }); },
+      acquireScratchBuffer(key, byteLength, usage = GPUBufferUsage.STORAGE, label = key) {
+        events.push(`scratch:${key}`);
+        const cacheKey = `${key}\0${byteLength}\0${usage}`;
+        if (!scratchMap.has(cacheKey)) {
+          scratchMap.set(cacheKey, groupedOrderedExecutionTest.acquire(byteLength, usage, label));
+        }
+        return scratchMap.get(cacheKey);
+      },
+      async withScratchLease(scope, fn) {
+        if (leases.has(scope)) throw new Error(`Overlapping scratch lease "${scope}"`);
+        leases.add(scope);
+        try { return await fn(); } finally { leases.delete(scope); }
+      },
+    };
+    const scatterBuffers = [];
+    for (const failure of [null, null, 'moe_grouped_sort', 'moe_grouped_gu', 'activate', 'moe_grouped_down', 'scatter', null]) {
+      calls.length = 0; disposed.length = 0; events.length = 0;
+      groupedOrderedExecutionTest.fail = failure;
+      const run = executeGroupedPrefill(scratchRecorder, { ...options, kernelPath: path, phase: 'prefill', layerIdx: 0 });
+      if (failure) {
+        await assert.rejects(run, /injected/);
+      } else {
+        const out = await run;
+        scatterBuffers.push(out.buffer);
+        assert.deepEqual(out.shape, [33, 96]);
+        assert.equal([...scratchMap.values()].includes(out.buffer), false, 'scatter output must never alias scratch');
+      }
+      assert.equal(events[0], 'close', 'entry closeActiveComputePass must run before scratch acquisition/reuse');
+      assert.equal(events.filter((e) => e === 'close').length, 1, 'no trailing close after scatter return');
+      assert.equal(leases.size, 0, `lease must be released after ${failure ?? 'success'}`);
+      assert.equal(scratchMap.size, 5, 'exactly 5 scratch slots allocated and reused across all layers');
+      assert.equal(disposed.length, 0, 'scratch buffers stay recorder-owned without premature release');
+    }
+    assert.equal(new Set(scatterBuffers).size, 3, 'each successful layer gets a distinct scatter output buffer');
+
+    // Injected closeActiveComputePass throw happens before any scatter allocation -> zero orphaned outputs.
+    const acquiredBeforeCloseFail = acquired.length;
+    failClose = true;
+    groupedOrderedExecutionTest.fail = null;
+    await assert.rejects(
+      executeGroupedPrefill(scratchRecorder, { ...options, kernelPath: path, phase: 'prefill', layerIdx: 0 }),
+      /injected closeActiveComputePass/
+    );
+    assert.equal(acquired.length, acquiredBeforeCloseFail, 'closeActiveComputePass throw must not orphan any output');
+    assert.equal(leases.size, 0, 'scratch lease released after closeActiveComputePass throw');
+  }
   console.log('moe-grouped-ordered-execution: selected dispatch, indirect geometry and run/record cleanup passed (CPU mocks; no numerical evidence)');
 } finally {
   hooks.deregister(); delete globalThis.groupedOrderedExecutionTest;

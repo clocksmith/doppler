@@ -40,11 +40,30 @@ export async function executeGroupedPrefill(recorder, options) {
   if (weights.gateUp || !weights.gate || !weights.up) {
     throw new Error('[MoE grouped prefill] Separate native packed gate/up banks required; no implicit repacking.');
   }
+  const { gate, up } = weights;
   const device = recorder?.device ?? getDevice();
   if (!device) throw new Error('[MoE grouped prefill] Active device required.');
   const geometry = { numTokens, numExperts: weights.numExperts, topK, hiddenSize, intermediateSize,
     kernelPath: options.kernelPath, phase: options.phase, layerIdx: options.layerIdx };
   const sizes = groupedPrefillGeometry(geometry, device.limits);
+  if (recorder && typeof recorder.acquireScratchBuffer === 'function' && typeof recorder.withScratchLease === 'function') {
+    return recorder.withScratchLease('moe_grouped_prefill', async () => {
+      recorder.closeActiveComputePass?.();
+      const groups = recorder.acquireScratchBuffer('moe_grouped_schedule', sizes.groupBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, 'moe_grouped_schedule');
+      const indirect = recorder.acquireScratchBuffer('moe_grouped_indirect', 24, GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC, 'moe_grouped_indirect');
+      const gateUpOut = recorder.acquireScratchBuffer('moe_grouped_gu', sizes.numRoutes * intermediateSize * 8, undefined, 'moe_grouped_gu');
+      const activatedOut = recorder.acquireScratchBuffer('moe_grouped_silu', sizes.numRoutes * intermediateSize * 4, undefined, 'moe_grouped_silu');
+      const downOut = recorder.acquireScratchBuffer('moe_grouped_down', sizes.numRoutes * hiddenSize * 4, undefined, 'moe_grouped_down');
+      await executeGroupedSort(recorder, options.indicesBuffer, groups, indirect, geometry);
+      const gateUp = await executeGroupedProjection(recorder, 'moe_grouped_gu', inputTensor,
+        gate, up, groups, indirect, { ...geometry, outputBuffer: gateUpOut });
+      const activated = await recordSiLURowSplit(recorder, gateUp, { numTokens: sizes.numRoutes, dim: intermediateSize,
+        activation, swigluLimit, outputBuffer: activatedOut });
+      const down = await executeGroupedProjection(recorder, 'moe_grouped_down', activated,
+        weights.down, null, groups, indirect, { ...geometry, outputBuffer: downOut });
+      return await recordRouteScatter(recorder, down, options.weightsBuffer, { numTokens, hiddenSize, topK });
+    });
+  }
   const activate = recorder ? recordSiLURowSplit.bind(null, recorder) : runSiLURowSplit;
   const scatter = recorder ? recordRouteScatter.bind(null, recorder) : runRouteScatter;
   /** @type {GPUBuffer[]} */
@@ -56,7 +75,7 @@ export async function executeGroupedPrefill(recorder, options) {
     const indirect = keep(acquireBuffer(24, GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC, 'moe_grouped_indirect'));
     await executeGroupedSort(recorder, options.indicesBuffer, groups, indirect, geometry);
     const gateUp = await executeGroupedProjection(recorder, 'moe_grouped_gu', inputTensor,
-      weights.gate, weights.up, groups, indirect, geometry);
+      gate, up, groups, indirect, geometry);
     keep(gateUp.buffer);
     const activated = await activate(gateUp, { numTokens: sizes.numRoutes, dim: intermediateSize,
       activation, swigluLimit });
