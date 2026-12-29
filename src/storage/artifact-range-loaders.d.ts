@@ -30,16 +30,18 @@ export interface RetainedShardSource { path: string; size: number }
 
 export function createRetainedSources<T extends RetainedShardSource>(options: {
   shardSources: T[];
-  readVerifiedSource: (descriptor: T) => Promise<ArrayBuffer>;
+  readVerifiedSource: (descriptor: T, origin?: 'prefetch' | 'demand') => Promise<ArrayBuffer>;
   /** Shared with the whole-source verifier: one entry per shard that is verified or being verified. */
   verifiedSourceTasks: Map<string, Promise<void>>;
   /** Zero keeps nothing. */
   maxBytes: number;
   /** Ascending shard indices worth fetching early; null means every shard. */
   readAhead?: number[] | null;
-  /** Speculatively fetch the next shard ahead of demand. Defaults to true; set false for demand-only retention. */
+  /** Speculatively fetch upcoming shards ahead of demand without evicting. Defaults to true; set false for demand-only retention. */
   readAheadEnabled?: boolean;
   telemetry?: StorageTelemetryCollector | null;
+  onMarkDemanded?: ((path: string) => void) | null;
+  onRelease?: (() => string[] | void) | null;
 }): {
   startReadAhead: () => void;
   readRetainedRange: (index: number, start: number, length: number, missBytes?: number) => Promise<ArrayBuffer | null>;

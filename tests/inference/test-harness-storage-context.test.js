@@ -287,17 +287,20 @@ const manifest = {
   let capturedStorage = null;
   registerPipeline('harness-retention-test', async (_manifest, contexts) => {
     capturedStorage = contexts.storage;
-    // startReadAhead() must already have started fetching shard 0 before createPipeline runs.
-    assert.ok(
-      fetchEvents.some((event) => event.file === 'shard_00000.bin' && event.start === 0 && event.end === 63),
-      'initializeInference must call startReadAhead before createPipeline'
+    // Demand-driven lookahead does not blindly prefetch shard 0 before first demand.
+    assert.equal(
+      fetchEvents.filter((event) => event.file === 'shard_00000.bin').length,
+      0,
+      'startReadAhead must not blindly seed shard 0 before demand'
     );
-    const beforeRangeCount = fetchEvents.length;
     assert.deepEqual(new Uint8Array(await contexts.storage.loadShardRange(0, 4, 8)), shard0.slice(4, 12));
     assert.deepEqual(new Uint8Array(await contexts.storage.loadShardRange(0, 12, 8)), shard0.slice(12, 20));
     const shard0Fetches = fetchEvents.filter((event) => event.file === 'shard_00000.bin');
     assert.equal(shard0Fetches.length, 1, 'retained shard 0 serves createPipeline reads in one fetch');
-    assert.ok(fetchEvents.length >= beforeRangeCount);
+    assert.ok(
+      fetchEvents.some((event) => event.file === 'shard_00001.bin' && event.start === 0 && event.end === 63),
+      'demanding shard 0 must issue non-evicting lookahead for shard 1'
+    );
     if (shouldFailCreatePipeline) {
       throw new Error('simulated createPipeline failure');
     }

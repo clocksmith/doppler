@@ -101,6 +101,9 @@ export interface StorageHttpTransportCounters {
   readonly full200Responses: number;
   readonly full200BodyBytes: number;
   readonly failedRequests: number;
+  readonly workerVerifiedRequests: number;
+  readonly workerVerifiedBytes: number;
+  readonly workerFallbackRequests: number;
 }
 
 export interface StorageHttpRangeBlockCacheInfo {
@@ -133,6 +136,9 @@ export interface StorageHttpTelemetryHooks {
   onStart: (requestedBytes: number, isPreflight: boolean) => void;
   onComplete: (status: number, hasRange: boolean, rawBodyBytes: number) => void;
   onError: () => void;
+  onCancel?: () => void;
+  onWorkerVerified?: (verifiedBytes: number) => void;
+  onWorkerFallback?: () => void;
 }
 
 export interface StorageTelemetryCollector {
@@ -198,6 +204,16 @@ export interface CreateArtifactStorageContextOptions {
   preflightReadRange?: CreateArtifactStorageContextOptions['readRange'] | null;
   /** Optional internal telemetry collector shared with transport wrappers. */
   telemetry?: StorageTelemetryCollector | null;
+  /** Optional internal off-main-thread verified shard reader for retained SHA-256 shards. */
+  readVerifiedSourceWorker?: ((
+    descriptor: { index: number; path: string; size: number; hash: string | null; hashAlgorithm: 'sha256' | 'blake3' },
+    expectedHash: string,
+    origin: 'prefetch' | 'demand'
+  ) => Promise<ArrayBuffer> | null) | null;
+  /** Optional internal hook invoked when a prefetched shard is promoted to demand. */
+  onMarkDemanded?: ((path: string) => void) | null;
+  /** Optional internal hook invoked when retained sources are released; returns synchronously canceled paths. */
+  onReleaseRetained?: (() => string[] | void) | null;
 }
 
 export interface ArtifactStorageContext extends SourceStorageContext {
@@ -234,6 +250,10 @@ export interface CreateHttpArtifactStorageContextOptions {
   rangeCacheBlockBytes?: number;
   rangeCacheMaxBytes?: number;
   rangeCacheMinBytes?: number;
+  /** Optional test/host override for the HTTP verified-shard worker factory. */
+  workerSpawn?: () => Worker;
+  /** Optional test/host override for the bounded HTTP verified-shard worker count. */
+  workerMaxCount?: number;
 }
 
 export interface CreateOpfsArtifactStorageContextOptions {

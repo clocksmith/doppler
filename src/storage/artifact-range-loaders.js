@@ -4,6 +4,8 @@ import { toArrayBuffer, toUint8Array } from '../formats/array-buffer.js';
 const PREFLIGHT_CONCURRENCY = 6;
 const MAX_TRACKED_INTERVALS = 512;
 const DEFAULT_STREAM_CHUNK_BYTES = 16 * 1024 * 1024;
+const LOOKAHEAD_DEPTH = 3;
+const MAX_PREFETCH_IN_FLIGHT = 4;
 
 /** Shards a text load reads, in order: those holding any tensor that is not vision or audio.
  * Null when the manifest keeps its tensors in another file.
@@ -166,6 +168,9 @@ export function createStorageTelemetry(options = {}) {
     full200Responses: 0,
     full200BodyBytes: 0,
     failedRequests: 0,
+    workerVerifiedRequests: 0,
+    workerVerifiedBytes: 0,
+    workerFallbackRequests: 0,
   } : null;
   const httpGauges = httpConfig ? { pendingRequests: 0 } : null;
 
@@ -205,10 +210,10 @@ export function createStorageTelemetry(options = {}) {
           httpCounters.full200BodyBytes += rawBodyBytes;
         }
       },
-      onError() {
-        httpGauges.pendingRequests = Math.max(0, httpGauges.pendingRequests - 1);
-        httpCounters.failedRequests += 1;
-      },
+      onError() { httpGauges.pendingRequests = Math.max(0, httpGauges.pendingRequests - 1); httpCounters.failedRequests += 1; },
+      onCancel() { httpGauges.pendingRequests = Math.max(0, httpGauges.pendingRequests - 1); },
+      onWorkerVerified(verifiedBytes) { httpCounters.workerVerifiedRequests += 1; if (Number.isFinite(verifiedBytes) && verifiedBytes > 0) httpCounters.workerVerifiedBytes += verifiedBytes; },
+      onWorkerFallback() { httpCounters.workerFallbackRequests += 1; },
     } : null,
     getSnapshot() {
       const pendingUnused = pendingUnusedReader ? pendingUnusedReader() : {
@@ -252,6 +257,8 @@ export function createRetainedSources({
   readAhead = null,
   readAheadEnabled = true,
   telemetry = null,
+  onMarkDemanded = null,
+  onRelease = null,
 }) {
   /** @typedef {{
    *   path: string,
@@ -264,25 +271,26 @@ export function createRetainedSources({
    *   unreadBytes: number,
    *   intervals: Array<[number, number]> | null,
    *   intervalTruncated: boolean,
-   *   task: Promise<ArrayBuffer>
+   *   task: Promise<ArrayBuffer>,
+   *   verified?: Promise<void>
    * }} Entry */
   /** @type {Map<string, Entry>} */
   const retained = new Map();
+  /** @type {Map<string, Entry>} */
+  const unsettledEntries = new Map();
   /** @type {Map<string, 'fifo-evicted' | 'consumed-full' | 'premature-unread-drop' | 'unread-exhausted-unknown' | 'released' | 'failed'>} */
   const priorDropCause = new Map();
   let totalBytes = 0;
+  let inFlightShards = 0;
+  let droppedInFlightBytes = 0;
   let released = false;
   const rc = telemetry?.retainedCounters ?? null;
   const rg = telemetry?.retainedGauges ?? null;
 
   telemetry?.setPendingUnusedReader(() => {
-    let pendingUnusedPrefetchShards = 0;
-    let pendingUnusedPrefetchBytes = 0;
+    let pendingUnusedPrefetchShards = 0, pendingUnusedPrefetchBytes = 0;
     for (const entry of retained.values()) {
-      if (entry.origin === 'prefetch' && !entry.demanded) {
-        pendingUnusedPrefetchShards += 1;
-        pendingUnusedPrefetchBytes += entry.size;
-      }
+      if (entry.origin === 'prefetch' && !entry.demanded) { pendingUnusedPrefetchShards += 1; pendingUnusedPrefetchBytes += entry.size; }
     }
     return { pendingUnusedPrefetchShards, pendingUnusedPrefetchBytes };
   });
@@ -290,9 +298,8 @@ export function createRetainedSources({
   /** @param {Entry} entry @param {'fifo-evicted' | 'unread-exhausted' | 'released' | 'failed'} cause */
   function drop(entry, cause) {
     if (!entry.active || retained.get(entry.path) !== entry) return;
-    entry.active = false;
-    retained.delete(entry.path);
-    totalBytes -= entry.size;
+    entry.active = false; retained.delete(entry.path); totalBytes -= entry.size;
+    if (!entry.settled) droppedInFlightBytes += entry.size;
     const coverageKnown = !entry.intervalTruncated;
     const uniqueReadBytes = coverageKnown ? sumIntervalBytes(entry.intervals, entry.size) : 0;
     const uniqueUnreadBytes = coverageKnown ? Math.max(0, entry.size - uniqueReadBytes) : 0;
@@ -360,6 +367,7 @@ export function createRetainedSources({
     if (existing) {
       if (origin === 'demand' && !existing.demanded) {
         existing.demanded = true;
+        onMarkDemanded?.(descriptor.path);
         if (rc && existing.origin === 'prefetch') {
           rc.prefetchDemandedShards += 1;
           rc.prefetchDemandedBytes += existing.size;
@@ -369,79 +377,80 @@ export function createRetainedSources({
     }
     // Verified earlier and already released: a later range reads only what it needs.
     if (verifiedSourceTasks.has(descriptor.path)) return null;
-    for (const entry of retained.values()) {
-      if (totalBytes + descriptor.size <= maxBytes) break;
-      drop(entry, 'fifo-evicted');
+    if (origin === 'prefetch') {
+      if (totalBytes + droppedInFlightBytes + descriptor.size > maxBytes || inFlightShards >= MAX_PREFETCH_IN_FLIGHT) return null;
+    } else {
+      for (const entry of retained.values()) { if (totalBytes + descriptor.size <= maxBytes) break; drop(entry, 'fifo-evicted'); }
     }
     priorDropCause.delete(descriptor.path);
-    const task = readVerifiedSource(descriptor);
+    const task = readVerifiedSource(descriptor, origin);
     /** @type {Entry} */
     const entry = {
-      path: descriptor.path,
-      size: descriptor.size,
-      origin,
-      demanded: origin === 'demand',
-      active: true,
-      settled: false,
-      resident: false,
-      unreadBytes: descriptor.size,
-      intervals: rc ? [] : null,
-      intervalTruncated: false,
-      task,
+      path: descriptor.path, size: descriptor.size, origin, demanded: origin === 'demand', active: true,
+      settled: false, resident: false, unreadBytes: descriptor.size, intervals: rc ? [] : null, intervalTruncated: false, task,
     };
     retained.set(descriptor.path, entry);
+    unsettledEntries.set(descriptor.path, entry);
     totalBytes += descriptor.size;
+    inFlightShards += 1;
     if (rc && rg) {
-      if (origin === 'demand') {
-        rc.firstDemandShards += 1;
-        rc.firstDemandBytes += descriptor.size;
-      } else {
-        rc.prefetchIssuedShards += 1;
-        rc.prefetchIssuedBytes += descriptor.size;
-      }
-      rg.reservedBytes = totalBytes;
-      rg.reservedShards = retained.size;
-      rg.inFlightCount += 1;
-      rg.inFlightBytes += descriptor.size;
+      if (origin === 'demand') { rc.firstDemandShards += 1; rc.firstDemandBytes += descriptor.size; }
+      else { rc.prefetchIssuedShards += 1; rc.prefetchIssuedBytes += descriptor.size; }
+      rg.reservedBytes = totalBytes; rg.reservedShards = retained.size;
+      rg.inFlightCount += 1; rg.inFlightBytes += descriptor.size;
       if (rg.reservedBytes > rg.peakReservedBytes) rg.peakReservedBytes = rg.reservedBytes;
       if (rg.reservedShards > rg.peakReservedShards) rg.peakReservedShards = rg.reservedShards;
     }
+    const settleFlight = () => {
+      entry.settled = true;
+      if (unsettledEntries.get(entry.path) === entry) unsettledEntries.delete(entry.path);
+      inFlightShards = Math.max(0, inFlightShards - 1);
+      if (!entry.active) droppedInFlightBytes = Math.max(0, droppedInFlightBytes - entry.size);
+    };
     const verified = task.then(() => {
       if (entry.settled) return;
-      entry.settled = true;
+      settleFlight();
       if (rc && rg) {
-        rg.inFlightCount = Math.max(0, rg.inFlightCount - 1);
-        rg.inFlightBytes = Math.max(0, rg.inFlightBytes - entry.size);
-        rc.verifiedRetainedShards += 1;
-        rc.verifiedRetainedBytes += entry.size;
+        rg.inFlightCount = Math.max(0, rg.inFlightCount - 1); rg.inFlightBytes = Math.max(0, rg.inFlightBytes - entry.size);
+        rc.verifiedRetainedShards += 1; rc.verifiedRetainedBytes += entry.size;
         if (entry.active) {
-          entry.resident = true;
-          rg.residentBytes += entry.size;
-          rg.residentShards += 1;
+          entry.resident = true; rg.residentBytes += entry.size; rg.residentShards += 1;
           if (rg.residentBytes > rg.peakResidentBytes) rg.peakResidentBytes = rg.residentBytes;
           if (rg.residentShards > rg.peakResidentShards) rg.peakResidentShards = rg.residentShards;
         }
       }
     });
+    entry.verified = verified;
     verifiedSourceTasks.set(descriptor.path, verified);
-    verified.catch(() => {
+    verified.catch((error) => {
       if (!entry.settled) {
-        entry.settled = true;
+        settleFlight();
         if (rc && rg) {
-          rg.inFlightCount = Math.max(0, rg.inFlightCount - 1);
-          rg.inFlightBytes = Math.max(0, rg.inFlightBytes - entry.size);
-          rc.failedRetainedShards += 1;
-          rc.failedRetainedBytes += entry.size;
+          rg.inFlightCount = Math.max(0, rg.inFlightCount - 1); rg.inFlightBytes = Math.max(0, rg.inFlightBytes - entry.size);
+          if (error?.code !== 'HTTP_VERIFIED_SHARD_WORKER_CANCELED') { rc.failedRetainedShards += 1; rc.failedRetainedBytes += entry.size; }
         }
       }
-      if (entry.active) {
-        drop(entry, 'failed');
-      } else if (!retained.has(entry.path)) {
-        priorDropCause.set(entry.path, 'failed');
-      }
+      if (entry.active) drop(entry, 'failed'); else if (!retained.has(entry.path)) priorDropCause.set(entry.path, 'failed');
       if (verifiedSourceTasks.get(descriptor.path) === verified) verifiedSourceTasks.delete(descriptor.path);
     });
     return entry;
+  }
+
+  /** @param {number} index */
+  function scheduleLookahead(index) {
+    if (!readAheadEnabled || maxBytes <= 0 || released) return;
+    const total = readAhead ? readAhead.length : shardSources.length;
+    let slots = 0;
+    for (let i = readAhead ? 0 : index + 1; i < total && slots < LOOKAHEAD_DEPTH; i += 1) {
+      const candidate = readAhead ? readAhead[i] : i;
+      if (candidate <= index) continue;
+      const desc = shardSources[candidate];
+      if (!desc || desc.size <= 0 || desc.size > maxBytes / 2) continue;
+      slots += 1;
+      if (retained.has(desc.path) || verifiedSourceTasks.has(desc.path)) continue;
+      if (totalBytes + droppedInFlightBytes + desc.size > maxBytes || inFlightShards >= MAX_PREFETCH_IN_FLIGHT) break;
+      retain(candidate, 'prefetch');
+    }
   }
 
   /** @param {number} index @param {number} length */
@@ -449,25 +458,12 @@ export function createRetainedSources({
     if (!rc) return;
     const descriptor = shardSources[index];
     const cause = descriptor ? priorDropCause.get(descriptor.path) : undefined;
-    if (cause === 'fifo-evicted') {
-      rc.retainedMissAfterEvictionCount += 1;
-      rc.retainedMissAfterEvictionBytes += length;
-    } else if (cause === 'consumed-full') {
-      rc.retainedMissAfterFullReadCount += 1;
-      rc.retainedMissAfterFullReadBytes += length;
-    } else if (cause === 'premature-unread-drop') {
-      rc.retainedMissAfterPrematureDropCount += 1;
-      rc.retainedMissAfterPrematureDropBytes += length;
-    } else if (cause === 'unread-exhausted-unknown') {
-      rc.retainedMissAfterUnknownDropCount += 1;
-      rc.retainedMissAfterUnknownDropBytes += length;
-    } else if (cause === 'released') {
-      rc.retainedMissAfterReleaseCount += 1;
-      rc.retainedMissAfterReleaseBytes += length;
-    } else {
-      rc.unretainedRangeReadCount += 1;
-      rc.unretainedRangeReadBytes += length;
-    }
+    if (cause === 'fifo-evicted') { rc.retainedMissAfterEvictionCount += 1; rc.retainedMissAfterEvictionBytes += length; }
+    else if (cause === 'consumed-full') { rc.retainedMissAfterFullReadCount += 1; rc.retainedMissAfterFullReadBytes += length; }
+    else if (cause === 'premature-unread-drop') { rc.retainedMissAfterPrematureDropCount += 1; rc.retainedMissAfterPrematureDropBytes += length; }
+    else if (cause === 'unread-exhausted-unknown') { rc.retainedMissAfterUnknownDropCount += 1; rc.retainedMissAfterUnknownDropBytes += length; }
+    else if (cause === 'released') { rc.retainedMissAfterReleaseCount += 1; rc.retainedMissAfterReleaseBytes += length; }
+    else { rc.unretainedRangeReadCount += 1; rc.unretainedRangeReadBytes += length; }
   }
 
   /** @param {number} index @param {number} start @param {number} length @param {number} missBytes @param {boolean} copy */
@@ -477,10 +473,8 @@ export function createRetainedSources({
       recordMiss(index, missBytes);
       return null;
     }
-    // Fetch the next shard while this one is being used when read-ahead is enabled.
-    if (readAheadEnabled) {
-      retain(readAhead ? readAhead.find(next => next > index) ?? -1 : index + 1, 'prefetch');
-    }
+    // Prefetch upcoming shards without evicting active retained shards when read-ahead is enabled.
+    scheduleLookahead(index);
     const source = await entry.task;
     if (rc) {
       rc.retainedHitCount += 1;
@@ -509,24 +503,26 @@ export function createRetainedSources({
   }
 
   return {
-    // Starts reading and checking the first shard before anything asks for it when read-ahead is enabled.
-    startReadAhead() {
-      if (readAheadEnabled && maxBytes > 0 && !released) retain(readAhead ? readAhead[0] : 0, 'prefetch');
-    },
-    // Caller-owned ArrayBuffer copy, or null when the shard is not retained.
+    startReadAhead() {},
     async readRetainedRange(index, start, length, missBytes = length) {
       return /** @type {ArrayBuffer | null} */ (await readRetainedSlice(index, start, length, missBytes, true));
     },
-    // Borrowed read-only zero-copy Uint8Array view into the retained ArrayBuffer, or null when not retained.
-    // Callers must not mutate or transfer/detach the underlying buffer.
     async readRetainedRangeView(index, start, length, missBytes = length) {
       return /** @type {Uint8Array | null} */ (await readRetainedSlice(index, start, length, missBytes, false));
     },
-    // Final: a load that ended or failed must not start keeping shards again.
     releaseRetainedSources() {
-      released = true;
-      if (rg) rg.released = true;
+      released = true; if (rg) rg.released = true;
       for (const entry of [...retained.values()]) drop(entry, 'released');
+      const canceled = onRelease?.();
+      if (!Array.isArray(canceled)) return;
+      for (const path of canceled) {
+        const entry = unsettledEntries.get(path);
+        if (!entry || entry.settled) continue;
+        entry.settled = true; unsettledEntries.delete(path);
+        inFlightShards = Math.max(0, inFlightShards - 1); droppedInFlightBytes = Math.max(0, droppedInFlightBytes - entry.size);
+        if (rg) { rg.inFlightCount = Math.max(0, rg.inFlightCount - 1); rg.inFlightBytes = Math.max(0, rg.inFlightBytes - entry.size); }
+        if (verifiedSourceTasks.get(path) === entry.verified) verifiedSourceTasks.delete(path);
+      }
     },
   };
 }

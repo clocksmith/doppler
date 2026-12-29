@@ -26,7 +26,7 @@
    "shardCache": {
     "verificationBufferBytes": 67108864,
     "retainedVerifiedBytes": 671088640,
-    "retainedReadAhead": false
+    "retainedReadAhead": true
    },
    "expertPreparation": {
     "mode": "eager-resident",

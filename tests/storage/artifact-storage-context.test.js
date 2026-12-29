@@ -209,15 +209,16 @@ for (const verificationBufferBytes of [undefined, 0, 72]) {
   stored['shard-2.bin'] = good;
   assert.deepEqual(new Uint8Array(await damaged.loadShardRange(2, 0, 4)), good.slice(0, 4));
 
-  // Reading ahead defaults to true (prior default preserved) and skips shards that hold only vision or audio tensors.
+  // Reading ahead defaults to true (demand-driven, no blind shard-0 seed) and skips shards that hold only vision or audio tensors.
   const span = (shard, role) => ({ shard, role });
   const mixed = { ...manifest, tensors: { image: span(0, 'vision'), first: { role: 'embedding', spans: [{ shardIndex: 1 }] },
     sound: span(2, 'audio'), last: span(3, 'matmul') } };
   reads.length = 0;
   const ahead = open({ manifest: mixed, streamRange: async function* () { throw new Error('kept bytes must serve streamed reads'); } });
   ahead.startReadAhead();
-  assert.deepEqual(reads, [['shard-1.bin', 0, 64]], 'the first shard is requested before any range is');
+  assert.deepEqual(reads, [], 'startReadAhead does not blindly prefetch shard 0 before demand');
   for await (const chunk of ahead.streamShardRange(1, 0, 64, { chunkBytes: 64 })) assert.deepEqual(chunk, stored['shard-1.bin']);
+  assert.deepEqual(reads, [['shard-1.bin', 0, 64], ['shard-3.bin', 0, 64]], 'demand on shard 1 skips audio shard 2 and prefetches shard 3');
   assert.deepEqual(new Uint8Array(await ahead.loadShardRange(3, 0, 64)), stored['shard-3.bin']);
   assert.deepEqual(reads, [['shard-1.bin', 0, 64], ['shard-3.bin', 0, 64]]);
   const closed = open({ manifest: mixed });
@@ -689,10 +690,12 @@ console.log('artifact-storage-context.test: ok');
     assert.deepEqual(reads, [['s0.bin', 0, 64], ['s1.bin', 0, 64], ['s0.bin', 40, 24]]);
 
     const preRelease = ctx.getStorageTelemetry();
-    assert.equal(preRelease.retained.counters.prefetchIssuedShards, 2);
-    assert.equal(preRelease.retained.counters.prefetchIssuedBytes, 128);
-    assert.equal(preRelease.retained.counters.prefetchDemandedShards, 1);
-    assert.equal(preRelease.retained.counters.prefetchDemandedBytes, 64);
+    assert.equal(preRelease.retained.counters.firstDemandShards, 1);
+    assert.equal(preRelease.retained.counters.firstDemandBytes, 64);
+    assert.equal(preRelease.retained.counters.prefetchIssuedShards, 1);
+    assert.equal(preRelease.retained.counters.prefetchIssuedBytes, 64);
+    assert.equal(preRelease.retained.counters.prefetchDemandedShards, 0);
+    assert.equal(preRelease.retained.counters.prefetchDemandedBytes, 0);
     assert.equal(preRelease.retained.counters.retainedHitCount, 2);
     assert.equal(preRelease.retained.counters.retainedHitBytes, 64);
     assert.equal(preRelease.retained.counters.repeatedRangeCount, 1);
@@ -723,7 +726,9 @@ console.log('artifact-storage-context.test: ok');
     assert.deepEqual(ctx.getStorageTelemetry(), afterFirstRelease);
   }
 
-  // Fixture 2: FIFO eviction: s0[0,4), s2[0,4), s0[4,8) -> s0 evicted 60 B unread, then 4 B miss.
+  // Fixture 2: Non-evicting prefetch vs demand FIFO eviction:
+  // s0[0,4) retains s0 + prefetches s1 (128 B). s2[0,4) demands s2 (demand FIFO-evicts s0, 60 B unread),
+  // while s3 prefetch does NOT evict s1 (evictedBeforeDemandShards === 0). Demanding s3 then FIFO-evicts s1.
   {
     const shards = [0, 1, 2, 3].map((i) => makeShard(i + 10));
     const stored = Object.fromEntries(shards.map((b, i) => [`s${i}.bin`, b]));
@@ -738,17 +743,22 @@ console.log('artifact-storage-context.test: ok');
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(0, 0, 4)), shards[0].slice(0, 4));
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(2, 0, 4)), shards[2].slice(0, 4));
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(0, 4, 4)), shards[0].slice(4, 8));
+    const beforeS3 = ctx.getStorageTelemetry();
+    assert.equal(beforeS3.retained.counters.evictedPartiallyReadShards, 1);
+    assert.equal(beforeS3.retained.counters.evictedPartiallyReadUnreadBytes, 60);
+    assert.equal(beforeS3.retained.counters.evictedBeforeDemandShards, 0, 'prefetch must never FIFO-evict s1');
+    assert.equal(beforeS3.retained.counters.evictedBeforeDemandBytes, 0);
+    assert.equal(beforeS3.retained.counters.retainedMissAfterEvictionCount, 1);
+    assert.equal(beforeS3.retained.counters.retainedMissAfterEvictionBytes, 4);
+    assert.equal(beforeS3.retained.counters.retainedMissAfterPrematureDropCount, 0);
+    assert.equal(beforeS3.retained.counters.retainedMissAfterReleaseCount, 0);
+    assert.equal(beforeS3.logicalIo.counters.fallbackRangeReadCount, 1);
+    assert.equal(beforeS3.logicalIo.counters.fallbackRangeReadBytes, 4);
+    // Demand on s3 (not prefetch) FIFO-evicts un-demanded s1 cleanly.
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(3, 0, 4)), shards[3].slice(0, 4));
     const snap = ctx.getStorageTelemetry();
-    assert.equal(snap.retained.counters.evictedPartiallyReadShards, 1);
-    assert.equal(snap.retained.counters.evictedPartiallyReadUnreadBytes, 60);
     assert.equal(snap.retained.counters.evictedBeforeDemandShards, 1);
     assert.equal(snap.retained.counters.evictedBeforeDemandBytes, 64);
-    assert.equal(snap.retained.counters.retainedMissAfterEvictionCount, 1);
-    assert.equal(snap.retained.counters.retainedMissAfterEvictionBytes, 4);
-    assert.equal(snap.retained.counters.retainedMissAfterPrematureDropCount, 0);
-    assert.equal(snap.retained.counters.retainedMissAfterReleaseCount, 0);
-    assert.equal(snap.logicalIo.counters.fallbackRangeReadCount, 1);
-    assert.equal(snap.logicalIo.counters.fallbackRangeReadBytes, 4);
   }
 
   // Fixture 3: Never-retained shard (cap 64, verificationBufferBytes 128, 64 B shard).
@@ -879,19 +889,21 @@ console.log('artifact-storage-context.test: ok');
       },
     });
     const timing = createPipelineLoadTiming('ws2b-lifecycle-phases');
-    // Pre-load: startReadAhead initiates s0 in-flight (reserved=64, resident=0).
+    // Pre-load: startReadAhead is demand-driven (no blind shard-0 seed).
     ctx.startReadAhead();
-    const midFlight = ctx.getStorageTelemetry();
-    assert.equal(midFlight.retained.gauges.reservedBytes, 64);
-    assert.equal(midFlight.retained.gauges.peakReservedBytes, 64);
-    assert.equal(midFlight.retained.gauges.residentBytes, 0);
-    assert.equal(midFlight.retained.gauges.peakResidentBytes, 0);
-    assert.equal(midFlight.retained.gauges.inFlightCount, 1);
+    const preLoad = ctx.getStorageTelemetry();
+    assert.equal(preLoad.retained.gauges.reservedBytes, 0);
+    assert.equal(preLoad.retained.gauges.residentBytes, 0);
+    assert.equal(preLoad.retained.gauges.inFlightCount, 0);
     recordPipelineStorageCheckpoint(timing, ctx, 'beforeLoadWeights');
 
-    // loadWeights: demand s0 (marks first demand before await), fail + retry s1, resolve s0.
+    // loadWeights: demand s0 (starts s0 in-flight + prefetches failing s1), resolve s0, fail + retry s1.
     const s0Promise = ctx.loadShardRange(0, 0, 8);
-    assert.equal(ctx.getStorageTelemetry().retained.counters.prefetchDemandedShards, 1);
+    const midFlight = ctx.getStorageTelemetry();
+    assert.equal(midFlight.retained.gauges.reservedBytes, 128);
+    assert.equal(midFlight.retained.gauges.peakReservedBytes, 128);
+    assert.equal(midFlight.retained.gauges.residentBytes, 0);
+    assert.equal(midFlight.retained.gauges.inFlightCount >= 1, true);
     resolveS0();
     assert.deepEqual(new Uint8Array(await s0Promise), s0.slice(0, 8));
     await assert.rejects(ctx.loadShardRange(1, 0, 8), /hash mismatch/);
@@ -903,7 +915,7 @@ console.log('artifact-storage-context.test: ok');
     assert.deepEqual(new Uint8Array(await ctx.loadShard(2)), s2);
     recordPipelineStorageCheckpoint(timing, ctx, 'beforeWarmGeneration');
 
-    // warmGeneration: demand s2 (hits retained prefetch from s1's lookahead) -> preRelease still pre-release!
+    // warmGeneration: demand s2 (hits retained s2 or demands it cleanly) -> preRelease still pre-release!
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(2, 0, 16)), s2.slice(0, 16));
     recordPipelineStorageCheckpoint(timing, ctx, 'afterWarmGeneration');
     recordPipelineStorageCheckpoint(timing, ctx, 'preRelease');
@@ -964,12 +976,12 @@ console.log('artifact-storage-context.test: ok');
         return stored[p].slice(o, o + l);
       },
     });
-    // Start s0 (prefetch, in-flight), demand s1 (in-flight + prefetches s2 -> FIFO-evicts in-flight s0!).
-    ctx.startReadAhead();
-    const p1 = ctx.loadShardRange(1, 0, 4);
+    // Demand s0 (in-flight + prefetches in-flight s1 -> 128 B reserved), then demand s2 (demand FIFO-evicts in-flight s0!).
+    const p0 = ctx.loadShardRange(0, 0, 4);
+    const p2 = ctx.loadShardRange(2, 0, 4);
     const mid = ctx.getStorageTelemetry();
     assert.equal(mid.retained.counters.evictedInFlightShards, 1);
-    assert.equal(mid.retained.counters.evictedBeforeDemandShards, 1);
+    assert.equal(mid.retained.counters.evictedBeforeDemandShards, 0);
     assert.equal(mid.retained.gauges.reservedBytes, 128);
     assert.equal(mid.retained.gauges.residentBytes, 0);
     // Release s1 & s2 while still in-flight!
@@ -978,11 +990,12 @@ console.log('artifact-storage-context.test: ok');
     assert.equal(afterRel.retained.counters.releasedInFlightShards, 2);
     assert.equal(afterRel.retained.counters.unusedPrefetchShards, 1);
     assert.equal(afterRel.retained.gauges.reservedBytes, 0);
-    // Now resolve all 3 in-flight promises: p1 still completes and residentBytes stays 0!
+    // Now resolve all 3 in-flight promises: p0 and p2 still complete and residentBytes stays 0!
     gates['s0.bin']();
     gates['s1.bin']();
     gates['s2.bin']();
-    assert.deepEqual(new Uint8Array(await p1), shards[1].slice(0, 4));
+    assert.deepEqual(new Uint8Array(await p0), shards[0].slice(0, 4));
+    assert.deepEqual(new Uint8Array(await p2), shards[2].slice(0, 4));
     for (let spin = 0; spin < 50 && ctx.getStorageTelemetry().retained.gauges.inFlightCount > 0; spin++) {
       await new Promise((r) => setTimeout(r, 2));
     }
@@ -1116,7 +1129,7 @@ console.log('artifact-storage-context.test: ok');
       new URL('../../src/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate.json', import.meta.url),
       'utf8'
     ));
-    assert.equal(candidateProfile.runtime?.loading?.shardCache?.retainedReadAhead, false);
+    assert.equal(candidateProfile.runtime?.loading?.shardCache?.retainedReadAhead, true);
 
     const shards = [0, 1, 2, 3].map((i) => makeShard(150 + i));
     const stored = Object.fromEntries(shards.map((b, i) => [`s${i}.bin`, b]));
@@ -1188,9 +1201,9 @@ console.log('artifact-storage-context.test: ok');
     };
     try {
       for (const [label, shardCachePatch, expectPrefetches] of [
-        ['default-true', { retainedVerifiedBytes: 128 }, 2],
+        ['default-true', { retainedVerifiedBytes: 128 }, 1],
         ['profile-false', { retainedVerifiedBytes: 128, retainedReadAhead: false }, 0],
-        ['explicit-true', { retainedVerifiedBytes: 128, retainedReadAhead: true }, 2],
+        ['explicit-true', { retainedVerifiedBytes: 128, retainedReadAhead: true }, 1],
       ]) {
         const httpCalls = [];
         globalThis.fetch = async (url, init = {}) => {

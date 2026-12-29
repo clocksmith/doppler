@@ -49,7 +49,7 @@ const BUDGET_OUTPUT = path.join(ROOT, 'demo', 'generated-shell-budget.json');
 // listed here rather than found by reading the page.
 // Re-rooted on the one page (2026-12-13) when the demo's page was retired; the
 // demo's page modules left the shell. Removing dependencies must lower this ceiling.
-const MAX_MODULES = 781;
+const MAX_MODULES = 782;
 const MAX_TOTAL_BYTES = 10_000_000;
 // Only files under these folders are kept for offline use. A file anywhere
 // else stays reachable online, and a missing one still fails generation.
