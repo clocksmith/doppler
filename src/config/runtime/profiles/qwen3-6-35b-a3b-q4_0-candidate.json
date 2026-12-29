@@ -1002,13 +1002,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }
@@ -1481,13 +1481,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }
@@ -1969,13 +1969,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }
@@ -2469,13 +2469,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }
@@ -2963,13 +2963,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }
@@ -3444,13 +3444,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }
@@ -3929,13 +3929,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }
@@ -4414,13 +4414,13 @@
          "op": "moe_grouped_gu",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         },
         {
          "op": "moe_grouped_down",
          "kernel": "moe_grouped_matmul_f32.wgsl",
          "entry": "main",
-         "digest": "sha256:50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432"
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
         }
        ]
       }

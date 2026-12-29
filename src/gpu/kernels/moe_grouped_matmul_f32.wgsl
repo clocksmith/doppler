@@ -103,9 +103,9 @@ fn weight4(word: u32, high: bool, scale: f32, minimum: f32) -> vec4<f32> {
 // Whole-vector stores only (overlapping component writes are unsafe on Metal). tile
 // holds, per pair, the 8 blocks x 8 four-value groups of the current K tile:
 // tile[pair * 64 + j * 8 + b] = input values 4j .. 4j + 3 of block b, the values
-// weight4(j) multiplies, so lane b reads one vec4 per j, conflict free.
+// weight4(j) multiplies, so lane b reads one vec4 per j, conflict free. After the
+// K loop finishes, tile is reused per row pass to transpose and reduce the 8 lanes.
 var<workgroup> tile: array<vec4<f32>, 512>;
-var<workgroup> partial: array<f32, 1024>;
 var<workgroup> route_ids: array<u32, 8>;
 var<workgroup> chunk_count: u32;
 // Keep each pair's dot sequence unchanged while the caller names its accumulator.
@@ -121,19 +121,6 @@ fn pair_dot(w0: vec4<f32>, w1: vec4<f32>, w2: vec4<f32>, w3: vec4<f32>,
     sum += dot(w6, tile[p * 64u + 48u + lane]);
     sum += dot(w7, tile[p * 64u + 56u + lane]);
     return sum;
-}
-fn reduce_pair(p: u32, t: u32, row0: u32, acc: vec4<f32>) {
-    workgroupBarrier();
-    for (var r = 0u; r < ROWS_PER_THREAD; r++) {
-        partial[r * WORKGROUP_SIZE + t] = acc[r];
-    }
-    workgroupBarrier();
-    if (t < 32u * ROWS_PER_THREAD && row0 + t < u.N) {
-        let r = t / 32u; let row_lane = t % 32u;
-        var sum = 0.0;
-        for (var l = 0u; l < 8u; l++) { sum += partial[r * WORKGROUP_SIZE + row_lane * 8u + l]; }
-        output[route_ids[p] * u.N + row0 + t] = sum;
-    }
 }
 @compute @workgroup_size(WORKGROUP_SIZE)
 fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
@@ -205,12 +192,35 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t
             }
         }
     }
-    if (n > 0u) { reduce_pair(0u, t, row0, acc0); }
-    if (n > 1u) { reduce_pair(1u, t, row0, acc1); }
-    if (n > 2u) { reduce_pair(2u, t, row0, acc2); }
-    if (n > 3u) { reduce_pair(3u, t, row0, acc3); }
-    if (n > 4u) { reduce_pair(4u, t, row0, acc4); }
-    if (n > 5u) { reduce_pair(5u, t, row0, acc5); }
-    if (n > 6u) { reduce_pair(6u, t, row0, acc6); }
-    if (n > 7u) { reduce_pair(7u, t, row0, acc7); }
+    // Reuse dead K-tile workgroup storage per row pass with whole-vec4 stores
+    // (Metal-safe) and identical serial l = 0..7 F32 accumulation order.
+    let row_in_tile = t >> 3u;
+    let reduce_threads = select(32u, 64u, n > 4u);
+    for (var r = 0u; r < ROWS_PER_THREAD; r++) {
+        // Wait for last K-loop tile reads (r == 0) or prior reduction reads (r > 0).
+        workgroupBarrier();
+        let dst = lane * 32u + row_in_tile;
+        tile[dst] = vec4<f32>(acc0[r], acc1[r], acc2[r], acc3[r]);
+        if (n > 4u) {
+            tile[256u + dst] = vec4<f32>(acc4[r], acc5[r], acc6[r], acc7[r]);
+        }
+        workgroupBarrier();
+        if (t < reduce_threads) {
+            let row_lane = t & 31u;
+            let row = row0 + r * 32u + row_lane;
+            if (row < u.N) {
+                let slot_block = t >> 5u;
+                let base = slot_block * 256u + row_lane;
+                var sum = vec4<f32>(0.0);
+                for (var l = 0u; l < 8u; l++) {
+                    sum += tile[base + l * 32u];
+                }
+                let slot_base = slot_block * 4u;
+                if (slot_base + 0u < n) { output[route_ids[slot_base + 0u] * u.N + row] = sum.x; }
+                if (slot_base + 1u < n) { output[route_ids[slot_base + 1u] * u.N + row] = sum.y; }
+                if (slot_base + 2u < n) { output[route_ids[slot_base + 2u] * u.N + row] = sum.z; }
+                if (slot_base + 3u < n) { output[route_ids[slot_base + 3u] * u.N + row] = sum.w; }
+            }
+        }
+    }
 }

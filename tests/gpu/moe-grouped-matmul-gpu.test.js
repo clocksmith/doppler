@@ -58,30 +58,50 @@ function row(data, format, index, blocks) {
   return Array.from({ length: blocks }, (_, b) => values(data, (index * blocks + b) * bytes)).flat();
 }
 
-async function check({ variant, op, format, tokens, topK, experts, K, N }) {
+async function check({ variant, op, format, tokens, topK, experts, K, N, chunkCounts = null }) {
   const config = getKernelConfig(op, variant);
   const overrides = { ...config.wgslOverrides, QUANT_FORMAT: format, BLOCK_BYTES: FORMATS[format].bytes };
   const { ROWS_PER_THREAD: rows, GROUP_SIZE: groupSize, INPUT_IS_TOKEN: inputIsToken, SPLIT_GATE_UP: split } = overrides;
-  const routes = tokens * topK, blocks = K / 32, bankRows = split ? N / 2 : N;
-  const byExpert = Array.from({ length: experts }, () => []);
-  for (let route = 0; route < routes; route++) byExpert[(random() * experts) | 0].push(route);
+  const blocks = K / 32, bankRows = split ? N / 2 : N;
   const groups = [], order = [];
-  byExpert.forEach((ids, expert) => {
-    for (let i = 0; i < ids.length; i += groupSize) {
-      groups.push(order.length, Math.min(groupSize, ids.length - i), expert, 0);
-      order.push(...ids.slice(i, i + groupSize));
-    }
-  });
+  let routes, actualTokens, actualExperts;
+  if (chunkCounts) {
+    actualExperts = chunkCounts.length;
+    const activeRoutes = chunkCounts.reduce((a, b) => a + b, 0);
+    // Keep 2 extra unreferenced routes to verify zero stray out-of-route stores.
+    routes = Math.ceil((activeRoutes + 2) / topK) * topK;
+    actualTokens = routes / topK;
+    let cursor = 0;
+    chunkCounts.forEach((count, expert) => {
+      groups.push(order.length, count, expert, 0);
+      for (let i = 0; i < count; i++) order.push(activeRoutes - 1 - cursor++);
+    });
+  } else {
+    actualExperts = experts;
+    actualTokens = tokens;
+    routes = tokens * topK;
+    const byExpert = Array.from({ length: experts }, () => []);
+    for (let route = 0; route < routes; route++) byExpert[(random() * experts) | 0].push(route);
+    byExpert.forEach((ids, expert) => {
+      for (let i = 0; i < ids.length; i += groupSize) {
+        groups.push(order.length, Math.min(groupSize, ids.length - i), expert, 0);
+        order.push(...ids.slice(i, i + groupSize));
+      }
+    });
+  }
+  const activeRouteSet = new Set(order);
   const pairOffset = groups.length;
-  const inputRows = inputIsToken ? tokens : routes;
+  const inputRows = inputIsToken ? actualTokens : routes;
   const input = Float32Array.from({ length: inputRows * K }, () => random() * 2 - 1);
-  const gate = bank(experts, bankRows, blocks, format);
-  const up = split ? bank(experts, bankRows, blocks, format) : new Uint8Array(16);
+  const gate = bank(actualExperts, bankRows, blocks, format);
+  const up = split ? bank(actualExperts, bankRows, blocks, format) : new Uint8Array(16);
   const output = device.createBuffer({ size: routes * N * 4, usage });
   owned.push(output);
+  const sentinelU32 = 0x7fc01234;
+  device.queue.writeBuffer(output, 0, new Uint32Array(routes * N).fill(sentinelU32));
   const uniforms = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   owned.push(uniforms);
-  device.queue.writeBuffer(uniforms, 0, new Uint32Array([routes, experts, topK, pairOffset, N, K, 0, 0]));
+  device.queue.writeBuffer(uniforms, 0, new Uint32Array([routes, actualExperts, topK, pairOffset, N, K, 0, 0]));
   const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: config.entryPoint,
     constants: Object.fromEntries(Object.entries(overrides).map(([key, value]) => [key, Number(value)])) } });
   const buffers = [uniforms, upload(input), upload(gate), upload(up), upload(new Uint32Array([...groups, ...order])), output];
@@ -96,7 +116,9 @@ async function check({ variant, op, format, tokens, topK, experts, K, N }) {
   encoder.copyBufferToBuffer(output, 0, staging, 0, routes * N * 4);
   device.queue.submit([encoder.finish()]);
   await staging.mapAsync(GPUMapMode.READ);
-  const actual = new Float32Array(staging.getMappedRange().slice(0));
+  const mappedCopy = staging.getMappedRange().slice(0);
+  const actual = new Float32Array(mappedCopy);
+  const actualBits = new Uint32Array(mappedCopy);
   staging.unmap();
   staging.destroy();
   let maxAbs = 0;
@@ -115,7 +137,13 @@ async function check({ variant, op, format, tokens, topK, experts, K, N }) {
       }
     }
   });
-  console.log(JSON.stringify({ op, variant, format, tokens, experts, K, N, groups: groups.length / 4, maxAbs }));
+  for (let route = 0; route < routes; route++) {
+    if (activeRouteSet.has(route)) continue;
+    for (let r = 0; r < N; r++) {
+      assert.equal(actualBits[route * N + r], sentinelU32, `${op}/${variant} Q${format} stray write to inactive route ${route} row ${r}`);
+    }
+  }
+  console.log(JSON.stringify({ op, variant, format, tokens: actualTokens, experts: actualExperts, K, N, groups: groups.length / 4, maxAbs }));
 }
 
 const errors = [];
@@ -127,6 +155,12 @@ try {
   // Odd block counts exercise native half-word alignment across row boundaries.
   await check({ variant: 'native_f32', op: 'moe_grouped_gu', format: 0, tokens: 9, topK: 3, experts: 5, K: 288, N: 96 });
   await check({ variant: 'native_f32', op: 'moe_grouped_gu', format: 2, tokens: 9, topK: 3, experts: 5, K: 288, N: 96 });
+  // Exhaustive n = 1..8 chunk sizes across both widths, Q4_0 + Q4_1, N tails, K tails, and sentinel route protection.
+  const allChunkSizes = [1, 2, 3, 4, 5, 6, 7, 8];
+  await check({ variant: 'native_f32', op: 'moe_grouped_gu', format: 0, topK: 4, chunkCounts: allChunkSizes, K: 224, N: 70 });
+  await check({ variant: 'native_f32', op: 'moe_grouped_gu', format: 1, topK: 4, chunkCounts: allChunkSizes, K: 96, N: 96 });
+  await check({ variant: 'native_f32', op: 'moe_grouped_down', format: 0, topK: 4, chunkCounts: allChunkSizes, K: 224, N: 129 });
+  await check({ variant: 'native_f32', op: 'moe_grouped_down', format: 1, topK: 4, chunkCounts: allChunkSizes, K: 32, N: 160 });
   assert.deepEqual(errors, []);
   console.log('moe-grouped-matmul-gpu.test: ok');
 } finally {

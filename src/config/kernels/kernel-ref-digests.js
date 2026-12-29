@@ -380,7 +380,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "moe_gather_f16.wgsl#gather_tokens": "c89688d2c0e3e54ec5d5f777b7529748f1bb026eb82cd383509f4b69ab017051",
   "moe_gather.wgsl#count_and_map": "b77616c421ea2728561031ff26f52195fea940c37a54aa3e57b592bf2952c948",
   "moe_gather.wgsl#gather_tokens": "e975cac996449c26efd6c654a4673c732f2d49de08c0902c22cb8644fb160caf",
-  "moe_grouped_matmul_f32.wgsl#main": "50e3319f37de6d4e777c4fad1b094784a03e84ed50dbd8b0b21497a3c9adb432",
+  "moe_grouped_matmul_f32.wgsl#main": "b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6",
   "moe_grouped_matmul_ordered_f32.wgsl#main": "d27a330461fcc9a2285417aac33cb33f9d24183b68b5bd678560d3b13cf24b00",
   "moe_grouped_sort.wgsl#main": "a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b",
   "moe_norm_router_f32.wgsl#main": "a6fe7a8a96799e1134fd750156124d5531e1602d808ecc76da6bbe6d852923c3",
