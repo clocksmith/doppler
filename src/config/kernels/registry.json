@@ -8308,9 +8308,9 @@
       "exactHeadDim": 64,
       "maxHeadDim": 64,
       "requiredShared": 8256,
-      "exactSubgroupSize": 32
+      "subgroupPartitionLanes": 32
      },
-     "description": "Single-query decode with F32 Q and F16 KV, 64-wide heads. Eight 32-lane subgroups share one head's visible keys, each with an online softmax, merged in subgroup order.",
+     "description": "Single-query decode with F32 Q and F16 KV, 64-wide heads. Eight virtual 32-lane partitions share one head's visible keys, each with an online softmax, merged in partition order.",
      "reachability": {
       "status": "code-dispatched",
       "inlineConfigs": [],
@@ -9002,10 +9002,10 @@
       "exactHeadDim": 64,
       "maxHeadDim": 64,
       "requiredShared": 0,
-      "exactSubgroupSize": 32,
+      "subgroupPartitionLanes": 32,
       "packedSequences": true
      },
-     "description": "F32 query/output prefill with F16 KV. 64-wide heads, two components per lane. One 32-lane subgroup per query, online softmax, no workgroup memory; causal, window, span and packed-sequence ranges.",
+     "description": "F32 query/output prefill with F16 KV. 64-wide heads, two components per lane. One virtual 32-lane partition per query, online softmax, no workgroup memory; causal, window, span and packed-sequence ranges.",
      "reachability": {
       "status": "code-dispatched",
       "inlineConfigs": [],
@@ -9051,10 +9051,10 @@
       "exactHeadDim": 128,
       "maxHeadDim": 128,
       "requiredShared": 0,
-      "exactSubgroupSize": 32,
+      "subgroupPartitionLanes": 32,
       "packedSequences": true
      },
-     "description": "F32 query/output prefill with F16 KV. One 32-lane subgroup per query, online softmax, no workgroup memory; causal, window, span and packed-sequence ranges.",
+     "description": "F32 query/output prefill with F16 KV. One virtual 32-lane partition per query, online softmax, no workgroup memory; causal, window, span and packed-sequence ranges.",
      "reachability": {
       "status": "code-dispatched",
       "inlineConfigs": [],
@@ -9100,10 +9100,10 @@
       "exactHeadDim": 256,
       "maxHeadDim": 256,
       "requiredShared": 0,
-      "exactSubgroupSize": 32,
+      "subgroupPartitionLanes": 32,
       "packedSequences": true
      },
-     "description": "F32 query/output prefill with F16 KV. One 32-lane subgroup per query, online softmax, no workgroup memory; causal, window, span and packed-sequence ranges.",
+     "description": "F32 query/output prefill with F16 KV. One virtual 32-lane partition per query, online softmax, no workgroup memory; causal, window, span and packed-sequence ranges.",
      "reachability": {
       "status": "code-dispatched",
       "inlineConfigs": [],

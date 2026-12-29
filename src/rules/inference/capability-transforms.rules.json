@@ -93,8 +93,7 @@
         "kvDtype": "f16",
         "hasF16": true,
         "hasSubgroups": true,
-        "subgroupSize": 32,
-        "hasSubgroupId": true
+        "hasSubgroupPartitionsOf32": true
       },
       "transforms": [
         "useLanesPrefillAttention",
@@ -302,8 +301,7 @@
         "kvDtype": "f16",
         "hasF16": true,
         "hasSubgroups": true,
-        "subgroupSize": 32,
-        "hasSubgroupId": true
+        "hasSubgroupPartitionsOf32": true
       },
       "transforms": [
         "useLanesPrefillAttention",
@@ -324,8 +322,7 @@
         "kvDtype": "f16",
         "hasF16": true,
         "hasSubgroups": true,
-        "subgroupSize": 32,
-        "hasSubgroupId": true
+        "hasSubgroupPartitionsOf32": true
       },
       "transforms": [
         "useLanesPrefillAttention",

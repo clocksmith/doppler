@@ -1,10 +1,10 @@
-// The 32-lane prefill attention kernel against an independent CPU reference, for every mask
-// and storage layout it accepts. Needs a GPU whose subgroup size is exactly 32.
+// The virtual-32-lane prefill and decode attention kernels against an independent CPU
+// reference, for every mask and storage layout they accept across Wave32 and Wave64+ GPUs.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
 import { getDevice, getKernelCapabilities, destroyDevice } from '../../src/gpu/device.js';
-import { fixedSubgroupSize } from '../../src/gpu/kernels/kernel-geometry.js';
+import { supportsSubgroupPartitions } from '../../src/gpu/kernels/kernel-geometry.js';
 import { getKernelConfig } from '../../src/gpu/kernels/kernel-configs.js';
 import { float32ToFloat16, float16ToFloat32 } from '../../src/formats/float16.js';
 
@@ -12,7 +12,8 @@ const requireGpu = process.argv.includes('--require-gpu');
 const probe = await probeNodeGPU();
 const capabilities = probe.ready ? getKernelCapabilities() : null;
 const reason = !probe.ready ? probe.reason
-  : !capabilities.hasF16 || fixedSubgroupSize(capabilities.adapterInfo) !== 32 ? 'needs shader-f16 and a fixed subgroup size of 32'
+  : !capabilities.hasF16 || !supportsSubgroupPartitions(capabilities, 32)
+    ? 'needs shader-f16, subgroup_id, and 32-lane subgroup partitions'
     : null;
 
 const HEADS_PER_KV = 2;
@@ -28,7 +29,10 @@ const shapes = [
   { T: 17, S: 33, start: 16, pageSize: 8 },
   { T: 9, S: 24, start: 40, window: 32, kvStart: 25, ring: true },
   { T: 21, S: 40, liveLength: 21 },
+  { T: 9, S: 16, liveLength: 0 },
+  { T: 9, S: 8, start: 40, window: 8 },
   { T: 23, S: 23, packed: [5, 1, 9, 8] },
+  { T: 10, S: 10, packed: [1, 2, 1, 2, 1, 3] },
 ];
 
 const decodeShapes = [
@@ -42,6 +46,8 @@ const decodeShapes = [
   { T: 1, S: 48, start: 71, kvStart: 24, window: 48, ring: true },
   { T: 1, S: 67, start: 66, pageSize: 8 },
   { T: 1, S: 67, liveLength: 50, causal: false },
+  { T: 1, S: 16, liveLength: 0 },
+  { T: 1, S: 8, start: 40, window: 8 },
 ];
 
 function reference({ shape, D, H, KV, q, k, v, pages, starts }) {
@@ -67,6 +73,7 @@ function reference({ shape, D, H, KV, q, k, v, pages, starts }) {
         scores.push(shape.softcap ? Math.tanh(score / shape.softcap) * shape.softcap : score);
         keys.push(key);
       }
+      if (keys.length === 0) continue;
       const maximum = Math.max(...scores), weights = scores.map((score) => Math.exp(score - maximum));
       const total = weights.reduce((sum, weight) => sum + weight, 0);
       keys.forEach((key, i) => {
@@ -117,7 +124,7 @@ if (reason) {
             : null;
           const uniforms = new ArrayBuffer(80), view = new DataView(uniforms);
           const layout = starts ? 3 : shape.pageSize ? 2 : shape.ring ? 1 : 0;
-          [H, KV, D, S, T, 0, shape.causal === false ? 0 : 1, shape.start ?? 0, 0, shape.window ?? 0, shape.liveLength ? 1 : 0,
+          [H, KV, D, S, T, 0, shape.causal === false ? 0 : 1, shape.start ?? 0, 0, shape.window ?? 0, shape.liveLength != null ? 1 : 0,
             kvStart, shape.pageSize ?? 0, layout, shape.spanStart ?? 0, shape.spanLength ?? 0]
             .forEach((value, i) => view.setUint32(i * 4, value, true));
           view.setFloat32(20, 1 / Math.sqrt(D), true);

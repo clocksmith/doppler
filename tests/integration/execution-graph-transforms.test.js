@@ -1259,6 +1259,38 @@ function buildFusedF16Graph() {
     deepEqual(r.names, [], 'Qwen 3.5 2B on AMD: no capability transforms needed');
     equal(r.transforms.length, 0, 'Qwen 3.5 2B on AMD: zero transform functions');
   }
+
+  // Subgroup-partition-32 capability optimization matches Wave32 [32..32], RDNA-3 [32..64], and Wave64 [64..64],
+  // and rejects Intel [8..32] or adapters without subgroup_id.
+  for (const [modelId, expected] of [
+    ['lfm2-5-1-2b-instruct-q4k-ehf16-af32', ['useLanesPrefillAttention', 'useLanesDecodeAttention']],
+    ['qwen-3-embedding-0-6b-q4k-ehf16-af32', ['useLanesPrefillAttention', 'useF16ProductPrefillProjections']],
+    ['qwen-3-5-0-8b-q4k-ehaf16', ['useLanesPrefillAttention', 'useF16ProductPrefillProjections', 'useF16ProductDecodeProjections']],
+  ]) {
+    for (const adapterInfo of [
+      { vendor: 'apple', architecture: 'metal-3', subgroupMinSize: 32, subgroupMaxSize: 32 },
+      { vendor: 'amd', architecture: 'rdna-3', subgroupMinSize: 32, subgroupMaxSize: 64 },
+      { vendor: 'amd', architecture: 'gcn-5', subgroupMinSize: 64, subgroupMaxSize: 64 },
+    ]) {
+      const r = resolveCapabilityTransforms(
+        { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo },
+        { id: adapterInfo.vendor, vendor: adapterInfo.vendor, architecture: adapterInfo.architecture },
+        { activationDtype: 'f32', kvDtype: 'f16', modelId }
+      );
+      deepEqual(r.names, expected, `${modelId} on ${adapterInfo.subgroupMinSize}..${adapterInfo.subgroupMaxSize}: should resolve lanes optimization`);
+    }
+    for (const [label, caps] of [
+      ['intel 8..32', { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { vendor: 'intel', subgroupMinSize: 8, subgroupMaxSize: 32 } }],
+      ['rdna3 without subgroup_id', { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: [], adapterInfo: { vendor: 'amd', subgroupMinSize: 32, subgroupMaxSize: 64 } }],
+    ]) {
+      const r = resolveCapabilityTransforms(
+        caps,
+        { id: 'test', vendor: caps.adapterInfo.vendor, architecture: 'test' },
+        { activationDtype: 'f32', kvDtype: 'f16', modelId }
+      );
+      deepEqual(r.names, [], `${modelId} on ${label}: should not resolve lanes optimization`);
+    }
+  }
 }
 
 // ===========================================================================

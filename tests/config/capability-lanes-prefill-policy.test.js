@@ -10,14 +10,18 @@ const select = (modelId, adapterInfo, capabilities = {}, graph = {}) => resolveC
   { activationDtype: 'f32', kvDtype: 'f16', modelId, ...graph },
 ).names;
 const fixed32 = { vendor: 'any', subgroupMinSize: 32, subgroupMaxSize: 32 };
+const rdna3 = { vendor: 'amd', subgroupMinSize: 32, subgroupMaxSize: 64 };
+const fixed64 = { vendor: 'any', subgroupMinSize: 64, subgroupMaxSize: 64 };
 const embedding = 'qwen-3-embedding-0-6b-q4k-ehf16-af32', text = 'qwen-3-5-0-8b-q4k-ehaf16', narrowHeads = 'lfm2-5-1-2b-instruct-q4k-ehf16-af32';
 const kernels = ['useLanesPrefillAttention', 'useF16ProductPrefillProjections'];
 
-assert.deepEqual(select(embedding, fixed32), kernels);
-assert.deepEqual(select(text, fixed32), [...kernels, 'useF16ProductDecodeProjections']);
-assert.deepEqual(select(narrowHeads, fixed32), ['useLanesPrefillAttention', 'useLanesDecodeAttention']);
-// The kernels need exactly 32 lanes: a range, another size or an unknown size keeps the manifest graph.
-for (const adapterInfo of [{ vendor: 'any', subgroupMinSize: 16, subgroupMaxSize: 32 }, { vendor: 'any', subgroupMinSize: 64, subgroupMaxSize: 64 }, { vendor: 'any' }]) {
+for (const adapterInfo of [fixed32, rdna3, fixed64]) {
+  assert.deepEqual(select(embedding, adapterInfo), kernels);
+  assert.deepEqual(select(text, adapterInfo), [...kernels, 'useF16ProductDecodeProjections']);
+  assert.deepEqual(select(narrowHeads, adapterInfo), ['useLanesPrefillAttention', 'useLanesDecodeAttention']);
+}
+// The kernels need 32-lane subgroup partitions: narrower ranges (8..32, 16..32) or unknown size keep the manifest graph.
+for (const adapterInfo of [{ vendor: 'intel', subgroupMinSize: 8, subgroupMaxSize: 32 }, { vendor: 'any', subgroupMinSize: 16, subgroupMaxSize: 32 }, { vendor: 'any' }]) {
   for (const model of [embedding, text, narrowHeads]) {
     const names = select(model, adapterInfo);
     assert(!names.some((name) => [...kernels, 'useLanesDecodeAttention'].includes(name)), `${model} ${JSON.stringify(adapterInfo)} selected ${names}`);
@@ -25,9 +29,10 @@ for (const adapterInfo of [{ vendor: 'any', subgroupMinSize: 16, subgroupMaxSize
 }
 assert(!select('another-model', fixed32).some((name) => kernels.includes(name)));
 assert(!select(embedding, fixed32, { hasF16: false }).some((name) => kernels.includes(name)));
+assert(!select(embedding, rdna3, { hasSubgroups: false }).some((name) => kernels.includes(name)));
 // They address lanes by subgroup number, a WGSL language feature of its own.
-for (const model of [embedding, text]) for (const wgslLanguageFeatures of [[], undefined]) {
-  assert(!select(model, fixed32, { wgslLanguageFeatures }).some((name) => kernels.includes(name)), `${model} without subgroup_id`);
+for (const adapterInfo of [fixed32, rdna3]) for (const model of [embedding, text, narrowHeads]) for (const wgslLanguageFeatures of [[], undefined]) {
+  assert(!select(model, adapterInfo, { wgslLanguageFeatures }).some((name) => [...kernels, 'useLanesDecodeAttention'].includes(name)), `${model} without subgroup_id`);
 }
 
 const graph = {

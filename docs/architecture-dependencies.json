@@ -9449,7 +9449,7 @@
     {
       "file": "tests/kernels/attention-prefill-lanes.test.js",
       "kind": "asset",
-      "line": 92,
+      "line": 99,
       "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {

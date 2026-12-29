@@ -1,13 +1,16 @@
 // AUTO-GENERATED from src/gpu/kernels/attention_prefill_lanes_f16kv.wgsl.
 // Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
 // Prefill attention for 64-wide heads: F32 query and output, F16 keys and values, one
-// subgroup per query. attention_prefill_lanes_f16kv.wgsl with two components per lane.
+// virtual 32-lane partition per query. attention_prefill_lanes_f16kv.wgsl with two
+// components per lane.
 //
-// Each of the 32 lanes holds HEAD_DIM / 32 components of one query and of its output, so
-// a score is one subgroupAdd and nothing goes through workgroup memory. The softmax is
-// online: (maximum, denominator, accumulator) are rescaled when the maximum grows.
-// Requires a subgroup size of exactly 32. The visible keys of a query are always one
-// range: causal, sliding-window, bidirectional-span and packed-sequence masks all are.
+// Each of the 32 virtual lanes holds HEAD_DIM / 32 components of one query and of its
+// output, so a score is one 32-lane subgroup reduction and nothing goes through workgroup
+// memory. The softmax is online: (maximum, denominator, accumulator) are rescaled when the
+// maximum grows. Supports any subgroup size that is a positive multiple of 32 (Wave32 fast
+// path via subgroupAdd, Wave64+ butterfly via subgroupShuffleXor within each 32-lane
+// partition). The visible keys of a query are always one range: causal, sliding-window,
+// bidirectional-span and packed-sequence masks all are.
 
 enable f16;
 enable subgroups;
@@ -77,20 +80,40 @@ fn stored_position(key: u32) -> u32 {
     return position;
 }
 
+fn sub32_add_v4(v: vec4<f32>, sgs: u32) -> vec4<f32> {
+    if (sgs == 32u) { return subgroupAdd(v); }
+    var x = v;
+    x += subgroupShuffleXor(x, 16u);
+    x += subgroupShuffleXor(x, 8u);
+    x += subgroupShuffleXor(x, 4u);
+    x += subgroupShuffleXor(x, 2u);
+    x += subgroupShuffleXor(x, 1u);
+    return x;
+}
+
 @compute @workgroup_size(256, 1, 1)
 fn main(
     @builtin(workgroup_id) wg: vec3<u32>,
     @builtin(subgroup_id) subgroup: u32,
-    @builtin(subgroup_invocation_id) lane: u32
+    @builtin(subgroup_size) sgs: u32,
+    @builtin(subgroup_invocation_id) sg_lane: u32
 ) {
     let head = wg.x % u.num_heads;
-    let query = (wg.x / u.num_heads) * QUERIES + subgroup;
-    if (query >= u.query_len) { return; }
+    let query_base = (wg.x / u.num_heads) * QUERIES;
+    if (query_base >= u.query_len) { return; }
+    let vgroups_per_sg = sgs / LANES;
+    if (query_base + subgroup * vgroups_per_sg >= u.query_len) { return; }
+
+    let lane = sg_lane & 31u;
+    let vgroup = subgroup * vgroups_per_sg + (sg_lane >> 5u);
+    let query = query_base + vgroup;
+    let valid_query = query < u.query_len;
+    let safe_query = min(query, u.query_len - 1u);
     let vecs = HEAD_DIM / 64u;
     let head_vecs = HEAD_DIM / 2u;
     let kv_base = head / (u.num_heads / u.num_kv_heads) * head_vecs + lane;
     let kv_stride = u.num_kv_heads * head_vecs;
-    let at = (query * u.num_heads + head) * head_vecs + lane;
+    let at = (safe_query * u.num_heads + head) * head_vecs + lane;
 
     var q: array<vec2<f32>, MAX_VECS>;
     var acc: array<vec2<f32>, MAX_VECS>;
@@ -98,19 +121,35 @@ fn main(
     var maximum = LOWEST;
     var denominator = 0.0f;
 
-    let keys = visible_keys(query);
-    for (var key = keys.x; key < keys.y; key += 4u) {
+    let keys = select(vec2<u32>(0u, 0u), visible_keys(safe_query), valid_query);
+    let has_keys = keys.x < keys.y;
+    let sg_q0 = query_base + subgroup * vgroups_per_sg;
+    let sg_q1 = min(query_base + (subgroup + 1u) * vgroups_per_sg - 1u, u.query_len - 1u);
+    var loop_start = 0xffffffffu;
+    var loop_end = 0u;
+    for (var sq = sg_q0; sq <= sg_q1; sq++) {
+        let sk = visible_keys(sq);
+        if (sk.x < sk.y) {
+            loop_start = min(loop_start, sk.x);
+            loop_end = max(loop_end, sk.y);
+        }
+    }
+    for (var key = loop_start; key < loop_end; key += 4u) {
         let ahead = vec4<u32>(key, key + 1u, key + 2u, key + 3u);
-        let live = ahead < vec4<u32>(keys.y);
-        var rows: vec4<u32>;
-        for (var i = 0u; i < 4u; i++) { rows[i] = stored_position(min(ahead[i], keys.y - 1u)) * kv_stride + kv_base; }
+        let live = vec4<bool>(has_keys) & (ahead >= vec4<u32>(keys.x)) & (ahead < vec4<u32>(keys.y));
+        var rows = vec4<u32>(0u);
+        for (var i = 0u; i < 4u; i++) {
+            if (live[i]) { rows[i] = stored_position(ahead[i]) * kv_stride + kv_base; }
+        }
         var partial = vec4<f32>(0.0);
         for (var d = 0u; d < vecs; d++) {
             let row = rows + d * LANES;
-            partial += vec4<f32>(dot(q[d], vec2<f32>(K[row.x])), dot(q[d], vec2<f32>(K[row.y])),
-                dot(q[d], vec2<f32>(K[row.z])), dot(q[d], vec2<f32>(K[row.w])));
+            if (live.x) { partial.x += dot(q[d], vec2<f32>(K[row.x])); }
+            if (live.y) { partial.y += dot(q[d], vec2<f32>(K[row.y])); }
+            if (live.z) { partial.z += dot(q[d], vec2<f32>(K[row.z])); }
+            if (live.w) { partial.w += dot(q[d], vec2<f32>(K[row.w])); }
         }
-        var score = subgroupAdd(partial) * u.scale;
+        var score = sub32_add_v4(partial, sgs) * u.scale;
         if (u.attn_softcap > 0.0) { score = tanh(score / u.attn_softcap) * u.attn_softcap; }
         score = select(vec4<f32>(LOWEST), score, live);
         let previous = maximum;
@@ -120,11 +159,17 @@ fn main(
         denominator = denominator * rescale + weight.x + weight.y + weight.z + weight.w;
         for (var d = 0u; d < vecs; d++) {
             let row = rows + d * LANES;
-            acc[d] = acc[d] * rescale + weight.x * vec2<f32>(V[row.x]) + weight.y * vec2<f32>(V[row.y])
-                + weight.z * vec2<f32>(V[row.z]) + weight.w * vec2<f32>(V[row.w]);
+            var contrib = acc[d] * rescale;
+            if (live.x) { contrib += weight.x * vec2<f32>(V[row.x]); }
+            if (live.y) { contrib += weight.y * vec2<f32>(V[row.y]); }
+            if (live.z) { contrib += weight.z * vec2<f32>(V[row.z]); }
+            if (live.w) { contrib += weight.w * vec2<f32>(V[row.w]); }
+            acc[d] = contrib;
         }
     }
-    for (var d = 0u; d < vecs; d++) {
-        output[at + d * LANES] = select(vec2<f32>(0.0), acc[d] / denominator, denominator > 0.0);
+    if (valid_query) {
+        for (var d = 0u; d < vecs; d++) {
+            output[at + d * LANES] = select(vec2<f32>(0.0), acc[d] / denominator, denominator > 0.0);
+        }
     }
 }

@@ -5,6 +5,15 @@ import rules from './inference/capability-transforms.rules.json' with { type: 'j
 export function resolveCapabilityTransforms(capabilities, platform, graphContext) {
   const normalizedGraphContext = graphContext ?? {};
   const { subgroupMinSize = null, subgroupMaxSize = null } = capabilities?.adapterInfo ?? {};
+  const hasSubgroupId = capabilities?.wgslLanguageFeatures?.includes('subgroup_id') === true;
+  const hasSubgroupPartitionsOf32 = capabilities?.hasSubgroups === true
+    && hasSubgroupId
+    && Number.isInteger(subgroupMinSize)
+    && Number.isInteger(subgroupMaxSize)
+    && subgroupMinSize >= 32
+    && subgroupMaxSize >= subgroupMinSize
+    && subgroupMinSize % 32 === 0
+    && subgroupMaxSize % 32 === 0;
   const matchContext = {
     ...capabilities,
     ...normalizedGraphContext,
@@ -18,7 +27,8 @@ export function resolveCapabilityTransforms(capabilities, platform, graphContext
     modelId: normalizedGraphContext.modelId ?? 'unknown',
     // The adapter's subgroup size when it is fixed, otherwise null.
     subgroupSize: subgroupMinSize === subgroupMaxSize ? subgroupMinSize : null,
-    hasSubgroupId: capabilities?.wgslLanguageFeatures?.includes('subgroup_id') === true,
+    hasSubgroupId,
+    hasSubgroupPartitionsOf32,
     platformId: platform?.id ?? 'unknown',
     platformVendor: platform?.vendor
       ?? platform?.detection?.vendor

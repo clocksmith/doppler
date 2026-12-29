@@ -42,24 +42,42 @@ const caps = (min, max, hasSubgroups = true) => ({
   }
 }
 
-// 2. exactSubgroupSize=32 (attention_prefill_lanes_f16kv.wgsl): passes 32..32 ONLY, fails 32..64, 8..32, missing, no-subgroups.
+// 2. subgroupPartitionLanes=32 attention lanes kernels (prefill 64/128/256 + decode 64):
+// passes 32..32, 32..64, and 64..64; fails 8..32, 16..32, missing, and no-subgroups.
 {
-  const exactKp = {
-    id: 'exact-32-path',
-    activationDtype: 'f32',
-    prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_lanes_f16kv.wgsl', entry: 'main' }] },
-    decode: { steps: [] },
-  };
   const modelConfig = { numLayers: 4, layerTypes: ['full_attention', 'full_attention', 'full_attention', 'full_attention'] };
-  const summary = describeSubgroupRequirements({ kernelPath: exactKp, modelConfig });
-  assert.deepEqual(summary.subgroupPartitionLanes, []);
-  assert.deepEqual(summary.exactSubgroupSizes, [32]);
-  assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, exactKp, caps(32, 32)));
-  for (const bad of [caps(32, 64), caps(8, 32), caps(16, 32), caps(null, null), caps(32, 32, false)]) {
-    assert.throws(
-      () => assertKernelPathSubgroupRequirements(modelConfig, exactKp, bad),
-      /fixed subgroup size|subgroups/i
-    );
+  for (const lanesKp of [
+    {
+      id: 'prefill-lanes-128-path',
+      activationDtype: 'f32',
+      prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 128 } }] },
+      decode: { steps: [] },
+    },
+    {
+      id: 'prefill-lanes-64-path',
+      activationDtype: 'f32',
+      prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_lanes_head64_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 64 } }] },
+      decode: { steps: [] },
+    },
+    {
+      id: 'decode-lanes-64-path',
+      activationDtype: 'f32',
+      prefill: { steps: [] },
+      decode: { steps: [{ op: 'attention', kernel: 'attention_decode_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 64 } }] },
+    },
+  ]) {
+    const summary = describeSubgroupRequirements({ kernelPath: lanesKp, modelConfig });
+    assert.deepEqual(summary.subgroupPartitionLanes, [32]);
+    assert.deepEqual(summary.exactSubgroupSizes, []);
+    assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, lanesKp, caps(32, 32)));
+    assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, lanesKp, caps(32, 64)));
+    assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, lanesKp, caps(64, 64)));
+    for (const bad of [caps(8, 32), caps(16, 32), caps(null, null), caps(32, 32, false)]) {
+      assert.throws(
+        () => assertKernelPathSubgroupRequirements(modelConfig, lanesKp, bad),
+        /subgroup/i
+      );
+    }
   }
 }
 

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
 import { getDevice, destroyDevice, getKernelCapabilities } from '../../src/gpu/device.js';
-import { supportsNumberedSubgroups } from '../../src/gpu/kernels/kernel-geometry.js';
+import { supportsSubgroupPartitions } from '../../src/gpu/kernels/kernel-geometry.js';
 import { quantizeQ4_KRef } from './reference/dequant.js';
 import { dequantQ4KRowsRef } from './reference/fused-ffn-q4k.js';
 import { getMatmulConfig } from '../../src/gpu/kernels/matmul-selection.js';
@@ -37,9 +37,9 @@ if (!probe.ready) {
     [3, 9, 1024],
     [64, 1024, 1024],
   ].map((shape) => ['q4_fused_widetile_f16_products', source, ...shape]);
-  // The decode kernel splits a column over lanes of one subgroup, so it needs their numbers.
-  const decodeKernelRuns = supportsNumberedSubgroups(getKernelCapabilities(), 32);
-  const leftOut = decodeKernelRuns ? [] : [{ variant: 'q4_fused_gemv_f16_products', reason: 'this GPU has no numbered subgroups of 32 lanes' }];
+  // The decode kernel splits a column over lanes of one subgroup, so it needs subgroup_id and 32-lane partitions.
+  const decodeKernelRuns = supportsSubgroupPartitions(getKernelCapabilities(), 32);
+  const leftOut = decodeKernelRuns ? [] : [{ variant: 'q4_fused_gemv_f16_products', reason: 'this GPU has no 32-lane subgroup partitions with subgroup_id' }];
   if (decodeKernelRuns) {
     for (const [N, K] of [[1, 256], [127, 256], [129, 768], [1024, 1024], [300, 4096]]) {
       shapes.push(['q4_fused_gemv_f16_products', vectorSource, 1, N, K]);

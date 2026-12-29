@@ -1,11 +1,13 @@
 // Decode attention for one query: F32 query and output, F16 keys and values.
 //
-// One workgroup serves one head. Its eight 32-lane subgroups share the visible keys, four
-// keys at a time in turn, so the key loop is an eighth as long as one pass over the cache.
-// Each lane holds HEAD_DIM / 32 components of the query and of the output: a score is one
-// subgroupAdd. Every subgroup keeps an online softmax (maximum, denominator, accumulator);
-// the eight are merged once, in subgroup order, through workgroup memory.
-// Requires a subgroup size of exactly 32. The visible keys are one range (causal, window).
+// One workgroup serves one head. Its eight virtual 32-lane partitions share the visible
+// keys, four keys at a time in turn, so the key loop is an eighth as long as one pass over
+// the cache. Each lane holds HEAD_DIM / 32 components of the query and of the output: a
+// score is one 32-lane subgroup reduction. Every partition keeps an online softmax
+// (maximum, denominator, accumulator); the eight are merged once, in partition order,
+// through workgroup memory. Supports any subgroup size that is a positive multiple of 32
+// (Wave32 fast path via subgroupAdd, Wave64+ butterfly via subgroupShuffleXor). The
+// visible keys are one range (causal, window).
 
 enable f16;
 enable subgroups;
@@ -68,13 +70,27 @@ fn stored_position(key: u32) -> u32 {
     return position;
 }
 
+fn sub32_add_v4(v: vec4<f32>, sgs: u32) -> vec4<f32> {
+    if (sgs == 32u) { return subgroupAdd(v); }
+    var x = v;
+    x += subgroupShuffleXor(x, 16u);
+    x += subgroupShuffleXor(x, 8u);
+    x += subgroupShuffleXor(x, 4u);
+    x += subgroupShuffleXor(x, 2u);
+    x += subgroupShuffleXor(x, 1u);
+    return x;
+}
+
 @compute @workgroup_size(256, 1, 1)
 fn main(
     @builtin(workgroup_id) wg: vec3<u32>,
-    @builtin(subgroup_id) split: u32,
-    @builtin(subgroup_invocation_id) lane: u32
+    @builtin(subgroup_id) subgroup: u32,
+    @builtin(subgroup_size) sgs: u32,
+    @builtin(subgroup_invocation_id) sg_lane: u32
 ) {
     let head = wg.x;
+    let lane = sg_lane & 31u;
+    let split = subgroup * (sgs / LANES) + (sg_lane >> 5u);
     let vecs = HEAD_DIM / 64u;
     let head_vecs = HEAD_DIM / 2u;
     let kv_base = head / (u.num_heads / u.num_kv_heads) * head_vecs + lane;
@@ -88,18 +104,25 @@ fn main(
     var denominator = 0.0f;
 
     let keys = visible_keys();
-    for (var key = keys.x + split * KEYS_PER_TURN; key < keys.y; key += SPLITS * KEYS_PER_TURN) {
+    let total_keys = select(0u, keys.y - keys.x, keys.y > keys.x);
+    let turns = select(0u, (total_keys - 1u) / (SPLITS * KEYS_PER_TURN) + 1u, total_keys > 0u);
+    for (var turn = 0u; turn < turns; turn++) {
+        let key = keys.x + (turn * SPLITS + split) * KEYS_PER_TURN;
         let ahead = vec4<u32>(key, key + 1u, key + 2u, key + 3u);
-        let live = ahead < vec4<u32>(keys.y);
-        var rows: vec4<u32>;
-        for (var i = 0u; i < 4u; i++) { rows[i] = stored_position(min(ahead[i], keys.y - 1u)) * kv_stride + kv_base; }
+        let live = vec4<bool>(total_keys > 0u) & (ahead < vec4<u32>(keys.y));
+        var rows = vec4<u32>(0u);
+        for (var i = 0u; i < 4u; i++) {
+            if (live[i]) { rows[i] = stored_position(ahead[i]) * kv_stride + kv_base; }
+        }
         var partial = vec4<f32>(0.0);
         for (var d = 0u; d < vecs; d++) {
             let row = rows + d * LANES;
-            partial += vec4<f32>(dot(q[d], vec2<f32>(K[row.x])), dot(q[d], vec2<f32>(K[row.y])),
-                dot(q[d], vec2<f32>(K[row.z])), dot(q[d], vec2<f32>(K[row.w])));
+            if (live.x) { partial.x += dot(q[d], vec2<f32>(K[row.x])); }
+            if (live.y) { partial.y += dot(q[d], vec2<f32>(K[row.y])); }
+            if (live.z) { partial.z += dot(q[d], vec2<f32>(K[row.z])); }
+            if (live.w) { partial.w += dot(q[d], vec2<f32>(K[row.w])); }
         }
-        var score = subgroupAdd(partial) * u.scale;
+        var score = sub32_add_v4(partial, sgs) * u.scale;
         if (u.attn_softcap > 0.0) { score = tanh(score / u.attn_softcap) * u.attn_softcap; }
         score = select(vec4<f32>(LOWEST), score, live);
         let previous = maximum;
@@ -109,8 +132,12 @@ fn main(
         denominator = denominator * rescale + weight.x + weight.y + weight.z + weight.w;
         for (var d = 0u; d < vecs; d++) {
             let row = rows + d * LANES;
-            acc[d] = acc[d] * rescale + weight.x * vec2<f32>(V[row.x]) + weight.y * vec2<f32>(V[row.y])
-                + weight.z * vec2<f32>(V[row.z]) + weight.w * vec2<f32>(V[row.w]);
+            var contrib = acc[d] * rescale;
+            if (live.x) { contrib += weight.x * vec2<f32>(V[row.x]); }
+            if (live.y) { contrib += weight.y * vec2<f32>(V[row.y]); }
+            if (live.z) { contrib += weight.z * vec2<f32>(V[row.z]); }
+            if (live.w) { contrib += weight.w * vec2<f32>(V[row.w]); }
+            acc[d] = contrib;
         }
     }
 
