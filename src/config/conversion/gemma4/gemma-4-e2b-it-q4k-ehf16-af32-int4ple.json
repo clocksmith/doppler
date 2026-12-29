@@ -286,9 +286,9 @@
         }
       },
       "tiled": {
-        "kernel": "matmul_f16w_f32a.wgsl",
+        "kernel": "matmul_f16w_f32a_tiled.wgsl",
         "entry": "main",
-        "digest": "sha256:9594fc97a64faa1c12d4634b18ae6bb9f2cacf1163d3002555a9d928cb5641d2"
+        "digest": "sha256:c3e166f970ac7b90e3b7ecdbcc5e76e00a7b6d8ae3528e32fac1118217b422a4"
       },
       "q4_prefill_shared": {
         "kernel": "fused_matmul_q4_batched_multicol_shared.wgsl",

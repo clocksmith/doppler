@@ -5826,6 +5826,7 @@
         "tests/config/gemma4-e4b-litert-source-profile-contract.test.js",
         "tests/config/gemma4-moe-profile-contract.test.js",
         "tests/config/gemma4-target-matrix-contract.test.js",
+        "tests/config/gemma4-tiled-prefill-routing.test.js",
         "tests/config/github-release-action.test.js",
         "tests/config/glmocr-conversion-config-contract.test.js",
         "tests/config/goal-completion-matrix.test.js",
