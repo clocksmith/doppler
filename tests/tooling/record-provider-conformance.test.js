@@ -137,12 +137,68 @@ function semanticReceipt(evidenceClass, receiptDigest, overrides = {}) {
   };
 }
 
-async function createFixture() {
+function isolateFixturePolicy(sourcePolicy) {
+  const policy = structuredClone(sourcePolicy);
+  for (const suite of policy.suites) {
+    suite.resolvedArtifactVariantId = null;
+    suite.promotion = null;
+    suite.claimAllowed = false;
+    suite.providers = [];
+    suite.blockers = [
+      'resolved-manifest-sha256-missing',
+      ...suite.requiredProviderLaneIds.map((laneId) => (
+        laneId === 'browser-webgpu'
+          ? 'browser-provider-qualification-receipt-missing'
+          : laneId === 'node-webgpu'
+            ? 'node-provider-qualification-receipt-missing'
+            : `${laneId}-qualification-receipt-missing`
+      )),
+      'cross-provider-resolution-lifecycle-correctness-evidence-missing',
+    ];
+  }
+  return policy;
+}
+
+async function writeLaneCapture(repoRoot, capturePath, options = {}) {
+  const laneId = options.laneId ?? 'browser-webgpu';
+  const evidencePrefix = options.evidencePrefix ?? (laneId === 'browser-webgpu' ? 'evidence' : `evidence-${laneId}`);
+  const captureValue = capture({
+    laneId,
+    evidence: {
+      modelContract: `${evidencePrefix}/model-contract.json`,
+      resolutionIdentity: `${evidencePrefix}/resolution-identity.json`,
+      operations: `${evidencePrefix}/operations.json`,
+      lifecycle: `${evidencePrefix}/lifecycle.json`,
+      correctness: `${evidencePrefix}/correctness.json`,
+      providerReceipt: `${evidencePrefix}/provider-receipt.json`,
+    },
+    ...(options.captureOverrides ?? {}),
+  });
+  const execution = providerReceipt(options.providerReceiptOverrides ?? {});
+  const receiptDigest = computeCanonicalJsonSha256(execution);
+  await writeJson(path.join(repoRoot, captureValue.evidence.providerReceipt), execution);
+  for (const evidenceClass of PROVIDER_CONFORMANCE_EVIDENCE_CLASSES) {
+    const base = semanticReceipt(evidenceClass, receiptDigest, {
+      laneId,
+      implementationId: options.implementationId ?? (laneId === 'node-webgpu' ? 'node-dawn-webgpu' : 'chromium-webgpu'),
+      ...(options.semanticOverrides?.[evidenceClass] ?? {}),
+    });
+    if (options.mutateSemantic?.[evidenceClass]) {
+      options.mutateSemantic[evidenceClass](base);
+    }
+    await writeJson(path.join(repoRoot, captureValue.evidence[evidenceClass]), base);
+  }
+  await writeJson(capturePath, captureValue);
+  return captureValue;
+}
+
+async function createFixture(options = {}) {
   const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'doppler-provider-record-'));
-  const policy = JSON.parse(await fs.readFile(
+  const sourcePolicy = options.sourcePolicy ?? JSON.parse(await fs.readFile(
     path.join(SOURCE_ROOT, 'tools/policies/provider-conformance.json'),
     'utf8'
   ));
+  const policy = isolateFixturePolicy(sourcePolicy);
   const policyPath = path.join(repoRoot, 'tools/policies/provider-conformance.json');
   const capturePath = path.join(repoRoot, 'capture.json');
   const outputPolicyPath = path.join(repoRoot, 'provider-conformance.next.json');
@@ -151,22 +207,12 @@ async function createFixture() {
   for (const suite of policy.suites) {
     await writeText(path.join(repoRoot, suite.workloadContractPath));
   }
-  const captureValue = capture();
-  const execution = providerReceipt();
-  const receiptDigest = computeCanonicalJsonSha256(execution);
-  await writeJson(path.join(repoRoot, captureValue.evidence.providerReceipt), execution);
-  for (const evidenceClass of PROVIDER_CONFORMANCE_EVIDENCE_CLASSES) {
-    await writeJson(
-      path.join(repoRoot, captureValue.evidence[evidenceClass]),
-      semanticReceipt(evidenceClass, receiptDigest)
-    );
-  }
-  await writeJson(capturePath, captureValue);
+  await writeLaneCapture(repoRoot, capturePath);
   return { repoRoot, policyPath, capturePath, outputPolicyPath };
 }
 
-async function withFixture(run) {
-  const fixture = await createFixture();
+async function withFixture(run, options = {}) {
+  const fixture = await createFixture(options);
   try {
     await run(fixture);
   } finally {
@@ -192,7 +238,341 @@ await withFixture(async (fixture) => {
   assert.equal(provider.evidence.promotion, null);
   assert.match(provider.evidence.modelContract.digest, /^sha256:[0-9a-f]{64}$/);
   assert.ok(provider.blockers.includes('provider-promotion-evidence-missing'));
+  // Recording 1 of 2 required lanes keeps the cross-provider missing blocker.
+  assert.equal(suite.claimAllowed, false);
+  assert.ok(suite.blockers.includes('cross-provider-resolution-lifecycle-correctness-evidence-missing'));
+  assert.ok(suite.blockers.includes('node-provider-qualification-receipt-missing'));
+  assert.ok(suite.blockers.includes('browser-webgpu-provider-candidate-recorded-not-promoted'));
+  assert.ok(!suite.blockers.includes('browser-provider-qualification-receipt-missing'));
+  assert.ok(!suite.blockers.includes('resolved-manifest-sha256-missing'));
 });
+
+// Recording both required lanes with positive captures clears the cross-provider missing blocker
+// while keeping both candidate-not-promoted blockers and claimAllowed: false; replacing a lane
+// with a negative capture re-establishes the cross-provider missing blocker.
+await withFixture(async (fixture) => {
+  await recordProviderConformanceCapture({ ...fixture, now: NOW });
+  await fs.copyFile(fixture.outputPolicyPath, fixture.policyPath);
+  const nodeCapturePath = path.join(fixture.repoRoot, 'capture-node.json');
+  await writeLaneCapture(fixture.repoRoot, nodeCapturePath, { laneId: 'node-webgpu' });
+  const nodeResult = await recordProviderConformanceCapture({
+    ...fixture,
+    capturePath: nodeCapturePath,
+    now: NOW,
+  });
+  assert.equal(nodeResult.claimAllowed, false);
+  assert.equal(nodeResult.positiveCapture, true);
+  const output = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+  const suite = output.suites.find((entry) => entry.id === capture().suiteId);
+  assert.equal(suite.claimAllowed, false);
+  assert.equal(suite.promotion, null);
+  assert.equal(suite.providers.length, 2);
+  assert.ok(!suite.blockers.includes('cross-provider-resolution-lifecycle-correctness-evidence-missing'));
+  assert.ok(!suite.blockers.includes('browser-provider-qualification-receipt-missing'));
+  assert.ok(!suite.blockers.includes('node-provider-qualification-receipt-missing'));
+  assert.ok(suite.blockers.includes('browser-webgpu-provider-candidate-recorded-not-promoted'));
+  assert.ok(suite.blockers.includes('node-webgpu-provider-candidate-recorded-not-promoted'));
+
+  // Replacing the second lane with a failed semantic gate restores the cross-provider blocker once.
+  await fs.copyFile(fixture.outputPolicyPath, fixture.policyPath);
+  const failedNodeCapturePath = path.join(fixture.repoRoot, 'capture-node-failed.json');
+  await writeLaneCapture(fixture.repoRoot, failedNodeCapturePath, {
+    laneId: 'node-webgpu',
+    evidencePrefix: 'evidence-node-failed',
+    mutateSemantic: {
+      lifecycle(receipt) {
+        receipt.observations.unload = 'failed';
+        receipt.result.passed = false;
+      },
+    },
+  });
+  const replaced = await recordProviderConformanceCapture({
+    ...fixture,
+    capturePath: failedNodeCapturePath,
+    replace: true,
+    now: NOW,
+  });
+  assert.equal(replaced.positiveCapture, false);
+  const replacedOutput = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+  const replacedSuite = replacedOutput.suites.find((entry) => entry.id === capture().suiteId);
+  assert.equal(replacedSuite.claimAllowed, false);
+  assert.equal(
+    replacedSuite.blockers.filter((b) => b === 'cross-provider-resolution-lifecycle-correctness-evidence-missing').length,
+    1
+  );
+  assert.ok(replacedSuite.blockers.includes('browser-webgpu-provider-candidate-recorded-not-promoted'));
+  assert.ok(replacedSuite.blockers.includes('node-webgpu-provider-candidate-recorded-not-promoted'));
+
+  // Recovering the second lane with a fresh positive capture clears the cross-provider blocker again.
+  await fs.copyFile(fixture.outputPolicyPath, fixture.policyPath);
+  const recoveredNodeCapturePath = path.join(fixture.repoRoot, 'capture-node-recovered.json');
+  await writeLaneCapture(fixture.repoRoot, recoveredNodeCapturePath, {
+    laneId: 'node-webgpu',
+    evidencePrefix: 'evidence-node-recovered',
+  });
+  const recovered = await recordProviderConformanceCapture({
+    ...fixture,
+    capturePath: recoveredNodeCapturePath,
+    replace: true,
+    now: NOW,
+  });
+  assert.equal(recovered.positiveCapture, true);
+  assert.equal(recovered.claimAllowed, false);
+  const recoveredOutput = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+  const recoveredSuite = recoveredOutput.suites.find((entry) => entry.id === capture().suiteId);
+  assert.equal(recoveredSuite.claimAllowed, false);
+  assert.ok(!recoveredSuite.blockers.includes('cross-provider-resolution-lifecycle-correctness-evidence-missing'));
+  assert.ok(recoveredSuite.blockers.includes('browser-webgpu-provider-candidate-recorded-not-promoted'));
+  assert.ok(recoveredSuite.blockers.includes('node-webgpu-provider-candidate-recorded-not-promoted'));
+});
+
+// Earlier lane semantic failures (modelContract, resolutionIdentity, or repeatedSessions < minimum
+// even when all lifecycle stages and correctness pass and stored provider blockers omit *-gate-failed)
+// prevent clearing cross-provider-resolution-lifecycle-correctness-evidence-missing when lane 2 passes.
+for (const [label, mutateSemantic] of [
+  ['modelContract-gate-failed', {
+    modelContract(receipt) {
+      receipt.observations.artifactValidated = false;
+      receipt.result.passed = false;
+    },
+  }],
+  ['resolutionIdentity-gate-failed', {
+    resolutionIdentity(receipt) {
+      receipt.observations.fallbackUsed = true;
+      receipt.result.passed = false;
+    },
+  }],
+  ['lifecycle-repeated-sessions-below-minimum', {
+    lifecycle(receipt) {
+      receipt.observations.repeatedSessions = 2;
+      receipt.result.passed = false;
+    },
+  }],
+]) {
+  await withFixture(async (fixture) => {
+    const failedBrowserCapturePath = path.join(fixture.repoRoot, `capture-browser-${label}.json`);
+    await writeLaneCapture(fixture.repoRoot, failedBrowserCapturePath, {
+      laneId: 'browser-webgpu',
+      evidencePrefix: `evidence-browser-${label}`,
+      mutateSemantic,
+    });
+    const browserResult = await recordProviderConformanceCapture({
+      ...fixture,
+      capturePath: failedBrowserCapturePath,
+      now: NOW,
+    });
+    assert.equal(browserResult.positiveCapture, false, `${label}: browser capture must be negative`);
+    // Strip stored *-gate-failed blockers from lane 1 to prove validator-derived reasons are used.
+    const intermediatePolicy = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+    const intermediateSuite = intermediatePolicy.suites.find((entry) => entry.id === capture().suiteId);
+    intermediateSuite.providers[0].blockers = ['provider-promotion-evidence-missing'];
+    await writeJson(fixture.policyPath, intermediatePolicy);
+
+    const nodeCapturePath = path.join(fixture.repoRoot, `capture-node-${label}.json`);
+    await writeLaneCapture(fixture.repoRoot, nodeCapturePath, {
+      laneId: 'node-webgpu',
+      evidencePrefix: `evidence-node-${label}`,
+    });
+    const nodeResult = await recordProviderConformanceCapture({
+      ...fixture,
+      capturePath: nodeCapturePath,
+      now: NOW,
+    });
+    assert.equal(nodeResult.positiveCapture, true, `${label}: incoming node capture is positive`);
+    const output = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+    const suite = output.suites.find((entry) => entry.id === capture().suiteId);
+    assert.equal(suite.claimAllowed, false);
+    assert.equal(
+      suite.blockers.filter((b) => b === 'cross-provider-resolution-lifecycle-correctness-evidence-missing').length,
+      1,
+      `${label}: earlier lane validator failure must keep cross-provider missing blocker once`
+    );
+  });
+}
+
+// Prior lane missing evidence (evidence.modelContract = null) or expired capture also prevents
+// clearing cross-provider-resolution-lifecycle-correctness-evidence-missing when lane 2 passes.
+for (const [label, mutatePriorProvider] of [
+  ['prior-null-modelContract-evidence', (prior) => {
+    prior.evidence.modelContract = null;
+  }],
+  ['prior-expired-capture', (prior) => {
+    prior.qualifiedAtUtc = '2026-06-01T00:00:00.000Z';
+    prior.expiresAtUtc = '2026-07-01T00:00:00.000Z';
+  }],
+]) {
+  await withFixture(async (fixture) => {
+    await recordProviderConformanceCapture({ ...fixture, now: NOW });
+    const intermediatePolicy = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+    const intermediateSuite = intermediatePolicy.suites.find((entry) => entry.id === capture().suiteId);
+    mutatePriorProvider(intermediateSuite.providers[0]);
+    await writeJson(fixture.policyPath, intermediatePolicy);
+
+    const nodeCapturePath = path.join(fixture.repoRoot, `capture-node-${label}.json`);
+    await writeLaneCapture(fixture.repoRoot, nodeCapturePath, {
+      laneId: 'node-webgpu',
+      evidencePrefix: `evidence-node-${label}`,
+    });
+    const nodeResult = await recordProviderConformanceCapture({
+      ...fixture,
+      capturePath: nodeCapturePath,
+      now: NOW,
+    });
+    assert.equal(nodeResult.positiveCapture, true, `${label}: incoming node capture is positive`);
+    const output = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+    const suite = output.suites.find((entry) => entry.id === capture().suiteId);
+    assert.equal(suite.claimAllowed, false);
+    assert.equal(
+      suite.blockers.filter((b) => b === 'cross-provider-resolution-lifecycle-correctness-evidence-missing').length,
+      1,
+      `${label}: prior lane validator failure must keep cross-provider missing blocker once`
+    );
+  });
+}
+
+// Single required core lane (missing the other core lane) must NOT clear cross-provider blocker.
+for (const singleLaneId of ['browser-webgpu', 'node-webgpu']) {
+  const sourcePolicy = JSON.parse(await fs.readFile(
+    path.join(SOURCE_ROOT, 'tools/policies/provider-conformance.json'),
+    'utf8'
+  ));
+  const targetSuite = sourcePolicy.suites.find((entry) => entry.id === capture().suiteId);
+  targetSuite.requiredProviderLaneIds = [singleLaneId];
+  await withFixture(async (fixture) => {
+    const singleCapturePath = path.join(fixture.repoRoot, `capture-single-${singleLaneId}.json`);
+    await writeLaneCapture(fixture.repoRoot, singleCapturePath, {
+      laneId: singleLaneId,
+      evidencePrefix: `evidence-single-${singleLaneId}`,
+    });
+    const result = await recordProviderConformanceCapture({
+      ...fixture,
+      capturePath: singleCapturePath,
+      now: NOW,
+    });
+    assert.equal(result.positiveCapture, true);
+    assert.equal(result.claimAllowed, false);
+    const output = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+    const suite = output.suites.find((entry) => entry.id === capture().suiteId);
+    assert.equal(
+      suite.blockers.filter((b) => b === 'cross-provider-resolution-lifecycle-correctness-evidence-missing').length,
+      1,
+      `single lane ${singleLaneId} must keep cross-provider missing blocker`
+    );
+  }, { sourcePolicy });
+}
+
+// Optional extra required lane (e.g. doe alongside both core lanes) must also be positive before
+// clearing cross-provider-resolution-lifecycle-correctness-evidence-missing.
+{
+  const sourcePolicy = JSON.parse(await fs.readFile(
+    path.join(SOURCE_ROOT, 'tools/policies/provider-conformance.json'),
+    'utf8'
+  ));
+  const targetSuite = sourcePolicy.suites.find((entry) => entry.id === capture().suiteId);
+  targetSuite.requiredProviderLaneIds = ['browser-webgpu', 'node-webgpu', 'doe'];
+  await withFixture(async (fixture) => {
+    await recordProviderConformanceCapture({ ...fixture, now: NOW });
+    await fs.copyFile(fixture.outputPolicyPath, fixture.policyPath);
+    const nodeCapturePath = path.join(fixture.repoRoot, 'capture-node-with-doe.json');
+    await writeLaneCapture(fixture.repoRoot, nodeCapturePath, {
+      laneId: 'node-webgpu',
+      evidencePrefix: 'evidence-node-with-doe',
+    });
+    await recordProviderConformanceCapture({
+      ...fixture,
+      capturePath: nodeCapturePath,
+      now: NOW,
+    });
+    const twoLaneOutput = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+    const twoLaneSuite = twoLaneOutput.suites.find((entry) => entry.id === capture().suiteId);
+    assert.ok(
+      twoLaneSuite.blockers.includes('cross-provider-resolution-lifecycle-correctness-evidence-missing'),
+      'missing optional required lane doe must keep cross-provider missing blocker'
+    );
+
+    await fs.copyFile(fixture.outputPolicyPath, fixture.policyPath);
+    const doeCapturePath = path.join(fixture.repoRoot, 'capture-doe.json');
+    await writeLaneCapture(fixture.repoRoot, doeCapturePath, {
+      laneId: 'doe',
+      implementationId: 'doe-native-webgpu',
+      evidencePrefix: 'evidence-doe',
+    });
+    await recordProviderConformanceCapture({
+      ...fixture,
+      capturePath: doeCapturePath,
+      now: NOW,
+    });
+    const threeLaneOutput = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+    const threeLaneSuite = threeLaneOutput.suites.find((entry) => entry.id === capture().suiteId);
+    assert.equal(threeLaneSuite.claimAllowed, false);
+    assert.ok(
+      !threeLaneSuite.blockers.includes('cross-provider-resolution-lifecycle-correctness-evidence-missing'),
+      'all three required positive lanes clear cross-provider missing blocker'
+    );
+    assert.ok(threeLaneSuite.blockers.includes('doe-provider-candidate-recorded-not-promoted'));
+  }, { sourcePolicy });
+}
+
+// Recording a 2nd lane with a failed semantic gate (positiveCapture === false) does NOT clear
+// cross-provider-resolution-lifecycle-correctness-evidence-missing.
+await withFixture(async (fixture) => {
+  await recordProviderConformanceCapture({ ...fixture, now: NOW });
+  await fs.copyFile(fixture.outputPolicyPath, fixture.policyPath);
+  const nodeCapturePath = path.join(fixture.repoRoot, 'capture-node-failed.json');
+  await writeLaneCapture(fixture.repoRoot, nodeCapturePath, {
+    laneId: 'node-webgpu',
+    mutateSemantic: {
+      lifecycle(receipt) {
+        receipt.observations.unload = 'failed';
+        receipt.result.passed = false;
+      },
+    },
+  });
+  const nodeResult = await recordProviderConformanceCapture({
+    ...fixture,
+    capturePath: nodeCapturePath,
+    now: NOW,
+  });
+  assert.equal(nodeResult.claimAllowed, false);
+  assert.equal(nodeResult.positiveCapture, false);
+  assert.ok(nodeResult.blockers.includes('lifecycle-gate-failed'));
+  const output = JSON.parse(await fs.readFile(fixture.outputPolicyPath, 'utf8'));
+  const suite = output.suites.find((entry) => entry.id === capture().suiteId);
+  assert.equal(suite.claimAllowed, false);
+  assert.ok(suite.blockers.includes('cross-provider-resolution-lifecycle-correctness-evidence-missing'));
+  assert.ok(suite.blockers.includes('browser-webgpu-provider-candidate-recorded-not-promoted'));
+  assert.ok(suite.blockers.includes('node-webgpu-provider-candidate-recorded-not-promoted'));
+});
+
+// Fixture isolation: a live recorded provider on a non-target suite pointing at repo-retained
+// evidence paths not copied into os.tmpdir() does not break temp fixture validation.
+{
+  const sourcePolicy = JSON.parse(await fs.readFile(
+    path.join(SOURCE_ROOT, 'tools/policies/provider-conformance.json'),
+    'utf8'
+  ));
+  const nonTargetSuite = sourcePolicy.suites.find((entry) => entry.id === 'embeddinggemma-browser-node');
+  assert.ok(nonTargetSuite);
+  nonTargetSuite.resolvedArtifactVariantId = ARTIFACT_ID;
+  nonTargetSuite.providers.push({
+    laneId: 'browser-webgpu',
+    resolvedArtifactVariantId: ARTIFACT_ID,
+    resolvedExecutionId: EXECUTION_ID,
+    evidence: {
+      providerReceipt: {
+        path: 'reports/provider-conformance/nonexistent-live-evidence.json',
+        digest: ARTIFACT_ID,
+      },
+    },
+    claimAllowed: false,
+    blockers: ['provider-promotion-evidence-missing'],
+  });
+  await withFixture(async (fixture) => {
+    const result = await recordProviderConformanceCapture({ ...fixture, now: NOW });
+    assert.equal(result.claimAllowed, false);
+    assert.equal(result.positiveCapture, true);
+  }, { sourcePolicy });
+}
 
 await withFixture(async (fixture) => {
   await writeJson(

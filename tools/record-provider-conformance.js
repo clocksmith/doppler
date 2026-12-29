@@ -27,6 +27,8 @@ const CAPTURE_EVIDENCE_FIELDS = Object.freeze([
   'providerReceipt',
 ]);
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CROSS_PROVIDER_EVIDENCE_MISSING =
+  'cross-provider-resolution-lifecycle-correctness-evidence-missing';
 
 function exactKeys(value, fields, label) {
   if (!isPlainObject(value)) throw new Error(`${label} must be an object.`);
@@ -57,17 +59,40 @@ async function readEvidence(value, label, repoRoot) {
   };
 }
 
-function updateSuiteBlockers(suite, laneId, hasResolution) {
+function updateSuiteBlockers(suite, laneId, hasResolution, allRequiredLanesPositive) {
   const obsolete = new Set([
     `${laneId}-qualification-receipt-missing`,
     laneId === 'browser-webgpu' ? 'browser-provider-qualification-receipt-missing' : '',
     laneId === 'node-webgpu' ? 'node-provider-qualification-receipt-missing' : '',
   ]);
   if (hasResolution) obsolete.add('resolved-manifest-sha256-missing');
+  if (allRequiredLanesPositive) obsolete.add(CROSS_PROVIDER_EVIDENCE_MISSING);
   const blockers = suite.blockers.filter((blocker) => !obsolete.has(blocker));
+  if (!allRequiredLanesPositive && !blockers.includes(CROSS_PROVIDER_EVIDENCE_MISSING)) {
+    blockers.push(CROSS_PROVIDER_EVIDENCE_MISSING);
+  }
   const recordedBlocker = `${laneId}-provider-candidate-recorded-not-promoted`;
   if (!blockers.includes(recordedBlocker)) blockers.push(recordedBlocker);
   return blockers;
+}
+
+function hasAllRequiredPositiveLanes(
+  validatedSuite,
+  requiredProviderLaneIds,
+  coreProviderLaneIds
+) {
+  if (!validatedSuite) return false;
+  if (!coreProviderLaneIds.every((laneId) => requiredProviderLaneIds.includes(laneId))) {
+    return false;
+  }
+  if (validatedSuite.reasons.some((reason) => reason.startsWith('core-provider-'))) {
+    return false;
+  }
+  return requiredProviderLaneIds.every((requiredLaneId) => {
+    const providerReport = validatedSuite.providers.find((entry) => entry.laneId === requiredLaneId);
+    return Boolean(providerReport)
+      && providerReport.reasons.every((reason) => reason === 'provider-promotion-evidence-missing');
+  });
 }
 
 async function validateCapture(capture, context) {
@@ -255,10 +280,22 @@ export async function recordProviderConformanceCapture(options) {
   if (outputIndex >= 0) outputSuite.providers[outputIndex] = provider;
   else outputSuite.providers.push(provider);
   outputSuite.promotion = null;
-  outputSuite.blockers = updateSuiteBlockers(outputSuite, laneId, true);
+  outputSuite.blockers = updateSuiteBlockers(outputSuite, laneId, true, false);
   const outputReport = await validateProviderConformancePolicy(outputPolicy, { repoRoot, now });
   if (outputReport.errors.length > 0) {
     throw new Error(`Recorded provider conformance policy is invalid: ${outputReport.errors[0]}`);
+  }
+  const validatedSuite = outputReport.suites.find((entry) => entry.id === suite.id);
+  if (hasAllRequiredPositiveLanes(
+    validatedSuite,
+    outputSuite.requiredProviderLaneIds,
+    policy.coreProviderLaneIds
+  )) {
+    outputSuite.blockers = updateSuiteBlockers(outputSuite, laneId, true, true);
+    const finalReport = await validateProviderConformancePolicy(outputPolicy, { repoRoot, now });
+    if (finalReport.errors.length > 0) {
+      throw new Error(`Recorded provider conformance policy is invalid: ${finalReport.errors[0]}`);
+    }
   }
   await writeJsonAtomically(outputPolicyPath, outputPolicy);
   return {
