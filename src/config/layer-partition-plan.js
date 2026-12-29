@@ -17,6 +17,7 @@ const DTYPE_BYTES = Object.freeze({
 
 const LAYER_GROUP_PATTERN = /^layer\.(0|[1-9]\d*)$/;
 const GGUF_BLK_LAYER_PATTERN = /^blk\.(0|[1-9]\d*)\./;
+const CANONICAL_INDEX_PATTERN = /^(?:0|[1-9]\d*)$/;
 const NGRAM_TABLE_LAYER_PATTERN = /^(?:(?:model\.decoder|model\.encoder\.language_model|model\.language_model|language_model\.model|language_model|model)\.)?(?:layers|blk)\.(0|[1-9]\d*)\.ple\.ple_embedding\.ngram_embedding\.shard_(?:0|[1-9]\d*)\.weight$/;
 const LAYER_SCOPED_NAME_PATTERN = /(?:^|\.)(?:layers|blk)\./;
 
@@ -353,6 +354,30 @@ function resolveNgramLayerIndices(ngramEmbedding, totalLayers) {
   return indices;
 }
 
+/** @param {string} name @returns {number | null} */
+function extractExplicitLayerIndex(name) {
+  const parts = name.split('.');
+  /** @type {number[]} */
+  const indices = [];
+  for (let i = 0; i < parts.length - 1; i++) {
+    const segment = parts[i];
+    if (segment !== 'blk' && segment !== 'layers') continue;
+    if (segment === 'blk' && i !== 0) {
+      throw new Error(`Unrecognized layer-scoped tensor "${name}".`);
+    }
+    const rawIndex = parts[i + 1];
+    if (i + 2 >= parts.length || !CANONICAL_INDEX_PATTERN.test(rawIndex)) {
+      throw new Error(`Unrecognized layer-scoped tensor "${name}".`);
+    }
+    indices.push(Number(rawIndex));
+  }
+  if (indices.length === 0) return null;
+  if (indices.length > 1) {
+    throw new Error(`Partition tensor "${name}" declares repeated layer markers.`);
+  }
+  return indices[0];
+}
+
 /** Pure, fail-closed tensor and token-context ownership contract across partition stages.
  * @type {import('./layer-partition-plan.js').resolvePartitionTensorOwnership} */
 export function resolvePartitionTensorOwnership(manifest, plan) {
@@ -419,17 +444,35 @@ export function resolvePartitionTensorOwnership(manifest, plan) {
     }
     const group = descriptor.group;
     if (group === 'embed') {
+      if (extractExplicitLayerIndex(name) !== null) {
+        throw new Error(`Layer-scoped tensor "${name}" cannot belong to group "embed".`);
+      }
       tensors[name] = Object.freeze({ owners: embedOwners, residency: 'gpu' });
       continue;
     }
     if (group === 'head') {
+      const explicitLayerIndex = extractExplicitLayerIndex(name);
+      if (explicitLayerIndex !== null) {
+        tensors[name] = Object.freeze({
+          owners: Object.freeze([ownerForLayer(explicitLayerIndex)]),
+          residency: 'gpu',
+        });
+        continue;
+      }
       tensors[name] = Object.freeze({ owners: Object.freeze([lmHeadStage]), residency: 'gpu' });
       continue;
     }
     const layerGroupMatch = LAYER_GROUP_PATTERN.exec(group);
     if (layerGroupMatch) {
+      const groupLayerIndex = Number(layerGroupMatch[1]);
+      const explicitLayerIndex = extractExplicitLayerIndex(name);
+      if (explicitLayerIndex !== null && explicitLayerIndex !== groupLayerIndex) {
+        throw new Error(
+          `Partition tensor "${name}" layer index ${explicitLayerIndex} conflicts with group "${group}".`
+        );
+      }
       tensors[name] = Object.freeze({
-        owners: Object.freeze([ownerForLayer(Number(layerGroupMatch[1]))]),
+        owners: Object.freeze([ownerForLayer(groupLayerIndex)]),
         residency: 'gpu',
       });
       continue;
@@ -461,10 +504,13 @@ export function resolvePartitionTensorOwnership(manifest, plan) {
       continue;
     }
     if (group === 'other') {
-      const blkMatch = GGUF_BLK_LAYER_PATTERN.exec(name);
-      if (blkMatch) {
+      if (GGUF_BLK_LAYER_PATTERN.test(name)) {
+        const blkLayerIndex = extractExplicitLayerIndex(name);
+        if (blkLayerIndex === null) {
+          throw new Error(`Unsupported partition tensor "${name}" in group "other".`);
+        }
         tensors[name] = Object.freeze({
-          owners: Object.freeze([ownerForLayer(Number(blkMatch[1]))]),
+          owners: Object.freeze([ownerForLayer(blkLayerIndex)]),
           residency: 'gpu',
         });
         continue;

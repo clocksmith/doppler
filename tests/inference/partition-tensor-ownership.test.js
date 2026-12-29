@@ -145,6 +145,158 @@ function makeBaseManifest(overrides = {}) {
   ]);
 }
 
+// 2b. GGUF passthrough blk.<L>.attn_output.weight and named layers.<L>.* classified as group "head"
+// must route to ownerForLayer(L), while true head tensors stay on lmHeadStage.
+{
+  const manifest35b = makeBaseManifest({
+    modelId: 'qwen-3-6-35b-head-override-fixture',
+    architecture: { numLayers: 40, hiddenSize: 16, vocabSize: 128 },
+    inference: { output: { tieWordEmbeddings: false } },
+    tensors: {
+      'token_embd.weight': { group: 'embed' },
+      'blk.3.attn_output.weight': { group: 'head' },
+      'blk.13.attn_output.weight': { group: 'head' },
+      'blk.14.attn_output.weight': { group: 'head' },
+      'blk.28.attn_output.weight': { group: 'head' },
+      'blk.29.attn_output.weight': { group: 'head' },
+      'blk.39.attn_output.weight': { group: 'head' },
+      'model.language_model.layers.5.self_attn.output.weight': { group: 'head' },
+      'layers.19.self_attn.output.weight': { group: 'head' },
+      'output.weight': { group: 'head' },
+      'output_norm.weight': { group: 'head' },
+      'lm_head.weight': { group: 'head' },
+      'model.norm.weight': { group: 'head' },
+    },
+  });
+
+  // 3-stage split [14, 29]: stage 0 = 0..13, stage 1 = 14..28, stage 2 = 29..39.
+  const plan14_29 = createOrderedLayerPartitionPlanFromManifest(manifest35b, {
+    splitLayers: [14, 29],
+    activationDtype: 'f32',
+    activationPrecision: 'f32',
+  });
+  const own14_29 = resolvePartitionTensorOwnership(manifest35b, plan14_29);
+  assert.deepEqual(own14_29.tensors['blk.3.attn_output.weight'], { owners: [0], residency: 'gpu' });
+  assert.deepEqual(own14_29.tensors['blk.13.attn_output.weight'], { owners: [0], residency: 'gpu' });
+  assert.deepEqual(own14_29.tensors['blk.14.attn_output.weight'], { owners: [1], residency: 'gpu' });
+  assert.deepEqual(own14_29.tensors['blk.28.attn_output.weight'], { owners: [1], residency: 'gpu' });
+  assert.deepEqual(own14_29.tensors['blk.29.attn_output.weight'], { owners: [2], residency: 'gpu' });
+  assert.deepEqual(own14_29.tensors['blk.39.attn_output.weight'], { owners: [2], residency: 'gpu' });
+  assert.deepEqual(own14_29.tensors['model.language_model.layers.5.self_attn.output.weight'], { owners: [0], residency: 'gpu' });
+  assert.deepEqual(own14_29.tensors['layers.19.self_attn.output.weight'], { owners: [1], residency: 'gpu' });
+  for (const headName of ['output.weight', 'output_norm.weight', 'lm_head.weight', 'model.norm.weight']) {
+    assert.deepEqual(own14_29.tensors[headName], { owners: [2], residency: 'gpu' });
+  }
+
+  // 3-stage split [16, 32] on 48-layer shape: stage 0 = 0..15, stage 1 = 16..31, stage 2 = 32..47.
+  const manifest48 = makeBaseManifest({
+    modelId: 'qwen-3-8-head-override-fixture',
+    architecture: { numLayers: 48, hiddenSize: 16, vocabSize: 128 },
+    inference: { output: { tieWordEmbeddings: false } },
+    tensors: {
+      'token_embd.weight': { group: 'embed' },
+      'blk.3.attn_output.weight': { group: 'head' },
+      'blk.15.attn_output.weight': { group: 'head' },
+      'blk.16.attn_output.weight': { group: 'head' },
+      'blk.31.attn_output.weight': { group: 'head' },
+      'blk.32.attn_output.weight': { group: 'head' },
+      'blk.47.attn_output.weight': { group: 'head' },
+      'output.weight': { group: 'head' },
+    },
+  });
+  const plan16_32 = createOrderedLayerPartitionPlanFromManifest(manifest48, {
+    splitLayers: [16, 32],
+    activationDtype: 'f32',
+    activationPrecision: 'f32',
+  });
+  const own16_32 = resolvePartitionTensorOwnership(manifest48, plan16_32);
+  assert.deepEqual(own16_32.tensors['blk.3.attn_output.weight'], { owners: [0], residency: 'gpu' });
+  assert.deepEqual(own16_32.tensors['blk.15.attn_output.weight'], { owners: [0], residency: 'gpu' });
+  assert.deepEqual(own16_32.tensors['blk.16.attn_output.weight'], { owners: [1], residency: 'gpu' });
+  assert.deepEqual(own16_32.tensors['blk.31.attn_output.weight'], { owners: [1], residency: 'gpu' });
+  assert.deepEqual(own16_32.tensors['blk.32.attn_output.weight'], { owners: [2], residency: 'gpu' });
+  assert.deepEqual(own16_32.tensors['blk.47.attn_output.weight'], { owners: [2], residency: 'gpu' });
+  assert.deepEqual(own16_32.tensors['output.weight'], { owners: [2], residency: 'gpu' });
+
+  // Out-of-range explicit layer index in group "head" fails closed.
+  assert.throws(
+    () => resolvePartitionTensorOwnership(makeBaseManifest({
+      modelId: manifest35b.modelId,
+      architecture: manifest35b.architecture,
+      tensors: { 'blk.99.attn_output.weight': { group: 'head' } },
+    }), plan14_29),
+    /outside partition plan totalLayers/
+  );
+  assert.throws(
+    () => resolvePartitionTensorOwnership(makeBaseManifest({
+      modelId: manifest35b.modelId,
+      architecture: manifest35b.architecture,
+      tensors: { 'model.layers.40.self_attn.output.weight': { group: 'head' } },
+    }), plan14_29),
+    /outside partition plan totalLayers/
+  );
+  // Malformed leading-zero, non-root blk, or repeated layer-scoped markers fail closed.
+  for (const [badName, badGroup, pattern] of [
+    ['blk.01.attn_output.weight', 'head', /Unrecognized layer-scoped tensor/],
+    ['blk.01.layers.5.attn_output.weight', 'head', /Unrecognized layer-scoped tensor/],
+    ['model.blk.3.attn_output.weight', 'head', /Unrecognized layer-scoped tensor/],
+    ['blk.0.blk.5.attn_output.weight', 'head', /Unrecognized layer-scoped tensor/],
+    ['blk.0.blk.5.attn_output.weight', 'other', /Unrecognized layer-scoped tensor/],
+    ['model.layers.3', 'head', /Unrecognized layer-scoped tensor/],
+    ['blk.3.layers.5.attn_output.weight', 'head', /repeated layer markers/],
+    ['model.layers.0.layers.5.attn_output.weight', 'head', /repeated layer markers/],
+    ['model.layers.0.layers.5.attn_output.weight', 'layer.0', /repeated layer markers/],
+    ['model.layers.0.layers.0.attn_output.weight', 'layer.0', /repeated layer markers/],
+    ['blk.3.layers.5.attn_q.weight', 'other', /repeated layer markers/],
+  ]) {
+    assert.throws(
+      () => resolvePartitionTensorOwnership(makeBaseManifest({
+        modelId: manifest35b.modelId,
+        architecture: manifest35b.architecture,
+        tensors: { [badName]: { group: badGroup } },
+      }), plan14_29),
+      pattern
+    );
+  }
+  // Group "embed" rejects layer-scoped names instead of placing layer weights on embedOwners.
+  for (const [badEmbed, pattern] of [
+    ['blk.2.token_embd.weight', /cannot belong to group "embed"/],
+    ['model.layers.2.embed_tokens.weight', /cannot belong to group "embed"/],
+    ['blk.01.token_embd.weight', /Unrecognized layer-scoped tensor/],
+  ]) {
+    assert.throws(
+      () => resolvePartitionTensorOwnership(makeBaseManifest({
+        modelId: manifest35b.modelId,
+        architecture: manifest35b.architecture,
+        tensors: { [badEmbed]: { group: 'embed' } },
+      }), plan14_29),
+      pattern
+    );
+  }
+  // Group "layer.M" rejects mismatched explicit layer L !== M or malformed layer-scoped names.
+  for (const [badName, badGroup] of [
+    ['blk.5.attn_q.weight', 'layer.4'],
+    ['model.layers.5.self_attn.q_proj.weight', 'layer.4'],
+  ]) {
+    assert.throws(
+      () => resolvePartitionTensorOwnership(makeBaseManifest({
+        modelId: manifest35b.modelId,
+        architecture: manifest35b.architecture,
+        tensors: { [badName]: { group: badGroup } },
+      }), plan14_29),
+      /conflicts with group/
+    );
+  }
+  assert.throws(
+    () => resolvePartitionTensorOwnership(makeBaseManifest({
+      modelId: manifest35b.modelId,
+      architecture: manifest35b.architecture,
+      tensors: { 'blk.01.attn_q.weight': { group: 'layer.1' } },
+    }), plan14_29),
+    /Unrecognized layer-scoped tensor/
+  );
+}
+
 // 3. qwen-3-8-flash-next shape: output_hc_* in group "other" + shared unsharded ngram_table.
 {
   const manifest = makeBaseManifest({
