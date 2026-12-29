@@ -298,13 +298,13 @@ function createPathBackedStorageContext(options) {
     await task;
   }
 
-  const { readRetainedRange, releaseRetainedSources, startReadAhead } = createRetainedSources({
+  const { readRetainedRange, readRetainedRangeView, releaseRetainedSources, startReadAhead } = createRetainedSources({
     shardSources, readVerifiedSource: (descriptor) => readVerifiedSource(descriptor, 'retained'),
     verifiedSourceTasks, readAhead: options?.readAhead, readAheadEnabled: resolveShardRetainedReadAhead(options?.retainedReadAhead), telemetry,
     maxBytes: verifyHashes && !hashesTrusted ? normalizeOptionalPositiveInteger(options?.retainedVerifiedBytes) : 0,
   });
   const { loadShardRange, loadShardRangeInto, streamShardRange } = createArtifactRangeLoaders({
-    shardSources, readRange, readInto, streamRange, ensureVerifiedSource, readRetainedRange,
+    shardSources, readRange, readInto, streamRange, ensureVerifiedSource, readRetainedRange, readRetainedRangeView,
     telemetry, defaultStreamChunkBytes: SOURCE_VERIFY_CHUNK_BYTES,
   });
 

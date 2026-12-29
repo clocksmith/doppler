@@ -369,6 +369,7 @@ export class ShardCache {
       ? Math.floor(chunkBytesRaw)
       : 4 * 1024 * 1024;
 
+    const borrowRetainedView = options?.borrowRetainedView === true;
     if (this.#cache.has(shardIndex)) {
       const cached = this.#cache.get(shardIndex);
       this.#cache.delete(shardIndex);
@@ -379,7 +380,7 @@ export class ShardCache {
       let produced = 0;
       for (let cursor = start; cursor < end; cursor += chunkBytes) {
         const sliceEnd = Math.min(end, cursor + chunkBytes);
-        const chunk = view.slice(cursor, sliceEnd);
+        const chunk = borrowRetainedView ? view.subarray(cursor, sliceEnd) : view.slice(cursor, sliceEnd);
         produced += chunk.byteLength;
         yield chunk;
       }
@@ -392,8 +393,9 @@ export class ShardCache {
     if (this.#customStreamLoader) {
       const streamStart = performance.now();
       let produced = 0;
+      const customStreamOptions = borrowRetainedView ? { chunkBytes, borrowRetainedView: true } : { chunkBytes };
       try {
-        for await (const chunk of this.#customStreamLoader(shardIndex, start, want, { chunkBytes })) {
+        for await (const chunk of this.#customStreamLoader(shardIndex, start, want, customStreamOptions)) {
           const bytes = chunk instanceof Uint8Array ? chunk : new Uint8Array(this.#toArrayBuffer(chunk));
           if (bytes.byteLength > 0) {
             produced += bytes.byteLength;

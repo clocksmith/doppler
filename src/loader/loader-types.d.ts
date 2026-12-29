@@ -255,6 +255,8 @@ export type CustomShardRangeLoader = (
  */
 export interface CustomShardStreamOptions {
   chunkBytes?: number;
+  /** Audited read-only opt-in: allows retained shard sources to yield zero-copy views without copying. */
+  borrowRetainedView?: boolean;
 }
 
 /**

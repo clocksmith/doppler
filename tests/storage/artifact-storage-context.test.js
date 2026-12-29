@@ -4,6 +4,11 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { createNodeFileAccess } from '../../src/storage/node-file-access.js';
+import { createArtifactRangeLoaders, createRetainedSources } from '../../src/storage/artifact-range-loaders.js';
+import { ShardCache } from '../../src/loader/shard-cache.js';
+import { _assembleShardDataToGpuBuffer } from '../../src/loader/model-executor.js';
+import { setDevice } from '../../src/gpu/device.js';
+import { destroyBufferPool } from '../../src/memory/buffer-pool.js';
 
 import {
   ARTIFACT_FORMAT_DIRECT_SOURCE,
@@ -1223,4 +1228,268 @@ console.log('artifact-storage-context.test: ok');
     assert.deepEqual(new Uint8Array(await access.readRange(file, 1, 2)), new Uint8Array([8, 9]));
     assert.equal((await access.readRange(file, 100, 2)).byteLength, 0);
   } finally { await access.close();rmSync(root, {recursive:true,force:true}); }
+}
+
+// WS2f: public streamShardRange stays isolated by default (mutation and transfer
+// safe), loadShardRangeInto uses the zero-copy retained view internally, and
+// audited internal consumers opt into zero-copy views via borrowRetainedView: true.
+{
+  const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
+  const rawBytes = Uint8Array.from({ length: 64 }, (_, i) => i + 1);
+  const rawHash = sha(rawBytes);
+
+  // 1) Public streamShardRange default isolation: mutating chunk.fill(...) or
+  // transferring chunk.buffer must not corrupt or detach the retained shard.
+  for (const mode of ['mutate', 'transfer']) {
+    let readCount = 0;
+    const ctx = createArtifactStorageContext({
+      manifest: {
+        modelId: `ws2f-public-stream-${mode}`,
+        hashAlgorithm: 'sha256',
+        shards: [{ filename: 's0.bin', size: 64, hash: rawHash }],
+      },
+      verifyHashes: true,
+      retainedVerifiedBytes: 128,
+      retainedReadAhead: false,
+      async readRange(_p, o, l) {
+        readCount += 1;
+        return rawBytes.slice(o, o + l).buffer;
+      },
+    });
+    const chunks = [];
+    for await (const chunk of ctx.streamShardRange(0, 8, 4, { chunkBytes: 4 })) {
+      assert.deepEqual([...chunk], [9, 10, 11, 12], `${mode}: initial chunk bytes`);
+      assert.equal(chunk.buffer.byteLength, 4, `${mode}: public stream must not expose full 64-byte backing store`);
+      if (mode === 'mutate') {
+        chunk.fill(0xff);
+      } else {
+        const cloned = structuredClone(chunk.buffer, { transfer: [chunk.buffer] });
+        assert.equal(chunk.buffer.byteLength, 0, 'transfer must detach caller buffer');
+        assert.equal(cloned.byteLength, 4);
+      }
+      chunks.push(chunk);
+    }
+    assert.equal(chunks.length, 1);
+    const reread = new Uint8Array(await ctx.loadShardRange(0, 8, 4));
+    assert.deepEqual([...reread], [9, 10, 11, 12], `${mode}: subsequent loadShardRange must return original bytes`);
+    assert.equal(readCount, 1, `${mode}: only 1 underlying shard read`);
+    ctx.releaseRetainedSources();
+  }
+
+  // 2) Public loadShardRange remains caller-owned (mutation + transfer safe).
+  {
+    let readCount = 0;
+    const ctx = createArtifactStorageContext({
+      manifest: {
+        modelId: 'ws2f-load-shard-range-isolation',
+        hashAlgorithm: 'sha256',
+        shards: [{ filename: 's0.bin', size: 64, hash: rawHash }],
+      },
+      verifyHashes: true,
+      retainedVerifiedBytes: 128,
+      retainedReadAhead: false,
+      async readRange(_p, o, l) {
+        readCount += 1;
+        return rawBytes.slice(o, o + l).buffer;
+      },
+    });
+    const first = await ctx.loadShardRange(0, 4, 8);
+    new Uint8Array(first).fill(0xaa);
+    structuredClone(first, { transfer: [first] });
+    assert.equal(first.byteLength, 0);
+    const second = new Uint8Array(await ctx.loadShardRange(0, 4, 8));
+    assert.deepEqual([...second], [...rawBytes.subarray(4, 12)]);
+    assert.equal(readCount, 1);
+    ctx.releaseRetainedSources();
+  }
+
+  // 3) Opt-in borrowRetainedView: true shares the retained ArrayBuffer with zero copies,
+  // updates telemetry identically, and stays valid after unread-exhausted drop.
+  {
+    const retainedBacking = rawBytes.slice().buffer;
+    let sliceCalls = 0;
+    const originalSlice = retainedBacking.slice.bind(retainedBacking);
+    retainedBacking.slice = (...args) => {
+      sliceCalls += 1;
+      return originalSlice(...args);
+    };
+    const ctx = createArtifactStorageContext({
+      manifest: {
+        modelId: 'ws2f-borrowed-view-stream',
+        hashAlgorithm: 'sha256',
+        shards: [{ filename: 's0.bin', size: 64, hash: rawHash }],
+      },
+      verifyHashes: true,
+      retainedVerifiedBytes: 128,
+      retainedReadAhead: false,
+      async readRange(_p, o, l) {
+        assert.equal(o, 0);
+        assert.equal(l, 64);
+        return retainedBacking;
+      },
+    });
+    const yielded = [];
+    for await (const chunk of ctx.streamShardRange(0, 0, 64, { chunkBytes: 20, borrowRetainedView: true })) {
+      assert.equal(chunk.buffer, retainedBacking, 'borrowed stream chunk must share retained ArrayBuffer');
+      yielded.push(chunk);
+    }
+    assert.equal(sliceCalls, 0, 'borrowRetainedView stream must not call ArrayBuffer.slice');
+    assert.equal(yielded.length, 4);
+    assert.deepEqual(yielded.map((c) => c.byteOffset), [0, 20, 40, 60]);
+    assert.deepEqual(yielded.map((c) => c.byteLength), [20, 20, 20, 4]);
+    const snap = ctx.getStorageTelemetry();
+    assert.equal(snap.retained.counters.retainedHitCount, 4);
+    assert.equal(snap.retained.counters.retainedHitBytes, 64);
+    assert.equal(snap.retained.counters.unreadExhaustedDropShards, 1);
+    assert.equal(snap.retained.gauges.residentShards, 0);
+    // Yielded views remain valid after unread-exhausted drop removed the Map entry.
+    const reassembled = yielded.flatMap((c) => [...c]);
+    assert.deepEqual(reassembled, [...rawBytes]);
+  }
+
+  // 4) loadShardRangeInto uses direct view without calling ArrayBuffer.slice,
+  // keeps destination isolated from retained backing, and preserves short-read errors.
+  {
+    const retainedBacking = rawBytes.slice().buffer;
+    let sliceCalls = 0;
+    const originalSlice = retainedBacking.slice.bind(retainedBacking);
+    retainedBacking.slice = (...args) => {
+      sliceCalls += 1;
+      return originalSlice(...args);
+    };
+    let readIntoCalls = 0;
+    const ctx = createArtifactStorageContext({
+      manifest: {
+        modelId: 'ws2f-readinto-zerocopy',
+        hashAlgorithm: 'sha256',
+        shards: [{ filename: 's0.bin', size: 64, hash: rawHash }],
+      },
+      verifyHashes: true,
+      retainedVerifiedBytes: 128,
+      retainedReadAhead: false,
+      async readRange() { return retainedBacking; },
+      async readInto(_p, _o, dst) { readIntoCalls += 1; return dst.byteLength; },
+    });
+    const dst = new Uint8Array(16);
+    assert.equal(await ctx.loadShardRangeInto(0, 8, dst), 16);
+    assert.equal(sliceCalls, 0, 'loadShardRangeInto must not call ArrayBuffer.slice on retained hit');
+    assert.equal(readIntoCalls, 0);
+    assert.deepEqual([...dst], [...rawBytes.subarray(8, 24)]);
+    // Mutating caller destination must not affect retained source.
+    dst.fill(0);
+    const verifyDst = new Uint8Array(16);
+    assert.equal(await ctx.loadShardRangeInto(0, 8, verifyDst), 16);
+    assert.deepEqual([...verifyDst], [...rawBytes.subarray(8, 24)]);
+    // A Uint8Array subclass overriding set() must not intercept the retained view.
+    class SpyUint8Array extends Uint8Array {
+      constructor(length) {
+        super(length);
+        this.lastInput = null;
+      }
+      set(input, offset) {
+        this.lastInput = input;
+        return super.set(input, offset);
+      }
+    }
+    const spyDst = new SpyUint8Array(4);
+    assert.equal(await ctx.loadShardRangeInto(0, 8, spyDst), 4);
+    assert.equal(spyDst.lastInput, null, 'loadShardRangeInto must bypass destination.set override on retained view');
+    assert.deepEqual([...spyDst], [9, 10, 11, 12]);
+    assert.deepEqual([...new Uint8Array(await ctx.loadShardRange(0, 8, 4))], [9, 10, 11, 12]);
+    ctx.releaseRetainedSources();
+
+    // Clamped boundary edge cases on readRetainedRangeView & short-read error in loadShardRangeInto.
+    const shortBacking = Uint8Array.from([10, 20, 30, 40]).buffer;
+    const { readRetainedRange, readRetainedRangeView, releaseRetainedSources } = createRetainedSources({
+      shardSources: [{ path: 'short.bin', size: 16 }],
+      readVerifiedSource: async () => shortBacking,
+      verifiedSourceTasks: new Map(),
+      maxBytes: 64,
+      readAheadEnabled: false,
+    });
+    const clampedEnd = await readRetainedRangeView(0, 2, 10);
+    assert.deepEqual([...clampedEnd], [30, 40]);
+    assert.equal(clampedEnd.buffer, shortBacking);
+    const clampedPast = await readRetainedRangeView(0, 10, 4);
+    assert.equal(clampedPast.byteLength, 0);
+    const clampedZero = await readRetainedRangeView(0, 1, 0);
+    assert.equal(clampedZero.byteLength, 0);
+    const loaders = createArtifactRangeLoaders({
+      shardSources: [{ path: 'short.bin', size: 16 }],
+      readRange: async () => shortBacking,
+      readInto: async () => 0,
+      ensureVerifiedSource: async () => {},
+      readRetainedRange,
+      readRetainedRangeView,
+    });
+    await assert.rejects(loaders.loadShardRangeInto(0, 2, new Uint8Array(4)), /short read: 2 of 4/);
+    releaseRetainedSources();
+  }
+
+  // 5) Audited internal GPU upload path (_assembleShardDataToGpuBuffer -> ShardCache -> streamShardRange)
+  // opts into borrowRetainedView: true and uploads exact bytes directly from retained ArrayBuffer.
+  {
+    globalThis.GPUBufferUsage ??= {
+      MAP_READ: 1, MAP_WRITE: 2, COPY_SRC: 4, COPY_DST: 8, INDEX: 16, VERTEX: 32, UNIFORM: 64, STORAGE: 128, INDIRECT: 256, QUERY_RESOLVE: 512,
+    };
+    const retainedBacking = rawBytes.slice().buffer;
+    let sliceCalls = 0;
+    const originalSlice = retainedBacking.slice.bind(retainedBacking);
+    retainedBacking.slice = (...args) => {
+      sliceCalls += 1;
+      return originalSlice(...args);
+    };
+    const ctx = createArtifactStorageContext({
+      manifest: {
+        modelId: 'ws2f-internal-gpu-upload-optin',
+        hashAlgorithm: 'sha256',
+        shards: [{ filename: 's0.bin', size: 64, hash: rawHash }],
+      },
+      verifyHashes: true,
+      retainedVerifiedBytes: 128,
+      retainedReadAhead: false,
+      async readRange() { return retainedBacking; },
+    });
+    const shardCache = new ShardCache({ maxEntries: 4 });
+    shardCache.setCustomLoader(ctx.loadShard, false, {
+      loadRange: ctx.loadShardRange,
+      streamRange: ctx.streamShardRange,
+    });
+
+    destroyBufferPool();
+    let gpuBytes = null;
+    const seenBuffers = [];
+    setDevice({
+      features: new Set(),
+      limits: { maxBufferSize: 1 << 24, maxStorageBufferBindingSize: 1 << 24 },
+      lost: new Promise(() => {}),
+      createBuffer: ({ size, usage }) => {
+        gpuBytes = new Uint8Array(size);
+        return { size, usage, destroy() {} };
+      },
+      createBindGroup: (descriptor) => descriptor,
+      queue: {
+        submit() {},
+        writeBuffer(_buf, offset, data, dataOffset = 0, byteLength = data.byteLength) {
+          seenBuffers.push(data.buffer);
+          gpuBytes.set(new Uint8Array(data.buffer, data.byteOffset + dataOffset, byteLength), offset);
+        },
+        async onSubmittedWorkDone() {},
+      },
+    }, { platformConfig: null });
+    try {
+      await _assembleShardDataToGpuBuffer.call({
+        _loadingConfig: { storage: { backend: { streaming: { readChunkBytes: 16 } } } },
+        shardCache,
+      }, { shardIndex: 0, offset: 8, size: 32 }, 'ws2f_tensor');
+      assert.equal(sliceCalls, 0, 'internal GPU upload stream must not slice retained ArrayBuffer');
+      assert.equal(seenBuffers.length, 2);
+      assert.ok(seenBuffers.every((b) => b === retainedBacking), 'writeBuffer receives zero-copy views into retained buffer');
+      assert.deepEqual([...gpuBytes.subarray(0, 32)], [...rawBytes.subarray(8, 40)]);
+    } finally {
+      destroyBufferPool();
+      setDevice(null);
+      ctx.releaseRetainedSources();
+    }
+  }
 }

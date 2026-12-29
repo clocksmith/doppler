@@ -332,7 +332,11 @@ export async function _assembleShardDataToGpuBuffer(location, name) {
         device.queue.submit([]);
         await device.queue.onSubmittedWorkDone();
       };
-      const streamRange = (idx, offset, length) => this.shardCache.streamRange(idx, offset, length, { chunkBytes });
+      // Audited read-only upload consumer: chunks are passed straight to queue.writeBuffer
+      // (and any <4 B remainder is copied into a small tail buffer), never mutated or detached.
+      const streamRange = (idx, offset, length) => this.shardCache.streamRange(
+        idx, offset, length, { chunkBytes, borrowRetainedView: true }
+      );
 
       if (location.spans) {
         for (const span of location.spans) {

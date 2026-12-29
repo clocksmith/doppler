@@ -16,6 +16,8 @@ export function createArtifactRangeLoaders(options: {
   streamRange?: CreateArtifactStorageContextOptions['streamRange'] | null;
   ensureVerifiedSource: (path: string) => Promise<void>;
   readRetainedRange: (index: number, start: number, length: number, missBytes?: number) => Promise<ArrayBuffer | null>;
+  /** Optional borrowed read-only zero-copy retained view for internal loadShardRangeInto and opt-in borrowRetainedView streams. */
+  readRetainedRangeView?: ((index: number, start: number, length: number, missBytes?: number) => Promise<Uint8Array | null>) | null;
   telemetry?: StorageTelemetryCollector | null;
   defaultStreamChunkBytes?: number;
 }): Pick<ArtifactStorageContext, 'loadShardRange' | 'loadShardRangeInto' | 'streamShardRange'>;
@@ -41,6 +43,8 @@ export function createRetainedSources<T extends RetainedShardSource>(options: {
 }): {
   startReadAhead: () => void;
   readRetainedRange: (index: number, start: number, length: number, missBytes?: number) => Promise<ArrayBuffer | null>;
+  /** Borrowed read-only zero-copy Uint8Array view into the retained ArrayBuffer; callers must not mutate or transfer/detach its buffer. */
+  readRetainedRangeView: (index: number, start: number, length: number, missBytes?: number) => Promise<Uint8Array | null>;
   releaseRetainedSources: () => void;
 };
 

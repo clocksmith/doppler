@@ -470,44 +470,57 @@ export function createRetainedSources({
     }
   }
 
+  /** @param {number} index @param {number} start @param {number} length @param {number} missBytes @param {boolean} copy */
+  async function readRetainedSlice(index, start, length, missBytes, copy) {
+    const entry = maxBytes > 0 && !released ? retain(index, 'demand') : null;
+    if (!entry) {
+      recordMiss(index, missBytes);
+      return null;
+    }
+    // Fetch the next shard while this one is being used when read-ahead is enabled.
+    if (readAheadEnabled) {
+      retain(readAhead ? readAhead.find(next => next > index) ?? -1 : index + 1, 'prefetch');
+    }
+    const source = await entry.task;
+    if (rc) {
+      rc.retainedHitCount += 1;
+      rc.retainedHitBytes += length;
+      if (entry.intervals && !entry.intervalTruncated && length > 0) {
+        const { overlap, next } = recordIntervalUnion(entry.intervals, start, length);
+        if (overlap > 0) {
+          rc.repeatedRangeCount += 1;
+          rc.repeatedRangeBytes += overlap;
+        }
+        if (next.length > MAX_TRACKED_INTERVALS) {
+          entry.intervalTruncated = true;
+          entry.intervals = null;
+          rc.intervalTrackingTruncations += 1;
+        } else {
+          entry.intervals = next;
+        }
+      }
+    }
+    entry.unreadBytes -= length;
+    if (entry.unreadBytes <= 0) drop(entry, 'unread-exhausted');
+    if (copy) return source.slice(start, start + length);
+    const clampedStart = Math.max(0, Math.min(start, source.byteLength));
+    const clampedLen = Math.max(0, Math.min(length, source.byteLength - clampedStart));
+    return new Uint8Array(source, clampedStart, clampedLen);
+  }
+
   return {
     // Starts reading and checking the first shard before anything asks for it when read-ahead is enabled.
     startReadAhead() {
       if (readAheadEnabled && maxBytes > 0 && !released) retain(readAhead ? readAhead[0] : 0, 'prefetch');
     },
-    // Caller-owned bytes, or null when the shard is not retained.
+    // Caller-owned ArrayBuffer copy, or null when the shard is not retained.
     async readRetainedRange(index, start, length, missBytes = length) {
-      const entry = maxBytes > 0 && !released ? retain(index, 'demand') : null;
-      if (!entry) {
-        recordMiss(index, missBytes);
-        return null;
-      }
-      // Fetch the next shard while this one is being used when read-ahead is enabled.
-      if (readAheadEnabled) {
-        retain(readAhead ? readAhead.find(next => next > index) ?? -1 : index + 1, 'prefetch');
-      }
-      const source = await entry.task;
-      if (rc) {
-        rc.retainedHitCount += 1;
-        rc.retainedHitBytes += length;
-        if (entry.intervals && !entry.intervalTruncated && length > 0) {
-          const { overlap, next } = recordIntervalUnion(entry.intervals, start, length);
-          if (overlap > 0) {
-            rc.repeatedRangeCount += 1;
-            rc.repeatedRangeBytes += overlap;
-          }
-          if (next.length > MAX_TRACKED_INTERVALS) {
-            entry.intervalTruncated = true;
-            entry.intervals = null;
-            rc.intervalTrackingTruncations += 1;
-          } else {
-            entry.intervals = next;
-          }
-        }
-      }
-      entry.unreadBytes -= length;
-      if (entry.unreadBytes <= 0) drop(entry, 'unread-exhausted');
-      return source.slice(start, start + length);
+      return /** @type {ArrayBuffer | null} */ (await readRetainedSlice(index, start, length, missBytes, true));
+    },
+    // Borrowed read-only zero-copy Uint8Array view into the retained ArrayBuffer, or null when not retained.
+    // Callers must not mutate or transfer/detach the underlying buffer.
+    async readRetainedRangeView(index, start, length, missBytes = length) {
+      return /** @type {Uint8Array | null} */ (await readRetainedSlice(index, start, length, missBytes, false));
     },
     // Final: a load that ended or failed must not start keeping shards again.
     releaseRetainedSources() {
@@ -559,6 +572,7 @@ export function createArtifactRangeLoaders({
   streamRange = null,
   ensureVerifiedSource,
   readRetainedRange,
+  readRetainedRangeView = null,
   telemetry = null,
   defaultStreamChunkBytes = DEFAULT_STREAM_CHUNK_BYTES,
 }) {
@@ -607,12 +621,14 @@ export function createArtifactRangeLoaders({
       || start + destination.byteLength > descriptor.size) {
       throw new Error('Artifact readInto destination exceeds the declared shard range.');
     }
-    const retained = await readRetainedRange(index, start, destination.byteLength);
+    const retained = readRetainedRangeView
+      ? await readRetainedRangeView(index, start, destination.byteLength)
+      : await readRetainedRange(index, start, destination.byteLength);
     if (retained) {
       if (retained.byteLength !== destination.byteLength) {
         throw new Error(`Artifact readInto short read: ${retained.byteLength} of ${destination.byteLength}.`);
       }
-      destination.set(new Uint8Array(retained));
+      Uint8Array.prototype.set.call(destination, retained instanceof Uint8Array ? retained : new Uint8Array(retained));
       return destination.byteLength;
     }
     await ensureVerifiedSource(descriptor.path);
@@ -652,12 +668,15 @@ export function createArtifactRangeLoaders({
     const chunkBytes = Number.isFinite(chunkBytesRaw) && chunkBytesRaw > 0
       ? Math.floor(chunkBytesRaw)
       : defaultStreamChunkBytes;
+    const borrowRetainedView = streamOptions?.borrowRetainedView === true && typeof readRetainedRangeView === 'function';
     let produced = 0;
     while (produced < requested) {
       const nextLength = Math.min(chunkBytes, requested - produced);
       const missBytes = streamRange ? requested - produced : nextLength;
       /** @type {ArrayBuffer | Uint8Array | null} */
-      let payload = await readRetainedRange(index, start + produced, nextLength, missBytes);
+      let payload = borrowRetainedView
+        ? await readRetainedRangeView(index, start + produced, nextLength, missBytes)
+        : await readRetainedRange(index, start + produced, nextLength, missBytes);
       if (!payload) {
         await ensureVerifiedSource(descriptor.path);
         if (streamRange) {

@@ -38,11 +38,15 @@ export interface SourceStorageContext {
     length?: number | null
   ) => Promise<ArrayBuffer | Uint8Array>) | null;
   loadShardRangeInto: ((index: number, offset: number, destination: Uint8Array) => Promise<number>) | null;
+  /** Streams verified shard ranges. Retained RDRR hits yield isolated caller-owned
+   * copies by default; pass borrowRetainedView: true only from audited read-only
+   * consumers that will not mutate or transfer/detach chunk.buffer. Custom non-retained
+   * streamRange fallbacks forward the underlying reader's chunks. */
   streamShardRange: ((
     index: number,
     offset?: number,
     length?: number | null,
-    options?: { chunkBytes?: number }
+    options?: { chunkBytes?: number; borrowRetainedView?: boolean }
   ) => AsyncIterable<Uint8Array>) | null;
   loadTokenizerJson: (() => Promise<Record<string, unknown> | null>) | null;
   loadTokenizerModel: ((pathHint?: string) => Promise<ArrayBuffer | null>) | null;
