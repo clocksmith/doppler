@@ -6428,6 +6428,7 @@
         "tests/inference/matmul-f32-subgroup-contract.test.js",
         "tests/inference/matmul-f32-subgroup-gpu.test.js",
         "tests/inference/matmul-kernel-path-weight-dtype-contract.test.js",
+        "tests/inference/matmul-q4k-prefill-adaptive-selection.test.js",
         "tests/inference/matmul-workgroup-geometry-gpu.test.js",
         "tests/inference/mixed-geometry-kvcache.test.js",
         "tests/inference/mixed-geometry-prefill-with-embedding.test.js",
@@ -7842,7 +7843,7 @@
         "src/gpu/kernels/fused_ffn.js",
         "src/gpu/kernels/fused_matmul_q4_batched_f16acc_f16a.wgsl",
         "src/gpu/kernels/fused_matmul_q4_gemv_f16_products.wgsl",
-        "src/gpu/kernels/fused_matmul_q4_prefill_tiled_f16.wgsl",
+        "src/gpu/kernels/fused_matmul_q4_widetile.wgsl",
         "src/gpu/kernels/fused_matmul_q4_widetile_f16_products.wgsl",
         "src/gpu/kernels/fused_matmul_residual.js",
         "src/gpu/kernels/fused_matmul_rmsnorm.js",
@@ -8601,7 +8602,7 @@
     "src/gpu/kernels/dequant_f16_out_vec4.wgsl",
     "src/gpu/kernels/fused_matmul_q4_batched_f16acc_f16a.wgsl",
     "src/gpu/kernels/fused_matmul_q4_gemv_f16_products.wgsl",
-    "src/gpu/kernels/fused_matmul_q4_prefill_tiled_f16.wgsl",
+    "src/gpu/kernels/fused_matmul_q4_widetile.wgsl",
     "src/gpu/kernels/fused_matmul_q4_widetile_f16_products.wgsl",
     "src/gpu/kernels/gated_delta_conv.wgsl",
     "src/gpu/kernels/gated_delta_conv_prefill.wgsl",
@@ -8958,6 +8959,12 @@
       "kind": "dynamic",
       "line": 48,
       "expression": "import(target)"
+    },
+    {
+      "file": "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",
+      "kind": "asset",
+      "line": 38,
+      "expression": "new URL(`../../src/gpu/kernels/${spec.file}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/matmul-register-tiled-gpu.test.js",

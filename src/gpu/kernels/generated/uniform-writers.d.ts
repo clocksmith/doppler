@@ -99,6 +99,7 @@ export interface KernelUniformValues {
   "matmul/q4_fused_batched_f16": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_batched_f16a": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_batched_f16acc_f16a": Parameters<typeof writers0.write_matmul_q4_fused_batched_f16acc_f16a>[1];
+  "matmul/q4_fused_prefill_tiled": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_prefill_tiled_f16": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_widetile_f16": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];
   "matmul/q4_fused_widetile_f16a": Parameters<typeof writers0.write_matmul_q4_fused_f16a>[1];

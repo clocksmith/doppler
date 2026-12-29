@@ -3495,6 +3495,28 @@
       {"index":4,"name":"output","type":"storage","wgslName":"C_f16"}
      ]
     },
+    "q4_fused_prefill_tiled": {
+     "wgsl": "fused_matmul_q4_prefill_tiled.wgsl",
+     "entryPoint": "main",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {"tileM":64,"colsPerWg":64,"dispatchGeometry":"row-column-tile"},
+     "description": "F32-output twin of q4_fused_prefill_tiled_f16. Register-tiled Q4_K prefill matmul (64x64x16 padded f32 tiles, 9,344 B workgroup storage) for f32 activations and f32 output.",
+     "reachability": {
+      "status": "code-dispatched",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {"index":0,"name":"uniforms","type":"uniform","wgslName":"u"},
+      {"index":1,"name":"input","type":"read-only-storage","wgslName":"A"},
+      {"index":2,"name":"weights","type":"read-only-storage","wgslName":"B_q4k"},
+      {"index":3,"name":"output","type":"storage","wgslName":"C"}
+     ]
+    },
     "q4_fused_prefill_tiled_f16": {
      "wgsl": "fused_matmul_q4_prefill_tiled_f16.wgsl",
      "entryPoint": "main",

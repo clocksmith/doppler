@@ -706,5 +706,17 @@
         "reason": "retain-declared-kernel:shape-storage-or-capability-not-qualified"
       }
     }
+  ],
+  "q4kWideTilePrefillUpgrade": [
+    {
+      "match": {
+        "platformVendor": "apple"
+      },
+      "value": true
+    },
+    {
+      "match": {},
+      "value": false
+    }
   ]
 }

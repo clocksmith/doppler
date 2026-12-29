@@ -83,6 +83,7 @@
         ],
         "variants": [
           "gate_up_gelu_gated_tiled_f16",
+          "q4_fused_prefill_tiled",
           "q4_fused_prefill_tiled_f16",
           "q4_fused_rmsnorm_widetile",
           "q4_fused_widetile_f16",

@@ -99,6 +99,7 @@ export const UNIFORM_WRITERS = Object.freeze({
   "matmul/q4_fused_batched_f16": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_batched_f16a": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_batched_f16acc_f16a": { size: 32, write: writers0.write_matmul_q4_fused_batched_f16acc_f16a },
+  "matmul/q4_fused_prefill_tiled": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_prefill_tiled_f16": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_widetile_f16": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
   "matmul/q4_fused_widetile_f16a": { size: 32, write: writers0.write_matmul_q4_fused_f16a },
