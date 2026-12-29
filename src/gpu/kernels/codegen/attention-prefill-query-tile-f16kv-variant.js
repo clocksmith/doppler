@@ -13,8 +13,10 @@ export const ATTENTION_PREFILL_QUERY_TILE_F16KV_VARIANT = {
     { type: 'literal', count: 1,
       from: 'var<storage, read> V: array<f32>;', to: 'var<storage, read> V: array<f16>;' },
     { type: 'literal', count: 1,
-      from: 'value = K[base + i % HEAD_DIM];', to: 'value = f32(K[base + i % HEAD_DIM]);' },
+      from: 'value = vec4<f32>(K[off], K[off + 1u], K[off + 2u], K[off + 3u]);',
+      to: 'value = vec4<f32>(f32(K[off]), f32(K[off + 1u]), f32(K[off + 2u]), f32(K[off + 3u]));' },
     { type: 'literal', count: 1,
-      from: 'value = V[base + i % HEAD_DIM];', to: 'value = f32(V[base + i % HEAD_DIM]);' },
+      from: 'value = vec4<f32>(V[off], V[off + 1u], V[off + 2u], V[off + 3u]);',
+      to: 'value = vec4<f32>(f32(V[off]), f32(V[off + 1u]), f32(V[off + 2u]), f32(V[off + 3u]));' },
   ],
 };

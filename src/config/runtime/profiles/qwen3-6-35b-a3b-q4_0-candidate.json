@@ -364,7 +364,7 @@
         "kvDtype": "f32",
         "activationDtype": "f32"
        },
-       "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+       "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
        "constants": {
         "HEAD_DIM": 256,
         "WORKGROUP_SIZE": 512,
@@ -831,7 +831,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -1326,7 +1326,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -1798,7 +1798,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -2298,7 +2298,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -2792,7 +2792,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -3289,7 +3289,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -3774,7 +3774,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -4259,7 +4259,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:b404819ada11cdb093c0b98f9127cba40f06b2f2c1294748228c2e22c9f98a6e",
+         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",

@@ -1,9 +1,9 @@
 --- src/gpu/kernels/attention_prefill_query_tile_f32.wgsl
 +++ src/gpu/kernels/attention_prefill_query_splitk_f32.wgsl
-@@ -2,11 +2,13 @@
- // Declared query tiles share one 16-key tile; each query uses a logical 32-lane
- // subgroup partition, with eight Q/output components per lane. XOR offsets
- // never cross partitions even when the physical subgroup is 64 lanes wide.
+@@ -3,11 +3,13 @@
+ // query uses a logical 32-lane subgroup partition with two vec4<f32> (8 floats)
+ // per lane. XOR offsets never cross partitions even when the physical subgroup
+ // is 64 lanes wide.
 -// No split-K partials: online (maximum, denominator, accumulator) stays local.
 +// Each workgroup owns one declared KV slice; a companion reduction merges its
 +// unnormalized accumulator, maximum and denominator in split order.
@@ -15,7 +15,7 @@
  const KEY_TILE: u32 = 16u;
  const PARTITION_LANES: u32 = 32u;
  // Registry admission binds HEAD_DIM=256 and WORKGROUP_SIZE=QUERY_TILE*32.
-@@ -46,6 +48,8 @@
+@@ -47,6 +49,8 @@
  @group(0) @binding(4) var<storage, read_write> output: array<f32>;
  @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
  @group(0) @binding(6) var<storage, read> page_table: array<u32>;
@@ -24,7 +24,7 @@
 
  fn get_kv_head_idx(query_head_idx: u32) -> u32 {
      let heads_per_kv = u.num_heads / u.num_kv_heads;
-@@ -134,7 +138,9 @@
+@@ -135,7 +139,9 @@
      let valid = query < u.query_len;
      let kv_head = get_kv_head_idx(head);
      let kv_len = get_kv_len();
@@ -32,38 +32,50 @@
 +    let split_length = ((kv_len + KV_SPLITS * KEY_TILE - 1u) / (KV_SPLITS * KEY_TILE)) * KEY_TILE;
 +    let split_start = wg_id.y * split_length;
 +    let kv_end = min(causal_kv_end(query_block, kv_len), split_start + split_length);
-     var q: array<f32, LANE_REGISTER_CAPACITY>;
-     var acc: array<f32, LANE_REGISTER_CAPACITY>;
-     if (valid) {
-@@ -147,7 +153,7 @@
+     let d0 = lane * 4u;
+     let d1 = (lane + PARTITION_LANES) * 4u;
+     var q0 = vec4<f32>(0.0f);
+@@ -151,7 +157,7 @@
      var denominator = 0.0f;
      // Uniform loop bounds keep both shared-memory barriers and shuffles valid
      // for tail queries and completely masked rows.
 -    for (var start = 0u; start < kv_end; start += KEY_TILE) {
 +    for (var start = split_start; start < kv_end; start += KEY_TILE) {
-         for (var i = local_index; i < KEY_TILE * HEAD_DIM; i += WORKGROUP_SIZE) {
-             let key = start + i / HEAD_DIM;
-             var value = 0.0f;
-@@ -212,11 +218,15 @@
+         for (var i = local_index; i < KEY_TILE * HEAD_DIM_V4; i += WORKGROUP_SIZE) {
+             let key = start + i / HEAD_DIM_V4;
+             var value = vec4<f32>(0.0f);
+@@ -216,20 +222,20 @@
          workgroupBarrier();
      }
      if (valid) {
 -        let base = (query * u.num_heads + head) * HEAD_DIM;
+-        var out0 = vec4<f32>(0.0f);
+-        var out1 = vec4<f32>(0.0f);
+-        if (denominator > 0.0) {
+-            out0 = acc0 / denominator;
+-            out1 = acc1 / denominator;
 +        let slot = query - query_block * QUERY_TILE;
 +        let stats_index = ((query_block * u.num_heads + head) * KV_SPLITS + wg_id.y) * QUERY_TILE + slot;
 +        let base = stats_index * HEAD_DIM;
-         for (var d = 0u; d < LANE_REGISTER_CAPACITY; d++) {
--            var value = 0.0f;
--            if (denominator > 0.0) { value = acc[d] / denominator; }
--            output[base + lane + d * PARTITION_LANES] = value;
--        }
--    }
--}
-+            output[base + lane + d * PARTITION_LANES] = acc[d];
-+        }
++        output[base + d0] = acc0.x;
++        output[base + d0 + 1u] = acc0.y;
++        output[base + d0 + 2u] = acc0.z;
++        output[base + d0 + 3u] = acc0.w;
++        output[base + d1] = acc1.x;
++        output[base + d1 + 1u] = acc1.y;
++        output[base + d1 + 2u] = acc1.z;
++        output[base + d1 + 3u] = acc1.w;
 +        if (lane == 0u) {
 +            partial_m[stats_index] = maximum;
 +            partial_l[stats_index] = denominator;
-+        }
-+    }
-+}
+         }
+-        output[base + d0] = out0.x;
+-        output[base + d0 + 1u] = out0.y;
+-        output[base + d0 + 2u] = out0.z;
+-        output[base + d0 + 3u] = out0.w;
+-        output[base + d1] = out1.x;
+-        output[base + d1 + 1u] = out1.y;
+-        output[base + d1 + 2u] = out1.z;
+-        output[base + d1 + 3u] = out1.w;
+     }
+ }
