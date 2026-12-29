@@ -386,7 +386,7 @@
       "attn_stream": {
         "kernel": "attention_streaming_f16.wgsl",
         "entry": "main",
-        "digest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
+        "digest": "sha256:39c990825db7a092d08a8da4ac4b84d08e2dfd2ed6adb6f25cced54f4f6d1104",
         "precision": {
           "kvDtype": "f16",
           "activationDtype": "f16"
@@ -404,7 +404,7 @@
       "attn_head256": {
         "kernel": "attention_streaming_f16.wgsl",
         "entry": "main",
-        "digest": "sha256:d129cdd68480c7309d0de66c5f5d74451c99b629189036e2f7cad9a1882d3d42",
+        "digest": "sha256:39c990825db7a092d08a8da4ac4b84d08e2dfd2ed6adb6f25cced54f4f6d1104",
         "precision": {
           "kvDtype": "f16",
           "activationDtype": "f16"

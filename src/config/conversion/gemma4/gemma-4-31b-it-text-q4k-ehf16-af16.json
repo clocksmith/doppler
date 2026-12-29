@@ -381,7 +381,7 @@
       "attn_stream": {
         "kernel": "attention_streaming_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+        "digest": "sha256:5f7ed2bb29f8aa3654de6fe0eba6843eefc7aca5ccf0200f5752c16be19b5004",
         "precision": {
           "kvDtype": "f16"
         }

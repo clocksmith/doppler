@@ -1,20 +1,22 @@
 --- src/gpu/kernels/attention_streaming.wgsl
 +++ src/gpu/kernels/attention_streaming_f16kv.wgsl
-@@ -1,8 +1,8 @@
--// Streaming Multi-Head Attention Kernel (no workgroup storage)
-+// Streaming Multi-Head Attention Kernel (f16 KV, no workgroup storage)
+@@ -1,10 +1,9 @@
+-// Streaming Multi-Head Attention Kernel (workgroup-parallel 1-pass online softmax)
++// Streaming Multi-Head Attention Kernel (f16 KV, workgroup-parallel 1-pass online softmax)
  //
--// Fallback variant for devices with extremely small shared memory or
--// models with head_dim beyond tiled support. Uses two-pass softmax and
--// reads K/V directly from storage. Slower but compatible.
+-// Parallelizes head_dim across WORKGROUP_SIZE lanes (default 64) with 4-key
+-// batched dot-product reductions in 1 KiB of workgroup storage and bounded
+-// online-softmax reference rebasing. Compatible with all WebGPU devices and
+-// supports head_dim up to MAX_HEAD_DIM (512).
 +// Same as attention_streaming.wgsl but K/V are stored as f16.
-+
+
 +enable f16;
- 
- override WORKGROUP_SIZE: u32 = 1u;
++
+ override WORKGROUP_SIZE: u32 = 64u;
+ const MAX_WORKGROUP_SIZE: u32 = 64u;
  const MAX_HEAD_DIM: u32 = 512u;
-@@ -27,8 +27,8 @@
- 
+@@ -35,8 +34,8 @@
+
  @group(0) @binding(0) var<uniform> u: Uniforms;
  @group(0) @binding(1) var<storage, read> Q: array<f32>;
 -@group(0) @binding(2) var<storage, read> K: array<f32>;
@@ -24,30 +26,17 @@
  @group(0) @binding(4) var<storage, read_write> output: array<f32>;
  @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
  @group(0) @binding(6) var<storage, read> page_table: array<u32>;
-@@ -99,7 +99,7 @@
-         let k_offset = k_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
-         var dot: f32 = 0.0;
-         for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
--            dot = dot + q_local[d] * K[k_offset + d];
-+            dot = dot + q_local[d] * f32(K[k_offset + d]);
-         }
-         dot = dot * scale;
-         // Gemma 2 attention softcapping
-@@ -122,7 +122,7 @@
-         let v_offset = k_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
-         var dot: f32 = 0.0;
-         for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
--            dot = dot + q_local[d] * K[k_offset + d];
-+            dot = dot + q_local[d] * f32(K[k_offset + d]);
-         }
-         dot = dot * scale;
-         // Gemma 2 attention softcapping
-@@ -132,7 +132,7 @@
-         let w = exp(dot - max_score);
-         sum_exp = sum_exp + w;
-         for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
--            acc[d] = acc[d] + w * V[v_offset + d];
-+            acc[d] = acc[d] + w * f32(V[v_offset + d]);
-         }
-     }
- 
+@@ -49,11 +48,11 @@
+ }
+
+ fn load_k(idx: u32) -> f32 {
+-    return K[idx];
++    return f32(K[idx]);
+ }
+
+ fn load_v(idx: u32) -> f32 {
+-    return V[idx];
++    return f32(V[idx]);
+ }
+
+ fn store_output(idx: u32, val: f32) {

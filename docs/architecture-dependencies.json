@@ -6057,6 +6057,7 @@
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
         "tests/gpu/attention-reference-gpu.test.js",
+        "tests/gpu/attention-streaming-parity-gpu.test.js",
         "tests/gpu/attention-uniform-bytes.test.js",
         "tests/gpu/bind-group-cache.test.js",
         "tests/gpu/cast-large-dispatch-contract.test.js",
