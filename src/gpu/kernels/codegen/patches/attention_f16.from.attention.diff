@@ -1,17 +1,24 @@
 --- src/gpu/kernels/attention.wgsl
 +++ src/gpu/kernels/attention_f16.wgsl
-@@ -6,6 +6,8 @@
+@@ -1,12 +1,14 @@
+ // Fused Multi-Head Attention Kernel
  //
- // Based on Flash Attention principles adapted for WebGPU.
- 
+ // Implements fused Q @ K^T -> scale -> mask -> softmax -> @ V for head_dim <= 64
+-// using a 2D [4, 32, 1] d-split vec4 workgroup (128 threads, 6,160 B WebGPU
++// using a 2D [4, 32, 1] d-split vec4 workgroup (128 threads, 5,136 B WebGPU
+ // shared memory budget). Keeps the [ceil(query_len/32)*num_heads, 1, 1]
+ // dispatch grid unchanged while coalescing 128-thread K/V loads into shared
+ // memory, keeping per-thread Q/acc state in 4 vec4s, and uniformly pruning
+ // out-of-range causal and sliding-window KV blocks.
+
 +enable f16;
 +
- // Tile sizes for blocked attention
- const MAX_BLOCK_SIZE: u32 = 32u;
- const MAX_HEAD_TILE: u32 = 64u;
-@@ -38,10 +40,10 @@
+ const BLOCK_SIZE: u32 = 32u;
+ const KV_BLOCK_SIZE: u32 = 8u;
+ const D_LANES: u32 = 4u;
+@@ -38,15 +40,15 @@
  }
- 
+
  @group(0) @binding(0) var<uniform> u: Uniforms;
 -@group(0) @binding(1) var<storage, read> Q: array<f32>;       // [query_len, num_heads, head_dim]
 -@group(0) @binding(2) var<storage, read> K: array<f32>;       // [seq_len, num_kv_heads, head_dim]
@@ -23,40 +30,127 @@
 +@group(0) @binding(4) var<storage, read_write> output: array<f16>; // [query_len, num_heads, head_dim]
  @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
  @group(0) @binding(6) var<storage, read> page_table: array<u32>;
- 
-@@ -156,7 +158,7 @@
-     if (valid_query) {
-         let q_offset = query_pos * u.num_heads * head_dim + head_idx * head_dim;
-         for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
--            q_local[d] = Q[q_offset + d];
-+            q_local[d] = f32(Q[q_offset + d]);
-         }
-     }
- 
-@@ -172,7 +174,7 @@
-             let k_idx = get_kv_pos(k_load_idx);
-             let k_offset = k_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
-             for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
--                shared_K[thread_idx * head_dim + d] = K[k_offset + d];
-+                shared_K[thread_idx * head_dim + d] = f32(K[k_offset + d]);
+
+-// Shared memory: 128 * 16 B (shared_block) + 1024 * 4 B (shared_dots) + 16 B (shared_seq_len) = 6,160 B.
+-var<workgroup> shared_block: array<vec4<f32>, KV_BLOCK_SIZE * MAX_HEAD_VECS>;
++// Shared memory: 128 * 8 B (shared_block) + 1024 * 4 B (shared_dots) + 16 B (shared_seq_len) = 5,136 B.
++var<workgroup> shared_block: array<vec4<f16>, KV_BLOCK_SIZE * MAX_HEAD_VECS>;
+ var<workgroup> shared_dots: array<f32, BLOCK_SIZE * KV_BLOCK_SIZE * D_LANES>;
+ var<workgroup> shared_seq_len: u32;
+
+@@ -146,16 +148,16 @@
+             if (d0 + 3u < head_dim) {
+                 let base = q_offset + d0;
+                 qv = vec4<f32>(
+-                    Q[base],
+-                    Q[base + 1u],
+-                    Q[base + 2u],
+-                    Q[base + 3u]
++                    f32(Q[base]),
++                    f32(Q[base + 1u]),
++                    f32(Q[base + 2u]),
++                    f32(Q[base + 3u])
+                 );
+             } else if (d0 < head_dim) {
+                 let base = q_offset + d0;
+-                qv.x = Q[base];
+-                if (d0 + 1u < head_dim) { qv.y = Q[base + 1u]; }
+-                if (d0 + 2u < head_dim) { qv.z = Q[base + 2u]; }
++                qv.x = f32(Q[base]);
++                if (d0 + 1u < head_dim) { qv.y = f32(Q[base + 1u]); }
++                if (d0 + 2u < head_dim) { qv.z = f32(Q[base + 2u]); }
+             }
+             q_local[i] = qv;
+             acc[i] = vec4<f32>(0.0);
+@@ -218,21 +220,21 @@
+             let k_idx = get_kv_pos(kp_load);
+             let base = k_idx * kv_stride + kv_head_idx * head_dim + load_d0;
+             if (load_d0 + 3u < head_dim) {
+-                shared_block[linear_tid] = vec4<f32>(
++                shared_block[linear_tid] = vec4<f16>(
+                     K[base],
+                     K[base + 1u],
+                     K[base + 2u],
+                     K[base + 3u]
+                 );
+             } else {
+-                var kv = vec4<f32>(0.0);
++                var kv = vec4<f16>(f16(0.0));
+                 kv.x = K[base];
+                 if (load_d0 + 1u < head_dim) { kv.y = K[base + 1u]; }
+                 if (load_d0 + 2u < head_dim) { kv.z = K[base + 2u]; }
+                 shared_block[linear_tid] = kv;
              }
          } else {
-             for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-@@ -186,7 +188,7 @@
-             let v_idx = get_kv_pos(v_load_idx);
-             let v_offset = v_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
-             for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
--                shared_V[thread_idx * head_dim + d] = V[v_offset + d];
-+                shared_V[thread_idx * head_dim + d] = f32(V[v_offset + d]);
+-            shared_block[linear_tid] = vec4<f32>(0.0);
++            shared_block[linear_tid] = vec4<f16>(f16(0.0));
+         }
+
+         workgroupBarrier();
+@@ -245,7 +247,7 @@
+                 if (kp < seq_len && !is_masked(query_pos, kp)) {
+                     let key_row = k * MAX_HEAD_VECS + d_lane;
+                     for (var i: u32 = 0u; i < VECS_PER_LANE; i = i + 1u) {
+-                        partial = partial + dot(q_local[i], shared_block[key_row + i * D_LANES]);
++                        partial = partial + dot(q_local[i], vec4<f32>(shared_block[key_row + i * D_LANES]));
+                     }
+                 }
+                 shared_dots[(q_lane * KV_BLOCK_SIZE + k) * D_LANES + d_lane] = partial;
+@@ -259,21 +261,21 @@
+             let v_idx = get_kv_pos(kp_load);
+             let base = v_idx * kv_stride + kv_head_idx * head_dim + load_d0;
+             if (load_d0 + 3u < head_dim) {
+-                shared_block[linear_tid] = vec4<f32>(
++                shared_block[linear_tid] = vec4<f16>(
+                     V[base],
+                     V[base + 1u],
+                     V[base + 2u],
+                     V[base + 3u]
+                 );
+             } else {
+-                var vv = vec4<f32>(0.0);
++                var vv = vec4<f16>(f16(0.0));
+                 vv.x = V[base];
+                 if (load_d0 + 1u < head_dim) { vv.y = V[base + 1u]; }
+                 if (load_d0 + 2u < head_dim) { vv.z = V[base + 2u]; }
+                 shared_block[linear_tid] = vv;
              }
          } else {
-             for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-@@ -262,7 +264,7 @@
-         let out_offset = query_pos * u.num_heads * head_dim + head_idx * head_dim;
-         let inv_l_i = select(0.0, 1.0 / l_i, l_i > 0.0);
-         for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
--            output[out_offset + d] = acc[d] * inv_l_i;
-+            output[out_offset + d] = f16(acc[d] * inv_l_i);
+-            shared_block[linear_tid] = vec4<f32>(0.0);
++            shared_block[linear_tid] = vec4<f16>(f16(0.0));
+         }
+
+         workgroupBarrier();
+@@ -316,7 +318,7 @@
+                     l_i = l_i + p;
+                     let value_row = k * MAX_HEAD_VECS + d_lane;
+                     for (var i: u32 = 0u; i < VECS_PER_LANE; i = i + 1u) {
+-                        acc[i] = fma(vec4<f32>(p), shared_block[value_row + i * D_LANES], acc[i]);
++                        acc[i] = fma(vec4<f32>(p), vec4<f32>(shared_block[value_row + i * D_LANES]), acc[i]);
+                     }
+                 }
+                 m_i = m_new;
+@@ -335,16 +337,16 @@
+             if (d0 + 3u < head_dim) {
+                 let out_vec = acc[i] * inv_l_i;
+                 let base = out_offset + d0;
+-                output[base] = out_vec.x;
+-                output[base + 1u] = out_vec.y;
+-                output[base + 2u] = out_vec.z;
+-                output[base + 3u] = out_vec.w;
++                output[base] = f16(out_vec.x);
++                output[base + 1u] = f16(out_vec.y);
++                output[base + 2u] = f16(out_vec.z);
++                output[base + 3u] = f16(out_vec.w);
+             } else if (d0 < head_dim) {
+                 let out_vec = acc[i] * inv_l_i;
+                 let base = out_offset + d0;
+-                output[base] = out_vec.x;
+-                if (d0 + 1u < head_dim) { output[base + 1u] = out_vec.y; }
+-                if (d0 + 2u < head_dim) { output[base + 2u] = out_vec.z; }
++                output[base] = f16(out_vec.x);
++                if (d0 + 1u < head_dim) { output[base + 1u] = f16(out_vec.y); }
++                if (d0 + 2u < head_dim) { output[base + 2u] = f16(out_vec.z); }
+             }
          }
      }
- }

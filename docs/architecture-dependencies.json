@@ -6055,6 +6055,7 @@
         "tests/gpu/attention-decode-splitk-gpu.test.js",
         "tests/gpu/attention-head256-512-2d-gpu.test.js",
         "tests/gpu/attention-online-constants.test.js",
+        "tests/gpu/attention-prefill-large-2d-gpu.test.js",
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
         "tests/gpu/attention-reference-gpu.test.js",
@@ -8881,6 +8882,12 @@
       "kind": "asset",
       "line": 168,
       "expression": "new URL(`../../src/gpu/kernels/${cfg.shaderFile}`, import.meta.url)"
+    },
+    {
+      "file": "tests/gpu/attention-prefill-large-2d-gpu.test.js",
+      "kind": "asset",
+      "line": 216,
+      "expression": "new URL(`../../src/gpu/kernels/${tgt.file}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/attention-query-tile-f16kv-gpu.test.js",

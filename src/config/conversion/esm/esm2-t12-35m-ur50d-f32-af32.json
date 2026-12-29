@@ -420,7 +420,7 @@
       "attention_general": {
         "kernel": "attention.wgsl",
         "entry": "main",
-        "digest": "sha256:9e066a9a201a8b10707995a4b64322c68641873afb017e8f96d5249edc6caf55"
+        "digest": "sha256:47f8c43e05ee728918f815e006933b2846aa3abc9c00a544f2adaa2dfdaa8275"
       },
       "residual_vec4": {
         "kernel": "residual_vec4.wgsl",

@@ -1,19 +1,19 @@
 // Fused Multi-Head Attention Kernel
 //
-// Implements fused Q @ K^T → scale → mask → softmax → @ V
-// Uses tiled/blocked approach to avoid materializing full attention matrix.
-// Supports grouped query attention (GQA) where numKVHeads < numHeads.
-//
-// Based on Flash Attention principles adapted for WebGPU.
+// Implements fused Q @ K^T -> scale -> mask -> softmax -> @ V for head_dim <= 64
+// using a 2D [4, 32, 1] d-split vec4 workgroup (128 threads, 6,160 B WebGPU
+// shared memory budget). Keeps the [ceil(query_len/32)*num_heads, 1, 1]
+// dispatch grid unchanged while coalescing 128-thread K/V loads into shared
+// memory, keeping per-thread Q/acc state in 4 vec4s, and uniformly pruning
+// out-of-range causal and sliding-window KV blocks.
 
-// Tile sizes for blocked attention
-const MAX_BLOCK_SIZE: u32 = 32u;
-const MAX_HEAD_TILE: u32 = 64u;
+const BLOCK_SIZE: u32 = 32u;
+const KV_BLOCK_SIZE: u32 = 8u;
+const D_LANES: u32 = 4u;
 const MAX_HEAD_DIM: u32 = 64u;
-
-override BLOCK_SIZE: u32 = 32u;       // Sequence tile size (must match WORKGROUP_SIZE)
-override HEAD_TILE: u32 = 64u;        // Head dimension tile
-override WORKGROUP_SIZE: u32 = 32u;   // One thread per query position
+const MAX_HEAD_VECS: u32 = 16u;
+const VECS_PER_LANE: u32 = 4u;
+const NEG_INF: f32 = -3.402823e+38;
 
 struct Uniforms {
     num_heads: u32,       // Number of query heads
@@ -45,14 +45,13 @@ struct Uniforms {
 @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
 @group(0) @binding(6) var<storage, read> page_table: array<u32>;
 
-// Shared memory for tiled computation
-var<workgroup> shared_K: array<f32, MAX_BLOCK_SIZE * MAX_HEAD_TILE>;
-var<workgroup> shared_V: array<f32, MAX_BLOCK_SIZE * MAX_HEAD_TILE>;
-var<workgroup> shared_scores: array<f32, MAX_BLOCK_SIZE * MAX_BLOCK_SIZE>;
+// Shared memory: 128 * 16 B (shared_block) + 1024 * 4 B (shared_dots) + 16 B (shared_seq_len) = 6,160 B.
+var<workgroup> shared_block: array<vec4<f32>, KV_BLOCK_SIZE * MAX_HEAD_VECS>;
+var<workgroup> shared_dots: array<f32, BLOCK_SIZE * KV_BLOCK_SIZE * D_LANES>;
+var<workgroup> shared_seq_len: u32;
 
 // Get KV head index for grouped query attention
 fn get_kv_head_idx(query_head_idx: u32) -> u32 {
-    // GQA: multiple query heads share one KV head
     let heads_per_kv = u.num_heads / u.num_kv_heads;
     return query_head_idx / heads_per_kv;
 }
@@ -61,21 +60,17 @@ fn is_bidirectional_span_visible(abs_query: u32, abs_key: u32) -> bool {
     if (u.bidirectional_span_length == 0u) {
         return false;
     }
-    let span_start = u.bidirectional_span_start;
-    let span_end = span_start + u.bidirectional_span_length;
-    return abs_query >= span_start
-        && abs_query < span_end
-        && abs_key >= span_start
-        && abs_key < span_end;
+    let s = u.bidirectional_span_start;
+    let len = u.bidirectional_span_length;
+    return abs_query >= s && (abs_query - s) < len
+        && abs_key >= s && (abs_key - s) < len;
 }
 
-// Check if position should be masked (causal + sliding window attention)
+// Check if position should be masked (causal + bidirectional span + sliding window)
 fn is_masked(query_pos: u32, key_pos: u32) -> bool {
-    // Compute absolute positions
     let abs_query = query_pos + u.start_pos;
     let abs_key = u.kv_start + key_pos;
 
-    // Causal mask: query can only attend to keys at same or earlier positions
     if (u.is_causal != 0u && abs_key > abs_query) {
         if (is_bidirectional_span_visible(abs_query, abs_key)) {
             return false;
@@ -83,11 +78,9 @@ fn is_masked(query_pos: u32, key_pos: u32) -> bool {
         return true;
     }
 
-    // Sliding window mask: query can only attend to keys within the window
-    // Key must be >= (query - window + 1), i.e., within the last `window` positions
     if (u.sliding_window > 0u && abs_query >= u.sliding_window) {
         if (abs_key < abs_query - u.sliding_window + 1u) {
-            return true;  // Key is too far in the past
+            return true;
         }
     }
 
@@ -108,161 +101,251 @@ fn get_kv_pos(key_pos: u32) -> u32 {
     return abs_key;
 }
 
-fn get_kv_len() -> u32 {
-    if (u.kv_len_source == 0u) {
-        return u.seq_len;
-    }
-    return kv_len_buffer[0];
-}
-
 // Main attention kernel - one workgroup per (query_block, head)
 // Workgroups are dispatched linearly as: numQueryBlocks * numHeads.
-// head_idx and query_block_idx are derived from workgroup_id.x.
-@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
+@compute @workgroup_size(D_LANES, BLOCK_SIZE, 1)
 fn main(
     @builtin(local_invocation_id) local_id: vec3<u32>,
     @builtin(workgroup_id) wg_id: vec3<u32>
 ) {
-    let linear = wg_id.x;
-    let head_idx = linear % u.num_heads;
-    let query_block_idx = linear / u.num_heads;
-    let thread_idx = local_id.x;
-
-    let kv_head_idx = get_kv_head_idx(head_idx);
     let head_dim = u.head_dim;
-    if (head_dim > MAX_HEAD_DIM) {
+    if (head_dim == 0u || head_dim > MAX_HEAD_DIM) {
         return;
     }
-    let seq_len = get_kv_len();
+
+    let d_lane = local_id.x;
+    let q_lane = local_id.y;
+    let linear_tid = q_lane * D_LANES + d_lane;
+
+    if (linear_tid == 0u) {
+        shared_seq_len = select(kv_len_buffer[0], u.seq_len, u.kv_len_source == 0u);
+    }
+    let seq_len = workgroupUniformLoad(&shared_seq_len);
+
+    let linear = wg_id.x;
+    let num_heads = u.num_heads;
+    let head_idx = linear % num_heads;
+    let query_block_idx = linear / num_heads;
+
+    let kv_head_idx = get_kv_head_idx(head_idx);
     let query_len = u.query_len;
     let scale = u.scale;
+    let head_vecs = (head_dim + 3u) / 4u;
 
-    // Query position this thread handles
-    let query_pos = query_block_idx * BLOCK_SIZE + thread_idx;
+    let query_pos = query_block_idx * BLOCK_SIZE + q_lane;
     let valid_query = query_pos < query_len;
 
-    // Initialize online softmax accumulators
-    var m_i: f32 = -3.402823e+38;  // -inf for max tracking
-    var l_i: f32 = 0.0;            // Sum of exp(x - max)
-    var acc: array<f32, MAX_HEAD_DIM>;       // Accumulator for output [head_dim], assuming head_dim <= MAX_HEAD_DIM
+    var q_local: array<vec4<f32>, VECS_PER_LANE>;
+    var acc: array<vec4<f32>, VECS_PER_LANE>;
 
-    // Initialize accumulator
-    for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-        acc[d] = 0.0;
-    }
-
-    // Load query for this thread into registers
-    var q_local: array<f32, MAX_HEAD_DIM>;
     if (valid_query) {
-        let q_offset = query_pos * u.num_heads * head_dim + head_idx * head_dim;
-        for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-            q_local[d] = Q[q_offset + d];
+        let q_offset = query_pos * num_heads * head_dim + head_idx * head_dim;
+        for (var i: u32 = 0u; i < VECS_PER_LANE; i = i + 1u) {
+            let d0 = (i * D_LANES + d_lane) * 4u;
+            var qv = vec4<f32>(0.0);
+            if (d0 + 3u < head_dim) {
+                let base = q_offset + d0;
+                qv = vec4<f32>(
+                    Q[base],
+                    Q[base + 1u],
+                    Q[base + 2u],
+                    Q[base + 3u]
+                );
+            } else if (d0 < head_dim) {
+                let base = q_offset + d0;
+                qv.x = Q[base];
+                if (d0 + 1u < head_dim) { qv.y = Q[base + 1u]; }
+                if (d0 + 2u < head_dim) { qv.z = Q[base + 2u]; }
+            }
+            q_local[i] = qv;
+            acc[i] = vec4<f32>(0.0);
         }
     }
 
-    // Process key-value blocks
-    let num_kv_blocks = (seq_len + BLOCK_SIZE - 1u) / BLOCK_SIZE;
+    var m_i: f32 = NEG_INF;
+    var l_i: f32 = 0.0;
 
-    for (var kv_block: u32 = 0u; kv_block < num_kv_blocks; kv_block = kv_block + 1u) {
-        let kv_block_start = kv_block * BLOCK_SIZE;
+    // Uniform overflow-safe KV block pruning
+    let block_first_q = query_block_idx * BLOCK_SIZE;
+    let block_q_end = min(query_len, block_first_q + BLOCK_SIZE);
+    let num_kv_blocks = (seq_len + KV_BLOCK_SIZE - 1u) / KV_BLOCK_SIZE;
+    var kv_block_begin: u32 = 0u;
+    var kv_block_end: u32 = num_kv_blocks;
 
-        // Collaborative load of K block into shared memory
-        let k_load_idx = kv_block_start + thread_idx;
-        if (k_load_idx < seq_len) {
-            let k_idx = get_kv_pos(k_load_idx);
-            let k_offset = k_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
-            for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-                shared_K[thread_idx * head_dim + d] = K[k_offset + d];
+    if (block_first_q >= query_len || seq_len == 0u) {
+        kv_block_end = 0u;
+    } else {
+        let block_last_q = block_q_end - 1u;
+        let no_q_wrap = block_last_q <= 0xffffffffu - u.start_pos;
+        let no_kv_wrap = (seq_len - 1u) <= 0xffffffffu - u.kv_start;
+        if (no_q_wrap && no_kv_wrap) {
+            if (u.is_causal != 0u && u.bidirectional_span_length == 0u) {
+                let block_max_abs_q = block_last_q + u.start_pos;
+                if (block_max_abs_q < u.kv_start) {
+                    kv_block_end = 0u;
+                } else {
+                    let diff = block_max_abs_q - u.kv_start;
+                    if (diff < seq_len) {
+                        let block_max_key_pos = diff + 1u;
+                        kv_block_end = (block_max_key_pos + KV_BLOCK_SIZE - 1u) / KV_BLOCK_SIZE;
+                    }
+                }
             }
-        } else {
-            for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-                shared_K[thread_idx * head_dim + d] = 0.0;
+            if (u.sliding_window > 0u) {
+                let block_min_abs_q = block_first_q + u.start_pos;
+                if (block_min_abs_q >= u.sliding_window) {
+                    let block_min_abs_key = block_min_abs_q - u.sliding_window + 1u;
+                    if (block_min_abs_key > u.kv_start) {
+                        let block_min_key_pos = min(seq_len, block_min_abs_key - u.kv_start);
+                        kv_block_begin = block_min_key_pos / KV_BLOCK_SIZE;
+                    }
+                }
             }
         }
+    }
 
-        // Load V block
-        let v_load_idx = kv_block_start + thread_idx;
-        if (v_load_idx < seq_len) {
-            let v_idx = get_kv_pos(v_load_idx);
-            let v_offset = v_idx * u.num_kv_heads * head_dim + kv_head_idx * head_dim;
-            for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-                shared_V[thread_idx * head_dim + d] = V[v_offset + d];
+    let kv_stride = u.num_kv_heads * head_dim;
+    let load_k = linear_tid / MAX_HEAD_VECS;
+    let load_v = linear_tid % MAX_HEAD_VECS;
+    let load_d0 = load_v * 4u;
+
+    for (var kv_block: u32 = kv_block_begin; kv_block < kv_block_end; kv_block = kv_block + 1u) {
+        let kv_block_start = kv_block * KV_BLOCK_SIZE;
+        let kp_load = kv_block_start + load_k;
+
+        // Collaborative coalesced load of K block (128 threads = 8 keys * 16 vec4s)
+        if (kp_load < seq_len && load_v < head_vecs) {
+            let k_idx = get_kv_pos(kp_load);
+            let base = k_idx * kv_stride + kv_head_idx * head_dim + load_d0;
+            if (load_d0 + 3u < head_dim) {
+                shared_block[linear_tid] = vec4<f32>(
+                    K[base],
+                    K[base + 1u],
+                    K[base + 2u],
+                    K[base + 3u]
+                );
+            } else {
+                var kv = vec4<f32>(0.0);
+                kv.x = K[base];
+                if (load_d0 + 1u < head_dim) { kv.y = K[base + 1u]; }
+                if (load_d0 + 2u < head_dim) { kv.z = K[base + 2u]; }
+                shared_block[linear_tid] = kv;
             }
         } else {
-            for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-                shared_V[thread_idx * head_dim + d] = 0.0;
-            }
+            shared_block[linear_tid] = vec4<f32>(0.0);
         }
 
         workgroupBarrier();
 
-        // Compute attention scores for this block
+        // Compute partial Q @ K^T dot products across the 4 d_lanes
         if (valid_query) {
-            // Find max in this block (for numerical stability)
-            var block_max: f32 = -3.402823e+38;
-
-            for (var k: u32 = 0u; k < BLOCK_SIZE; k = k + 1u) {
-                let key_pos = kv_block_start + k;
-                if (key_pos >= seq_len) { continue; }
-
-                // Check causal mask
-                if (is_masked(query_pos, key_pos)) { continue; }
-
-                // Compute Q @ K^T for this position
-                var score: f32 = 0.0;
-                for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-                    score = score + q_local[d] * shared_K[k * head_dim + d];
+            for (var k: u32 = 0u; k < KV_BLOCK_SIZE; k = k + 1u) {
+                let kp = kv_block_start + k;
+                var partial: f32 = 0.0;
+                if (kp < seq_len && !is_masked(query_pos, kp)) {
+                    let key_row = k * MAX_HEAD_VECS + d_lane;
+                    for (var i: u32 = 0u; i < VECS_PER_LANE; i = i + 1u) {
+                        partial = partial + dot(q_local[i], shared_block[key_row + i * D_LANES]);
+                    }
                 }
-                score = score * scale;
+                shared_dots[(q_lane * KV_BLOCK_SIZE + k) * D_LANES + d_lane] = partial;
+            }
+        }
 
-                // Gemma 2 attention softcapping: score = tanh(score / softcap) * softcap
-                if (u.attn_softcap > 0.0) {
-                    score = tanh(score / u.attn_softcap) * u.attn_softcap;
+        workgroupBarrier();
+
+        // Collaborative coalesced load of V block into shared_block
+        if (kp_load < seq_len && load_v < head_vecs) {
+            let v_idx = get_kv_pos(kp_load);
+            let base = v_idx * kv_stride + kv_head_idx * head_dim + load_d0;
+            if (load_d0 + 3u < head_dim) {
+                shared_block[linear_tid] = vec4<f32>(
+                    V[base],
+                    V[base + 1u],
+                    V[base + 2u],
+                    V[base + 3u]
+                );
+            } else {
+                var vv = vec4<f32>(0.0);
+                vv.x = V[base];
+                if (load_d0 + 1u < head_dim) { vv.y = V[base + 1u]; }
+                if (load_d0 + 2u < head_dim) { vv.z = V[base + 2u]; }
+                shared_block[linear_tid] = vv;
+            }
+        } else {
+            shared_block[linear_tid] = vec4<f32>(0.0);
+        }
+
+        workgroupBarrier();
+
+        // Online softmax and V accumulation
+        if (valid_query) {
+            var scores: array<f32, KV_BLOCK_SIZE> = array<f32, KV_BLOCK_SIZE>();
+            var key_active: array<u32, KV_BLOCK_SIZE> = array<u32, KV_BLOCK_SIZE>();
+            var any_active: u32 = 0u;
+            var block_max: f32 = NEG_INF;
+
+            for (var k: u32 = 0u; k < KV_BLOCK_SIZE; k = k + 1u) {
+                let kp = kv_block_start + k;
+                if (kp < seq_len && !is_masked(query_pos, kp)) {
+                    key_active[k] = 1u;
+                    any_active = 1u;
+                    let db = (q_lane * KV_BLOCK_SIZE + k) * D_LANES;
+                    let dot_total = (shared_dots[db] + shared_dots[db + 1u])
+                        + (shared_dots[db + 2u] + shared_dots[db + 3u]);
+                    var s = dot_total * scale;
+                    if (u.attn_softcap > 0.0) {
+                        s = tanh(s / u.attn_softcap) * u.attn_softcap;
+                    }
+                    scores[k] = s;
+                    block_max = max(block_max, s);
                 }
-
-                block_max = max(block_max, score);
-                shared_scores[thread_idx * BLOCK_SIZE + k] = score;
             }
 
-            // Online softmax update
-            let m_new = max(m_i, block_max);
-            let correction = exp(m_i - m_new);
-
-            // Rescale previous accumulator
-            l_i = l_i * correction;
-            for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-                acc[d] = acc[d] * correction;
-            }
-
-            // Add contribution from this block
-            for (var k: u32 = 0u; k < BLOCK_SIZE; k = k + 1u) {
-                let key_pos = kv_block_start + k;
-                if (key_pos >= seq_len) { continue; }
-                if (is_masked(query_pos, key_pos)) { continue; }
-
-                let score = shared_scores[thread_idx * BLOCK_SIZE + k];
-                let p = exp(score - m_new);
-                l_i = l_i + p;
-
-                // Accumulate V contribution
-                for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-                    acc[d] = acc[d] + p * shared_V[k * head_dim + d];
+            if (any_active != 0u) {
+                let m_new = max(m_i, block_max);
+                let correction = exp(m_i - m_new);
+                l_i = l_i * correction;
+                for (var i: u32 = 0u; i < VECS_PER_LANE; i = i + 1u) {
+                    acc[i] = acc[i] * correction;
                 }
-            }
 
-            m_i = m_new;
+                for (var k: u32 = 0u; k < KV_BLOCK_SIZE; k = k + 1u) {
+                    if (key_active[k] == 0u) { continue; }
+                    let p = exp(scores[k] - m_new);
+                    l_i = l_i + p;
+                    let value_row = k * MAX_HEAD_VECS + d_lane;
+                    for (var i: u32 = 0u; i < VECS_PER_LANE; i = i + 1u) {
+                        acc[i] = fma(vec4<f32>(p), shared_block[value_row + i * D_LANES], acc[i]);
+                    }
+                }
+                m_i = m_new;
+            }
         }
 
         workgroupBarrier();
     }
 
-    // Normalize by sum and write output
-    // Always write output when valid_query - write zeros if l_i is 0 to avoid garbage
+    // Normalize by sum and write output (always writes zeros when l_i == 0)
     if (valid_query) {
-        let out_offset = query_pos * u.num_heads * head_dim + head_idx * head_dim;
+        let out_offset = query_pos * num_heads * head_dim + head_idx * head_dim;
         let inv_l_i = select(0.0, 1.0 / l_i, l_i > 0.0);
-        for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
-            output[out_offset + d] = acc[d] * inv_l_i;
+        for (var i: u32 = 0u; i < VECS_PER_LANE; i = i + 1u) {
+            let d0 = (i * D_LANES + d_lane) * 4u;
+            if (d0 + 3u < head_dim) {
+                let out_vec = acc[i] * inv_l_i;
+                let base = out_offset + d0;
+                output[base] = out_vec.x;
+                output[base + 1u] = out_vec.y;
+                output[base + 2u] = out_vec.z;
+                output[base + 3u] = out_vec.w;
+            } else if (d0 < head_dim) {
+                let out_vec = acc[i] * inv_l_i;
+                let base = out_offset + d0;
+                output[base] = out_vec.x;
+                if (d0 + 1u < head_dim) { output[base + 1u] = out_vec.y; }
+                if (d0 + 2u < head_dim) { output[base + 2u] = out_vec.z; }
+            }
         }
     }
 }

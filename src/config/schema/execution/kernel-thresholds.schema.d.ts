@@ -148,13 +148,13 @@ export interface AttentionThresholdsSchema {
 
   /**
    * Shared memory requirement for large tiled attention (F32 KV).
-   * @default 20480
+   * @default 6160
    */
   largeSharedF32: number;
 
   /**
    * Shared memory requirement for large tiled attention (F16 KV).
-   * @default 49152
+   * @default 5136
    */
   largeSharedF16: number;
 

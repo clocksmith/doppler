@@ -7401,10 +7401,10 @@
     "prefill": {
      "wgsl": "attention.wgsl",
      "entryPoint": "main",
-     "workgroup": [64,1,1],
+     "workgroup": [4,32,1],
      "requires": [],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_large"},
+     "variantMetadata": {"tier":"tiled_large","queryBlockSize":32,"requiredShared":6160},
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["esm/esm2-t12-35m-ur50d-f32-af32"],
@@ -7611,10 +7611,10 @@
     "prefill_f16": {
      "wgsl": "attention_f16.wgsl",
      "entryPoint": "main",
-     "workgroup": [64,1,1],
+     "workgroup": [4,32,1],
      "requires": ["shader-f16"],
      "outputDtype": "f16",
-     "variantMetadata": {"tier":"tiled_large"},
+     "variantMetadata": {"tier":"tiled_large","queryBlockSize":32,"requiredShared":5136},
      "reachability": {
       "status": "model-selectable",
       "inlineConfigs": [],
@@ -7767,10 +7767,10 @@
     "prefill_f16kv": {
      "wgsl": "attention_f16kv.wgsl",
      "entryPoint": "main",
-     "workgroup": [64,1,1],
+     "workgroup": [4,32,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_large"},
+     "variantMetadata": {"tier":"tiled_large","queryBlockSize":32,"requiredShared":5136},
      "reachability": {
       "status": "model-selectable",
       "inlineConfigs": [],
@@ -8588,7 +8588,7 @@
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f16",
-     "variantMetadata": {"tier":"tiled_large","maxKVLen":2048},
+     "variantMetadata": {"tier":"tiled_large","maxKVLen":2048,"requiredShared":10272},
      "description": "Paged decode kernel - f16 Q/K/V with page table indirection",
      "reachability": {
       "status": "model-selectable",
@@ -8623,7 +8623,7 @@
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_large","maxKVLen":2048},
+     "variantMetadata": {"tier":"tiled_large","maxKVLen":2048,"requiredShared":10272},
      "description": "Paged decode kernel - f16 KV with page table indirection",
      "reachability": {
       "status": "model-selectable",
