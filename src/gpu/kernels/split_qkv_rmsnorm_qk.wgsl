@@ -113,14 +113,10 @@ fn main(
         return;
     }
 
-    let elements_per_thread = (u.head_dim + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
     var local_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < u.head_dim) {
-            let x = load_qk_value(group_idx, idx);
-            local_sum_sq = local_sum_sq + x * x;
-        }
+    for (var idx: u32 = thread_idx; idx < u.head_dim; idx = idx + WORKGROUP_SIZE) {
+        let x = load_qk_value(group_idx, idx);
+        local_sum_sq = local_sum_sq + x * x;
     }
 
     shared_sum[thread_idx] = local_sum_sq;
@@ -136,11 +132,8 @@ fn main(
     let inv_rms = 1.0 / sqrt(shared_sum[0] / f32(u.head_dim) + u.eps);
     workgroupBarrier();
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < u.head_dim) {
-            let result = load_qk_value(group_idx, idx) * inv_rms * apply_weight(load_weight(group_idx, idx));
-            store_qk_value(group_idx, idx, result);
-        }
+    for (var idx: u32 = thread_idx; idx < u.head_dim; idx = idx + WORKGROUP_SIZE) {
+        let result = load_qk_value(group_idx, idx) * inv_rms * apply_weight(load_weight(group_idx, idx));
+        store_qk_value(group_idx, idx, result);
     }
 }

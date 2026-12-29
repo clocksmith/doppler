@@ -349,7 +349,7 @@
       "layernorm": {
         "kernel": "layernorm.wgsl",
         "entry": "main",
-        "digest": "sha256:8ff885017bfcfc8fdb8d16e09c358c000830bfd5fbf3d87187694edb0cb44f7c"
+        "digest": "sha256:06466491ca4e181d4dbf354a7cac557678a589552063631a4be6467d7c91eb6e"
       },
       "tiled": {
         "kernel": "matmul_f32.wgsl",

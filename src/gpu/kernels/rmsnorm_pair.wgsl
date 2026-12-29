@@ -129,15 +129,11 @@ fn main(
     }
 
     let base_offset = token_idx * size;
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
 
     var input_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let source = input[base_offset + idx];
-            input_sum_sq = input_sum_sq + source * source;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let source = input[base_offset + idx];
+        input_sum_sq = input_sum_sq + source * source;
     }
 
     let input_total = reduce_workgroup_sum(input_sum_sq, thread_idx);
@@ -145,26 +141,20 @@ fn main(
     workgroupBarrier();
 
     var post_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let post = compute_post(base_offset, idx, input_inv_rms);
-            shared_post[idx] = post;
-            post_output[base_offset + idx] = post;
-            post_sum_sq = post_sum_sq + post * post;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let post = compute_post(base_offset, idx, input_inv_rms);
+        shared_post[idx] = post;
+        post_output[base_offset + idx] = post;
+        post_sum_sq = post_sum_sq + post * post;
     }
 
     let post_total = reduce_workgroup_sum(post_sum_sq, thread_idx);
     let post_inv_rms = 1.0 / sqrt(post_total / f32(size) + u.eps);
     workgroupBarrier();
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let post = shared_post[idx];
-            pre_output[base_offset + idx] = post * post_inv_rms * apply_weight(load_pre_weight(idx));
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let post = shared_post[idx];
+        pre_output[base_offset + idx] = post * post_inv_rms * apply_weight(load_pre_weight(idx));
     }
 }
 
@@ -184,15 +174,11 @@ fn main_subgroup(
     }
 
     let base_offset = token_idx * size;
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
 
     var input_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let source = input[base_offset + idx];
-            input_sum_sq = input_sum_sq + source * source;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let source = input[base_offset + idx];
+        input_sum_sq = input_sum_sq + source * source;
     }
 
     let input_total = reduce_subgroup_sum(input_sum_sq, thread_idx, sg_lane, sg_size);
@@ -200,25 +186,19 @@ fn main_subgroup(
     workgroupBarrier();
 
     var post_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let post = compute_post(base_offset, idx, input_inv_rms);
-            shared_post[idx] = post;
-            post_output[base_offset + idx] = post;
-            post_sum_sq = post_sum_sq + post * post;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let post = compute_post(base_offset, idx, input_inv_rms);
+        shared_post[idx] = post;
+        post_output[base_offset + idx] = post;
+        post_sum_sq = post_sum_sq + post * post;
     }
 
     let post_total = reduce_subgroup_sum(post_sum_sq, thread_idx, sg_lane, sg_size);
     let post_inv_rms = 1.0 / sqrt(post_total / f32(size) + u.eps);
     workgroupBarrier();
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let post = shared_post[idx];
-            pre_output[base_offset + idx] = post * post_inv_rms * apply_weight(load_pre_weight(idx));
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let post = shared_post[idx];
+        pre_output[base_offset + idx] = post * post_inv_rms * apply_weight(load_pre_weight(idx));
     }
 }

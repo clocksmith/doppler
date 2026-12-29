@@ -6073,6 +6073,7 @@
         "tests/gpu/device-ownership-contract.test.js",
         "tests/gpu/dispatch-device-loss-context.test.js",
         "tests/gpu/energy-cleanup.test.js",
+        "tests/gpu/forward-norm-striped-parity-gpu.test.js",
         "tests/gpu/fused-ffn-uniform-layout.test.js",
         "tests/gpu/gated-delta-conv-grid-gpu.test.js",
         "tests/gpu/gather-contract.test.js",

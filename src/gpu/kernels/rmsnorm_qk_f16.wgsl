@@ -26,11 +26,11 @@ struct Uniforms {
 @group(0) @binding(5) var<storage, read> k_weight: array<u32>;
 @group(0) @binding(6) var<storage, read_write> k_output: array<f16>;
 
-var<workgroup> shared_sum: array<f16, MAX_WORKGROUP_SIZE>;
+var<workgroup> shared_sum: array<f32, MAX_WORKGROUP_SIZE>;
 
-fn apply_weight(w: f16) -> f16 {
+fn apply_weight(w: f32) -> f32 {
     if (RMS_NORM_OFFSET) {
-        return f16(1.0) + w;
+        return 1.0 + w;
     }
     return w;
 }
@@ -39,37 +39,37 @@ fn row_index(wg_id: vec3<u32>) -> u32 {
     return wg_id.y * max(u.row_stride, 1u) + wg_id.x;
 }
 
-fn load_value(row: u32, idx: u32) -> f16 {
+fn load_value(row: u32, idx: u32) -> f32 {
     if (row < u.q_rows) {
-        return q_input[row * u.head_dim + idx];
+        return f32(q_input[row * u.head_dim + idx]);
     }
     let k_row = row - u.q_rows;
-    return k_input[k_row * u.head_dim + idx];
+    return f32(k_input[k_row * u.head_dim + idx]);
 }
 
-fn load_weight(row: u32, idx: u32) -> f16 {
+fn load_weight(row: u32, idx: u32) -> f32 {
     if (row < u.q_rows) {
         if (Q_WEIGHT_IS_F16) {
             let packed = q_weight[idx >> 1u];
             let pair = unpack2x16float(packed);
-            return f16(select(pair.x, pair.y, (idx & 1u) == 1u));
+            return select(pair.x, pair.y, (idx & 1u) == 1u);
         }
-        return f16(bitcast<f32>(q_weight[idx]));
+        return bitcast<f32>(q_weight[idx]);
     }
     if (K_WEIGHT_IS_F16) {
         let packed = k_weight[idx >> 1u];
         let pair = unpack2x16float(packed);
-        return f16(select(pair.x, pair.y, (idx & 1u) == 1u));
+        return select(pair.x, pair.y, (idx & 1u) == 1u);
     }
-    return f16(bitcast<f32>(k_weight[idx]));
+    return bitcast<f32>(k_weight[idx]);
 }
 
-fn store_value(row: u32, idx: u32, value: f16) {
+fn store_value(row: u32, idx: u32, value: f32) {
     if (row < u.q_rows) {
-        q_output[row * u.head_dim + idx] = value;
+        q_output[row * u.head_dim + idx] = f16(value);
     } else {
         let k_row = row - u.q_rows;
-        k_output[k_row * u.head_dim + idx] = value;
+        k_output[k_row * u.head_dim + idx] = f16(value);
     }
 }
 
@@ -86,37 +86,11 @@ fn main(
 
     let thread_idx = local_id.x;
     let size = u.head_dim;
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
 
-    var local_max: f16 = f16(0.0);
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            local_max = max(local_max, abs(load_value(row, idx)));
-        }
-    }
-
-    shared_sum[thread_idx] = local_max;
-    workgroupBarrier();
-
-    for (var stride: u32 = WORKGROUP_SIZE / 2u; stride > 0u; stride = stride >> 1u) {
-        if (thread_idx < stride) {
-            shared_sum[thread_idx] = max(shared_sum[thread_idx], shared_sum[thread_idx + stride]);
-        }
-        workgroupBarrier();
-    }
-
-    let row_scale = select(f16(1.0), shared_sum[0], shared_sum[0] > f16(0.0));
-    workgroupBarrier();
-
-    var local_sum_sq: f16 = f16(0.0);
-    let inv_size = f16(1.0) / f16(size);
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_value(row, idx) / row_scale;
-            local_sum_sq = local_sum_sq + (x * x) * inv_size;
-        }
+    var local_sum_sq: f32 = 0.0;
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_value(row, idx);
+        local_sum_sq = local_sum_sq + x * x;
     }
 
     shared_sum[thread_idx] = local_sum_sq;
@@ -129,15 +103,11 @@ fn main(
         workgroupBarrier();
     }
 
-    let eps_scaled = f16(u.eps) / (row_scale * row_scale);
-    let inv_rms = (f16(1.0) / row_scale) / sqrt(shared_sum[0] + eps_scaled);
+    let inv_rms = 1.0 / sqrt(shared_sum[0] / f32(size) + u.eps);
     workgroupBarrier();
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let result = load_value(row, idx) * inv_rms * apply_weight(load_weight(row, idx));
-            store_value(row, idx, result);
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let result = load_value(row, idx) * inv_rms * apply_weight(load_weight(row, idx));
+        store_value(row, idx, result);
     }
 }

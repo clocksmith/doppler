@@ -104,24 +104,17 @@ fn main(
     }
 
     let base_offset = token_idx * size;
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
 
     var sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            sum_sq = sum_sq + write_residual(base_offset, idx);
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        sum_sq = sum_sq + write_residual(base_offset, idx);
     }
 
     let total = reduce_subgroup_sum(sum_sq, thread_idx, sg_lane, sg_size);
     let inv_rms = 1.0 / sqrt(total / f32(size) + u.eps);
     workgroupBarrier();
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            write_norm(base_offset, idx, inv_rms);
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        write_norm(base_offset, idx, inv_rms);
     }
 }

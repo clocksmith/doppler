@@ -42,15 +42,11 @@ fn main(
     return;
   }
   let base = token * params.hidden_size;
-  let elements_per_thread = (params.hidden_size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
   var local_sum_sq = 0.0;
-  for (var element = 0u; element < elements_per_thread; element = element + 1u) {
-    let index = thread_index * elements_per_thread + element;
-    if (index < params.hidden_size) {
-      let value = input[base + index] + residual[base + index];
-      prenorm_sum[base + index] = value;
-      local_sum_sq = local_sum_sq + value * value;
-    }
+  for (var index = thread_index; index < params.hidden_size; index = index + WORKGROUP_SIZE) {
+    let value = input[base + index] + residual[base + index];
+    prenorm_sum[base + index] = value;
+    local_sum_sq = local_sum_sq + value * value;
   }
   let total_sum = reduce_sum(local_sum_sq, thread_index);
   if (thread_index == 0u) {

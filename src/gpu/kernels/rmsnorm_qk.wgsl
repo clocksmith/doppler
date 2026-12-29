@@ -92,7 +92,7 @@ fn main(
     var local_sum_sq = 0.0;
     var correction = 0.0;
     for (var i = 0u; i < elements_per_thread; i++) {
-        let idx = thread_idx * elements_per_thread + i;
+        let idx = i * WORKGROUP_SIZE + thread_idx;
         var x = 0.0;
         if (idx < size) { x = load_value(row, idx); }
         let square = x * x;
@@ -132,11 +132,8 @@ fn main(
 
     workgroupBarrier();
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let result = load_value(row, idx) * inv_rms * apply_weight(load_weight(row, idx));
-            store_value(row, idx, result);
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let result = load_value(row, idx) * inv_rms * apply_weight(load_weight(row, idx));
+        store_value(row, idx, result);
     }
 }

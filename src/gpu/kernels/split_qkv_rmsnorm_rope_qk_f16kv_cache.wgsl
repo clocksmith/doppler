@@ -178,14 +178,10 @@ fn main(
         return;
     }
 
-    let elements_per_thread = (u.head_dim + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
     var local_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < u.head_dim) {
-            let x = load_qk_value(group_idx, idx);
-            local_sum_sq = local_sum_sq + x * x;
-        }
+    for (var idx: u32 = thread_idx; idx < u.head_dim; idx = idx + WORKGROUP_SIZE) {
+        let x = load_qk_value(group_idx, idx);
+        local_sum_sq = local_sum_sq + x * x;
     }
 
     shared_sum[thread_idx] = local_sum_sq;
@@ -201,17 +197,12 @@ fn main(
     let inv_rms = 1.0 / sqrt(shared_sum[0] / f32(u.head_dim) + u.eps);
     workgroupBarrier();
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
+    for (var idx: u32 = thread_idx; idx < u.head_dim; idx = idx + WORKGROUP_SIZE) {
         copy_non_rotary_qk_value(group_idx, idx, inv_rms);
     }
 
     let half_dim = rotary_half_dim();
-    let pairs_per_thread = (half_dim + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
-    for (var i: u32 = 0u; i < pairs_per_thread; i = i + 1u) {
-        let pair_idx = thread_idx * pairs_per_thread + i;
-        if (pair_idx < half_dim) {
-            store_rotated_qk_pair(group_idx, pair_idx, inv_rms);
-        }
+    for (var pair_idx: u32 = thread_idx; pair_idx < half_dim; pair_idx = pair_idx + WORKGROUP_SIZE) {
+        store_rotated_qk_pair(group_idx, pair_idx, inv_rms);
     }
 }
