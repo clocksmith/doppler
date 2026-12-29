@@ -12,6 +12,7 @@ export interface VariantMetadata {
   outputBinding?: number;
   maxKVLen?: number;
   subgroupPartitionLanes?: number;
+  exactSubgroupSize?: number;
   headKDim?: number;
   maxHeadVDim?: number;
   stateComponents?: number;

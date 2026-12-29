@@ -1,5 +1,6 @@
 import { markWarmed as markKernelCacheWarmed } from "../../../../gpu/kernel-selection-log.js";
 import { getKernelCapabilities } from "../../../../gpu/device.js";
+import { assertSubgroupPartition, fixedSubgroupSize, describeSubgroupRequirements } from "../../../../gpu/kernels/kernel-geometry.js";
 import { log } from "../../../../debug/index.js";
 import { resolveKernelPath, getKernelPathStats, getKernelPathActivationDtype, getKernelPathOutputDtype, getKernelPathKVDtype, getKernelPathAttentionVariant, setActiveKernelPath } from "../../../../config/kernel-path-loader.js";
 import { prewarmKernels } from "../../../../gpu/kernels/kernel-prewarm.js";
@@ -495,6 +496,54 @@ export function assertDecodeLengthLimits(modelConfig, kernelPath, maxSeqLen) {
     const keys = isSlidingLayerType(modelConfig.layerTypes?.[layer]) ? Math.min(window, maxSeqLen) : maxSeqLen;
     if (keys > maxKVLen) {
       throw new Error(`Attention kernel "${variant}" requires maxSeqLen <= ${maxKVLen}; got ${maxSeqLen}.`);
+    }
+  }
+}
+
+export function assertKernelPathSubgroupRequirements(modelConfig, kernelPath, capabilities, partition = null) {
+  if (!kernelPath) return;
+  const summary = describeSubgroupRequirements({
+    kernelPath,
+    modelConfig,
+    layerRange: partition?.layerRange ?? null,
+    hasEmbedding: partition ? partition.hasEmbedding : true,
+    hasLmHead: partition ? partition.hasLmHead : true,
+  });
+  if (summary.unresolvedAmbiguousSteps.length > 0) {
+    const first = summary.unresolvedAmbiguousSteps[0];
+    const candidates = [
+      ...first.candidatePartitionLanes.map((lanes) => `subgroupPartitionLanes=${lanes}`),
+      ...first.candidateExactSubgroupSizes.map((size) => `exactSubgroupSize=${size}`),
+    ].join(', ');
+    throw new Error(
+      `Kernel path "${kernelPath.id ?? 'inline'}" step "${first.op}" (${first.phase}, ${first.kernel}#${first.entry}) ` +
+      `matches multiple subgroup-constrained variants (${candidates}) without disambiguating constants.`
+    );
+  }
+  if (summary.requirements.length === 0) return;
+  if (capabilities?.hasSubgroups !== true) {
+    const first = summary.requirements[0];
+    const need = first.exactSubgroupSize != null
+      ? `fixed subgroup size ${first.exactSubgroupSize}`
+      : `subgroup partitions of ${first.subgroupPartitionLanes} lanes`;
+    throw new Error(
+      `Kernel path "${kernelPath.id ?? 'inline'}" step "${first.op}" (${first.variant}) requires ` +
+      `WebGPU "subgroups" feature (${need}), which this adapter does not provide.`
+    );
+  }
+  const adapterInfo = capabilities.adapterInfo ?? null;
+  for (const lanes of summary.subgroupPartitionLanes) {
+    assertSubgroupPartition(lanes, adapterInfo);
+  }
+  for (const exact of summary.exactSubgroupSizes) {
+    if (fixedSubgroupSize(adapterInfo) !== exact) {
+      const req = summary.requirements.find((entry) => entry.exactSubgroupSize === exact);
+      const min = adapterInfo?.subgroupMinSize;
+      const max = adapterInfo?.subgroupMaxSize;
+      throw new Error(
+        `Kernel "${req?.variant ?? 'unknown'}" requires a fixed subgroup size of ${exact}; ` +
+        `adapter range ${min}..${max} is unsupported or unavailable.`
+      );
     }
   }
 }

@@ -16,6 +16,9 @@ import { ORDERED_LAYER_PARTITION_SCHEMA, hashLayerPartitionPlan, getPartitionAct
 import { markDeviceWeights, getDeviceMemorySnapshot } from "../../../../memory/device-budget.js";
 import { prepareResidentPartitionPipelines } from './resident-pipeline-preparation.js';
 import { runResidentPartitionWarmup } from './resident-partition-warmup.js';
+import { getKernelCapabilities } from "../../../../gpu/device.js";
+import { resolveActiveExecutionPlan } from "../execution/execution-plan.js";
+import { assertKernelPathSubgroupRequirements } from "../loading/model-load.js";
 
 /** @type {import('./resident-partition.js').createResidentPartitionSession} */
 export async function createResidentPartitionSession(pipeline, allocation, tokens, closeProgram, signal, onLoadProgress) {
@@ -32,6 +35,14 @@ export async function createResidentPartitionSession(pipeline, allocation, token
     if (owner.modelPartition?.index !== allocation.index
       || hashLayerPartitionPlan(owner.modelPartition.plan) !== allocation.planId) {
       throw new Error('Loaded pipeline partition differs from its accepted allocation.');
+    }
+    const activeKernelPath = owner.executionPlanState
+      ? resolveActiveExecutionPlan(owner.executionPlanState).kernelPath
+      : owner.resolvedKernelPath ?? null;
+    if (activeKernelPath) {
+      let capabilities = null;
+      try { capabilities = getKernelCapabilities(); } catch { capabilities = null; }
+      assertKernelPathSubgroupRequirements(owner.modelConfig, activeKernelPath, capabilities, partition);
     }
     // Every pipeline the stage can request is created before readiness, so a
     // provider compile failure or crash happens at opening, not mid-answer.

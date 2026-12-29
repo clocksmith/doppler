@@ -21,6 +21,7 @@ const modules = {
     export const initTokenizerFromManifest = async () => ({ getVocabSize: () => 32 });
     export const assertManifestComputeLaneBinding = () => {};
     export const assertDecodeLengthLimits = () => {};
+    export const assertKernelPathSubgroupRequirements = () => {};
   `,
   './execution/execution-v1.js': `export const hasExecutionV1 = () => false; export const applyExecutionV1RuntimeConfig = () => {};`,
   './init.js': `

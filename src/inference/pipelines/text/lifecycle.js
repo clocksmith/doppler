@@ -23,6 +23,7 @@ import {
   applyModelBatchingRuntimeDefaults,
   resolveKernelPathState,
   assertDecodeLengthLimits,
+  assertKernelPathSubgroupRequirements,
   initTokenizerFromManifest,
   assertManifestComputeLaneBinding,
 } from "./loading/model-load.js";
@@ -275,6 +276,7 @@ export async function loadModel(manifest, options = {}) {
     this._resolveLayerPipeline();
     assertHyperConnectionLoad(this);
     assertAttentionWindowShaders(this.modelConfig, this.resolvedKernelPath);
+    if (this.useGPU) assertKernelPathSubgroupRequirements(this.modelConfig, this.resolvedKernelPath, capabilities, resolveLayerPartition(manifest, this.modelPartition));
     log.debug('Pipeline', `Config resolution complete (${configResolutionPhase} phases)`);
 
     const cfg = this.modelConfig;

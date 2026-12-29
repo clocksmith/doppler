@@ -2,6 +2,7 @@ import { KERNEL_CONFIGS } from '../config/kernel-registry-contract.js';
 import { allowsKernelRemap, mergeKernelPathPolicy } from '../config/merge/kernel-path-policy.js';
 import { DEFAULT_RUNTIME_CONFIG } from '../config/schema/runtime/doppler.schema.js';
 import rules from '../rules/inference/capability-transforms.rules.json' with { type: 'json' };
+export { describeSubgroupRequirements } from '../gpu/kernels/kernel-geometry.js';
 
 /** @type {Record<string, string>} */
 const FEATURE_OF_CAPABILITY = { hasF16: 'shader-f16', hasSubgroups: 'subgroups' };

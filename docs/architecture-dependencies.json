@@ -5914,6 +5914,7 @@
         "tests/config/speculation-self-schema.test.js",
         "tests/config/subgroup-lanes-refusal.test.js",
         "tests/config/subgroup-partition.test.js",
+        "tests/config/subgroup-preflight.test.js",
         "tests/config/subgroup-workgroup-rows.test.js",
         "tests/config/summarize-conversion-reports.test.js",
         "tests/config/support-matrix-contract.test.js",
@@ -9201,7 +9202,7 @@
     {
       "file": "tests/inference/partition-load-session-order.test.js",
       "kind": "dynamic",
-      "line": 49,
+      "line": 50,
       "expression": "import(target)"
     },
     {

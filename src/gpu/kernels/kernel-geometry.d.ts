@@ -29,3 +29,51 @@ export declare function assertQKVSizes(
   kernel: string,
   options: { qSize: number; kSize: number; vSize: number; numHeads: number; numKVHeads: number; headDim: number }
 ): void;
+
+export type SubgroupRequirementPhase = 'prefill' | 'decode' | 'preLayer' | 'postLayer' | 'sampling' | 'manifest';
+
+export interface SubgroupRequirementEntry {
+  readonly op: string;
+  readonly variant: string;
+  readonly kernel: string;
+  readonly entry: string;
+  readonly phase: SubgroupRequirementPhase;
+  readonly subgroupPartitionLanes: number | null;
+  readonly exactSubgroupSize: number | null;
+}
+
+export interface UnresolvedSubgroupStepEntry {
+  readonly op: string;
+  readonly kernel: string;
+  readonly entry: string;
+  readonly phase: SubgroupRequirementPhase;
+  readonly candidatePartitionLanes: readonly number[];
+  readonly candidateExactSubgroupSizes: readonly number[];
+}
+
+export interface SubgroupRequirementsSummary {
+  readonly subgroupPartitionLanes: readonly number[];
+  readonly exactSubgroupSizes: readonly number[];
+  readonly requirements: readonly SubgroupRequirementEntry[];
+  readonly unresolvedAmbiguousSteps: readonly UnresolvedSubgroupStepEntry[];
+}
+
+export interface DescribeSubgroupRequirementsOptions {
+  manifest?: {
+    modelId?: string;
+    inference?: {
+      execution?: {
+        kernels?: Record<string, { kernel: string; entry?: string; constants?: Record<string, unknown> }>;
+      } | null;
+    } | null;
+  } | null;
+  kernelPath?: import('../../config/schema/execution/kernel-path.schema.js').KernelPathSchema | null;
+  modelConfig?: { numLayers?: number | null; layerTypes?: readonly string[] | null } | null;
+  layerRange?: readonly number[] | null;
+  hasEmbedding?: boolean;
+  hasLmHead?: boolean;
+}
+
+export declare function describeSubgroupRequirements(
+  options?: DescribeSubgroupRequirementsOptions
+): SubgroupRequirementsSummary;

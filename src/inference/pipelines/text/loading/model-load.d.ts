@@ -60,6 +60,23 @@ export function assertDecodeLengthLimits(
   maxSeqLen: number
 ): void;
 
+export function assertKernelPathSubgroupRequirements(
+  modelConfig: {
+    layerTypes?: readonly string[] | null;
+    numLayers?: number | null;
+  } | null | undefined,
+  kernelPath: KernelPathSchema | null | undefined,
+  capabilities: {
+    hasSubgroups?: boolean;
+    adapterInfo?: { subgroupMinSize?: number | null; subgroupMaxSize?: number | null } | null;
+  } | null | undefined,
+  partition?: {
+    layerRange: readonly number[];
+    hasEmbedding: boolean;
+    hasLmHead: boolean;
+  } | null
+): void;
+
 export function activateKernelPathState(
   kernelPathState: KernelPathResolutionResult | null | undefined
 ): void;
