@@ -323,7 +323,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "matmul_f16.wgsl#main": "b2a7e4a4db27d008da957225b361ef688f299ece792c844e2d2542b21d3fdfbe",
   "matmul_f16.wgsl#main_vec4": "b398bdcd0f4900fdfd743e47d6c31e5f359409976e6b860b838adc98647ba25f",
   "matmul_f16w_f32a_tiled.wgsl#main": "5dada68240a47e2fcf916ae1467d89010a27a22588f097c1523f7ee6c9e9377a",
-  "matmul_f16w_f32a.wgsl#main": "027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc",
+  "matmul_f16w_f32a.wgsl#main": "9594fc97a64faa1c12d4634b18ae6bb9f2cacf1163d3002555a9d928cb5641d2",
   "matmul_f32_row_subgroup.wgsl#main": "684e533f60ab318ad956832d9193a54526cb679d8ee3ab1fcf1779d33e379c0c",
   "matmul_f32.wgsl#main": "b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
   "matmul_fp8.wgsl#main": "9146dc658057e5186319c46b789e7f56957cd5f4d5e1d6bb3c0d7924f9c157a7",

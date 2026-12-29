@@ -6102,6 +6102,7 @@
         "tests/gpu/matmul-backward-transpose-contract.test.js",
         "tests/gpu/matmul-config-immutability.test.js",
         "tests/gpu/matmul-dispatch-contract.test.js",
+        "tests/gpu/matmul-f16w-f32a-coalesced-gpu.test.js",
         "tests/gpu/matmul-f32-row-subgroup-gpu.test.js",
         "tests/gpu/matmul-gguf-pair-gpu.test.js",
         "tests/gpu/matmul-q41-columns-gpu.test.js",
