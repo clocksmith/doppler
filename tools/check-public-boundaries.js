@@ -124,7 +124,9 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
   // (+1 runtime entry): 2144 entries.
   // gpu/kernels/matmul_f32_tiled.wgsl, the 64x64x16 register-tiled F32 prefill shader
   // (+1 runtime entry): 2145 entries.
-  maxEntryCount: 2145,
+  // gpu/kernels/fused_matmul_q4_prefill_tiled_f16a.wgsl, the F16-activation register-tiled Q4_K
+  // prefill shader (+1 runtime entry): 2146 entries.
+  maxEntryCount: 2146,
   // add14e4b: npm 9.2.0 produces 2,104,958 bytes; CI Node 22.23.2/npm 10.9.8
   // produces 2,107,073. Keep the measured cross-toolchain compression allowance.
   // Evidence: reports/capsule-baseline/20260907-release/remote-package-budget-failure.log.

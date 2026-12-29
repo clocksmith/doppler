@@ -115,12 +115,13 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // This keeps the AF32 lane while replacing split gate/up/activation
       // dispatches for explicitly profiled browser/Metal rerank profiles.
       useLargeBatchF16F32FusedGateUp: false,
-      // Opt into the register-tiled Q4_K prefill matmul kernel (64x64 outputs
-      // per workgroup via 4x4 register tile per thread). Amortizes Q4_K
-      // dequantization across 16x the outputs of q4_fused_batched_f16a,
-      // replacing ~1024x too many launched workgroups on prefill shapes.
-      // Applied only to Q4_K-weight matmuls with f16 activations, f16 output,
-      // hasSubgroups, M>=16. Default false until parity is validated.
+      // Opt into the register-tiled Q4_K prefill matmul kernels (64x64 outputs
+      // per workgroup via 4x4 register tile per thread):
+      // - q4_fused_prefill_tiled_f16a (f16A/f16C, M>=16, requires shader-f16)
+      // - q4_fused_prefill_tiled_f16 (f32A/f16C, M>=16, requires shader-f16)
+      // - q4_fused_prefill_tiled (f32A/f32C, M>=64, no f16 requirement)
+      // Also note: execution-v1 q4_fused_widetile_f16a prefill steps upgrade
+      // portably to q4_fused_prefill_tiled_f16a on qualifying large shapes.
       useTiledQ4KPrefill: false,
       // Force the loader to retain Q4_K packed weights alongside the
       // dequantized dense buffer ("mixed" materialization mode). Without a

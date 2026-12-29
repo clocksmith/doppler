@@ -1,6 +1,6 @@
 {
   "schema": "doppler.execution-routing-audit-index/v1",
-  "registryDigest": "sha256:61559c6a2df4d5e5ab9d0075d8f7d44bb4dd65ffb0b9a02acd1f29e575bbd508",
+  "registryDigest": "sha256:60b6d1696851204324cf3d6bed7a0117d711ab0bb336cece2c56436dba091ff8",
   "manifestCount": 32,
   "integrityFailures": [
     {
@@ -12100,5 +12100,5 @@
       "digest": "sha256:0fb7a3da376729b68230307527938d0c11ac2ed01789fdb1915aa8be037aef2f"
     }
   ],
-  "digest": "sha256:a5e0f387c1d42c87ca4fb631e5c2a2f9f6b27f2f1d3c63e6a13f86f4dff5bf54"
+  "digest": "sha256:dbd002e287c1d2bfac142ae62b9cc7f6f9ab590d808de3c120e1a4a30c6782ab"
 }

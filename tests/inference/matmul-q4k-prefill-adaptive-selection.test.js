@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { setDevice, getKernelCapabilities } from '../../src/gpu/device.js';
 import {
   getMatmulConfig,
+  requiresF32Input,
   resolveMatmulConstants,
   selectMatmulVariantAndFlags,
 } from '../../src/gpu/kernels/matmul-selection.js';
@@ -58,6 +59,31 @@ const wideTilePathWithStepConstants = {
     steps: [{
       op: 'ffn_gate',
       kernel: 'fused_matmul_q4_widetile.wgsl',
+      entry: 'main',
+      constants: { TILE_M: 8, TILE_N: 128 },
+    }],
+  },
+};
+
+const wideTileF16APath = {
+  id: 'q4k-widetile-f16a-path',
+  name: 'Q4K WideTile F16A Path',
+  activationDtype: 'f16',
+  decode: {
+    steps: [{ op: 'ffn_gate', kernel: 'fused_matmul_q4_multicol_f16a.wgsl', entry: 'main' }],
+  },
+  prefill: {
+    steps: [{ op: 'ffn_gate', kernel: 'fused_matmul_q4_widetile_f16a.wgsl', entry: 'main' }],
+  },
+};
+
+const wideTileF16APathWithStepConstants = {
+  ...wideTileF16APath,
+  id: 'q4k-widetile-f16a-step-constants',
+  prefill: {
+    steps: [{
+      op: 'ffn_gate',
+      kernel: 'fused_matmul_q4_widetile_f16a.wgsl',
       entry: 'main',
       constants: { TILE_M: 8, TILE_N: 128 },
     }],
@@ -277,6 +303,108 @@ try {
       { phaseOverride: 'prefill', useTiledQ4KPrefill: true }
     );
     assert.equal(noF16TiledF32.variant, 'q4_fused_prefill_tiled');
+  }
+
+  // 7. Native F16A tiled Q4_K prefill (q4_fused_prefill_tiled_f16a): geometry, portable adaptive
+  //    upgrade across Apple/AMD/unknown vendors, boundary rejections, guard rails, and opt-in.
+  {
+    const cfg = getMatmulConfig('q4_fused_prefill_tiled_f16a', null);
+    assert.deepEqual(cfg.workgroupSize, [16, 16, 1]);
+    assert.equal(cfg.outputDtype, 'f16');
+    assert.equal(cfg.weightDtype, 'q4k');
+    assert.equal(cfg.variantMetadata.tileM, 64);
+    assert.equal(cfg.variantMetadata.colsPerWg, 64);
+    assert.equal(cfg.variantMetadata.dispatchGeometry, 'row-column-tile');
+    assert.equal(requiresF32Input('q4_fused_prefill_tiled_f16a'), false);
+    const dispatch = calculateMatmulDispatch('q4_fused_prefill_tiled_f16a', true, false, false, 129, 513, cfg);
+    assert.deepEqual(dispatch.workgroups, [9, 3, 1]);
+  }
+
+  for (const [label, opts] of [
+    ['Apple Metal-3', { adapterInfo: { vendor: 'apple', architecture: 'metal-3' }, platformConfig: APPLE_PLATFORM }],
+    ['AMD RDNA-3', { adapterInfo: { vendor: 'amd', architecture: 'rdna3' }, platformConfig: AMD_PLATFORM }],
+    ['unknown vendor', { adapterInfo: { vendor: 'unknown' }, platformConfig: null }],
+  ]) {
+    setDevice(makeDevice(true, true), opts);
+
+    for (const [M, N] of [
+      [128, 2048], [256, 1024], [257, 2048], [256, 17408], [512, 512], [512, 15360],
+    ]) {
+      const sel = selectMatmulVariantAndFlags(
+        'run', M, N, 2048, 'f16', 'q4k', true, 'f16',
+        { role: 'ffn_gate', layerIdx: 0, phaseOverride: 'prefill', kernelPath: wideTileF16APath }
+      );
+      assert.equal(sel.variant, 'q4_fused_prefill_tiled_f16a', `${label}: ${M}x${N} should upgrade`);
+    }
+
+    // Non-qualifying boundaries: M<128, N<512, M*N<262144, or tile fill < 80%.
+    for (const [M, N] of [
+      [64, 4096], [127, 4096], [512, 448], [128, 1536], [256, 512],
+      [129, 2048], [144, 2048], [193, 2048], [128, 513],
+    ]) {
+      const sel = selectMatmulVariantAndFlags(
+        'run', M, N, 2048, 'f16', 'q4k', true, 'f16',
+        { role: 'ffn_gate', layerIdx: 0, phaseOverride: 'prefill', kernelPath: wideTileF16APath }
+      );
+      assert.equal(sel.variant, 'q4_fused_widetile_f16a', `${label}: ${M}x${N} must remain WideTile F16A`);
+    }
+
+    // Guard rails: residualTensor, normWeight, options.constants, step constants, transposeB=false, decode phase.
+    for (const [guardName, extra] of [
+      ['residualTensor', { residualTensor: {} }],
+      ['normWeight', { normWeight: {} }],
+      ['options.constants', { constants: { TILE_M: 8, TILE_N: 128 } }],
+      ['step.constants', { kernelPath: wideTileF16APathWithStepConstants }],
+      ['decode phase', { phaseOverride: 'decode' }],
+    ]) {
+      const sel = selectMatmulVariantAndFlags(
+        'run', 256, 2048, 2048, 'f16', 'q4k', true, 'f16',
+        { role: 'ffn_gate', layerIdx: 0, phaseOverride: 'prefill', kernelPath: wideTileF16APath, ...extra }
+      );
+      if (guardName === 'decode phase') {
+        assert.equal(sel.variant, 'q4_fused_multicol_f16a', `${label}: decode uses decode step`);
+      } else {
+        assert.equal(sel.variant, 'q4_fused_widetile_f16a', `${label}: ${guardName} must keep WideTile F16A`);
+      }
+    }
+
+    const nonTransposed = selectMatmulVariantAndFlags(
+      'run', 256, 2048, 2048, 'f16', 'q4k', false, 'f16',
+      { role: 'ffn_gate', layerIdx: 0, phaseOverride: 'prefill', kernelPath: wideTileF16APath }
+    );
+    assert.equal(nonTransposed.variant, 'q4_fused_widetile_f16a', `${label}: transposeB=false must keep WideTile F16A`);
+
+    // Explicit useTiledQ4KPrefill opt-in for f16A/f16C (M>=16).
+    assert.equal(
+      selectMatmulVariantAndFlags('run', 15, 2048, 2048, 'f16', 'q4k', true, 'f16',
+        { phaseOverride: 'prefill', useTiledQ4KPrefill: true }).variant,
+      'q4_fused_batched_f16a'
+    );
+    assert.equal(
+      selectMatmulVariantAndFlags('run', 16, 2048, 2048, 'f16', 'q4k', true, 'f16',
+        { phaseOverride: 'prefill', useTiledQ4KPrefill: true }).variant,
+      'q4_fused_prefill_tiled_f16a'
+    );
+    assert.equal(
+      selectMatmulVariantAndFlags('run', 128, 2048, 2048, 'f16', 'q4k', true, 'f16',
+        { phaseOverride: 'prefill', useTiledQ4KPrefill: true, constants: { TILE_M: 8 } }).variant,
+      'q4_fused_batched_f16a'
+    );
+    assert.equal(
+      selectMatmulVariantAndFlags('run', 128, 2048, 2048, 'f16', 'q4k', false, 'f16',
+        { phaseOverride: 'prefill', useTiledQ4KPrefill: true }).variant,
+      'q4_fused_batched_f16a'
+    );
+  }
+
+  // Without shader-f16: q4_fused_prefill_tiled_f16a is never selected.
+  setDevice(makeDevice(false, true), { adapterInfo: { vendor: 'amd', architecture: 'rdna3' }, platformConfig: AMD_PLATFORM });
+  {
+    const noF16OptIn = selectMatmulVariantAndFlags(
+      'run', 256, 2048, 2048, 'f16', 'q4k', true, 'f16',
+      { phaseOverride: 'prefill', useTiledQ4KPrefill: true }
+    );
+    assert.equal(noF16OptIn.variant, 'q4_fused_batched');
   }
 
   console.log('matmul-q4k-prefill-adaptive-selection.test: ok');

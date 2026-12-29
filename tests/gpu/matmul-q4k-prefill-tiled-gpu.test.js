@@ -8,13 +8,32 @@ import { releaseNodeWebGPU } from '../../src/tooling/node-webgpu.js';
 
 const SHADER_SPECS = [
   {
+    id: 'q4_fused_prefill_tiled_f16a',
+    file: 'fused_matmul_q4_prefill_tiled_f16a.wgsl',
+    outBinding: 4,
+    inF16: true,
+    outF16: true,
+    tileK: 32,
+    tileABytes: 2,
+    tileBBytes: 2,
+    expectedLdsBytes: 9344,
+    inDeclRe: /@binding\(1\)\s*var<storage,\s*read>\s*A:\s*array<f16>;/,
+    tileADeclRe: /var<workgroup>\s+tileA:\s*array<f16,\s*TILE_K\s*\*\s*STRIDE>;/,
+    tileBDeclRe: /var<workgroup>\s+tileB:\s*array<f16,\s*TILE_K\s*\*\s*STRIDE>;/,
+    outDeclRe: /@binding\(4\)\s*var<storage,\s*read_write>\s*C:\s*array<f16>;/,
+  },
+  {
     id: 'q4_fused_prefill_tiled_f16',
     file: 'fused_matmul_q4_prefill_tiled_f16.wgsl',
     outBinding: 4,
+    inF16: false,
     outF16: true,
     tileK: 32,
+    tileABytes: 4,
     tileBBytes: 2,
     expectedLdsBytes: 13504,
+    inDeclRe: /@binding\(1\)\s*var<storage,\s*read>\s*A:\s*array<f32>;/,
+    tileADeclRe: /var<workgroup>\s+tileA:\s*array<f32,\s*TILE_K\s*\*\s*STRIDE>;/,
     tileBDeclRe: /var<workgroup>\s+tileB:\s*array<f16,\s*TILE_K\s*\*\s*STRIDE>;/,
     outDeclRe: /@binding\(4\)\s*var<storage,\s*read_write>\s*C:\s*array<f16>;/,
   },
@@ -22,10 +41,14 @@ const SHADER_SPECS = [
     id: 'q4_fused_prefill_tiled',
     file: 'fused_matmul_q4_prefill_tiled.wgsl',
     outBinding: 3,
+    inF16: false,
     outF16: false,
     tileK: 16,
+    tileABytes: 4,
     tileBBytes: 4,
     expectedLdsBytes: 9344,
+    inDeclRe: /@binding\(1\)\s*var<storage,\s*read>\s*A:\s*array<f32>;/,
+    tileADeclRe: /var<workgroup>\s+tileA:\s*array<f32,\s*TILE_K\s*\*\s*STRIDE>;/,
     tileBDeclRe: /var<workgroup>\s+tileB:\s*array<f32,\s*TILE_K\s*\*\s*STRIDE>;/,
     outDeclRe: /@binding\(3\)\s*var<storage,\s*read_write>\s*C:\s*array<f32>;/,
   },
@@ -33,7 +56,7 @@ const SHADER_SPECS = [
 
 const shaderSources = new Map();
 
-// 1. Static shader contract assertions for both F16-out and F32-out twins (always run).
+// 1. Static shader contract assertions for all three tiled Q4_K prefill shaders (always run).
 for (const spec of SHADER_SPECS) {
   const code = await fs.readFile(new URL(`../../src/gpu/kernels/${spec.file}`, import.meta.url), 'utf8');
   shaderSources.set(spec.id, code);
@@ -42,11 +65,13 @@ for (const spec of SHADER_SPECS) {
   assert.match(code, /const WG_N:\s*u32\s*=\s*16u;/);
   assert.match(code, new RegExp(`const TILE_K:\\s*u32\\s*=\\s*${spec.tileK}u;`));
   assert.match(code, /const STRIDE:\s*u32\s*=\s*65u;/);
+  assert.match(code, spec.inDeclRe);
   assert.match(code, /@binding\(2\)\s*var<storage,\s*read>\s*B_q4k:\s*array<u32>;/);
+  assert.match(code, spec.tileADeclRe);
   assert.match(code, spec.tileBDeclRe);
   assert.match(code, spec.outDeclRe);
   assert.match(code, /unpack4xU8/);
-  const ldsBytes = spec.tileK * 65 * 4 + spec.tileK * 65 * spec.tileBBytes + 64 * 4 * 4;
+  const ldsBytes = spec.tileK * 65 * spec.tileABytes + spec.tileK * 65 * spec.tileBBytes + 64 * 4 * 4;
   assert.equal(ldsBytes, spec.expectedLdsBytes);
   assert.ok(ldsBytes < 16384);
   assert.doesNotMatch(code, /select\([^;]*\b(?:A|B_q4k)\[/);
@@ -115,7 +140,7 @@ function makePoisonedOut(count, isF16, owned) {
   return makeBuf(arr, owned);
 }
 
-function makeQ4KWeights(N, K, seed) {
+function makeQ4KWeights(N, K, seed, deterministicHighBits = false) {
   const numBlocks = Math.ceil(K / QK_K);
   const words = new Uint32Array(N * numBlocks * BLOCK_U32S);
   const dequantF16 = new Float32Array(N * K);
@@ -135,7 +160,18 @@ function makeQ4KWeights(N, K, seed) {
       const dmin = float16ToFloat32(dminHalf);
 
       const scaleBytes = new Uint8Array(12);
-      for (let i = 0; i < 12; i++) scaleBytes[i] = nextByte();
+      if (deterministicHighBits) {
+        // Deterministically exercise all four high-bit patterns (00, 01, 10, 11) in bytes 0..7
+        // and distinct low/high nibbles in bytes 8..11 for subblocks 4..7 HIGH_BITS decoding.
+        const hiPatterns = [0x00, 0x40, 0x80, 0xc0];
+        for (let i = 0; i < 4; i++) {
+          scaleBytes[i] = hiPatterns[(i + col) & 3] | ((5 + i * 7 + col) & 0x3f);
+          scaleBytes[4 + i] = hiPatterns[(i + 1 + col) & 3] | ((11 + i * 5 + col) & 0x3f);
+          scaleBytes[8 + i] = (((3 + i * 3 + col) & 0x0f) << 4) | ((1 + i * 4 + col) & 0x0f);
+        }
+      } else {
+        for (let i = 0; i < 12; i++) scaleBytes[i] = nextByte();
+      }
       for (let w = 0; w < 3; w++) {
         words[base + 1 + w] =
           scaleBytes[w * 4] |
@@ -201,11 +237,12 @@ function matmulCpuRef(a, bDequant, M, N, K, alpha, outF16) {
 const CASES = [
   { M: 1, N: 1, K: 256, alpha: 1.0 },
   { M: 1, N: 17, K: 300, alpha: 0.5 },
-  { M: 16, N: 63, K: 256, alpha: 1.0 },
+  { M: 16, N: 63, K: 37, alpha: 0.75 },
+  { M: 16, N: 63, K: 256, alpha: 1.0, deterministicHighBits: true },
   { M: 17, N: 64, K: 300, alpha: 0.5 },
   { M: 63, N: 65, K: 256, alpha: 1.0 },
   { M: 64, N: 64, K: 512, alpha: 1.0 },
-  { M: 65, N: 131, K: 300, alpha: 0.5 },
+  { M: 65, N: 131, K: 300, alpha: 0.5, deterministicHighBits: true },
   { M: 131, N: 17, K: 512, alpha: 1.0 },
   { M: 131, N: 131, K: 256, alpha: 0.5 },
 ];
@@ -233,10 +270,12 @@ try {
       const c = CASES[ci];
       const owned = [];
       try {
-        const a = Float32Array.from({ length: c.M * c.K }, (_, i) => Math.fround(Math.sin((i + 1) * 0.13 + ci) * 0.5));
-        const { words, numBlocks, dequantF16, dequantF32 } = makeQ4KWeights(c.N, c.K, ci + 1);
+        const aRaw = Float32Array.from({ length: c.M * c.K }, (_, i) => Math.fround(Math.sin((i + 1) * 0.13 + ci) * 0.5));
+        const aF16Bits = spec.inF16 ? Uint16Array.from(aRaw, float32ToFloat16) : null;
+        const a = aF16Bits ? Float32Array.from(aF16Bits, float16ToFloat32) : aRaw;
+        const { words, numBlocks, dequantF16, dequantF32 } = makeQ4KWeights(c.N, c.K, ci + 1, Boolean(c.deterministicHighBits));
         const uBuf = makeUniform(c.M, c.N, c.K, c.alpha, numBlocks, owned);
-        const aBuf = makeBuf(a, owned);
+        const aBuf = makeBuf(aF16Bits ?? aRaw, owned);
         const bBuf = makeBuf(words, owned);
         const outCount = c.M * c.N;
         const outBuf = makePoisonedOut(outCount, spec.outF16, owned);

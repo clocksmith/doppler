@@ -8976,7 +8976,7 @@
     {
       "file": "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",
       "kind": "asset",
-      "line": 38,
+      "line": 61,
       "expression": "new URL(`../../src/gpu/kernels/${spec.file}`, import.meta.url)"
     },
     {

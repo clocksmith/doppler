@@ -171,6 +171,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "fused_matmul_q4_multicol_f16a_f32acc.wgsl#main_multicol_f16a_f32acc": "6fa72c1d1d1091e5318161df337474ae2a87042a7e51103fcadef418f57659a9",
   "fused_matmul_q4_multicol_f16a.wgsl#main_multicol_f16a": "bde56c42f6e8a6b4bf5ceaf32b117c6a48c5341801976e049cd48b5f5a768e13",
   "fused_matmul_q4_prefill_tiled_f16.wgsl#main": "c667934046164309cfd50ed5c98f894ae777ef4377be5949c660c67326cc026a",
+  "fused_matmul_q4_prefill_tiled_f16a.wgsl#main": "0f42fdda8954ebee660cb55767fa9f88264ffc33ccb832f2edd08a04b60604a2",
   "fused_matmul_q4_prefill_tiled.wgsl#main": "6811292f5ea6ccb201c23ab4519cafd769a7862b8b8ec7bbfefaabddf6e6d52a",
   "fused_matmul_q4_subgroup.wgsl#main": "d0aa5474d8b82b918f6f214f85eb35d39513feb1ab4ff52e7e3cfb8eefc4049e",
   "fused_matmul_q4_widetile_f16_products.wgsl#main": "5899d4292c949eeaa5031eced26c3f012ec8ef99d9b0694f135b580a36f0abc1",

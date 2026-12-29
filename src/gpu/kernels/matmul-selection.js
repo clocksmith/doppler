@@ -22,15 +22,18 @@ import { validateMatmulWorkgroupCapacity } from './matmul-workgroup-capacity.js'
 const preparedMatmulConfigs = new WeakMap();
 const Q4K_PREFILL_TILED_MIN_ROWS = 64;
 const F32_PREFILL_TILED_TILE_SIZE = 64;
-const F32_PREFILL_TILED_MIN_ROWS = 64;
-const F32_PREFILL_TILED_MIN_COLS = 64;
 const F32_PREFILL_TILED_MIN_WORKGROUPS = 32;
 const F32_PREFILL_TILED_MIN_OUTPUT_ELEMENTS = 24 * F32_PREFILL_TILED_TILE_SIZE * F32_PREFILL_TILED_TILE_SIZE;
 
 function qualifiesF32PrefillTiled(rows, cols) {
-  return rows >= F32_PREFILL_TILED_MIN_ROWS && cols >= F32_PREFILL_TILED_MIN_COLS
+  return rows >= F32_PREFILL_TILED_TILE_SIZE && cols >= F32_PREFILL_TILED_TILE_SIZE
     && rows * cols >= F32_PREFILL_TILED_MIN_OUTPUT_ELEMENTS
     && Math.ceil(rows / F32_PREFILL_TILED_TILE_SIZE) * Math.ceil(cols / F32_PREFILL_TILED_TILE_SIZE) >= F32_PREFILL_TILED_MIN_WORKGROUPS;
+}
+
+function qualifiesQ4KF16APrefillTiled(rows, cols) {
+  const mn = rows * cols;
+  return rows >= 128 && cols >= 512 && mn >= 262144 && 5 * mn >= 4 * Math.ceil(rows / 64) * Math.ceil(cols / 64) * 4096;
 }
 
 function canUpgradeQ4KWideTilePrefill(options, phase, capabilities) {
@@ -573,12 +576,10 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
       if (
         override.variant === 'f32' && phase === 'prefill'
         && aDtype === 'f32' && bDtype === 'f32' && requestedOutputDtype === 'f32'
-        && qualifiesF32PrefillTiled(M, N)
-        && resolveMatmulConstants(options, phase) == null
+        && qualifiesF32PrefillTiled(M, N) && resolveMatmulConstants(options, phase) == null
       ) {
-        const adaptiveSelection = { ...override, variant: 'f32_tiled' };
-        logKernelSelectionOnce('matmul', { variant: adaptiveSelection.variant, reason: 'path-override-adaptive-prefill' });
-        return adaptiveSelection;
+        logKernelSelectionOnce('matmul', { variant: 'f32_tiled', reason: 'path-override-adaptive-prefill' });
+        return { ...override, variant: 'f32_tiled' };
       }
       if (
         override.variant === 'q4_fused_widetile' && phase === 'prefill'
@@ -587,9 +588,18 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
         && !options.residualTensor && !options.normWeight
         && canUpgradeQ4KWideTilePrefill(options, phase, capabilities)
       ) {
-        const adaptiveSelection = { ...override, variant: 'q4_fused_prefill_tiled' };
-        logKernelSelectionOnce('matmul', { variant: adaptiveSelection.variant, reason: 'path-override-adaptive-prefill' });
-        return adaptiveSelection;
+        logKernelSelectionOnce('matmul', { variant: 'q4_fused_prefill_tiled', reason: 'path-override-adaptive-prefill' });
+        return { ...override, variant: 'q4_fused_prefill_tiled' };
+      }
+      if (
+        override.variant === 'q4_fused_widetile_f16a' && phase === 'prefill'
+        && aDtype === 'f16' && bDtype === 'q4k' && transposeB === true
+        && requestedOutputDtype === 'f16' && capabilities.hasF16 === true
+        && !options.residualTensor && !options.normWeight
+        && resolveMatmulConstants(options, phase) == null && qualifiesQ4KF16APrefillTiled(M, N)
+      ) {
+        logKernelSelectionOnce('matmul', { variant: 'q4_fused_prefill_tiled_f16a', reason: 'path-override-adaptive-prefill' });
+        return { ...override, variant: 'q4_fused_prefill_tiled_f16a' };
       }
       logKernelSelectionOnce('matmul', {
         variant: override.variant,
@@ -627,14 +637,16 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
   let q4kVariant = isQ4K && capabilities.hasSubgroups && fusedAllowed
     ? selectQ4KFusedVariant(M === 1, wantF16Output, aDtype, phase)
     : null;
-  // Opt-in tiled Q4_K prefill override (f16 output at M>=16; f32 output at M>=64).
+  // Opt-in tiled Q4_K prefill override (f16A/f16C and f32A/f16C at M>=16; f32A/f32C at M>=64).
   if (
     options.useTiledQ4KPrefill === true && phase === 'prefill'
-    && aDtype === 'f32' && transposeB === true && resolveMatmulConstants(options, phase) == null
+    && transposeB === true && resolveMatmulConstants(options, phase) == null
   ) {
-    if (q4kVariant === 'q4_fused_batched_f16' && M >= 16 && wantF16Output && capabilities.hasF16 === true) {
+    if (aDtype === 'f16' && q4kVariant === 'q4_fused_batched_f16a' && M >= 16 && wantF16Output && capabilities.hasF16 === true) {
+      q4kVariant = 'q4_fused_prefill_tiled_f16a';
+    } else if (aDtype === 'f32' && q4kVariant === 'q4_fused_batched_f16' && M >= 16 && wantF16Output && capabilities.hasF16 === true) {
       q4kVariant = 'q4_fused_prefill_tiled_f16';
-    } else if (q4kVariant === 'q4_fused_batched' && M >= Q4K_PREFILL_TILED_MIN_ROWS && !wantF16Output) {
+    } else if (aDtype === 'f32' && q4kVariant === 'q4_fused_batched' && M >= Q4K_PREFILL_TILED_MIN_ROWS && !wantF16Output) {
       q4kVariant = 'q4_fused_prefill_tiled';
     }
   }
