@@ -113,6 +113,7 @@ export interface KernelUniformValues {
   "matmul/f32_compensated": Parameters<typeof writers0.write_matmul_f16>[1];
   "matmul/gemv_f32_compensated": Parameters<typeof writers0.write_matmul_gemv_subgroup>[1];
   "matmul/f32": Parameters<typeof writers0.write_matmul_f16>[1];
+  "matmul/f32_tiled": Parameters<typeof writers0.write_matmul_f16>[1];
   "matmul/paired_f32": Parameters<typeof writers0.write_matmul_paired_f32>[1];
   "matmul/paired_f16": Parameters<typeof writers0.write_matmul_paired_f32>[1];
   "matmul/paired_q4k": Parameters<typeof writers0.write_matmul_paired_f32>[1];

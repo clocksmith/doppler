@@ -108,6 +108,7 @@ for (const variant of ['paired_f32', 'paired_f16', 'paired_q4k']) {
 // === requiresF32Input: f32 variants require f32 ===
 {
   assert.equal(requiresF32Input('f32'), true);
+  assert.equal(requiresF32Input('f32_tiled'), true);
   assert.equal(requiresF32Input('gemv'), true);
   assert.equal(requiresF32Input('q4_fused'), true);
   assert.equal(requiresF32Input('gemv_subgroup'), true);
@@ -323,6 +324,19 @@ for (const variant of ['paired_f32', 'paired_f16', 'paired_q4k']) {
 
   const result = calculateMatmulDispatch('f16w_f32a_tiled', false, false, M, N, config);
   assert.deepEqual(result.workgroups, [Math.ceil(M / tileM), Math.ceil(N / tileN), 1]);
+}
+
+// === calculateMatmulDispatch: f32_tiled prefill variant (non-square matrix-tile X=M, Y=N) ===
+{
+  const cfg = getMatmulConfig('f32_tiled', null);
+  assert.deepEqual(cfg.workgroupSize, [16, 16, 1]);
+  assert.equal(cfg.outputDtype, 'f32');
+  assert.equal(cfg.weightDtype, 'f32');
+  assert.equal(cfg.variantMetadata.tileM, 64);
+  assert.equal(cfg.variantMetadata.tileN, 64);
+  assert.equal(cfg.variantMetadata.dispatchGeometry, 'matrix-tile');
+  const result = calculateMatmulDispatch('f32_tiled', false, false, false, 65, 1985, cfg);
+  assert.deepEqual(result.workgroups, [2, 32, 1]);
 }
 
 // === calculateMatmulDispatch: standard f32 matmul ===

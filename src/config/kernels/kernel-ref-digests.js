@@ -326,6 +326,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "matmul_f16w_f32a_tiled.wgsl#main": "c3e166f970ac7b90e3b7ecdbcc5e76e00a7b6d8ae3528e32fac1118217b422a4",
   "matmul_f16w_f32a.wgsl#main": "9594fc97a64faa1c12d4634b18ae6bb9f2cacf1163d3002555a9d928cb5641d2",
   "matmul_f32_row_subgroup.wgsl#main": "684e533f60ab318ad956832d9193a54526cb679d8ee3ab1fcf1779d33e379c0c",
+  "matmul_f32_tiled.wgsl#main": "25d3077b65df8985dd722aa43f337abaa46ba4f1ce92359a366ca7b444041014",
   "matmul_f32.wgsl#main": "b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
   "matmul_fp8.wgsl#main": "9146dc658057e5186319c46b789e7f56957cd5f4d5e1d6bb3c0d7924f9c157a7",
   "matmul_gemv_compensated_f32.wgsl#main": "272f76b4727e1b13acf7a097fa5bb467b91858cab05c4b4ab40af1a005e48e41",

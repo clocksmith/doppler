@@ -35,7 +35,9 @@ export declare function selectMatmulKernel(options: {
   bDtype?: 'f16' | 'f32' | 'q4_1' | 'q5_0' | 'q8_0' | 'q6k' | 'q5k' | 'q4_0' | 'q4k' | 'litert_int4' | 'w4a16' | null;
   isPrefill?: boolean;
   prefillRows?: number;
+  prefillCols?: number;
   transposeB?: boolean;
+  constants?: Record<string, number | boolean> | null;
 }): string;
 
 export declare function resolveTransposeB(

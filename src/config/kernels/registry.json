@@ -3986,6 +3986,41 @@
      ],
      "variantMetadata": {"dispatchGeometry":"matrix-workgroup","colsPerThread":1}
     },
+    "f32_tiled": {
+     "wgsl": "matmul_f32_tiled.wgsl",
+     "entryPoint": "main",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "weightDtype": "f32",
+     "variantMetadata": {"tileM":64,"tileN":64,"dispatchGeometry":"matrix-tile"},
+     "description": "Register-tiled FP32 prefill matmul (64x64x16 padded tiles, 8,320 B workgroup storage, supports transpose_b=0 and 1).",
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#matmulKernel"],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {"name":"M","type":"u32","offset":0},
+       {"name":"N","type":"u32","offset":4},
+       {"name":"K","type":"u32","offset":8},
+       {"name":"alpha","type":"f32","offset":12},
+       {"name":"transpose_b","type":"u32","offset":16},
+       {"name":"_pad0","type":"u32","offset":20,"padding":true},
+       {"name":"_pad1","type":"u32","offset":24,"padding":true},
+       {"name":"_pad2","type":"u32","offset":28,"padding":true}
+      ]
+     },
+     "bindings": [
+      {"index":0,"name":"uniforms","type":"uniform","wgslName":"u"},
+      {"index":1,"name":"input","type":"read-only-storage","wgslName":"A"},
+      {"index":2,"name":"weights","type":"read-only-storage","wgslName":"B"},
+      {"index":3,"name":"output","type":"storage","wgslName":"C"}
+     ]
+    },
     "paired_f32": {
      "wgsl": "matmul_paired.wgsl",
      "immediateCompletion": "settled",

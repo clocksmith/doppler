@@ -156,6 +156,12 @@
       "value": "f16w_f32a"
     },
     {
+      "match": {
+        "useF32Tiled": true
+      },
+      "value": "f32_tiled"
+    },
+    {
       "match": {},
       "value": "f32"
     }

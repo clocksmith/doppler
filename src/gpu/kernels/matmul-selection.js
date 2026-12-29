@@ -21,6 +21,17 @@ import { validateMatmulWorkgroupCapacity } from './matmul-workgroup-capacity.js'
 
 const preparedMatmulConfigs = new WeakMap();
 const Q4K_PREFILL_TILED_MIN_ROWS = 64;
+const F32_PREFILL_TILED_TILE_SIZE = 64;
+const F32_PREFILL_TILED_MIN_ROWS = 64;
+const F32_PREFILL_TILED_MIN_COLS = 64;
+const F32_PREFILL_TILED_MIN_WORKGROUPS = 32;
+const F32_PREFILL_TILED_MIN_OUTPUT_ELEMENTS = 24 * F32_PREFILL_TILED_TILE_SIZE * F32_PREFILL_TILED_TILE_SIZE;
+
+function qualifiesF32PrefillTiled(rows, cols) {
+  return rows >= F32_PREFILL_TILED_MIN_ROWS && cols >= F32_PREFILL_TILED_MIN_COLS
+    && rows * cols >= F32_PREFILL_TILED_MIN_OUTPUT_ELEMENTS
+    && Math.ceil(rows / F32_PREFILL_TILED_TILE_SIZE) * Math.ceil(cols / F32_PREFILL_TILED_TILE_SIZE) >= F32_PREFILL_TILED_MIN_WORKGROUPS;
+}
 
 function canUpgradeQ4KWideTilePrefill(options, phase, capabilities) {
   if (resolveMatmulConstants(options, phase) != null) return false;
@@ -182,43 +193,26 @@ export function toMatmulDtype(dtype) {
 
 export function selectMatmulKernel(options = {}) {
   const capabilities = getKernelCapabilities();
-  const {
-    useVec4 = false,
-    aDtype = null,
-    bDtype = null,
-    isPrefill = false,
-    prefillRows = 0,
-    transposeB = true,
-  } = options;
+  const { useVec4 = false, aDtype = null, bDtype = null, isPrefill = false, prefillRows = 0, prefillCols = 0, transposeB = true } = options;
   const outputDtype = options.outputDtype;
   if (outputDtype !== 'f16' && outputDtype !== 'f32') {
     throw new Error(`[Matmul] selectMatmulKernel requires outputDtype "f16" or "f32", got ${String(outputDtype)}.`);
   }
   const { tiledPrefillMinRows } = getKernelThresholdSnapshot().matmul;
-
   const inputsAreF16 = aDtype === 'f16' && bDtype === 'f16';
   if (bDtype === 'f16' && !capabilities.hasF16) {
     throw new Error('[Matmul] F16 weight storage requires shader-f16 or explicit materialization before selection.');
   }
-  // F16 weights needing F32a path: weights are F16 and either activation is already F32,
-  // or both inputs are F16 but output is F32 (activation will be cast to F32 by executeMatmul)
+  // F16 weights needing F32a path: weights are F16 and either activation is F32 or output is F32.
   const weightsAreF16 = bDtype === 'f16' && (aDtype !== 'f16' || outputDtype !== 'f16');
   const useF16Matmul = outputDtype === 'f16' && inputsAreF16 && capabilities.hasF16;
   const useF16wF32a = weightsAreF16 && capabilities.hasF16;
-  const useTiled = isPrefill
-    && useF16Matmul
-    && transposeB === true
-    && prefillRows >= tiledPrefillMinRows;
-  const useF16wF32aTiled = isPrefill
-    && useF16wF32a
-    && transposeB === true
-    && prefillRows >= tiledPrefillMinRows;
-
-  return selectKernelRuleValue(
-    'matmul',
-    'matmulKernel',
-    { useF16Matmul, useF16wF32a, useF16wF32aTiled, useVec4, useTiled }
-  );
+  const useTiled = isPrefill && useF16Matmul && transposeB === true && prefillRows >= tiledPrefillMinRows;
+  const useF16wF32aTiled = isPrefill && useF16wF32a && transposeB === true && prefillRows >= tiledPrefillMinRows;
+  const useF32Tiled = isPrefill && !useF16Matmul && !useF16wF32a && outputDtype === 'f32'
+    && !(options.constants && Object.keys(options.constants).length > 0)
+    && qualifiesF32PrefillTiled(prefillRows, prefillCols);
+  return selectKernelRuleValue('matmul', 'matmulKernel', { useF16Matmul, useF16wF32a, useF16wF32aTiled, useVec4, useTiled, useF32Tiled });
 }
 
 // Debug counter to limit logging
@@ -577,6 +571,16 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
         }
       }
       if (
+        override.variant === 'f32' && phase === 'prefill'
+        && aDtype === 'f32' && bDtype === 'f32' && requestedOutputDtype === 'f32'
+        && qualifiesF32PrefillTiled(M, N)
+        && resolveMatmulConstants(options, phase) == null
+      ) {
+        const adaptiveSelection = { ...override, variant: 'f32_tiled' };
+        logKernelSelectionOnce('matmul', { variant: adaptiveSelection.variant, reason: 'path-override-adaptive-prefill' });
+        return adaptiveSelection;
+      }
+      if (
         override.variant === 'q4_fused_widetile' && phase === 'prefill'
         && M >= Q4K_PREFILL_TILED_MIN_ROWS && aDtype === 'f32' && bDtype === 'q4k'
         && transposeB === true && requestedOutputDtype === 'f32'
@@ -661,6 +665,7 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
   }
 
   const effectiveBDtype = (bDtype === 'q4k' || bDtype === 'litert_int4' || bDtype === 'w4a16') ? 'f32' : bDtype;
+  const prefillCols = phase === 'prefill' && qualifiesF32PrefillTiled(M, N) && resolveMatmulConstants(options, phase) == null ? N : 0;
   const matmulVariant = selectMatmulKernel({
     ...options,
     aDtype: aDtype === 'q4k' ? 'f32' : aDtype,
@@ -668,6 +673,7 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
     outputDtype: requestedOutputDtype,
     isPrefill: M > 1,
     prefillRows: M,
+    prefillCols,
     transposeB,
   });
 
