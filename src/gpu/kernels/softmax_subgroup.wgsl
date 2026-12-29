@@ -40,16 +40,12 @@ fn main_subgroup(
     let base_offset = row_idx * inner_size;
     let subgroup_id = thread_idx / sg_size;
     let num_subgroups = (WORKGROUP_SIZE + sg_size - 1u) / sg_size;
-    let elements_per_thread = (inner_size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
 
     var local_max: f32 = -3.402823e+38;
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < inner_size) {
-            let val = input[base_offset + idx] / temperature;
-            local_max = max(local_max, val);
-        }
+    for (var idx: u32 = thread_idx; idx < inner_size; idx = idx + WORKGROUP_SIZE) {
+        let val = input[base_offset + idx] / temperature;
+        local_max = max(local_max, val);
     }
 
     let sg_max = subgroupMax(local_max);
@@ -68,18 +64,29 @@ fn main_subgroup(
     workgroupBarrier();
     let global_max = sg_partial_max[0];
 
-    var local_sum: f32 = 0.0;
+    // Accumulate exp(x - max) with two-level 16x16 blockwise folding to bound
+    // per-lane floating-point summation drift on wide rows.
+    var sum_blk: f32 = 0.0;
+    var sum_mid: f32 = 0.0;
+    var sum_hi: f32 = 0.0;
+    var iter: u32 = 0u;
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < inner_size) {
-            let val = input[base_offset + idx] / temperature;
-            let exp_val = exp(val - global_max);
-            local_sum = local_sum + exp_val;
+    for (var idx: u32 = thread_idx; idx < inner_size; idx = idx + WORKGROUP_SIZE) {
+        let val = input[base_offset + idx] / temperature;
+        let exp_val = exp(val - global_max);
+        sum_blk = sum_blk + exp_val;
+        iter = iter + 1u;
+        if ((iter & 15u) == 0u) {
+            sum_mid = sum_mid + sum_blk;
+            sum_blk = 0.0;
+            if ((iter & 255u) == 0u) {
+                sum_hi = sum_hi + sum_mid;
+                sum_mid = 0.0;
+            }
         }
     }
 
-    let sg_sum = subgroupAdd(local_sum);
+    let sg_sum = subgroupAdd(sum_hi + (sum_mid + sum_blk));
     if (sg_lane == 0u && subgroup_id < num_subgroups) {
         sg_partial_sum[subgroup_id] = sg_sum;
     }
@@ -96,13 +103,10 @@ fn main_subgroup(
     let global_sum = sg_partial_sum[0];
     let inv_sum = select(0.0, 1.0 / global_sum, global_sum > 0.0);
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < inner_size) {
-            let val = input[base_offset + idx] / temperature;
-            let exp_val = exp(val - global_max);
-            output[base_offset + idx] = exp_val * inv_sum;
-        }
+    for (var idx: u32 = thread_idx; idx < inner_size; idx = idx + WORKGROUP_SIZE) {
+        let val = input[base_offset + idx] / temperature;
+        let exp_val = exp(val - global_max);
+        output[base_offset + idx] = exp_val * inv_sum;
     }
 }
 

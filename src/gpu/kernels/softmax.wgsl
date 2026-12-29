@@ -43,17 +43,13 @@ fn main(
     }
 
     let base_offset = row_idx * inner_size;
-    let elements_per_thread = (inner_size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
 
     // Pass 1: Find maximum (for numerical stability)
     var local_max: f32 = NEG_INF;
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < inner_size) {
-            let val = input[base_offset + idx] / temperature;
-            local_max = max(local_max, val);
-        }
+    for (var idx: u32 = thread_idx; idx < inner_size; idx = idx + WORKGROUP_SIZE) {
+        let val = input[base_offset + idx] / temperature;
+        local_max = max(local_max, val);
     }
 
     shared_max[thread_idx] = local_max;
@@ -69,19 +65,29 @@ fn main(
 
     let global_max = shared_max[0];
 
-    // Pass 2: Compute exp(x - max) and sum
-    var local_sum: f32 = 0.0;
+    // Pass 2: Compute exp(x - max) with two-level 16x16 blockwise folding to
+    // bound per-lane floating-point summation drift on wide rows.
+    var sum_blk: f32 = 0.0;
+    var sum_mid: f32 = 0.0;
+    var sum_hi: f32 = 0.0;
+    var iter: u32 = 0u;
 
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < inner_size) {
-            let val = input[base_offset + idx] / temperature;
-            let exp_val = exp(val - global_max);
-            local_sum = local_sum + exp_val;
+    for (var idx: u32 = thread_idx; idx < inner_size; idx = idx + WORKGROUP_SIZE) {
+        let val = input[base_offset + idx] / temperature;
+        let exp_val = exp(val - global_max);
+        sum_blk = sum_blk + exp_val;
+        iter = iter + 1u;
+        if ((iter & 15u) == 0u) {
+            sum_mid = sum_mid + sum_blk;
+            sum_blk = 0.0;
+            if ((iter & 255u) == 0u) {
+                sum_hi = sum_hi + sum_mid;
+                sum_mid = 0.0;
+            }
         }
     }
 
-    shared_sum[thread_idx] = local_sum;
+    shared_sum[thread_idx] = sum_hi + (sum_mid + sum_blk);
     workgroupBarrier();
 
     // Parallel reduction for sum
@@ -99,13 +105,10 @@ fn main(
     workgroupBarrier();
 
     // Pass 3: Normalize and write output
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < inner_size) {
-            let val = input[base_offset + idx] / temperature;
-            let exp_val = exp(val - global_max);
-            output[base_offset + idx] = exp_val * inv_sum;
-        }
+    for (var idx: u32 = thread_idx; idx < inner_size; idx = idx + WORKGROUP_SIZE) {
+        let val = input[base_offset + idx] / temperature;
+        let exp_val = exp(val - global_max);
+        output[base_offset + idx] = exp_val * inv_sum;
     }
 }
 

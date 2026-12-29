@@ -6150,6 +6150,7 @@
         "tests/gpu/shader-source-scope.test.js",
         "tests/gpu/sigmoid-gated-add-contract.test.js",
         "tests/gpu/sigmoid-gated-add-gpu.test.js",
+        "tests/gpu/softmax-striped-parity-gpu.test.js",
         "tests/gpu/softmax-topk-logit-rank-gpu.test.js",
         "tests/gpu/softmax-topk-wide-browser.test.js",
         "tests/gpu/softmax-topk-wide-gpu.test.js",
