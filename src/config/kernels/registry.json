@@ -1376,7 +1376,7 @@
      },
      "weightDtype": "q4_0",
      "outputDtype": "f32",
-     "sharedMemory": 2048,
+     "sharedMemory": 512,
      "wgslOverrides": {
       "WORKGROUP_SIZE": 128,
       "ROWS": 1,
@@ -1424,7 +1424,7 @@
      },
      "weightDtype": "q4_0",
      "outputDtype": "f32",
-     "sharedMemory": 2048,
+     "sharedMemory": 512,
      "wgslOverrides": {
       "WORKGROUP_SIZE": 128,
       "ROWS": 2,
@@ -1472,7 +1472,7 @@
      },
      "weightDtype": "q4_0",
      "outputDtype": "f32",
-     "sharedMemory": 2048,
+     "sharedMemory": 512,
      "wgslOverrides": {
       "WORKGROUP_SIZE": 128,
       "ROWS": 4,
@@ -1520,7 +1520,7 @@
      },
      "weightDtype": "q8_0",
      "outputDtype": "f32",
-     "sharedMemory": 2048,
+     "sharedMemory": 512,
      "wgslOverrides": {
       "WORKGROUP_SIZE": 128,
       "ROWS": 1,
@@ -1568,7 +1568,7 @@
      },
      "weightDtype": "q6k",
      "outputDtype": "f32",
-     "sharedMemory": 2048,
+     "sharedMemory": 512,
      "wgslOverrides": {
       "WORKGROUP_SIZE": 256,
       "ROWS": 4,

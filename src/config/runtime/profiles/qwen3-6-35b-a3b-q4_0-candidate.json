@@ -97,7 +97,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "v_proj",
@@ -111,7 +111,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "rope_q",
@@ -147,7 +147,7 @@
         "BLOCK_BYTES": 18,
         "QUANT_FORMAT": 0
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "attn_residual",
@@ -173,7 +173,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "up_proj",
@@ -187,7 +187,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "activation",
@@ -210,7 +210,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "ffn_residual",
@@ -242,7 +242,7 @@
         "BLOCK_BYTES": 18,
         "QUANT_FORMAT": 0
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "linear_z_proj",
@@ -256,7 +256,7 @@
         "BLOCK_BYTES": 18,
         "QUANT_FORMAT": 0
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "linear_out_proj",
@@ -270,7 +270,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f"
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
       },
       {
        "op": "moe_norm_router",
@@ -555,7 +555,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -569,7 +569,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -605,7 +605,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -631,7 +631,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "gate_proj",
@@ -645,7 +645,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "up_proj",
@@ -668,7 +668,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "down_proj",
@@ -706,7 +706,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -720,7 +720,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -734,7 +734,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_out_proj",
@@ -1040,7 +1040,7 @@
           "BLOCK_BYTES": 210,
           "QUANT_FORMAT": 3
          },
-         "digest": "sha256:bd465ca37154cf9ac0b0d34f6a9c8f6f1014c8df3fe333d931cfd7eb39d4b7e9",
+         "digest": "sha256:6c0456a36845d1202e54fc28730b127b088453e77b612304df995cab6173111d",
          "entry": "main_q6k",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "q_proj",
@@ -1054,7 +1054,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -1068,7 +1068,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -1104,7 +1104,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -1130,7 +1130,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "gate_proj",
@@ -1144,7 +1144,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "up_proj",
@@ -1167,7 +1167,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "down_proj",
@@ -1199,7 +1199,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -1213,7 +1213,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -1522,7 +1522,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -1536,7 +1536,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -1572,7 +1572,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -1598,7 +1598,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "gate_proj",
@@ -1612,7 +1612,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "up_proj",
@@ -1635,7 +1635,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "down_proj",
@@ -1673,7 +1673,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -1687,7 +1687,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -1701,7 +1701,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_out_proj",
@@ -2016,7 +2016,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -2030,7 +2030,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -2066,7 +2066,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -2173,7 +2173,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -2187,7 +2187,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -2201,7 +2201,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_out_proj",
@@ -2510,7 +2510,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -2524,7 +2524,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -2560,7 +2560,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -2667,7 +2667,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -2681,7 +2681,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -2695,7 +2695,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_out_proj",
@@ -3003,7 +3003,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "q_proj",
@@ -3017,7 +3017,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -3031,7 +3031,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -3067,7 +3067,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -3093,7 +3093,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "gate_proj",
@@ -3107,7 +3107,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "up_proj",
@@ -3130,7 +3130,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "down_proj",
@@ -3162,7 +3162,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -3176,7 +3176,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -3482,7 +3482,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "q_proj",
@@ -3496,7 +3496,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -3510,7 +3510,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -3546,7 +3546,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -3647,7 +3647,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -3661,7 +3661,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -3967,7 +3967,7 @@
           "BLOCK_BYTES": 210,
           "QUANT_FORMAT": 3
          },
-         "digest": "sha256:bd465ca37154cf9ac0b0d34f6a9c8f6f1014c8df3fe333d931cfd7eb39d4b7e9",
+         "digest": "sha256:6c0456a36845d1202e54fc28730b127b088453e77b612304df995cab6173111d",
          "entry": "main_q6k",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "q_proj",
@@ -3981,7 +3981,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "k_proj",
@@ -3995,7 +3995,7 @@
           "BLOCK_BYTES": 34,
           "QUANT_FORMAT": 2
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "v_proj",
@@ -4031,7 +4031,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "o_proj",
@@ -4132,7 +4132,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_qkv_proj",
@@ -4146,7 +4146,7 @@
           "BLOCK_BYTES": 18,
           "QUANT_FORMAT": 0
          },
-         "digest": "sha256:66f6c5fbd55400a3a84833478dadc217fbe81bac8b13787b3db687823c88617f",
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
          "entry": "main",
          "kernel": "matmul_gguf_pair_f32.wgsl",
          "op": "linear_z_proj",
@@ -4466,7 +4466,7 @@
        "BLOCK_BYTES": 210,
        "QUANT_FORMAT": 3
       },
-      "digest": "sha256:bd465ca37154cf9ac0b0d34f6a9c8f6f1014c8df3fe333d931cfd7eb39d4b7e9"
+      "digest": "sha256:6c0456a36845d1202e54fc28730b127b088453e77b612304df995cab6173111d"
      },
      {
       "op": "lm_head_prefill",
