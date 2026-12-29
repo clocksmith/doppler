@@ -198,7 +198,7 @@ export function selectTriggeredChecks(policy, scripts, changedFiles, root = REPO
 }
 
 function parseArgs(argv) {
-  const options = { behavior: false, changed: false, all: false, sync: false, list: false, base: 'origin/main' };
+  const options = { behavior: false, changed: false, all: false, sync: false, list: false, base: 'origin/main', explicitBase: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--behavior') options.behavior = true;
@@ -208,6 +208,7 @@ function parseArgs(argv) {
     else if (arg === '--list') options.list = true;
     else if (arg === '--base') {
       options.base = argv[i + 1];
+      options.explicitBase = true;
       if (!options.base || options.base.startsWith('--')) throw new Error('Missing value for --base');
       i += 1;
     } else throw new Error(`Unknown argument: ${arg}\n${USAGE}`);
@@ -243,7 +244,7 @@ function main() {
 
   if (options.sync) {
     const ran = syncDerived(policy, scripts, {
-      changedFiles: () => changedFilesSince(options.base, REPO_ROOT),
+      changedFiles: () => changedFilesSince(options.base, REPO_ROOT, { fallbackToHead: !options.explicitBase }),
       run(name) {
         if (options.list) return;
         console.log(`[check-gate] ${name}`);
@@ -258,7 +259,14 @@ function main() {
 
   let triggered = [];
   if (options.all) triggered = Object.keys(policy.triggered).map((name) => ({ name, reason: '--all' }));
-  else if (options.changed) triggered = selectTriggeredChecks(policy, scripts, changedFilesSince(options.base), REPO_ROOT);
+  else if (options.changed) {
+    triggered = selectTriggeredChecks(
+      policy,
+      scripts,
+      changedFilesSince(options.base, REPO_ROOT, { fallbackToHead: !options.explicitBase }),
+      REPO_ROOT
+    );
+  }
   const behavior = options.behavior || options.all ? policy.behavior : [];
   const names = [...triggered.map((item) => item.name), ...behavior];
 

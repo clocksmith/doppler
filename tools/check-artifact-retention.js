@@ -122,7 +122,7 @@ function main() {
   if (process.argv.length > (write ? 3 : 2)) throw new Error('Usage: node tools/check-artifact-retention.js [--write | --inventory [prefix]]');
   const policy = JSON.parse(fs.readFileSync(path.join(ROOT, POLICY), 'utf8'));
   if (write) {
-    const refreshed = refreshGeneratedInventories(policy, inventory, [...changedFilesSince('origin/main', ROOT)]);
+    const refreshed = refreshGeneratedInventories(policy, inventory, [...changedFilesSince('origin/main', ROOT, { fallbackToHead: true })]);
     if (refreshed.length) fs.writeFileSync(path.join(ROOT, POLICY), `${JSON.stringify(policy, null, 2)}\n`);
   }
   const errors = validateArtifactRetention(policy, inventory);

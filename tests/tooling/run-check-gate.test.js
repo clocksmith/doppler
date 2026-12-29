@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
+import { changedFilesSince, resolveMergeBase } from '../../tools/lib/changed-files.js';
 
 import {
   POLICY_PATH,
@@ -116,8 +117,8 @@ assert.deepEqual(selected(['tools/run-check-gate.js']).sort(), Object.keys(polic
   }
 }
 
-// The CLI rejects ambiguous or empty selections.
-for (const args of [[], ['--all', '--changed'], ['--sync', '--changed'], ['--base'], ['--unknown']]) {
+// The CLI rejects ambiguous or empty selections, and fails closed on an explicit missing --base.
+for (const args of [[], ['--all', '--changed'], ['--sync', '--changed'], ['--base'], ['--unknown'], ['--changed', '--base', 'refs/heads/nonexistent-base-ref', '--list']]) {
   const result = spawnSync(process.execPath, ['tools/run-check-gate.js', ...args], { encoding: 'utf8' });
   assert.notEqual(result.status, 0, `run-check-gate ${args.join(' ')} must fail`);
 }
@@ -125,6 +126,36 @@ for (const args of [[], ['--all', '--changed'], ['--sync', '--changed'], ['--bas
   const result = spawnSync(process.execPath, ['tools/run-check-gate.js', '--behavior', '--list'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout).behavior, policy.behavior);
+}
+
+// Local shallow/fresh clones lacking origin/main fall back to HEAD only when opt-in default
+// resolution is requested outside CI; present-but-unmergeable refs, explicit bases, and CI fail closed.
+{
+  const repo = mkdtempSync(path.join(tmpdir(), 'doppler-changed-files-shallow-'));
+  try {
+    const git = (args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    git(['init', '--quiet']);
+    writeFileSync(path.join(repo, 'tracked.txt'), 'a\n');
+    git(['add', 'tracked.txt']);
+    git(['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-q', '-m', 'init']);
+    const head = git(['rev-parse', 'HEAD']);
+    writeFileSync(path.join(repo, 'tracked.txt'), 'b\n');
+    writeFileSync(path.join(repo, 'untracked.txt'), 'c\n');
+    assert.equal(resolveMergeBase('origin/main', repo, { fallbackToHead: true, env: {} }), head);
+    assert.deepEqual([...changedFilesSince('origin/main', repo, { fallbackToHead: true, env: {} })].sort(), ['tracked.txt', 'untracked.txt']);
+    assert.throws(() => changedFilesSince('origin/main', repo, { env: {} }), /git merge-base origin\/main HEAD failed/);
+    assert.throws(() => changedFilesSince('origin/main', repo, { fallbackToHead: true, env: { GITHUB_ACTIONS: 'true' } }), /git merge-base origin\/main HEAD failed/);
+
+    // Present origin/main with no common ancestor (e.g. grafted shallow HEAD) must fail visibly
+    // instead of silently dropping committed changes by falling back to HEAD.
+    const orphanTree = git(['write-tree']);
+    const orphanCommit = git(['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit-tree', orphanTree, '-m', 'orphan']);
+    git(['update-ref', 'refs/remotes/origin/main', orphanCommit]);
+    assert.throws(() => resolveMergeBase('origin/main', repo, { fallbackToHead: true, env: {} }), /git merge-base origin\/main HEAD failed/);
+    assert.throws(() => changedFilesSince('origin/main', repo, { fallbackToHead: true, env: {} }), /git merge-base origin\/main HEAD failed/);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
 }
 
 console.log('run-check-gate.test: ok');

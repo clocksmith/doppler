@@ -2,10 +2,12 @@
 
 // Runs on this computer the steps that CI Smoke runs, read from its workflow file.
 // CI has Linux and a fresh install; this uses the packages that are already installed.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveMergeBase } from './lib/changed-files.js';
+import { resolvePolicyBaseRef } from './lib/policy-base.js';
 
 export const WORKFLOW = '.github/workflows/check-green.yml';
 
@@ -23,13 +25,22 @@ export function smokeSteps(workflow, isInstalled = () => true) {
   return { steps, onlyInCi };
 }
 
+export function resolveSmokePolicyBaseRef(root, environment = process.env) {
+  if (environment.GITHUB_ACTIONS === 'true') {
+    return resolvePolicyBaseRef([], environment);
+  }
+  const existing = String(environment.DOPPLER_POLICY_BASE_REF ?? '').trim();
+  if (existing && !/^0+$/u.test(existing)) return existing;
+  return resolveMergeBase('origin/main', root, { fallbackToHead: true, env: environment });
+}
+
 function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const { steps, onlyInCi } = smokeSteps(readFileSync(path.join(root, WORKFLOW), 'utf8'),
     (directory) => existsSync(path.join(root, directory, 'node_modules')));
   const env = { ...process.env };
   // CI compares policy files with the commit that main had before the push.
-  env.DOPPLER_POLICY_BASE_REF ||= execFileSync('git', ['merge-base', 'origin/main', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  env.DOPPLER_POLICY_BASE_REF = resolveSmokePolicyBaseRef(root, env);
   const failed = [];
   for (const command of steps) {
     const started = Date.now();
