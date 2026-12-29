@@ -44,6 +44,7 @@ globalThis.gdnSelectionProbe = {
         label: descriptor.label,
         entryPoint: descriptor.compute.entryPoint,
         module: descriptor.compute.module.name,
+        workgroupSize: descriptor.compute.constants?.WORKGROUP_SIZE ?? null,
       });
       throw Error('selected recurrent pipeline');
     }
@@ -131,6 +132,12 @@ try {
       assert.equal(expected.variant, expectedVariant);
       assert.equal(recurrentPipelines.at(-1)?.module, expected.shaderFile);
       assert.equal(recurrentPipelines.at(-1)?.entryPoint, expected.entryPoint);
+      assert.equal(recurrentPipelines.at(-1)?.workgroupSize, expected.workgroupSize[0]);
+      if (expectedVariant === 'gguf_lanes_prefill' || expectedVariant === 'lanes_prefill') {
+        assert.equal(expected.workgroupSize[0], 128);
+        assert.equal(expected.variantMetadata?.valueSliceWidth, 32);
+        assert.equal(Math.ceil(state.headVDim / expected.variantMetadata.valueSliceWidth), 4);
+      }
     }
   }
 } finally {

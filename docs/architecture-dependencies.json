@@ -9458,7 +9458,7 @@
     {
       "file": "tests/kernels/gated-delta-lanes-prefill.test.js",
       "kind": "asset",
-      "line": 34,
+      "line": 42,
       "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {
@@ -9476,7 +9476,7 @@
     {
       "file": "tests/kernels/gdn-gguf-prefill-selection.test.js",
       "kind": "dynamic",
-      "line": 65,
+      "line": 66,
       "expression": "import(target)"
     },
     {
