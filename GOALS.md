@@ -35,7 +35,7 @@ not the primary reason developers install Doppler.
 
 ## Desired Outcomes
 
-<!-- goals: from GOALS.json, edit there -->
+<!-- goals: generated from the private Mesh registry -->
 1. **Independent Standalone Adoption**: Maintainers voluntarily retain Doppler-backed models because they are faster, simpler to ship, and more dependable than alternatives. Free adoption counts as full technical success.
 2. **Signed Capsule Integrity**: Deliver immutable, content-addressed model packages with reproducible quantization, verified tokenizers, and execution graphs.
 3. **Fail-Closed Execution**: Unsupported hardware capabilities, missing WebGPU extensions, or corrupt weights fail closed with explicit diagnostic receipts rather than falling back to unverified CPU paths.

@@ -9,7 +9,7 @@ a standalone checkout does not require the Deco workspace.
 **Prime Directive:** Build Doppler as a dependable JavaScript library for local
 WebGPU inference; Rig prepares signed Capsules and Run executes them unchanged.
 
-**Current priorities:** [GOALS.md](GOALS.md#current-priorities) owns mission and
+**Current priorities:** [GOALS.md](GOALS.md#current-priorities) describes mission and
 priorities. The maintainers' ordered roadmap is private (in the deco workspace:
 `../ouroboros/docs/projects/doppler/roadmap.md`); public contributors follow
 GitHub issues and GOALS.md. Reploid is a consumer, not the owner of Doppler's
@@ -146,3 +146,7 @@ Edit `AGENTS.md`; `CLAUDE.md` and `GEMINI.md` are symlinks to it. Edit `skills/`
 ([index](skills/README.md)); the agent folders link to it. Run `npm run agents:verify`
 after moving either, or after renaming a heading listed in
 `tools/policies/agent-parity-policy.json`.
+
+## Deco objectives
+
+Within Deco, edit goals in the private `ouroboros/deco/mesh/registry/goals/doppler.json`. `GOALS.md` presents those goals for readers.

@@ -145,8 +145,7 @@ from `src/config/support-tiers/subsystems.json`; see
 
 See also: [INDEX.md](INDEX.md)
 
-The mainline product and technical goals are defined in [GOALS.md](../GOALS.md)
-(generated from [GOALS.json](../GOALS.json)).
+[GOALS.md](../GOALS.md) describes the mainline product and technical goals.
 
 Source-truth Rig automation and an uncreative Doppler Run are the
 architecture used to deliver those goals, not a separate portfolio objective.
