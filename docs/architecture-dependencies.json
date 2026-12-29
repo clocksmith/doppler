@@ -6053,6 +6053,7 @@
         "tests/gpu/adam-logical-shape-contract.test.js",
         "tests/gpu/attention-decode-chunked-gpu.test.js",
         "tests/gpu/attention-decode-splitk-gpu.test.js",
+        "tests/gpu/attention-head256-512-2d-gpu.test.js",
         "tests/gpu/attention-online-constants.test.js",
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
@@ -8871,6 +8872,12 @@
       "kind": "asset",
       "line": 19,
       "expression": "new URL(`../../src/gpu/kernels/attention_decode_chunked_${suffix}.wgsl`, import.meta.url)"
+    },
+    {
+      "file": "tests/gpu/attention-head256-512-2d-gpu.test.js",
+      "kind": "asset",
+      "line": 168,
+      "expression": "new URL(`../../src/gpu/kernels/${cfg.shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/attention-query-tile-f16kv-gpu.test.js",

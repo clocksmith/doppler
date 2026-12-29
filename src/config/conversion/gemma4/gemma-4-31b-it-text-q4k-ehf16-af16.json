@@ -397,7 +397,7 @@
       "attn_head256": {
         "kernel": "attention_head256_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:4e1eafa0a5e407c99714d04f0e75f3834e1156bcb25579892f248d95aae197da",
+        "digest": "sha256:d0e3be68d917488ee5611201d92701bff076464efea8de8c96481258b65995af",
         "precision": {
           "kvDtype": "f16"
         }
@@ -405,7 +405,7 @@
       "attn_head512": {
         "kernel": "attention_head512_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:fe8bc99230a5ee4c969ba1cf9eca289ad936d14f1f87c12a7ca95640cdd8d89e",
+        "digest": "sha256:e897b0c1097c75f6f4ebe1c14ef82fff2b15d4057fb1c597bde1b21a06473089",
         "precision": {
           "kvDtype": "f16"
         }

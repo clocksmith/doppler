@@ -280,7 +280,7 @@
       "attn_head256": {
         "kernel": "attention_head256_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:4e1eafa0a5e407c99714d04f0e75f3834e1156bcb25579892f248d95aae197da",
+        "digest": "sha256:d0e3be68d917488ee5611201d92701bff076464efea8de8c96481258b65995af",
         "precision": {
           "kvDtype": "f16"
         }
