@@ -25,7 +25,12 @@
   "loading": {
    "shardCache": {
     "verificationBufferBytes": 67108864,
+    "retainedVerifiedBytes": 671088640,
     "retainedReadAhead": false
+   },
+   "expertPreparation": {
+    "mode": "eager-resident",
+    "interleaveWithLayers": true
    }
   },
   "inference": {

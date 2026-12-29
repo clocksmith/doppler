@@ -281,6 +281,7 @@ export function validateQwen35PagerConfig(config) {
 
 export const DEFAULT_EXPERT_PREPARATION_CONFIG = {
   mode: 'on-demand',
+  interleaveWithLayers: false,
 };
 
 export function validateExpertPreparationConfig(config) {
@@ -288,7 +289,16 @@ export function validateExpertPreparationConfig(config) {
     || !['on-demand', 'eager-resident'].includes(config.mode)) {
     throw new Error('runtime.loading.expertPreparation.mode must be "on-demand" or "eager-resident".');
   }
-  return config;
+  const interleaveWithLayers = config.interleaveWithLayers === undefined
+    ? DEFAULT_EXPERT_PREPARATION_CONFIG.interleaveWithLayers
+    : config.interleaveWithLayers;
+  if (typeof interleaveWithLayers !== 'boolean') {
+    throw new Error('runtime.loading.expertPreparation.interleaveWithLayers must be a boolean.');
+  }
+  if (interleaveWithLayers && config.mode !== 'eager-resident') {
+    throw new Error('runtime.loading.expertPreparation.interleaveWithLayers requires mode="eager-resident".');
+  }
+  return { mode: config.mode, interleaveWithLayers };
 }
 
 export const DEFAULT_LOADING_CONFIG = {

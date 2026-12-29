@@ -251,10 +251,12 @@ export declare const DEFAULT_EXPERT_CACHE_CONFIG: ExpertCacheConfigSchema & {
 export interface ExpertPreparationConfigSchema {
   /** On-demand preserves deferred loading; eager-resident prepares supported packed banks before readiness. */
   mode: 'on-demand' | 'eager-resident';
+  /** When true with eager-resident, prepare each layer's expert bank immediately after loading that layer. */
+  interleaveWithLayers?: boolean;
 }
 
-export declare const DEFAULT_EXPERT_PREPARATION_CONFIG: ExpertPreparationConfigSchema;
-export declare function validateExpertPreparationConfig(config: unknown): ExpertPreparationConfigSchema;
+export declare const DEFAULT_EXPERT_PREPARATION_CONFIG: Required<ExpertPreparationConfigSchema>;
+export declare function validateExpertPreparationConfig(config: unknown): Required<ExpertPreparationConfigSchema>;
 
 /**
  * Complete loading configuration schema.

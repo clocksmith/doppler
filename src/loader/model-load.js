@@ -252,6 +252,7 @@ async function loadModel(modelId, options) {
 
     
     let loadError = null;
+    let hasLoadError = false;
     try {
       reportProgress('shards', 0.1, 'Loading embeddings...');
       activeLoadPhase = 'embeddings';
@@ -308,13 +309,19 @@ async function loadModel(modelId, options) {
 
       inLayerPhase = true;
       activeLoadPhase = 'layers';
-      const layersStartTime = performance.now();
+      const layersStartTime = nowMs();
       let layerTotalMs = 0;
       let maxLayerMs = 0;
       let maxLayer = null;
+      const interleavedExperts = Boolean(prepareExperts?.interleaveWithLayers);
+      let expertPrepTotalMs = 0;
+      if (interleavedExperts && prepareExperts) {
+        prepareExperts.begin([firstLayer, lastLayer], { signal });
+      }
 
       for (let l = firstLayer; l <= lastLayer; l++) {
         signal?.throwIfAborted();
+        activeLoadPhase = 'layers';
         const layerStart = performance.now();
         const layerPromise = this._loadLayer(l, onProgress);
         if (!partition) this._prefetchLayerShards(l);
@@ -328,6 +335,18 @@ async function loadModel(modelId, options) {
         }
         const layerElapsed = (layerElapsedMs / 1000).toFixed(2);
         log.verbose('Loader', `  Layer ${l}: ${layerElapsed}s`);
+
+        if (interleavedExperts && prepareExperts) {
+          activeLoadPhase = 'expertPreparation';
+          const expertStart = nowMs();
+          try {
+            await prepareExperts.prepareLayer(l, { signal, onProgress: onProgress ?? undefined });
+          } finally {
+            expertPrepTotalMs += nowMs() - expertStart;
+            loadTiming.phasesMs.expertPreparation = roundLoadTimingMs(expertPrepTotalMs);
+          }
+          activeLoadPhase = 'layers';
+        }
 
         await new Promise(r => setTimeout(r, 0));
 
@@ -348,7 +367,7 @@ async function loadModel(modelId, options) {
           syncCustomReadStats();
           const completedLayers = l - firstLayer + 1;
           const layerFraction = completedLayers / selectedLayerCount;
-          const layerProgress = 0.80 + layerFraction * 0.05;
+          const layerProgress = Math.min(0.85, 0.80 + layerFraction * 0.05);
           onProgress({
             stage: 'layers',
             layer: completedLayers,
@@ -365,7 +384,8 @@ async function loadModel(modelId, options) {
         this._assertResidentBudget(`layer ${l + 1}`);
       }
 
-      const layersTotalTime = ((performance.now() - layersStartTime) / 1000).toFixed(2);
+      const layersWallMs = Math.max(0, (nowMs() - layersStartTime) - expertPrepTotalMs);
+      const layersTotalTime = (layersWallMs / 1000).toFixed(2);
       loadTiming.layers = {
         count: selectedLayerCount,
         totalMs: roundLoadTimingMs(layerTotalMs),
@@ -373,21 +393,37 @@ async function loadModel(modelId, options) {
         maxMs: maxLayer == null ? null : roundLoadTimingMs(maxLayerMs),
         maxLayer,
       };
-      finishLoadPhase(this.loadTiming, activeLoadPhase, layersStartTime);
+      if (interleavedExperts) {
+        loadTiming.phasesMs.layers = roundLoadTimingMs(layersWallMs);
+      } else {
+        finishLoadPhase(loadTiming, activeLoadPhase, layersStartTime);
+      }
       log.info('Loader', `Layers: ${selectedLayerCount} complete (${layersTotalTime}s)`);
 
       reportProgress('gpu_transfer', 0.85, 'Loading final weights...');
       activeLoadPhase = 'finalWeights';
       phaseStart = nowMs();
       if (!partition || partition.hasLmHead) await this._loadFinalWeights(onProgress);
-      finishLoadPhase(this.loadTiming, activeLoadPhase, phaseStart);
+      finishLoadPhase(loadTiming, activeLoadPhase, phaseStart);
       this._assertResidentBudget('final weights');
       signal?.throwIfAborted();
       if (prepareExperts) {
         activeLoadPhase = 'expertPreparation';
         phaseStart = nowMs();
-        try { await prepareExperts([firstLayer, lastLayer], { signal, onProgress: onProgress ?? undefined }); }
-        finally { finishLoadPhase(this.loadTiming, activeLoadPhase, phaseStart); }
+        try {
+          if (interleavedExperts) {
+            await prepareExperts.finish({ signal });
+          } else {
+            await prepareExperts.prepareAll([firstLayer, lastLayer], { signal, onProgress: onProgress ?? undefined });
+          }
+        } finally {
+          if (interleavedExperts) {
+            expertPrepTotalMs += nowMs() - phaseStart;
+            loadTiming.phasesMs.expertPreparation = roundLoadTimingMs(expertPrepTotalMs);
+          } else {
+            finishLoadPhase(loadTiming, activeLoadPhase, phaseStart);
+          }
+        }
       }
       syncCustomReadStats();
 
@@ -419,17 +455,21 @@ async function loadModel(modelId, options) {
 
       return  (this.manifest.config) || {};
     } catch (error) {
+      if (prepareExperts) {
+        error = await prepareExperts.abort(error, { signal });
+      }
+      hasLoadError = true;
       loadError = error;
       syncCustomReadStats();
       finishLoadTiming(this.loadTiming, 'failed', loadTimingStart, error, activeLoadPhase);
     } finally {
       this._loadShardOverride = null;
       if (this._memoryMonitor) {
-        this._stopMemoryLogging(loadError ? 'failed' : 'complete');
+        this._stopMemoryLogging(hasLoadError ? 'failed' : 'complete');
       }
     }
 
-    if (loadError) {
+    if (hasLoadError) {
       throw loadError;
     }
     return  (this.manifest?.config) || {};
