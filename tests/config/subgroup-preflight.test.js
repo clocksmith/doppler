@@ -14,7 +14,7 @@ const caps = (min, max, hasSubgroups = true) => ({
   adapterInfo: min === undefined && max === undefined ? {} : { vendor: 'test', subgroupMinSize: min, subgroupMaxSize: max },
 });
 
-// 1. Real 35B candidate profile pins attention_prefill_query_tile_f32 + attention_decode_gqa_splitk (lanes=32).
+// 1. Real 35B candidate profile pins attention_prefill_query_tile_f32 + attention_decode_gqa_splitk (lanes=8).
 {
   const profile = JSON.parse(readFileSync(
     new URL('../../src/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate.json', import.meta.url),
@@ -26,15 +26,16 @@ const caps = (min, max, hasSubgroups = true) => ({
     layerTypes: Array.from({ length: 40 }, (_, i) => (i % 4 === 3 ? 'full_attention' : 'linear_attention')),
   };
   const summary = describeSubgroupRequirements({ kernelPath: kp, modelConfig });
-  assert.deepEqual(summary.subgroupPartitionLanes, [32]);
+  assert.deepEqual(summary.subgroupPartitionLanes, [8]);
   assert.deepEqual(summary.exactSubgroupSizes, []);
   assert.deepEqual(summary.unresolvedAmbiguousSteps, []);
 
-  // Adapter matrix for partition32:
-  // 32..32 and 32..64 pass; 8..32, 16..32, missing range, and feature-only subgroups fail.
-  assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, kp, caps(32, 32)));
-  assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, kp, caps(32, 64)));
-  for (const bad of [caps(8, 32), caps(16, 32), caps(null, null), caps(undefined, undefined), caps(32, 32, false)]) {
+  // Adapter matrix for partition8:
+  // 8..32, 16..32, 32..32, 32..64, and 64..64 pass; 4..32, missing range, and feature-only subgroups fail.
+  for (const good of [caps(8, 32), caps(16, 32), caps(32, 32), caps(32, 64), caps(64, 64)]) {
+    assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, kp, good));
+  }
+  for (const bad of [caps(4, 32), caps(null, null), caps(undefined, undefined), caps(32, 32, false)]) {
     assert.throws(
       () => assertKernelPathSubgroupRequirements(modelConfig, kp, bad),
       /subgroup/i
@@ -133,7 +134,7 @@ const caps = (min, max, hasSubgroups = true) => ({
   // Valid portable path (lanes: null) passes even without subgroups, and ignores unselected manifest alternatives.
   const manifestWithLanes32 = {
     modelId: 'manifest-lanes32',
-    inference: { execution: { kernels: { attn: { kernel: 'attention_prefill_query_tile_f32.wgsl', entry: 'main' } } } },
+    inference: { execution: { kernels: { attn: { kernel: 'attention_prefill_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 128 } } } } },
   };
   assert.deepEqual(describeSubgroupRequirements({ manifest: manifestWithLanes32 }).subgroupPartitionLanes, [32]);
 
@@ -168,8 +169,8 @@ const caps = (min, max, hasSubgroups = true) => ({
   const runtimeOverrideKp = {
     id: 'reploid-runtime-override',
     activationDtype: 'f32',
-    prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_query_tile_f32.wgsl', entry: 'main' }] },
-    decode: { steps: [{ op: 'attention', kernel: 'attention_decode_gqa_splitk.wgsl', entry: 'main' }] },
+    prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 128 } }] },
+    decode: { steps: [{ op: 'attention', kernel: 'attention_decode_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 64 } }] },
   };
   // Stage owning only linear_attention layers 0..2 does NOT dispatch full-attention -> passes on Intel 8..32.
   const linearStage = { layerRange: [0, 2], hasEmbedding: true, hasLmHead: false };
@@ -187,6 +188,21 @@ const caps = (min, max, hasSubgroups = true) => ({
   );
   assert.throws(() => assertKernelPathSubgroupRequirements(modelConfig, runtimeOverrideKp, caps(8, 32), attnStage), /32 lanes/);
 
+  // Narrow-subgroup query_tile + decode_gqa_splitk path reports [8]: passes 8..32 / 16..32, fails 4..32.
+  const narrowAttnKp = {
+    id: 'narrow-attn-partition8',
+    activationDtype: 'f32',
+    prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_query_tile_f32.wgsl', entry: 'main' }] },
+    decode: { steps: [{ op: 'attention', kernel: 'attention_decode_gqa_splitk.wgsl', entry: 'main' }] },
+  };
+  assert.deepEqual(
+    describeSubgroupRequirements({ manifest: portableManifest, kernelPath: narrowAttnKp, modelConfig, layerRange: [3, 3] }).subgroupPartitionLanes,
+    [8]
+  );
+  assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, narrowAttnKp, caps(8, 32), attnStage));
+  assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, narrowAttnKp, caps(16, 32), attnStage));
+  assert.throws(() => assertKernelPathSubgroupRequirements(modelConfig, narrowAttnKp, caps(4, 32), attnStage), /8 lanes/);
+
   // Phase-specific layerOverride on layer 3 (decode-only partition32 while prefill is portable).
   const phaseSpecificKp = {
     id: 'phase-override-l3',
@@ -194,7 +210,7 @@ const caps = (min, max, hasSubgroups = true) => ({
     prefill: { steps: [{ op: 'attention', kernel: 'attention_streaming_f32.wgsl', entry: 'main' }] },
     decode: { steps: [{ op: 'attention', kernel: 'attention_streaming_f32.wgsl', entry: 'main' }] },
     layerOverrides: [
-      { layers: [3], decode: { steps: [{ op: 'attention', kernel: 'attention_decode_gqa_splitk.wgsl', entry: 'main' }] } },
+      { layers: [3], decode: { steps: [{ op: 'attention', kernel: 'attention_decode_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 64 } }] } },
     ],
   };
   assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, phaseSpecificKp, caps(8, 32), linearStage));
@@ -244,7 +260,7 @@ const caps = (min, max, hasSubgroups = true) => ({
     prefill: { steps: [{ op: 'attention', kernel: 'attention_streaming_f32.wgsl', entry: 'main' }] },
     decode: { steps: [{ op: 'attention', kernel: 'attention_streaming_f32.wgsl', entry: 'main' }] },
     layerOverrides: [
-      { layers: [2], decode: { steps: [{ op: 'attention', kernel: 'attention_decode_gqa_splitk.wgsl', entry: 'main' }] } },
+      { layers: [2], decode: { steps: [{ op: 'attention', kernel: 'attention_decode_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 64 } }] } },
     ],
   };
   assert.throws(
@@ -318,8 +334,8 @@ const caps = (min, max, hasSubgroups = true) => ({
       id: 'runtime-partition32',
       activationDtype: 'f32',
       kvDtype: 'f32',
-      prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_query_tile_f32.wgsl', entry: 'main' }] },
-      decode: { steps: [{ op: 'attention', kernel: 'attention_decode_gqa_splitk.wgsl', entry: 'main' }] },
+      prefill: { steps: [{ op: 'attention', kernel: 'attention_prefill_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 128 } }] },
+      decode: { steps: [{ op: 'attention', kernel: 'attention_decode_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 64 } }] },
     };
     const plan = createOrderedLayerPartitionPlanFromManifest(manifest, {
       splitLayers: [3],
@@ -399,7 +415,7 @@ const caps = (min, max, hasSubgroups = true) => ({
       prefill: { steps: [{ op: 'attention', kernel: 'attention_streaming_f32.wgsl', entry: 'main' }] },
       decode: { steps: [{ op: 'attention', kernel: 'attention_streaming_f32.wgsl', entry: 'main' }] },
       layerOverrides: [
-        { layers: [3], decode: { steps: [{ op: 'attention', kernel: 'attention_decode_gqa_splitk.wgsl', entry: 'main' }] } },
+        { layers: [3], decode: { steps: [{ op: 'attention', kernel: 'attention_decode_lanes_f16kv.wgsl', entry: 'main', constants: { HEAD_DIM: 64 } }] } },
       ],
     };
     await initialize.call(fakeMoePipeline, {

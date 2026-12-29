@@ -17,6 +17,7 @@ const PARTITION_LANES: u32 = 32u;
 // The key tile and per-lane register capacity remain fixed (2 vec4 = 8 floats).
 override HEAD_DIM: u32;
 override WORKGROUP_SIZE: u32;
+override NARROW_SUBGROUP: bool = false;
 const HEAD_DIM_V4: u32 = 64u;
 const U32_MAX: u32 = 0xffffffffu;
 var<workgroup> kv_tile: array<vec4<f32>, KEY_TILE * HEAD_DIM_V4>;
@@ -133,8 +134,9 @@ fn main(
     let head = wg_id.x % u.num_heads;
     let query_block = wg_id.x / u.num_heads;
     let logical_index = subgroup_id * subgroup_size + subgroup_lane;
-    let lane = subgroup_lane % PARTITION_LANES;
-    let query = query_block * QUERY_TILE + logical_index / PARTITION_LANES;
+    let lane = logical_index % PARTITION_LANES;
+    let q_local = logical_index / PARTITION_LANES;
+    let query = query_block * QUERY_TILE + q_local;
     let valid = query < u.query_len;
     let kv_head = get_kv_head_idx(head);
     let kv_len = get_kv_len();
@@ -167,22 +169,74 @@ fn main(
         workgroupBarrier();
         var probabilities = array<f32, KEY_TILE>();
         var block_max = maximum;
-        for (var k = 0u; k < KEY_TILE; k++) {
-            let kb = k * HEAD_DIM_V4;
-            var score = dot(q0, kv_tile[kb + lane]) + dot(q1, kv_tile[kb + lane + PARTITION_LANES]);
-            // All invocations execute all shuffles, including inactive rows.
-            score += subgroupShuffleXor(score, 16u);
-            score += subgroupShuffleXor(score, 8u);
-            score += subgroupShuffleXor(score, 4u);
-            score += subgroupShuffleXor(score, 2u);
-            score += subgroupShuffleXor(score, 1u);
-            score *= u.scale;
-            if (u.attn_softcap > 0.0) {
-                score = tanh(score / u.attn_softcap) * u.attn_softcap;
+        if (!NARROW_SUBGROUP) {
+            for (var k = 0u; k < KEY_TILE; k++) {
+                let kb = k * HEAD_DIM_V4;
+                var score = dot(q0, kv_tile[kb + lane]) + dot(q1, kv_tile[kb + lane + PARTITION_LANES]);
+                // All invocations execute all shuffles, including inactive rows.
+                score += subgroupShuffleXor(score, 16u);
+                score += subgroupShuffleXor(score, 8u);
+                score += subgroupShuffleXor(score, 4u);
+                score += subgroupShuffleXor(score, 2u);
+                score += subgroupShuffleXor(score, 1u);
+                score *= u.scale;
+                if (u.attn_softcap > 0.0) {
+                    score = tanh(score / u.attn_softcap) * u.attn_softcap;
+                }
+                probabilities[k] = score;
+                if (valid && start + k < kv_len && !is_masked(query, start + k)) {
+                    block_max = max(block_max, score);
+                }
             }
-            probabilities[k] = score;
-            if (valid && start + k < kv_len && !is_masked(query, start + k)) {
-                block_max = max(block_max, score);
+        } else {
+            let sub_span = min(PARTITION_LANES, subgroup_size);
+            for (var k = 0u; k < KEY_TILE; k++) {
+                let kb = k * HEAD_DIM_V4;
+                var score = dot(q0, kv_tile[kb + lane]) + dot(q1, kv_tile[kb + lane + PARTITION_LANES]);
+                for (var o = sub_span / 2u; o > 0u; o /= 2u) {
+                    score += subgroupShuffleXor(score, o);
+                }
+                probabilities[k] = score;
+            }
+            if (subgroup_size < PARTITION_LANES) {
+                // Reuse kv_tile (1024 vec4s; max slot 64*4=256) with zero extra workgroup storage.
+                workgroupBarrier();
+                let subs = PARTITION_LANES / subgroup_size;
+                let sub_in_q = lane / subgroup_size;
+                if (subgroup_lane == 0u) {
+                    let sb = (q_local * subs + sub_in_q) * 4u;
+                    kv_tile[sb + 0u] = vec4<f32>(probabilities[0], probabilities[1], probabilities[2], probabilities[3]);
+                    kv_tile[sb + 1u] = vec4<f32>(probabilities[4], probabilities[5], probabilities[6], probabilities[7]);
+                    kv_tile[sb + 2u] = vec4<f32>(probabilities[8], probabilities[9], probabilities[10], probabilities[11]);
+                    kv_tile[sb + 3u] = vec4<f32>(probabilities[12], probabilities[13], probabilities[14], probabilities[15]);
+                }
+                workgroupBarrier();
+                var v0 = vec4<f32>(0.0f);
+                var v1 = vec4<f32>(0.0f);
+                var v2 = vec4<f32>(0.0f);
+                var v3 = vec4<f32>(0.0f);
+                let q_base = q_local * subs * 4u;
+                for (var s = 0u; s < subs; s++) {
+                    let sb = q_base + s * 4u;
+                    v0 += kv_tile[sb + 0u];
+                    v1 += kv_tile[sb + 1u];
+                    v2 += kv_tile[sb + 2u];
+                    v3 += kv_tile[sb + 3u];
+                }
+                probabilities[0] = v0.x; probabilities[1] = v0.y; probabilities[2] = v0.z; probabilities[3] = v0.w;
+                probabilities[4] = v1.x; probabilities[5] = v1.y; probabilities[6] = v1.z; probabilities[7] = v1.w;
+                probabilities[8] = v2.x; probabilities[9] = v2.y; probabilities[10] = v2.z; probabilities[11] = v2.w;
+                probabilities[12] = v3.x; probabilities[13] = v3.y; probabilities[14] = v3.z; probabilities[15] = v3.w;
+            }
+            for (var k = 0u; k < KEY_TILE; k++) {
+                var score = probabilities[k] * u.scale;
+                if (u.attn_softcap > 0.0) {
+                    score = tanh(score / u.attn_softcap) * u.attn_softcap;
+                }
+                probabilities[k] = score;
+                if (valid && start + k < kv_len && !is_masked(query, start + k)) {
+                    block_max = max(block_max, score);
+                }
             }
         }
         let correction = exp(maximum - block_max);

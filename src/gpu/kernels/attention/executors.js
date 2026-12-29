@@ -317,12 +317,18 @@ export async function executeAttention(
   }
 
   const kernel = new AttentionKernel(execution.device);
-  const pipelineConstants = resolveOnlineDecodePipelineConstants(
+  let pipelineConstants = resolveOnlineDecodePipelineConstants(
     plan.variant,
     headDim,
     getRuntimeConfig()?.inference?.session?.attentionDecodeOnline,
     { kvLayout, slidingWindow }
   );
+  if (
+    plan.variant.startsWith('prefill_query_tile')
+    && (getKernelCapabilities()?.adapterInfo?.subgroupMinSize ?? 32) < 32
+  ) {
+    pipelineConstants = { ...(pipelineConstants ?? {}), NARROW_SUBGROUP: true };
+  }
   const usesOutputGateFusion = plan.variant === 'decode_online_head256_f16kv_output_gate';
   const pipeline = await kernel.getPipeline(plan.variant, pipelineConstants);
 
@@ -450,9 +456,13 @@ async function executeDecodeGqaSplitK(execution, Q, K, V, numHeads, headDim, opt
   const { kvLen, numKVHeads, scale, startPos, outputBuffer, kvLenBuffer } = options;
   const device = execution.device;
   const kernel = new AttentionKernel(device);
-  const constants = { SPLITS: DECODE_GQA_SPLITK_SPLITS };
-  const partialPipeline = await kernel.getPipeline(DECODE_GQA_SPLITK_VARIANT, constants);
-  const combinePipeline = await kernel.getPipeline(`${DECODE_GQA_SPLITK_VARIANT}_combine`, constants);
+  const narrowSubgroup = (getKernelCapabilities()?.adapterInfo?.subgroupMinSize ?? 32) < 32;
+  const combineConstants = { SPLITS: DECODE_GQA_SPLITK_SPLITS };
+  const partialConstants = narrowSubgroup
+    ? { SPLITS: DECODE_GQA_SPLITK_SPLITS, NARROW_SUBGROUP: true }
+    : combineConstants;
+  const partialPipeline = await kernel.getPipeline(DECODE_GQA_SPLITK_VARIANT, partialConstants);
+  const combinePipeline = await kernel.getPipeline(`${DECODE_GQA_SPLITK_VARIANT}_combine`, combineConstants);
   const outputBuf = outputBuffer || acquireBuffer(padToQ4KBlock(numHeads * headDim) * 4, undefined, 'attention_output');
   const partialBytes = numHeads * DECODE_GQA_SPLITK_SPLITS * (headDim + 2) * 4;
   const partials = acquireBuffer(partialBytes, undefined, 'attention_splitk_partials');

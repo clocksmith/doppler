@@ -15,8 +15,9 @@ const sources = await Promise.all(['f32', 'f16kv'].map(async suffix => {
   assert.deepEqual(info.messages.filter(message => message.type === 'error'), []);
   return module;
 }));
+const narrowSubgroup = (getKernelCapabilities()?.adapterInfo?.subgroupMinSize ?? 32) < 32;
 const pipelines = await Promise.all(sources.flatMap(module => [8,16].map(tile => device.createComputePipelineAsync({
-  layout: 'auto', compute: { module, entryPoint: 'main', constants: { HEAD_DIM: 256, WORKGROUP_SIZE: tile * 32, QUERY_TILE: tile } },
+  layout: 'auto', compute: { module, entryPoint: 'main', constants: { HEAD_DIM: 256, WORKGROUP_SIZE: tile * 32, QUERY_TILE: tile, ...(narrowSubgroup ? { NARROW_SUBGROUP: 1 } : {}) } },
 }))));
 const shapes = [
   { T:1,S:1 }, { T:7,S:17 }, { T:9,S:33,start:24 }, { T:33,S:33,softcap:0.03 },

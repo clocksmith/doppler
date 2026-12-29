@@ -66,6 +66,7 @@
         "tests/gpu/matmul-q41-columns-gpu.test.js",
         "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",
         "tests/gpu/moe-grouped-matmul-gpu.test.js",
+        "tests/gpu/narrow-subgroup-portability-gpu.test.js",
         "tests/gpu/native-cooperative-shared-slot-gpu.test.js",
         "tests/gpu/native-prefill-padded-grid-gpu.test.js",
         "tests/gpu/prepared-batch-projections-gpu.test.js",

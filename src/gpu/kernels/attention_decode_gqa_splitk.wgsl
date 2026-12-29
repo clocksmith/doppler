@@ -33,12 +33,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 enable subgroups;
+requires subgroup_id;
 
 const HD: u32 = 256u;
 const CHUNK: u32 = 64u;
 const NEG_INF: f32 = -3.402823e+38;
 
 override SPLITS: u32 = 64u;
+override NARROW_SUBGROUP: bool = false;
 // Query heads per kv head; GROUP * 32 equals the workgroup size (validated on the host).
 const GROUP: u32 = 8u;
 
@@ -73,6 +75,7 @@ var<workgroup> p_sh: array<f32, 512>;            // GROUP x CHUNK scores, then p
 var<workgroup> m_sh: array<f32, 8>;
 var<workgroup> l_sh: array<f32, 8>;
 var<workgroup> c_sh: array<f32, 8>;
+var<workgroup> sg_red: array<f32, 32>;           // GROUP (8) x max 4 subgroups/head when NARROW_SUBGROUP
 
 fn kv_len() -> u32 {
     if (u.kv_len_source == 0u) { return u.kv_len; }
@@ -88,7 +91,14 @@ fn split_len(n: u32) -> u32 {
 fn ml_base() -> u32 { return u.num_heads * SPLITS * HD; }
 
 @compute @workgroup_size(256, 1, 1)
-fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+fn main(
+    @builtin(workgroup_id) wg: vec3<u32>,
+    @builtin(local_invocation_index) local_t: u32,
+    @builtin(subgroup_id) sg_id: u32,
+    @builtin(subgroup_size) sg_size: u32,
+    @builtin(subgroup_invocation_id) sg_lane: u32
+) {
+    let t = select(local_t, sg_id * sg_size + sg_lane, NARROW_SUBGROUP);
     let s = wg.x;
     let kvh = wg.y;
     let n_kv = kv_len();
@@ -140,13 +150,46 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t
         let s0 = p_sh[g * CHUNK + lane];
         let s1 = p_sh[g * CHUNK + lane + 32u];
         var cmax = max(s0, s1);
-        for (var o = 16u; o > 0u; o /= 2u) { cmax = max(cmax, subgroupShuffleXor(cmax, o)); }
+        if (!NARROW_SUBGROUP) {
+            for (var o = 16u; o > 0u; o /= 2u) { cmax = max(cmax, subgroupShuffleXor(cmax, o)); }
+        } else {
+            for (var o = min(32u, sg_size) / 2u; o > 0u; o /= 2u) {
+                cmax = max(cmax, subgroupShuffleXor(cmax, o));
+            }
+            if (sg_size < 32u) {
+                let subs = 32u / sg_size;
+                let sub_in_g = lane / sg_size;
+                if (sg_lane == 0u) { sg_red[g * subs + sub_in_g] = cmax; }
+                workgroupBarrier();
+                var merged = NEG_INF;
+                let base = g * subs;
+                for (var si = 0u; si < subs; si++) { merged = max(merged, sg_red[base + si]); }
+                cmax = merged;
+                workgroupBarrier();
+            }
+        }
         let m_old = m_sh[g];
         let m_new = max(m_old, cmax);
         let p0 = select(0.0, exp(s0 - m_new), lane < n);
         let p1 = select(0.0, exp(s1 - m_new), lane + 32u < n);
         var psum = p0 + p1;
-        for (var o = 16u; o > 0u; o /= 2u) { psum += subgroupShuffleXor(psum, o); }
+        if (!NARROW_SUBGROUP) {
+            for (var o = 16u; o > 0u; o /= 2u) { psum += subgroupShuffleXor(psum, o); }
+        } else {
+            for (var o = min(32u, sg_size) / 2u; o > 0u; o /= 2u) {
+                psum += subgroupShuffleXor(psum, o);
+            }
+            if (sg_size < 32u) {
+                let subs = 32u / sg_size;
+                let sub_in_g = lane / sg_size;
+                if (sg_lane == 0u) { sg_red[g * subs + sub_in_g] = psum; }
+                workgroupBarrier();
+                var merged = 0.0;
+                let base = g * subs;
+                for (var si = 0u; si < subs; si++) { merged += sg_red[base + si]; }
+                psum = merged;
+            }
+        }
         let corr = exp(m_old - m_new);
         p_sh[g * CHUNK + lane] = p0;
         p_sh[g * CHUNK + lane + 32u] = p1;

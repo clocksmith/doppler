@@ -57,28 +57,43 @@ function prepare(recorder, options, operation, storageSlots, inputWidth) {
   if (typeof width !== 'number') throw new Error('[MoE shared slot] Registered workgroup size required.');
   let rowsPerWorkgroup = 0;
   const slotStride = Math.max(options.intermediateSize, options.sharedSize);
-  /** @type {Record<string, number>} */
+  /** @type {Record<string, number | boolean>} */
   let constants = { WORKGROUP_SIZE: width };
   if (variant === PAIR_VARIANT || variant === PAIR_COMBINE_VARIANT || variant === PAIR_COMBINE_RESIDUAL_VARIANT) {
     const threadsPerRow = config.wgslOverrides?.THREADS_PER_ROW;
     if (typeof threadsPerRow !== 'number') throw new Error('[MoE shared slot] Registered row group size required.');
     rowsPerWorkgroup = width / threadsPerRow;
     const pairs = inputWidth / 64;
-    const minSubgroup = device.features?.has('subgroups') ? getKernelCapabilities()?.adapterInfo?.subgroupMinSize : null;
-    if (typeof minSubgroup !== 'number' || typeof threadsPerRow !== 'number'
-      || threadsPerRow < 1 || (threadsPerRow & (threadsPerRow - 1)) || minSubgroup < threadsPerRow
-      || typeof width !== 'number' || width % minSubgroup || width % threadsPerRow
+    const adapterInfo = device.features?.has('subgroups') ? getKernelCapabilities()?.adapterInfo : null;
+    const minSubgroup = adapterInfo?.subgroupMinSize;
+    const maxSubgroup = adapterInfo?.subgroupMaxSize;
+    /** @param {unknown} v @returns {v is number} */
+    const isPow2 = (v) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && (v & (v - 1)) === 0;
+    if (!isPow2(minSubgroup) || !isPow2(maxSubgroup) || maxSubgroup < minSubgroup
+      || !isPow2(threadsPerRow) || width % minSubgroup !== 0 || width % threadsPerRow !== 0
       || width > device.limits.maxComputeInvocationsPerWorkgroup) {
       throw new Error('[MoE shared slot] Pair geometry requires subgroups no narrower than one row group.');
     }
+    const isGuPair = operation === 'moe_shared_slot_gu' && variant === PAIR_VARIANT;
+    const subgroupOk = isGuPair
+      ? minSubgroup >= 8 && width / minSubgroup <= 16
+        && (threadsPerRow % minSubgroup === 0 || minSubgroup % threadsPerRow === 0)
+        && (threadsPerRow % maxSubgroup === 0 || maxSubgroup % threadsPerRow === 0)
+      : minSubgroup >= threadsPerRow && maxSubgroup % threadsPerRow === 0;
+    if (!subgroupOk) {
+      throw new Error('[MoE shared slot] Pair geometry requires subgroups no narrower than one row group.');
+    }
+    const scratchBytes = isGuPair ? 128 : 0;
     if (options.hiddenSize % 64 || options.intermediateSize % 64 || options.sharedSize % 64
-      || pairs * 17 * 16 > device.limits.maxComputeWorkgroupStorageSize
+      || pairs * 17 * 16 + scratchBytes > device.limits.maxComputeWorkgroupStorageSize
       || options.numTokens * (options.topK + 1) > device.limits.maxComputeWorkgroupsPerDimension) {
       throw new Error('[MoE shared slot] Pair geometry requires even block counts and bounded staging.');
     }
     constants = variant !== PAIR_VARIANT
       ? { WORKGROUP_SIZE: width, THREADS_PER_ROW: threadsPerRow }
-      : { WORKGROUP_SIZE: width, THREADS_PER_ROW: threadsPerRow, MAX_INPUT_PAIRS: pairs };
+      : isGuPair
+        ? { WORKGROUP_SIZE: width, THREADS_PER_ROW: threadsPerRow, MAX_INPUT_PAIRS: pairs, NARROW_SUBGROUP: minSubgroup < threadsPerRow }
+        : { WORKGROUP_SIZE: width, THREADS_PER_ROW: threadsPerRow, MAX_INPUT_PAIRS: pairs };
   } else if (typeof width !== 'number' || width < 4 || width % 4 || (width & (width - 1))
     || width > device.limits.maxComputeInvocationsPerWorkgroup
     || width * 16 * storageSlots > device.limits.maxComputeWorkgroupStorageSize) {

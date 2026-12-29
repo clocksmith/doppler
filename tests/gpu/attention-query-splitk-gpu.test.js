@@ -99,12 +99,13 @@ try {
   {
     const D = 256, T = 5, S = 17, H = 2, KV = 1, QUERY_TILE = 8, KV_SPLITS = 4;
     const code = await fs.readFile(new URL('../../src/gpu/kernels/attention_prefill_query_splitk_f32.wgsl', import.meta.url), 'utf8');
+    const narrowSubgroup = (getKernelCapabilities()?.adapterInfo?.subgroupMinSize ?? 32) < 32;
     const pipeline = await device.createComputePipelineAsync({
       layout: 'auto',
       compute: {
         module: device.createShaderModule({ code }),
         entryPoint: 'main',
-        constants: { QUERY_TILE, KV_SPLITS, HEAD_DIM: D, WORKGROUP_SIZE: QUERY_TILE * 32 },
+        constants: { QUERY_TILE, KV_SPLITS, HEAD_DIM: D, WORKGROUP_SIZE: QUERY_TILE * 32, ...(narrowSubgroup ? { NARROW_SUBGROUP: 1 } : {}) },
       },
     });
     const uniformData = new ArrayBuffer(80);

@@ -133,7 +133,7 @@
         "kvDtype": "f32",
         "activationDtype": "f32"
        },
-       "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00"
+       "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287"
       },
       {
        "op": "o_proj",
@@ -294,7 +294,7 @@
        "op": "moe_shared_slot_gu",
        "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
        "entry": "main",
-       "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4"
+       "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38"
       },
       {
        "op": "moe_shared_slot_down",
@@ -364,7 +364,7 @@
         "kvDtype": "f32",
         "activationDtype": "f32"
        },
-       "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+       "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
        "constants": {
         "HEAD_DIM": 256,
         "WORKGROUP_SIZE": 512,
@@ -588,7 +588,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -741,7 +741,7 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -831,7 +831,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -1087,7 +1087,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -1220,7 +1220,7 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -1326,7 +1326,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -1555,7 +1555,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -1708,7 +1708,7 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -1798,7 +1798,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -2049,7 +2049,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -2208,7 +2208,7 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -2298,7 +2298,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -2543,7 +2543,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -2702,7 +2702,7 @@
          "weights": "layer.{L}.linear_attn.out_proj"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -2792,7 +2792,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -3050,7 +3050,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -3183,7 +3183,7 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -3289,7 +3289,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -3529,7 +3529,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -3668,7 +3668,7 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -3774,7 +3774,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",
@@ -4014,7 +4014,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:79cff3ef0ce72c9eabfa0611814c7722f21c3d3e502c2884b5bc610e13595c00",
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
          "entry": "main",
          "kernel": "attention_decode_gqa_splitk.wgsl",
          "op": "attention",
@@ -4153,7 +4153,7 @@
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
         {
-         "digest": "sha256:9bd7442fd04389e0ad901e660aeb18abf14ba4a2f34c5668680da6d35be65be4",
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
          "entry": "main",
          "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
          "op": "moe_shared_slot_gu"
@@ -4259,7 +4259,7 @@
          "op": "rope_k"
         },
         {
-         "digest": "sha256:0013603323e1e963323a54bd2a4509c177f3d27c62f9ff044711776578294f35",
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
          "entry": "main",
          "kernel": "attention_prefill_query_tile_f32.wgsl",
          "op": "attention",

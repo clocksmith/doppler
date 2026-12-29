@@ -15,7 +15,7 @@
  const KEY_TILE: u32 = 16u;
  const PARTITION_LANES: u32 = 32u;
  // Registry admission binds HEAD_DIM=256 and WORKGROUP_SIZE=QUERY_TILE*32.
-@@ -47,6 +49,8 @@
+@@ -48,6 +50,8 @@
  @group(0) @binding(4) var<storage, read_write> output: array<f32>;
  @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
  @group(0) @binding(6) var<storage, read> page_table: array<u32>;
@@ -24,7 +24,7 @@
 
  fn get_kv_head_idx(query_head_idx: u32) -> u32 {
      let heads_per_kv = u.num_heads / u.num_kv_heads;
-@@ -135,7 +139,9 @@
+@@ -137,7 +141,9 @@
      let valid = query < u.query_len;
      let kv_head = get_kv_head_idx(head);
      let kv_len = get_kv_len();
@@ -35,7 +35,7 @@
      let d0 = lane * 4u;
      let d1 = (lane + PARTITION_LANES) * 4u;
      var q0 = vec4<f32>(0.0f);
-@@ -151,7 +157,7 @@
+@@ -153,7 +159,7 @@
      var denominator = 0.0f;
      // Uniform loop bounds keep both shared-memory barriers and shuffles valid
      // for tail queries and completely masked rows.
@@ -44,7 +44,7 @@
          for (var i = local_index; i < KEY_TILE * HEAD_DIM_V4; i += WORKGROUP_SIZE) {
              let key = start + i / HEAD_DIM_V4;
              var value = vec4<f32>(0.0f);
-@@ -216,20 +222,20 @@
+@@ -270,20 +276,20 @@
          workgroupBarrier();
      }
      if (valid) {

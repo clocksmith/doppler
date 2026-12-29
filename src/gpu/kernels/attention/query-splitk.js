@@ -1,4 +1,4 @@
-import { getDevice } from '../../device.js';
+import { getDevice, getKernelCapabilities } from '../../device.js';
 import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createTensor } from '../../tensor.js';
 import { getKernelConfig } from '../kernel-configs.js';
@@ -67,10 +67,11 @@ export async function executeQuerySplitK(recorder, variant, Q, K, V, numHeads, h
         attn_softcap: 0, sliding_window: 0, kv_len_source: options.kvLenBuffer ? 1 : 0,
         kv_start: 0, page_size: options.kvPageSize, kv_layout: 0,
         bidirectional_span_start: 0, bidirectional_span_length: 0 };
+      const narrowSubgroup = (getKernelCapabilities()?.adapterInfo?.subgroupMinSize ?? 32) < 32;
       await unifiedKernelWrapper('attention', recorder ?? device, variant,
         [Q.buffer, K.buffer, V.buffer, partial, options.kvLenBuffer ?? getKvLenFallbackBuffer(device),
           options.kvPageTable ?? getPageTableFallbackBuffer(device), maximum, denominator],
-        uniforms, [groups, splits, 1], null, null, 'attention_splitk');
+        uniforms, [groups, splits, 1], narrowSubgroup ? { NARROW_SUBGROUP: true } : null, null, 'attention_splitk');
       await unifiedKernelWrapper('attention', recorder ?? device, reducer, [partial, maximum, denominator, output],
         { num_heads: numHeads, query_len: seqLen, num_kv_splits: splits },
         [Math.ceil(seqLen * numHeads / reduce.workgroupSize[0]), headDim / 4, 1], null, null, 'attention_splitk_reduce');

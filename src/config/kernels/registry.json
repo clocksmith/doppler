@@ -84,7 +84,12 @@
      "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
      "wgslOverrides": {"WORKGROUP_SIZE":128,"THREADS_PER_ROW":32},
      "outputDtype": "f32",
-     "variantMetadata": {"activationDtype":"f32","outerResidual":false,"sharedSlotGeometry":"pair"},
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "sharedSlotGeometry": "pair",
+      "subgroupPartitionLanes": 8
+     },
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
@@ -195,7 +200,8 @@
       "activationDtype": "f32",
       "outerResidual": false,
       "sharedSlotGeometry": "pair",
-      "perSlotOutput": true
+      "perSlotOutput": true,
+      "subgroupPartitionLanes": 8
      },
      "reachability": {
       "status": "code-dispatched",
@@ -216,7 +222,8 @@
       "activationDtype": "f32",
       "outerResidual": false,
       "sharedSlotGeometry": "pair_combine",
-      "perSlotOutput": false
+      "perSlotOutput": false,
+      "subgroupPartitionLanes": 8
      },
      "reachability": {
       "status": "code-dispatched",
@@ -248,7 +255,8 @@
       "activationDtype": "f32",
       "outerResidual": true,
       "sharedSlotGeometry": "pair_combine",
-      "perSlotOutput": false
+      "perSlotOutput": false,
+      "subgroupPartitionLanes": 8
      },
      "reachability": {
       "status": "pinned",
@@ -8894,8 +8902,8 @@
       "tier": "subgroup",
       "exactHeadDim": 256,
       "maxHeadDim": 256,
-      "requiredShared": 10304,
-      "subgroupPartitionLanes": 32
+      "requiredShared": 10464,
+      "subgroupPartitionLanes": 8
      },
      "description": "Split-K single-query decode over f32 contiguous KV: one workgroup per (split, KV head) serving eight query heads; per-split partials merged by decode_gqa_splitk_combine",
      "reachability": {
@@ -8923,7 +8931,8 @@
        {"name":"kv_layout","type":"u32","offset":52},
        {"name":"_pad","type":"u32","offset":56,"padding":true}
       ]
-     }
+     },
+     "requiredWgslFeatures": ["subgroup_id"]
     },
     "decode_gqa_splitk_combine": {
      "wgsl": "attention_decode_gqa_splitk.wgsl",
@@ -8958,7 +8967,8 @@
        {"name":"kv_layout","type":"u32","offset":52},
        {"name":"_pad","type":"u32","offset":56,"padding":true}
       ]
-     }
+     },
+     "requiredWgslFeatures": ["subgroup_id"]
     },
     "prefill_query_tile_f32": {
      "wgsl": "attention_prefill_query_tile_f32.wgsl",
@@ -8974,7 +8984,7 @@
       "exactHeadDim": 256,
       "maxHeadDim": 256,
       "requiredShared": 16384,
-      "subgroupPartitionLanes": 32,
+      "subgroupPartitionLanes": 8,
       "workgroupConstants": ["WORKGROUP_SIZE",null,null]
      },
      "description": "Opt-in F32 online prefill query tile; component and model qualification pending.",
@@ -9023,7 +9033,7 @@
       "exactHeadDim": 256,
       "maxHeadDim": 256,
       "requiredShared": 16384,
-      "subgroupPartitionLanes": 32,
+      "subgroupPartitionLanes": 8,
       "workgroupConstants": ["WORKGROUP_SIZE",null,null]
      },
      "description": "Opt-in F32 online prefill, 16 queries share one key/value tile; requires 512-invocation workgroups.",
@@ -9219,7 +9229,7 @@
       "exactHeadDim": 256,
       "maxHeadDim": 256,
       "requiredShared": 16384,
-      "subgroupPartitionLanes": 32,
+      "subgroupPartitionLanes": 8,
       "workgroupConstants": ["WORKGROUP_SIZE",null,null]
      },
      "description": "Opt-in F32 query/output online prefill with F16 KV, shared query/key tiles; full-model precision qualification pending.",
@@ -9268,7 +9278,7 @@
       "exactHeadDim": 256,
       "maxHeadDim": 256,
       "requiredShared": 16384,
-      "subgroupPartitionLanes": 32,
+      "subgroupPartitionLanes": 8,
       "workgroupConstants": ["WORKGROUP_SIZE",null,null]
      },
      "description": "Opt-in F32 query/output online prefill with F16 KV, shared query/key tiles; full-model precision qualification pending.",
@@ -9317,7 +9327,7 @@
       "exactHeadDim": 256,
       "maxHeadDim": 256,
       "requiredShared": 16384,
-      "subgroupPartitionLanes": 32,
+      "subgroupPartitionLanes": 8,
       "workgroupConstants": ["WORKGROUP_SIZE",null,null],
       "querySplitK": true,
       "reduceVariant": "query_splitk_reduce_f32"

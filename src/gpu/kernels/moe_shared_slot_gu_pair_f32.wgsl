@@ -34,6 +34,7 @@ requires packed_4x8_integer_dot_product;
 override WORKGROUP_SIZE: u32 = 128u;
 override THREADS_PER_ROW: u32 = 32u;
 override MAX_INPUT_PAIRS: u32 = 32u;
+override NARROW_SUBGROUP: bool = false;
 override TOP_K: u32;
 override ROUTED_FORMAT: u32;
 override ROUTED_BYTES: u32;
@@ -55,6 +56,9 @@ struct Uniforms {
 // Pair p's sixteen vec4 inputs sit at [p * 17, p * 17 + 16); the padding word
 // staggers banks across the invocations of one row.
 var<workgroup> x_stage: array<vec4<f32>, MAX_INPUT_PAIRS * 17u>;
+// Cross-subgroup fold scratch when NARROW_SUBGROUP is enabled (max 128 / 8 = 16 subgroups).
+var<workgroup> sg_reduce_g: array<f32, 16>;
+var<workgroup> sg_reduce_v: array<f32, 16>;
 
 fn load_words(bank: u32, base: u32, count: u32) -> array<u32, 17> {
     var w: array<u32, 17>;
@@ -257,9 +261,38 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index
             v += pair_dot(ROUTED_FORMAT, load_words(1u, row_base + p * count, count), p * 17u);
         }
     }
-    for (var offset = THREADS_PER_ROW / 2u; offset > 0u; offset /= 2u) {
-        g += subgroupShuffleXor(g, offset);
-        v += subgroupShuffleXor(v, offset);
+    if (!NARROW_SUBGROUP) {
+        for (var offset = THREADS_PER_ROW / 2u; offset > 0u; offset /= 2u) {
+            g += subgroupShuffleXor(g, offset);
+            v += subgroupShuffleXor(v, offset);
+        }
+    } else {
+        for (var offset = min(THREADS_PER_ROW, sg_size) / 2u; offset > 0u; offset /= 2u) {
+            g += subgroupShuffleXor(g, offset);
+            v += subgroupShuffleXor(v, offset);
+        }
+        if (sg_size < THREADS_PER_ROW) {
+            let row_local = linear / THREADS_PER_ROW;
+            let subs_per_row = THREADS_PER_ROW / sg_size;
+            let sub_in_row = lane / sg_size;
+            if (sg_lane == 0u) {
+                let idx = row_local * subs_per_row + sub_in_row;
+                sg_reduce_g[idx] = g;
+                sg_reduce_v[idx] = v;
+            }
+            workgroupBarrier();
+            if (live && lane == 0u) {
+                var sum_g = 0.0;
+                var sum_v = 0.0;
+                let base = row_local * subs_per_row;
+                for (var s = 0u; s < subs_per_row; s++) {
+                    sum_g += sg_reduce_g[base + s];
+                    sum_v += sg_reduce_v[base + s];
+                }
+                g = sum_g;
+                v = sum_v;
+            }
+        }
     }
     if (live && lane == 0u) {
         output[route * u.slot_stride + row] = clamp_product(silu(g) * v);

@@ -20,9 +20,16 @@ const buffer = { size: 65536, __dopplerFakeGPUBuffer: true };
 const step = { op: 'q_proj', phase: 'decode', kernel: 'fused_matmul_q4_metal_simd16.wgsl', entry: 'main', precision: { inputDtype: 'f32', outputDtype: 'f32' } };
 const kernelPath = { id: 'lanes', activationDtype: 'f32', kvDtype: 'f32', prefill: { steps: [step] }, decode: { steps: [step] } };
 
+const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+Object.defineProperty(globalThis, 'navigator', {
+  configurable: true,
+  value: { gpu: { wgslLanguageFeatures: new Set(['subgroup_id']) } },
+});
+
+try {
 const kernels = [
-  { name: 'attention decode_gqa_splitk', lanes: 32, call(adapterInfo) {
-    validateAttentionVariant('decode_gqa_splitk', true, false, false, { hasSubgroups: true, adapterInfo }, 256, 100, 32768);
+  { name: 'attention decode_gqa_splitk', lanes: 8, call(adapterInfo) {
+    validateAttentionVariant('decode_gqa_splitk', true, false, false, { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo }, 256, 100, 10464);
   } },
   { name: 'matmul q4_fused_metal_simd16', lanes: 16, call() {
     const { variant } = selectMatmulVariantAndFlags('record', 1, 32, 256, 'f32', 'q4k', true, 'f32', { role: 'q_proj', layerIdx: 0, kernelPath });
@@ -51,10 +58,19 @@ for (const { name, lanes, call } of kernels) {
   }
 }
 
+// decode_gqa_splitk requires exact 10,464 B shared memory (q_sh 8192 + p_sh 2048 + m/l/c 96 + sg_red 128)
+// and both entry points share the module-level `requires subgroup_id;` declaration.
+{
+  const okCaps = { hasSubgroups: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo: { vendor: 'test', subgroupMinSize: 8, subgroupMaxSize: 32 } };
+  assert.equal(validateAttentionVariant('decode_gqa_splitk', true, false, false, okCaps, 256, 100, 10464), 'decode_gqa_splitk');
+  assert.throws(() => validateAttentionVariant('decode_gqa_splitk', true, false, false, okCaps, 256, 100, 10463), /shared >= 10464/);
+  assert.throws(() => validateAttentionVariant('decode_gqa_splitk_combine', true, false, false, { ...okCaps, wgslLanguageFeatures: [] }, 256, 100, 10464), /unsupported GPU features/);
+}
+
 // A path may name a kernel that its model never runs. Every attention layer of Qwen 3.8 Flash-Next takes the
-// indexed route, and its path names decode_gqa_splitk for all of them. On 16 lanes the path has to load, and
-// such a layer has to reach the indexed kernel.
-const adapterInfo = { vendor: 'test', subgroupMinSize: 16, subgroupMaxSize: 16 };
+// indexed route, and its path names decode_gqa_splitk for all of them. On 4 lanes (below decode_gqa_splitk's
+// 8-lane partition minimum) the path has to load, and such a layer has to reach the indexed kernel.
+const adapterInfo = { vendor: 'test', subgroupMinSize: 4, subgroupMaxSize: 4 };
 setDevice(fakeDevice, { platformConfig: null, adapterInfo });
 const named = { op: 'attention', phase: 'decode', section: 'layer', kernel: 'attention_decode_gqa_splitk.wgsl', entry: 'main',
   precision: { inputDtype: 'f32', outputDtype: 'f32', kvDtype: 'f32' } };
@@ -63,7 +79,7 @@ const namesIt = { id: 'names-the-split-kernel', name: 'names-the-split-kernel', 
 const session = { compute: { defaults: { activationDtype: 'f32', mathDtype: 'f32', accumDtype: 'f32', outputDtype: 'f32' } }, kvcache: { kvDtype: 'f32' } };
 const { resolvedKernelPath } = resolveKernelPathState({ manifest: { modelId: 'names-it', inference: { session } }, modelConfig: { kernelPath: null },
   runtimeConfig: { inference: { kernelPath: namesIt, session, compute: { activationDtype: 'f32' } } },
-  kernelCapabilities: { hasSubgroups: true, hasF16: true, adapterInfo } });
+  kernelCapabilities: { hasSubgroups: true, hasF16: true, wgslLanguageFeatures: ['subgroup_id'], adapterInfo } });
 assert.equal(resolvedKernelPath.decode.steps[0].kernel, named.kernel);
 
 const cached = { __dopplerFakeGPUBuffer: true, size: 32 * 2 * 256 * 4 };
@@ -85,7 +101,10 @@ await assert.rejects(runQsaIndexedAttention({ device: fakeDevice }, { ...indexed
 // The same layer without a selection takes the ordinary route, where the kernel is refused.
 assert.equal(resolveRecordedAttentionDispatch(layer(null)).attentionKernelVariant, 'contiguous');
 await assert.rejects(recordAttention({ device: fakeDevice }, ...[6144, 512, 512].map(held), null, 24, 256, { seqLen: 1, kvLen: 32, numKVHeads: 2, causal: true,
-  startPos: 31, scale: 1 / 16, kvLayout: 'contiguous', kernelPath: resolvedKernelPath, layerIdx: 3 }), /requires subgroup partitions of 32 lanes/);
-
-setDevice(null);
+  startPos: 31, scale: 1 / 16, kvLayout: 'contiguous', kernelPath: resolvedKernelPath, layerIdx: 3 }), /requires subgroup partitions of 8 lanes/);
+} finally {
+  setDevice(null);
+  if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
+  else delete globalThis.navigator;
+}
 console.log('subgroup-lanes-refusal: ok');

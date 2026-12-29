@@ -195,8 +195,41 @@ for (const [variant, config] of Object.entries(KERNEL_CONFIGS.attention)) {
 }
 // The shared encoder covers the rest above; they need device features or metadata this fake does not declare.
 assert.deepEqual(Object.keys(KERNEL_CONFIGS.attention).filter((variant) => !reached.has(variant) && !OWN_LAYOUT.has(variant)),
-  ['decode_lanes64_f16kv', 'decode_subgroup', 'decode_gqa_splitk_combine', 'prefill_query_tile_f32', 'prefill_query_tile16_f32',
+  ['decode_lanes64_f16kv', 'decode_subgroup', 'decode_gqa_splitk', 'decode_gqa_splitk_combine', 'prefill_query_tile_f32', 'prefill_query_tile16_f32',
     'prefill_lanes64_f16kv', 'prefill_lanes128_f16kv', 'prefill_lanes256_f16kv', 'prefill_query_tile_f16kv', 'prefill_query_tile16_f16kv']);
+
+// Targeted subgroup_id-capable capture preserves uniform byte coverage for decode_gqa_splitk & prefill_query_tile_f32.
+{
+  const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { gpu: { wgslLanguageFeatures: new Set(['subgroup_id']) } },
+  });
+  try {
+    for (const [variant, extra] of [
+      ['decode_gqa_splitk', { seqLen: 1, kvLen: 62, numKVHeads: 1, startPos: 61, kvLenBuffer: buffer('len') }],
+      ['prefill_query_tile_f32', { seqLen: 3, kvLen: 62, numKVHeads: 2, startPos: 59, kvLenBuffer: null }],
+    ]) {
+      const config = KERNEL_CONFIGS.attention[variant];
+      const step = { op: 'attention', kernel: config.shaderFile, entry: config.entryPoint, constants: config.wgslOverrides };
+      const options = {
+        scale: 0.0625, kvStart: 0, kvLayout: 'contiguous', kvPageSize: null, kvPageTable: null,
+        attnSoftcap: 0, slidingWindow: 0, causal: true, layerIdx: 0, ...extra,
+        kernelPath: { id: `${variant}-sgid`, name: 'test', decode: { steps: [step] }, prefill: { steps: [step] } },
+      };
+      const { captured, error } = await captureAll((recorder) => recordAttention(recorder, tensor('f32', 'Q'),
+        tensor('f32', 'K'), tensor('f32', 'V'), null, 8, 256, options));
+      if (error !== STOP) throw error;
+      const expected = reference('attention', {
+        numHeads: 8, headDim: 256, ...options, kvLenSource: options.kvLenBuffer ? 1 : 0, pageSize: 0, kvLayout: 0,
+      });
+      assert.deepEqual(captured, [expected], `${variant} with subgroup_id`);
+    }
+  } finally {
+    if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
+    else delete globalThis.navigator;
+  }
+}
 
 const flash = { seqLen: 70, kvLen: 4000, numKVHeads: 2, scale: 0.0625, startPos: 3930, kvStart: 3, kvPageSize: null };
 for (const policy of [{ attnSoftcap: 30, slidingWindow: 64, causal: true }, { attnSoftcap: null, slidingWindow: null, causal: false }]) {
