@@ -82,15 +82,23 @@ export async function qualifyCapsuleV0Browser(options = parseArgs(process.argv.s
       if (!referenceResponse.ok) throw new Error(`Reference fetch failed: ${referenceResponse.status}`);
       const reference = await referenceResponse.json();
       const expected = reference.metrics.referenceTranscript.tokens.ids;
-      const generationConfig = reference.metrics.referenceTranscript.generationConfig;
+      const rawGenerationConfig = reference.metrics.referenceTranscript.generationConfig;
+      const referenceOnlyKeys = new Set([
+        'greedyThreshold',
+        'suppressSpecialTokens',
+        'suppressSpecialLikeTokens',
+      ]);
+      const generationOptions = Object.fromEntries(
+        Object.entries(rawGenerationConfig).filter(([key]) => !referenceOnlyKeys.has(key))
+      );
       const session = await openCapsule(new URL(`/${capsulePath}`, location.href).href, {
         trustedSigners: CAPSULE_V0_TRUSTED_SIGNERS,
       });
       const digestBefore = session.selectedTargetPlanDigest;
       try {
         const generated = await session.generateText({
-          ...generationConfig,
-          maxTokens: maxTokens ?? generationConfig.maxTokens,
+          ...generationOptions,
+          maxTokens: maxTokens ?? generationOptions.maxTokens,
           prompt: reference.metrics.prompt,
           maxSeqLen: 4096,
           stopSequences: [],

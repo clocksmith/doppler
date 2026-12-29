@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import {
+  resolveGenerationOptions,
+  validateGenerationInput,
+} from '../../src/config/generation-contract.js';
+import {
+  buildCapsuleQualificationGenerationRequest,
   createCapsuleNodeQualificationReceipt,
   isSoftwareAdapter,
   withNodeCapsuleQualificationLifecycle,
@@ -92,4 +97,72 @@ await assert.rejects(
   /initial identity mismatch/
 );
 assert.deepEqual(lifecycleEvents, ['open', 'destroy', 'release']);
+
+// Real generation-contract validation against a run-program-bundle-reference.js payload:
+// strips only the three reference-only keys, preserves presencePenalty and suppressTokenIds,
+// and still fails closed on any other unknown generation option.
+{
+  const reference = {
+    metrics: {
+      prompt: 'The capital of France is',
+      referenceTranscript: {
+        generationConfig: {
+          temperature: 0,
+          topP: 1,
+          topK: 1,
+          repetitionPenalty: 1,
+          repetitionPenaltyWindow: 100,
+          presencePenalty: 0.25,
+          suppressTokenIds: [0, 2],
+          greedyThreshold: 0.01,
+          suppressSpecialTokens: false,
+          suppressSpecialLikeTokens: false,
+          maxTokens: 32,
+          stopSequences: [],
+          useChatTemplate: true,
+        },
+      },
+    },
+  };
+
+  assert.throws(
+    () => resolveGenerationOptions({
+      ...reference.metrics.referenceTranscript.generationConfig,
+      maxSeqLen: 4096,
+    }),
+    /Unknown generation option field/
+  );
+
+  const request = buildCapsuleQualificationGenerationRequest(reference);
+  const { prompt, ...options } = request;
+  validateGenerationInput({ prompt });
+  const resolved = resolveGenerationOptions(options);
+  assert.equal(resolved.presencePenalty, 0.25);
+  assert.deepEqual(resolved.suppressTokenIds, [0, 2]);
+  assert.equal(resolved.maxTokens, 32);
+  assert.equal(resolved.maxSeqLen, 4096);
+  assert.equal(resolved.useChatTemplate, true);
+  assert.equal(Object.hasOwn(options, 'greedyThreshold'), false);
+  assert.equal(Object.hasOwn(options, 'suppressSpecialTokens'), false);
+  assert.equal(Object.hasOwn(options, 'suppressSpecialLikeTokens'), false);
+
+  const unexpectedReference = {
+    metrics: {
+      prompt: reference.metrics.prompt,
+      referenceTranscript: {
+        generationConfig: {
+          ...reference.metrics.referenceTranscript.generationConfig,
+          unexpectedSamplerOption: true,
+        },
+      },
+    },
+  };
+  const { prompt: unexpectedPrompt, ...unexpectedOptions } = buildCapsuleQualificationGenerationRequest(unexpectedReference);
+  validateGenerationInput({ prompt: unexpectedPrompt });
+  assert.throws(
+    () => resolveGenerationOptions(unexpectedOptions),
+    /Unknown generation option field/
+  );
+}
+
 console.log('✔ qualify-capsule-v0-node.test.js passed');

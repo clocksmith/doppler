@@ -10,6 +10,28 @@ import { releaseNodeWebGPU } from '../src/tooling/node-webgpu.js';
 import { CAPSULE_V0_TRUSTED_SIGNERS } from "../src/config/capsule/capsule-v0-trusted-signers.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const REFERENCE_ONLY_GENERATION_KEYS = new Set([
+  'greedyThreshold',
+  'suppressSpecialTokens',
+  'suppressSpecialLikeTokens',
+]);
+
+export function buildCapsuleQualificationGenerationRequest(reference, overrides = {}) {
+  const rawConfig = reference?.metrics?.referenceTranscript?.generationConfig;
+  if (!rawConfig || typeof rawConfig !== 'object' || Array.isArray(rawConfig)) {
+    throw new Error('Capsule qualification reference is missing referenceTranscript.generationConfig.');
+  }
+  const generationOptions = Object.fromEntries(
+    Object.entries(rawConfig).filter(([key]) => !REFERENCE_ONLY_GENERATION_KEYS.has(key))
+  );
+  return {
+    ...generationOptions,
+    prompt: reference.metrics.prompt,
+    maxSeqLen: 4096,
+    stopSequences: [],
+    ...overrides,
+  };
+}
 
 function parseArgs(argv) {
   const options = { capsule: null, reference: null, out: null };
@@ -123,7 +145,7 @@ export async function qualifyCapsuleV0Node(options = parseArgs(process.argv.slic
   const capsule = JSON.parse(await fs.readFile(capsulePath, 'utf8'));
   const reference = JSON.parse(await fs.readFile(path.resolve(REPO_ROOT, options.reference), 'utf8'));
   const expected = reference.metrics.referenceTranscript.tokens.ids;
-  const generationConfig = reference.metrics.referenceTranscript.generationConfig;
+  const generationRequest = buildCapsuleQualificationGenerationRequest(reference);
   return withNodeCapsuleQualificationLifecycle(
     () => openCapsule(capsulePath, { trustedSigners: CAPSULE_V0_TRUSTED_SIGNERS }),
     async (session) => {
@@ -134,12 +156,7 @@ export async function qualifyCapsuleV0Node(options = parseArgs(process.argv.slic
       if (isSoftwareAdapter(session.deviceProfile)) {
         throw new Error(`Node qualification selected a software adapter: ${JSON.stringify(session.deviceProfile.adapter)}`);
       }
-      const generated = await session.generateText({
-        ...generationConfig,
-        prompt: reference.metrics.prompt,
-        maxSeqLen: 4096,
-        stopSequences: [],
-      });
+      const generated = await session.generateText(generationRequest);
       const receipt = createCapsuleNodeQualificationReceipt({
         capsule,
         session,
