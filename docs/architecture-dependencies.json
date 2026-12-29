@@ -6454,6 +6454,7 @@
         "tests/inference/partition-prefill-lifetime.test.js",
         "tests/inference/partition-recording-policy.test.js",
         "tests/inference/partition-recurrent-continuation.test.js",
+        "tests/inference/partition-tensor-ownership.test.js",
         "tests/inference/partition-wire-gpu.test.js",
         "tests/inference/pipeline-buffer-write-cleanup.test.js",
         "tests/inference/pipeline-context-restoration.test.js",

@@ -15,6 +15,24 @@ const DTYPE_BYTES = Object.freeze({
   i32: 4
 });
 
+const LAYER_GROUP_PATTERN = /^layer\.(0|[1-9]\d*)$/;
+const GGUF_BLK_LAYER_PATTERN = /^blk\.(0|[1-9]\d*)\./;
+const NGRAM_TABLE_LAYER_PATTERN = /^(?:(?:model\.decoder|model\.encoder\.language_model|model\.language_model|language_model\.model|language_model|model)\.)?(?:layers|blk)\.(0|[1-9]\d*)\.ple\.ple_embedding\.ngram_embedding\.shard_(?:0|[1-9]\d*)\.weight$/;
+const LAYER_SCOPED_NAME_PATTERN = /(?:^|\.)(?:layers|blk)\./;
+
+const FINAL_HYPER_CONNECTION_MIXER_TENSORS = Object.freeze(new Set([
+  ...[
+    'model.language_model.hyper_connection_mixer',
+    'language_model.hyper_connection_mixer',
+    'language_model.model.hyper_connection_mixer',
+    'model.hyper_connection_mixer',
+    'hyper_connection_mixer',
+  ].flatMap(prefix => ['hc_norm.weight', 'input_mix_weight_down.weight', 'input_mix_weight_up.weight'].map(suffix => `${prefix}.${suffix}`)),
+  'output_hc_norm.weight',
+  'output_hc_down.weight',
+  'output_hc_up.weight',
+]));
+
 /** @type {import('./layer-partition-plan.js').createLayerPartitionPlan} */
 export function createLayerPartitionPlan({
   modelId,
@@ -309,3 +327,162 @@ export function getPartitionActivationContract(plan) {
     dtype: plan.activationDtype, hiddenSize, ...format });
 }
 
+/** @param {number[]} indices @returns {readonly number[]} */
+function sortUniqueStages(indices) {
+  return Object.freeze([...new Set(indices)].sort((a, b) => a - b));
+}
+
+/** @param {unknown} ngramEmbedding @param {number} totalLayers @returns {number[]} */
+function resolveNgramLayerIndices(ngramEmbedding, totalLayers) {
+  if (ngramEmbedding == null) return [];
+  if (typeof ngramEmbedding !== 'object' || Array.isArray(ngramEmbedding)
+    || !Array.isArray(/** @type {{ layers?: unknown }} */ (ngramEmbedding).layers)) {
+    throw new Error('Partition tensor ownership requires a valid manifest.inference.ngramEmbedding.layers array.');
+  }
+  /** @type {number[]} */
+  const indices = [];
+  for (const layer of /** @type {{ layers: unknown[] }} */ (ngramEmbedding).layers) {
+    const decoderLayerIndex = layer && typeof layer === 'object'
+      ? /** @type {{ decoderLayerIndex?: unknown }} */ (layer).decoderLayerIndex : undefined;
+    if (typeof decoderLayerIndex !== 'number' || !Number.isSafeInteger(decoderLayerIndex)
+      || decoderLayerIndex < 0 || decoderLayerIndex >= totalLayers) {
+      throw new Error(`Invalid ngramEmbedding decoderLayerIndex: ${String(decoderLayerIndex)}.`);
+    }
+    indices.push(decoderLayerIndex);
+  }
+  return indices;
+}
+
+/** Pure, fail-closed tensor and token-context ownership contract across partition stages.
+ * @type {import('./layer-partition-plan.js').resolvePartitionTensorOwnership} */
+export function resolvePartitionTensorOwnership(manifest, plan) {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    throw new TypeError('Partition tensor ownership requires a model manifest object.');
+  }
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    throw new TypeError('Partition tensor ownership requires a Doppler layer partition plan.');
+  }
+  const partitions = plan.schema === ORDERED_LAYER_PARTITION_SCHEMA
+    ? validateOrderedLayerPartitionPlan(manifest, plan).partitions
+    : [LAYER_PARTITION_SCHEMA, PAIRED_LAYER_PARTITION_SCHEMA].includes(plan.schema)
+      ? [0, 1].map(index => {
+        const resolved = resolveLayerPartition(manifest, { plan, index });
+        if (!resolved) throw new Error(`Missing layer partition stage ${index}.`);
+        return resolved;
+      })
+      : (() => { throw new Error('Partition tensor ownership requires a valid Doppler layer partition plan.'); })();
+  const rawTensors = manifest.tensors;
+  if (!rawTensors || typeof rawTensors !== 'object' || Array.isArray(rawTensors) || rawTensors instanceof Map) {
+    throw new Error('Partition tensor ownership requires a plain manifest.tensors object.');
+  }
+  const tensorEntries = Object.entries(rawTensors);
+  if (tensorEntries.length === 0) {
+    throw new Error('Partition tensor ownership requires a non-empty manifest.tensors map.');
+  }
+  const embeddingStages = partitions.filter(stage => stage.hasEmbedding).map(stage => stage.index);
+  const lmHeadStages = partitions.filter(stage => stage.hasLmHead).map(stage => stage.index);
+  if (embeddingStages.length !== 1 || lmHeadStages.length !== 1) {
+    throw new Error('Partition plan must declare exactly one embedding stage and one lm_head stage.');
+  }
+  const embeddingStage = embeddingStages[0];
+  const lmHeadStage = lmHeadStages[0];
+  const totalLayers = plan.totalLayers;
+  const ngramLayerIndices = resolveNgramLayerIndices(manifest.inference?.ngramEmbedding, totalLayers);
+  const ngramLayerSet = new Set(ngramLayerIndices);
+  const rawTieWordEmbeddings = manifest.inference?.output?.tieWordEmbeddings;
+  if (rawTieWordEmbeddings !== undefined && typeof rawTieWordEmbeddings !== 'boolean') {
+    throw new TypeError('Partition tensor ownership requires boolean manifest.inference.output.tieWordEmbeddings when present.');
+  }
+  const tieWordEmbeddings = rawTieWordEmbeddings !== false;
+  const embedOwners = tieWordEmbeddings
+    ? sortUniqueStages([embeddingStage, lmHeadStage])
+    : Object.freeze([embeddingStage]);
+
+  /** @param {number} layerIndex @returns {number} */
+  const ownerForLayer = (layerIndex) => {
+    if (!Number.isSafeInteger(layerIndex) || layerIndex < 0 || layerIndex >= totalLayers) {
+      throw new RangeError(`Layer ${layerIndex} is outside partition plan totalLayers (${totalLayers}).`);
+    }
+    const matches = partitions.filter(stage => layerIndex >= stage.layerRange[0] && layerIndex <= stage.layerRange[1]);
+    if (matches.length !== 1) {
+      throw new Error(`Layer ${layerIndex} does not map to a unique partition stage.`);
+    }
+    return matches[0].index;
+  };
+
+  /** @type {Record<string, Readonly<{ owners: readonly number[], residency: 'gpu' | 'host-range' }>>} */
+  const tensors = {};
+  for (const [name, descriptor] of tensorEntries) {
+    if (!descriptor || typeof descriptor !== 'object' || Array.isArray(descriptor)
+      || typeof descriptor.group !== 'string' || descriptor.group.length === 0) {
+      throw new Error(`Partition tensor "${name}" is missing a valid group.`);
+    }
+    const group = descriptor.group;
+    if (group === 'embed') {
+      tensors[name] = Object.freeze({ owners: embedOwners, residency: 'gpu' });
+      continue;
+    }
+    if (group === 'head') {
+      tensors[name] = Object.freeze({ owners: Object.freeze([lmHeadStage]), residency: 'gpu' });
+      continue;
+    }
+    const layerGroupMatch = LAYER_GROUP_PATTERN.exec(group);
+    if (layerGroupMatch) {
+      tensors[name] = Object.freeze({
+        owners: Object.freeze([ownerForLayer(Number(layerGroupMatch[1]))]),
+        residency: 'gpu',
+      });
+      continue;
+    }
+    if (group === 'ngram_table') {
+      const ngramLayerMatch = NGRAM_TABLE_LAYER_PATTERN.exec(name);
+      if (ngramLayerMatch) {
+        const layerIndex = Number(ngramLayerMatch[1]);
+        const owner = ownerForLayer(layerIndex);
+        if (!ngramLayerSet.has(layerIndex)) {
+          throw new Error(`Layer-scoped ngram_table tensor "${name}" references undeclared ngramEmbedding layer ${layerIndex}.`);
+        }
+        tensors[name] = Object.freeze({
+          owners: Object.freeze([owner]),
+          residency: 'host-range',
+        });
+        continue;
+      }
+      if (LAYER_SCOPED_NAME_PATTERN.test(name)) {
+        throw new Error(`Unrecognized layer-scoped ngram_table tensor "${name}".`);
+      }
+      if (ngramLayerIndices.length === 0) {
+        throw new Error(`Shared ngram_table tensor "${name}" requires non-empty manifest.inference.ngramEmbedding.layers.`);
+      }
+      tensors[name] = Object.freeze({
+        owners: sortUniqueStages(ngramLayerIndices.map(ownerForLayer)),
+        residency: 'host-range',
+      });
+      continue;
+    }
+    if (group === 'other') {
+      const blkMatch = GGUF_BLK_LAYER_PATTERN.exec(name);
+      if (blkMatch) {
+        tensors[name] = Object.freeze({
+          owners: Object.freeze([ownerForLayer(Number(blkMatch[1]))]),
+          residency: 'gpu',
+        });
+        continue;
+      }
+      if (FINAL_HYPER_CONNECTION_MIXER_TENSORS.has(name)) {
+        tensors[name] = Object.freeze({ owners: Object.freeze([lmHeadStage]), residency: 'gpu' });
+        continue;
+      }
+      throw new Error(`Unsupported partition tensor "${name}" in group "other".`);
+    }
+    throw new Error(`Unsupported partition tensor "${name}" with group "${group}".`);
+  }
+
+  const stages = Object.freeze(partitions.map(stage => Object.freeze({
+    stageIndex: stage.index,
+    requiresTokenIds: stage.hasEmbedding || ngramLayerIndices.some(
+      layerIndex => layerIndex >= stage.layerRange[0] && layerIndex <= stage.layerRange[1]
+    ),
+  })));
+  return Object.freeze({ tensors: Object.freeze(tensors), stages });
+}

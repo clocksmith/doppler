@@ -109,7 +109,12 @@ function resolvePartitionInput(state, input, prefill, validatePayload) {
     || (state.currentSeqLen > 0 && numTokens !== 1 && !prefill)) {
     throw new Error('Resident partition input exceeds its sequence allocation or incremental decode shape.');
   }
-  if ((partition.hasEmbedding || config.hyperConnections) && (!input.tokenIds || input.tokenIds.length !== numTokens
+  const stageOwnsNgramLayer = (config.ngramEmbedding?.layers ?? []).some(
+    layer => layer.decoderLayerIndex >= partition.layerRange[0] && layer.decoderLayerIndex <= partition.layerRange[1]
+  );
+  const requiresTokenIds = partition.hasEmbedding || stageOwnsNgramLayer;
+  const hasTokenIds = input.tokenIds !== undefined && input.tokenIds !== null;
+  if ((requiresTokenIds || hasTokenIds) && (!input.tokenIds || input.tokenIds.length !== numTokens
     || input.tokenIds.some(id => !Number.isSafeInteger(id) || id < 0 || id >= config.vocabSize))) {
     throw new Error('Resident partition token IDs must match the declared input shape and vocabulary.');
   }

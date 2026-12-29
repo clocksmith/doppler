@@ -95,3 +95,26 @@ export declare function getPartitionActivationContract(plan: LayerPartitionPlan 
   schema: typeof ACTIVATION_TENSOR_SCHEMA | typeof PAIRED_ACTIVATION_TENSOR_SCHEMA;
   dtype: ActivationDtype; hiddenSize: number;
 }>;
+export type PartitionTensorResidency = 'gpu' | 'host-range';
+export interface PartitionTensorOwnershipEntry {
+  readonly owners: readonly number[];
+  readonly residency: PartitionTensorResidency;
+}
+export interface PartitionStageTokenContract {
+  readonly stageIndex: number;
+  readonly requiresTokenIds: boolean;
+}
+export interface PartitionTensorOwnership {
+  readonly tensors: Readonly<Record<string, Readonly<PartitionTensorOwnershipEntry>>>;
+  readonly stages: readonly Readonly<PartitionStageTokenContract>[];
+}
+export declare function resolvePartitionTensorOwnership(manifest: {
+  modelId?: unknown;
+  architecture?: unknown;
+  tensors?: Record<string, { group?: unknown; [key: string]: unknown }> | null;
+  inference?: {
+    hyperConnections?: { streamCount: number; streamWidth: number } | null;
+    output?: { tieWordEmbeddings?: boolean } | null;
+    ngramEmbedding?: { layers?: readonly { decoderLayerIndex: number }[] } | null;
+  };
+}, plan: AnyLayerPartitionPlan): Readonly<PartitionTensorOwnership>;
