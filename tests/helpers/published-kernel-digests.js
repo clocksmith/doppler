@@ -31,6 +31,8 @@ const EARLIER_DIGESTS = {
   'attention.wgsl#main': ['sha256:9e066a9a201a8b10707995a4b64322c68641873afb017e8f96d5249edc6caf55'],
   'attention_f16kv.wgsl#main': ['sha256:333852ea525656aa7f9fa24509791f253b17abb7e1bc59ca95ef9548038db4eb'],
   'attention_f16.wgsl#main': ['sha256:b051dcd77296f3e7e463b97cdd4267ba903cc90d62b95dafec4bce68c5e90cb3'],
+  // Coalesced 64x64x32 Q4_K prefill tiled matmul.
+  'fused_matmul_q4_prefill_tiled_f16.wgsl#main': ['sha256:d44a8d727ccfb0ea84a60aa4c7f521caf696570cbbce7b7e9378086c50521ca0'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {

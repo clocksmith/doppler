@@ -2,44 +2,46 @@
 //
 // Target shape: M >= 16 (prefill), Q4_K weights, F32 activations, F16 output.
 // Matches q4_fused_batched_f16 binding contract (A=f32, C=f16) so it slots
-// into the existing Q4_K matmul selection path when the caller has already
-// resolved to that variant.
+// into the existing Q4_K matmul selection path.
 //
 // C[M,N] = A[M,K] * dequant(B_q4k)^T  (transpose_b implicit: weights row-major [N, K])
 //
 // Design:
-// - 16 x 16 = 256 threads per workgroup
+// - @workgroup_size(16, 16, 1) = 256 threads per workgroup
+// - Coalesced axis mapping: col_g = lid.x (contiguous along N), row_g = lid.y
 // - Each thread computes a 4 x 4 register tile of outputs (16 outputs)
 // - Per workgroup: TILE_M=64 rows x TILE_N=64 cols = 4096 outputs
-// - K-tile: 16 elements per iteration (TILE_K divides QK_K=256)
-// - Shared memory: tileA (64*16 f32) + tileB (64*16 f16) = 6 KB
-// - Q4_K dequantization runs inline when loading tileB, reusing helpers from
-//   fused_matmul_q4_batched_f16.wgsl. Weights are read once into shared
-//   memory and then reused across the 4 x 4 register tile, amortizing
-//   dequant cost 16x vs per-output dequant kernels.
+// - K-tile: TILE_K=32 (matching Q4_K SUBBLOCK_SIZE=32, halving barriers per 256-K block)
+// - Raw u32 weight binding (BLOCK_U32S=36) with 8-thread 32B sector-coalesced qs loads
+//   and vectorized unpack4xU8 scale/min/nibble decoding
+// - Padded k-major workgroup storage (STRIDE=65):
+//   tileA: 32*65 f32 (8,320 B) + tileB: 32*65 f16 (4,160 B) + tileMeta: 64*4 u32 (1,024 B)
+//   = 13,504 B total (< 16 KiB WebGPU baseline)
 //
 // Dispatch convention (Q4_K): workgroupsX = ceil(N / colsPerWg=64),
 // workgroupsY = ceil(M / tileM=64). wg_id.x indexes N-column tile;
 // wg_id.y indexes M-row tile.
-//
-// For Gemma 4 E2B prefill (M=64, N=6144, K=1536):
-//   workgroups = (96, 1, 1) = 96 WGs per matmul
-// vs fused_matmul_q4_batched_f16 (TILE_M=4, 1 col/WG): 98,304 WGs — 1024x reduction.
 
 enable f16;
 
 const QK_K: u32 = 256u;
 const SUBBLOCK_SIZE: u32 = 32u;
+const BLOCK_U32S: u32 = 36u;       // 144 bytes = 1 d_dmin + 3 scales + 32 qs
 
 const TILE_M: u32 = 64u;
 const TILE_N: u32 = 64u;
-const TILE_K: u32 = 16u;
+const TILE_K: u32 = 32u;
+const STRIDE: u32 = 65u;           // +1 column stride eliminates 16-way LDS bank conflicts
 
 const THREAD_M: u32 = 4u;
 const THREAD_N: u32 = 4u;
 
-const WG_M: u32 = 16u;  // 16 threads along M covers 64 rows (4 per thread)
-const WG_N: u32 = 16u;  // 16 threads along N covers 64 cols (4 per thread)
+const WG_M: u32 = 16u;
+const WG_N: u32 = 16u;
+
+const SIX_BITS: u32 = 0x3F3F3F3Fu;
+const NIBBLES: u32 = 0x0F0F0F0Fu;
+const HIGH_BITS: u32 = 0x30303030u;
 
 struct Uniforms {
     M: u32,
@@ -52,210 +54,291 @@ struct Uniforms {
     _pad2: u32,
 }
 
-struct Q4KBlock {
-    d_dmin: u32,
-    scales: array<u32, 3>,
-    qs: array<u32, 32>,
-}
-
 @group(0) @binding(0) var<uniform> u: Uniforms;
 @group(0) @binding(1) var<storage, read> A: array<f32>;
-@group(0) @binding(2) var<storage, read> B_q4k: array<Q4KBlock>;
+@group(0) @binding(2) var<storage, read> B_q4k: array<u32>;
 @group(0) @binding(4) var<storage, read_write> C: array<f16>;
 
-var<workgroup> tileA: array<f32, 1024>;  // TILE_M * TILE_K = 64 * 16
-var<workgroup> tileB: array<f16, 1024>;  // TILE_N * TILE_K = 64 * 16
-
-fn unpack_f16_lo(packed: u32) -> f32 {
-    return unpack2x16float(packed).x;
-}
-
-fn unpack_f16_hi(packed: u32) -> f32 {
-    return unpack2x16float(packed).y;
-}
-
-fn get_scale_byte(scales: array<u32, 3>, byte_idx: u32) -> u32 {
-    let word_idx = byte_idx / 4u;
-    let byte_in_word = byte_idx % 4u;
-    return (scales[word_idx] >> (byte_in_word * 8u)) & 0xFFu;
-}
-
-fn get_scale_min_k4(scales: array<u32, 3>, j: u32) -> vec2<u32> {
-    var sc: u32;
-    var mn: u32;
-
-    if (j < 4u) {
-        sc = get_scale_byte(scales, j) & 63u;
-        mn = get_scale_byte(scales, j + 4u) & 63u;
-    } else {
-        let q_j = get_scale_byte(scales, j + 4u);
-        let q_lo = get_scale_byte(scales, j - 4u);
-        let q_hi = get_scale_byte(scales, j);
-        sc = (q_j & 0xFu) | ((q_lo >> 6u) << 4u);
-        mn = (q_j >> 4u) | ((q_hi >> 6u) << 4u);
-    }
-    return vec2<u32>(sc, mn);
-}
-
-fn get_q4(qs: array<u32, 32>, idx: u32) -> u32 {
-    let chunk = idx / 64u;
-    let pos_in_chunk = idx % 64u;
-    let use_upper = pos_in_chunk >= 32u;
-    let byte_in_range = select(pos_in_chunk, pos_in_chunk - 32u, use_upper);
-    let byte_idx = chunk * 32u + byte_in_range;
-
-    let word_idx = byte_idx / 4u;
-    let byte_in_word = byte_idx % 4u;
-    let byte_val = (qs[word_idx] >> (byte_in_word * 8u)) & 0xFFu;
-
-    if (use_upper) {
-        return (byte_val >> 4u) & 0xFu;
-    } else {
-        return byte_val & 0xFu;
-    }
-}
+// Workgroup storage: 8,320 B + 4,160 B + 1,024 B = 13,504 B (< 16 KiB).
+var<workgroup> tileA: array<f32, TILE_K * STRIDE>;
+var<workgroup> tileB: array<f16, TILE_K * STRIDE>;
+var<workgroup> tileMeta: array<u32, TILE_N * 4u>;
 
 @compute @workgroup_size(WG_M, WG_N, 1)
 fn main(
     @builtin(local_invocation_id) lid: vec3<u32>,
     @builtin(workgroup_id) wg_id: vec3<u32>
 ) {
-    let tx = lid.x;  // 0..15, row-local
-    let ty = lid.y;  // 0..15, col-local
-    let tid = tx * WG_N + ty;  // 0..255, linear thread id
+    // Coalesced thread mapping: lid.x varies along N (contiguous across warp).
+    let col_g = lid.x;                 // 0..15, col-local group
+    let row_g = lid.y;                 // 0..15, row-local group
+    let tid = row_g * WG_N + col_g;    // 0..255, linear thread id
 
-    // Q4K dispatch convention: workgroupsX = ceil(N/colsPerWg), workgroupsY = ceil(M/tileM).
-    // wg_id.x indexes the N-column tile; wg_id.y indexes the M-row tile.
-    let row_base = wg_id.y * TILE_M + tx * THREAD_M;
-    let col_base = wg_id.x * TILE_N + ty * THREAD_N;
+    // Q4_K dispatch convention: wg_id.x = N-column tile, wg_id.y = M-row tile.
+    let wg_row = wg_id.y * TILE_M;
+    let wg_col = wg_id.x * TILE_N;
+    let row_base = wg_row + row_g * THREAD_M;
+    let col_base = wg_col + col_g * THREAD_N;
 
-    // 4x4 f32 accumulators (16 per thread)
-    var acc00: f32 = 0.0; var acc01: f32 = 0.0; var acc02: f32 = 0.0; var acc03: f32 = 0.0;
-    var acc10: f32 = 0.0; var acc11: f32 = 0.0; var acc12: f32 = 0.0; var acc13: f32 = 0.0;
-    var acc20: f32 = 0.0; var acc21: f32 = 0.0; var acc22: f32 = 0.0; var acc23: f32 = 0.0;
-    var acc30: f32 = 0.0; var acc31: f32 = 0.0; var acc32: f32 = 0.0; var acc33: f32 = 0.0;
+    // Staging coordinates:
+    // - tileMeta: 1 u32/thread (4 consecutive threads load 16B header of one column)
+    let m_col = tid >> 2u;             // 0..63
+    let m_word = tid & 3u;             // 0..3
+    let g_mcol = wg_col + m_col;
 
-    let num_k_tiles = (u.K + TILE_K - 1u) / TILE_K;
+    // - B qs & A loads: 8 consecutive threads read 32 contiguous bytes (qs) or 128B (A)
+    let lane8 = tid & 7u;              // 0..7
+    let pair32 = tid >> 3u;            // 0..31
+    let b_c0 = pair32;                 // 0..31
+    let b_c1 = pair32 + 32u;           // 32..63
+    let g_bc0 = wg_col + b_c0;
+    let g_bc1 = wg_col + b_c1;
+    let bk0 = lane8 * 4u;              // 0, 4, 8, ..., 28
 
-    for (var t: u32 = 0u; t < num_k_tiles; t = t + 1u) {
-        let k_offset = t * TILE_K;
+    let a_r0_local = pair32;           // 0..31
+    let a_r1_local = pair32 + 32u;     // 32..63
+    let g_ar0 = wg_row + a_r0_local;
+    let g_ar1 = wg_row + a_r1_local;
+    let a_k0 = bk0;                    // 0, 4, 8, ..., 28
 
-        // ===== Stage 1: Load A tile (f16) =====
-        // 64 rows x 16 K = 1024 elements across 256 threads = 4 per thread.
-        {
-            let base = tid * 4u;
-            for (var i: u32 = 0u; i < 4u; i = i + 1u) {
-                let idx = base + i;
-                let load_row = idx / TILE_K;
-                let load_k = idx % TILE_K;
-                let global_row = wg_id.y * TILE_M + load_row;
-                let global_k = k_offset + load_k;
-                if (global_row < u.M && global_k < u.K) {
-                    tileA[idx] = A[global_row * u.K + global_k];
+    // 4x4 f32 accumulators (4 rows x vec4<f32> columns = 16 outputs per thread)
+    var acc0 = vec4<f32>(0.0);
+    var acc1 = vec4<f32>(0.0);
+    var acc2 = vec4<f32>(0.0);
+    var acc3 = vec4<f32>(0.0);
+
+    let k_dim = u.K;
+    let num_blocks = select(
+        0u,
+        min(u.num_blocks_per_row, (k_dim + QK_K - 1u) / QK_K),
+        k_dim > 0u
+    );
+    let a_row0 = row_g * THREAD_M;
+    let b_col0 = col_g * THREAD_N;
+
+    for (var blk: u32 = 0u; blk < num_blocks; blk = blk + 1u) {
+        let k_blk = blk * QK_K;
+
+        // Stage Q4_K block metadata (d_dmin + scales[0..2]) once per 256-K superblock.
+        if (g_mcol < u.N) {
+            let meta_base = (g_mcol * u.num_blocks_per_row + blk) * BLOCK_U32S;
+            tileMeta[tid] = B_q4k[meta_base + m_word];
+        } else {
+            tileMeta[tid] = 0u;
+        }
+
+        workgroupBarrier();
+
+        // Decode all 8 subblock scales and mins for b_c0 and b_c1 once per superblock.
+        let dm0 = unpack2x16float(tileMeta[b_c0 * 4u]);
+        let s0_0 = tileMeta[b_c0 * 4u + 1u];
+        let s0_1 = tileMeta[b_c0 * 4u + 2u];
+        let s0_2 = tileMeta[b_c0 * 4u + 3u];
+        let sc0_03 = vec4<f32>(unpack4xU8(s0_0 & SIX_BITS)) * dm0.x;
+        let mn0_03 = vec4<f32>(unpack4xU8(s0_1 & SIX_BITS)) * dm0.y;
+        let sc0_47 = vec4<f32>(unpack4xU8((s0_2 & NIBBLES) | ((s0_0 >> 2u) & HIGH_BITS))) * dm0.x;
+        let mn0_47 = vec4<f32>(unpack4xU8(((s0_2 >> 4u) & NIBBLES) | ((s0_1 >> 2u) & HIGH_BITS))) * dm0.y;
+
+        let dm1 = unpack2x16float(tileMeta[b_c1 * 4u]);
+        let s1_0 = tileMeta[b_c1 * 4u + 1u];
+        let s1_1 = tileMeta[b_c1 * 4u + 2u];
+        let s1_2 = tileMeta[b_c1 * 4u + 3u];
+        let sc1_03 = vec4<f32>(unpack4xU8(s1_0 & SIX_BITS)) * dm1.x;
+        let mn1_03 = vec4<f32>(unpack4xU8(s1_1 & SIX_BITS)) * dm1.y;
+        let sc1_47 = vec4<f32>(unpack4xU8((s1_2 & NIBBLES) | ((s1_0 >> 2u) & HIGH_BITS))) * dm1.x;
+        let mn1_47 = vec4<f32>(unpack4xU8(((s1_2 >> 4u) & NIBBLES) | ((s1_1 >> 2u) & HIGH_BITS))) * dm1.y;
+
+        // 4 chunks of 64 K elements; each chunk holds 2 subblocks of 32 (low/high nibbles).
+        for (var p: u32 = 0u; p < 4u; p = p + 1u) {
+            let k_chunk = k_blk + p * 64u;
+            if (k_chunk >= k_dim) {
+                break;
+            }
+
+            // 8-thread 32B sector-coalesced qs loads held in registers across both 32-K halves.
+            let qs_word = 4u + p * 8u + lane8;
+            var qword0: u32 = 0u;
+            if (g_bc0 < u.N) {
+                qword0 = B_q4k[(g_bc0 * u.num_blocks_per_row + blk) * BLOCK_U32S + qs_word];
+            }
+            var qword1: u32 = 0u;
+            if (g_bc1 < u.N) {
+                qword1 = B_q4k[(g_bc1 * u.num_blocks_per_row + blk) * BLOCK_U32S + qs_word];
+            }
+
+            for (var half: u32 = 0u; half < 2u; half = half + 1u) {
+                let k_off = k_chunk + half * SUBBLOCK_SIZE;
+                if (k_off >= k_dim) {
+                    break;
+                }
+
+                // Stage A tile (k-major padded, coalesced 8 threads x 4 f32 = 128B per row).
+                let gk = k_off + a_k0;
+                let full_k4 = k_dim >= 4u && gk <= k_dim - 4u;
+
+                if (g_ar0 < u.M && full_k4) {
+                    let base0 = g_ar0 * k_dim + gk;
+                    tileA[(a_k0 + 0u) * STRIDE + a_r0_local] = A[base0 + 0u];
+                    tileA[(a_k0 + 1u) * STRIDE + a_r0_local] = A[base0 + 1u];
+                    tileA[(a_k0 + 2u) * STRIDE + a_r0_local] = A[base0 + 2u];
+                    tileA[(a_k0 + 3u) * STRIDE + a_r0_local] = A[base0 + 3u];
                 } else {
-                    tileA[idx] = 0.0;
+                    var av0: f32 = 0.0;
+                    var av1: f32 = 0.0;
+                    var av2: f32 = 0.0;
+                    var av3: f32 = 0.0;
+                    if (g_ar0 < u.M) {
+                        let base0 = g_ar0 * k_dim + gk;
+                        if (gk + 0u < k_dim) { av0 = A[base0 + 0u]; }
+                        if (gk + 1u < k_dim) { av1 = A[base0 + 1u]; }
+                        if (gk + 2u < k_dim) { av2 = A[base0 + 2u]; }
+                        if (gk + 3u < k_dim) { av3 = A[base0 + 3u]; }
+                    }
+                    tileA[(a_k0 + 0u) * STRIDE + a_r0_local] = av0;
+                    tileA[(a_k0 + 1u) * STRIDE + a_r0_local] = av1;
+                    tileA[(a_k0 + 2u) * STRIDE + a_r0_local] = av2;
+                    tileA[(a_k0 + 3u) * STRIDE + a_r0_local] = av3;
                 }
+
+                if (g_ar1 < u.M && full_k4) {
+                    let base1 = g_ar1 * k_dim + gk;
+                    tileA[(a_k0 + 0u) * STRIDE + a_r1_local] = A[base1 + 0u];
+                    tileA[(a_k0 + 1u) * STRIDE + a_r1_local] = A[base1 + 1u];
+                    tileA[(a_k0 + 2u) * STRIDE + a_r1_local] = A[base1 + 2u];
+                    tileA[(a_k0 + 3u) * STRIDE + a_r1_local] = A[base1 + 3u];
+                } else {
+                    var av0: f32 = 0.0;
+                    var av1: f32 = 0.0;
+                    var av2: f32 = 0.0;
+                    var av3: f32 = 0.0;
+                    if (g_ar1 < u.M) {
+                        let base1 = g_ar1 * k_dim + gk;
+                        if (gk + 0u < k_dim) { av0 = A[base1 + 0u]; }
+                        if (gk + 1u < k_dim) { av1 = A[base1 + 1u]; }
+                        if (gk + 2u < k_dim) { av2 = A[base1 + 2u]; }
+                        if (gk + 3u < k_dim) { av3 = A[base1 + 3u]; }
+                    }
+                    tileA[(a_k0 + 0u) * STRIDE + a_r1_local] = av0;
+                    tileA[(a_k0 + 1u) * STRIDE + a_r1_local] = av1;
+                    tileA[(a_k0 + 2u) * STRIDE + a_r1_local] = av2;
+                    tileA[(a_k0 + 3u) * STRIDE + a_r1_local] = av3;
+                }
+
+                // Unpack 4 nibbles per column from cached qwords and stage f16 weights into tileB.
+                let sb = p * 2u + half;
+                let sb_lo = sb & 3u;
+                let sc0 = select(sc0_03[sb_lo], sc0_47[sb_lo], sb >= 4u);
+                let mn0 = select(mn0_03[sb_lo], mn0_47[sb_lo], sb >= 4u);
+                let sc1 = select(sc1_03[sb_lo], sc1_47[sb_lo], sb >= 4u);
+                let mn1 = select(mn1_03[sb_lo], mn1_47[sb_lo], sb >= 4u);
+
+                let shift = half * 4u;
+                let q0 = vec4<f32>(unpack4xU8((qword0 >> shift) & NIBBLES));
+                let q1 = vec4<f32>(unpack4xU8((qword1 >> shift) & NIBBLES));
+                let w0 = select(
+                    vec4<f16>(f16(0.0)),
+                    vec4<f16>(vec4<f32>(sc0) * q0 - vec4<f32>(mn0)),
+                    g_bc0 < u.N
+                );
+                let w1 = select(
+                    vec4<f16>(f16(0.0)),
+                    vec4<f16>(vec4<f32>(sc1) * q1 - vec4<f32>(mn1)),
+                    g_bc1 < u.N
+                );
+
+                if (full_k4) {
+                    tileB[(bk0 + 0u) * STRIDE + b_c0] = w0.x;
+                    tileB[(bk0 + 1u) * STRIDE + b_c0] = w0.y;
+                    tileB[(bk0 + 2u) * STRIDE + b_c0] = w0.z;
+                    tileB[(bk0 + 3u) * STRIDE + b_c0] = w0.w;
+                    tileB[(bk0 + 0u) * STRIDE + b_c1] = w1.x;
+                    tileB[(bk0 + 1u) * STRIDE + b_c1] = w1.y;
+                    tileB[(bk0 + 2u) * STRIDE + b_c1] = w1.z;
+                    tileB[(bk0 + 3u) * STRIDE + b_c1] = w1.w;
+                } else {
+                    tileB[(bk0 + 0u) * STRIDE + b_c0] = select(f16(0.0), w0.x, gk + 0u < k_dim);
+                    tileB[(bk0 + 1u) * STRIDE + b_c0] = select(f16(0.0), w0.y, gk + 1u < k_dim);
+                    tileB[(bk0 + 2u) * STRIDE + b_c0] = select(f16(0.0), w0.z, gk + 2u < k_dim);
+                    tileB[(bk0 + 3u) * STRIDE + b_c0] = select(f16(0.0), w0.w, gk + 3u < k_dim);
+                    tileB[(bk0 + 0u) * STRIDE + b_c1] = select(f16(0.0), w1.x, gk + 0u < k_dim);
+                    tileB[(bk0 + 1u) * STRIDE + b_c1] = select(f16(0.0), w1.y, gk + 1u < k_dim);
+                    tileB[(bk0 + 2u) * STRIDE + b_c1] = select(f16(0.0), w1.z, gk + 2u < k_dim);
+                    tileB[(bk0 + 3u) * STRIDE + b_c1] = select(f16(0.0), w1.w, gk + 3u < k_dim);
+                }
+
+                workgroupBarrier();
+
+                // 4x4 vec4<f32> outer product preserving exact K-order 0..K-1.
+                for (var k: u32 = 0u; k < TILE_K; k = k + 1u) {
+                    let a_off = k * STRIDE + a_row0;
+                    let b_off = k * STRIDE + b_col0;
+                    let a0 = tileA[a_off + 0u];
+                    let a1 = tileA[a_off + 1u];
+                    let a2 = tileA[a_off + 2u];
+                    let a3 = tileA[a_off + 3u];
+                    let b = vec4<f32>(
+                        f32(tileB[b_off + 0u]),
+                        f32(tileB[b_off + 1u]),
+                        f32(tileB[b_off + 2u]),
+                        f32(tileB[b_off + 3u])
+                    );
+                    acc0 = fma(vec4<f32>(a0), b, acc0);
+                    acc1 = fma(vec4<f32>(a1), b, acc1);
+                    acc2 = fma(vec4<f32>(a2), b, acc2);
+                    acc3 = fma(vec4<f32>(a3), b, acc3);
+                }
+
+                workgroupBarrier();
             }
         }
-
-        // ===== Stage 2: Load B tile with inline Q4_K dequant =====
-        // 64 cols x 16 K = 1024 slots across 256 threads = 4 per thread.
-        // Layout: tileB[col_local * TILE_K + k_local]. Thread tid's 4 slots
-        // all belong to col_local = tid / 4, with k_local spanning
-        // [(tid % 4) * 4, (tid % 4) * 4 + 3]. k_offset is a multiple of
-        // TILE_K=16 and TILE_K divides QK_K=256, so all 4 slots fall within
-        // the same Q4_K block (no block-crossing per thread).
-        {
-            let base = tid * 4u;
-            let col_local = base / TILE_K;
-            let k_local_start = base % TILE_K;
-            let global_col = wg_id.x * TILE_N + col_local;
-
-            if (global_col < u.N) {
-                let global_k_base = k_offset + k_local_start;
-                let block_idx = global_k_base / QK_K;
-                let elem_base = global_k_base - block_idx * QK_K;
-
-                let block = B_q4k[global_col * u.num_blocks_per_row + block_idx];
-                let d = unpack_f16_lo(block.d_dmin);
-                let dmin = unpack_f16_hi(block.d_dmin);
-
-                var last_sb: u32 = 0xFFFFFFFFu;
-                var scale: f32 = 0.0;
-                var min_val: f32 = 0.0;
-
-                for (var i: u32 = 0u; i < 4u; i = i + 1u) {
-                    let elem = elem_base + i;
-                    let sb = elem / SUBBLOCK_SIZE;
-                    if (sb != last_sb) {
-                        let sm = get_scale_min_k4(block.scales, sb);
-                        scale = d * f32(sm.x);
-                        min_val = dmin * f32(sm.y);
-                        last_sb = sb;
-                    }
-                    let q = get_q4(block.qs, elem);
-                    let w = scale * f32(q) - min_val;
-                    let slot = col_local * TILE_K + k_local_start + i;
-                    let global_k = k_offset + k_local_start + i;
-                    if (global_k < u.K) {
-                        tileB[slot] = f16(w);
-                    } else {
-                        tileB[slot] = f16(0.0);
-                    }
-                }
-            } else {
-                for (var i: u32 = 0u; i < 4u; i = i + 1u) {
-                    let slot = col_local * TILE_K + k_local_start + i;
-                    tileB[slot] = f16(0.0);
-                }
-            }
-        }
-
-        workgroupBarrier();
-
-        // ===== Stage 3: Register-tile matmul =====
-        // tileA: [TILE_M=64, TILE_K=16], indexed as tileA[row_local * TILE_K + k].
-        // tileB: [TILE_N=64, TILE_K=16], indexed as tileB[col_local * TILE_K + k].
-        // Each thread reads 4 A rows and 4 B cols per k, 4x4 outer product.
-        for (var k: u32 = 0u; k < TILE_K; k = k + 1u) {
-            let a0 = tileA[(tx * THREAD_M + 0u) * TILE_K + k];
-            let a1 = tileA[(tx * THREAD_M + 1u) * TILE_K + k];
-            let a2 = tileA[(tx * THREAD_M + 2u) * TILE_K + k];
-            let a3 = tileA[(tx * THREAD_M + 3u) * TILE_K + k];
-
-            let b0 = f32(tileB[(ty * THREAD_N + 0u) * TILE_K + k]);
-            let b1 = f32(tileB[(ty * THREAD_N + 1u) * TILE_K + k]);
-            let b2 = f32(tileB[(ty * THREAD_N + 2u) * TILE_K + k]);
-            let b3 = f32(tileB[(ty * THREAD_N + 3u) * TILE_K + k]);
-
-            acc00 += a0 * b0; acc01 += a0 * b1; acc02 += a0 * b2; acc03 += a0 * b3;
-            acc10 += a1 * b0; acc11 += a1 * b1; acc12 += a1 * b2; acc13 += a1 * b3;
-            acc20 += a2 * b0; acc21 += a2 * b1; acc22 += a2 * b2; acc23 += a2 * b3;
-            acc30 += a3 * b0; acc31 += a3 * b1; acc32 += a3 * b2; acc33 += a3 * b3;
-        }
-
-        workgroupBarrier();
     }
 
-    // ===== Stage 4: Write 4x4 output tile =====
+    // Coalesced f16 output writes with overflow-free interior fast path + guarded tails.
     let alpha = u.alpha;
-    if (row_base + 0u < u.M && col_base + 0u < u.N) { C[(row_base + 0u) * u.N + col_base + 0u] = f16(acc00 * alpha); }
-    if (row_base + 0u < u.M && col_base + 1u < u.N) { C[(row_base + 0u) * u.N + col_base + 1u] = f16(acc01 * alpha); }
-    if (row_base + 0u < u.M && col_base + 2u < u.N) { C[(row_base + 0u) * u.N + col_base + 2u] = f16(acc02 * alpha); }
-    if (row_base + 0u < u.M && col_base + 3u < u.N) { C[(row_base + 0u) * u.N + col_base + 3u] = f16(acc03 * alpha); }
+    let r0 = vec4<f16>(acc0 * alpha);
+    let r1 = vec4<f16>(acc1 * alpha);
+    let r2 = vec4<f16>(acc2 * alpha);
+    let r3 = vec4<f16>(acc3 * alpha);
 
-    if (row_base + 1u < u.M && col_base + 0u < u.N) { C[(row_base + 1u) * u.N + col_base + 0u] = f16(acc10 * alpha); }
-    if (row_base + 1u < u.M && col_base + 1u < u.N) { C[(row_base + 1u) * u.N + col_base + 1u] = f16(acc11 * alpha); }
-    if (row_base + 1u < u.M && col_base + 2u < u.N) { C[(row_base + 1u) * u.N + col_base + 2u] = f16(acc12 * alpha); }
-    if (row_base + 1u < u.M && col_base + 3u < u.N) { C[(row_base + 1u) * u.N + col_base + 3u] = f16(acc13 * alpha); }
-
-    if (row_base + 2u < u.M && col_base + 0u < u.N) { C[(row_base + 2u) * u.N + col_base + 0u] = f16(acc20 * alpha); }
-    if (row_base + 2u < u.M && col_base + 1u < u.N) { C[(row_base + 2u) * u.N + col_base + 1u] = f16(acc21 * alpha); }
-    if (row_base + 2u < u.M && col_base + 2u < u.N) { C[(row_base + 2u) * u.N + col_base + 2u] = f16(acc22 * alpha); }
-    if (row_base + 2u < u.M && col_base + 3u < u.N) { C[(row_base + 2u) * u.N + col_base + 3u] = f16(acc23 * alpha); }
-
-    if (row_base + 3u < u.M && col_base + 0u < u.N) { C[(row_base + 3u) * u.N + col_base + 0u] = f16(acc30 * alpha); }
-    if (row_base + 3u < u.M && col_base + 1u < u.N) { C[(row_base + 3u) * u.N + col_base + 1u] = f16(acc31 * alpha); }
-    if (row_base + 3u < u.M && col_base + 2u < u.N) { C[(row_base + 3u) * u.N + col_base + 2u] = f16(acc32 * alpha); }
-    if (row_base + 3u < u.M && col_base + 3u < u.N) { C[(row_base + 3u) * u.N + col_base + 3u] = f16(acc33 * alpha); }
+    let full_m = u.M >= 4u && row_base <= u.M - 4u;
+    let full_n = u.N >= 4u && col_base <= u.N - 4u;
+    if (full_m && full_n) {
+        let c0 = row_base * u.N + col_base;
+        let c1 = c0 + u.N;
+        let c2 = c1 + u.N;
+        let c3 = c2 + u.N;
+        C[c0 + 0u] = r0.x; C[c0 + 1u] = r0.y; C[c0 + 2u] = r0.z; C[c0 + 3u] = r0.w;
+        C[c1 + 0u] = r1.x; C[c1 + 1u] = r1.y; C[c1 + 2u] = r1.z; C[c1 + 3u] = r1.w;
+        C[c2 + 0u] = r2.x; C[c2 + 1u] = r2.y; C[c2 + 2u] = r2.z; C[c2 + 3u] = r2.w;
+        C[c3 + 0u] = r3.x; C[c3 + 1u] = r3.y; C[c3 + 2u] = r3.z; C[c3 + 3u] = r3.w;
+    } else {
+        if (row_base + 0u < u.M) {
+            let c0 = (row_base + 0u) * u.N + col_base;
+            if (col_base + 0u < u.N) { C[c0 + 0u] = r0.x; }
+            if (col_base + 1u < u.N) { C[c0 + 1u] = r0.y; }
+            if (col_base + 2u < u.N) { C[c0 + 2u] = r0.z; }
+            if (col_base + 3u < u.N) { C[c0 + 3u] = r0.w; }
+        }
+        if (row_base + 1u < u.M) {
+            let c1 = (row_base + 1u) * u.N + col_base;
+            if (col_base + 0u < u.N) { C[c1 + 0u] = r1.x; }
+            if (col_base + 1u < u.N) { C[c1 + 1u] = r1.y; }
+            if (col_base + 2u < u.N) { C[c1 + 2u] = r1.z; }
+            if (col_base + 3u < u.N) { C[c1 + 3u] = r1.w; }
+        }
+        if (row_base + 2u < u.M) {
+            let c2 = (row_base + 2u) * u.N + col_base;
+            if (col_base + 0u < u.N) { C[c2 + 0u] = r2.x; }
+            if (col_base + 1u < u.N) { C[c2 + 1u] = r2.y; }
+            if (col_base + 2u < u.N) { C[c2 + 2u] = r2.z; }
+            if (col_base + 3u < u.N) { C[c2 + 3u] = r2.w; }
+        }
+        if (row_base + 3u < u.M) {
+            let c3 = (row_base + 3u) * u.N + col_base;
+            if (col_base + 0u < u.N) { C[c3 + 0u] = r3.x; }
+            if (col_base + 1u < u.N) { C[c3 + 1u] = r3.y; }
+            if (col_base + 2u < u.N) { C[c3 + 2u] = r3.z; }
+            if (col_base + 3u < u.N) { C[c3 + 3u] = r3.w; }
+        }
+    }
 }
