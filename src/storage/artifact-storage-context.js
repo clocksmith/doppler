@@ -1,4 +1,4 @@
-import { createArtifactRangeLoaders, createRetainedSources, listReadAheadShards, listUnreadableShards } from './artifact-range-loaders.js';
+import { createArtifactRangeLoaders, createRetainedSources, createStorageTelemetry, listReadAheadShards, listUnreadableShards } from './artifact-range-loaders.js';
 import { createNodeFileAccess } from './node-file-access.js';
 import { createNodeStatVerification } from './node-stat-verification.js';
 import {
@@ -179,6 +179,9 @@ function createPathBackedStorageContext(options) {
   const descriptorByPath = new Map(shardSources.map((entry) => [entry.path, entry]));
   const verifiedSourceTasks = new Map();
   let bufferedVerificationTail = Promise.resolve();
+  const telemetry = options?.telemetry ?? createStorageTelemetry();
+  const { logicalCounters: lc, logicalGauges: lg } = telemetry;
+  const preflightReadRange = typeof options?.preflightReadRange === 'function' ? options.preflightReadRange : readRange;
 
   function requireSourceHash(descriptor) {
     const expectedHash = normalizeHashString(
@@ -191,25 +194,27 @@ function createPathBackedStorageContext(options) {
     return expectedHash;
   }
 
-  async function readVerifiedSource(descriptor) {
+  async function readVerifiedSource(descriptor, bucket = 'retained') {
     const expectedHash = requireSourceHash(descriptor);
-    const payload = await readRange(descriptor.path, 0, descriptor.size);
-    const bytes = toArrayBuffer(payload, `readRange(${descriptor.path})`);
-    if (bytes.byteLength !== descriptor.size) {
-      throw new Error(
-        `Artifact shard short read for verification (${descriptor.path}): `
-        + `expected=${descriptor.size}, got=${bytes.byteLength}.`
-      );
-    }
-    const computedHash = await computeHash(bytes, descriptor.hashAlgorithm);
-    if (computedHash !== expectedHash) {
-      throw new Error(
-        `Artifact shard hash mismatch for ${descriptor.path}. `
-        + `Expected ${expectedHash}, got ${computedHash}.`
-      );
-    }
-    await markSourceVerified?.(descriptor.path, expectedHash, descriptor.size);
-    return bytes;
+    const prefix = bucket === 'loadShard' ? 'loadShardDirectVerify' : bucket === 'buffered' ? 'bufferedVerifyRead' : 'retainedVerifyRead';
+    lc[`${prefix}Count`] += 1;
+    lc[`${prefix}Bytes`] += descriptor.size;
+    lg.pendingOps += 1;
+    try {
+      const bytes = toArrayBuffer(await readRange(descriptor.path, 0, descriptor.size), `readRange(${descriptor.path})`);
+      if (bytes.byteLength !== descriptor.size) {
+        throw new Error(`Artifact shard short read for verification (${descriptor.path}): expected=${descriptor.size}, got=${bytes.byteLength}.`);
+      }
+      const computedHash = await computeHash(bytes, descriptor.hashAlgorithm);
+      if (computedHash !== expectedHash) {
+        throw new Error(`Artifact shard hash mismatch for ${descriptor.path}. Expected ${expectedHash}, got ${computedHash}.`);
+      }
+      await markSourceVerified?.(descriptor.path, expectedHash, descriptor.size);
+      return bytes;
+    } catch (error) {
+      lc.failedVerifyCount += 1;
+      throw error;
+    } finally { lg.pendingOps = Math.max(0, lg.pendingOps - 1); }
   }
 
   async function ensureVerifiedSource(sourcePath) {
@@ -231,45 +236,57 @@ function createPathBackedStorageContext(options) {
           // Serialize the optional workspace, independently of caller concurrency.
           // The promise resolves without retaining the verified source buffer.
           const verification = bufferedVerificationTail.then(async () => {
-            await readVerifiedSource(descriptor);
+            await readVerifiedSource(descriptor, 'buffered');
           });
           bufferedVerificationTail = verification.then(() => {}, () => {});
           await verification;
           return;
         }
-        const hasher = await createStreamingHasher(descriptor.hashAlgorithm);
         const totalBytes = normalizePositiveInteger(descriptor.size, `artifact shard size (${sourcePath})`);
-        if (streamRange) {
-          for await (const chunk of streamRange(sourcePath, 0, totalBytes, { chunkBytes: SOURCE_VERIFY_CHUNK_BYTES })) {
-            hasher.update(toUint8Array(chunk, `streamRange(${sourcePath})`));
-          }
-        } else {
-          let produced = 0;
-          while (produced < totalBytes) {
-            const nextLength = Math.min(SOURCE_VERIFY_CHUNK_BYTES, totalBytes - produced);
-            const payload = await readRange(sourcePath, produced, nextLength);
-            const bytes = toUint8Array(payload, `readRange(${sourcePath})`);
-            if (bytes.byteLength <= 0) {
-              break;
+        lc.streamVerifyCount += 1;
+        lg.pendingOps += 1;
+        try {
+          const hasher = await createStreamingHasher(descriptor.hashAlgorithm);
+          if (streamRange) {
+            for await (const chunk of streamRange(sourcePath, 0, totalBytes, { chunkBytes: SOURCE_VERIFY_CHUNK_BYTES })) {
+              const bytes = toUint8Array(chunk, `streamRange(${sourcePath})`);
+              lc.streamVerifyBytes += bytes.byteLength;
+              hasher.update(bytes);
             }
-            produced += bytes.byteLength;
-            hasher.update(bytes);
+          } else {
+            let produced = 0;
+            while (produced < totalBytes) {
+              const nextLength = Math.min(SOURCE_VERIFY_CHUNK_BYTES, totalBytes - produced);
+              const payload = await readRange(sourcePath, produced, nextLength);
+              const bytes = toUint8Array(payload, `readRange(${sourcePath})`);
+              if (bytes.byteLength <= 0) {
+                break;
+              }
+              produced += bytes.byteLength;
+              lc.streamVerifyBytes += bytes.byteLength;
+              hasher.update(bytes);
+            }
+            if (produced !== totalBytes) {
+              throw new Error(
+                `Artifact shard short read for verification (${sourcePath}): ` +
+                `expected=${totalBytes}, got=${produced}.`
+              );
+            }
           }
-          if (produced !== totalBytes) {
+          const computedHash = bytesToHex(await hasher.finalize());
+          if (computedHash !== expectedHash) {
             throw new Error(
-              `Artifact shard short read for verification (${sourcePath}): ` +
-              `expected=${totalBytes}, got=${produced}.`
+              `Artifact shard hash mismatch for ${sourcePath}. ` +
+              `Expected ${expectedHash}, got ${computedHash}.`
             );
           }
+          await markSourceVerified?.(sourcePath, expectedHash, descriptor.size);
+        } catch (error) {
+          lc.failedVerifyCount += 1;
+          throw error;
+        } finally {
+          lg.pendingOps = Math.max(0, lg.pendingOps - 1);
         }
-        const computedHash = bytesToHex(await hasher.finalize());
-        if (computedHash !== expectedHash) {
-          throw new Error(
-            `Artifact shard hash mismatch for ${sourcePath}. ` +
-            `Expected ${expectedHash}, got ${computedHash}.`
-          );
-        }
-        await markSourceVerified?.(sourcePath, expectedHash, descriptor.size);
       })();
       verifiedSourceTasks.set(sourcePath, task);
       task.catch(() => {
@@ -282,11 +299,13 @@ function createPathBackedStorageContext(options) {
   }
 
   const { readRetainedRange, releaseRetainedSources, startReadAhead } = createRetainedSources({
-    shardSources, readVerifiedSource, verifiedSourceTasks, readAhead: options?.readAhead,
+    shardSources, readVerifiedSource: (descriptor) => readVerifiedSource(descriptor, 'retained'),
+    verifiedSourceTasks, readAhead: options?.readAhead, telemetry,
     maxBytes: verifyHashes && !hashesTrusted ? normalizeOptionalPositiveInteger(options?.retainedVerifiedBytes) : 0,
   });
-  const { loadShardRange, loadShardRangeInto } = createArtifactRangeLoaders({
-    shardSources, readRange, readInto, ensureVerifiedSource, readRetainedRange
+  const { loadShardRange, loadShardRangeInto, streamShardRange } = createArtifactRangeLoaders({
+    shardSources, readRange, readInto, streamRange, ensureVerifiedSource, readRetainedRange,
+    telemetry, defaultStreamChunkBytes: SOURCE_VERIFY_CHUNK_BYTES,
   });
 
   const loadShard = async (index) => {
@@ -298,13 +317,13 @@ function createPathBackedStorageContext(options) {
       // A complete read already needs this buffer. Verify the bytes returned to
       // the caller instead of streaming a separate copy and then fetching again.
       // Range reads keep their bounded streaming verification path.
-      return readVerifiedSource(descriptor);
+      return readVerifiedSource(descriptor, 'loadShard');
     }
     return loadShardRange(index, 0, descriptor.size);
   };
 
   const preflight = async () => {
-    const failures = await listUnreadableShards(shardSources, readRange);
+    const failures = await listUnreadableShards(shardSources, preflightReadRange, telemetry);
     if (readText && tokenizerJsonPath) {
       try {
         await readText(tokenizerJsonPath);
@@ -331,52 +350,11 @@ function createPathBackedStorageContext(options) {
     }
   };
 
-  const streamShardRange = async function* (index, offset = 0, length = null, streamOptions = {}) {
-    const descriptor = shardSources[index];
-    if (!descriptor) {
-      throw new Error(`Artifact shard index out of bounds: ${index}`);
-    }
-    const start = normalizePositiveInteger(offset, `artifact shard stream offset (${index})`);
-    const maxLength = Math.max(0, descriptor.size - start);
-    const requested = length == null
-      ? maxLength
-      : Math.min(maxLength, normalizePositiveInteger(length, `artifact shard stream length (${index})`));
-    if (requested <= 0) {
-      return;
-    }
-
-    const chunkBytesRaw = Number(streamOptions?.chunkBytes);
-    const chunkBytes = Number.isFinite(chunkBytesRaw) && chunkBytesRaw > 0
-      ? Math.floor(chunkBytesRaw)
-      : SOURCE_VERIFY_CHUNK_BYTES;
-    let produced = 0;
-    while (produced < requested) {
-      const nextLength = Math.min(chunkBytes, requested - produced);
-      let payload = await readRetainedRange(index, start + produced, nextLength);
-      if (!payload) {
-        await ensureVerifiedSource(descriptor.path);
-        if (streamRange) {
-          for await (const chunk of streamRange(descriptor.path, start + produced, requested - produced, streamOptions)) {
-            yield toUint8Array(chunk, `streamRange(${descriptor.path})`);
-          }
-          return;
-        }
-        payload = await readRange(descriptor.path, start + produced, nextLength);
-      }
-      const bytes = toUint8Array(payload, `readRange(${descriptor.path})`);
-      if (bytes.byteLength <= 0) {
-        break;
-      }
-      produced += bytes.byteLength;
-      yield bytes;
-      if (bytes.byteLength < nextLength) break;
-    }
-  };
-
   return {
     preflight,
     startReadAhead,
     releaseRetainedSources,
+    getStorageTelemetry: () => telemetry.getSnapshot(),
     loadShard,
     loadShardRange,
     loadShardRangeInto,
@@ -471,6 +449,8 @@ export function createArtifactStorageContext(options = {}) {
     verificationBufferBytes: options.verificationBufferBytes,
     retainedVerifiedBytes: options.retainedVerifiedBytes,
     readAhead: listReadAheadShards(manifest.tensors),
+    telemetry: options.telemetry ?? null,
+    preflightReadRange: options.preflightReadRange ?? null,
   });
 }
 
@@ -633,7 +613,7 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
   }
 }
 
-async function fetchBytes(url, offset = null, length = null) {
+async function fetchBytes(url, offset = null, length = null, httpHooks = null, isPreflight = false) {
   const headers = {};
   const hasRange = Number.isFinite(offset) && Number.isFinite(length) && length > 0;
   let start = null;
@@ -644,12 +624,16 @@ async function fetchBytes(url, offset = null, length = null) {
     const end = start + Math.max(0, Math.floor(length)) - 1;
     headers.Range = `bytes=${start}-${end}`;
   }
+  httpHooks?.onStart(requestedLength ?? 0, isPreflight);
+  let completed = false;
   try {
     const response = await fetch(url, { headers, cache: 'no-store' });
     if (!response.ok) {
       throw new Error(`Failed to fetch ${url}: ${response.status}`);
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
+    httpHooks?.onComplete(response.status, hasRange, bytes.byteLength);
+    completed = true;
     if (hasRange && response.status !== 206 && bytes.byteLength > requestedLength) {
       const end = start + requestedLength;
       if (bytes.byteLength < end) {
@@ -662,11 +646,12 @@ async function fetchBytes(url, offset = null, length = null) {
     }
     return bytes;
   } catch (error) {
+    if (!completed) httpHooks?.onError();
     throw createHttpArtifactFetchError(error, url, offset, length);
   }
 }
 
-function createHttpRangeBlockCache(options = {}) {
+function createHttpRangeBlockCache(options = {}, httpHooks = null) {
   const blockBytes = normalizeOptionalPositiveInteger(options.rangeCacheBlockBytes);
   const maxBytes = normalizeOptionalPositiveInteger(options.rangeCacheMaxBytes);
   const minBytes = normalizeOptionalPositiveInteger(options.rangeCacheMinBytes);
@@ -678,7 +663,7 @@ function createHttpRangeBlockCache(options = {}) {
   const pending = new Map();
   let residentBytes = 0;
 
-  const readCachedBlock = async (url, blockStart, blockLength) => {
+  const readCachedBlock = async (url, blockStart, blockLength, isPreflight) => {
     const key = `${url}\n${blockStart}`;
     const cached = cache.get(key);
     if (cached) {
@@ -690,7 +675,7 @@ function createHttpRangeBlockCache(options = {}) {
     let task = pending.get(key);
     if (!task) {
       task = (async () => {
-        const bytes = await fetchBytes(url, blockStart, blockLength);
+        const bytes = await fetchBytes(url, blockStart, blockLength, httpHooks, isPreflight);
         if (bytes.byteLength < blockLength) {
           throw new Error(
             `HTTP range block short read for ${url}: ` +
@@ -719,14 +704,14 @@ function createHttpRangeBlockCache(options = {}) {
     return task;
   };
 
-  return async function readRange(url, fileSize, offset = 0, length = null) {
+  return async function readRange(url, fileSize, offset = 0, length = null, isPreflight = false) {
     if (
       !Number.isFinite(fileSize)
       || !Number.isFinite(offset)
       || !Number.isFinite(length)
       || length < minBytes
     ) {
-      return fetchBytes(url, offset, length);
+      return fetchBytes(url, offset, length, httpHooks, isPreflight);
     }
 
     const start = Math.max(0, Math.floor(offset));
@@ -743,7 +728,7 @@ function createHttpRangeBlockCache(options = {}) {
     while (cursor < end) {
       const blockStart = Math.floor(cursor / blockBytes) * blockBytes;
       const blockLength = Math.min(blockBytes, Math.max(0, Math.floor(fileSize) - blockStart));
-      const block = await readCachedBlock(url, blockStart, blockLength);
+      const block = await readCachedBlock(url, blockStart, blockLength, isPreflight);
       const blockOffset = cursor - blockStart;
       const take = Math.min(block.byteLength - blockOffset, end - cursor);
       if (take <= 0) {
@@ -782,19 +767,24 @@ export function createHttpArtifactStorageContext(baseUrl, manifest, options = {}
       ])
       .filter(([filename, size]) => filename && size >= 0)
   );
-  const readRangeWithCache = createHttpRangeBlockCache(options);
+  const blockBytes = normalizeOptionalPositiveInteger(options.rangeCacheBlockBytes);
+  const maxBytes = normalizeOptionalPositiveInteger(options.rangeCacheMaxBytes);
+  const minBytes = normalizeOptionalPositiveInteger(options.rangeCacheMinBytes);
+  const telemetry = createStorageTelemetry({
+    httpTransport: { rangeBlockCache: { enabled: blockBytes > 0 && maxBytes > 0, blockBytes, maxBytes, minBytes } },
+  });
+  const readRangeWithCache = createHttpRangeBlockCache(options, telemetry.httpHooks);
 
-  const readRange = async (relativePath, offset = 0, length = null) => {
+  const readShard = async (relativePath, offset = 0, length = null, isPreflight = false) => {
     const filename = normalizeArtifactPath(relativePath);
-    if (!filename) {
-      throw new Error('Artifact file path is required.');
-    }
+    if (!filename) throw new Error('Artifact file path is required.');
     const url = `${root}/${filename}`;
-    if (readRangeWithCache) {
-      return readRangeWithCache(url, shardSizeByPath.get(filename) ?? null, offset, length);
-    }
-    return fetchBytes(url, offset, length);
+    return readRangeWithCache
+      ? readRangeWithCache(url, shardSizeByPath.get(filename) ?? null, offset, length, isPreflight)
+      : fetchBytes(url, offset, length, telemetry.httpHooks, isPreflight);
   };
+  const readRange = (relativePath, offset = 0, length = null) => readShard(relativePath, offset, length, false);
+  const preflightReadRange = (relativePath, offset = 0, length = null) => readShard(relativePath, offset, length, true);
   const readText = async (relativePath) => {
     const filename = normalizeArtifactPath(relativePath);
     if (!filename) {
@@ -822,6 +812,8 @@ export function createHttpArtifactStorageContext(baseUrl, manifest, options = {}
   return createArtifactStorageContext({
     manifest,
     readRange,
+    preflightReadRange,
+    telemetry,
     readText,
     readBinary,
     verifyHashes: resolveContextVerifyHashes(options),

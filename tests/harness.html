@@ -367,6 +367,7 @@
       } = await import('../src/tooling/test-harness.js');
       const { getRuntimeConfig } = await import('../src/config/runtime.js');
       const { createPipeline } = await import('../src/inference/pipelines/text.js');
+      const { finalizePipelineStorageTelemetry } = await import('../src/inference/pipelines/text/loading/pipeline-load-timing.js');
       const { getDevice } = await import('../src/gpu/device.js');
       const { SIGNALS } = await import('../src/debug/index.js');
 
@@ -430,6 +431,7 @@
               });
             } finally {
               storage?.releaseRetainedSources?.();
+              finalizePipelineStorageTelemetry(pipeline?.stats?.pipelineLoadTiming, storage);
             }
 
             window.pipeline = pipeline;

@@ -1,15 +1,31 @@
-import type { CreateArtifactStorageContextOptions, ArtifactStorageContext } from './artifact-storage-context.js';
+import type {
+  CreateArtifactStorageContextOptions,
+  ArtifactStorageContext,
+  StorageHttpRangeBlockCacheInfo,
+  StorageTelemetryCollector,
+} from './artifact-storage-context.js';
+
+export function createStorageTelemetry(options?: {
+  httpTransport?: { rangeBlockCache: StorageHttpRangeBlockCacheInfo } | null;
+}): StorageTelemetryCollector;
+
 export function createArtifactRangeLoaders(options: {
   shardSources: Array<{ path: string; size: number }>;
   readRange: CreateArtifactStorageContextOptions['readRange'];
   readInto: CreateArtifactStorageContextOptions['readInto'] | null;
+  streamRange?: CreateArtifactStorageContextOptions['streamRange'] | null;
   ensureVerifiedSource: (path: string) => Promise<void>;
-  readRetainedRange: (index: number, start: number, length: number) => Promise<ArrayBuffer | null>;
-}): Pick<ArtifactStorageContext, 'loadShardRange' | 'loadShardRangeInto'>;
+  readRetainedRange: (index: number, start: number, length: number, missBytes?: number) => Promise<ArrayBuffer | null>;
+  telemetry?: StorageTelemetryCollector | null;
+  defaultStreamChunkBytes?: number;
+}): Pick<ArtifactStorageContext, 'loadShardRange' | 'loadShardRangeInto' | 'streamShardRange'>;
+
 export function listReadAheadShards(
   tensors: Record<string, { role?: string; shard?: number; spans?: Array<{ shardIndex: number }> }> | null | undefined
 ): number[] | null;
+
 export interface RetainedShardSource { path: string; size: number }
+
 export function createRetainedSources<T extends RetainedShardSource>(options: {
   shardSources: T[];
   readVerifiedSource: (descriptor: T) => Promise<ArrayBuffer>;
@@ -19,12 +35,15 @@ export function createRetainedSources<T extends RetainedShardSource>(options: {
   maxBytes: number;
   /** Ascending shard indices worth fetching early; null means every shard. */
   readAhead?: number[] | null;
+  telemetry?: StorageTelemetryCollector | null;
 }): {
   startReadAhead: () => void;
-  readRetainedRange: (index: number, start: number, length: number) => Promise<ArrayBuffer | null>;
+  readRetainedRange: (index: number, start: number, length: number, missBytes?: number) => Promise<ArrayBuffer | null>;
   releaseRetainedSources: () => void;
 };
+
 export function listUnreadableShards(
   shardSources: RetainedShardSource[],
-  readRange: CreateArtifactStorageContextOptions['readRange']
+  readRange: CreateArtifactStorageContextOptions['readRange'],
+  telemetry?: StorageTelemetryCollector | null
 ): Promise<string[]>;

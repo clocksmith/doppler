@@ -4,6 +4,7 @@ import { initDevice, getDevice, getKernelCapabilities } from '../gpu/device.js';
 import { parseManifest, getExpectedShardHash } from '../formats/rdrr/index.js';
 import { createPipeline } from '../inference/pipelines/text.js';
 import { createNodeFileShardStorageContext } from '../inference/pipelines/text/init.js';
+import { finalizePipelineStorageTelemetry } from '../inference/pipelines/text/loading/pipeline-load-timing.js';
 import { createHttpArtifactStorageContext } from '../storage/artifact-storage-context.js';
 import { resolveManifestArtifactSource, sha256ManifestText } from '../client/runtime/model-source.js';
 import { log as debugLog } from '../debug/index.js';
@@ -443,6 +444,7 @@ export async function initializeInference(modelUrl, options = {}) {
     );
   } finally {
     storageContext?.releaseRetainedSources?.();
+    finalizePipelineStorageTelemetry(pipeline?.stats?.pipelineLoadTiming, storageContext);
   }
 
   onProgress('complete', 1, 'Ready');

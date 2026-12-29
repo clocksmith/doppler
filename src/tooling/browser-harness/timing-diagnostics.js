@@ -191,6 +191,7 @@ function normalizePipelineLoadTiming(pipelineLoadTiming) {
     details: {
       tokenizer: normalizeTokenizerLoadTiming(pipelineLoadTiming.details?.tokenizer),
       warmGeneration: pipelineLoadTiming.details?.warmGeneration ?? null,
+      storage: pipelineLoadTiming.details?.storage ?? null,
     },
     totalMs: normalizeLoadTimingMs(pipelineLoadTiming.totalMs),
   };

@@ -43,10 +43,8 @@ import { resolveLayerPartition } from "./execution/layer-partition-contract.js";
 import { assertPartitionExecutionSupported } from "./partitions/partition-execution.js";
 import { initConvLayerState, releaseConvLayerStates } from "./execution/ops.js";
 import {
-  createPipelineLoadTiming,
-  destroyMoERouter,
-  finishPipelineLoadTimingPhase,
-  timedPipelineLoadPhase,
+  createPipelineLoadTiming, destroyMoERouter, finishPipelineLoadTimingPhase,
+  recordPipelineStorageCheckpoint, timedPipelineLoadPhase,
 } from "./loading/pipeline-load-timing.js";
 import { resolveVisionWeightLoader } from '../vision/weight-loading.js';
 import { resolveVisionCapability, describeVisionUnavailable } from '../vision/support.js';
@@ -392,12 +390,14 @@ export async function loadModel(manifest, options = {}) {
     );
 
     // Load weights
+    recordPipelineStorageCheckpoint(pipelineLoadTiming, this.storageContext, 'beforeLoadWeights');
     await timedPipelineLoadPhase(
       pipelineLoadTiming,
       'loadWeights',
       { modelId: manifest.modelId ?? null },
       () => this._loadWeights({ signal })
     );
+    recordPipelineStorageCheckpoint(pipelineLoadTiming, this.storageContext, 'afterLoadWeights');
 
     // Initialize RoPE frequencies
     await timedPipelineLoadPhase(
@@ -421,6 +421,7 @@ export async function loadModel(manifest, options = {}) {
     this.isLoaded = true;
     const warmGeneration = this.runtimeConfig.shared?.kernelWarmup?.warmGeneration;
     if (warmGeneration != null) {
+      recordPipelineStorageCheckpoint(pipelineLoadTiming, this.storageContext, 'beforeWarmGeneration');
       try {
         pipelineLoadTiming.details.warmGeneration = await timedPipelineLoadPhase(
           pipelineLoadTiming,
@@ -428,11 +429,13 @@ export async function loadModel(manifest, options = {}) {
           { modelId: manifest.modelId ?? null },
           () => runWarmGeneration(this, warmGeneration, { signal })
         );
+        recordPipelineStorageCheckpoint(pipelineLoadTiming, this.storageContext, 'afterWarmGeneration');
       } catch (error) {
         this.isLoaded = false;
         throw error;
       }
     }
+    recordPipelineStorageCheckpoint(pipelineLoadTiming, this.storageContext, 'preRelease');
     const loadMs = performance.now() - loadStart;
     this.stats.modelLoadMs = loadMs;
     pipelineLoadTiming.totalMs = roundLoadTimingMs(loadMs);

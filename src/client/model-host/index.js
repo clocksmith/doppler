@@ -1,6 +1,7 @@
 import { resolvePipelineRegistries } from '../../inference/pipelines/shader-scoped-pipeline.js';
 import { log } from '../../debug/index.js';
 import { createPipeline } from '../../inference/pipelines/text.js';
+import { finalizePipelineStorageTelemetry } from '../../inference/pipelines/text/loading/pipeline-load-timing.js';
 import { createCapsuleLoadScope, assertCapsuleLoadActive } from '../runtime/capsule-acquisition.js';
 import { listQuickstartModels } from '../doppler-registry.js';
 import {
@@ -379,6 +380,7 @@ export function createDopplerRuntimeService({
           : undefined,
       });
       storageContext?.releaseRetainedSources?.();
+      finalizePipelineStorageTelemetry(pipeline?.stats?.pipelineLoadTiming, storageContext);
       pipeline.revocationIdentity = revocationIdentity;
 
       emitLoadProgress(userProgress, 'ready', 100, 'Model ready');

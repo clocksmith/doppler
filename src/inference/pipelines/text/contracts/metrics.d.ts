@@ -23,6 +23,28 @@ import type { TokenizerLoadTiming } from '../../../tokenizer.js';
 import type { LoaderLoadTiming, PerLayerInputWeights } from '../../../../loader/loader-types.js';
 import type { UniformCacheStats } from '../../../../gpu/uniform-cache.js';
 import type { Tensor } from '../../../../gpu/tensor.js';
+import type { StorageTelemetrySnapshot } from '../../../../storage/artifact-storage-context.js';
+
+export interface PipelineStoragePhaseDelta {
+  readonly logicalIo: Record<string, number>;
+  readonly retained: Record<string, number>;
+  readonly httpTransport: Record<string, number> | null;
+}
+
+export interface PipelineStorageTelemetryReport {
+  readonly schemaVersion: 1;
+  readonly status: 'pre-release' | 'post-release';
+  readonly phases: {
+    readonly preLoad: PipelineStoragePhaseDelta | null;
+    readonly loadWeights: PipelineStoragePhaseDelta | null;
+    readonly betweenLoadAndWarm: PipelineStoragePhaseDelta | null;
+    readonly warmGeneration: PipelineStoragePhaseDelta | null;
+    readonly residualPreRelease: PipelineStoragePhaseDelta | null;
+    readonly postRelease: PipelineStoragePhaseDelta | null;
+  };
+  readonly preRelease: StorageTelemetrySnapshot | null;
+  readonly final: StorageTelemetrySnapshot | null;
+}
 
 export interface PreparedDecodeWorkspaceReport {
   /** 'off': not asked for. 'not-used': asked for, and every step took ordinary decode. */
@@ -65,6 +87,7 @@ export interface PipelineLoadTiming {
   details: {
     tokenizer: TokenizerLoadTiming | null;
     warmGeneration: import("../generator/session/warm-generation.js").WarmGenerationResult | null;
+    storage?: PipelineStorageTelemetryReport | null;
   };
   totalMs: number | null;
 }
