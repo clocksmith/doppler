@@ -65,5 +65,6 @@ export declare function loadPersistentModelSource(
     /** Check each shard's digest when it is first read instead of all of them before returning. */
     verifyOnRead?: boolean;
     retainedVerifiedBytes?: number;
+    retainedReadAhead?: boolean;
   }
 ): Promise<CachedModelSourceResult | null>;

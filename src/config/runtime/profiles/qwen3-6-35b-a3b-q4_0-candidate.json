@@ -24,7 +24,8 @@
   },
   "loading": {
    "shardCache": {
-    "verificationBufferBytes": 67108864
+    "verificationBufferBytes": 67108864,
+    "retainedReadAhead": false
    }
   },
   "inference": {

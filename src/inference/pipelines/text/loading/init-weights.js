@@ -58,7 +58,10 @@ export async function loadWeights(manifest, modelConfig, options = {}) {
   // carries the same decision; a context must never shadow the configured policy.
   const configuredVerifyHashes = resolveShardHashVerification({ options, loadingConfig }).verifyHashes;
   const runtimeStorageContext = options.storageContext
-    ?? createRemoteStorageContext(baseUrl, manifest, { verifyHashes: configuredVerifyHashes });
+    ?? createRemoteStorageContext(baseUrl, manifest, {
+      verifyHashes: configuredVerifyHashes,
+      retainedReadAhead: loadingConfig?.shardCache?.retainedReadAhead,
+    });
   if (typeof runtimeStorageContext?.preflight === 'function') {
     await runtimeStorageContext.preflight();
   }

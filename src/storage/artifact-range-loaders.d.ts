@@ -35,6 +35,8 @@ export function createRetainedSources<T extends RetainedShardSource>(options: {
   maxBytes: number;
   /** Ascending shard indices worth fetching early; null means every shard. */
   readAhead?: number[] | null;
+  /** Speculatively fetch the next shard ahead of demand. Defaults to true; set false for demand-only retention. */
+  readAheadEnabled?: boolean;
   telemetry?: StorageTelemetryCollector | null;
 }): {
   startReadAhead: () => void;

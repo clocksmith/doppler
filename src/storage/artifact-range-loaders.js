@@ -250,6 +250,7 @@ export function createRetainedSources({
   verifiedSourceTasks,
   maxBytes,
   readAhead = null,
+  readAheadEnabled = true,
   telemetry = null,
 }) {
   /** @typedef {{
@@ -470,9 +471,9 @@ export function createRetainedSources({
   }
 
   return {
-    // Starts reading and checking the first shard before anything asks for it.
+    // Starts reading and checking the first shard before anything asks for it when read-ahead is enabled.
     startReadAhead() {
-      if (maxBytes > 0 && !released) retain(readAhead ? readAhead[0] : 0, 'prefetch');
+      if (readAheadEnabled && maxBytes > 0 && !released) retain(readAhead ? readAhead[0] : 0, 'prefetch');
     },
     // Caller-owned bytes, or null when the shard is not retained.
     async readRetainedRange(index, start, length, missBytes = length) {
@@ -481,8 +482,10 @@ export function createRetainedSources({
         recordMiss(index, missBytes);
         return null;
       }
-      // Fetch the next shard while this one is being used.
-      retain(readAhead ? readAhead.find(next => next > index) ?? -1 : index + 1, 'prefetch');
+      // Fetch the next shard while this one is being used when read-ahead is enabled.
+      if (readAheadEnabled) {
+        retain(readAhead ? readAhead.find(next => next > index) ?? -1 : index + 1, 'prefetch');
+      }
       const source = await entry.task;
       if (rc) {
         rc.retainedHitCount += 1;

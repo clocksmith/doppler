@@ -83,7 +83,12 @@ export interface EmulationContext {
 export function createNodeFileShardStorageContext(
   baseUrl: string | null | undefined,
   manifest: Manifest,
-  options?: { verifyHashes?: boolean; verificationBufferBytes?: number; retainedVerifiedBytes?: number }
+  options?: {
+    verifyHashes?: boolean;
+    verificationBufferBytes?: number;
+    retainedVerifiedBytes?: number;
+    retainedReadAhead?: boolean;
+  }
 ): PipelineStorageContext | null;
 
 

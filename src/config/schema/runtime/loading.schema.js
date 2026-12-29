@@ -26,12 +26,21 @@ export const DEFAULT_SHARD_CACHE_CONFIG = {
   rangeCacheMinBytes: 0,
   verificationBufferBytes: 0,
   retainedVerifiedBytes: 256 * MB,
+  retainedReadAhead: true,
 };
 
 export function resolveShardVerificationBufferBytes(value) {
   if (value === undefined) return DEFAULT_SHARD_CACHE_CONFIG.verificationBufferBytes;
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new Error('loading.shardCache.verificationBufferBytes must be a non-negative safe integer.');
+  }
+  return value;
+}
+
+export function resolveShardRetainedReadAhead(value) {
+  if (value === undefined) return DEFAULT_SHARD_CACHE_CONFIG.retainedReadAhead;
+  if (typeof value !== 'boolean') {
+    throw new Error('loading.shardCache.retainedReadAhead must be a boolean.');
   }
   return value;
 }

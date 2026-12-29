@@ -55,9 +55,12 @@ export interface ShardCacheConfigSchema {
   verificationBufferBytes: number;
   /** Verified HTTP shard bytes kept in memory while a model loads, so each shard downloads once. */
   retainedVerifiedBytes: number;
+  /** Speculatively fetch the next shard ahead of demand when retaining verified shards; defaults to true. */
+  retainedReadAhead: boolean;
 }
 
 export declare function resolveShardVerificationBufferBytes(value: unknown): number;
+export declare function resolveShardRetainedReadAhead(value: unknown): boolean;
 
 /** Default shard cache configuration */
 export declare const DEFAULT_SHARD_CACHE_CONFIG: ShardCacheConfigSchema;

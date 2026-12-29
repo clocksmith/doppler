@@ -11,7 +11,7 @@ import { createOpfsStore } from './backends/opfs-store.js';
 import { normalizeModelId } from './normalize-model-id.js';
 import { isNodeRuntime, importNodeModule } from '../storage/runtime-env.js';
 import { toArrayBuffer, toUint8Array } from '../formats/array-buffer.js';
-import { resolveShardVerificationBufferBytes } from "../config/schema/runtime/loading.schema.js";
+import { resolveShardRetainedReadAhead, resolveShardVerificationBufferBytes } from "../config/schema/runtime/loading.schema.js";
 import { bytesToHex } from '../formats/hex.js';
 import { trimmedText } from '../formats/require-value.js';
 
@@ -300,7 +300,7 @@ function createPathBackedStorageContext(options) {
 
   const { readRetainedRange, releaseRetainedSources, startReadAhead } = createRetainedSources({
     shardSources, readVerifiedSource: (descriptor) => readVerifiedSource(descriptor, 'retained'),
-    verifiedSourceTasks, readAhead: options?.readAhead, telemetry,
+    verifiedSourceTasks, readAhead: options?.readAhead, readAheadEnabled: resolveShardRetainedReadAhead(options?.retainedReadAhead), telemetry,
     maxBytes: verifyHashes && !hashesTrusted ? normalizeOptionalPositiveInteger(options?.retainedVerifiedBytes) : 0,
   });
   const { loadShardRange, loadShardRangeInto, streamShardRange } = createArtifactRangeLoaders({
@@ -447,7 +447,7 @@ export function createArtifactStorageContext(options = {}) {
     verifyHashes: options.verifyHashes === true,
     hashesTrusted: options.hashesTrusted === true,
     verificationBufferBytes: options.verificationBufferBytes,
-    retainedVerifiedBytes: options.retainedVerifiedBytes,
+    retainedVerifiedBytes: options.retainedVerifiedBytes, retainedReadAhead: resolveShardRetainedReadAhead(options.retainedReadAhead),
     readAhead: listReadAheadShards(manifest.tensors),
     telemetry: options.telemetry ?? null,
     preflightReadRange: options.preflightReadRange ?? null,
@@ -485,7 +485,7 @@ export async function createOpfsArtifactStorageContext(modelId, manifest, option
     close: () => store.cleanup(),
     verifyHashes: options.verifyHashes === true,
     hashesTrusted: options.hashesTrusted === true,
-    retainedVerifiedBytes: options.retainedVerifiedBytes,
+    retainedVerifiedBytes: options.retainedVerifiedBytes, retainedReadAhead: resolveShardRetainedReadAhead(options.retainedReadAhead),
   });
 }
 
@@ -605,7 +605,7 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
       isSourceVerified,
       markSourceVerified,
       verificationBufferBytes: options.verificationBufferBytes,
-      retainedVerifiedBytes: options.retainedVerifiedBytes,
+      retainedVerifiedBytes: options.retainedVerifiedBytes, retainedReadAhead: resolveShardRetainedReadAhead(options.retainedReadAhead),
     });
   } catch (error) {
     fileAccess.close().catch(() => {});
@@ -818,6 +818,6 @@ export function createHttpArtifactStorageContext(baseUrl, manifest, options = {}
     readBinary,
     verifyHashes: resolveContextVerifyHashes(options),
     verificationBufferBytes: options.verificationBufferBytes,
-    retainedVerifiedBytes: options.retainedVerifiedBytes,
+    retainedVerifiedBytes: options.retainedVerifiedBytes, retainedReadAhead: resolveShardRetainedReadAhead(options.retainedReadAhead),
   });
 }

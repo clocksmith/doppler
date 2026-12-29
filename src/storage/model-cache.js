@@ -684,6 +684,7 @@ export function loadPersistentModelSource(modelId, onProgress = null, signal = n
       verifyHashes: verifyOnRead,
       hashesTrusted: !verifyOnRead,
       retainedVerifiedBytes: options.retainedVerifiedBytes,
+      retainedReadAhead: options.retainedReadAhead,
     });
     if (signal?.aborted) {
       await storageContext.close?.().catch(() => {});

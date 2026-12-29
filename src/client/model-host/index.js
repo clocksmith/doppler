@@ -41,7 +41,7 @@ import { createResidentPartitionSession } from "../../inference/pipelines/text/p
 import { resolveResidentPartitionAllocation } from "../../inference/pipelines/text/partitions/resident-partition-contract.js";
 import { createCapsuleArtifactSource } from '../runtime/capsule-artifact-source.js';
 import { resolveProgramLoadRuntimeConfig } from '../../config/initial-execution-identity.js';
-import { DEFAULT_SHARD_CACHE_CONFIG } from '../../config/schema/runtime/loading.schema.js';
+import { DEFAULT_SHARD_CACHE_CONFIG, resolveShardRetainedReadAhead } from '../../config/schema/runtime/loading.schema.js';
 import { normalizeTargetPlanSelectionPolicy } from '../../config/target-plan.js';
 import { assertBundledResolutionNotRevoked } from '../../config/revocation-policy.js';
 import {
@@ -163,13 +163,14 @@ async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onPr
   });
 }
 
-async function resolveNodeArtifactStorageContext(loadSource) {
+async function resolveNodeArtifactStorageContext(loadSource, runtimeConfig = null) {
   if (!isNodeRuntime() || !loadSource?.cache || !loadSource?.baseUrl || !loadSource?.manifest) {
     return null;
   }
   return createNodeFileArtifactStorageContext(
     loadSource.storageBaseUrl ?? loadSource.baseUrl,
-    loadSource.storageManifest ?? loadSource.manifest
+    loadSource.storageManifest ?? loadSource.manifest,
+    { retainedReadAhead: resolveRetainedReadAhead(runtimeConfig) }
   );
 }
 
@@ -187,6 +188,10 @@ function resolveRetainedVerifiedBytes(runtimeConfig) {
   return runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes ?? DEFAULT_SHARD_CACHE_CONFIG.retainedVerifiedBytes;
 }
 
+function resolveRetainedReadAhead(runtimeConfig) {
+  return resolveShardRetainedReadAhead(runtimeConfig?.loading?.shardCache?.retainedReadAhead);
+}
+
 function resolveArtifactStorageContext(loadSource, runtimeConfig) {
   const providedStorageContext = loadSource?.storageContext ?? loadSource?.storage;
   if (providedStorageContext && typeof providedStorageContext === 'object') {
@@ -197,9 +202,11 @@ function resolveArtifactStorageContext(loadSource, runtimeConfig) {
   if (!baseUrl || !manifest) {
     return null;
   }
-  return createNodeFileArtifactStorageContext(baseUrl, manifest)
+  const retainedReadAhead = resolveRetainedReadAhead(runtimeConfig);
+  return createNodeFileArtifactStorageContext(baseUrl, manifest, { retainedReadAhead })
     ?? createHttpArtifactStorageContext(baseUrl, manifest, {
       retainedVerifiedBytes: resolveRetainedVerifiedBytes(runtimeConfig),
+      retainedReadAhead,
     });
 }
 
@@ -251,7 +258,11 @@ export function createDopplerRuntimeService({
         resolved.modelId,
         (event) => emitPersistentCacheProgress(userProgress, event),
         options.signal,
-        { verifyOnRead: true, retainedVerifiedBytes: resolveRetainedVerifiedBytes(options.runtimeConfig) }
+        {
+          verifyOnRead: true,
+          retainedVerifiedBytes: resolveRetainedVerifiedBytes(options.runtimeConfig),
+          retainedReadAhead: resolveRetainedReadAhead(options.runtimeConfig),
+        }
       )
       : null;
     let loadSource = null;
@@ -350,7 +361,7 @@ export function createDopplerRuntimeService({
           backend: 'opfs',
         });
       }
-      const nodeStorageContext = await resolveNodeArtifactStorageContext(loadSource);
+      const nodeStorageContext = await resolveNodeArtifactStorageContext(loadSource, options.runtimeConfig);
       storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource, options.runtimeConfig);
       await storageContext?.preflight?.();
       if (!partition) storageContext?.startReadAhead?.();

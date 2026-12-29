@@ -251,6 +251,7 @@ export function createHarnessShardStorageContext(modelUrl, manifest, log, option
     verifyHashes: runtimeConfig?.loading?.shardCache?.verifyHashes === true,
     verificationBufferBytes: runtimeConfig?.loading?.shardCache?.verificationBufferBytes,
     retainedVerifiedBytes: runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes,
+    retainedReadAhead: runtimeConfig?.loading?.shardCache?.retainedReadAhead,
   });
   if (nodeFileStorageContext) {
     return nodeFileStorageContext;
@@ -268,6 +269,7 @@ export function createHarnessShardStorageContext(modelUrl, manifest, log, option
       rangeCacheMinBytes: runtimeConfig?.loading?.shardCache?.rangeCacheMinBytes,
       verificationBufferBytes: runtimeConfig?.loading?.shardCache?.verificationBufferBytes,
       retainedVerifiedBytes: runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes,
+      retainedReadAhead: runtimeConfig?.loading?.shardCache?.retainedReadAhead,
     });
     if (httpContext) {
       log?.('Using HTTP range artifact storage context');

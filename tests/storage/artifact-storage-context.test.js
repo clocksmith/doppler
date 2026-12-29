@@ -18,6 +18,12 @@ import {
   finalizePipelineStorageTelemetry,
   recordPipelineStorageCheckpoint,
 } from '../../src/inference/pipelines/text/loading/pipeline-load-timing.js';
+import {
+  DEFAULT_SHARD_CACHE_CONFIG,
+  resolveShardRetainedReadAhead,
+} from '../../src/config/schema/runtime/loading.schema.js';
+import { getRuntimeConfig, resetRuntimeConfig, setRuntimeConfig } from '../../src/config/runtime.js';
+import { createHarnessShardStorageContext } from '../../src/tooling/test-harness.js';
 
 // Whole-file consumers receive the exact bytes that passed verification, in
 // one read. Each full read remains verified even when its source later changes.
@@ -198,7 +204,7 @@ for (const verificationBufferBytes of [undefined, 0, 72]) {
   stored['shard-2.bin'] = good;
   assert.deepEqual(new Uint8Array(await damaged.loadShardRange(2, 0, 4)), good.slice(0, 4));
 
-  // Reading ahead starts on request and skips shards that hold only vision or audio tensors.
+  // Reading ahead defaults to true (prior default preserved) and skips shards that hold only vision or audio tensors.
   const span = (shard, role) => ({ shard, role });
   const mixed = { ...manifest, tensors: { image: span(0, 'vision'), first: { role: 'embedding', spans: [{ shardIndex: 1 }] },
     sound: span(2, 'audio'), last: span(3, 'matmul') } };
@@ -668,7 +674,7 @@ console.log('artifact-storage-context.test: ok');
           { filename: 's1.bin', size: 64, hash: sha(s1) },
         ],
       },
-      verifyHashes: true, retainedVerifiedBytes: 128,
+      verifyHashes: true, retainedVerifiedBytes: 128, retainedReadAhead: true,
       async readRange(p, o, l) { reads.push([p, o, l]); return stored[p].slice(o, o + l); },
     });
     ctx.startReadAhead();
@@ -721,7 +727,7 @@ console.log('artifact-storage-context.test: ok');
         modelId: 'ws2b-fixture-2', hashAlgorithm: 'sha256',
         shards: shards.map((b, i) => ({ filename: `s${i}.bin`, size: 64, hash: sha(b) })),
       },
-      verifyHashes: true, retainedVerifiedBytes: 128,
+      verifyHashes: true, retainedVerifiedBytes: 128, retainedReadAhead: true,
       async readRange(p, o, l) { return stored[p].slice(o, o + l); },
     });
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(0, 0, 4)), shards[0].slice(0, 4));
@@ -846,7 +852,7 @@ console.log('artifact-storage-context.test: ok');
           { filename: 's2.bin', size: 64, hash: sha(s2) },
         ],
       },
-      verifyHashes: true, retainedVerifiedBytes: 128,
+      verifyHashes: true, retainedVerifiedBytes: 128, retainedReadAhead: true,
       async readRange(p, o, l) {
         if (p === 's0.bin' && o === 0 && l === 64 && blockS0) {
           blockS0 = false;
@@ -945,7 +951,7 @@ console.log('artifact-storage-context.test: ok');
         modelId: 'ws2b-inflight-eviction', hashAlgorithm: 'sha256',
         shards: shards.map((b, i) => ({ filename: `s${i}.bin`, size: 64, hash: sha(b) })),
       },
-      verifyHashes: true, retainedVerifiedBytes: 128,
+      verifyHashes: true, retainedVerifiedBytes: 128, retainedReadAhead: true,
       async readRange(p, o, l) {
         if (o === 0 && l === 64 && !gates[p]) {
           await new Promise((r) => { gates[p] = r; });
@@ -1046,7 +1052,7 @@ console.log('artifact-storage-context.test: ok');
           { filename: 's2.bin', size: 1026, hash: sha(s2) },
         ],
       },
-      verifyHashes: true, retainedVerifiedBytes: 2052,
+      verifyHashes: true, retainedVerifiedBytes: 2052, retainedReadAhead: true,
       async readRange(p, o, l) { return stored2[p].slice(o, o + l); },
     });
     for (let o = 0; o < 1026; o += 2) await ctxRel.loadShardRange(0, o, 1);
@@ -1088,6 +1094,120 @@ console.log('artifact-storage-context.test: ok');
     assert.equal(snap.retained.counters.retainedMissAfterPrematureDropBytes, 24);
     assert.equal(snap.logicalIo.counters.fallbackStreamRemainderCount, 1);
     assert.equal(snap.logicalIo.counters.fallbackStreamRemainderBytes, 24);
+  }
+
+  // WS2c scoped retainedReadAhead: defaults to true everywhere, fails closed on non-boolean,
+  // suppresses BOTH startReadAhead seed and retain(next) lookahead when false, and is set false
+  // on profiles/qwen3-6-35b-a3b-q4_0-candidate while preserving explicit true overrides.
+  {
+    assert.equal(DEFAULT_SHARD_CACHE_CONFIG.retainedReadAhead, true);
+    assert.equal(resolveShardRetainedReadAhead(undefined), true);
+    assert.equal(resolveShardRetainedReadAhead(true), true);
+    assert.equal(resolveShardRetainedReadAhead(false), false);
+    for (const invalid of ['false', 'true', 0, 1, null]) {
+      assert.throws(() => resolveShardRetainedReadAhead(invalid), /must be a boolean/);
+    }
+    const candidateProfile = JSON.parse(readFileSync(
+      new URL('../../src/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate.json', import.meta.url),
+      'utf8'
+    ));
+    assert.equal(candidateProfile.runtime?.loading?.shardCache?.retainedReadAhead, false);
+
+    const shards = [0, 1, 2, 3].map((i) => makeShard(150 + i));
+    const stored = Object.fromEntries(shards.map((b, i) => [`s${i}.bin`, b]));
+    const reads = [];
+    const ctx = createArtifactStorageContext({
+      manifest: {
+        modelId: 'ws2c-demand-only-scoped', hashAlgorithm: 'sha256',
+        shards: shards.map((b, i) => ({ filename: `s${i}.bin`, size: 64, hash: sha(b) })),
+      },
+      verifyHashes: true, retainedVerifiedBytes: 128, retainedReadAhead: false,
+      async readRange(p, o, l) { reads.push([p, o, l]); return stored[p].slice(o, o + l); },
+    });
+    // Calling startReadAhead() is a no-op when retainedReadAhead is false.
+    ctx.startReadAhead();
+    assert.deepEqual(reads, [], 'retainedReadAhead: false must not issue read-ahead seed');
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(0, 0, 4)), shards[0].slice(0, 4));
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(2, 0, 4)), shards[2].slice(0, 4));
+    // Without speculative s1 prefetch, s0 and s2 both fit in 128 B so s0[4,8) hits RAM!
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(0, 4, 4)), shards[0].slice(4, 8));
+    assert.deepEqual(reads, [['s0.bin', 0, 64], ['s2.bin', 0, 64]]);
+    const mid = ctx.getStorageTelemetry();
+    assert.equal(mid.retained.counters.prefetchIssuedShards, 0);
+    assert.equal(mid.retained.counters.prefetchIssuedBytes, 0);
+    assert.equal(mid.retained.counters.evictedBeforeDemandShards, 0);
+    assert.equal(mid.retained.counters.evictedPartiallyReadShards, 0);
+    assert.equal(mid.retained.counters.firstDemandShards, 2);
+    assert.equal(mid.retained.counters.retainedHitCount, 3);
+    assert.equal(mid.retained.counters.retainedHitBytes, 12);
+    assert.equal(mid.retained.gauges.peakReservedBytes, 128);
+    assert.equal(mid.retained.gauges.peakResidentBytes, 128);
+    assert.equal(mid.logicalIo.counters.fallbackRangeReadCount, 0);
+
+    // Demanding a 3rd shard (s3) cleanly FIFO-evicts s0 (56 B unread), then s0[8,12) falls back to readRange.
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(3, 0, 4)), shards[3].slice(0, 4));
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(0, 8, 4)), shards[0].slice(8, 12));
+    const afterFifo = ctx.getStorageTelemetry();
+    assert.equal(afterFifo.retained.counters.prefetchIssuedShards, 0);
+    assert.equal(afterFifo.retained.counters.evictedBeforeDemandShards, 0);
+    assert.equal(afterFifo.retained.counters.evictedPartiallyReadShards, 1);
+    assert.equal(afterFifo.retained.counters.evictedPartiallyReadUnreadBytes, 56);
+    assert.equal(afterFifo.retained.counters.retainedMissAfterEvictionCount, 1);
+    assert.equal(afterFifo.retained.counters.retainedMissAfterEvictionBytes, 4);
+    assert.equal(afterFifo.logicalIo.counters.fallbackRangeReadCount, 1);
+    assert.equal(afterFifo.logicalIo.counters.fallbackRangeReadBytes, 4);
+
+    // 1-bit tamper still fails closed under retainedReadAhead: false.
+    const bad = shards[1].slice();
+    bad[9] ^= 1;
+    stored['s1.bin'] = bad;
+    await assert.rejects(ctx.loadShardRange(1, 0, 4), /hash mismatch/);
+    stored['s1.bin'] = shards[1];
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(1, 0, 4)), shards[1].slice(0, 4));
+    ctx.releaseRetainedSources();
+    assert.equal(ctx.getStorageTelemetry().retained.counters.unusedPrefetchShards, 0);
+
+    // Non-boolean retainedReadAhead fails closed on constructors.
+    assert.throws(() => createArtifactStorageContext({
+      manifest: { modelId: 'ws2c-bad-flag', hashAlgorithm: 'sha256', shards: [{ filename: 's0.bin', size: 64, hash: sha(shards[0]) }] },
+      verifyHashes: true, retainedVerifiedBytes: 128, retainedReadAhead: 'false',
+      async readRange() { return shards[0]; },
+    }), /must be a boolean/);
+
+    // Harness propagation: default true (prefetches), false profile (0 prefetches), explicit true override (prefetches).
+    const originalFetch = globalThis.fetch;
+    const savedConfig = structuredClone(getRuntimeConfig());
+    const httpManifest = {
+      modelId: 'ws2c-http-propagation', hashAlgorithm: 'sha256',
+      shards: shards.map((b, i) => ({ filename: `s${i}.bin`, size: 64, hash: sha(b) })),
+    };
+    try {
+      for (const [label, shardCachePatch, expectPrefetches] of [
+        ['default-true', { retainedVerifiedBytes: 128 }, 2],
+        ['profile-false', { retainedVerifiedBytes: 128, retainedReadAhead: false }, 0],
+        ['explicit-true', { retainedVerifiedBytes: 128, retainedReadAhead: true }, 2],
+      ]) {
+        const httpCalls = [];
+        globalThis.fetch = async (url, init = {}) => {
+          httpCalls.push({ url: String(url), range: init?.headers?.Range ?? null });
+          const name = String(url).split('/').pop();
+          return { ok: true, status: 206, arrayBuffer: async () => stored[name].buffer.slice(0) };
+        };
+        resetRuntimeConfig();
+        setRuntimeConfig({ loading: { shardCache: { verifyHashes: true, ...shardCachePatch } } });
+        const httpCtx = createHarnessShardStorageContext('https://example.com/ws2c', httpManifest, () => {}, { loadMode: 'http' });
+        httpCtx.startReadAhead();
+        assert.deepEqual(new Uint8Array(await httpCtx.loadShardRange(0, 0, 8)), shards[0].slice(0, 8), label);
+        const snap = httpCtx.getStorageTelemetry();
+        assert.equal(snap.retained.counters.prefetchIssuedShards, expectPrefetches, label);
+        assert.equal(httpCalls.length, expectPrefetches > 0 ? 2 : 1, label);
+        httpCtx.releaseRetainedSources();
+      }
+    } finally {
+      globalThis.fetch = originalFetch;
+      resetRuntimeConfig();
+      setRuntimeConfig(savedConfig);
+    }
   }
 }
 

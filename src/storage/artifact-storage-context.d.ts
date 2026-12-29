@@ -192,6 +192,8 @@ export interface CreateArtifactStorageContextOptions {
   verificationBufferBytes?: number;
   /** Keep whole verified RDRR shards in memory, up to this many bytes, and serve ranges from them. */
   retainedVerifiedBytes?: number;
+  /** Speculatively fetch the next shard ahead of demand. Defaults to true; pass false for demand-only retention. */
+  retainedReadAhead?: boolean;
   /** Optional internal preflight range reader to distinguish preflight probes from data reads. */
   preflightReadRange?: CreateArtifactStorageContextOptions['readRange'] | null;
   /** Optional internal telemetry collector shared with transport wrappers. */
@@ -217,6 +219,8 @@ export interface CreateNodeFileArtifactStorageContextOptions {
   verificationBufferBytes?: number;
   /** Keep whole verified shards in memory, up to this many bytes, and serve ranges from them. */
   retainedVerifiedBytes?: number;
+  /** Speculatively fetch the next shard ahead of demand. Defaults to true; pass false for demand-only retention. */
+  retainedReadAhead?: boolean;
 }
 
 export interface CreateHttpArtifactStorageContextOptions {
@@ -225,6 +229,8 @@ export interface CreateHttpArtifactStorageContextOptions {
   verificationBufferBytes?: number;
   /** Keep whole verified shards in memory, up to this many bytes, and serve ranges from them. */
   retainedVerifiedBytes?: number;
+  /** Speculatively fetch the next shard ahead of demand. Defaults to true; pass false for demand-only retention. */
+  retainedReadAhead?: boolean;
   rangeCacheBlockBytes?: number;
   rangeCacheMaxBytes?: number;
   rangeCacheMinBytes?: number;
@@ -236,6 +242,8 @@ export interface CreateOpfsArtifactStorageContextOptions {
   maxConcurrentHandles: number;
   verifyHashes?: boolean;
   hashesTrusted?: boolean;
+  retainedVerifiedBytes?: number;
+  retainedReadAhead?: boolean;
 }
 
 export declare function getArtifactFormat(
