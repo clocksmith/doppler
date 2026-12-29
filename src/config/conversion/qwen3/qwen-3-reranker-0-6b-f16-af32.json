@@ -206,7 +206,7 @@
       "tiled": {
         "kernel": "matmul_f16w_f32a_tiled.wgsl",
         "entry": "main",
-        "digest": "sha256:5dada68240a47e2fcf916ae1467d89010a27a22588f097c1523f7ee6c9e9377a"
+        "digest": "sha256:c3e166f970ac7b90e3b7ecdbcc5e76e00a7b6d8ae3528e32fac1118217b422a4"
       },
       "lm_head_gemv": {
         "kernel": "matmul_gemv_subgroup.wgsl",

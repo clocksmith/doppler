@@ -6108,6 +6108,7 @@
         "tests/gpu/matmul-f32-row-subgroup-gpu.test.js",
         "tests/gpu/matmul-gguf-pair-gpu.test.js",
         "tests/gpu/matmul-q41-columns-gpu.test.js",
+        "tests/gpu/matmul-register-tiled-gpu.test.js",
         "tests/gpu/matmul-tiled-coalesced-gpu.test.js",
         "tests/gpu/matmul-workgroup-geometry.test.js",
         "tests/gpu/moe-grouped-contract.test.js",
@@ -8946,6 +8947,12 @@
       "kind": "dynamic",
       "line": 48,
       "expression": "import(target)"
+    },
+    {
+      "file": "tests/gpu/matmul-register-tiled-gpu.test.js",
+      "kind": "asset",
+      "line": 118,
+      "expression": "new URL(`../../src/gpu/kernels/${tgt.file}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/matmul-tiled-coalesced-gpu.test.js",

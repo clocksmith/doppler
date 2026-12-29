@@ -24,6 +24,9 @@ const EARLIER_DIGESTS = {
   'matmul_f16.wgsl#main_vec4': ['sha256:b398bdcd0f4900fdfd743e47d6c31e5f359409976e6b860b838adc98647ba25f'],
   'matmul_bf16w_f32a.wgsl#main': ['sha256:57e8ebd35a3d0963db3db6b7b54f25a8e0cccb9e3e2d0d1d9a2b96b2bcc77344'],
   'matmul_compensated_f32.wgsl#main': ['sha256:129b37db17977c5e334f1b483c97ff1bc385a303bff89497e8d644c60eb22775'],
+  // K=32 padded vec4 register-tiled prefill matmuls.
+  'matmul_f16w_f32a_tiled.wgsl#main': ['sha256:5dada68240a47e2fcf916ae1467d89010a27a22588f097c1523f7ee6c9e9377a'],
+  'matmul_f16_tiled.wgsl#main': ['sha256:64ad58019d4fc9fd3d92da156bf451f06af708d80b1792e6a204dbe3e05afffa'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {
