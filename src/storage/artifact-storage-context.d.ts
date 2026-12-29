@@ -128,7 +128,11 @@ export interface StorageTelemetrySnapshot {
     readonly cacheMode: 'no-store';
     readonly rangeBlockCache: StorageHttpRangeBlockCacheInfo;
     readonly counters: StorageHttpTransportCounters;
-    readonly gauges: { readonly pendingRequests: number };
+    readonly gauges: {
+      readonly pendingRequests: number;
+      readonly workerLimit: number;
+      readonly peakWorkerInFlight: number;
+    };
   } | null;
 }
 
@@ -139,6 +143,8 @@ export interface StorageHttpTelemetryHooks {
   onCancel?: () => void;
   onWorkerVerified?: (verifiedBytes: number) => void;
   onWorkerFallback?: () => void;
+  onWorkerPoolInit?: (limit: number) => void;
+  onWorkerActive?: (active: number) => void;
 }
 
 export interface StorageTelemetryCollector {

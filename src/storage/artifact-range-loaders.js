@@ -4,8 +4,8 @@ import { toArrayBuffer, toUint8Array } from '../formats/array-buffer.js';
 const PREFLIGHT_CONCURRENCY = 6;
 const MAX_TRACKED_INTERVALS = 512;
 const DEFAULT_STREAM_CHUNK_BYTES = 16 * 1024 * 1024;
-const LOOKAHEAD_DEPTH = 3;
-const MAX_PREFETCH_IN_FLIGHT = 4;
+const LOOKAHEAD_DEPTH = 5;
+const MAX_PREFETCH_IN_FLIGHT = 6;
 
 /** Shards a text load reads, in order: those holding any tensor that is not vision or audio.
  * Null when the manifest keeps its tensors in another file.
@@ -172,7 +172,7 @@ export function createStorageTelemetry(options = {}) {
     workerVerifiedBytes: 0,
     workerFallbackRequests: 0,
   } : null;
-  const httpGauges = httpConfig ? { pendingRequests: 0 } : null;
+  const httpGauges = httpConfig ? { pendingRequests: 0, workerLimit: 0, peakWorkerInFlight: 0 } : null;
 
   /** @type {(() => { pendingUnusedPrefetchShards: number, pendingUnusedPrefetchBytes: number }) | null} */
   let pendingUnusedReader = null;
@@ -214,6 +214,8 @@ export function createStorageTelemetry(options = {}) {
       onCancel() { httpGauges.pendingRequests = Math.max(0, httpGauges.pendingRequests - 1); },
       onWorkerVerified(verifiedBytes) { httpCounters.workerVerifiedRequests += 1; if (Number.isFinite(verifiedBytes) && verifiedBytes > 0) httpCounters.workerVerifiedBytes += verifiedBytes; },
       onWorkerFallback() { httpCounters.workerFallbackRequests += 1; },
+      onWorkerPoolInit(limit) { if (Number.isFinite(limit) && limit > 0) httpGauges.workerLimit = Math.floor(limit); },
+      onWorkerActive(active) { if (Number.isFinite(active) && active > httpGauges.peakWorkerInFlight) httpGauges.peakWorkerInFlight = Math.floor(active); },
     } : null,
     getSnapshot() {
       const pendingUnused = pendingUnusedReader ? pendingUnusedReader() : {

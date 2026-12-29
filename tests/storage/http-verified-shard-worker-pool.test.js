@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 import {
+  createArtifactStorageContext,
   createHttpArtifactStorageContext,
 } from '../../src/storage/artifact-storage-context.js';
 import {
@@ -156,8 +157,21 @@ const makeShard = (seed, len = 64) => Uint8Array.from({ length: len }, (_, i) =>
   }
   assert.equal(resolveHttpVerifiedShardWorkerCount(3), 3);
   assert.throws(() => resolveHttpVerifiedShardWorkerCount(0), /positive safe integer/);
-  const defaultCount = resolveHttpVerifiedShardWorkerCount();
-  assert.ok(defaultCount >= 2 && defaultCount <= 4, `default worker count ${defaultCount} must be in [2, 4]`);
+  const origNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  try {
+    for (const [hw, expected] of [[undefined, 2], [1, 2], [4, 2], [8, 4], [11, 5], [12, 6], [32, 6]]) {
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        writable: true,
+        value: hw === undefined ? {} : { hardwareConcurrency: hw },
+      });
+      assert.equal(resolveHttpVerifiedShardWorkerCount(), expected, `hardwareConcurrency=${hw} -> ${expected}`);
+      assert.equal(resolveHttpVerifiedShardWorkerCount(5), 5, 'explicit maxWorkers override stays separate');
+    }
+  } finally {
+    if (origNavDesc) Object.defineProperty(globalThis, 'navigator', origNavDesc);
+    else delete globalThis.navigator;
+  }
 }
 
 // Helper: controllable mock Worker factory that runs real SHA-256 verification.
@@ -259,7 +273,7 @@ function createMockWorkerHarness(shardMap, options = {}) {
       retainedVerifiedBytes: 640, // 10 shards
       retainedReadAhead: true,
       workerSpawn: harness.spawn,
-      workerMaxCount: 4,
+      workerMaxCount: 6,
     });
     // Preflight isolation: preflight stays on main thread and spawns 0 workers.
     await ctx.preflight();
@@ -270,14 +284,14 @@ function createMockWorkerHarness(shardMap, options = {}) {
     ctx.startReadAhead();
     assert.equal(harness.messagesSeen.length, 0, 'startReadAhead must not blindly prefetch shard 0');
 
-    // Multiple slices on demanded shard 7 must NOT cause lookahead drift beyond [8, 9, 10].
+    // Multiple slices on demanded shard 7 must NOT cause lookahead drift beyond depth 5 ([8..12]).
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(7, 0, 16)), shards[7].slice(0, 16));
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(7, 16, 16)), shards[7].slice(16, 32));
     assert.deepEqual(new Uint8Array(await ctx.loadShardRange(7, 32, 32)), shards[7].slice(32, 64));
     assert.deepEqual(
       harness.messagesSeen.map((m) => m.req.path),
-      ['s7.bin', 's8.bin', 's9.bin', 's10.bin'],
-      'repeated slices on shard 7 must keep lookahead bounded to [8, 9, 10]'
+      ['s7.bin', 's8.bin', 's9.bin', 's10.bin', 's11.bin', 's12.bin'],
+      'repeated slices on shard 7 must keep lookahead bounded to depth 5 ([8..12])'
     );
     // Relative model root resolved on caller thread against document.baseURI!
     assert.equal(harness.messagesSeen[0].req.url, 'https://edge.invalid/models/qwen35b/s7.bin');
@@ -299,7 +313,7 @@ function createMockWorkerHarness(shardMap, options = {}) {
     ctx.releaseRetainedSources();
     const snap = ctx.getStorageTelemetry();
     assert.equal(mainThreadShardFetches, 0, 'all 21 retained SHA-256 shards must verify on workers');
-    assert.equal(harness.created.length, 4, 'bounded to maxWorkers=4');
+    assert.equal(harness.created.length, 6, 'bounded to maxWorkers=6');
     assert.ok(harness.created.every((w) => w.terminated), 'all idle workers must terminate on release');
     assert.equal(snap.retained.counters.evictedBeforeDemandShards, 0);
     assert.equal(snap.retained.counters.evictedPartiallyReadShards, 0);
@@ -312,8 +326,32 @@ function createMockWorkerHarness(shardMap, options = {}) {
     assert.equal(snap.httpTransport.counters.partial206Responses, 42); // 21 preflight + 21 data
     assert.equal(snap.httpTransport.counters.failedRequests, 0);
     assert.equal(snap.httpTransport.gauges.pendingRequests, 0);
+    assert.equal(snap.httpTransport.gauges.workerLimit, 6);
+    assert.equal(snap.httpTransport.gauges.peakWorkerInFlight, 6);
     assert.equal(snap.retained.gauges.inFlightCount, 0);
     assert.equal(snap.retained.gauges.residentBytes, 0);
+
+    // Tight budget clamp: with 256 B cap (4 x 64 B shards) and 6 workers, demanding s0
+    // automatically clamps depth-5 lookahead to 3 prefetches (s1..s3) with 0 evictions!
+    const clampHarness = createMockWorkerHarness(shardMap, { delayMs: 2 });
+    const ctxClamp = createHttpArtifactStorageContext('/models/qwen35b', manifest, {
+      verifyHashes: true,
+      retainedVerifiedBytes: 256, // 4 shards max
+      retainedReadAhead: true,
+      workerSpawn: clampHarness.spawn,
+      workerMaxCount: 6,
+    });
+    assert.deepEqual(new Uint8Array(await ctxClamp.loadShardRange(0, 0, 16)), shards[0].slice(0, 16));
+    assert.deepEqual(
+      clampHarness.messagesSeen.map((m) => m.req.path),
+      ['s0.bin', 's1.bin', 's2.bin', 's3.bin'],
+      'small maxBytes (4 shards) must automatically clamp depth-5 lookahead to 3 prefetches without eviction'
+    );
+    const clampSnap = ctxClamp.getStorageTelemetry();
+    assert.equal(clampSnap.retained.counters.evictedBeforeDemandShards, 0);
+    assert.equal(clampSnap.retained.counters.evictedPartiallyReadShards, 0);
+    assert.equal(clampSnap.retained.gauges.peakReservedBytes, 256);
+    ctxClamp.releaseRetainedSources();
   } finally {
     globalThis.fetch = origFetch;
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
@@ -909,6 +947,219 @@ function createMockWorkerHarness(shardMap, options = {}) {
     assert.equal(ctx.getStorageTelemetry().httpTransport.gauges.pendingRequests, 0);
   } finally {
     globalThis.fetch = origFetch;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 7. WS6b pre-audit matrix: non-worker cap boundaries (128/191/255/256/383/
+//    384/640), unsettled FIFO-dropped headroom, sparse text spans, last shard,
+//    hc=4 (2 running + 4 queued) promotion & release/close, 6-way CSP fallback,
+//    and failed prefetched digest with concurrent waiters.
+// ---------------------------------------------------------------------------
+{
+  const shards = Array.from({ length: 14 }, (_, i) => makeShard(180 + i, 64));
+  const stored = Object.fromEntries(shards.map((b, i) => [`n${i}.bin`, b]));
+
+  // 7a. Non-worker path (createArtifactStorageContext, shared across Node file / OPFS / main-thread):
+  // 64 B shards under 128/191/255/256/383/384/640 B caps -> 2/2/3/4/5/6/6 total initial reservations!
+  for (const [capBytes, expectedReservations] of [
+    [128, 2], [191, 2], [255, 3], [256, 4], [383, 5], [384, 6], [640, 6],
+  ]) {
+    const reads = [];
+    const ctx = createArtifactStorageContext({
+      manifest: {
+        modelId: `ws6b-nonworker-cap-${capBytes}`, hashAlgorithm: 'sha256',
+        shards: shards.map((b, i) => ({ filename: `n${i}.bin`, size: 64, hash: sha256Hex(b) })),
+      },
+      verifyHashes: true, retainedVerifiedBytes: capBytes, retainedReadAhead: true,
+      async readRange(p, o, l) { reads.push(p); return stored[p].slice(o, o + l); },
+    });
+    assert.deepEqual(new Uint8Array(await ctx.loadShardRange(0, 0, 8)), shards[0].slice(0, 8));
+    assert.equal(reads.length, expectedReservations, `cap=${capBytes} -> ${expectedReservations} initial reservations`);
+    const snap = ctx.getStorageTelemetry();
+    assert.equal(snap.retained.counters.evictedBeforeDemandShards, 0, `cap=${capBytes} must never prefetch-evict`);
+    assert.equal(snap.retained.counters.evictedPartiallyReadShards, 0);
+    ctx.releaseRetainedSources();
+  }
+
+  // 7b. Non-worker sparse text spans (skip vision/audio), repeated slices on shard 7, last shard,
+  // and unsettled FIFO-dropped entry constraining remaining prefetch headroom.
+  {
+    const sparseReads = [];
+    const span = (shard, role) => ({ shard, role });
+    const sparseManifest = {
+      modelId: 'ws6b-sparse-and-last', hashAlgorithm: 'sha256',
+      shards: shards.map((b, i) => ({ filename: `n${i}.bin`, size: 64, hash: sha256Hex(b) })),
+      tensors: {
+        v0: span(0, 'vision'), t1: span(1, 'matmul'), a2: span(2, 'audio'),
+        t3: span(3, 'matmul'), t7: span(7, 'embedding'), a8: span(8, 'audio'),
+        t9: span(9, 'matmul'), t10: span(10, 'matmul'), t11: span(11, 'matmul'),
+        t12: span(12, 'matmul'), t13: span(13, 'matmul'),
+      },
+    };
+    const ctxSparse = createArtifactStorageContext({
+      manifest: sparseManifest, verifyHashes: true, retainedVerifiedBytes: 640, retainedReadAhead: true,
+      async readRange(p, o, l) { sparseReads.push(p); return stored[p].slice(o, o + l); },
+    });
+    // Demand shard 7 twice: skips audio shard 8, prefetches exactly the next 5 text shards [9..13].
+    assert.deepEqual(new Uint8Array(await ctxSparse.loadShardRange(7, 0, 8)), shards[7].slice(0, 8));
+    assert.deepEqual(new Uint8Array(await ctxSparse.loadShardRange(7, 8, 8)), shards[7].slice(8, 16));
+    assert.deepEqual(sparseReads, ['n7.bin', 'n9.bin', 'n10.bin', 'n11.bin', 'n12.bin', 'n13.bin']);
+    // Demand last shard (13): hits retained prefetch, issues zero additional prefetches.
+    assert.deepEqual(new Uint8Array(await ctxSparse.loadShardRange(13, 0, 8)), shards[13].slice(0, 8));
+    assert.equal(sparseReads.length, 6);
+    ctxSparse.releaseRetainedSources();
+
+    // Unsettled FIFO-dropped entry reduces prefetch headroom cleanly.
+    const gates = new Map();
+    const headroomReads = [];
+    const ctxHeadroom = createArtifactStorageContext({
+      manifest: {
+        modelId: 'ws6b-unsettled-fifo-headroom', hashAlgorithm: 'sha256',
+        shards: shards.slice(0, 8).map((b, i) => ({ filename: `n${i}.bin`, size: 64, hash: sha256Hex(b) })),
+      },
+      verifyHashes: true, retainedVerifiedBytes: 192, retainedReadAhead: true,
+      async readRange(p, o, l) {
+        headroomReads.push(p);
+        if (p === 'n0.bin' && !gates.has(p)) await new Promise((r) => gates.set(p, r));
+        return stored[p].slice(o, o + l);
+      },
+    });
+    // Hold n0 in flight (n0 + n1 + n2 = 192 B), then demand n3 (FIFO-evicts unsettled n0; droppedInFlightBytes=64!).
+    // With n1(64)+n2(64)+n3(64)+dropped(n0=64)=256 > 192, n4 must NOT be prefetched until n0 settles!
+    const pN0 = ctxHeadroom.loadShardRange(0, 0, 8);
+    assert.deepEqual(new Uint8Array(await ctxHeadroom.loadShardRange(3, 0, 8)), shards[3].slice(0, 8));
+    assert.equal(headroomReads.includes('n4.bin'), false, 'unsettled FIFO-dropped n0 must constrain prefetch headroom');
+    gates.get('n0.bin')();
+    assert.deepEqual(new Uint8Array(await pN0), shards[0].slice(0, 8));
+    ctxHeadroom.releaseRetainedSources();
+  }
+
+  // 7c. hc=4 (resolved maxWorkers=2) with room for 6 reservations (640 B cap):
+  // 2 running on workers + 4 queued, promote queued path n3.bin with repeated demands (1 fetch),
+  // let it complete, then verify releaseRetainedSources settles active & queued work cleanly!
+  {
+    const origNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const held = new Map();
+    const postedCounts = new Map();
+    const h2 = createMockWorkerHarness({}, {
+      async onWorkerMessage(worker, req) {
+        postedCounts.set(req.path, (postedCounts.get(req.path) ?? 0) + 1);
+        worker.onmessage?.({ data: { id: req.id, event: 'fetch-start' } });
+        await new Promise((resolve) => held.set(req.path, { worker, req, resolve }));
+        if (worker.terminated) return;
+        worker.onmessage?.({ data: { id: req.id, ok: true, status: 206, rawByteLength: 64, byteLength: 64, buffer: stored[req.path].slice().buffer } });
+      },
+    });
+    try {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: { hardwareConcurrency: 4 } });
+      const ctxHc4 = createHttpArtifactStorageContext('https://cdn.invalid/hc4', {
+        modelId: 'ws6b-hc4-queue-promote', hashAlgorithm: 'sha256',
+        shards: shards.slice(0, 8).map((b, i) => ({ filename: `n${i}.bin`, size: 64, hash: sha256Hex(b) })),
+      }, {
+        verifyHashes: true, retainedVerifiedBytes: 640, retainedReadAhead: true,
+        workerSpawn: h2.spawn, // uses default resolveHttpVerifiedShardWorkerCount() -> 2 for hc=4!
+      });
+      const p0 = ctxHc4.loadShardRange(0, 0, 8);
+      for (let i = 0; i < 20 && held.size < 2; i += 1) await new Promise((r) => setTimeout(r, 2));
+      // 6 total admissions (n0..n5), but only 2 posted to workers (hc=4 -> maxWorkers=2) + 4 queued!
+      assert.equal(ctxHc4.getStorageTelemetry().retained.gauges.reservedShards, 6);
+      assert.equal(ctxHc4.getStorageTelemetry().httpTransport.gauges.workerLimit, 2);
+      assert.equal(ctxHc4.getStorageTelemetry().httpTransport.gauges.peakWorkerInFlight, 2);
+      assert.equal(held.size, 2, 'only 2 workers active while 4 prefetches remain queued');
+      // Promote queued n3.bin with two repeated demands -> still ONE fetch!
+      const p3a = ctxHc4.loadShardRange(3, 0, 8);
+      const p3b = ctxHc4.loadShardRange(3, 8, 8);
+      // Drain n0, n1, n2 so n3 runs and completes, leaving n4/n5 still active/queued.
+      for (const name of ['n0.bin', 'n1.bin', 'n2.bin', 'n3.bin']) {
+        for (let i = 0; i < 40 && !held.has(name); i += 1) await new Promise((r) => setTimeout(r, 2));
+        held.get(name).resolve();
+      }
+      assert.deepEqual(new Uint8Array(await p0), shards[0].slice(0, 8));
+      assert.deepEqual(new Uint8Array(await p3a), shards[3].slice(0, 8));
+      assert.deepEqual(new Uint8Array(await p3b), shards[3].slice(8, 16));
+      assert.equal(postedCounts.get('n3.bin'), 1, 'promoted queued path must fetch exactly once');
+      // Release settles remaining active & queued prefetches synchronously!
+      ctxHc4.releaseRetainedSources();
+      const relSnap = ctxHc4.getStorageTelemetry();
+      assert.equal(relSnap.httpTransport.gauges.pendingRequests, 0);
+      assert.equal(relSnap.retained.gauges.inFlightCount, 0);
+      assert.equal(relSnap.logicalIo.gauges.pendingOps, 0);
+      assert.equal(relSnap.logicalIo.counters.failedVerifyCount, 0);
+    } finally {
+      if (origNavDesc) Object.defineProperty(globalThis, 'navigator', origNavDesc);
+      else delete globalThis.navigator;
+    }
+  }
+
+  // 7d. 6-way CSP startup fallback (hc=12 -> 6 workers, 6 shards -> 6 main fetches, 0 failedRequests)
+  // AND 1 failed prefetched digest with concurrent waiters (all reject, retry verifies cleanly).
+  {
+    const origNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const origFetch7 = globalThis.fetch;
+    let mainFetches = 0;
+    globalThis.fetch = async (url) => {
+      mainFetches += 1;
+      const name = String(url).split('/').pop();
+      return { ok: true, status: 206, arrayBuffer: async () => stored[name].slice().buffer };
+    };
+    try {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: { hardwareConcurrency: 12 } });
+      const csp6Harness = createMockWorkerHarness({}, {
+        async onWorkerMessage(worker) {
+          await new Promise((r) => setTimeout(r, 2));
+          worker.onerror?.({ message: 'CSP blocked 6-way worker', preventDefault() {} });
+        },
+      });
+      const ctxCsp6 = createHttpArtifactStorageContext('https://cdn.invalid/csp6', {
+        modelId: 'ws6b-csp-6way', hashAlgorithm: 'sha256',
+        shards: shards.slice(0, 6).map((b, i) => ({ filename: `n${i}.bin`, size: 64, hash: sha256Hex(b) })),
+      }, {
+        verifyHashes: true, retainedVerifiedBytes: 640, retainedReadAhead: true,
+        workerSpawn: csp6Harness.spawn,
+      });
+      const outs = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => ctxCsp6.loadShardRange(i, 0, 8)));
+      for (let i = 0; i < 6; i += 1) assert.deepEqual(new Uint8Array(outs[i]), shards[i].slice(0, 8));
+      const cspSnap = ctxCsp6.getStorageTelemetry();
+      assert.equal(mainFetches, 6);
+      assert.equal(cspSnap.httpTransport.gauges.workerLimit, 6);
+      assert.equal(cspSnap.httpTransport.counters.requestsIssued, 6);
+      assert.equal(cspSnap.httpTransport.counters.failedRequests, 0);
+      assert.equal(cspSnap.httpTransport.counters.workerFallbackRequests, 6);
+      ctxCsp6.releaseRetainedSources();
+
+      // Failed prefetched digest (n1 tampered while prefetched from n0 demand) with concurrent waiters:
+      mainFetches = 0;
+      const badN1 = shards[1].slice();
+      badN1[7] ^= 1;
+      const prefMap = { 'n0.bin': { bytes: shards[0], status: 206 }, 'n1.bin': { bytes: badN1, status: 206 } };
+      const prefHarness = createMockWorkerHarness(prefMap, { delayMs: 2 });
+      const ctxPrefFail = createHttpArtifactStorageContext('https://cdn.invalid/pref', {
+        modelId: 'ws6b-prefetch-digest-fail', hashAlgorithm: 'sha256',
+        shards: [0, 1].map((i) => ({ filename: `n${i}.bin`, size: 64, hash: sha256Hex(shards[i]) })),
+      }, {
+        verifyHashes: true, retainedVerifiedBytes: 256, retainedReadAhead: true,
+        workerSpawn: prefHarness.spawn, workerMaxCount: 6,
+      });
+      assert.deepEqual(new Uint8Array(await ctxPrefFail.loadShardRange(0, 0, 8)), shards[0].slice(0, 8));
+      const waiters = await Promise.allSettled([
+        ctxPrefFail.loadShardRange(1, 0, 8),
+        ctxPrefFail.loadShardRange(1, 8, 8),
+        ctxPrefFail.loadShardRange(1, 16, 8),
+      ]);
+      for (const w of waiters) {
+        assert.equal(w.status, 'rejected');
+        assert.match(String(w.reason), /hash mismatch/);
+      }
+      assert.equal(mainFetches, 0, 'failed prefetched digest must fail closed without main-thread fallback');
+      prefMap['n1.bin'] = { bytes: shards[1], status: 206 };
+      assert.deepEqual(new Uint8Array(await ctxPrefFail.loadShardRange(1, 0, 8)), shards[1].slice(0, 8));
+      ctxPrefFail.releaseRetainedSources();
+    } finally {
+      globalThis.fetch = origFetch7;
+      if (origNavDesc) Object.defineProperty(globalThis, 'navigator', origNavDesc);
+      else delete globalThis.navigator;
+    }
   }
 }
 

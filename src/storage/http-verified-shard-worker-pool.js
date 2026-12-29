@@ -16,7 +16,7 @@ export function resolveHttpVerifiedShardWorkerCount(override) {
   }
   const concurrency = Number(globalThis.navigator?.hardwareConcurrency);
   const cores = Number.isFinite(concurrency) && concurrency > 0 ? concurrency : 4;
-  return Math.min(4, Math.max(2, Math.floor(cores / 2)));
+  return Math.min(6, Math.max(2, Math.floor(cores / 2)));
 }
 
 export function isHttpVerifiedShardWorkerPoolSupported() {
@@ -93,6 +93,7 @@ export function createHttpVerifiedShardWorkerPool(options = {}) {
     : () => new Worker(new URL('./http-verified-shard.worker.js', import.meta.url), { type: 'module' });
   const maxWorkers = resolveHttpVerifiedShardWorkerCount(options.maxWorkers);
   const httpHooks = options.httpHooks ?? null;
+  httpHooks?.onWorkerPoolInit?.(maxWorkers);
 
   /** @typedef {{
    *   id: number;
@@ -279,6 +280,7 @@ export function createHttpVerifiedShardWorkerPool(options = {}) {
       if (!task) break;
       slot.busy = true;
       slot.currentTask = task;
+      httpHooks?.onWorkerActive?.(workers.filter((candidate) => candidate.busy).length);
       try {
         slot.worker.postMessage({
           id: task.id,
