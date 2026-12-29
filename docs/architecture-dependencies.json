@@ -6058,6 +6058,7 @@
         "tests/gpu/attention-query-splitk-gpu.test.js",
         "tests/gpu/attention-query-tile-f16kv-gpu.test.js",
         "tests/gpu/attention-reference-gpu.test.js",
+        "tests/gpu/attention-small-head128-2d-gpu.test.js",
         "tests/gpu/attention-streaming-parity-gpu.test.js",
         "tests/gpu/attention-uniform-bytes.test.js",
         "tests/gpu/bind-group-cache.test.js",
@@ -8890,6 +8891,12 @@
       "kind": "asset",
       "line": 178,
       "expression": "new URL(`../../src/gpu/kernels/${shaderFile}`, import.meta.url)"
+    },
+    {
+      "file": "tests/gpu/attention-small-head128-2d-gpu.test.js",
+      "kind": "asset",
+      "line": 428,
+      "expression": "new URL(`../../src/gpu/kernels/${cfg.shaderFile}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/fused-ffn-uniform-layout.test.js",

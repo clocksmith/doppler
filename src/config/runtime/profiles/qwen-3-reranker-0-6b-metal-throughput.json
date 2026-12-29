@@ -17,7 +17,7 @@
             "kernel": {
               "kernel": "attention_head128_f16kv.wgsl",
               "entry": "main",
-              "digest": "sha256:559a3da4f3f5dcc4671f5a9b429a84209340a66a6e17f583bb329b2e23832c9b",
+              "digest": "sha256:ac74eea16ef63a0a18176c03200b48fca8460748394495ee8133c6cc8ee87c8f",
               "precision": {
                 "kvDtype": "f16"
               }

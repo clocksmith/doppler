@@ -7,31 +7,39 @@
 +// attention_small.wgsl for models that are not causal and have a sliding window: a query sees the
 +// keys less than sliding_window positions before or after it.
 +//
- // Compatibility-focused variant for devices with limited workgroup storage
- // and for models with larger head_dim (up to MAX_HEAD_DIM).
- //
-@@ -62,9 +65,9 @@
-     let abs_key = u.kv_start + key_pos;
-     // Causal mask
-     if (u.is_causal != 0u && abs_key > abs_query) { return true; }
--    // Sliding window mask
--    if (u.sliding_window > 0u && abs_query >= u.sliding_window) {
--        if (abs_key < abs_query - u.sliding_window + 1u) { return true; }
-+    // Window in both directions: |query - key| < sliding_window
-+    if (u.sliding_window > 0u) {
-+        return max(abs_query, abs_key) - min(abs_query, abs_key) >= u.sliding_window;
-     }
-     return false;
- }
-@@ -133,10 +136,7 @@
-     for (var kv_block: u32 = 0u; kv_block < num_kv_blocks; kv_block = kv_block + 1u) {
-         let kv_block_start = kv_block * BLOCK_SIZE;
- 
--        var scores: array<f32, BLOCK_SIZE>;
--        for (var k_init: u32 = 0u; k_init < BLOCK_SIZE; k_init = k_init + 1u) {
--            scores[k_init] = 0.0;
--        }
-+        var scores = array<f32, BLOCK_SIZE>();
- 
-         // Compute dot products for this KV block by tiling head_dim.
-         for (var ht: u32 = 0u; ht < num_head_tiles; ht = ht + 1u) {
+ // General head_dim <= 256 attention kernel (f32 Q/K/V/output) using a 2D
+ // [4, 32, 1] d-split workgroup (128 threads, 12,304 B WebGPU shared memory
+ // budget). Keeps the [ceil(query_len/32)*num_heads, 1, 1] dispatch grid
+@@ -144,6 +147,15 @@
+                     max_key_pos = causal_dist + 1u;
+                 }
+             }
++        } else if (u.sliding_window > 0u) {
++            if (abs_query <= 0xffffffffu - u.sliding_window) {
++                let right_exclusive_abs = abs_query + u.sliding_window;
++                if (right_exclusive_abs <= u.kv_start) {
++                    max_key_pos = 0u;
++                } else {
++                    max_key_pos = min(seq_len, right_exclusive_abs - u.kv_start);
++                }
++            }
+         }
+         if (u.sliding_window > 0u && abs_query >= u.sliding_window) {
+             let min_abs_key = abs_query - u.sliding_window + 1u;
+@@ -171,6 +183,16 @@
+                 let block_causal_dist = block_max_abs_q - u.kv_start;
+                 if (block_causal_dist < seq_len) {
+                     let block_max_key_pos = block_causal_dist + 1u;
++                    kv_block_end = (block_max_key_pos + KV_BLOCK_SIZE - 1u) / KV_BLOCK_SIZE;
++                }
++            }
++        } else if (u.sliding_window > 0u) {
++            if (block_max_abs_q <= 0xffffffffu - u.sliding_window) {
++                let block_right_exclusive_abs = block_max_abs_q + u.sliding_window;
++                if (block_right_exclusive_abs <= u.kv_start) {
++                    kv_block_end = 0u;
++                } else {
++                    let block_max_key_pos = min(seq_len, block_right_exclusive_abs - u.kv_start);
+                     kv_block_end = (block_max_key_pos + KV_BLOCK_SIZE - 1u) / KV_BLOCK_SIZE;
+                 }
+             }

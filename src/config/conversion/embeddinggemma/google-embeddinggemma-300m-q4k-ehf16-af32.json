@@ -201,7 +201,7 @@
       "attn_small": {
         "kernel": "attention_small_two_sided.wgsl",
         "entry": "main",
-        "digest": "sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b"
+        "digest": "sha256:a099bdaf523eb34dee622a4915c46f39ad906e01ea21331359bf068063ad36d0"
       },
       "residual": {
         "kernel": "residual.wgsl",

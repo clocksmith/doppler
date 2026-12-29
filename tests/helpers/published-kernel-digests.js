@@ -14,6 +14,11 @@ const EARLIER_DIGESTS = {
   'attention_head256_f16kv.wgsl#main': ['sha256:4e1eafa0a5e407c99714d04f0e75f3834e1156bcb25579892f248d95aae197da'],
   'attention_head512_f16kv.wgsl#main': ['sha256:fe8bc99230a5ee4c969ba1cf9eca289ad936d14f1f87c12a7ca95640cdd8d89e'],
   'attention_head512_f16.wgsl#main': ['sha256:53c50d3a39c8469b136aafb1267a73127e37620c28cba40dc4f4b35f26b6e866'],
+  'attention_head128_f16kv.wgsl#main': ['sha256:559a3da4f3f5dcc4671f5a9b429a84209340a66a6e17f583bb329b2e23832c9b'],
+  'attention_small.wgsl#main': ['sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4'],
+  'attention_small_f16kv.wgsl#main': ['sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668'],
+  'attention_small_f16.wgsl#main': ['sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662'],
+  'attention_small_two_sided.wgsl#main': ['sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {

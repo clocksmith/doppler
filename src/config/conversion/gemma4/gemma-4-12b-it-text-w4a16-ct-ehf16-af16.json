@@ -395,7 +395,7 @@
       "attn_small": {
         "kernel": "attention_small_f16.wgsl",
         "entry": "main",
-        "digest": "sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662",
+        "digest": "sha256:ff8bf665b3db1ced7285aaf86e615363096237e35a975dc37bc29d1ca7bc6d92",
         "precision": {
           "kvDtype": "f16",
           "activationDtype": "f16"

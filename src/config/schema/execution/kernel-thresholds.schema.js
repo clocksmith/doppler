@@ -63,8 +63,8 @@ export const DEFAULT_ATTENTION_THRESHOLDS = {
   subgroupMaxHeadDim: 256,
   largeSharedF32: 20480,
   largeSharedF16: 49152,
-  smallSharedF32: 8192,
-  smallSharedF16: 4096,
+  smallSharedF32: 12304,
+  smallSharedF16: 8208,
   subgroupShared: 8192,
 };
 

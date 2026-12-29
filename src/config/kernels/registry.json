@@ -7461,10 +7461,10 @@
     "prefill_small": {
      "wgsl": "attention_small.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": [],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_small"},
+     "variantMetadata": {"tier":"tiled_small","queryBlockSize":32,"requiredShared":12304},
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
@@ -7479,10 +7479,10 @@
     "decode_small": {
      "wgsl": "attention_small.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": [],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_small"},
+     "variantMetadata": {"tier":"tiled_small","queryBlockSize":32,"requiredShared":12304},
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
@@ -7497,10 +7497,15 @@
     "prefill_small_two_sided": {
      "wgsl": "attention_small_two_sided.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": [],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_small","slidingWindowSides":"both"},
+     "variantMetadata": {
+      "tier": "tiled_small",
+      "queryBlockSize": 32,
+      "requiredShared": 12304,
+      "slidingWindowSides": "both"
+     },
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32"],
@@ -7511,10 +7516,15 @@
     "decode_small_two_sided": {
      "wgsl": "attention_small_two_sided.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": [],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_small","slidingWindowSides":"both"},
+     "variantMetadata": {
+      "tier": "tiled_small",
+      "queryBlockSize": 32,
+      "requiredShared": 12304,
+      "slidingWindowSides": "both"
+     },
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32"],
@@ -7653,10 +7663,10 @@
     "prefill_small_f16": {
      "wgsl": "attention_small_f16.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": ["shader-f16"],
      "outputDtype": "f16",
-     "variantMetadata": {"tier":"tiled_small"},
+     "variantMetadata": {"tier":"tiled_small","queryBlockSize":32,"requiredShared":8208},
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16"],
@@ -7667,10 +7677,10 @@
     "decode_small_f16": {
      "wgsl": "attention_small_f16.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": ["shader-f16"],
      "outputDtype": "f16",
-     "variantMetadata": {"tier":"tiled_small"},
+     "variantMetadata": {"tier":"tiled_small","queryBlockSize":32,"requiredShared":8208},
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16"],
@@ -7809,10 +7819,10 @@
     "prefill_small_f16kv": {
      "wgsl": "attention_small_f16kv.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_small"},
+     "variantMetadata": {"tier":"tiled_small","queryBlockSize":32,"requiredShared":8208},
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
@@ -7842,10 +7852,10 @@
     "decode_small_f16kv": {
      "wgsl": "attention_small_f16kv.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
-     "variantMetadata": {"tier":"tiled_small"},
+     "variantMetadata": {"tier":"tiled_small","queryBlockSize":32,"requiredShared":8208},
      "reachability": {
       "status": "pinned",
       "inlineConfigs": [
@@ -7875,7 +7885,7 @@
     "prefill_head128_f16kv": {
      "wgsl": "attention_head128_f16kv.wgsl",
      "entryPoint": "main",
-     "workgroup": [32,1,1],
+     "workgroup": [4,32,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
      "variantMetadata": {
@@ -7883,7 +7893,7 @@
       "queryBlockSize": 32,
       "exactHeadDim": 128,
       "maxHeadDim": 128,
-      "requiredShared": 8192
+      "requiredShared": 6160
      },
      "reachability": {
       "status": "pinned",

@@ -369,7 +369,7 @@
       "attn_small": {
         "kernel": "attention_small.wgsl",
         "entry": "main",
-        "digest": "sha256:6752ddd7ab53e6235c9b5b1a9515141c0d111df7fac9f4c0d7a38f9943490ed4",
+        "digest": "sha256:3902a210ef9434d14658222dcb99a668e6787eeb261654bef5b0222c1edb13f1",
         "precision": {
           "kvDtype": "f32"
         }
