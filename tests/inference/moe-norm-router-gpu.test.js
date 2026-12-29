@@ -123,5 +123,10 @@ await checkCase({ hiddenSize: 1024, numExperts: 64, offset: false });
 await checkCase({ hiddenSize: 2048, numExperts: 256, offset: false, variant: 'f32_single_pass' });
 await checkCase({ hiddenSize: 2048, numExperts: 256, offset: true, variant: 'f32_single_pass' });
 await checkCase({ hiddenSize: 1024, numExperts: 63, offset: false, variant: 'f32_single_pass' });
+// Sum-order sensitive seed: distinguishes striped vs contiguous reduction order by >1600 words.
+seed = 3;
+await checkCase({ hiddenSize: 2048, numExperts: 256, offset: false });
+seed = 3;
+await checkCase({ hiddenSize: 2048, numExperts: 256, offset: false, variant: 'f32_single_pass' });
 destroyDevice();
 console.log('moe-norm-router-gpu.test: ok');

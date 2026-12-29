@@ -132,17 +132,12 @@ fn main(
 
     let base_offset = token_idx * size;
 
-    // Each thread computes partial sum of squares
-    // When PRE_RESIDUAL is active, sum is computed on (input + residual)
+    // Each thread computes partial sum of squares with coalesced striped indexing.
+    // When PRE_RESIDUAL is active, sum is computed on (input + residual).
     var local_sum_sq: f32 = 0.0;
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
-
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_input(base_offset, idx);
-            local_sum_sq = local_sum_sq + x * x;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_input(base_offset, idx);
+        local_sum_sq = local_sum_sq + x * x;
     }
 
     // Store local sum for reduction
@@ -171,24 +166,21 @@ fn main(
     workgroupBarrier();
 
     // Apply normalization and weight
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_input(base_offset, idx);
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_input(base_offset, idx);
 
-            // Normalize and scale (with optional weight offset for Gemma)
-            var result = x * inv_rms * apply_weight(load_weight(idx));
+        // Normalize and scale (with optional weight offset for Gemma)
+        var result = x * inv_rms * apply_weight(load_weight(idx));
 
-            // Add residual AFTER normalization (Gemma 3 sandwich norm pattern)
-            if (should_add_residual()) {
-                result = result + residual[base_offset + idx];
-            }
-
-            // Write pre-norm sum for downstream residual reuse
-            write_prenorm(base_offset, idx, x);
-
-            output[base_offset + idx] = apply_output_scale(result);
+        // Add residual AFTER normalization (Gemma 3 sandwich norm pattern)
+        if (should_add_residual()) {
+            result = result + residual[base_offset + idx];
         }
+
+        // Write pre-norm sum for downstream residual reuse
+        write_prenorm(base_offset, idx, x);
+
+        output[base_offset + idx] = apply_output_scale(result);
     }
 }
 
@@ -267,17 +259,13 @@ fn main_cached(
     }
 
     let base_offset = token_idx * size;
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
 
-    // First pass: cache input and compute sum of squares
+    // First pass: cache input and compute sum of squares with coalesced striped indexing
     var local_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_input(base_offset, idx);
-            shared_cache[idx] = x;  // Cache for second pass (avoids reloading residual)
-            local_sum_sq = local_sum_sq + x * x;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_input(base_offset, idx);
+        shared_cache[idx] = x;  // Cache for second pass (avoids reloading residual)
+        local_sum_sq = local_sum_sq + x * x;
     }
 
     shared_sum[thread_idx] = local_sum_sq;
@@ -296,17 +284,14 @@ fn main_cached(
     workgroupBarrier();
 
     // Second pass: normalize cached input
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = shared_cache[idx];
-            var result = x * inv_rms * apply_weight(load_weight(idx));
-            if (should_add_residual()) {
-                result = result + residual[base_offset + idx];
-            }
-            write_prenorm(base_offset, idx, x);
-            output[base_offset + idx] = apply_output_scale(result);
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = shared_cache[idx];
+        var result = x * inv_rms * apply_weight(load_weight(idx));
+        if (should_add_residual()) {
+            result = result + residual[base_offset + idx];
         }
+        write_prenorm(base_offset, idx, x);
+        output[base_offset + idx] = apply_output_scale(result);
     }
 }
 
@@ -339,16 +324,11 @@ fn main_subgroup(
     let subgroup_id = thread_idx / sg_size;
     let num_subgroups = (WORKGROUP_SIZE + sg_size - 1u) / sg_size;
 
-    // Each thread computes partial sum of squares
+    // Each thread computes partial sum of squares with coalesced striped indexing
     var local_sum_sq: f32 = 0.0;
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
-
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_input(base_offset, idx);
-            local_sum_sq = local_sum_sq + x * x;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_input(base_offset, idx);
+        local_sum_sq = local_sum_sq + x * x;
     }
 
     // Phase 1: Subgroup reduction (no barrier needed!)
@@ -377,19 +357,16 @@ fn main_subgroup(
     let inv_rms = 1.0 / sqrt(mean_sq + u.eps);
 
     // Apply normalization and weight
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_input(base_offset, idx);
-            var result = x * inv_rms * apply_weight(load_weight(idx));
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_input(base_offset, idx);
+        var result = x * inv_rms * apply_weight(load_weight(idx));
 
-            if (should_add_residual()) {
-                result = result + residual[base_offset + idx];
-            }
-
-            write_prenorm(base_offset, idx, x);
-            output[base_offset + idx] = apply_output_scale(result);
+        if (should_add_residual()) {
+            result = result + residual[base_offset + idx];
         }
+
+        write_prenorm(base_offset, idx, x);
+        output[base_offset + idx] = apply_output_scale(result);
     }
 }
 

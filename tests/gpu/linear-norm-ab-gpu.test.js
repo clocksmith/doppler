@@ -110,5 +110,10 @@ await checkCase({ hiddenSize: 2052, rows: 5, offset: false });
 await checkCase({ hiddenSize: 2048, rows: 32, offset: false, variant: 'f32_single_pass' });
 await checkCase({ hiddenSize: 2048, rows: 32, offset: true, variant: 'f32_single_pass' });
 await checkCase({ hiddenSize: 2052, rows: 5, offset: false, variant: 'f32_single_pass' });
+// Sum-order sensitive seed: distinguishes striped vs contiguous reduction order by >1500 words.
+seed = 2;
+await checkCase({ hiddenSize: 2048, rows: 32, offset: false });
+seed = 2;
+await checkCase({ hiddenSize: 2048, rows: 32, offset: false, variant: 'f32_single_pass' });
 destroyDevice();
 console.log('linear-norm-ab-gpu.test: ok');

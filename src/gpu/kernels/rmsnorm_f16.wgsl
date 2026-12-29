@@ -1,9 +1,5 @@
 // AUTO-GENERATED from src/gpu/kernels/rmsnorm.wgsl.
 // Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
-// AUTO-GENERATED from src/gpu/kernels/rmsnorm.wgsl.
-// Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
-// AUTO-GENERATED from src/gpu/kernels/rmsnorm.wgsl.
-// Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
 //
 // F16 variant for reduced memory bandwidth when using F16 activations.
 // The all-f16 lane keeps normalization arithmetic in f16.
@@ -93,14 +89,9 @@ fn main(
 
     let base_offset = token_idx * size;
 
-    let elements_per_thread = (size + WORKGROUP_SIZE - 1u) / WORKGROUP_SIZE;
-
     var local_max: f16 = f16(0.0);
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            local_max = max(local_max, abs(load_input(base_offset, idx)));
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        local_max = max(local_max, abs(load_input(base_offset, idx)));
     }
 
     shared_sum[thread_idx] = local_max;
@@ -118,12 +109,9 @@ fn main(
 
     var local_sum_sq: f16 = f16(0.0);
     let inv_size = f16(1.0) / f16(size);
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_input(base_offset, idx) / row_scale;
-            local_sum_sq = local_sum_sq + (x * x) * inv_size;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_input(base_offset, idx) / row_scale;
+        local_sum_sq = local_sum_sq + (x * x) * inv_size;
     }
 
     // Store local sum for reduction
@@ -145,23 +133,20 @@ fn main(
     workgroupBarrier();
 
     // Apply normalization and weight
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = load_input(base_offset, idx);
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + WORKGROUP_SIZE) {
+        let x = load_input(base_offset, idx);
 
-            var result = x * inv_rms * apply_weight(load_weight(idx));
+        var result = x * inv_rms * apply_weight(load_weight(idx));
 
-            // Add residual AFTER normalization
-            if (u.has_residual == 1u) {
-                result = result + residual[base_offset + idx];
-            }
-
-            // Write pre-norm sum for downstream residual reuse
-            write_prenorm(base_offset, idx, x);
-
-            output[base_offset + idx] = f16(f32(result) * u.output_scale);
+        // Add residual AFTER normalization
+        if (u.has_residual == 1u) {
+            result = result + residual[base_offset + idx];
         }
+
+        // Write pre-norm sum for downstream residual reuse
+        write_prenorm(base_offset, idx, x);
+
+        output[base_offset + idx] = f16(f32(result) * u.output_scale);
     }
 }
 

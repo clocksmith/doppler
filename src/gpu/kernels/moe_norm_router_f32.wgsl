@@ -3,7 +3,7 @@
 // OUTPUT_PRENORM) and two matmul_gemv_f32_subgroup.wgsl transposed GEMVs.
 //
 // Each workgroup recomputes the norm exactly as rmsnorm.wgsl main does with
-// NORM_THREADS invocations: per-thread sums of squares over contiguous elements of
+// NORM_THREADS invocations: per-thread sums of squares over striped elements of
 // input + residual, the same tree reduction and the refined inverse root, then
 // x * inv_rms * weight. Workgroup 0 writes the normalized row and the pre-norm sum.
 // Columns follow matmul_gemv_f32_subgroup.wgsl at WORKGROUP_SIZE / COLS_PER_WG: one
@@ -84,16 +84,12 @@ fn main(
 ) {
     let size = u.hidden_size;
 
-    // rmsnorm.wgsl main with NORM_THREADS threads: thread t sums its contiguous elements.
-    let elements_per_thread = (size + NORM_THREADS - 1u) / NORM_THREADS;
+    // rmsnorm.wgsl main with NORM_THREADS threads: thread t sums its striped elements.
     for (var thread_idx = local; thread_idx < NORM_THREADS; thread_idx += WORKGROUP_SIZE) {
         var local_sum_sq: f32 = 0.0;
-        for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-            let idx = thread_idx * elements_per_thread + i;
-            if (idx < size) {
-                let x = load_input(idx);
-                local_sum_sq = local_sum_sq + x * x;
-            }
+        for (var idx: u32 = thread_idx; idx < size; idx = idx + NORM_THREADS) {
+            let x = load_input(idx);
+            local_sum_sq = local_sum_sq + x * x;
         }
         partial_sums[thread_idx] = local_sum_sq;
     }
@@ -168,7 +164,7 @@ fn main(
 // Single pass (variant f32_single_pass): every workgroup stages input + residual in
 // workgroup memory four-wide and streams its ROWS router rows four-wide across
 // invocations. The sum of squares is then taken from the staged row in rmsnorm.wgsl
-// main's contiguous NORM_THREADS order, so the normalized row and pre-norm sum are
+// main's striped NORM_THREADS order, so the normalized row and pre-norm sum are
 // rmsnorm's bits. Each row's dot is taken against input * weight and scaled by the
 // inverse root at the end (Pooled engine/wgsl/moe.js normRouterKernel): the logits round
 // differently from a GEMV of the normalized row. Row num_experts is the shared-expert gate.
@@ -206,14 +202,10 @@ fn single_pass(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocatio
         }
     }
     workgroupBarrier();
-    let elements_per_thread = (size + NORM_THREADS - 1u) / NORM_THREADS;
     var local_sum_sq: f32 = 0.0;
-    for (var i: u32 = 0u; i < elements_per_thread; i = i + 1u) {
-        let idx = thread_idx * elements_per_thread + i;
-        if (idx < size) {
-            let x = row[idx];
-            local_sum_sq = local_sum_sq + x * x;
-        }
+    for (var idx: u32 = thread_idx; idx < size; idx = idx + NORM_THREADS) {
+        let x = row[idx];
+        local_sum_sq = local_sum_sq + x * x;
     }
     partial_sums[thread_idx] = local_sum_sq;
     row_sums[thread_idx] = dots;
