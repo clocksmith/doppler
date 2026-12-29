@@ -4597,8 +4597,8 @@
       "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
      },
      "reachability": {
-      "status": "pinned",
-      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "status": "repository-evidence",
+      "inlineConfigs": [],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -4807,8 +4807,8 @@
       "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
      },
      "reachability": {
-      "status": "pinned",
-      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "status": "repository-evidence",
+      "inlineConfigs": [],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -4909,8 +4909,8 @@
       "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
      },
      "reachability": {
-      "status": "pinned",
-      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "status": "repository-evidence",
+      "inlineConfigs": [],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -5065,8 +5065,8 @@
       "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
      },
      "reachability": {
-      "status": "pinned",
-      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "status": "repository-evidence",
+      "inlineConfigs": [],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -5368,8 +5368,8 @@
       "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
      },
      "reachability": {
-      "status": "pinned",
-      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "status": "repository-evidence",
+      "inlineConfigs": [],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -6231,7 +6231,7 @@
      },
      "weightDtype": "q4_0",
      "outputDtype": "f32",
-     "sharedMemory": 24576,
+     "sharedMemory": 12544,
      "wgslOverrides": {
       "WORKGROUP_SIZE": 256,
       "COLS_PER_WG": 4,
@@ -6247,11 +6247,220 @@
       "tileM": 128,
       "tileRows": 64,
       "tileColumns": 128,
+      "tileStage": 16,
       "workgroupConstants": ["WORKGROUP_SIZE",null,null]
      },
      "reachability": {
-      "status": "repository-evidence",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1_prefill_tile64x128_bounded": {
+     "wgsl": "matmul_q4_0_tile64x128_bounded.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {"index":0,"name":"uniforms","type":"uniform"},
+      {"index":1,"name":"input","type":"read-only-storage"},
+      {"index":2,"name":"weights","type":"read-only-storage"},
+      {"index":3,"name":"output","type":"storage"}
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {"name":"M","type":"u32","offset":0},
+       {"name":"N","type":"u32","offset":4},
+       {"name":"K","type":"u32","offset":8},
+       {"name":"alpha","type":"f32","offset":12},
+       {"name":"blocks","type":"u32","offset":16},
+       {"name":"a_offset","type":"u32","offset":20},
+       {"name":"b_row","type":"u32","offset":24},
+       {"name":"c_offset","type":"u32","offset":28}
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "sharedMemory": 12544,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "variantMetadata": {
+      "q40Geometry": "rectangular",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 128,
+      "tileRows": 64,
+      "tileColumns": 128,
+      "tileStage": 16,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q5_0_prefill_tile64x128_bounded": {
+     "wgsl": "matmul_q4_0_tile64x128_bounded.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {"index":0,"name":"uniforms","type":"uniform"},
+      {"index":1,"name":"input","type":"read-only-storage"},
+      {"index":2,"name":"weights","type":"read-only-storage"},
+      {"index":3,"name":"output","type":"storage"}
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {"name":"M","type":"u32","offset":0},
+       {"name":"N","type":"u32","offset":4},
+       {"name":"K","type":"u32","offset":8},
+       {"name":"alpha","type":"f32","offset":12},
+       {"name":"blocks","type":"u32","offset":16},
+       {"name":"a_offset","type":"u32","offset":20},
+       {"name":"b_row","type":"u32","offset":24},
+       {"name":"c_offset","type":"u32","offset":28}
+      ]
+     },
+     "weightDtype": "q5_0",
+     "outputDtype": "f32",
+     "sharedMemory": 12544,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 22,
+      "QUANT_FORMAT": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "rectangular",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 128,
+      "tileRows": 64,
+      "tileColumns": 128,
+      "tileStage": 16,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_prefill_tile64x128_bounded": {
+     "wgsl": "matmul_q4_0_tile64x128_bounded.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {"index":0,"name":"uniforms","type":"uniform"},
+      {"index":1,"name":"input","type":"read-only-storage"},
+      {"index":2,"name":"weights","type":"read-only-storage"},
+      {"index":3,"name":"output","type":"storage"}
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {"name":"M","type":"u32","offset":0},
+       {"name":"N","type":"u32","offset":4},
+       {"name":"K","type":"u32","offset":8},
+       {"name":"alpha","type":"f32","offset":12},
+       {"name":"blocks","type":"u32","offset":16},
+       {"name":"a_offset","type":"u32","offset":20},
+       {"name":"b_row","type":"u32","offset":24},
+       {"name":"c_offset","type":"u32","offset":28}
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "sharedMemory": 12544,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "variantMetadata": {
+      "q40Geometry": "rectangular",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 128,
+      "tileRows": 64,
+      "tileColumns": 128,
+      "tileStage": 16,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_prefill_tile64x128_bounded": {
+     "wgsl": "matmul_q4_0_tile64x128_bounded.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {"index":0,"name":"uniforms","type":"uniform"},
+      {"index":1,"name":"input","type":"read-only-storage"},
+      {"index":2,"name":"weights","type":"read-only-storage"},
+      {"index":3,"name":"output","type":"storage"}
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {"name":"M","type":"u32","offset":0},
+       {"name":"N","type":"u32","offset":4},
+       {"name":"K","type":"u32","offset":8},
+       {"name":"alpha","type":"f32","offset":12},
+       {"name":"blocks","type":"u32","offset":16},
+       {"name":"a_offset","type":"u32","offset":20},
+       {"name":"b_row","type":"u32","offset":24},
+       {"name":"c_offset","type":"u32","offset":28}
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "sharedMemory": 12544,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "variantMetadata": {
+      "q40Geometry": "rectangular",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 128,
+      "tileRows": 64,
+      "tileColumns": 128,
+      "tileStage": 16,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
       "ruleChains": [],
       "wgslOnDisk": true
      }

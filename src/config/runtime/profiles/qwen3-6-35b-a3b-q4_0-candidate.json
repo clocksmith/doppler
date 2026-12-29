@@ -308,11 +308,11 @@
       },
       {
        "op": "k_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.self_attn.k_proj",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -320,15 +320,15 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "v_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.self_attn.v_proj",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -336,7 +336,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "rope_q",
@@ -367,11 +367,11 @@
       },
       {
        "op": "o_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.self_attn.o_proj",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -379,7 +379,7 @@
         "BLOCK_BYTES": 18,
         "QUANT_FORMAT": 0
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "attn_residual",
@@ -395,11 +395,11 @@
       },
       {
        "op": "gate_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.mlp.gate_proj",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -407,15 +407,15 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "up_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.mlp.up_proj",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -423,7 +423,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "activation",
@@ -436,11 +436,11 @@
       },
       {
        "op": "down_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.mlp.down_proj",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -448,7 +448,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "ffn_residual",
@@ -472,11 +472,11 @@
       },
       {
        "op": "linear_qkv_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.linear_attn.in_proj_qkv",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -484,15 +484,15 @@
         "BLOCK_BYTES": 18,
         "QUANT_FORMAT": 0
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "linear_z_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.linear_attn.in_proj_z",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -500,15 +500,15 @@
         "BLOCK_BYTES": 18,
         "QUANT_FORMAT": 0
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       },
       {
        "op": "linear_out_proj",
-       "kernel": "matmul_q4_0_tile64.wgsl",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
        "entry": "main",
        "weights": "layer.{L}.linear_attn.out_proj",
        "constants": {
-        "WORKGROUP_SIZE": 128,
+        "WORKGROUP_SIZE": 256,
         "COLS_PER_WG": 4,
         "THREADS_PER_COL_GEMV": 32,
         "TILE_SIZE": 16,
@@ -516,7 +516,7 @@
         "BLOCK_BYTES": 34,
         "QUANT_FORMAT": 2
        },
-       "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9"
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
       }
      ]
     },
@@ -788,11 +788,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -804,11 +804,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -847,11 +847,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -875,11 +875,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -891,11 +891,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -916,11 +916,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -952,11 +952,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -968,11 +968,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
@@ -984,11 +984,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_out_proj",
          "weights": "layer.{L}.linear_attn.out_proj"
         },
@@ -1267,11 +1267,11 @@
           "QUANT_FORMAT": 3,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "q_proj",
          "weights": "layer.{L}.self_attn.q_proj"
         },
@@ -1283,11 +1283,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -1299,11 +1299,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -1342,11 +1342,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -1370,11 +1370,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -1386,11 +1386,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -1411,11 +1411,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -1447,11 +1447,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -1463,11 +1463,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
@@ -1755,11 +1755,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -1771,11 +1771,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -1814,11 +1814,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -1842,11 +1842,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -1858,11 +1858,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -1883,11 +1883,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -1919,11 +1919,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -1935,11 +1935,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
@@ -1951,11 +1951,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_out_proj",
          "weights": "layer.{L}.linear_attn.out_proj"
         },
@@ -2255,11 +2255,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -2271,11 +2271,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -2314,11 +2314,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -2342,11 +2342,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -2358,11 +2358,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -2383,11 +2383,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -2419,11 +2419,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -2435,11 +2435,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
@@ -2451,11 +2451,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_out_proj",
          "weights": "layer.{L}.linear_attn.out_proj"
         },
@@ -2749,11 +2749,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -2765,11 +2765,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -2808,11 +2808,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -2836,11 +2836,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -2852,11 +2852,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -2877,11 +2877,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -2913,11 +2913,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -2929,11 +2929,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
@@ -2945,11 +2945,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_out_proj",
          "weights": "layer.{L}.linear_attn.out_proj"
         },
@@ -3230,11 +3230,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "q_proj",
          "weights": "layer.{L}.self_attn.q_proj"
         },
@@ -3246,11 +3246,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -3262,11 +3262,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -3305,11 +3305,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -3333,11 +3333,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -3349,11 +3349,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -3374,11 +3374,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -3410,11 +3410,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -3426,11 +3426,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
@@ -3715,11 +3715,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "q_proj",
          "weights": "layer.{L}.self_attn.q_proj"
         },
@@ -3731,11 +3731,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -3747,11 +3747,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -3790,11 +3790,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -3818,11 +3818,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -3834,11 +3834,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -3859,11 +3859,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -3895,11 +3895,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -3911,11 +3911,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },
@@ -4200,11 +4200,11 @@
           "QUANT_FORMAT": 3,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "q_proj",
          "weights": "layer.{L}.self_attn.q_proj"
         },
@@ -4216,11 +4216,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "k_proj",
          "weights": "layer.{L}.self_attn.k_proj"
         },
@@ -4232,11 +4232,11 @@
           "QUANT_FORMAT": 2,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "v_proj",
          "weights": "layer.{L}.self_attn.v_proj"
         },
@@ -4275,11 +4275,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "o_proj",
          "weights": "layer.{L}.self_attn.o_proj"
         },
@@ -4303,11 +4303,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "gate_proj",
          "weights": "layer.{L}.mlp.gate_proj"
         },
@@ -4319,11 +4319,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "up_proj",
          "weights": "layer.{L}.mlp.up_proj"
         },
@@ -4344,11 +4344,11 @@
           "QUANT_FORMAT": 4,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "down_proj",
          "weights": "layer.{L}.mlp.down_proj"
         },
@@ -4380,11 +4380,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_qkv_proj",
          "weights": "layer.{L}.linear_attn.in_proj_qkv"
         },
@@ -4396,11 +4396,11 @@
           "QUANT_FORMAT": 0,
           "THREADS_PER_COL_GEMV": 32,
           "TILE_SIZE": 16,
-          "WORKGROUP_SIZE": 128
+          "WORKGROUP_SIZE": 256
          },
-         "digest": "sha256:db8dddf110046b5c207208e486db29c7c1ef7ccd1b4d1ffac775b1b4542b95e9",
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
          "entry": "main",
-         "kernel": "matmul_q4_0_tile64.wgsl",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
          "op": "linear_z_proj",
          "weights": "layer.{L}.linear_attn.in_proj_z"
         },

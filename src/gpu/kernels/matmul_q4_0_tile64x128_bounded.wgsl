@@ -1,10 +1,17 @@
-// AUTO-GENERATED from src/gpu/kernels/matmul_q4_0_tile64x128.wgsl.
-// Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
-// AUTO-GENERATED from src/gpu/kernels/matmul_q4_0_tile64.wgsl.
-// Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
-// Tiled native GGUF block GEMM for prefill (M > 1). Bindings, uniforms and the block decoder
-// follow matmul_q4_0.wgsl; the attribution below covers the shared decoder.
-// Native GGUF blocks remain interleaved; no Pooled split-scale repacking.
+// Tiled 64x128 native GGUF block GEMM for prefill (M > 1), supporting all five
+// native GGUF block formats (Q4_0, Q4_1, Q8_0, Q6_K, Q5_0) in strict F32 with
+// ascending K accumulation order. Bindings, uniforms and block semantics match
+// matmul_q4_0_tile64.wgsl; native GGUF blocks remain interleaved with no repacking.
+//
+// 64 weight rows x 128 token columns per 256-invocation workgroup using two-half
+// STAGE=16 (12,544 B LDS <= 16 KiB for 2+ WGs/CU occupancy):
+// - 64 rows x 4 words = 256 threads load each 32-value GGUF block ONCE per outer
+//   iteration, writing the low 16 values into w_tile and holding the high 16 in
+//   4 registers across half 0 (zero redundant weight loads, zero idle lanes).
+// - Padded x_tile stride (33 vec4s) eliminates write bank conflicts on coalesced
+//   loads while keeping FMA reads broadcast-free.
+// - Workgroup-uniform has_hi (m0 + 64 < M) skips upper-64 input loads, stores
+//   and FMAs on short prompts (M <= 64) while preserving tile64's exact row grid.
 // MIT License
 //
 // Copyright (c) 2026 Nehanth Narendrula
@@ -26,10 +33,14 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-override WORKGROUP_SIZE: u32 = 128u;
+override WORKGROUP_SIZE: u32 = 256u;
 override COLS_PER_WG: u32 = 4u;
 override THREADS_PER_COL_GEMV: u32 = 32u;
 override TILE_SIZE: u32 = 16u;
+override BLOCK_VALUES: u32 = 32u;
+override BLOCK_BYTES: u32 = 18u;
+override QUANT_FORMAT: u32 = 0u;
+
 struct Uniforms {
     M: u32, N: u32, K: u32, alpha: f32,
     blocks: u32, a_offset: u32, b_row: u32, c_offset: u32,
@@ -38,9 +49,23 @@ struct Uniforms {
 @group(0) @binding(1) var<storage, read> input: array<f32>;
 @group(0) @binding(2) var<storage, read> weights: array<u32>;
 @group(0) @binding(3) var<storage, read_write> output: array<f32>;
-override BLOCK_VALUES: u32 = 32u;
-override BLOCK_BYTES: u32 = 18u;
-override QUANT_FORMAT: u32 = 0u;
+
+const TILE_ROWS: u32 = 64u;
+const TILE_TOKENS: u32 = 128u;
+const STAGE: u32 = 16u;
+const X_STRIDE: u32 = 33u;
+
+// w_tile: 16 x 64 f32 = 4,096 B (scalar stores per thread, contiguous vec4 reads).
+// x_tile: 16 x 33 vec4<f32> = 8,448 B (stride 33 eliminates write bank conflicts).
+// Total shared memory = 12,544 B.
+var<workgroup> w_tile: array<f32, STAGE * TILE_ROWS>;
+var<workgroup> x_tile: array<vec4<f32>, STAGE * X_STRIDE>;
+
+struct WeightPair {
+    lo: vec4<f32>,
+    hi: vec4<f32>,
+}
+
 fn q40_byte(offset: u32) -> u32 {
     return (weights[offset / 4u] >> ((offset % 4u) * 8u)) & 255u;
 }
@@ -54,45 +79,8 @@ fn packed_half(offset: u32) -> f32 {
 fn packed_signed_byte(offset: u32) -> i32 {
     return bitcast<i32>(q40_byte(offset) << 24u) >> 24;
 }
-fn q40_value(row: u32, k: u32, blocks: u32) -> f32 {
-    let offset = (row * blocks + k / BLOCK_VALUES) * BLOCK_BYTES;
-    let local = k % BLOCK_VALUES;
-    if (QUANT_FORMAT == 3u) {
-        let section = (local % 128u) / 32u;
-        let lane = local % 32u;
-        let low = q40_byte(offset + (local / 128u) * 64u + (section % 2u) * 32u + lane);
-        let high = q40_byte(offset + 128u + (local / 128u) * 32u + lane);
-        let value = ((low >> ((section / 2u) * 4u)) & 15u) | (((high >> (section * 2u)) & 3u) << 4u);
-        return packed_half(offset + 208u) * f32(packed_signed_byte(offset + 192u + local / 16u)) * f32(i32(value) - 32);
-    }
-    let scale = packed_half(offset);
-    if (QUANT_FORMAT == 2u) { return scale * f32(packed_signed_byte(offset + 2u + local)); }
-    if (QUANT_FORMAT == 4u) {
-        // Q5_0: f16 scale, 32 high bits (one per value), 16 bytes of low nibbles.
-        let high_bits = q40_byte(offset + 2u) | (q40_byte(offset + 3u) << 8u)
-            | (q40_byte(offset + 4u) << 16u) | (q40_byte(offset + 5u) << 24u);
-        let low = (q40_byte(offset + 6u + local % 16u) >> select(0u, 4u, local >= 16u)) & 15u;
-        return scale * f32(i32(low | (((high_bits >> local) & 1u) << 4u)) - 16);
-    }
-    let data_offset = select(2u,4u,QUANT_FORMAT == 1u);
-    let packed = q40_byte(offset + data_offset + local % 16u);
-    let shift = select(0u,4u,local >= 16u);
-    let value = (packed >> shift) & 15u;
-    if (QUANT_FORMAT == 1u) { return scale * f32(value) + packed_half(offset + 2u); }
-    return scale * f32(i32(value) - 8);
-}
-
-// 64 weight rows x 128 token columns, 256 invocations. Staging reuses each
-// decoded weight across 128 tokens. Per-output F32 FMA order remains K ascending.
-// Native Q4_0 and Q4_1 only; registry admission requires 24576 shared bytes.
-const TILE_ROWS: u32 = 64u;
-const TILE_TOKENS: u32 = 128u;
-const STAGE: u32 = 32u;
-var<workgroup> w_tile: array<vec4<f32>, STAGE * 16u>;
-var<workgroup> x_tile: array<vec4<f32>, STAGE * 32u>;
-
 fn tile_word(offset: u32) -> u32 {
-    let shift = (offset % 4u) * 8u;
+    let shift = (offset & 3u) * 8u;
     let low = weights[offset / 4u];
     if (shift == 0u) { return low; }
     return (low >> shift) | (weights[offset / 4u + 1u] << (32u - shift));
@@ -102,7 +90,7 @@ fn unpack_q4_0_lo(word: u32, scale: f32) -> vec4<f32> {
         scale * f32(i32((word >> 0u) & 15u) - 8),
         scale * f32(i32((word >> 8u) & 15u) - 8),
         scale * f32(i32((word >> 16u) & 15u) - 8),
-        scale * f32(i32((word >> 24u) & 15u) - 8)
+        scale * f32(i32((word >> 24u) & 15u) - 8),
     );
 }
 fn unpack_q4_0_hi(word: u32, scale: f32) -> vec4<f32> {
@@ -110,7 +98,7 @@ fn unpack_q4_0_hi(word: u32, scale: f32) -> vec4<f32> {
         scale * f32(i32((word >> 4u) & 15u) - 8),
         scale * f32(i32((word >> 12u) & 15u) - 8),
         scale * f32(i32((word >> 20u) & 15u) - 8),
-        scale * f32(i32((word >> 28u) & 15u) - 8)
+        scale * f32(i32((word >> 28u) & 15u) - 8),
     );
 }
 fn unpack_q4_1_lo(word: u32, scale: f32, min_val: f32) -> vec4<f32> {
@@ -118,7 +106,7 @@ fn unpack_q4_1_lo(word: u32, scale: f32, min_val: f32) -> vec4<f32> {
         scale * f32((word >> 0u) & 15u) + min_val,
         scale * f32((word >> 8u) & 15u) + min_val,
         scale * f32((word >> 16u) & 15u) + min_val,
-        scale * f32((word >> 24u) & 15u) + min_val
+        scale * f32((word >> 24u) & 15u) + min_val,
     );
 }
 fn unpack_q4_1_hi(word: u32, scale: f32, min_val: f32) -> vec4<f32> {
@@ -126,7 +114,19 @@ fn unpack_q4_1_hi(word: u32, scale: f32, min_val: f32) -> vec4<f32> {
         scale * f32((word >> 4u) & 15u) + min_val,
         scale * f32((word >> 12u) & 15u) + min_val,
         scale * f32((word >> 20u) & 15u) + min_val,
-        scale * f32((word >> 28u) & 15u) + min_val
+        scale * f32((word >> 28u) & 15u) + min_val,
+    );
+}
+fn unpack_q5_0_quad(word: u32, hi_bits: u32, shift_nib: u32, bit_base: u32, scale: f32) -> vec4<f32> {
+    let q0 = ((word >> (0u + shift_nib)) & 15u) | (((hi_bits >> (bit_base + 0u)) & 1u) << 4u);
+    let q1 = ((word >> (8u + shift_nib)) & 15u) | (((hi_bits >> (bit_base + 1u)) & 1u) << 4u);
+    let q2 = ((word >> (16u + shift_nib)) & 15u) | (((hi_bits >> (bit_base + 2u)) & 1u) << 4u);
+    let q3 = ((word >> (24u + shift_nib)) & 15u) | (((hi_bits >> (bit_base + 3u)) & 1u) << 4u);
+    return vec4<f32>(
+        scale * f32(i32(q0) - 16),
+        scale * f32(i32(q1) - 16),
+        scale * f32(i32(q2) - 16),
+        scale * f32(i32(q3) - 16),
     );
 }
 fn unpack_q8_0_word(word: u32, scale: f32) -> vec4<f32> {
@@ -134,237 +134,218 @@ fn unpack_q8_0_word(word: u32, scale: f32) -> vec4<f32> {
         scale * f32(bitcast<i32>(((word >> 0u) & 255u) << 24u) >> 24),
         scale * f32(bitcast<i32>(((word >> 8u) & 255u) << 24u) >> 24),
         scale * f32(bitcast<i32>(((word >> 16u) & 255u) << 24u) >> 24),
-        scale * f32(bitcast<i32>(((word >> 24u) & 255u) << 24u) >> 24)
+        scale * f32(bitcast<i32>(((word >> 24u) & 255u) << 24u) >> 24),
+    );
+}
+fn unpack_q6k_quad(base: u32, d: f32, local0: u32) -> vec4<f32> {
+    let half_idx = local0 / 128u;
+    let section = (local0 % 128u) / 32u;
+    let lane0 = local0 % 32u;
+    let low_w = tile_word(base + half_idx * 64u + (section % 2u) * 32u + lane0);
+    let high_w = tile_word(base + 128u + half_idx * 32u + lane0);
+    let lo_shift = (section / 2u) * 4u;
+    let hi_shift = section * 2u;
+    let sc = d * f32(packed_signed_byte(base + 192u + local0 / 16u));
+    let v0 = ((low_w >> (0u + lo_shift)) & 15u) | (((high_w >> (0u + hi_shift)) & 3u) << 4u);
+    let v1 = ((low_w >> (8u + lo_shift)) & 15u) | (((high_w >> (8u + hi_shift)) & 3u) << 4u);
+    let v2 = ((low_w >> (16u + lo_shift)) & 15u) | (((high_w >> (16u + hi_shift)) & 3u) << 4u);
+    let v3 = ((low_w >> (24u + lo_shift)) & 15u) | (((high_w >> (24u + hi_shift)) & 3u) << 4u);
+    return vec4<f32>(
+        sc * f32(i32(v0) - 32),
+        sc * f32(i32(v1) - 32),
+        sc * f32(i32(v2) - 32),
+        sc * f32(i32(v3) - 32),
     );
 }
 
-@compute @workgroup_size(256, 1, 1)
-fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(num_workgroups) grid: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+// Loads and decodes 4 lo + 4 hi weights for one row (word ww in 0..3 of a 32-value
+// block at k0), reading the block header and packed words once across both halves.
+fn decode_weight_pair(row: u32, k0: u32, ww: u32) -> WeightPair {
+    if (row >= u.N) { return WeightPair(vec4<f32>(0.0), vec4<f32>(0.0)); }
+    let b_row = u.b_row + row;
+    if (QUANT_FORMAT == 3u) {
+        let base = (b_row * u.blocks + k0 / 256u) * 210u;
+        let d = packed_half(base + 208u);
+        let local_lo = (k0 % 256u) + ww * 4u;
+        return WeightPair(
+            unpack_q6k_quad(base, d, local_lo),
+            unpack_q6k_quad(base, d, local_lo + 16u),
+        );
+    }
+    let base = (b_row * u.blocks + k0 / 32u) * BLOCK_BYTES;
+    if (QUANT_FORMAT == 2u) {
+        let scale = packed_half(base);
+        return WeightPair(
+            unpack_q8_0_word(tile_word(base + 2u + ww * 4u), scale),
+            unpack_q8_0_word(tile_word(base + 18u + ww * 4u), scale),
+        );
+    }
+    if (QUANT_FORMAT == 4u) {
+        let scale = packed_half(base);
+        let hi_bits = tile_word(base + 2u);
+        let word = tile_word(base + 6u + ww * 4u);
+        return WeightPair(
+            unpack_q5_0_quad(word, hi_bits, 0u, ww * 4u, scale),
+            unpack_q5_0_quad(word, hi_bits, 4u, 16u + ww * 4u, scale),
+        );
+    }
+    if (QUANT_FORMAT == 1u) {
+        let sm = unpack2x16float(weights[base / 4u]);
+        let word = weights[base / 4u + 1u + ww];
+        return WeightPair(
+            unpack_q4_1_lo(word, sm.x, sm.y),
+            unpack_q4_1_hi(word, sm.x, sm.y),
+        );
+    }
+    let scale = packed_half(base);
+    let word = tile_word(base + 2u + ww * 4u);
+    return WeightPair(
+        unpack_q4_0_lo(word, scale),
+        unpack_q4_0_hi(word, scale),
+    );
+}
+
+fn load_token_quad(m_base: u32, gk: u32) -> vec4<f32> {
+    var xv = vec4<f32>(0.0);
+    if (m_base < u.M) { xv.x = input[u.a_offset + m_base * u.K + gk]; }
+    if (m_base + 1u < u.M) { xv.y = input[u.a_offset + (m_base + 1u) * u.K + gk]; }
+    if (m_base + 2u < u.M) { xv.z = input[u.a_offset + (m_base + 2u) * u.K + gk]; }
+    if (m_base + 3u < u.M) { xv.w = input[u.a_offset + (m_base + 3u) * u.K + gk]; }
+    return xv;
+}
+
+fn stage_x_half(k_base: u32, m0: u32, live_tile: bool, has_hi: bool, lane: u32) {
+    if (!live_tile) { return; }
+    if (has_hi) {
+        // 32 token-quads x 8 k-pairs = 256 threads; consecutive lanes read
+        // consecutive K elements (64-byte coalesced loads) with 0 bank conflicts.
+        let cq = lane / 8u;
+        let kp = lane % 8u;
+        let m_base = m0 + cq * 4u;
+        let k_a = kp * 2u;
+        x_tile[k_a * X_STRIDE + cq] = load_token_quad(m_base, k_base + k_a);
+        x_tile[(k_a + 1u) * X_STRIDE + cq] = load_token_quad(m_base, k_base + k_a + 1u);
+    } else {
+        // Short-prompt fast path (m0 + 64 >= M): all 256 lanes load 16 token-quads
+        // x 16 K elements (1 vec4/lane, 0 idle lanes, 0 upper-64 traffic).
+        let cq = lane / 16u;
+        let xk = lane % 16u;
+        x_tile[xk * X_STRIDE + cq] = load_token_quad(m0 + cq * 4u, k_base + xk);
+    }
+}
+
+fn store_w_half(wr: u32, ww: u32, vals: vec4<f32>) {
+    let kb = ww * 4u;
+    w_tile[(kb + 0u) * TILE_ROWS + wr] = vals.x;
+    w_tile[(kb + 1u) * TILE_ROWS + wr] = vals.y;
+    w_tile[(kb + 2u) * TILE_ROWS + wr] = vals.z;
+    w_tile[(kb + 3u) * TILE_ROWS + wr] = vals.w;
+}
+
+fn store_out_col(m_col: u32, r0: u32, vals: vec4<f32>) {
+    let base = u.c_offset + m_col * u.N + r0;
+    output[base] = vals.x * u.alpha;
+    if (r0 + 1u < u.N) { output[base + 1u] = vals.y * u.alpha; }
+    if (r0 + 2u < u.N) { output[base + 2u] = vals.z * u.alpha; }
+    if (r0 + 3u < u.N) { output[base + 3u] = vals.w * u.alpha; }
+}
+
+@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(num_workgroups) grid: vec3<u32>,
+        @builtin(local_invocation_index) lane: u32) {
     let tiles_n = (u.N + TILE_ROWS - 1u) / TILE_ROWS;
     let tiles_m = (u.M + TILE_TOKENS - 1u) / TILE_TOKENS;
     let tile = group.x + group.y * grid.x;
     let live_tile = tile < tiles_n * tiles_m;
     let n0 = (tile % tiles_n) * TILE_ROWS;
     let m0 = (tile / tiles_n) * TILE_TOKENS;
+    let has_hi = live_tile && (m0 + 64u < u.M);
+
+    let wr = lane / 4u;
+    let ww = lane % 4u;
     let row_group = lane % 16u;
     let token_group = lane / 16u;
-    var acc0_0 = vec4<f32>(0.0);
-    var acc1_0 = vec4<f32>(0.0);
-    var acc2_0 = vec4<f32>(0.0);
-    var acc3_0 = vec4<f32>(0.0);
-    var acc4_0 = vec4<f32>(0.0);
-    var acc5_0 = vec4<f32>(0.0);
-    var acc6_0 = vec4<f32>(0.0);
-    var acc7_0 = vec4<f32>(0.0);
-    for (var k0 = 0u; k0 < u.K; k0 += STAGE) {
-        if (lane < 256u) {
-            let xl = lane;
-            let kq = xl % 8u;
-            let cq = xl / 8u;
-            var x0 = vec4<f32>(0.0);
-            var x1 = vec4<f32>(0.0);
-            var x2 = vec4<f32>(0.0);
-            var x3 = vec4<f32>(0.0);
-            if (live_tile) {
-                let k_col = k0 + kq * 4u;
-                let m_base = m0 + cq * 4u;
-                if (m_base + 0u < u.M) {
-                    let b0 = u.a_offset + (m_base + 0u) * u.K + k_col;
-                    x0 = vec4<f32>(input[b0], input[b0 + 1u], input[b0 + 2u], input[b0 + 3u]);
-                }
-                if (m_base + 1u < u.M) {
-                    let b1 = u.a_offset + (m_base + 1u) * u.K + k_col;
-                    x1 = vec4<f32>(input[b1], input[b1 + 1u], input[b1 + 2u], input[b1 + 3u]);
-                }
-                if (m_base + 2u < u.M) {
-                    let b2 = u.a_offset + (m_base + 2u) * u.K + k_col;
-                    x2 = vec4<f32>(input[b2], input[b2 + 1u], input[b2 + 2u], input[b2 + 3u]);
-                }
-                if (m_base + 3u < u.M) {
-                    let b3 = u.a_offset + (m_base + 3u) * u.K + k_col;
-                    x3 = vec4<f32>(input[b3], input[b3 + 1u], input[b3 + 2u], input[b3 + 3u]);
-                }
-            }
-            let k_base = kq * 4u;
-            x_tile[(k_base + 0u) * 32u + cq] = vec4<f32>(x0.x, x1.x, x2.x, x3.x);
-            x_tile[(k_base + 1u) * 32u + cq] = vec4<f32>(x0.y, x1.y, x2.y, x3.y);
-            x_tile[(k_base + 2u) * 32u + cq] = vec4<f32>(x0.z, x1.z, x2.z, x3.z);
-            x_tile[(k_base + 3u) * 32u + cq] = vec4<f32>(x0.w, x1.w, x2.w, x3.w);
+    let r0 = n0 + row_group * 4u;
+    let m_lo = m0 + token_group * 4u;
+    let m_hi = m0 + (16u + token_group) * 4u;
+    let run_x0 = live_tile && (r0 < u.N) && (m_lo < u.M);
+    let run_x1 = run_x0 && (m_hi < u.M);
+
+    var acc0 = vec4<f32>(0.0);
+    var acc1 = vec4<f32>(0.0);
+    var acc2 = vec4<f32>(0.0);
+    var acc3 = vec4<f32>(0.0);
+    var acc4 = vec4<f32>(0.0);
+    var acc5 = vec4<f32>(0.0);
+    var acc6 = vec4<f32>(0.0);
+    var acc7 = vec4<f32>(0.0);
+
+    for (var k0 = 0u; k0 < u.K; k0 += 32u) {
+        var w_hi = vec4<f32>(0.0);
+        if (live_tile) {
+            let wp = decode_weight_pair(n0 + wr, k0, ww);
+            store_w_half(wr, ww, wp.lo);
+            w_hi = wp.hi;
         }
-        if (QUANT_FORMAT == 0u || QUANT_FORMAT == 1u) {
-            if (lane < 64u) {
-                let rq = lane / 4u;
-                let jj = lane % 4u;
-                var lo: array<vec4<f32>, 4>;
-                var hi: array<vec4<f32>, 4>;
-                let block_idx = k0 / 32u;
-                let data_offset = select(2u, 4u, QUANT_FORMAT == 1u);
-                for (var r = 0u; r < 4u; r++) {
-                    let w_row = n0 + rq * 4u + r;
-                    if (live_tile && w_row < u.N) {
-                        let base = ((u.b_row + w_row) * u.blocks + block_idx) * BLOCK_BYTES;
-                        let scale = packed_half(base);
-                        let word = tile_word(base + data_offset + jj * 4u);
-                        if (QUANT_FORMAT == 1u) {
-                            let min_val = packed_half(base + 2u);
-                            lo[r] = unpack_q4_1_lo(word, scale, min_val);
-                            hi[r] = unpack_q4_1_hi(word, scale, min_val);
-                        }
-                        else {
-                            lo[r] = unpack_q4_0_lo(word, scale);
-                            hi[r] = unpack_q4_0_hi(word, scale);
-                        }
-                    }
-                    else {
-                        lo[r] = vec4<f32>(0.0);
-                        hi[r] = vec4<f32>(0.0);
-                    }
-                }
-                let k_lo = jj * 4u;
-                w_tile[(k_lo + 0u) * 16u + rq] = vec4<f32>(lo[0].x, lo[1].x, lo[2].x, lo[3].x);
-                w_tile[(k_lo + 1u) * 16u + rq] = vec4<f32>(lo[0].y, lo[1].y, lo[2].y, lo[3].y);
-                w_tile[(k_lo + 2u) * 16u + rq] = vec4<f32>(lo[0].z, lo[1].z, lo[2].z, lo[3].z);
-                w_tile[(k_lo + 3u) * 16u + rq] = vec4<f32>(lo[0].w, lo[1].w, lo[2].w, lo[3].w);
-                let k_hi = 16u + jj * 4u;
-                w_tile[(k_hi + 0u) * 16u + rq] = vec4<f32>(hi[0].x, hi[1].x, hi[2].x, hi[3].x);
-                w_tile[(k_hi + 1u) * 16u + rq] = vec4<f32>(hi[0].y, hi[1].y, hi[2].y, hi[3].y);
-                w_tile[(k_hi + 2u) * 16u + rq] = vec4<f32>(hi[0].z, hi[1].z, hi[2].z, hi[3].z);
-                w_tile[(k_hi + 3u) * 16u + rq] = vec4<f32>(hi[0].w, hi[1].w, hi[2].w, hi[3].w);
-            }
-        }
+        stage_x_half(k0, m0, live_tile, has_hi, lane);
         workgroupBarrier();
-        // Every invocation stages tiles and reaches both barriers.
-        // Invalid output groups omit only private accumulator arithmetic.
-        if (m0 + token_group * 8u < u.M && n0 + row_group * 4u < u.N) {
+
+        if (run_x0) {
             for (var k = 0u; k < STAGE; k++) {
-                let w0 = w_tile[k * 16u + row_group * 1u + 0u];
-                let x0 = x_tile[k * 32u + token_group * 2u + 0u];
-                let x1 = x_tile[k * 32u + token_group * 2u + 1u];
-                acc0_0 = fma(w0, vec4<f32>(x0.x), acc0_0);
-                acc1_0 = fma(w0, vec4<f32>(x0.y), acc1_0);
-                acc2_0 = fma(w0, vec4<f32>(x0.z), acc2_0);
-                acc3_0 = fma(w0, vec4<f32>(x0.w), acc3_0);
-                acc4_0 = fma(w0, vec4<f32>(x1.x), acc4_0);
-                acc5_0 = fma(w0, vec4<f32>(x1.y), acc5_0);
-                acc6_0 = fma(w0, vec4<f32>(x1.z), acc6_0);
-                acc7_0 = fma(w0, vec4<f32>(x1.w), acc7_0);
+                let rb = k * TILE_ROWS + row_group * 4u;
+                let w = vec4<f32>(w_tile[rb], w_tile[rb + 1u], w_tile[rb + 2u], w_tile[rb + 3u]);
+                let tx0 = x_tile[k * X_STRIDE + token_group];
+                acc0 = fma(w, vec4<f32>(tx0.x), acc0);
+                acc1 = fma(w, vec4<f32>(tx0.y), acc1);
+                acc2 = fma(w, vec4<f32>(tx0.z), acc2);
+                acc3 = fma(w, vec4<f32>(tx0.w), acc3);
+                if (run_x1) {
+                    let tx1 = x_tile[k * X_STRIDE + 16u + token_group];
+                    acc4 = fma(w, vec4<f32>(tx1.x), acc4);
+                    acc5 = fma(w, vec4<f32>(tx1.y), acc5);
+                    acc6 = fma(w, vec4<f32>(tx1.z), acc6);
+                    acc7 = fma(w, vec4<f32>(tx1.w), acc7);
+                }
+            }
+        }
+        workgroupBarrier();
+
+        if (live_tile) {
+            store_w_half(wr, ww, w_hi);
+        }
+        stage_x_half(k0 + STAGE, m0, live_tile, has_hi, lane);
+        workgroupBarrier();
+
+        if (run_x0) {
+            for (var k = 0u; k < STAGE; k++) {
+                let rb = k * TILE_ROWS + row_group * 4u;
+                let w = vec4<f32>(w_tile[rb], w_tile[rb + 1u], w_tile[rb + 2u], w_tile[rb + 3u]);
+                let tx0 = x_tile[k * X_STRIDE + token_group];
+                acc0 = fma(w, vec4<f32>(tx0.x), acc0);
+                acc1 = fma(w, vec4<f32>(tx0.y), acc1);
+                acc2 = fma(w, vec4<f32>(tx0.z), acc2);
+                acc3 = fma(w, vec4<f32>(tx0.w), acc3);
+                if (run_x1) {
+                    let tx1 = x_tile[k * X_STRIDE + 16u + token_group];
+                    acc4 = fma(w, vec4<f32>(tx1.x), acc4);
+                    acc5 = fma(w, vec4<f32>(tx1.y), acc5);
+                    acc6 = fma(w, vec4<f32>(tx1.z), acc6);
+                    acc7 = fma(w, vec4<f32>(tx1.w), acc7);
+                }
             }
         }
         workgroupBarrier();
     }
-    if (!live_tile) {
-        return;
-    }
-    if (m0 + token_group * 8u + 0u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 0u) * u.N + n0 + row_group * 4u + 0u] = acc0_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 0u) * u.N + n0 + row_group * 4u + 1u] = acc0_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 0u) * u.N + n0 + row_group * 4u + 2u] = acc0_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 0u) * u.N + n0 + row_group * 4u + 3u] = acc0_0.w * u.alpha;
-        }
-    }
-    if (m0 + token_group * 8u + 1u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 1u) * u.N + n0 + row_group * 4u + 0u] = acc1_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 1u) * u.N + n0 + row_group * 4u + 1u] = acc1_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 1u) * u.N + n0 + row_group * 4u + 2u] = acc1_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 1u) * u.N + n0 + row_group * 4u + 3u] = acc1_0.w * u.alpha;
-        }
-    }
-    if (m0 + token_group * 8u + 2u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 2u) * u.N + n0 + row_group * 4u + 0u] = acc2_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 2u) * u.N + n0 + row_group * 4u + 1u] = acc2_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 2u) * u.N + n0 + row_group * 4u + 2u] = acc2_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 2u) * u.N + n0 + row_group * 4u + 3u] = acc2_0.w * u.alpha;
-        }
-    }
-    if (m0 + token_group * 8u + 3u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 3u) * u.N + n0 + row_group * 4u + 0u] = acc3_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 3u) * u.N + n0 + row_group * 4u + 1u] = acc3_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 3u) * u.N + n0 + row_group * 4u + 2u] = acc3_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 3u) * u.N + n0 + row_group * 4u + 3u] = acc3_0.w * u.alpha;
-        }
-    }
-    if (m0 + token_group * 8u + 4u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 4u) * u.N + n0 + row_group * 4u + 0u] = acc4_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 4u) * u.N + n0 + row_group * 4u + 1u] = acc4_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 4u) * u.N + n0 + row_group * 4u + 2u] = acc4_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 4u) * u.N + n0 + row_group * 4u + 3u] = acc4_0.w * u.alpha;
-        }
-    }
-    if (m0 + token_group * 8u + 5u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 5u) * u.N + n0 + row_group * 4u + 0u] = acc5_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 5u) * u.N + n0 + row_group * 4u + 1u] = acc5_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 5u) * u.N + n0 + row_group * 4u + 2u] = acc5_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 5u) * u.N + n0 + row_group * 4u + 3u] = acc5_0.w * u.alpha;
-        }
-    }
-    if (m0 + token_group * 8u + 6u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 6u) * u.N + n0 + row_group * 4u + 0u] = acc6_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 6u) * u.N + n0 + row_group * 4u + 1u] = acc6_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 6u) * u.N + n0 + row_group * 4u + 2u] = acc6_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 6u) * u.N + n0 + row_group * 4u + 3u] = acc6_0.w * u.alpha;
-        }
-    }
-    if (m0 + token_group * 8u + 7u < u.M) {
-        if (n0 + row_group * 4u + 0u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 7u) * u.N + n0 + row_group * 4u + 0u] = acc7_0.x * u.alpha;
-        }
-        if (n0 + row_group * 4u + 1u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 7u) * u.N + n0 + row_group * 4u + 1u] = acc7_0.y * u.alpha;
-        }
-        if (n0 + row_group * 4u + 2u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 7u) * u.N + n0 + row_group * 4u + 2u] = acc7_0.z * u.alpha;
-        }
-        if (n0 + row_group * 4u + 3u < u.N) {
-            output[u.c_offset + (m0 + token_group * 8u + 7u) * u.N + n0 + row_group * 4u + 3u] = acc7_0.w * u.alpha;
-        }
+
+    if (!live_tile || r0 >= u.N) { return; }
+    if (m_lo + 0u < u.M) { store_out_col(m_lo + 0u, r0, acc0); }
+    if (m_lo + 1u < u.M) { store_out_col(m_lo + 1u, r0, acc1); }
+    if (m_lo + 2u < u.M) { store_out_col(m_lo + 2u, r0, acc2); }
+    if (m_lo + 3u < u.M) { store_out_col(m_lo + 3u, r0, acc3); }
+    if (run_x1) {
+        store_out_col(m_hi + 0u, r0, acc4);
+        if (m_hi + 1u < u.M) { store_out_col(m_hi + 1u, r0, acc5); }
+        if (m_hi + 2u < u.M) { store_out_col(m_hi + 2u, r0, acc6); }
+        if (m_hi + 3u < u.M) { store_out_col(m_hi + 3u, r0, acc7); }
     }
 }

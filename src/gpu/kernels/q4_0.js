@@ -123,11 +123,13 @@ async function execute(recorder, input, weights, M, N, K, options) {
   } else if (geometry === 'rectangular') {
     const rows = positiveOverride(config.variantMetadata, 'tileRows');
     const columns = positiveOverride(config.variantMetadata, 'tileColumns');
-    const sharedBytes = 32 * (rows + columns) * 4;
-    if (![0, 1].includes(format.code) || ![64, 128].includes(rows) || columns !== 128 || width !== 256
+    const stage = config.variantMetadata?.tileStage ?? 32;
+    const sharedBytes = stage === 16 ? 16 * (rows + columns + 4) * 4 : 32 * (rows + columns) * 4;
+    if (![0, 1, 2, 3, 4].includes(format.code) || ![64, 128].includes(rows) || columns !== 128
+      || ![16, 32].includes(stage) || (stage === 16 && rows !== 64) || width !== 256
       || config.sharedMemory !== sharedBytes || device.limits.maxComputeInvocationsPerWorkgroup < width
       || device.limits.maxComputeWorkgroupStorageSize < sharedBytes) {
-      throw new Error('Rectangular GGUF prefill requires declared Q4_0/Q4_1 tiles, 256 invocations and sufficient shared storage.');
+      throw new Error('Rectangular GGUF prefill requires declared native GGUF tiles, 256 invocations and sufficient shared storage.');
     }
     count = Math.ceil(N / rows) * Math.ceil(M / columns);
   } else if (geometry === 'tile64') {

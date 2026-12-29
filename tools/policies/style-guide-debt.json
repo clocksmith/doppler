@@ -514,22 +514,6 @@
       "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
     },
     {
-      "file": "src/gpu/kernels/matmul_q4_0_tile64x128_bounded.wgsl",
-      "ruleId": "wgsl-loop-variable-value",
-      "sourceLine": "var lo: array<vec4<f32>, 4>;",
-      "count": 1,
-      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
-      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
-    },
-    {
-      "file": "src/gpu/kernels/matmul_q4_0_tile64x128_bounded.wgsl",
-      "ruleId": "wgsl-loop-variable-value",
-      "sourceLine": "var hi: array<vec4<f32>, 4>;",
-      "count": 1,
-      "reason": "Reviewed 2026-12-27: every element is written before it is read in each iteration, so the missing value cannot change a result.",
-      "removalCondition": "Give the variable a value the next time this kernel is changed and timed."
-    },
-    {
       "file": "src/gpu/kernels/matmul_q4_1_columns_f32.wgsl",
       "ruleId": "wgsl-loop-variable-value",
       "sourceLine": "var xa: vec4<f32>;",
