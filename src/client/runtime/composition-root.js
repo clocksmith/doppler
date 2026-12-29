@@ -90,9 +90,8 @@ export function createDopplerRun(ports) {
         let verification;
         try {
           verification = await verifyCapsuleMetadata(capsule, { ...options, trustedSigners });
-          if (verification.lifecycle) {
-            if (typeof options.persistReleaseCheckpoint !== 'function') throw new Error('Capsule v3 requires persistReleaseCheckpoint before execution.');
-            await options.persistReleaseCheckpoint(verification.lifecycle.checkpoint);
+          if (verification.lifecycle && typeof options.persistReleaseCheckpoint !== 'function') {
+            throw new Error('Capsule v3 requires persistReleaseCheckpoint before execution.');
           }
         } catch (error) {
           if (error instanceof CapsuleReleaseStateError && typeof options.persistReleaseCheckpoint === 'function') {
@@ -163,6 +162,13 @@ export function createDopplerRun(ports) {
           assertWgslFeaturesSupported(required, deviceProfile.wgslLanguageFeatures, `WGSL module "${module.id}"`);
         }
         if (manifest === undefined) manifest = await readManifest();
+        assertCapsuleLoadActive(options.signal);
+        assertDeviceAvailable();
+        if (verification.lifecycle) {
+          await options.persistReleaseCheckpoint(verification.lifecycle.checkpoint);
+          assertCapsuleLoadActive(options.signal);
+          assertDeviceAvailable();
+        }
         let observedInitialExecutionIdentity = null;
         program = await programFactory({ capsule, targetPlan: selectedPlan, artifactStore: verifiedStore, deviceProfile, options, registries, observer });
         assertCapsuleLoadActive(options.signal);

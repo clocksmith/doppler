@@ -6996,6 +6996,7 @@
         "tests/runtime/capsule-artifact-stream.test.js",
         "tests/runtime/capsule-artifact-verification-reuse.test.js",
         "tests/runtime/capsule-backing-budget.test.js",
+        "tests/runtime/capsule-checkpoint-admission.test.js",
         "tests/runtime/capsule-choice-scoring.test.js",
         "tests/runtime/capsule-embedding.test.js",
         "tests/runtime/capsule-forecast.test.js",

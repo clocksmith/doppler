@@ -73,6 +73,7 @@ const runtime = createDopplerRuntime({
 const options = { releaseEvents: [eligible], releaseTrustedSigners: trustedSigners, releasePolicy: policy, persistReleaseCheckpoint: async (checkpoint) => { assert.equal(checkpoint.digest, eligible.digest); persisted = true; } };
 await assert.rejects(runtime.openCapsule(capsule, { ...options, persistReleaseCheckpoint: undefined }), /persistReleaseCheckpoint/);
 await assert.rejects(runtime.openCapsule(capsule, { ...options, acceptedTargetPlanDigests: [] }), /not accepted/);
+assert.equal(persisted, false, 'pre-factory target refusal must not persist release checkpoint');
 const session = await runtime.openCapsule(capsule, options);
 const before = JSON.stringify(session.verification.capsule);
 const first = await session.encodeSequence('MKT', { includeTokenEmbeddings: false });
