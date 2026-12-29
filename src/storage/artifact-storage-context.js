@@ -238,10 +238,7 @@ function createPathBackedStorageContext(options) {
           return;
         }
         const hasher = await createStreamingHasher(descriptor.hashAlgorithm);
-        const totalBytes = normalizePositiveInteger(
-          descriptor.size,
-          `artifact shard size (${sourcePath})`
-        );
+        const totalBytes = normalizePositiveInteger(descriptor.size, `artifact shard size (${sourcePath})`);
         if (streamRange) {
           for await (const chunk of streamRange(sourcePath, 0, totalBytes, { chunkBytes: SOURCE_VERIFY_CHUNK_BYTES })) {
             hasher.update(toUint8Array(chunk, `streamRange(${sourcePath})`));
@@ -628,6 +625,7 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
       isSourceVerified,
       markSourceVerified,
       verificationBufferBytes: options.verificationBufferBytes,
+      retainedVerifiedBytes: options.retainedVerifiedBytes,
     });
   } catch (error) {
     fileAccess.close().catch(() => {});

@@ -249,6 +249,7 @@ export function createHarnessShardStorageContext(modelUrl, manifest, log, option
   const nodeFileStorageContext = createNodeFileShardStorageContext(modelUrl, manifest, {
     verifyHashes: runtimeConfig?.loading?.shardCache?.verifyHashes === true,
     verificationBufferBytes: runtimeConfig?.loading?.shardCache?.verificationBufferBytes,
+    retainedVerifiedBytes: runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes,
   });
   if (nodeFileStorageContext) {
     return nodeFileStorageContext;
@@ -265,6 +266,7 @@ export function createHarnessShardStorageContext(modelUrl, manifest, log, option
       rangeCacheMaxBytes: runtimeConfig?.loading?.shardCache?.rangeCacheMaxBytes,
       rangeCacheMinBytes: runtimeConfig?.loading?.shardCache?.rangeCacheMinBytes,
       verificationBufferBytes: runtimeConfig?.loading?.shardCache?.verificationBufferBytes,
+      retainedVerifiedBytes: runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes,
     });
     if (httpContext) {
       log?.('Using HTTP range artifact storage context');
@@ -421,21 +423,27 @@ export async function initializeInference(modelUrl, options = {}) {
   onProgress('pipeline', 0.2, 'Creating pipeline...');
   log('Creating pipeline...');
 
-  const pipeline = await withInitializationPhase(
-    'createPipeline',
-    { modelUrl, modelId: manifest.modelId ?? null },
-    () => createPipeline( ( (manifest)), {
-      commandContext: options.commandContext ?? null,
-      storage: storageContext,
-      gpu: { device },
-      runtime,
-      baseUrl: storageModelUrl,
-      onProgress: ( progress) => {
-        const pct = 0.2 + progress.percent * 0.8;
-        onProgress(progress.stage || 'loading', pct, progress.message);
-      },
-    })
-  );
+  storageContext?.startReadAhead?.();
+  let pipeline;
+  try {
+    pipeline = await withInitializationPhase(
+      'createPipeline',
+      { modelUrl, modelId: manifest.modelId ?? null },
+      () => createPipeline( ( (manifest)), {
+        commandContext: options.commandContext ?? null,
+        storage: storageContext,
+        gpu: { device },
+        runtime,
+        baseUrl: storageModelUrl,
+        onProgress: ( progress) => {
+          const pct = 0.2 + progress.percent * 0.8;
+          onProgress(progress.stage || 'loading', pct, progress.message);
+        },
+      })
+    );
+  } finally {
+    storageContext?.releaseRetainedSources?.();
+  }
 
   onProgress('complete', 1, 'Ready');
   log('Pipeline ready');

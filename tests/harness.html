@@ -421,12 +421,16 @@
 
             console.log('[Loader] 3. Loading model weights...');
             const storage = createHarnessShardStorageContext(MODEL_URL, manifest, (msg) => console.log(`[Loader] ${msg}`));
-
-            pipeline = await createPipeline(manifest, {
-              storage,
-              gpu: { device },
-              baseUrl: MODEL_URL,
-            });
+            storage?.startReadAhead?.();
+            try {
+              pipeline = await createPipeline(manifest, {
+                storage,
+                gpu: { device },
+                baseUrl: MODEL_URL,
+              });
+            } finally {
+              storage?.releaseRetainedSources?.();
+            }
 
             window.pipeline = pipeline;
             window.testState.loaded = true;

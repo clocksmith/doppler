@@ -136,6 +136,14 @@ export function createArtifactRangeLoaders({ shardSources, readRange, readInto, 
       || start + destination.byteLength > descriptor.size) {
       throw new Error('Artifact readInto destination exceeds the declared shard range.');
     }
+    const retained = await readRetainedRange(index, start, destination.byteLength);
+    if (retained) {
+      if (retained.byteLength !== destination.byteLength) {
+        throw new Error(`Artifact readInto short read: ${retained.byteLength} of ${destination.byteLength}.`);
+      }
+      destination.set(new Uint8Array(retained));
+      return destination.byteLength;
+    }
     await ensureVerifiedSource(descriptor.path);
     const count = await readInto(descriptor.path, start, destination);
     if (count !== destination.byteLength) throw new Error(`Artifact readInto short read: ${count} of ${destination.byteLength}.`);

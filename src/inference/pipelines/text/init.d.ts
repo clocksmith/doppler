@@ -48,6 +48,8 @@ import type { DopplerLoader } from '../../../loader/doppler-loader.js';
 export interface PipelineStorageContext {
   rangeLease?: import('../../../storage/verified-piece-gather.js').VerifiedRangeLeasePort;
   preflight?: () => Promise<void>;
+  startReadAhead?: () => void;
+  releaseRetainedSources?: () => void;
   loadShard?: (index: number) => Promise<ArrayBuffer | Uint8Array>;
   loadShardRange?: (
     index: number,
@@ -81,7 +83,7 @@ export interface EmulationContext {
 export function createNodeFileShardStorageContext(
   baseUrl: string | null | undefined,
   manifest: Manifest,
-  options?: { verifyHashes?: boolean; verificationBufferBytes?: number }
+  options?: { verifyHashes?: boolean; verificationBufferBytes?: number; retainedVerifiedBytes?: number }
 ): PipelineStorageContext | null;
 
 

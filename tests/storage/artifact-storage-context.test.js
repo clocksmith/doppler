@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
@@ -215,6 +215,147 @@ for (const verificationBufferBytes of [undefined, 0, 72]) {
   const tight = open({ retainedVerifiedBytes: 100 });
   assert.deepEqual(new Uint8Array(await tight.loadShardRange(0, 1, 2)), stored['shard-0.bin'].slice(1, 3));
   assert.deepEqual(reads, [['shard-0.bin', 0, 64], ['shard-0.bin', 1, 2]]);
+
+  // loadShardRangeInto reuses retained verified bytes, respects subview boundaries,
+  // isolates caller mutations, fails closed on 1-bit tamper, and falls back after release.
+  {
+    const rangeReads = [];
+    let readIntoCalls = 0;
+    const retainedInto = open({
+      retainedVerifiedBytes: 256,
+      async readRange(path, offset, length) {
+        rangeReads.push([path, offset, length]);
+        return stored[path].slice(offset, offset + length);
+      },
+      async readInto(path, offset, destination) {
+        readIntoCalls++;
+        destination.set(stored[path].subarray(offset, offset + destination.byteLength));
+        return destination.byteLength;
+      },
+    });
+    const backing = new Uint8Array(24).fill(0xee);
+    const subview = backing.subarray(2, 18);
+    assert.equal(await retainedInto.loadShardRangeInto(0, 4, subview), 16);
+    assert.equal(readIntoCalls, 0, 'retained verified bytes serve loadShardRangeInto without readInto');
+    assert.deepEqual(subview, stored['shard-0.bin'].slice(4, 20));
+    assert(backing.subarray(0, 2).every((b) => b === 0xee));
+    assert(backing.subarray(18).every((b) => b === 0xee));
+    subview.fill(0);
+    const second = new Uint8Array(16);
+    assert.equal(await retainedInto.loadShardRangeInto(0, 4, second), 16);
+    assert.deepEqual(second, stored['shard-0.bin'].slice(4, 20));
+    assert.equal(readIntoCalls, 0);
+    retainedInto.releaseRetainedSources();
+    const afterRelease = new Uint8Array(8);
+    assert.equal(await retainedInto.loadShardRangeInto(0, 20, afterRelease), 8);
+    assert.equal(readIntoCalls, 1, 'after release, loadShardRangeInto falls back to readInto');
+    assert.deepEqual(afterRelease, stored['shard-0.bin'].slice(20, 28));
+
+    const originalShard0 = stored['shard-0.bin'];
+    stored['shard-0.bin'] = Uint8Array.from(originalShard0, (value, index) => (index === 40 ? value ^ 1 : value));
+    let tamperedReadIntoCalls = 0;
+    const tamperedInto = open({
+      retainedVerifiedBytes: 256,
+      async readInto() {
+        tamperedReadIntoCalls++;
+        throw new Error('tampered shard must never invoke readInto');
+      },
+    });
+    const untouched = new Uint8Array(4).fill(0xaa);
+    await assert.rejects(tamperedInto.loadShardRangeInto(0, 0, untouched), /hash mismatch/);
+    assert.equal(tamperedReadIntoCalls, 0);
+    assert.deepEqual([...untouched], [0xaa, 0xaa, 0xaa, 0xaa]);
+    stored['shard-0.bin'] = originalShard0;
+    assert.equal(await tamperedInto.loadShardRangeInto(0, 0, untouched), 4);
+    assert.deepEqual(untouched, originalShard0.slice(0, 4));
+  }
+}
+
+// Outside verificationBufferBytes (0 or below shard size), browser verification must stay
+// strictly incremental instead of buffering whole shards in WebCrypto; at or above the shard
+// size, buffered verification serializes WebCrypto hashing with peak concurrency 1.
+{
+  const first = Uint8Array.from({ length: 73 }, (_, index) => (index * 13 + 5) & 255);
+  const second = Uint8Array.from({ length: 73 }, (_, index) => (index * 17 + 9) & 255);
+  const manifest = {
+    modelId: 'streaming-verification-budget-bounds',
+    hashAlgorithm: 'sha256',
+    shards: [
+      { filename: 'first.bin', size: first.length, hash: createHash('sha256').update(first).digest('hex') },
+      { filename: 'second.bin', size: second.length, hash: createHash('sha256').update(second).digest('hex') },
+    ],
+  };
+  const hostProcess = globalThis.process;
+  const subtle = globalThis.crypto?.subtle;
+  const originalDigest = subtle?.digest;
+  let digestCalls = [];
+  let activeDigests = 0;
+  let peakDigests = 0;
+  if (subtle && typeof originalDigest === 'function') {
+    subtle.digest = async function patchedDigest(algorithm, data) {
+      activeDigests++;
+      peakDigests = Math.max(peakDigests, activeDigests);
+      digestCalls.push({ algorithm, byteLength: data.byteLength });
+      try {
+        await Promise.resolve();
+        return await originalDigest.call(this, algorithm, data);
+      } finally {
+        activeDigests--;
+      }
+    };
+  }
+  try {
+    globalThis.process = undefined;
+    for (const verificationBufferBytes of [0, 72, 73]) {
+      digestCalls = [];
+      activeDigests = 0;
+      peakDigests = 0;
+      let stored = { 'first.bin': first, 'second.bin': second };
+      const makeContext = () => createArtifactStorageContext({
+        manifest,
+        verifyHashes: true,
+        verificationBufferBytes,
+        retainedVerifiedBytes: 0,
+        async readRange(sourcePath, offset, length) {
+          return stored[sourcePath].slice(offset, offset + length);
+        },
+        async *streamRange(sourcePath) {
+          const bytes = stored[sourcePath];
+          yield bytes.subarray(0, 32);
+          yield bytes.subarray(32);
+        },
+      });
+      const okContext = makeContext();
+      const [outA, outB] = await Promise.all([
+        okContext.loadShardRange(0, 10, 6),
+        okContext.loadShardRange(1, 10, 6),
+      ]);
+      assert.deepEqual(new Uint8Array(outA), first.slice(10, 16));
+      assert.deepEqual(new Uint8Array(outB), second.slice(10, 16));
+      if (subtle && typeof originalDigest === 'function') {
+        if (verificationBufferBytes < first.length) {
+          assert.equal(digestCalls.length, 0, `budget ${verificationBufferBytes} must stay incremental`);
+        } else {
+          assert.deepEqual(digestCalls, [
+            { algorithm: 'SHA-256', byteLength: first.length },
+            { algorithm: 'SHA-256', byteLength: second.length },
+          ]);
+          assert.equal(peakDigests, 1, 'admitted buffered WebCrypto verification must serialize');
+        }
+      }
+      stored = {
+        'first.bin': Uint8Array.from(first, (value, index) => (index === 17 ? value ^ 1 : value)),
+        'second.bin': second,
+      };
+      const badContext = makeContext();
+      await assert.rejects(badContext.loadShardRange(0, 10, 6), /hash mismatch/);
+    }
+  } finally {
+    globalThis.process = hostProcess;
+    if (subtle && typeof originalDigest === 'function') {
+      subtle.digest = originalDigest;
+    }
+  }
 }
 
 // Independent official BLAKE3 digest, plus the retained pre-correction digest
@@ -316,6 +457,51 @@ for (const verificationBufferBytes of [undefined, 0, 72]) {
     await storageContext.close?.();
   } finally {
     await storageContext?.close?.();
+    rmSync(fixtureDir, { recursive: true, force: true });
+  }
+}
+
+// Node file artifact storage forwards retainedVerifiedBytes and fails closed on disk tamper.
+{
+  const fixtureDir = mkdtempSync(path.join(tmpdir(), 'doppler-node-retained-'));
+  const shardPath = path.join(fixtureDir, 'shard_00000.bin');
+  const validBytes = Uint8Array.from({ length: 32 }, (_, index) => index + 1);
+  const manifest = {
+    modelId: 'node-file-retained-verified-test',
+    hashAlgorithm: 'sha256',
+    shards: [{
+      filename: 'shard_00000.bin',
+      size: validBytes.length,
+      hash: createHash('sha256').update(validBytes).digest('hex'),
+    }],
+  };
+  let badContext = null;
+  let okContext = null;
+  try {
+    const tamperedBytes = validBytes.slice();
+    tamperedBytes[7] ^= 1;
+    writeFileSync(shardPath, tamperedBytes);
+    badContext = createNodeFileArtifactStorageContext(fixtureDir, manifest, {
+      verifyHashes: true,
+      retainedVerifiedBytes: 1024,
+    });
+    await assert.rejects(badContext.loadShardRange(0, 0, 8), /hash mismatch/);
+
+    writeFileSync(shardPath, validBytes);
+    okContext = createNodeFileArtifactStorageContext(fixtureDir, manifest, {
+      verifyHashes: true,
+      retainedVerifiedBytes: 1024,
+    });
+    assert.deepEqual(new Uint8Array(await okContext.loadShardRange(0, 0, 8)), validBytes.slice(0, 8));
+    // Close open handle and remove the backing file: the next range must come from retained verified bytes.
+    unlinkSync(shardPath);
+    assert.deepEqual(new Uint8Array(await okContext.loadShardRange(0, 8, 8)), validBytes.slice(8, 16));
+    okContext.releaseRetainedSources();
+    await okContext.close?.();
+    await assert.rejects(okContext.loadShardRange(0, 16, 8), { code: 'ENOENT' });
+  } finally {
+    await badContext?.close?.();
+    await okContext?.close?.();
     rmSync(fixtureDir, { recursive: true, force: true });
   }
 }

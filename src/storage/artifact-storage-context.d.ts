@@ -63,6 +63,8 @@ export interface CreateNodeFileArtifactStorageContextOptions {
   /** Defaults to true. Pass false explicitly to skip shard digest verification. */
   verifyHashes?: boolean;
   verificationBufferBytes?: number;
+  /** Keep whole verified shards in memory, up to this many bytes, and serve ranges from them. */
+  retainedVerifiedBytes?: number;
 }
 
 export interface CreateHttpArtifactStorageContextOptions {
