@@ -167,29 +167,37 @@ fn pair_mul_scalar(a: vec2<f32>, b: f32) -> vec2<f32> {
 
 @compute @workgroup_size(TILE_SIZE, TILE_SIZE, 1)
 fn main(
-    @builtin(global_invocation_id) global_id: vec3<u32>,
-    @builtin(local_invocation_id) local_id: vec3<u32>
+    @builtin(local_invocation_id) local_id: vec3<u32>,
+    @builtin(workgroup_id) workgroup_id: vec3<u32>
 ) {
-    let row = global_id.x;
-    let col = global_id.y;
-    let local_row = local_id.x;
-    let local_col = local_id.y;
+    let local_col = local_id.x;
+    let local_row = local_id.y;
+    let row = workgroup_id.x * TILE_SIZE + local_row;
+    let col = workgroup_id.y * TILE_SIZE + local_col;
     let tile_idx = local_row * TILE_SIZE + local_col;
     var sum = vec2<f32>(0.0);
     let num_tiles = (u.K + TILE_SIZE - 1u) / TILE_SIZE;
     for (var t = 0u; t < num_tiles; t += 1u) {
         let a_col = t * TILE_SIZE + local_col;
-        let b_row = t * TILE_SIZE + local_row;
-        tile_a[tile_idx] = 0.0;
-        tile_b[tile_idx] = 0.0;
         if (row < u.M && a_col < u.K) {
             tile_a[tile_idx] = A[row * u.K + a_col];
+        } else {
+            tile_a[tile_idx] = 0.0;
         }
-        if (b_row < u.K && col < u.N) {
-            if (u.transpose_b != 0u) {
-                tile_b[tile_idx] = B[col * u.K + b_row];
-            } else {
+        if (u.transpose_b == 0u) {
+            let b_row = t * TILE_SIZE + local_row;
+            if (b_row < u.K && col < u.N) {
                 tile_b[tile_idx] = B[b_row * u.N + col];
+            } else {
+                tile_b[tile_idx] = 0.0;
+            }
+        } else {
+            let b_col = workgroup_id.y * TILE_SIZE + local_row;
+            let b_k = a_col;
+            if (b_k < u.K && b_col < u.N) {
+                tile_b[local_col * TILE_SIZE + local_row] = B[b_col * u.K + b_k];
+            } else {
+                tile_b[local_col * TILE_SIZE + local_row] = 0.0;
             }
         }
         workgroupBarrier();

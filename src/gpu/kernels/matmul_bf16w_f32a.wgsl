@@ -6,7 +6,8 @@
 // to f32 at the point of use. Two BF16 values occupy each u32 storage element.
 
 const MAX_TILE_SIZE: u32 = 16u;
-const TILE_AREA: u32 = MAX_TILE_SIZE * MAX_TILE_SIZE;
+const TILE_STRIDE: u32 = MAX_TILE_SIZE + 1u;
+const TILE_AREA: u32 = MAX_TILE_SIZE * TILE_STRIDE;
 
 override TILE_SIZE: u32 = 16u;  // Must be <= MAX_TILE_SIZE
 
@@ -38,26 +39,25 @@ fn load_bf16(index: u32) -> f32 {
 
 @compute @workgroup_size(TILE_SIZE, TILE_SIZE, 1)
 fn main(
-    @builtin(global_invocation_id) gid: vec3<u32>,
-    @builtin(local_invocation_id) lid: vec3<u32>
+    @builtin(local_invocation_id) lid: vec3<u32>,
+    @builtin(workgroup_id) wid: vec3<u32>
 ) {
     if (TILE_SIZE > MAX_TILE_SIZE) {
         return;
     }
 
-    let row = gid.x;
-    let col = gid.y;
-    let local_row = lid.x;
-    let local_col = lid.y;
+    let local_col = lid.x;
+    let local_row = lid.y;
+    let row = wid.x * TILE_SIZE + local_row;
+    let col = wid.y * TILE_SIZE + local_col;
 
     var sum: f32 = 0.0;
 
     let num_tiles = (u.K + TILE_SIZE - 1u) / TILE_SIZE;
-    let tile_idx = local_row * TILE_SIZE + local_col;
+    let tile_idx = local_row * TILE_STRIDE + local_col;
 
     for (var t: u32 = 0u; t < num_tiles; t = t + 1u) {
         let a_col = t * TILE_SIZE + local_col;
-        let b_row = t * TILE_SIZE + local_row;
 
         if (row < u.M && a_col < u.K) {
             tileA[tile_idx] = A[row * u.K + a_col];
@@ -65,22 +65,29 @@ fn main(
             tileA[tile_idx] = 0.0;
         }
 
-        if (b_row < u.K && col < u.N) {
-            if (u.transpose_b == 0u) {
+        if (u.transpose_b == 0u) {
+            let b_row = t * TILE_SIZE + local_row;
+            if (b_row < u.K && col < u.N) {
                 tileB[tile_idx] = load_bf16(b_row * u.N + col);
             } else {
-                // B is [N, K], access element [col, b_row]
-                tileB[tile_idx] = load_bf16(col * u.K + b_row);
+                tileB[tile_idx] = 0.0;
             }
         } else {
-            tileB[tile_idx] = 0.0;
+            // B is [N, K]; coalesce across K using local_col and transpose into padded tileB.
+            let b_col = wid.y * TILE_SIZE + local_row;
+            let b_k = a_col;
+            if (b_k < u.K && b_col < u.N) {
+                tileB[local_col * TILE_STRIDE + local_row] = load_bf16(b_col * u.K + b_k);
+            } else {
+                tileB[local_col * TILE_STRIDE + local_row] = 0.0;
+            }
         }
 
         workgroupBarrier();
 
         for (var k: u32 = 0u; k < TILE_SIZE; k = k + 1u) {
-            let a_val = tileA[local_row * TILE_SIZE + k];
-            let b_val = tileB[k * TILE_SIZE + local_col];
+            let a_val = tileA[local_row * TILE_STRIDE + k];
+            let b_val = tileB[k * TILE_STRIDE + local_col];
             sum = sum + a_val * b_val;
         }
 

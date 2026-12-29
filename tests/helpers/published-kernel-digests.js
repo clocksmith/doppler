@@ -19,6 +19,11 @@ const EARLIER_DIGESTS = {
   'attention_small_f16kv.wgsl#main': ['sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668'],
   'attention_small_f16.wgsl#main': ['sha256:376975a8192191e38a88ef255b36a33f9c33abff18da36002a7b0cf309f44662'],
   'attention_small_two_sided.wgsl#main': ['sha256:b562ba9b99a0fc6319554871c40f25f648fef51d5f5e658efeb74c18f747217b'],
+  // Coalesced tile loads/stores in f16, bf16w_f32a, and compensated_f32 matmuls.
+  'matmul_f16.wgsl#main': ['sha256:b2a7e4a4db27d008da957225b361ef688f299ece792c844e2d2542b21d3fdfbe'],
+  'matmul_f16.wgsl#main_vec4': ['sha256:b398bdcd0f4900fdfd743e47d6c31e5f359409976e6b860b838adc98647ba25f'],
+  'matmul_bf16w_f32a.wgsl#main': ['sha256:57e8ebd35a3d0963db3db6b7b54f25a8e0cccb9e3e2d0d1d9a2b96b2bcc77344'],
+  'matmul_compensated_f32.wgsl#main': ['sha256:129b37db17977c5e334f1b483c97ff1bc385a303bff89497e8d644c60eb22775'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {
