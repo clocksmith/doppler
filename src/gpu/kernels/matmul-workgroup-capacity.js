@@ -35,3 +35,23 @@ export function validateMatmulWorkgroupCapacity(config) {
     }
   }
 }
+
+/** @type {import('./matmul-workgroup-capacity.js').validateMulticolF16aConstants} */
+export function validateMulticolF16aConstants(config, workgroupSize, variantMetadata, constants) {
+  if (config.variant !== 'q4_fused_multicol_f16a' && config.variant !== 'q4_fused_multicol_f16a_f32acc') return;
+  const effectiveWg = constants?.WORKGROUP_SIZE !== undefined ? constants.WORKGROUP_SIZE : (workgroupSize[0] ?? 256);
+  const effectiveCols = constants?.COLS_PER_WG !== undefined ? constants.COLS_PER_WG : (variantMetadata?.colsPerWg ?? 32);
+  const effectiveThreads = constants?.THREADS_PER_COL_GEMV !== undefined ? constants.THREADS_PER_COL_GEMV : 8;
+  if (
+    typeof effectiveWg !== 'number' || !Number.isSafeInteger(effectiveWg) || effectiveWg <= 0 || effectiveWg > 256
+    || typeof effectiveCols !== 'number' || !Number.isSafeInteger(effectiveCols) || effectiveCols <= 0
+    || typeof effectiveThreads !== 'number' || !Number.isSafeInteger(effectiveThreads) || effectiveThreads <= 0
+    || effectiveCols * effectiveThreads !== effectiveWg
+  ) {
+    throw new Error(
+      `Matmul kernel "${config.variant}" requires positive integer WORKGROUP_SIZE <= 256, `
+      + `COLS_PER_WG, and THREADS_PER_COL_GEMV with COLS_PER_WG * THREADS_PER_COL_GEMV === WORKGROUP_SIZE `
+      + `(got WORKGROUP_SIZE=${effectiveWg}, COLS_PER_WG=${effectiveCols}, THREADS_PER_COL_GEMV=${effectiveThreads}).`
+    );
+  }
+}

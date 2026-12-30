@@ -354,7 +354,7 @@
       "q4_decode_gemv": {
         "kernel": "fused_matmul_q4_multicol_f16a.wgsl",
         "entry": "main_multicol_f16a",
-        "digest": "sha256:bde56c42f6e8a6b4bf5ceaf32b117c6a48c5341801976e049cd48b5f5a768e13",
+        "digest": "sha256:3e740e3b8f26267a70a49eb397de131108702866f646beea8d5dc7d187306e23",
         "precision": {
           "inputDtype": "f16",
           "outputDtype": "f16"

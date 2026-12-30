@@ -113,6 +113,23 @@ export const WGSL_GENERATED_VARIANTS = Object.freeze([
   f32OutputMatmulVariant('fused_matmul_litert_int4_f16a', 'main_multicol_f16a'),
   f32OutputMatmulVariant('fused_matmul_litert_int4_f16a', 'main_multicol_f16a', true),
   {
+    id: 'fused-matmul-q4-multicol-f16a-f32acc',
+    source: 'src/gpu/kernels/fused_matmul_q4_multicol_f16a.wgsl',
+    target: 'src/gpu/kernels/fused_matmul_q4_multicol_f16a_f32acc.wgsl',
+    rules: [
+      literalRule(
+        '// Fused Q4_K Matmul Kernel - W4A16 (F16 IO, F32 accumulator, multicol)\n'
+        + '//\n'
+        + '// Computes C_f16 = A * dequant(B_q4k) for M=1 GEMV with f16 activations and f32 internal accumulation.\n',
+        '// Fused Q4_K Matmul Kernel - W4A16 (F16 IO, F32 accumulator, multicol alias)\n'
+        + '//\n'
+        + '// Computes C_f16 = A * dequant(B_q4k) for M=1 GEMV with f16 activations and f32 internal accumulation.\n'
+        + '// Compatibility alias entrypoint for fused_matmul_q4_multicol_f16a.wgsl (both accumulate in f32).\n',
+      ),
+      literalRule('fn main_multicol_f16a(', 'fn main_multicol_f16a_f32acc('),
+    ],
+  },
+  {
     id: 'conv2d-f16',
     source: 'src/gpu/kernels/conv2d.wgsl',
     target: 'src/gpu/kernels/conv2d_f16.wgsl',

@@ -17,7 +17,7 @@ import { selectRuleValue as selectSharedRuleValue } from '../../rules/rule-regis
 import { logKernelSelectionOnce } from '../kernel-selection-log.js';
 import { resolvePipelineIdentity } from './pipeline-cache.js';
 import { assertSubgroupPartition } from './kernel-geometry.js';
-import { validateMatmulWorkgroupCapacity } from './matmul-workgroup-capacity.js';
+import { validateMatmulWorkgroupCapacity, validateMulticolF16aConstants } from './matmul-workgroup-capacity.js';
 
 const preparedMatmulConfigs = new WeakMap();
 const Q4K_PREFILL_TILED_MIN_ROWS = 64;
@@ -131,6 +131,7 @@ function applyMatmulConstants(config, constants) {
     variantMetadata = { ...(variantMetadata ?? {}), colsPerWg: constants.MULTICOL_COLS_PER_WG };
     updated = true;
   }
+  validateMulticolF16aConstants(config, workgroupSize, variantMetadata, constants);
 
   const bindings = variantMetadata?.workgroupConstants;
   if (bindings !== undefined) {

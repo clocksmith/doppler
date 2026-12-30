@@ -38,6 +38,9 @@ const EARLIER_DIGESTS = {
   'matmul_gemv_subgroup.wgsl#main_cols64': ['sha256:b2b69d751ac0fc734eede7ea8d0c3d10d6d9335d30cd23dee5bbfdb40b240d88'],
   'matmul_gemv_subgroup.wgsl#main_multicol': ['sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f'],
   'matmul_gemv_subgroup.wgsl#main_vec4': ['sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011'],
+  // Vectorized chunked shared-A Q4_K multicol f16a GEMV (+ f32acc alias).
+  'fused_matmul_q4_multicol_f16a.wgsl#main_multicol_f16a': ['sha256:bde56c42f6e8a6b4bf5ceaf32b117c6a48c5341801976e049cd48b5f5a768e13'],
+  'fused_matmul_q4_multicol_f16a_f32acc.wgsl#main_multicol_f16a_f32acc': ['sha256:6fa72c1d1d1091e5318161df337474ae2a87042a7e51103fcadef418f57659a9'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {

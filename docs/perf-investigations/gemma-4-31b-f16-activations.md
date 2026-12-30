@@ -51,25 +51,31 @@ activations with f16 KV and should not appear in the resolved f16 lane.
 
 ## Remaining Shader Work
 
-The selected Gemma 4 31B f16 route now uses f16 activation storage and f16
-internal arithmetic across the model path:
+The selected Gemma 4 31B f16 route keeps f16 activation storage across the model
+path, with f16 internal arithmetic in prefill Q4K and utility kernels and f32
+internal accumulation in decode Q4K GEMV and attention kernels:
 
-- Q4K projection reductions:
-  `fused_matmul_q4_multicol_f16a.wgsl`,
+- Q4K prefill projection reductions (f16 internal arithmetic):
   `fused_matmul_q4_widetile_f16a.wgsl`
 - Utility math:
   `rmsnorm_f16.wgsl`, `rope_f16.wgsl`, `gelu_f16.wgsl`,
   `residual_f16.wgsl`, `matmul_f16_tiled.wgsl`,
   `matmul_gemv_subgroup_f16a.wgsl`, `sample_f16.wgsl`
 
-The attention kernels `attention_decode_online_f16.wgsl`, `attention_small_f16.wgsl` and
-`attention_head512_f16.wgsl` take and give f16 but compute scores and sums in f32. Until 0.2.18 they
-summed in f16, where every weight below 2^-11 of the sum is lost: the output was off by several per cent
-at 1,000 tokens and the error grew with the context.
+`fused_matmul_q4_multicol_f16a.wgsl` takes and gives f16 and accumulates in f32,
+matching the attention kernels `attention_decode_online_f16.wgsl`,
+`attention_small_f16.wgsl` and `attention_head512_f16.wgsl` (which also take and
+give f16 while computing scores and sums in f32). Until 0.2.18 the attention
+kernels summed in f16, where every weight below 2^-11 of the sum is lost: the
+output was off by several per cent at 1,000 tokens and the error grew with the
+context.
 
 Uniform ABI fields and packed-weight decode helpers still carry f32-compatible
-host encodings where the surrounding API requires it, but the selected shader
-entrypoints cast those values into the f16 lane before arithmetic.
+host encodings where the surrounding API requires it; aside from
+`fused_matmul_q4_multicol_f16a.wgsl` (which keeps unpacked scales, mins, and
+accumulation in f32) and the f32-accumulating attention kernels above, the
+selected f16 shader entrypoints cast those values into the f16 lane before
+arithmetic.
 
 ## Decode Evidence
 

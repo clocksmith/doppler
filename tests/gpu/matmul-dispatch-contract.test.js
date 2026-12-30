@@ -240,6 +240,45 @@ for (const variant of ['paired_f32', 'paired_f16', 'paired_q4k']) {
   assert.deepEqual(result.workgroups, [Math.ceil(N / colsPerWg), 1, 1]);
 }
 
+// === getMatmulConfig: q4_fused_multicol_f16a(_f32acc) constant override validation ===
+for (const variant of ['q4_fused_multicol_f16a', 'q4_fused_multicol_f16a_f32acc']) {
+  const valid64x4 = getMatmulConfig(variant, { COLS_PER_WG: 64, THREADS_PER_COL_GEMV: 4 });
+  assert.deepEqual(valid64x4.workgroupSize, [256, 1, 1]);
+  assert.equal(valid64x4.variantMetadata.colsPerWg, 64);
+
+  const valid16x16 = getMatmulConfig(variant, { COLS_PER_WG: 16, THREADS_PER_COL_GEMV: 16 });
+  assert.equal(valid16x16.variantMetadata.colsPerWg, 16);
+
+  const valid256x1 = getMatmulConfig(variant, { COLS_PER_WG: 256, THREADS_PER_COL_GEMV: 1 });
+  assert.equal(valid256x1.variantMetadata.colsPerWg, 256);
+
+  const validCustomWg = getMatmulConfig(variant, { WORKGROUP_SIZE: 128, COLS_PER_WG: 16, THREADS_PER_COL_GEMV: 8 });
+  assert.deepEqual(validCustomWg.workgroupSize, [128, 1, 1]);
+  assert.equal(validCustomWg.variantMetadata.colsPerWg, 16);
+
+  // Mismatched product against default WORKGROUP_SIZE=256 or default THREADS_PER_COL_GEMV=8
+  assert.throws(
+    () => getMatmulConfig(variant, { COLS_PER_WG: 64 }),
+    /COLS_PER_WG \* THREADS_PER_COL_GEMV === WORKGROUP_SIZE/
+  );
+  assert.throws(
+    () => getMatmulConfig(variant, { COLS_PER_WG: 64, THREADS_PER_COL_GEMV: 8 }),
+    /COLS_PER_WG \* THREADS_PER_COL_GEMV === WORKGROUP_SIZE/
+  );
+  assert.throws(
+    () => getMatmulConfig(variant, { WORKGROUP_SIZE: 512, COLS_PER_WG: 64, THREADS_PER_COL_GEMV: 8 }),
+    /WORKGROUP_SIZE <= 256/
+  );
+  assert.throws(
+    () => getMatmulConfig(variant, { COLS_PER_WG: 0, THREADS_PER_COL_GEMV: 8 }),
+    /positive integer/
+  );
+  assert.throws(
+    () => getMatmulConfig(variant, { COLS_PER_WG: 32, THREADS_PER_COL_GEMV: 2.5 }),
+    /positive integer/
+  );
+}
+
 // === calculateMatmulDispatch: q4_fused_batched requires tileM ===
 {
   const config = {

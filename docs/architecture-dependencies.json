@@ -6112,6 +6112,7 @@
         "tests/gpu/matmul-gemv-subgroup-gpu.test.js",
         "tests/gpu/matmul-gguf-pair-gpu.test.js",
         "tests/gpu/matmul-q41-columns-gpu.test.js",
+        "tests/gpu/matmul-q4k-multicol-f16a-gpu.test.js",
         "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",
         "tests/gpu/matmul-register-tiled-gpu.test.js",
         "tests/gpu/matmul-tiled-coalesced-gpu.test.js",
@@ -8978,6 +8979,12 @@
       "kind": "dynamic",
       "line": 48,
       "expression": "import(target)"
+    },
+    {
+      "file": "tests/gpu/matmul-q4k-multicol-f16a-gpu.test.js",
+      "kind": "asset",
+      "line": 239,
+      "expression": "new URL(`../../src/gpu/kernels/${spec.kernel}`, import.meta.url)"
     },
     {
       "file": "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",

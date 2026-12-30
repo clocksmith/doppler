@@ -3210,7 +3210,7 @@
      "outputDtype": "f16",
      "weightDtype": "q4k",
      "variantMetadata": {"colsPerWg":32,"dispatchGeometry":"column-block"},
-     "description": "F16 IO + F32 accumulator twin of q4_fused_multicol_f16a. Closes the f16-accum decode-gemv gap on AMD RDNA3 where f32 accumulation outperforms f16 by ~60%.",
+     "description": "Compatibility F16 IO + F32 accumulator alias of q4_fused_multicol_f16a (both accumulate in f32).",
      "reachability": {
       "status": "code-dispatched",
       "inlineConfigs": [],
