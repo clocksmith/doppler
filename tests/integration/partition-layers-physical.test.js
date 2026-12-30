@@ -158,7 +158,7 @@ if (!modelDirectory) {
       return release.call(this, buffer);
     };
     pool.acquire = function (size, usage, label) {
-      if (label === 'resident_partition_output') throw new Error('injected-output-allocation-failure');
+      if (label === 'staging_read') throw new Error('injected-output-allocation-failure');
       return acquire.call(this, size, usage, label);
     };
     try {

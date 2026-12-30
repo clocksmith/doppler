@@ -16114,41 +16114,6 @@
      },
      "description": "F32 prefill for 128x128 heads: four virtual 32-lane partitions (WG=128, 32 value columns), state in registers, 8 KiB shared Q/K staging with two barriers per 8-token chunk."
     },
-    "gguf_lanes_prefill": {
-     "wgsl": "gated_delta_recurrent_lanes_prefill.wgsl",
-     "entryPoint": "main_gguf",
-     "workgroup": [128,1,1],
-     "sharedMemory": 8192,
-     "requires": ["subgroups"],
-     "requiredWgslFeatures": ["subgroup_id"],
-     "outputDtype": "f32",
-     "variantMetadata": {
-      "normGateActivation": "silu",
-      "sourceLayout": "gguf-v1",
-      "headKDim": 128,
-      "stateComponents": 1,
-      "valueSliceWidth": 32,
-      "requiredShared": 8192,
-      "maxHeadVDim": 128,
-      "headVDim": 128,
-      "subgroupPartitionLanes": 32,
-      "normGateVariant": "register_prefill_norm_gate",
-      "convVariant": "prefill_prefix",
-      "parallelConvVariant": "prefill_parallel",
-      "mechanismKernels": [
-       {"operation":"gated_delta_recurrent","variant":"register_prefill_norm_gate"},
-       {"operation":"gated_delta_conv","variant":"prefill_prefix"},
-       {"operation":"gated_delta_conv","variant":"prefill_parallel"}
-      ]
-     },
-     "reachability": {
-      "status": "model-selectable",
-      "inlineConfigs": [],
-      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
-      "wgslOnDisk": true
-     },
-     "description": "GGUF-v1 F32 prefill for 128x128 heads: four virtual 32-lane partitions (WG=128, 32 value columns), state in registers, 8 KiB shared Q/K staging with two barriers per 8-token chunk."
-    },
     "register_prefill": {
      "wgsl": "gated_delta_recurrent_register_prefill.wgsl",
      "entryPoint": "main",

@@ -326,7 +326,7 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   // registers, the unfused program's arithmetic); register decode runs it at one token.
   const useRegisterPrefill = (numTokens > 1 && prefillSession.useLinearAttentionRegisterPrefill)
     || (ggufSource && numTokens === 1 && prefillSession.useLinearAttentionRegisterDecode);
-  const useSubgroupLanes = useRegisterPrefill && numTokens > 1 && options.recoveryAcceptance == null
+  const useSubgroupLanes = !ggufSource && useRegisterPrefill && numTokens > 1 && options.recoveryAcceptance == null
     && layerState.headVDim === 128 && supportsSubgroupPartitions(getKernelCapabilities(), 32)
     && isShaderAllowedInActiveScope('gated_delta_recurrent_lanes_prefill.wgsl');
   if (useRegisterPrefill) {

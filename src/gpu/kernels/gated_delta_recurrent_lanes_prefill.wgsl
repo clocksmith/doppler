@@ -77,13 +77,11 @@ fn sub32_add_v4(v: vec4<f32>, sgs: u32) -> vec4<f32> {
   return x;
 }
 
-fn run_lanes_prefill(
-  wid: vec3<u32>,
-  subgroup: u32,
-  sgs: u32,
-  sg_lane: u32,
-  is_gguf: bool,
-) {
+@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
+fn main(@builtin(workgroup_id) wid: vec3<u32>,
+        @builtin(subgroup_id) subgroup: u32,
+        @builtin(subgroup_size) sgs: u32,
+        @builtin(subgroup_invocation_id) sg_lane: u32) {
   let head = wid.x;
   if (head >= params.num_v_heads || wid.y * SLICE_VECS >= ROW_VECS) { return; }
 
@@ -93,7 +91,7 @@ fn run_lanes_prefill(
   let column = wid.y * SLICE_VECS + vgroup * 2u;   // first of two column vectors
   let col_valid = column + 1u < ROW_VECS;
 
-  let source_head = select(head / max(params.q_rep, 1u), head % max(params.num_k_heads, 1u), is_gguf);
+  let source_head = head / max(params.q_rep, 1u);
   let q_base = source_head * ROW_VECS + lane;
   let k_base = params.q_size / 4u + q_base;
   let v_base = (params.q_size + params.k_size) / 4u + head * ROW_VECS + column;
@@ -102,7 +100,7 @@ fn run_lanes_prefill(
   let out_stride = params.value_dim / 4u;
   let b_offset = select(0u, params.b_proj_offset_elements, (params.packed_flags & 1u) != 0u);
   let head_scale = inverseSqrt(f32(params.head_k_dim));
-  let rate = select(-exp(a_log[head]), a_log[head], is_gguf);
+  let rate = -exp(a_log[head]);
   let dt_bias_head = dt_bias[head];
 
   let state_base = (head * params.head_k_dim + lane * 4u) * ROW_VECS + column;
@@ -174,20 +172,4 @@ fn run_lanes_prefill(
       recurrent_state[state_base + row * ROW_VECS + 1u] = right[row];
     }
   }
-}
-
-@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
-fn main(@builtin(workgroup_id) wid: vec3<u32>,
-        @builtin(subgroup_id) subgroup: u32,
-        @builtin(subgroup_size) sgs: u32,
-        @builtin(subgroup_invocation_id) sg_lane: u32) {
-  run_lanes_prefill(wid, subgroup, sgs, sg_lane, false);
-}
-
-@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
-fn main_gguf(@builtin(workgroup_id) wid: vec3<u32>,
-             @builtin(subgroup_id) subgroup: u32,
-             @builtin(subgroup_size) sgs: u32,
-             @builtin(subgroup_invocation_id) sg_lane: u32) {
-  run_lanes_prefill(wid, subgroup, sgs, sg_lane, true);
 }

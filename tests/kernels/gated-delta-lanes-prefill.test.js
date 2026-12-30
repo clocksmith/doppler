@@ -1,5 +1,5 @@
 // The virtual-32-lane recurrent prefill kernel must give the same rows and final state as the
-// register kernel it replaces for both HF and GGUF layouts across Wave32 and Wave64+ GPUs.
+// register kernel it replaces for the HF layout across Wave32 and Wave64+ GPUs.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
@@ -12,16 +12,14 @@ const hfContext = { inputDtype: 'f32', normGateActivation: 'silu', sourceLayout:
 assert.equal(selectRuleValue('kernels', 'gatedDeltaRecurrent', 'scalarVariant', { ...hfContext, useSubgroupLanes: true }), 'lanes_prefill');
 assert.equal(selectRuleValue('kernels', 'gatedDeltaRecurrent', 'scalarVariant', { ...hfContext, useSubgroupLanes: false }), 'register_prefill');
 const ggufContext = { inputDtype: 'f32', normGateActivation: 'silu', sourceLayout: 'gguf-v1', useRegisterPrefill: true };
-assert.equal(selectRuleValue('kernels', 'gatedDeltaRecurrent', 'scalarVariant', { ...ggufContext, useSubgroupLanes: true }), 'gguf_lanes_prefill');
+assert.equal(selectRuleValue('kernels', 'gatedDeltaRecurrent', 'scalarVariant', { ...ggufContext, useSubgroupLanes: true }), 'gguf_register_prefill');
 assert.equal(selectRuleValue('kernels', 'gatedDeltaRecurrent', 'scalarVariant', { ...ggufContext, useSubgroupLanes: false }), 'gguf_register_prefill');
 
-for (const variant of ['lanes_prefill', 'gguf_lanes_prefill']) {
-  const cfg = getKernelConfig('gated_delta_recurrent', variant);
-  assert.equal(cfg.workgroupSize[0], 128, `${variant} workgroupSize[0]`);
-  assert.equal(cfg.sharedMemory, 8192, `${variant} sharedMemory`);
-  assert.equal(cfg.variantMetadata?.valueSliceWidth, 32, `${variant} valueSliceWidth`);
-  assert.equal(cfg.variantMetadata?.requiredShared, 8192, `${variant} requiredShared`);
-}
+const cfg = getKernelConfig('gated_delta_recurrent', 'lanes_prefill');
+assert.equal(cfg.workgroupSize[0], 128, 'lanes_prefill workgroupSize[0]');
+assert.equal(cfg.sharedMemory, 8192, 'lanes_prefill sharedMemory');
+assert.equal(cfg.variantMetadata?.valueSliceWidth, 32, 'lanes_prefill valueSliceWidth');
+assert.equal(cfg.variantMetadata?.requiredShared, 8192, 'lanes_prefill requiredShared');
 
 const probe = await probeNodeGPU();
 const reason = !probe.ready ? probe.reason
@@ -49,8 +47,8 @@ if (reason) {
       }),
     };
   };
-  const [hfRegister, hfLanes, ggufRegister, ggufLanes, normGate] = await Promise.all([
-    'register_prefill', 'lanes_prefill', 'gguf_register_prefill', 'gguf_lanes_prefill', 'register_prefill_norm_gate',
+  const [hfRegister, hfLanes] = await Promise.all([
+    'register_prefill', 'lanes_prefill',
   ].map(buildPipeline));
   const wave = (length, step, scale) => Float32Array.from({ length }, (_, i) => Math.sin(i * step + i * i * 1e-5) * scale);
   const TAIL_CANARY = -98765.25;
@@ -89,9 +87,8 @@ if (reason) {
     return { magnitude, maxAbsError };
   };
   try {
-    for (const { sourceLayout, reference, candidate, applyNormGate, outputTolerance, stateTolerance } of [
-      { sourceLayout: 'hf', reference: hfRegister, candidate: hfLanes, applyNormGate: false, outputTolerance: 2e-6, stateTolerance: 2e-6 },
-      { sourceLayout: 'gguf-v1', reference: ggufRegister, candidate: ggufLanes, applyNormGate: true, outputTolerance: 2e-5, stateTolerance: 2e-6 },
+    for (const { sourceLayout, reference, candidate, outputTolerance, stateTolerance } of [
+      { sourceLayout: 'hf', reference: hfRegister, candidate: hfLanes, outputTolerance: 2e-6, stateTolerance: 2e-6 },
     ]) {
       for (const { tokens, valueHeads, keyHeads, packedFlags, bOffset } of cases) {
         const owned = [], qSize = keyHeads * D, valueSize = valueHeads * D, convSize = 2 * qSize + valueSize;
@@ -127,7 +124,7 @@ if (reason) {
           ].map((data) => make(data));
           const initialState = wave(valueHeads * D * D, 0.13, 0.05);
           const outputLen = tokens * valueSize;
-          const runOne = async (kernel, withNormGate) => {
+          const runOne = async (kernel) => {
             const state = make(initialState), output = make(makePoisonedOutput(outputLen));
             const bindGroup = device.createBindGroup({ layout,
               entries: [uniform, ...inputs, state, output].map((buffer, binding) => ({ binding, resource: { buffer } })) });
@@ -135,11 +132,6 @@ if (reason) {
             pass.setPipeline(kernel.pipeline);
             pass.setBindGroup(0, bindGroup);
             pass.dispatchWorkgroups(valueHeads, kernel.slice ? D / kernel.slice : 1);
-            if (withNormGate) {
-              pass.setPipeline(normGate.pipeline);
-              pass.setBindGroup(0, bindGroup);
-              pass.dispatchWorkgroups(valueHeads, tokens);
-            }
             pass.end();
             const staging = device.createBuffer({ size: output.size + state.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
             owned.push(staging);
@@ -154,8 +146,8 @@ if (reason) {
             }
             return { output: raw.subarray(0, outputLen), state: raw.subarray(outputLen + 4) };
           };
-          const ref = await runOne(reference, false);
-          const got = await runOne(candidate, applyNormGate);
+          const ref = await runOne(reference);
+          const got = await runOne(candidate);
           const meta = { sourceLayout, tokens, valueHeads, keyHeads, packedFlags };
           const outCheck = assertSliceParity(ref.output, got.output, 'output', meta, outputTolerance);
           const stateCheck = assertSliceParity(ref.state, got.state, 'state', meta, stateTolerance);
@@ -257,7 +249,7 @@ if (reason) {
       }
     }
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ passed: true, scope: 'HF + GGUF recurrent lane prefill parity', rows }));
+    console.log(JSON.stringify({ passed: true, scope: 'HF recurrent lane prefill parity', rows }));
   } finally {
     destroyDevice();
   }

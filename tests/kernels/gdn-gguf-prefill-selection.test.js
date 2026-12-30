@@ -8,8 +8,8 @@ const select = context => resolveGatedDeltaNormGateKernel('gated_delta_recurrent
   'scalarVariant', { inputDtype: 'f32', normGateActivation: 'silu', ...context });
 assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: false }).variant, 'gguf_f32');
 assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true }).variant, 'gguf_register_prefill');
-assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true, useSubgroupLanes: true }).variant, 'gguf_lanes_prefill');
-assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true, useSubgroupLanes: true }).entryPoint, 'main_gguf');
+assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true, useSubgroupLanes: true }).variant, 'gguf_register_prefill');
+assert.equal(select({ sourceLayout: 'gguf-v1', useRegisterPrefill: true, useSubgroupLanes: true }).entryPoint, 'main');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: true }).variant, 'register_prefill');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: false }).variant, 'default');
 assert.equal(select({ sourceLayout: 'hf', useRegisterPrefill: true, useSubgroupLanes: true }).variant, 'lanes_prefill');
@@ -92,7 +92,7 @@ try {
   await assert.rejects(() => run(state, { ...options, normGateActivation: 'sigmoid' }), /selected recurrent pipeline/);
   assert.equal(recurrentPipelines.at(-1)?.module, 'gated_delta_recurrent_gguf_register_prefill_sigmoid_gate.wgsl');
   assert.equal(recurrentPipelines.at(-1)?.entryPoint, 'main');
-  // Recovery acceptance stays off gguf_lanes_prefill even on subgroup-lane devices.
+  // Recovery acceptance stays on gguf_register_prefill even on subgroup-lane devices.
   modulesSeen.length = 0;
   recurrentPipelines.length = 0;
   gdnSelectionProbe.capabilities = RDNA3_DEVICE;
@@ -104,8 +104,9 @@ try {
   assert.equal(recurrentPipelines.at(-1)?.module, 'gated_delta_recurrent_gguf_register_prefill.wgsl');
   assert.equal(recurrentPipelines.at(-1)?.entryPoint, 'main');
   // Register decode runs the GGUF register program at one token; register prefill alone does not.
-  // Wave32 (32..32) and RDNA-3 (32..64) devices select gguf_lanes_prefill / lanes_prefill for
-  // multi-token SiLU prefill, while null and Intel (8..32) stay on register_prefill.
+  // GGUF stays on gguf_register_prefill for bit-exact parity across register prefill, unfused prefill,
+  // and speculative prefix recovery. Wave32 (32..32) and RDNA-3 (32..64) devices select lanes_prefill
+  // for HF multi-token SiLU prefill, while null and Intel (8..32) stay on register_prefill.
   for (const [capabilities, supportsLanes] of [
     [null, false],
     [INTEL_DEVICE, false],
@@ -113,7 +114,7 @@ try {
     [RDNA3_DEVICE, true],
   ]) {
     for (const [sourceLayout, enabled, numTokens, decode, expectedVariant] of [
-      ['gguf-v1', true, 3, false, supportsLanes ? 'gguf_lanes_prefill' : 'gguf_register_prefill'],
+      ['gguf-v1', true, 3, false, 'gguf_register_prefill'],
       ['gguf-v1', false, 3, false, 'gguf_f32'],
       ['gguf-v1', true, 1, false, 'gguf_f32'],
       ['gguf-v1', false, 1, true, 'gguf_register_prefill'],
@@ -127,13 +128,13 @@ try {
       const expected = select({
         sourceLayout,
         useRegisterPrefill: expectedVariant !== 'gguf_f32' && expectedVariant !== 'default',
-        useSubgroupLanes: expectedVariant === 'gguf_lanes_prefill' || expectedVariant === 'lanes_prefill',
+        useSubgroupLanes: expectedVariant === 'lanes_prefill',
       });
       assert.equal(expected.variant, expectedVariant);
       assert.equal(recurrentPipelines.at(-1)?.module, expected.shaderFile);
       assert.equal(recurrentPipelines.at(-1)?.entryPoint, expected.entryPoint);
       assert.equal(recurrentPipelines.at(-1)?.workgroupSize, expected.workgroupSize[0]);
-      if (expectedVariant === 'gguf_lanes_prefill' || expectedVariant === 'lanes_prefill') {
+      if (expectedVariant === 'lanes_prefill') {
         assert.equal(expected.workgroupSize[0], 128);
         assert.equal(expected.variantMetadata?.valueSliceWidth, 32);
         assert.equal(Math.ceil(state.headVDim / expected.variantMetadata.valueSliceWidth), 4);

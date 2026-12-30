@@ -553,27 +553,27 @@ try {
         'gated_delta_fused_decode.wgsl',
       ];
 
-      for (const [label, sourceLayout, pinnedShader, lanesEntry] of [
-        ['Site 12a: linear-attention hf register_prefill -> lanes_prefill', 'hf', 'gated_delta_recurrent_register_prefill.wgsl', 'main'],
-        ['Site 12b: linear-attention gguf-v1 gguf_register_prefill -> gguf_lanes_prefill', 'gguf-v1', 'gated_delta_recurrent_gguf_register_prefill.wgsl', 'main_gguf'],
-      ]) {
-        const pinnedName = pinnedShader.replace(/\.wgsl$/, '');
-        const lanesName = lanesShader.replace(/\.wgsl$/, '');
+      const hfPinnedShader = 'gated_delta_recurrent_register_prefill.wgsl';
+      const hfPinnedName = hfPinnedShader.replace(/\.wgsl$/, '');
+      const lanesName = lanesShader.replace(/\.wgsl$/, '');
 
+      // Site 12a: linear-attention hf register_prefill -> lanes_prefill
+      {
+        const label = 'Site 12a: linear-attention hf register_prefill -> lanes_prefill';
         // (a) No active scope: upgrades to subgroup lanes prefill.
-        const unrestricted = await selectLinearRecurrent(sourceLayout);
+        const unrestricted = await selectLinearRecurrent('hf');
         assert.equal(unrestricted.shaderName, lanesName, `${label} (no scope): expected ${lanesName}`);
-        assert.equal(unrestricted.entryPoint, lanesEntry, `${label} (no scope): entry mismatch`);
+        assert.equal(unrestricted.entryPoint, 'main', `${label} (no scope): entry mismatch`);
 
         // (b) Restricted scope with pinned register shader + supporting shaders (no lanes shader): stays on register prefill.
-        const pinnedOnlyScope = makeScopeForShaders([...supportShaders, pinnedShader]);
+        const pinnedOnlyScope = makeScopeForShaders([...supportShaders, hfPinnedShader]);
         await runWithShaderSourceScope(pinnedOnlyScope, async () => {
-          const selected = await selectLinearRecurrent(sourceLayout);
-          assert.equal(selected.shaderName, pinnedName, `${label} (pinned-only scope): expected ${pinnedName}`);
+          const selected = await selectLinearRecurrent('hf');
+          assert.equal(selected.shaderName, hfPinnedName, `${label} (pinned-only scope): expected ${hfPinnedName}`);
           assert.equal(selected.entryPoint, 'main', `${label} (pinned-only scope): entry mismatch`);
           assert.equal(
-            await loadShaderSource(pinnedShader),
-            `// verified-capsule-source: ${pinnedShader}\n`,
+            await loadShaderSource(hfPinnedShader),
+            `// verified-capsule-source: ${hfPinnedShader}\n`,
             `${label} (pinned-only scope): loadShaderSource must succeed for pinned shader`
           );
           await assert.rejects(
@@ -584,16 +584,41 @@ try {
         });
 
         // (c) Scope containing both pinned and lanes shaders: upgrades to subgroup lanes prefill.
-        const bothScope = makeScopeForShaders([...supportShaders, pinnedShader, lanesShader]);
+        const bothScope = makeScopeForShaders([...supportShaders, hfPinnedShader, lanesShader]);
         await runWithShaderSourceScope(bothScope, async () => {
-          const selected = await selectLinearRecurrent(sourceLayout);
+          const selected = await selectLinearRecurrent('hf');
           assert.equal(selected.shaderName, lanesName, `${label} (both-shaders scope): expected ${lanesName}`);
-          assert.equal(selected.entryPoint, lanesEntry, `${label} (both-shaders scope): entry mismatch`);
+          assert.equal(selected.entryPoint, 'main', `${label} (both-shaders scope): entry mismatch`);
           assert.equal(
             await loadShaderSource(lanesShader),
             `// verified-capsule-source: ${lanesShader}\n`,
             `${label} (both-shaders scope): loadShaderSource must succeed for lanes shader`
           );
+        });
+      }
+
+      // Site 12b: linear-attention gguf-v1 stays on gguf_register_prefill regardless of scope.
+      {
+        const label = 'Site 12b: linear-attention gguf-v1 stays on gguf_register_prefill';
+        const ggufPinnedShader = 'gated_delta_recurrent_gguf_register_prefill.wgsl';
+        const ggufPinnedName = ggufPinnedShader.replace(/\.wgsl$/, '');
+
+        const unrestricted = await selectLinearRecurrent('gguf-v1');
+        assert.equal(unrestricted.shaderName, ggufPinnedName, `${label} (no scope): expected ${ggufPinnedName}`);
+        assert.equal(unrestricted.entryPoint, 'main', `${label} (no scope): entry mismatch`);
+
+        const pinnedOnlyScope = makeScopeForShaders([...supportShaders, ggufPinnedShader]);
+        await runWithShaderSourceScope(pinnedOnlyScope, async () => {
+          const selected = await selectLinearRecurrent('gguf-v1');
+          assert.equal(selected.shaderName, ggufPinnedName, `${label} (pinned-only scope): expected ${ggufPinnedName}`);
+          assert.equal(selected.entryPoint, 'main', `${label} (pinned-only scope): entry mismatch`);
+        });
+
+        const bothScope = makeScopeForShaders([...supportShaders, ggufPinnedShader, lanesShader]);
+        await runWithShaderSourceScope(bothScope, async () => {
+          const selected = await selectLinearRecurrent('gguf-v1');
+          assert.equal(selected.shaderName, ggufPinnedName, `${label} (both-shaders scope): expected ${ggufPinnedName}`);
+          assert.equal(selected.entryPoint, 'main', `${label} (both-shaders scope): entry mismatch`);
         });
       }
     } finally {

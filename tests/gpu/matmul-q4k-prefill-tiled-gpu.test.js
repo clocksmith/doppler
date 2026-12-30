@@ -77,6 +77,69 @@ for (const spec of SHADER_SPECS) {
   assert.doesNotMatch(code, /select\([^;]*\b(?:A|B_q4k)\[/);
 }
 
+const rtzScratchF32 = new Float32Array(1);
+const rtzScratchU32 = new Uint32Array(rtzScratchF32.buffer);
+
+function float32ToFloat16RTZ(value) {
+  rtzScratchF32[0] = value;
+  const f = rtzScratchU32[0];
+  const sign = (f >>> 31) & 0x1;
+  let exp = (f >>> 23) & 0xff;
+  const frac = f & 0x7fffff;
+
+  if (exp === 0xff) {
+    return (sign << 15) | 0x7c00 | (frac ? 0x200 : 0);
+  }
+  if (exp === 0) {
+    return sign << 15;
+  }
+  exp = exp - 127 + 15;
+  if (exp >= 31) {
+    return (sign << 15) | 0x7bff;
+  }
+  if (exp <= 0) {
+    if (exp < -10) {
+      return sign << 15;
+    }
+    const significand = frac | 0x800000;
+    const shift = 14 - exp;
+    return (sign << 15) | (significand >>> shift);
+  }
+  return (sign << 15) | (exp << 10) | (frac >>> 13);
+}
+
+// Positive and negative test values (above midpoint, below midpoint, even-LSB midpoint, odd-LSB midpoint)
+// that uniquely separate IEEE RNE from RTZ and reject RU, RD, RNA, and RA.
+const F16_ROUNDING_PROBE_INPUTS = new Float32Array([
+  1.0 + 2 ** -11 + 2 ** -12,
+  -(1.0 + 2 ** -11 + 2 ** -12),
+  1.0 + 2 ** -12,
+  -(1.0 + 2 ** -12),
+  1.0 + 2 ** -11,
+  1.0 + 2 ** -10 + 2 ** -11,
+  -(1.0 + 2 ** -11),
+  -(1.0 + 2 ** -10 + 2 ** -11),
+]);
+const F16_ROUNDING_EXPECTED_RNE = Uint16Array.from([0x3c01, 0xbc01, 0x3c00, 0xbc00, 0x3c00, 0x3c02, 0xbc00, 0xbc02]);
+const F16_ROUNDING_EXPECTED_RTZ = Uint16Array.from([0x3c00, 0xbc00, 0x3c00, 0xbc00, 0x3c00, 0x3c01, 0xbc00, 0xbc01]);
+assert.deepEqual(Uint16Array.from(F16_ROUNDING_PROBE_INPUTS, float32ToFloat16), F16_ROUNDING_EXPECTED_RNE);
+assert.deepEqual(Uint16Array.from(F16_ROUNDING_PROBE_INPUTS, float32ToFloat16RTZ), F16_ROUNDING_EXPECTED_RTZ);
+
+const F16_ROUNDING_PROBE_WGSL = `
+enable f16;
+
+@group(0) @binding(0) var<storage, read> input_f32: array<vec4<f32>>;
+@group(0) @binding(1) var<storage, read_write> output_f16: array<vec4<f16>>;
+
+@compute @workgroup_size(1, 1, 1)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let idx = gid.x;
+  if (idx < arrayLength(&input_f32)) {
+    output_f16[idx] = vec4<f16>(input_f32[idx]);
+  }
+}
+`;
+
 const requireGpu = process.argv.includes('--require-gpu');
 const probe = await probeNodeGPU({ installFileFetchShim: true });
 if (!probe.ready) {
@@ -140,7 +203,44 @@ function makePoisonedOut(count, isF16, owned) {
   return makeBuf(arr, owned);
 }
 
-function makeQ4KWeights(N, K, seed, deterministicHighBits = false) {
+async function detectGpuF16RoundingMode() {
+  const owned = [];
+  try {
+    const pipe = device.createComputePipeline({
+      layout: 'auto',
+      compute: { module: device.createShaderModule({ code: F16_ROUNDING_PROBE_WGSL }), entryPoint: 'main' },
+    });
+    const inBuf = makeBuf(F16_ROUNDING_PROBE_INPUTS, owned);
+    const outBuf = makeBuf(new Uint16Array(F16_ROUNDING_PROBE_INPUTS.length).fill(0x7e00), owned);
+    const bg = device.createBindGroup({
+      layout: pipe.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: inBuf } },
+        { binding: 1, resource: { buffer: outBuf } },
+      ],
+    });
+    const enc = device.createCommandEncoder();
+    const pass = enc.beginComputePass();
+    pass.setPipeline(pipe);
+    pass.setBindGroup(0, bg);
+    pass.dispatchWorkgroups(F16_ROUNDING_PROBE_INPUTS.length / 4, 1, 1);
+    pass.end();
+    device.queue.submit([enc.finish()]);
+    await device.queue.onSubmittedWorkDone();
+
+    const raw = await readBuffer(outBuf, F16_ROUNDING_PROBE_INPUTS.length * 2);
+    const observed = new Uint16Array(raw, 0, F16_ROUNDING_PROBE_INPUTS.length);
+    const matches = (expected) => expected.every((bits, i) => observed[i] === bits);
+    if (matches(F16_ROUNDING_EXPECTED_RNE)) return 'rne';
+    if (matches(F16_ROUNDING_EXPECTED_RTZ)) return 'rtz';
+    const hex = Array.from(observed, (v) => `0x${v.toString(16).padStart(4, '0')}`).join(', ');
+    throw new Error(`Unrecognized GPU f32->f16 rounding mode: observed [${hex}]`);
+  } finally {
+    owned.forEach((b) => b.destroy());
+  }
+}
+
+function makeQ4KWeights(N, K, seed, deterministicHighBits = false, f32ToF16 = float32ToFloat16) {
   const numBlocks = Math.ceil(K / QK_K);
   const words = new Uint32Array(N * numBlocks * BLOCK_U32S);
   const dequantF16 = new Float32Array(N * K);
@@ -211,7 +311,7 @@ function makeQ4KWeights(N, K, seed, deterministicHighBits = false) {
           const q = useUpper ? (byteVal >> 4) & 0x0f : byteVal & 0x0f;
           const wF32 = Math.fround(Math.fround(scale * q) - minVal);
           dequantF32[col * K + gk] = wF32;
-          dequantF16[col * K + gk] = float16ToFloat32(float32ToFloat16(wF32));
+          dequantF16[col * K + gk] = float16ToFloat32(f32ToF16(wF32));
         }
       }
     }
@@ -219,7 +319,7 @@ function makeQ4KWeights(N, K, seed, deterministicHighBits = false) {
   return { words, numBlocks, dequantF16, dequantF32 };
 }
 
-function matmulCpuRef(a, bDequant, M, N, K, alpha, outF16) {
+function matmulCpuRef(a, bDequant, M, N, K, alpha, outF16, f32ToF16 = float32ToFloat16) {
   const out = new Float64Array(M * N);
   for (let r = 0; r < M; r++) {
     for (let c = 0; c < N; c++) {
@@ -228,7 +328,7 @@ function matmulCpuRef(a, bDequant, M, N, K, alpha, outF16) {
         sum += a[r * K + k] * bDequant[c * K + k];
       }
       const scaled = Math.fround(sum * alpha);
-      out[r * N + c] = outF16 ? float16ToFloat32(float32ToFloat16(scaled)) : scaled;
+      out[r * N + c] = outF16 ? float16ToFloat32(f32ToF16(scaled)) : scaled;
     }
   }
   return out;
@@ -248,6 +348,9 @@ const CASES = [
 ];
 
 try {
+  const f16RoundingMode = await detectGpuF16RoundingMode();
+  const f32ToF16 = f16RoundingMode === 'rtz' ? float32ToFloat16RTZ : float32ToFloat16;
+
   const wideTileCode = await fs.readFile(
     new URL('../../src/gpu/kernels/fused_matmul_q4_widetile.wgsl', import.meta.url),
     'utf8'
@@ -273,7 +376,13 @@ try {
         const aRaw = Float32Array.from({ length: c.M * c.K }, (_, i) => Math.fround(Math.sin((i + 1) * 0.13 + ci) * 0.5));
         const aF16Bits = spec.inF16 ? Uint16Array.from(aRaw, float32ToFloat16) : null;
         const a = aF16Bits ? Float32Array.from(aF16Bits, float16ToFloat32) : aRaw;
-        const { words, numBlocks, dequantF16, dequantF32 } = makeQ4KWeights(c.N, c.K, ci + 1, Boolean(c.deterministicHighBits));
+        const { words, numBlocks, dequantF16, dequantF32 } = makeQ4KWeights(
+          c.N,
+          c.K,
+          ci + 1,
+          Boolean(c.deterministicHighBits),
+          f32ToF16
+        );
         const uBuf = makeUniform(c.M, c.N, c.K, c.alpha, numBlocks, owned);
         const aBuf = makeBuf(aF16Bits ?? aRaw, owned);
         const bBuf = makeBuf(words, owned);
@@ -325,7 +434,8 @@ try {
           c.N,
           c.K,
           c.alpha,
-          spec.outF16
+          spec.outF16,
+          f32ToF16
         );
         const tolAbs = spec.outF16 ? 2e-2 : 5e-4;
         const tolRel = spec.outF16 ? 2e-3 : 5e-5;
@@ -377,7 +487,7 @@ try {
   }
 
   assert.deepEqual(gpuErrors, [], `WebGPU validation errors: ${gpuErrors.join('; ')}`);
-  console.log(JSON.stringify({ test: 'matmul-q4k-prefill-tiled-gpu', passed: true, summary }));
+  console.log(JSON.stringify({ test: 'matmul-q4k-prefill-tiled-gpu', passed: true, f16RoundingMode, summary }));
 } finally {
   destroyDevice();
   releaseNodeWebGPU();

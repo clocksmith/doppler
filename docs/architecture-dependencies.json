@@ -9608,7 +9608,7 @@
     {
       "file": "tests/kernels/gated-delta-lanes-prefill.test.js",
       "kind": "asset",
-      "line": 42,
+      "line": 40,
       "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {

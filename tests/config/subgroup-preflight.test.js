@@ -216,8 +216,8 @@ const caps = (min, max, hasSubgroups = true) => ({
   assert.doesNotThrow(() => assertKernelPathSubgroupRequirements(modelConfig, phaseSpecificKp, caps(8, 32), linearStage));
   assert.throws(() => assertKernelPathSubgroupRequirements(modelConfig, phaseSpecificKp, caps(8, 32), attnStage), /32 lanes/);
 
-  // Linear-attention subgroupPartitionLanes=32 kernel (HF main & GGUF main_gguf) affects linear stage 0..2, NOT full_attention stage 3..3.
-  for (const entry of ['main', 'main_gguf']) {
+  // Linear-attention subgroupPartitionLanes=32 kernel (HF main) affects linear stage 0..2, NOT full_attention stage 3..3.
+  for (const entry of ['main']) {
     const linearPartitionKp = {
       id: `linear-partition-32-${entry}`,
       activationDtype: 'f32',
