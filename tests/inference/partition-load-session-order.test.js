@@ -11,6 +11,7 @@ const planModule = `
   } });
   export const resolveActiveExecutionPlan = state => (state.executionPlanState ?? state).active;
   export const resolvePrefillRecorderChunkLayers = () => 1;
+  export const attachPreparedDecodeWorkspace = () => null;
 `;
 const modules = {
   './config.js': `export const parseModelConfig = manifest => manifest.testConfig;`,

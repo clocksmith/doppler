@@ -6141,6 +6141,7 @@
         "tests/gpu/paired-sigmoid-expression.test.js",
         "tests/gpu/paired-split-contract.test.js",
         "tests/gpu/paired-tensor-metadata.test.js",
+        "tests/gpu/partition-decode-workspace-gpu.test.js",
         "tests/gpu/partition-recorded-logits-argmax-gpu.test.js",
         "tests/gpu/pipeline-cache-hot-path.test.js",
         "tests/gpu/pipeline-cache-identity.test.js",
@@ -6479,6 +6480,7 @@
         "tests/inference/paired-weight-materialization.test.js",
         "tests/inference/partition-attempt-allocation.test.js",
         "tests/inference/partition-attempt-clone.test.js",
+        "tests/inference/partition-decode-workspace.test.js",
         "tests/inference/partition-kv-cache.test.js",
         "tests/inference/partition-load-session-order.test.js",
         "tests/inference/partition-prefill-lifetime.test.js",
@@ -9036,6 +9038,18 @@
       "expression": "import(target)"
     },
     {
+      "file": "tests/gpu/partition-decode-workspace-gpu.test.js",
+      "kind": "dynamic",
+      "line": 116,
+      "expression": "import(execTarget)"
+    },
+    {
+      "file": "tests/gpu/partition-decode-workspace-gpu.test.js",
+      "kind": "dynamic",
+      "line": 117,
+      "expression": "import(attemptTarget)"
+    },
+    {
       "file": "tests/gpu/rmsnorm-execution-contract.test.js",
       "kind": "dynamic",
       "line": 29,
@@ -9288,9 +9302,21 @@
       "expression": "import(replayURL)"
     },
     {
+      "file": "tests/inference/partition-decode-workspace.test.js",
+      "kind": "dynamic",
+      "line": 199,
+      "expression": "import(execTarget)"
+    },
+    {
+      "file": "tests/inference/partition-decode-workspace.test.js",
+      "kind": "dynamic",
+      "line": 200,
+      "expression": "import(attemptTarget)"
+    },
+    {
       "file": "tests/inference/partition-load-session-order.test.js",
       "kind": "dynamic",
-      "line": 50,
+      "line": 51,
       "expression": "import(target)"
     },
     {

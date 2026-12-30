@@ -51,6 +51,8 @@ export function createPartitionAttempt(owner, maxSeqLen) {
   /** @type {Promise<void> | null} */
   let closing = null;
   const release = () => {
+    state.decodeBuffers?.release();
+    state.decodeBuffers = null;
     state.kvCache?.destroy();
     state.kvCache = null;
     resetLinearAttentionRuntime(state.linearAttentionRuntime);
@@ -75,7 +77,7 @@ export async function clonePartitionAttempt(parent, signal) {
   signal.throwIfAborted();
   const source = parent.state;
   if (!source.isLoaded || source.modelConfig?.hyperConnections || !(source.kvCache instanceof KVCache || source.kvCache instanceof MixedGeometryKVCache)
-    || source.convLayerStates.size > 0 || source.speculativeDecoder || source.decodeRing || source.decodeBuffers) {
+    || source.convLayerStates.size > 0 || source.speculativeDecoder || source.decodeRing) {
     throw new Error('Partition state geometry does not support composite cloning.');
   }
   await source.gpuContext?.device?.queue.onSubmittedWorkDone();

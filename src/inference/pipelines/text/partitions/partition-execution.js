@@ -13,7 +13,8 @@ import { getWeightDtype, getWeightMetadata, isWeightBuffer, isCpuWeightBuffer, i
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { embed } from "../embedding/embed.js";
 import { processLayer } from "../execution/layer.js";
-import { resolveActiveExecutionPlan, resolvePrefillRecorderChunkLayers } from "../execution/execution-plan.js";
+import { resolveActiveExecutionPlan, resolvePrefillRecorderChunkLayers, attachPreparedDecodeWorkspace } from "../execution/execution-plan.js";
+import { DecodeBufferManager } from "../../../decode-buffers.js";
 import { buildLayerContext } from "../generator/session/session-context.js";
 import { releaseSharedAttentionState } from "../generator/session/attention-lifecycle.js";
 import { computeLogits } from "../logits/index.js";
@@ -290,6 +291,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
   /** @type {GPUBuffer | null} */
   let recordedLogitsBuffer = null;
   let recordedLogitsCompleted = false;
+  let finalSubmitCompleted = false;
   /** @type {GPUBuffer | null} */
   let argmaxStaging = null;
   let primaryFailure = null;
@@ -303,6 +305,14 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
     if (recordLayers) recorder.trackTemporaryBuffer(buffer);
     else directBuffers.add(buffer);
   } };
+  /** @param {GPUBuffer | null | undefined} buffer */
+  const isOwnedDecodeBuffer = (buffer) => Boolean(
+    buffer && (state.decodeBuffers?.ownsBuffer(buffer) || recorder.decodeWorkspace?.ownsBuffer(buffer))
+  );
+  /** @param {GPUBuffer | null | undefined} buffer */
+  const trackIfNotOwnedDecode = (buffer) => {
+    if (buffer && !isOwnedDecodeBuffer(buffer)) boundaryOwner.trackTemporaryBuffer(buffer);
+  };
   /** @param {boolean} discard */
   const releaseDirectBuffers = (discard) => {
     for (const buffer of directBuffers) (discard ? discardBuffer : releaseBuffer)(buffer);
@@ -327,9 +337,31 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
     if (!recordLayers && state.runtimeConfig.shared.debug.profiler.enabled) {
       releaseProfile = beginImmediateDispatchProfile(recorder.device, () => recorder);
     }
+    const decodeSession = state.resolvedRuntimeSession?.runtime?.session ?? state.runtimeConfig.inference.session;
+    const usePreparedDecodeWorkspace = decodeSession?.usePreparedDecodeWorkspace === true;
+    const decodeBuffersActive = recordLayers && !prefill && numTokens === 1
+      && usePreparedDecodeWorkspace && dtype === 'f32' && executionPlan.activationPrecision !== 'two-f32';
+    if (decodeBuffersActive) {
+      state.decodeBuffers ??= new DecodeBufferManager();
+      state.decodeBuffers.ensureBuffers({
+        hiddenSize: config.hiddenSize,
+        intermediateSize: config.intermediateSize,
+        activationDtype: dtype,
+        activationPrecision: executionPlan.activationPrecision,
+        activationComponents: executionPlan.activationComponents,
+        activationElementStrideBytes: executionPlan.activationElementStrideBytes,
+        enablePingPong: true,
+      });
+      state.decodeBuffers.resetPingPong();
+    }
     context = buildLayerContext(state, recordLayers ? recorder : undefined, !prefill, null, undefined, executionPlan);
+    if (!decodeBuffersActive) context.decodeBuffers = null;
     context.signal = signal;
     context.currentTokenIds = input.tokenIds ?? null;
+    if (recordLayers && !prefill && numTokens === 1 && (usePreparedDecodeWorkspace || context.stats)) {
+      attachPreparedDecodeWorkspace(usePreparedDecodeWorkspace, recorder, context, recorder.device);
+    }
+    const decodeHidden = decodeBuffersActive ? context.decodeBuffers?.getHiddenBuffer() ?? null : null;
     if (partition.hasEmbedding) {
       const weight = state.weights.get('embed');
       if (!input.tokenIds || !(isWeightBuffer(weight) || isCpuWeightBuffer(weight)
@@ -342,6 +374,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
         scaleEmbeddings: config.scaleEmbeddings, embeddingScale: config.embeddingScale,
         embeddingNormalization: config.embeddingNormalization,
         transpose: state.embeddingTranspose, recorder: recordLayers ? recorder : undefined, activationDtype: dtype,
+        ...(decodeHidden ? { outputBuffer: decodeHidden } : {}),
         intermediatePrecision: /** @type {'f32' | 'two-f32'} */ (state.resolvedRuntimeSession?.runtime.session.intermediatePrecision),
         embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embeddingDtype }),
         embeddingStorageEncoding: getWeightMetadata(weight)?.storageEncoding ?? null,
@@ -351,7 +384,8 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       hidden = tensor.buffer;
     } else {
       if (input.activationBytes?.byteLength !== wireByteLength) throw new Error('Partition activation byte length mismatch.');
-      hidden = acquireBuffer(wireByteLength, undefined, 'resident_partition_input');
+      const useDecodeHiddenInput = !wireCast && decodeHidden !== null && wireByteLength <= decodeHidden.size;
+      hidden = useDecodeHiddenInput ? decodeHidden : acquireBuffer(wireByteLength, undefined, 'resident_partition_input');
       const uploadStarted = performance.now();
       if (wireCast) {
         const device = getDevice();
@@ -362,7 +396,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       if (wireCast) {
         const incoming = createTensor(hidden, 'f16', shape, 'resident_partition_wire');
         const decoded = recordLayers ? await recordCastF16ToF32(recorder, incoming) : await castF16ToF32(incoming);
-        boundaryOwner.trackTemporaryBuffer(hidden);
+        trackIfNotOwnedDecode(hidden);
         hidden = decoded.buffer;
       }
       timing.inputUploadMs = performance.now() - uploadStarted;
@@ -374,7 +408,8 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       const next = await processLayer(layer, previous, numTokens, prefill, context);
       if (!isGpuBufferInstance(next)) throw new Error('Resident partition layers must return GPU buffers.');
       hidden = next;
-      if (previous !== hidden) boundaryOwner.trackTemporaryBuffer(previous);
+      context.decodeBuffers?.swapPingPong();
+      if (previous !== hidden) trackIfNotOwnedDecode(previous);
       if (prefill && layer < partition.layerRange[1]
         && (layer - partition.layerRange[0] + 1) % chunkLayers === 0) {
         // Preserve only the boundary tensor while the completed chunk releases
@@ -383,7 +418,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
         try {
           recorder.getEncoder().copyBufferToBuffer(hidden, 0, carry, 0, byteLength);
         } catch (error) { releaseBuffer(carry); throw error; }
-        boundaryOwner.trackTemporaryBuffer(hidden);
+        trackIfNotOwnedDecode(hidden);
         hidden = carry;
         await submit(layer);
         signal.throwIfAborted();
@@ -421,7 +456,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
           state.operatorDiagnostics,
           { applySoftcap: true }
         );
-        boundaryOwner.trackTemporaryBuffer(hidden);
+        trackIfNotOwnedDecode(hidden);
         hidden = null;
         recordedLogitsBuffer = logits.logitsBuffer;
         if (!greedyArgmax && logits.logitsDtype === 'f16') {
@@ -456,6 +491,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
           timing.logitsMs = performance.now() - logitsStarted;
           timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
           await submit(partition.layerRange[1]);
+          finalSubmitCompleted = true;
           releaseProfile?.();
           releaseProfile = null;
           signal.throwIfAborted();
@@ -484,6 +520,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
         timing.logitsMs = performance.now() - logitsStarted;
         timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
         await submit(partition.layerRange[1]);
+        finalSubmitCompleted = true;
         recordedLogitsCompleted = true;
         releaseProfile?.();
         releaseProfile = null;
@@ -496,11 +533,12 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
     // declared boundary bytes past recorder cleanup; no borrowed GPU pointer escapes.
     output = acquireBuffer(byteLength, undefined, 'resident_partition_output');
     recorder.getEncoder().copyBufferToBuffer(hidden, 0, output, 0, byteLength);
-    boundaryOwner.trackTemporaryBuffer(hidden);
+    trackIfNotOwnedDecode(hidden);
     hidden = null;
     releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
     timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
     await submit(partition.layerRange[1]);
+    finalSubmitCompleted = true;
     releaseProfile?.();
     releaseProfile = null;
     signal.throwIfAborted();
@@ -538,11 +576,15 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       catch (error) { completionFailure = error; }
     }
     if (context) releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
-    if (hidden) {
-      if (recordLayers && recorder.getStats().submitted) releaseBuffer(hidden);
-      else boundaryOwner.trackTemporaryBuffer(hidden);
+    const recorderSubmitted = recorder.getStats().submitted;
+    if (hidden && !isOwnedDecodeBuffer(hidden)) {
+      if (recordLayers && recorderSubmitted) {
+        (finalSubmitCompleted ? releaseBuffer : discardBuffer)(hidden);
+      } else {
+        boundaryOwner.trackTemporaryBuffer(hidden);
+      }
     }
-    const submittedLogits = recordedLogitsBuffer !== null && recorder.getStats().submitted;
+    const submittedLogits = recordedLogitsBuffer !== null && recorderSubmitted;
     if (recordedLogitsBuffer && !submittedLogits) {
       recorder.trackTemporaryBuffer(recordedLogitsBuffer);
       recordedLogitsBuffer = null;
@@ -553,7 +595,8 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       (recordedLogitsCompleted ? releaseBuffer : discardBuffer)(recordedLogitsBuffer);
     }
     if (argmaxStaging) argmaxStaging.destroy();
-    if (output) (completionFailure ? discardBuffer : releaseBuffer)(output);
+    const outputUnconfirmed = completionFailure !== null || (recorderSubmitted && !finalSubmitCompleted);
+    if (output) (outputUnconfirmed ? discardBuffer : releaseBuffer)(output);
     if (completionFailure) throw new AggregateError(
       primaryFailure ? [primaryFailure, completionFailure] : [completionFailure],
       'Resident direct execution failed to confirm submitted-work completion.'
