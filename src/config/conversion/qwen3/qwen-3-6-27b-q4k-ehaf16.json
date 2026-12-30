@@ -278,12 +278,12 @@
       "q4_decode": {
         "kernel": "fused_matmul_q4.wgsl",
         "entry": "main_multicol",
-        "digest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b"
+        "digest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83"
       },
       "q4_decode_gemv": {
         "kernel": "fused_matmul_q4.wgsl",
         "entry": "main_gemv",
-        "digest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7"
+        "digest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888"
       },
       "rope": {
         "kernel": "rope.wgsl",
@@ -354,7 +354,7 @@
       "lm_head_q4": {
         "kernel": "fused_matmul_q4.wgsl",
         "entry": "main_gemv",
-        "digest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+        "digest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
         "constants": {
           "COLS_PER_WG": 64,
           "THREADS_PER_COL_GEMV": 4

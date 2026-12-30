@@ -6112,6 +6112,7 @@
         "tests/gpu/matmul-gemv-subgroup-gpu.test.js",
         "tests/gpu/matmul-gguf-pair-gpu.test.js",
         "tests/gpu/matmul-q41-columns-gpu.test.js",
+        "tests/gpu/matmul-q4k-f32-gpu.test.js",
         "tests/gpu/matmul-q4k-multicol-f16a-gpu.test.js",
         "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",
         "tests/gpu/matmul-register-tiled-gpu.test.js",
@@ -7853,6 +7854,7 @@
         "src/gpu/kernels/feature-check.js",
         "src/gpu/kernels/fp8.js",
         "src/gpu/kernels/fused_ffn.js",
+        "src/gpu/kernels/fused_matmul_q4.wgsl",
         "src/gpu/kernels/fused_matmul_q4_batched_f16acc_f16a.wgsl",
         "src/gpu/kernels/fused_matmul_q4_gemv_f16_products.wgsl",
         "src/gpu/kernels/fused_matmul_q4_widetile.wgsl",
@@ -8617,6 +8619,7 @@
     "src/gpu/kernels/codegen/includes/paired-elementary.wgsl.inc",
     "src/gpu/kernels/cross_entropy_loss.wgsl",
     "src/gpu/kernels/dequant_f16_out_vec4.wgsl",
+    "src/gpu/kernels/fused_matmul_q4.wgsl",
     "src/gpu/kernels/fused_matmul_q4_batched_f16acc_f16a.wgsl",
     "src/gpu/kernels/fused_matmul_q4_gemv_f16_products.wgsl",
     "src/gpu/kernels/fused_matmul_q4_widetile.wgsl",
@@ -8983,7 +8986,7 @@
     {
       "file": "tests/gpu/matmul-q4k-multicol-f16a-gpu.test.js",
       "kind": "asset",
-      "line": 239,
+      "line": 244,
       "expression": "new URL(`../../src/gpu/kernels/${spec.kernel}`, import.meta.url)"
     },
     {

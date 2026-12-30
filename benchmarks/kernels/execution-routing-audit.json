@@ -90,6 +90,11 @@
     },
     {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -265,6 +270,11 @@
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -326,6 +336,11 @@
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
       "kernelId": "lm_head_prefill_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "q4_decode_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -465,6 +480,11 @@
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -530,6 +550,11 @@
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -591,6 +616,11 @@
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
       "kernelId": "lm_head_prefill_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
+      "kernelId": "q4_decode_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1070,6 +1100,21 @@
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
+      "kernelId": "lm_head_q4",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
+      "kernelId": "q4_decode",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
       "kernelId": "rmsnorm",
       "status": "digest-mismatch"
     },
@@ -1175,6 +1220,21 @@
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
+      "kernelId": "lm_head_q4",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
+      "kernelId": "q4_decode",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -1215,6 +1275,21 @@
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
+      "kernelId": "lm_head_q4",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
+      "kernelId": "q4_decode",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -1241,6 +1316,11 @@
     {
       "manifestPath": "models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/manifest.json",
       "kernelId": "attn_stream",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/manifest.json",
+      "kernelId": "q4_decode_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1320,6 +1400,16 @@
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_q4",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -1375,6 +1465,21 @@
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
+      "kernelId": "lm_head_q4",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
+      "kernelId": "q4_decode",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
+      "kernelId": "q4_decode_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -1421,6 +1526,21 @@
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
       "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
+      "kernelId": "lm_head_q4",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
+      "kernelId": "q4_decode",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
+      "kernelId": "q4_decode_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1930,11 +2050,11 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -2008,7 +2128,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:7836c4f412270e1f18073b8807ad743e304c26171e725f8fcd69680eb3796348"
+      "digest": "sha256:2a19c69e9caee634f6fd684db81ebf8f15888f861dc5d37c3a177f4809accddd"
     },
     {
       "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
@@ -2876,11 +2996,11 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -2954,7 +3074,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:93ca41ec12eeb94ed0c73dc8c5db62a37aec4d3e01652e4343a1c7c0c9bdab12"
+      "digest": "sha256:d161610fb2fd441d352f601ccf29909c7fd391b6ae91427f893e629eee01ac8c"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
@@ -3089,11 +3209,11 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -3214,7 +3334,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -3261,7 +3381,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:e8a30996d602c58c219e72cd44e86a16548fc35b2330949bfe5f3cdeeb3833cb"
+      "digest": "sha256:ecd805a5850c1d605da85293609b0f92ad35a5e55a140fb41cda4f7c69e892cd"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
@@ -3580,11 +3700,11 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -3658,7 +3778,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:4effd0be2aba109891677424c4e3517254abb81e192854b7b42fb77f79e136a4"
+      "digest": "sha256:e3f82269709bed15987363ddff1465ec8657591586e25c39001835884345629a"
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
@@ -3793,11 +3913,11 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -3918,7 +4038,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -3965,7 +4085,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:5d42408a65ef5e2c5e1e46358cb162ac0ce7e089bf095033e64aef4d96e23082"
+      "digest": "sha256:90a97b2bc9966e99470f40efab719f6c835461e0dee4b1b6883ed9df032c8044"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
@@ -4100,11 +4220,11 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -4178,7 +4298,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:f07427f289c76a37a55bbaed4d5824e0b0df258df4eae4e35775e87f3408e3fb"
+      "digest": "sha256:21bbe03c752f0ec47f0c7e6c546c39f482edd1f3d31a149f64fbd3a845fef397"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
@@ -7476,7 +7596,7 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:c547743b9806fec47142c6a9f9ac2bd047981fd8cded46ce40dc01725e8aa71d",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
@@ -7486,7 +7606,7 @@
           "kernelId": "q4_decode",
           "key": "fused_matmul_q4.wgsl#main_multicol",
           "declaredDigest": "sha256:c97827b7ca42c0215756d91c7166106e189174c1a64fe473f0c017b3eb27188e",
-          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83",
           "registeredVariants": [
             "matmul/q4_fused_multicol"
           ],
@@ -7496,7 +7616,7 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:c547743b9806fec47142c6a9f9ac2bd047981fd8cded46ce40dc01725e8aa71d",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
@@ -7631,7 +7751,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -7660,7 +7780,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -7713,7 +7833,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:3fc208ecd5fe2fea6f0ae59efd90853e6f6ce96e5abbfab9bce161ae288903d9"
+      "digest": "sha256:04bc2f65181a81c93c158b835afb8445ca797bd0a41fd59d3d43d9a4bbf013a6"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
@@ -7777,31 +7897,31 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode",
           "key": "fused_matmul_q4.wgsl#main_multicol",
           "declaredDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
-          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83",
           "registeredVariants": [
             "matmul/q4_fused_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill",
@@ -7932,7 +8052,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -7961,7 +8081,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -8014,7 +8134,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:5dda0941f5561c6caded04baa331f0d7f63cbc7ae7da9ca46e6ef3b60bdaa30f"
+      "digest": "sha256:10c1d91e8c2d5cdd4b58681ccc920d7dd56f2c583c26bc5399bad99d380f6b2d"
     },
     {
       "manifestPath": "models/local/qwen-3-5-2b-q4k-ehaf16/manifest.json",
@@ -8078,7 +8198,7 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:c547743b9806fec47142c6a9f9ac2bd047981fd8cded46ce40dc01725e8aa71d",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
@@ -8088,7 +8208,7 @@
           "kernelId": "q4_decode",
           "key": "fused_matmul_q4.wgsl#main_multicol",
           "declaredDigest": "sha256:c97827b7ca42c0215756d91c7166106e189174c1a64fe473f0c017b3eb27188e",
-          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83",
           "registeredVariants": [
             "matmul/q4_fused_multicol"
           ],
@@ -8098,7 +8218,7 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:c547743b9806fec47142c6a9f9ac2bd047981fd8cded46ce40dc01725e8aa71d",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
@@ -8233,7 +8353,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -8262,7 +8382,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -8315,7 +8435,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:a847b85f2985169b52a6d4001a6c7f958bb1c7ac7ef27cf61588b1fe4e5edd0b"
+      "digest": "sha256:b0a2f1061d65569d970cf20d28982237c43ca82fd5575b5bc00e961b5e83b606"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
@@ -8379,31 +8499,31 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode",
           "key": "fused_matmul_q4.wgsl#main_multicol",
           "declaredDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
-          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83",
           "registeredVariants": [
             "matmul/q4_fused_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill",
@@ -8487,7 +8607,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:b5abb113eedea1a94c42f91541224385136965fd6be09529bde7d80541b0080e"
+      "digest": "sha256:b14995a95b6e1bcac886295d736a88ddfc14023a6c879fca78458f24bfce711d"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
@@ -8551,31 +8671,31 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode",
           "key": "fused_matmul_q4.wgsl#main_multicol",
           "declaredDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
-          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83",
           "registeredVariants": [
             "matmul/q4_fused_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill",
@@ -8706,7 +8826,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -8735,7 +8855,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -8788,7 +8908,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:b876df18cdb94de5770a01e6e0df1079b755c8d98050f7847215ffe62f79306b"
+      "digest": "sha256:1e7b3d681b80da4c182acbd121119c98a84f140d4830a8b84a88444840e21dc2"
     },
     {
       "manifestPath": "models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/manifest.json",
@@ -8832,11 +8952,11 @@
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_widetile",
@@ -8937,7 +9057,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -9160,7 +9280,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:e8fc48e7d2bc3aa26057973917e062c686ad22f32a99a3c511c58ffdab8a550a"
+      "digest": "sha256:95e4d88151606fc8436d41ff68cbbee775474ccdb199b13786e90e96923c0dda"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
@@ -9690,21 +9810,21 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill",
@@ -9864,7 +9984,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -10172,7 +10292,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:645609fcddbfda6208f52b4f3ccf9234cae75a96f1939445e4328faf410b5b29"
+      "digest": "sha256:dd4ddb09d74cf8c1564b2fab30320a26c084eda5b6e84462f4e2866287c42516"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
@@ -10276,31 +10396,31 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode",
           "key": "fused_matmul_q4.wgsl#main_multicol",
           "declaredDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
-          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83",
           "registeredVariants": [
             "matmul/q4_fused_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill",
@@ -10548,7 +10668,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:615d32677b50b1b797e580b853450bad7d7fe42d95fd3a3306917202b9225eb3"
+      "digest": "sha256:5f4ee4967a444d6df42b4cd3a998a12f36ffc4ad19756bcafff5425fcdfbf3fa"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
@@ -10642,31 +10762,31 @@
           "kernelId": "lm_head_q4",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode",
           "key": "fused_matmul_q4.wgsl#main_multicol",
           "declaredDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
-          "expectedDigest": "sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b",
+          "expectedDigest": "sha256:aa1ce3d0dc740de687622f1cf3d2e8014aa3e3c9605e0253b112201a998bce83",
           "registeredVariants": [
             "matmul/q4_fused_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_decode_gemv",
           "key": "fused_matmul_q4.wgsl#main_gemv",
           "declaredDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
-          "expectedDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+          "expectedDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
           "registeredVariants": [
             "matmul/q4_fused_gemv"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill",
@@ -10797,7 +10917,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -10826,7 +10946,7 @@
             "operation": "matmul",
             "variantId": "q4_fused_gemv",
             "descriptorDigest": "sha256:440643bda551aa2b051eb8e5da5c31272bea0652c33248c539233c04fbd622be",
-            "kernelDigest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+            "kernelDigest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
             "requires": [
               "subgroups"
             ]
@@ -10879,7 +10999,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:f68b1eae2323585c718623b9e0e516c00b079efeb4313c192a9a540affafef0d"
+      "digest": "sha256:1701882cb622810e5b7e89d5e0a0583423f8a1c308c0f2ee9621e86bcd762592"
     },
     {
       "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
@@ -12390,5 +12510,5 @@
       "digest": "sha256:cc8c84d1c54788984fcbc38fe37cd76fdf5cd1e6576284786da3caf0611fd5ad"
     }
   ],
-  "digest": "sha256:6e619678bc5bde424a5008d6a3766a3a19069b030259dfdda37f5a1489e27417"
+  "digest": "sha256:66d822448020047a0766823f0779c84ef805d714f668f670373185474a3c13ed"
 }

@@ -1,5 +1,3 @@
-// AUTO-GENERATED from src/gpu/kernels/fused_matmul_q4.wgsl.
-// Edit the source kernel and src/gpu/kernels/codegen/wgsl-variants.js, then run `npm run kernels:codegen:sync`.
 // Derived from fused_matmul_q4.wgsl: exact Q4_K arithmetic, GPU-selected expert rows.
 
 // Q4_K constants

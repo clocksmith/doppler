@@ -482,7 +482,7 @@
       "lm_head_q4": {
         "kernel": "fused_matmul_q4.wgsl",
         "entry": "main_gemv",
-        "digest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+        "digest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
         "constants": {
           "COLS_PER_WG": 64,
           "THREADS_PER_COL_GEMV": 4
@@ -491,7 +491,7 @@
       "q4_decode_gemv_stable": {
         "kernel": "fused_matmul_q4.wgsl",
         "entry": "main_gemv",
-        "digest": "sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7",
+        "digest": "sha256:88a04f44767db0bc797675b1f56a7a9b5390cab82903c7d6e85e1a13eee2c888",
         "precision": {
           "inputDtype": "f32",
           "outputDtype": "f32"

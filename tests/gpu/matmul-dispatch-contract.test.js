@@ -240,8 +240,13 @@ for (const variant of ['paired_f32', 'paired_f16', 'paired_q4k']) {
   assert.deepEqual(result.workgroups, [Math.ceil(N / colsPerWg), 1, 1]);
 }
 
-// === getMatmulConfig: q4_fused_multicol_f16a(_f32acc) constant override validation ===
-for (const variant of ['q4_fused_multicol_f16a', 'q4_fused_multicol_f16a_f32acc']) {
+// === getMatmulConfig: q4_fused_gemv / q4_fused_multicol(_f16a/_f32acc) constant override validation ===
+for (const variant of [
+  'q4_fused_gemv',
+  'q4_fused_multicol',
+  'q4_fused_multicol_f16a',
+  'q4_fused_multicol_f16a_f32acc',
+]) {
   const valid64x4 = getMatmulConfig(variant, { COLS_PER_WG: 64, THREADS_PER_COL_GEMV: 4 });
   assert.deepEqual(valid64x4.workgroupSize, [256, 1, 1]);
   assert.equal(valid64x4.variantMetadata.colsPerWg, 64);

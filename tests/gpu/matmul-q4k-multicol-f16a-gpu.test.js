@@ -128,7 +128,8 @@ function makeSentinelOut(N, owned) {
 }
 
 function makeActivationsF16(K, seed) {
-  const f16Bits = new Uint16Array(Math.max(4, Math.ceil(K / 2) * 2));
+  const paddedK = Math.max(4, Math.ceil(K / QK_K) * QK_K);
+  const f16Bits = new Uint16Array(paddedK);
   const f64Vals = new Float64Array(K);
   let s = (seed * 2246822519 + 3266489917) >>> 0;
   for (let k = 0; k < K; k++) {
@@ -138,6 +139,10 @@ function makeActivationsF16(K, seed) {
     f16Bits[k] = bits;
     f64Vals[k] = float16ToFloat32(bits);
   }
+  // Fill past-K padding up to the next 256-element boundary with a large nonzero
+  // sentinel so any out-of-bounds tail read past u.K fails loudly.
+  const padSentinel = float32ToFloat16(1000.0);
+  f16Bits.fill(padSentinel, K, paddedK);
   return { f16Bits, f64Vals };
 }
 

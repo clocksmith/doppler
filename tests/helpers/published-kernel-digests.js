@@ -41,6 +41,10 @@ const EARLIER_DIGESTS = {
   // Vectorized chunked shared-A Q4_K multicol f16a GEMV (+ f32acc alias).
   'fused_matmul_q4_multicol_f16a.wgsl#main_multicol_f16a': ['sha256:bde56c42f6e8a6b4bf5ceaf32b117c6a48c5341801976e049cd48b5f5a768e13'],
   'fused_matmul_q4_multicol_f16a_f32acc.wgsl#main_multicol_f16a_f32acc': ['sha256:6fa72c1d1d1091e5318161df337474ae2a87042a7e51103fcadef418f57659a9'],
+  // Vectorized chunked shared-A Q4_K f32 GEMV / multicol and decoupled standalone moe_route_q4_f32.
+  'fused_matmul_q4.wgsl#main_gemv': ['sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7'],
+  'fused_matmul_q4.wgsl#main_multicol': ['sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b'],
+  'moe_route_q4_f32.wgsl#main_multicol': ['sha256:22a02228b1425e2b7354b4e87c275f7b0de166925fd7cf30945d675c37aa86c8'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {
