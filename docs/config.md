@@ -525,7 +525,8 @@ With 2,000,000 the first token at 4,000 tokens comes 2 to 6% later, where two ru
 model, a process of its own each, is about the same at 4,000 tokens with and without the split (2,109 and
 2,123 MiB); at 8,000 it is 2,174 instead of 3,917. A kept context reads the last prompt token in a pass of
 its own. It keeps every bit against the same prompt split at that token, but against a prompt read in one
-pass the logits were up to 0.012 apart on the 0.8B files whose kernels use 16-bit products.
+pass the logits were up to 0.012 apart on the 0.8B files, whose prefill kernels use 16-bit products while
+single-token passes use 32-bit products (measured 2026-12-30).
 
 A prompt with an image is still read whole, because its embeddings are placed by their offset in the whole
 prompt; so is the text of `prefillWithEmbedding`, which returns a row for every token. A

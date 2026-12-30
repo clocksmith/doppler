@@ -17,7 +17,7 @@ const kernels = ['useLanesPrefillAttention', 'useF16ProductPrefillProjections'];
 
 for (const adapterInfo of [fixed32, rdna3, fixed64]) {
   assert.deepEqual(select(embedding, adapterInfo), kernels);
-  assert.deepEqual(select(text, adapterInfo), [...kernels, 'useF16ProductDecodeProjections']);
+  assert.deepEqual(select(text, adapterInfo), kernels);
   assert.deepEqual(select(narrowHeads, adapterInfo), ['useLanesPrefillAttention', 'useLanesDecodeAttention']);
 }
 // The kernels need 32-lane subgroup partitions: narrower ranges (8..32, 16..32) or unknown size keep the manifest graph.

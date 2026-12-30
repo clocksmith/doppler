@@ -1,6 +1,6 @@
 import { widenToF32CorrectnessFallback } from './execution-graph/correctness-fallback.js';
 export { widenToF32CorrectnessFallback } from './execution-graph/correctness-fallback.js';
-import { useF16ProductDecodeProjections, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useLanesDecodeAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
+import { useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useLanesDecodeAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
 export { swapPrefillAttention, useF16ProductDecodeProjections, useF16ProductPrefillProjections, useHead256SmallPrefillAttention, useLanesDecodeAttention, useLanesPrefillAttention } from './execution-graph/prefill-attention.js';
 import { widenAttentionKvToF32 } from './execution-graph/kv-storage.js';
 export { widenAttentionKvToF32 } from './execution-graph/kv-storage.js';
@@ -118,7 +118,6 @@ export const TRANSFORMS = Object.freeze({
   useHead256SmallPrefillAttention,
   useLanesPrefillAttention,
   useLanesDecodeAttention,
-  useF16ProductDecodeProjections,
   useF16ProductPrefillProjections,
   disableRetainQ4KMaterialization,
   useQwenF16PrimaryMatmuls,

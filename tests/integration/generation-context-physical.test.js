@@ -49,9 +49,9 @@ try {
     left.rows.forEach((row, r) => row.forEach((value, i) => { if (!Object.is(value, right.rows[r][i])) different++; }));
     assert.equal(different, 0, message);
   };
-  // A context computes the last prompt token in a pass of its own. The kernels with 16-bit products
-  // round one token and several differently, so against a prompt read in one pass logits differ by
-  // 0.008 to 0.012 (Apple M6, 2026-12-27, Qwen 3.5 0.8B). Without those kernels it is 0.0003 at most.
+  // A context computes the last prompt token in a pass of its own. On Qwen 3.5 0.8B prefill uses
+  // 16-bit products while a single-token pass does not, so against a prompt read in one pass logits
+  // differ by 0.0066 to 0.0120 (Apple M6, 2026-12-30, Qwen 3.5 0.8B). Without those kernels it is 0.0003 at most.
   // The limit is that measurement and a margin: a guard on how far two splits drift apart. Whether a
   // checkpoint is right is asked bit for bit, below.
   const roundsProducts = pipeline.executionV1State.appliedTransforms.some(name => /^useF16Product/.test(name));

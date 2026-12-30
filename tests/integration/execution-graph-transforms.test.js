@@ -1265,7 +1265,7 @@ function buildFusedF16Graph() {
   for (const [modelId, expected] of [
     ['lfm2-5-1-2b-instruct-q4k-ehf16-af32', ['useLanesPrefillAttention', 'useLanesDecodeAttention']],
     ['qwen-3-embedding-0-6b-q4k-ehf16-af32', ['useLanesPrefillAttention', 'useF16ProductPrefillProjections']],
-    ['qwen-3-5-0-8b-q4k-ehaf16', ['useLanesPrefillAttention', 'useF16ProductPrefillProjections', 'useF16ProductDecodeProjections']],
+    ['qwen-3-5-0-8b-q4k-ehaf16', ['useLanesPrefillAttention', 'useF16ProductPrefillProjections']],
   ]) {
     for (const adapterInfo of [
       { vendor: 'apple', architecture: 'metal-3', subgroupMinSize: 32, subgroupMaxSize: 32 },
