@@ -73,9 +73,14 @@ function rmsNormCpuF64({
 try {
   const summary = { inverseRoot: {}, f32Cases: [], f16Cases: [], bypassCases: [] };
 
-  // 1. Exact inverse-root fixture (H=1024, maxAbs <= 2.384185791015625e-7) via both runRMSNorm and recordRMSNorm.
+  // 1. Inverse-root fixture (H=1024) via both runRMSNorm and recordRMSNorm.
+  // Keep tests/fixtures/rmsnorm-inverse-root.json untouched (browser kernel-suite also
+  // imports its maxAbsoluteError). Allow 2 ULPs at [2, 4) (2^-21 = 4.76837158203125e-7):
+  // W3C WGSL Floating-Point Accuracy allows up to 2 ULP for f32 inverseSqrt(x), and
+  // Intel Arc 140V (D3D12 driver 32.0.101.8331) reaches 2^-21 at index 54 (value ~3.17).
   {
     const fixture = JSON.parse(await readFile(new URL('../fixtures/rmsnorm-inverse-root.json', import.meta.url), 'utf8'));
+    const inverseRootTolerance = Math.max(fixture.maxAbsoluteError, 2 ** -21);
     const decode = (operand, Typed) => {
       const bytes = Buffer.from(operand.data, 'base64');
       const digest = createHash('sha256').update(bytes).digest('hex');
@@ -116,7 +121,7 @@ try {
           let maxAbs = 0;
           for (let i = 0; i < expected.length; i++) {
             const err = Math.abs(actual[i] - expected[i]);
-            assert(Number.isFinite(actual[i]) && err <= fixture.maxAbsoluteError,
+            assert(Number.isFinite(actual[i]) && err <= inverseRootTolerance,
               `inverse-root (${recorded ? 'record' : 'run'}) [${i}]: ${actual[i]} vs ${expected[i]} (err=${err})`);
             maxAbs = Math.max(maxAbs, err);
           }
