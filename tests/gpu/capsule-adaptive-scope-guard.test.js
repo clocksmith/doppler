@@ -117,6 +117,14 @@ const f32Path = {
   prefill: { steps: [{ op: 'ffn_gate', kernel: 'matmul_f32.wgsl', entry: 'main' }] },
 };
 
+const f16wF32aPath = {
+  id: 'capsule-f16w-f32a-path',
+  name: 'Capsule F16W F32A Path',
+  activationDtype: 'f32',
+  decode: { steps: [{ op: 'ffn_gate', kernel: 'matmul_f16w_f32a.wgsl', entry: 'main' }] },
+  prefill: { steps: [{ op: 'ffn_gate', kernel: 'matmul_f16w_f32a.wgsl', entry: 'main' }] },
+};
+
 const wideTilePath = {
   id: 'capsule-q4k-widetile-path',
   name: 'Capsule Q4K WideTile Path',
@@ -372,6 +380,45 @@ try {
     select: () => selectMatmulVariantAndFlags(
       'run', 16, 2048, 2048, 'f16', 'q4k', true, 'f16',
       { phaseOverride: 'prefill', useTiledQ4KPrefill: true }
+    ).variant,
+  });
+
+  // Site 10: path-override f16w_f32a -> f16w_f32a_tiled
+  await assertAdaptiveScopeTriad({
+    label: 'Site 10: path-override f16w_f32a -> f16w_f32a_tiled',
+    operation: 'matmul',
+    pinnedVariant: 'f16w_f32a',
+    upgradedVariant: 'f16w_f32a_tiled',
+    select: () => selectMatmulVariantAndFlags(
+      'run', 64, 2048, 256, 'f32', 'f16', true, 'f32',
+      { role: 'ffn_gate', layerIdx: 0, phaseOverride: 'prefill', kernelPath: f16wF32aPath }
+    ).variant,
+  });
+
+  // Site 11: auto-select selectMatmulKernel f16w_f32a -> f16w_f32a_tiled (direct and via selectMatmulVariantAndFlags)
+  await assertAdaptiveScopeTriad({
+    label: 'Site 11a: direct selectMatmulKernel f16w_f32a -> f16w_f32a_tiled',
+    operation: 'matmul',
+    pinnedVariant: 'f16w_f32a',
+    upgradedVariant: 'f16w_f32a_tiled',
+    select: () => selectMatmulKernel({
+      outputDtype: 'f32',
+      aDtype: 'f32',
+      bDtype: 'f16',
+      isPrefill: true,
+      prefillRows: 64,
+      prefillCols: 2048,
+      transposeB: true,
+    }),
+  });
+
+  await assertAdaptiveScopeTriad({
+    label: 'Site 11b: auto selectMatmulVariantAndFlags f16w_f32a -> f16w_f32a_tiled',
+    operation: 'matmul',
+    pinnedVariant: 'f16w_f32a',
+    upgradedVariant: 'f16w_f32a_tiled',
+    select: () => selectMatmulVariantAndFlags(
+      'run', 64, 2048, 256, 'f32', 'f16', true, 'f32', {}
     ).variant,
   });
 

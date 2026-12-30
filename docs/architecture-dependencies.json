@@ -6432,6 +6432,7 @@
         "tests/inference/manifest-unsupported-contract.test.js",
         "tests/inference/matmul-compensated-f32-contract.test.js",
         "tests/inference/matmul-compensated-f32-gpu.test.js",
+        "tests/inference/matmul-f16w-f32a-tiled-selection.test.js",
         "tests/inference/matmul-f32-gemv-contract.test.js",
         "tests/inference/matmul-f32-gemv-gpu.test.js",
         "tests/inference/matmul-f32-subgroup-contract.test.js",
@@ -8940,7 +8941,7 @@
     {
       "file": "tests/gpu/capsule-adaptive-scope-guard.test.js",
       "kind": "dynamic",
-      "line": 250,
+      "line": 258,
       "expression": "import(matmulSelectionUrl)"
     },
     {
