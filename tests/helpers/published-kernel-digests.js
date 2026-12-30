@@ -45,6 +45,8 @@ const EARLIER_DIGESTS = {
   'fused_matmul_q4.wgsl#main_gemv': ['sha256:02029c2254c8ddb4c2051c4322e6b11ddbcf555e27d233e7fe73277edfa0f3f7'],
   'fused_matmul_q4.wgsl#main_multicol': ['sha256:53d5573ae047f553dac3c226507c6e1d80a2a2a2939acb65acd8092dd229677b'],
   'moe_route_q4_f32.wgsl#main_multicol': ['sha256:22a02228b1425e2b7354b4e87c275f7b0de166925fd7cf30945d675c37aa86c8'],
+  // Vectorized chunked shared-A Q4_K batched multicol shared prefill matmul.
+  'fused_matmul_q4_batched_multicol_shared.wgsl#main': ['sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {

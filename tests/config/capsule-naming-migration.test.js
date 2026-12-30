@@ -71,6 +71,9 @@ for (const entry of manifest.files) {
       'sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585',
     'sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f':
       'sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7',
+    // Vectorized chunked shared-A Q4_K batched multicol shared prefill matmul.
+    'sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6':
+      'sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103',
   };
   // Membership of the archived key in shaderChanges permits that shader's digest to have advanced to KERNEL_REF_CONTENT_DIGESTS.
   for (const [id, kernel] of Object.entries(expected.execution.kernels)) {

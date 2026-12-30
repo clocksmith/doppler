@@ -36,8 +36,28 @@ export function validateMatmulWorkgroupCapacity(config) {
   }
 }
 
-/** @type {import('./matmul-workgroup-capacity.js').validateMulticolF16aConstants} */
-export function validateMulticolF16aConstants(config, workgroupSize, variantMetadata, constants) {
+/** @type {import('./matmul-workgroup-capacity.js').validateQ4KMatmulConstants} */
+export function validateQ4KMatmulConstants(config, workgroupSize, variantMetadata, constants) {
+  if (config.variant === 'q4_fused_batched_multicol_shared') {
+    const effectiveWgX = constants?.WORKGROUP_X !== undefined ? constants.WORKGROUP_X : (workgroupSize[0] ?? 32);
+    const effectiveTileM = constants?.TILE_M !== undefined ? constants.TILE_M : (variantMetadata?.tileM ?? 4);
+    const effectiveCols = constants?.COLS_PER_WG !== undefined ? constants.COLS_PER_WG : (variantMetadata?.colsPerWg ?? 8);
+    const effectiveThreads = constants?.THREADS_PER_COL !== undefined ? constants.THREADS_PER_COL : 4;
+    if (
+      typeof effectiveWgX !== 'number' || !Number.isSafeInteger(effectiveWgX) || effectiveWgX <= 0 || effectiveWgX > 32
+      || typeof effectiveTileM !== 'number' || !Number.isSafeInteger(effectiveTileM) || effectiveTileM <= 0 || effectiveTileM > 4
+      || typeof effectiveCols !== 'number' || !Number.isSafeInteger(effectiveCols) || effectiveCols <= 0 || effectiveCols > 8
+      || typeof effectiveThreads !== 'number' || !Number.isSafeInteger(effectiveThreads) || effectiveThreads <= 0 || effectiveThreads > 4
+      || effectiveCols * effectiveThreads !== effectiveWgX
+    ) {
+      throw new Error(
+        `Matmul kernel "${config.variant}" requires positive integers WORKGROUP_X <= 32, TILE_M <= 4, `
+        + `COLS_PER_WG <= 8, and THREADS_PER_COL <= 4 with COLS_PER_WG * THREADS_PER_COL === WORKGROUP_X `
+        + `(got WORKGROUP_X=${effectiveWgX}, TILE_M=${effectiveTileM}, COLS_PER_WG=${effectiveCols}, THREADS_PER_COL=${effectiveThreads}).`
+      );
+    }
+    return;
+  }
   if (
     config.variant !== 'q4_fused_gemv'
     && config.variant !== 'q4_fused_multicol'

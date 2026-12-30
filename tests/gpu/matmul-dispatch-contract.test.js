@@ -338,6 +338,56 @@ for (const variant of [
 
   const result = calculateMatmulDispatch('q4_fused_batched_multicol_shared', true, false, M, N, config);
   assert.deepEqual(result.workgroups, [Math.ceil(N / colsPerWg), Math.ceil(M / tileM), 1]);
+
+  // Valid overrides update dispatch grid and pass validation
+  const tileM2 = getMatmulConfig('q4_fused_batched_multicol_shared', { TILE_M: 2 });
+  assert.equal(tileM2.variantMetadata.tileM, 2);
+  const dispatchTileM2 = calculateMatmulDispatch('q4_fused_batched_multicol_shared', true, false, false, 7, 33, tileM2);
+  assert.deepEqual(dispatchTileM2.workgroups, [Math.ceil(33 / 8), Math.ceil(7 / 2), 1]);
+
+  const custom4x1 = getMatmulConfig('q4_fused_batched_multicol_shared', {
+    TILE_M: 1,
+    COLS_PER_WG: 4,
+    THREADS_PER_COL: 1,
+    WORKGROUP_X: 4,
+  });
+  assert.equal(custom4x1.variantMetadata.tileM, 1);
+  assert.equal(custom4x1.variantMetadata.colsPerWg, 4);
+
+  const custom2x4x2 = getMatmulConfig('q4_fused_batched_multicol_shared', {
+    TILE_M: 2,
+    COLS_PER_WG: 4,
+    THREADS_PER_COL: 2,
+    WORKGROUP_X: 8,
+  });
+  assert.equal(custom2x4x2.variantMetadata.tileM, 2);
+  assert.equal(custom2x4x2.variantMetadata.colsPerWg, 4);
+
+  // Invalid overrides throw before dispatch
+  assert.throws(
+    () => getMatmulConfig('q4_fused_batched_multicol_shared', { TILE_M: 0 }),
+    /TILE_M <= 4/
+  );
+  assert.throws(
+    () => getMatmulConfig('q4_fused_batched_multicol_shared', { TILE_M: 5 }),
+    /TILE_M <= 4/
+  );
+  assert.throws(
+    () => getMatmulConfig('q4_fused_batched_multicol_shared', { COLS_PER_WG: 4 }),
+    /COLS_PER_WG \* THREADS_PER_COL === WORKGROUP_X/
+  );
+  assert.throws(
+    () => getMatmulConfig('q4_fused_batched_multicol_shared', { WORKGROUP_X: 64, COLS_PER_WG: 8, THREADS_PER_COL: 8 }),
+    /WORKGROUP_X <= 32/
+  );
+  assert.throws(
+    () => getMatmulConfig('q4_fused_batched_multicol_shared', { COLS_PER_WG: 9, THREADS_PER_COL: 1, WORKGROUP_X: 9 }),
+    /COLS_PER_WG <= 8/
+  );
+  assert.throws(
+    () => getMatmulConfig('q4_fused_batched_multicol_shared', { THREADS_PER_COL: 0 }),
+    /THREADS_PER_COL <= 4/
+  );
 }
 
 // === calculateMatmulDispatch: f16_tiled prefill variant ===

@@ -1,7 +1,7 @@
 import type { KernelConfig } from './kernel-configs.js';
 
 export declare function validateMatmulWorkgroupCapacity(config: KernelConfig): void;
-export declare function validateMulticolF16aConstants(
+export declare function validateQ4KMatmulConstants(
   config: KernelConfig,
   workgroupSize: readonly number[],
   variantMetadata: KernelConfig['variantMetadata'],
