@@ -77,10 +77,7 @@ fn main(
     let row_base = wg_id.y * TILE_M;
     let active_rows = select(0u, min(TILE_M, u.M - row_base), row_base < u.M);
 
-    var acc0: f32 = 0.0;
-    var acc1: f32 = 0.0;
-    var acc2: f32 = 0.0;
-    var acc3: f32 = 0.0;
+    var acc: array<f32, MAX_TILE_M> = array<f32, MAX_TILE_M>(0.0, 0.0, 0.0, 0.0);
 
     let num_blocks = select(0u, min(u.num_blocks_per_row, (u.K + QK_K - 1u) / QK_K), u.K > 0u);
     let row_block_base = col * u.num_blocks_per_row;
@@ -191,34 +188,13 @@ fn main(
                 let a_e = lb * QK_K_VEC4 + p * 16u + half * 4u;
                 let a_o = a_e + SUBBLOCK_VEC4;
 
-                acc0 = acc0
-                    + dot(shared_A[a_e + 0u], w0e) + dot(shared_A[a_o + 0u], w0o)
-                    + dot(shared_A[a_e + 1u], w1e) + dot(shared_A[a_o + 1u], w1o)
-                    + dot(shared_A[a_e + 2u], w2e) + dot(shared_A[a_o + 2u], w2o)
-                    + dot(shared_A[a_e + 3u], w3e) + dot(shared_A[a_o + 3u], w3o);
-                if (active_rows > 1u) {
-                    let s1 = CHUNK_K_VEC4;
-                    acc1 = acc1
-                        + dot(shared_A[s1 + a_e + 0u], w0e) + dot(shared_A[s1 + a_o + 0u], w0o)
-                        + dot(shared_A[s1 + a_e + 1u], w1e) + dot(shared_A[s1 + a_o + 1u], w1o)
-                        + dot(shared_A[s1 + a_e + 2u], w2e) + dot(shared_A[s1 + a_o + 2u], w2o)
-                        + dot(shared_A[s1 + a_e + 3u], w3e) + dot(shared_A[s1 + a_o + 3u], w3o);
-                }
-                if (active_rows > 2u) {
-                    let s2 = 2u * CHUNK_K_VEC4;
-                    acc2 = acc2
-                        + dot(shared_A[s2 + a_e + 0u], w0e) + dot(shared_A[s2 + a_o + 0u], w0o)
-                        + dot(shared_A[s2 + a_e + 1u], w1e) + dot(shared_A[s2 + a_o + 1u], w1o)
-                        + dot(shared_A[s2 + a_e + 2u], w2e) + dot(shared_A[s2 + a_o + 2u], w2o)
-                        + dot(shared_A[s2 + a_e + 3u], w3e) + dot(shared_A[s2 + a_o + 3u], w3o);
-                }
-                if (active_rows > 3u) {
-                    let s3 = 3u * CHUNK_K_VEC4;
-                    acc3 = acc3
-                        + dot(shared_A[s3 + a_e + 0u], w0e) + dot(shared_A[s3 + a_o + 0u], w0o)
-                        + dot(shared_A[s3 + a_e + 1u], w1e) + dot(shared_A[s3 + a_o + 1u], w1o)
-                        + dot(shared_A[s3 + a_e + 2u], w2e) + dot(shared_A[s3 + a_o + 2u], w2o)
-                        + dot(shared_A[s3 + a_e + 3u], w3e) + dot(shared_A[s3 + a_o + 3u], w3o);
+                for (var m: u32 = 0u; m < active_rows; m = m + 1u) {
+                    let s = m * CHUNK_K_VEC4;
+                    acc[m] = acc[m]
+                        + dot(shared_A[s + a_e + 0u], w0e) + dot(shared_A[s + a_o + 0u], w0o)
+                        + dot(shared_A[s + a_e + 1u], w1e) + dot(shared_A[s + a_o + 1u], w1o)
+                        + dot(shared_A[s + a_e + 2u], w2e) + dot(shared_A[s + a_o + 2u], w2o)
+                        + dot(shared_A[s + a_e + 3u], w3e) + dot(shared_A[s + a_o + 3u], w3o);
                 }
             }
         }
@@ -229,10 +205,9 @@ fn main(
     }
 
     let c_off = col_in_wg * MAX_EFF_TPC + lane_in_col;
-    partial_sums[0u * (MAX_COLS_PER_WG * MAX_EFF_TPC) + c_off] = acc0;
-    if (TILE_M > 1u) { partial_sums[1u * (MAX_COLS_PER_WG * MAX_EFF_TPC) + c_off] = acc1; }
-    if (TILE_M > 2u) { partial_sums[2u * (MAX_COLS_PER_WG * MAX_EFF_TPC) + c_off] = acc2; }
-    if (TILE_M > 3u) { partial_sums[3u * (MAX_COLS_PER_WG * MAX_EFF_TPC) + c_off] = acc3; }
+    for (var m: u32 = 0u; m < active_rows; m = m + 1u) {
+        partial_sums[m * (MAX_COLS_PER_WG * MAX_EFF_TPC) + c_off] = acc[m];
+    }
     workgroupBarrier();
 
     if (col_valid && lane_in_col < active_rows) {

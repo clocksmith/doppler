@@ -1808,7 +1808,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -1995,7 +1995,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:4fd6c06a9c23379dedadd5c0fdd4783629ee4f6c47bf10c9a8be531b04ee21ee"
+      "digest": "sha256:f1ee529edfbcf6d362ec8681a7fdad77ca5df85a666f0e4e2be616ef048b65f3"
     },
     {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
@@ -2150,7 +2150,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -2218,7 +2218,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:9b2ae35b6718ff3025a8b85503ec1437f26202195f78635c14ec31c5e12b29e4"
+      "digest": "sha256:b655f73adccb3f10cbd01cdb6bec55e2538bb17999301e3103a9d94a549fe322"
     },
     {
       "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
@@ -2302,7 +2302,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -2489,7 +2489,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:857022c7a59783859bc258b73b5490833330162f2ee17c4d7d0cf8759764b757"
+      "digest": "sha256:7cb0d44bbdf33d36d16de278fdfe85541838a1d9aed1f6383860d5af958a971c"
     },
     {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
@@ -3096,7 +3096,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -3164,7 +3164,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:16750bb43468c9b4e94fc7a16f7037035b65fc4395c76e7b834555ebb30f19f2"
+      "digest": "sha256:7f87b2e7cb0f38051b138521cfe80671b2db002f55af2ceb2e3b1705a3ba02c2"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
@@ -3309,7 +3309,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -3471,7 +3471,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:8e2cf75e64873d91bcd9b8c9563f9970494079da67ca55137abb60b327248c67"
+      "digest": "sha256:8405937460d4679a5ba6d128922c78862c73202d47f4015cf766dd294ad737d6"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
@@ -3800,7 +3800,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -3868,7 +3868,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:00e5a76dd223f811389262d4018b146cd7af8e4afb13b6c6b447bf2078502ed0"
+      "digest": "sha256:75794b83f1ec33e6f62d4a6fbb81c6f68eee731821fbb2d908783af100b693de"
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
@@ -4013,7 +4013,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -4175,7 +4175,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:7342b1d0f895c16fc49e3f53abd346b0fb4b59efa3f4776fe5fcd6184d846865"
+      "digest": "sha256:20d383ad3ebea107133dee35956a34ad2025e5db739e947553786db4fa6b63e7"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
@@ -4320,7 +4320,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -4388,7 +4388,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:6500e96c707ce9f61d1b3f6d85072798aa661d7f11f45b48a371201c7ab54694"
+      "digest": "sha256:81996e9ca10e9156a49001b3947211ec0f8a6323465bcea62a3f74ceb1e1f00d"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
@@ -4523,7 +4523,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -4673,7 +4673,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:0e11f2256747c92939b70be5616361875b96adeb1d03954db2313910de26c744"
+      "digest": "sha256:377002eedbe196daf96215f332e1786e8b806d7209e6caae7f0c7d86fc3ad3fd"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
@@ -4808,7 +4808,7 @@
           "kernelId": "q4_prefill_shared",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -4958,7 +4958,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:39ceb6feddb14aedadcd0506b39b203c5b4bfe9c35e76c5aa3514e61a025a89e"
+      "digest": "sha256:d8c491215c7763b92ce46b668d14d327ba6fbb67f850a14f5eb2c0cf1fa194ed"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
@@ -7716,7 +7716,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -7923,7 +7923,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:a723a092e2b48fa38ea7d4b6f0c315fc7ad12242e950c3742d6c299de3ce0618"
+      "digest": "sha256:2a0a4aef1e9c4c6a5dd958adb4ac26e53f71f337ec0e1ccb4969e7bbcac310d3"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
@@ -8017,7 +8017,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -8224,7 +8224,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:2367cec5755cb3d46c1eb7b3caf46c318334fff553c53fdb15673be030dce15b"
+      "digest": "sha256:360d15dee9e7064747585b49ee4f5f18f94e8c8eae887176374387361e092e26"
     },
     {
       "manifestPath": "models/local/qwen-3-5-2b-q4k-ehaf16/manifest.json",
@@ -8318,7 +8318,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -8525,7 +8525,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:01e3e98df19d431d761f7522d84318de039e49179ee857ca58d96183dc2ae961"
+      "digest": "sha256:fb3948df53a7d81df456fcb297475b9e1dc31249ad39c09df94a0a57ed80fe2f"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
@@ -8619,7 +8619,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -8697,7 +8697,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:bad90a86f6651a121f2b7125e8b7f4d659d8415e795ff0b2e4500699f80ca9bf"
+      "digest": "sha256:3a7579966b0c182f7efc829b19a05a5d28981acf29666097651ced8ff264b76c"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
@@ -8791,7 +8791,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -8998,7 +8998,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:99511bb7c5e8ebda007c9e7bfc42ae145f7cb98e1ad69826924add077a45cd76"
+      "digest": "sha256:e8e312efd740ffb88028edbe31034f0f3600d1dfb44684782fe481afa512db78"
     },
     {
       "manifestPath": "models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/manifest.json",
@@ -9920,7 +9920,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -10382,7 +10382,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:258898dc6d6494e26816974d6a2c7887d8b3c6b21258658ce7f0ed703c6bd80d"
+      "digest": "sha256:372fa420185a2edb7b6228359f114e0f7b9e15b0403eef5fa5f315ae794b5818"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
@@ -10516,7 +10516,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -10758,7 +10758,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:abf8af120b5d89b452b44df2cb362834301446013785ad84e32ac08035297125"
+      "digest": "sha256:d624b99288fc75e5f63a65e00eb840f295e3c7fecfc8b834ad822bd0c8faa4e9"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
@@ -10882,7 +10882,7 @@
           "kernelId": "q4_prefill",
           "key": "fused_matmul_q4_batched_multicol_shared.wgsl#main",
           "declaredDigest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6",
-          "expectedDigest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+          "expectedDigest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
           "registeredVariants": [
             "matmul/q4_fused_batched_multicol_shared"
           ],
@@ -11089,7 +11089,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:c3bf7f636cf354c25cd29d289c731dc67246104a114a59d767b2d7a6483e360e"
+      "digest": "sha256:a39ac8f9b176cf58454331220b34315f2208ffb429d9aba39d0f2294e01b26a3"
     },
     {
       "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
@@ -12600,5 +12600,5 @@
       "digest": "sha256:cc8c84d1c54788984fcbc38fe37cd76fdf5cd1e6576284786da3caf0611fd5ad"
     }
   ],
-  "digest": "sha256:aa3d04394da287a9219e3490d43aa8c2a025cfe91012005ea7a88348d0ebaa43"
+  "digest": "sha256:4966837a94b4da81f4f59081acb83579b0aa3b4b7bbcd7f8b8f6f6b5471f25e7"
 }

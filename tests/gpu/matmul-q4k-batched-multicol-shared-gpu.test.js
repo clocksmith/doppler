@@ -12,13 +12,18 @@ import { float32ToFloat16, float16ToFloat32 } from '../../src/formats/float16.js
 const KERNEL_FILE = 'fused_matmul_q4_batched_multicol_shared.wgsl';
 const ENTRY = 'main';
 const REF_KEY = `${KERNEL_FILE}#${ENTRY}`;
-const PREVIOUS_DIGEST = 'sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6';
+const PREVIOUS_DIGESTS = [
+  'sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6',
+  'sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103',
+];
 
 {
   const currentDigest = `sha256:${KERNEL_REF_CONTENT_DIGESTS[REF_KEY]}`;
   assert.ok(KERNEL_REF_CONTENT_DIGESTS[REF_KEY], `missing current digest for ${REF_KEY}`);
-  assert.notEqual(currentDigest, PREVIOUS_DIGEST, `${REF_KEY} digest should have rotated`);
-  assert.equal(isPublishedKernelDigest({ kernel: KERNEL_FILE, entry: ENTRY }, PREVIOUS_DIGEST), true);
+  for (const prev of PREVIOUS_DIGESTS) {
+    assert.notEqual(currentDigest, prev, `${REF_KEY} digest should have rotated past ${prev}`);
+    assert.equal(isPublishedKernelDigest({ kernel: KERNEL_FILE, entry: ENTRY }, prev), true);
+  }
   assert.equal(isPublishedKernelDigest({ kernel: KERNEL_FILE, entry: ENTRY }, currentDigest), true);
 
   assert.equal(getMatmulConfig('q4_fused_batched_multicol_shared', { TILE_M: 2 }).variantMetadata.tileM, 2);
@@ -435,6 +440,158 @@ for (const [M, N] of [[0, 9], [3, 0]]) {
     for (let s = 0; s < SENTINEL_COUNT; s++) {
       assert.equal(out[s], SENTINEL_F32, `M=${M} N=${N} grid=${dispatchGrid} sentinel+${s} overwritten`);
     }
+  }
+}
+
+// =========================================================================
+// 2f–2i. Bitwise (Uint32Array) row-invariance checks
+// =========================================================================
+
+function f32Bits(arr, count) {
+  return new Uint32Array(arr.buffer, arr.byteOffset, count);
+}
+
+function makeRepeatedRowActivations(rowF32, M) {
+  const K = rowF32.length;
+  const out = new Float32Array(M * K);
+  for (let m = 0; m < M; m++) {
+    out.set(rowF32, m * K);
+  }
+  return out;
+}
+
+function assertAllRowsBitwiseEqualToSingleRow(outF32, refBits, M, N, label) {
+  const outBits = f32Bits(outF32, M * N);
+  for (let m = 0; m < M; m++) {
+    const base = m * N;
+    for (let c = 0; c < N; c++) {
+      if (outBits[base + c] !== refBits[c]) {
+        assert.fail(
+          `${label} row=${m} col=${c}: bit mismatch got=0x${outBits[base + c].toString(16)} (${outF32[base + c]}) ` +
+          `vs M=1 ref=0x${refBits[c].toString(16)}`
+        );
+      }
+    }
+  }
+  for (let s = 0; s < SENTINEL_COUNT; s++) {
+    assert.equal(outF32[M * N + s], SENTINEL_F32, `${label}: sentinel+${s} overwritten`);
+  }
+}
+
+// 2f. Same row at every tile position: TILE_M=1..4, M=1..8 and 128, K=1024 (>1 chunk).
+{
+  const N = 32;
+  const K = 1024;
+  const alpha = 1.0;
+  const { f32: singleRow, f64: singleRowF64 } = makeActivationsF32(1, K, 8101);
+  const { words, numBlocks } = makeQ4KWeightsAndRef(1, N, K, singleRowF64, alpha, 8201);
+  for (const tileM of [1, 2, 3, 4]) {
+    const constants = { TILE_M: tileM };
+    const refOut = await runKernel({ constants, M: 1, N, K, alpha, aF32: singleRow, bWords: words, numBlocks });
+    const refBits = f32Bits(refOut, N);
+    for (const M of [1, 2, 3, 4, 5, 6, 7, 8, 128]) {
+      const aRep = makeRepeatedRowActivations(singleRow, M);
+      const out = await runKernel({ constants, M, N, K, alpha, aF32: aRep, bWords: words, numBlocks });
+      assertAllRowsBitwiseEqualToSingleRow(out, refBits, M, N, `same-row TILE_M=${tileM} M=${M} K=${K}`);
+    }
+  }
+}
+
+// 2g. Odd shapes: K not a multiple of 256 (both odd block count K=1029 [5 blocks] and K=1301 [6 blocks]),
+//     N not a multiple of 8 (N=29), alpha !== 1 (0.375).
+for (const K of [1029, 1301]) {
+  const N = 29;
+  const alpha = 0.375;
+  const { f32: singleRow, f64: singleRowF64 } = makeActivationsF32(1, K, 8300 + K);
+  const { words, numBlocks } = makeQ4KWeightsAndRef(1, N, K, singleRowF64, alpha, 8400 + K);
+  for (const tileM of [2, 3, 4]) {
+    const constants = { TILE_M: tileM };
+    const refOut = await runKernel({ constants, M: 1, N, K, alpha, aF32: singleRow, bWords: words, numBlocks });
+    const refBits = f32Bits(refOut, N);
+    for (const M of [2, 3, 4, 5, 7, 8]) {
+      const aRep = makeRepeatedRowActivations(singleRow, M);
+      const out = await runKernel({ constants, M, N, K, alpha, aF32: aRep, bWords: words, numBlocks });
+      assertAllRowsBitwiseEqualToSingleRow(out, refBits, M, N, `odd-shape TILE_M=${tileM} M=${M} N=${N} K=${K}`);
+    }
+  }
+}
+
+// 2h. Split check with distinct rows: whole dispatch vs split pieces starting at offsets 1, 2, and 3.
+for (const { K, N, alpha } of [
+  { K: 1024, N: 32, alpha: 1.0 },
+  { K: 1301, N: 29, alpha: 0.375 },
+]) {
+  const M = 15;
+  const { f32: wholeA, f64: wholeAF64 } = makeActivationsF32(M, K, 8500 + K);
+  const { words, numBlocks } = makeQ4KWeightsAndRef(M, N, K, wholeAF64, alpha, 8600 + K);
+  const wholeOut = await runKernel({ M, N, K, alpha, aF32: wholeA, bWords: words, numBlocks });
+  const wholeBits = f32Bits(wholeOut, M * N);
+
+  for (const pieces of [[1, 14], [2, 13], [3, 12], [1, 2, 3, 9]]) {
+    let rowOffset = 0;
+    for (const pieceM of pieces) {
+      const pieceA = wholeA.subarray(rowOffset * K, (rowOffset + pieceM) * K);
+      const pieceOut = await runKernel({ M: pieceM, N, K, alpha, aF32: pieceA, bWords: words, numBlocks });
+      const pieceBits = f32Bits(pieceOut, pieceM * N);
+      for (let r = 0; r < pieceM; r++) {
+        for (let c = 0; c < N; c++) {
+          const gotBit = pieceBits[r * N + c];
+          const expBit = wholeBits[(rowOffset + r) * N + c];
+          if (gotBit !== expBit) {
+            assert.fail(
+              `split-distinct K=${K} N=${N} pieces=${JSON.stringify(pieces)} row=${rowOffset + r} col=${c}: ` +
+              `got=0x${gotBit.toString(16)} (${pieceOut[r * N + c]}) vs whole=0x${expBit.toString(16)} (${wholeOut[(rowOffset + r) * N + c]})`
+            );
+          }
+        }
+      }
+      rowOffset += pieceM;
+    }
+    assert.equal(rowOffset, M);
+  }
+}
+
+// 2i. Non-default override layouts: bitwise row-invariance on repeated rows and split distinct rows.
+for (const constants of [
+  { WORKGROUP_X: 16, TILE_M: 4, COLS_PER_WG: 4, THREADS_PER_COL: 4 },
+  { WORKGROUP_X: 8, TILE_M: 2, COLS_PER_WG: 4, THREADS_PER_COL: 2 },
+]) {
+  const N = 29;
+  const K = 1301;
+  const alpha = 0.375;
+  const { f32: singleRow, f64: singleRowF64 } = makeActivationsF32(1, K, 8701);
+  const { words, numBlocks } = makeQ4KWeightsAndRef(1, N, K, singleRowF64, alpha, 8801);
+  const refOut = await runKernel({ constants, M: 1, N, K, alpha, aF32: singleRow, bWords: words, numBlocks });
+  const refBits = f32Bits(refOut, N);
+  for (const M of [2, 3, 4, 5, 8]) {
+    const aRep = makeRepeatedRowActivations(singleRow, M);
+    const out = await runKernel({ constants, M, N, K, alpha, aF32: aRep, bWords: words, numBlocks });
+    assertAllRowsBitwiseEqualToSingleRow(out, refBits, M, N, `override-same-row ${JSON.stringify(constants)} M=${M}`);
+  }
+
+  const M = 15;
+  const { f32: wholeA, f64: wholeAF64 } = makeActivationsF32(M, K, 8901);
+  const { words: splitWords, numBlocks: splitBlocks } = makeQ4KWeightsAndRef(M, N, K, wholeAF64, alpha, 9001);
+  const wholeOut = await runKernel({ constants, M, N, K, alpha, aF32: wholeA, bWords: splitWords, numBlocks: splitBlocks });
+  const wholeBits = f32Bits(wholeOut, M * N);
+  let rowOffset = 0;
+  for (const pieceM of [1, 2, 3, 9]) {
+    const pieceA = wholeA.subarray(rowOffset * K, (rowOffset + pieceM) * K);
+    const pieceOut = await runKernel({ constants, M: pieceM, N, K, alpha, aF32: pieceA, bWords: splitWords, numBlocks: splitBlocks });
+    const pieceBits = f32Bits(pieceOut, pieceM * N);
+    for (let r = 0; r < pieceM; r++) {
+      for (let c = 0; c < N; c++) {
+        const gotBit = pieceBits[r * N + c];
+        const expBit = wholeBits[(rowOffset + r) * N + c];
+        if (gotBit !== expBit) {
+          assert.fail(
+            `override-split ${JSON.stringify(constants)} row=${rowOffset + r} col=${c}: ` +
+            `got=0x${gotBit.toString(16)} vs whole=0x${expBit.toString(16)}`
+          );
+        }
+      }
+    }
+    rowOffset += pieceM;
   }
 }
 

@@ -143,9 +143,9 @@ const digestRebindings = {
     'sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7',
   'sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011':
     'sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585',
-  // Vectorized chunked shared-A Q4_K batched multicol shared prefill matmul.
+  // Vectorized chunked shared-A Q4_K batched multicol shared prefill matmul (and row-invariant loop update).
   'sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6':
-    'sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103',
+    'sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47',
 };
 for (const [id, kernel] of Object.entries(retainedConfig.execution.kernels)) {
   if (kernel.digest in digestRebindings) {

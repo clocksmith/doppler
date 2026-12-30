@@ -8995,7 +8995,7 @@
     {
       "file": "tests/gpu/matmul-q4k-batched-multicol-shared-gpu.test.js",
       "kind": "asset",
-      "line": 30,
+      "line": 35,
       "expression": "new URL(`../../src/gpu/kernels/${KERNEL_FILE}`, import.meta.url)"
     },
     {

@@ -162,7 +162,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "fused_matmul_q4_batched_f16.wgsl#main_batched_f16": "62e2877f918ec8006c8d1a4eeace2756b8986cb1ec8fb01895ee9e82102840e5",
   "fused_matmul_q4_batched_f16a.wgsl#main_batched_f16a": "287ec709f7831f66a1c85a6d8e7dd091ed56f41945dfd920b9fccb64c9af6e43",
   "fused_matmul_q4_batched_f16acc_f16a.wgsl#main_batched_f16acc_f16a": "795cd3f430c03349e9fd722b6ed6b9fd237a3ab61ea03a7207c13db6972eb1e8",
-  "fused_matmul_q4_batched_multicol_shared.wgsl#main": "3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103",
+  "fused_matmul_q4_batched_multicol_shared.wgsl#main": "f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47",
   "fused_matmul_q4_batched.wgsl#main_batched": "439d61783c3f087c682a5424ded47cf438d05a5a3038eaf6b07b4b986eeca96a",
   "fused_matmul_q4_f16a.wgsl#main_f16a": "f620f275f6614ce93fc30f90945ed3fe9ddbfb150cdb2b80ec3dd5e51325cd77",
   "fused_matmul_q4_gemv_f16_products.wgsl#main": "c22ddb6e8688828e81bafd6c2093598b8171e1113c7fee4c51d2f8ff79b0d974",

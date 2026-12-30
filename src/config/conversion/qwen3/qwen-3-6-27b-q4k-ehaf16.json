@@ -314,7 +314,7 @@
       "q4_prefill": {
         "kernel": "fused_matmul_q4_batched_multicol_shared.wgsl",
         "entry": "main",
-        "digest": "sha256:3a8029f2420839afff9b63cc3303c5197766ce0b91fe7497006da1f916cb2103"
+        "digest": "sha256:f8b4a1f43e985359eef04470aea453cdfd043728c0210f97cdfa9d6d4754af47"
       },
       "q4_widetile": {
         "kernel": "fused_matmul_q4_widetile.wgsl",
