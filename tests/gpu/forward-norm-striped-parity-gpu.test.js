@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { probeNodeGPU } from '../helpers/gpu-probe.js';
+import { detectGpuF16RoundingMode, resolveFloat32ToFloat16 } from '../helpers/gpu-f16-rounding.js';
 import { getDevice, getKernelCapabilities, destroyDevice } from '../../src/gpu/device.js';
 import { unifiedKernelWrapper } from '../../src/gpu/kernels/kernel-execution.js';
 import { readBuffer } from '../../src/memory/buffer-pool.js';
@@ -95,11 +96,11 @@ function assertClose(actual, expected, count, absTol, relTol, label, offset = 0)
   return maxAbs;
 }
 
-function assertF16Close(actualU16, expected, count, absTol, relTol, label, offset = 0) {
+function assertF16Close(actualU16, expected, count, absTol, relTol, label, offset = 0, f32ToF16 = float32ToFloat16) {
   let maxAbs = 0;
   for (let i = 0; i < count; i++) {
     const got = float16ToFloat32(actualU16[offset + i]);
-    const want = float16ToFloat32(float32ToFloat16(expected[i]));
+    const want = float16ToFloat32(f32ToF16(expected[i]));
     assert.ok(Number.isFinite(got), `${label}[${i}] non-finite f16`);
     const err = Math.abs(got - want);
     assert.ok(
@@ -152,6 +153,9 @@ function rmsNormRowF64(src, offset, size, w, eps, weightOffset) {
 const summary = {};
 
 try {
+  const f16RoundingMode = caps.hasF16 ? await detectGpuF16RoundingMode(device) : null;
+  const gpuFloat32ToFloat16 = f16RoundingMode ? resolveFloat32ToFloat16(f16RoundingMode) : float32ToFloat16;
+
   // 1. layernorm.wgsl (f32) + layernorm_f16.wgsl (f16)
   summary.layernorm = { f32MaxAbs: 0, f16MaxAbs: 0, stressNearConstMaxAbs: 0 };
   const lnCases = [
@@ -194,7 +198,7 @@ try {
           [c.numTokens, 1, 1], { WORKGROUP_SIZE: c.wg, PARAMS_IS_F16: c.paramsF16 });
         const got16 = await readU16(out16, x.length + CANARY_COUNT);
         assertU16Canary(got16, 0, x.length, CANARY_COUNT, `layernorm_f16(${c.size})`);
-        const err16 = assertF16Close(got16, layerNormCpuF64(xEff, w.eff, b.eff, c.numTokens, c.size, eps), x.length, 5e-3, 5e-3, `layernorm_f16(${c.size})`);
+        const err16 = assertF16Close(got16, layerNormCpuF64(xEff, w.eff, b.eff, c.numTokens, c.size, eps), x.length, 5e-3, 5e-3, `layernorm_f16(${c.size})`, 0, gpuFloat32ToFloat16);
         summary.layernorm.f16MaxAbs = Math.max(summary.layernorm.f16MaxAbs, err16);
       }
     } finally {
@@ -402,8 +406,8 @@ try {
         const gotK16 = await readU16(kOut16, k.length + CANARY_COUNT);
         assertU16Canary(gotQ16, 0, q.length, CANARY_COUNT, `rmsnorm_qk_f16(${c.headDim}).q`);
         assertU16Canary(gotK16, 0, k.length, CANARY_COUNT, `rmsnorm_qk_f16(${c.headDim}).k`);
-        const eq16 = assertF16Close(gotQ16, expQ16, q.length, 2e-3, 2e-3, `rmsnorm_qk_f16(${c.headDim}).q`);
-        const ek16 = assertF16Close(gotK16, expK16, k.length, 2e-3, 2e-3, `rmsnorm_qk_f16(${c.headDim}).k`);
+        const eq16 = assertF16Close(gotQ16, expQ16, q.length, 2e-3, 2e-3, `rmsnorm_qk_f16(${c.headDim}).q`, 0, gpuFloat32ToFloat16);
+        const ek16 = assertF16Close(gotK16, expK16, k.length, 2e-3, 2e-3, `rmsnorm_qk_f16(${c.headDim}).k`, 0, gpuFloat32ToFloat16);
         summary.rmsnorm_qk.f16MaxAbs = Math.max(summary.rmsnorm_qk.f16MaxAbs, eq16, ek16);
       }
     } finally {
@@ -612,10 +616,10 @@ try {
         assertU16Canary(gotK16, c.kvDstOffset, kRows * c.headDim, CANARY_COUNT, `rope_f16kv(${c.headDim}).k`);
         assertU16Canary(gotV16, c.kvDstOffset, totalV, CANARY_COUNT, `rope_f16kv(${c.headDim}).v`);
         for (let i = 0; i < totalV; i++) {
-          assert.equal(gotV16[c.kvDstOffset + i], float32ToFloat16(expV[i]), `rope_f16kv(${c.headDim}).v[${i}]`);
+          assert.equal(gotV16[c.kvDstOffset + i], gpuFloat32ToFloat16(expV[i]), `rope_f16kv(${c.headDim}).v[${i}]`);
         }
         assertClose(gotQ2, expQ, qRows * c.headDim, 3e-5, 2e-5, `rope_f16kv(${c.headDim}).q`);
-        const ek16 = assertF16Close(gotK16, expK, kRows * c.headDim, 5e-3, 5e-3, `rope_f16kv(${c.headDim}).k`, c.kvDstOffset);
+        const ek16 = assertF16Close(gotK16, expK, kRows * c.headDim, 5e-3, 5e-3, `rope_f16kv(${c.headDim}).k`, c.kvDstOffset, gpuFloat32ToFloat16);
         summary.split_qkv_rmsnorm_rope_qk.f16KvMaxAbs = Math.max(summary.split_qkv_rmsnorm_rope_qk.f16KvMaxAbs, ek16);
       }
     } finally {
@@ -624,7 +628,7 @@ try {
   }
 
   assert.deepEqual(gpuErrors, [], `WebGPU validation errors: ${gpuErrors.join('; ')}`);
-  console.log(JSON.stringify({ test: 'forward-norm-striped-parity-gpu', passed: true, summary }));
+  console.log(JSON.stringify({ test: 'forward-norm-striped-parity-gpu', passed: true, f16RoundingMode, summary }));
 } finally {
   destroyDevice();
   releaseNodeWebGPU();

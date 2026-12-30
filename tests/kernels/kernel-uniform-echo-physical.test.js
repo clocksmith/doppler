@@ -97,7 +97,9 @@ try {
     fields += reflected.fields.length;
   }
   const guide = await fs.readFile(new URL('../../docs/style/wgsl-style-guide.md', import.meta.url), 'utf8');
-  const example = guide.match(/```wgsl\n\/\/ uniform-layout-example\n([\s\S]*?)```/)[1];
+  const exampleMatch = guide.match(/```wgsl\r?\n\/\/ uniform-layout-example\r?\n([\s\S]*?)```/);
+  assert.ok(exampleMatch, 'WGSL style guide uniform-layout-example block');
+  const example = exampleMatch[1];
   const data = new ArrayBuffer(16);
   const view = new DataView(data);
   view.setUint32(0, 1, true);

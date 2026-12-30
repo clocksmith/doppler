@@ -6192,6 +6192,7 @@
         "tests/helpers/gdn-gguf-prefill-fixture.js",
         "tests/helpers/gemma4-litert-fixture.js",
         "tests/helpers/gguf-fixture.js",
+        "tests/helpers/gpu-f16-rounding.js",
         "tests/helpers/gpu-probe.js",
         "tests/helpers/hyper-connection-observation-loader.js",
         "tests/helpers/inkling2-tiny-pipeline.js",
@@ -9008,7 +9009,7 @@
     {
       "file": "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",
       "kind": "asset",
-      "line": 61,
+      "line": 62,
       "expression": "new URL(`../../src/gpu/kernels/${spec.file}`, import.meta.url)"
     },
     {
