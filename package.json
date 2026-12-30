@@ -56,6 +56,7 @@
     "source:dependencies:check": "node tools/report-source-dependencies.js",
     "source:dependencies:sync": "node tools/report-source-dependencies.js --write",
     "test:unit": "node tools/run-node-tests.js --suite unit",
+    "unit:gpu-block:check": "node tools/run-node-tests.js tests/tooling/unit-suite-gpu-block.test.js",
     "test:unit:webgpu": "node tools/run-node-tests.js --suite unit-webgpu",
     "test:unit:browser": "node tools/run-node-tests.js --suite unit-browser",
     "test:gpu": "node tools/run-node-tests.js --suite gpu",

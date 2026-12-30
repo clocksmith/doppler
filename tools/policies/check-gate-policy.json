@@ -170,6 +170,9 @@
         "docs/api/**",
         "src/*.d.ts",
         "src/*.js"
+      ],
+      "referencedBy": [
+        "package.json"
       ]
     },
     "config:single-source:check": {
@@ -248,9 +251,19 @@
     "source:dependencies:check": {
       "inputs": [
         "src/**",
+        "tools/**",
+        "tests/**",
+        "demo/**",
+        "benchmarks/**",
         "package.json",
         "docs/architecture-dependencies.json",
         "tools/policies/module-dependencies.json"
+      ]
+    },
+    "unit:gpu-block:check": {
+      "inputs": [
+        "tests/**",
+        "tools/policies/test-coverage-policy.json"
       ]
     },
     "capability-policy:check": {

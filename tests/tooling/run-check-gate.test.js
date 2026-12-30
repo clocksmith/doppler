@@ -17,7 +17,8 @@ import {
   validatePolicy,
 } from '../../tools/run-check-gate.js';
 
-const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const { scripts } = pkg;
 const policy = JSON.parse(readFileSync(POLICY_PATH, 'utf8'));
 const selected = (files) => selectTriggeredChecks(policy, scripts, files).map((item) => item.name);
 
@@ -94,6 +95,41 @@ const promotionReferences = [...referencedPaths('tools/policies/runtime-promotio
   .filter((file) => file !== 'tools/policies/runtime-promotion-monitoring.json' && !file.startsWith('src/') && !file.startsWith('tools/'));
 for (const file of promotionReferences) {
   assert.ok(selected([file]).includes('promotion:monitoring:check'), `${file} is promotion evidence`);
+}
+
+// Every .js and .d.ts entrypoint declared in package.json exports triggers api:docs:check.
+{
+  const exportEntrypoints = new Set();
+  (function walkExports(value) {
+    if (typeof value === 'string') {
+      const normalized = value.replace(/^\.\//, '');
+      if (normalized.endsWith('.js') || normalized.endsWith('.d.ts')) {
+        exportEntrypoints.add(normalized);
+      }
+    } else if (Array.isArray(value)) {
+      value.forEach(walkExports);
+    } else if (value && typeof value === 'object') {
+      Object.values(value).forEach(walkExports);
+    }
+  })(pkg.exports);
+  assert.ok(exportEntrypoints.size > 0, 'package.json exports must list .js/.d.ts entrypoints');
+  for (const file of exportEntrypoints) {
+    assert.ok(selected([file]).includes('api:docs:check'), `${file} from package.json exports must trigger api:docs:check`);
+  }
+}
+
+// Test files and test-coverage-policy.json trigger unit:gpu-block:check.
+assert.ok(selected(['tests/kernels/example.test.js']).includes('unit:gpu-block:check'));
+assert.ok(selected(['tools/policies/test-coverage-policy.json']).includes('unit:gpu-block:check'));
+
+// All non-src roots scanned by report-source-dependencies.js trigger source:dependencies:check.
+for (const file of [
+  'tools/example.js',
+  'tests/example.test.js',
+  'demo/example.js',
+  'benchmarks/example.js',
+]) {
+  assert.ok(selected([file]).includes('source:dependencies:check'), `${file} must trigger source:dependencies:check`);
 }
 
 // Unrelated prose selects nothing; gate changes select every triggered check.
