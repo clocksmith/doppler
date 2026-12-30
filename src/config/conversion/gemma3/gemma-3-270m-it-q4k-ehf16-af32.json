@@ -316,6 +316,11 @@
         "kernel": "fused_ffn_f16w_f32a_batched.wgsl",
         "entry": "main",
         "digest": "sha256:afe08fc54e78db75a73dc309eb76b60a065a264b4e859e96fd320f5bce06f1f6"
+      },
+      "rep_penalty": {
+        "kernel": "rep_penalty.wgsl",
+        "entry": "main",
+        "digest": "sha256:833d412b5db7c6da33ab980c4125717bbb8186f20c6e2a36a76e97e41fd99b4a"
       }
     },
     "preLayer": [
@@ -505,7 +510,8 @@
       "fused_ffn_multi",
       "fused_ffn_batched",
       "fused_ffn_f16",
-      "fused_ffn_f16_batched"
+      "fused_ffn_f16_batched",
+      "rep_penalty"
     ]
   },
   "largeWeights": {

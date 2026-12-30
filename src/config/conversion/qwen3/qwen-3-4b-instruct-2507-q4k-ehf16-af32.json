@@ -319,6 +319,11 @@
         "kernel": "lm_head_select_logits.wgsl",
         "entry": "main",
         "digest": "sha256:41ed8ecef1bb439dc852591278a78680bd4166e8e3d3af39484784722ccb3561"
+      },
+      "rep_penalty": {
+        "kernel": "rep_penalty.wgsl",
+        "entry": "main",
+        "digest": "sha256:833d412b5db7c6da33ab980c4125717bbb8186f20c6e2a36a76e97e41fd99b4a"
       }
     },
     "preLayer": [
@@ -495,7 +500,8 @@
       "rope_qk",
       "kv_write_f32_f16",
       "residual_vec4",
-      "lm_head_select_logits"
+      "lm_head_select_logits",
+      "rep_penalty"
     ]
   }
 }

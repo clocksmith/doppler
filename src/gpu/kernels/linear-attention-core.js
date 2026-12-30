@@ -3,7 +3,7 @@ import { createSpeculativeRecoveryUniform } from './speculative-accept.js';
 import { executePairedLinearAttention } from './paired-linear-attention.js';
 import { getDevice, getKernelCapabilities } from '../device.js';
 import { supportsSubgroupPartitions } from './kernel-geometry.js';
-import { getShaderScopeCacheKey } from './shader-source-scope.js';
+import { getShaderScopeCacheKey, isShaderAllowedInActiveScope } from './shader-source-scope.js';
 import { WORKGROUP_SIZES } from './constants.js';
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor } from '../tensor.js';
@@ -98,13 +98,7 @@ async function createPipelines(device, inputDtype, stateComponents, normGateActi
   const convPipeline = device.createComputePipeline({
     label: `linear_attention_conv_pipeline_${variant}`,
     layout: getOrCreatePipelineLayout('linear_attention_conv_pipeline_layout', [convBindGroupLayout], device),
-    compute: {
-      module: convModule,
-      entryPoint: convConfig?.entryPoint ?? 'main',
-      constants: {
-        WORKGROUP_SIZE: CONV_WORKGROUP_SIZE,
-      },
-    },
+    compute: { module: convModule, entryPoint: convConfig?.entryPoint ?? 'main', constants: { WORKGROUP_SIZE: CONV_WORKGROUP_SIZE } },
   });
   let parallelConvPipeline = null;
   if (recurrentConfig.variantMetadata?.parallelConvVariant) {
@@ -332,7 +326,9 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   // registers, the unfused program's arithmetic); register decode runs it at one token.
   const useRegisterPrefill = (numTokens > 1 && prefillSession.useLinearAttentionRegisterPrefill)
     || (ggufSource && numTokens === 1 && prefillSession.useLinearAttentionRegisterDecode);
-  const useSubgroupLanes = useRegisterPrefill && numTokens > 1 && options.recoveryAcceptance == null && layerState.headVDim === 128 && supportsSubgroupPartitions(getKernelCapabilities(), 32);
+  const useSubgroupLanes = useRegisterPrefill && numTokens > 1 && options.recoveryAcceptance == null
+    && layerState.headVDim === 128 && supportsSubgroupPartitions(getKernelCapabilities(), 32)
+    && isShaderAllowedInActiveScope('gated_delta_recurrent_lanes_prefill.wgsl');
   if (useRegisterPrefill) {
     const selected = resolveGatedDeltaNormGateKernel('gated_delta_recurrent', 'gatedDeltaRecurrent', 'scalarVariant',
       { inputDtype, normGateActivation, useRegisterPrefill, sourceLayout: layerState.sourceLayout, useSubgroupLanes });

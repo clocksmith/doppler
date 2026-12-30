@@ -13,6 +13,7 @@ import {
   selectMatmulVariantAndFlags,
 } from '../../src/gpu/kernels/matmul-selection.js';
 import { resolveAttentionPlan } from '../../src/gpu/kernels/attention/plan.js';
+import { runLinearAttentionCoreGPU } from '../../src/gpu/kernels/linear-attention-core.js';
 
 function makeDevice(hasF16 = true, hasSubgroups = true) {
   const features = new Set();
@@ -447,6 +448,162 @@ try {
 
     assert.equal(selectF32(), 'f32_tiled');
     assert.equal(selectAttn(), 'prefill');
+  }
+
+  // Site 12: linear-attention-core useSubgroupLanes (hf and gguf-v1 layouts).
+  {
+    const originalGPUBuffer = globalThis.GPUBuffer;
+    const originalGPUShaderStage = globalThis.GPUShaderStage;
+    const originalNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const CAPTURE_SENTINEL = 'captured-linear-attention-recurrent-pipeline';
+
+    class MockGPUBuffer {
+      constructor(size = 4 * 4 * 128 * 128) {
+        this.size = size;
+      }
+      destroy() {}
+    }
+
+    let capturedRecurrent = null;
+    const linearDevice = {
+      ...makeDevice(true, true),
+      createBindGroupLayout() { return {}; },
+      createPipelineLayout() { return {}; },
+      createShaderModule({ label, code }) {
+        return { label, code, getCompilationInfo: async () => ({ messages: [] }) };
+      },
+      createComputePipeline(descriptor) {
+        if (descriptor.label?.startsWith('linear_attention_recurrent_pipeline:')) {
+          capturedRecurrent = {
+            label: descriptor.label,
+            shaderName: descriptor.label.split(':')[1],
+            entryPoint: descriptor.compute.entryPoint,
+          };
+          throw new Error(CAPTURE_SENTINEL);
+        }
+        return {};
+      },
+    };
+
+    try {
+      globalThis.GPUBuffer = MockGPUBuffer;
+      globalThis.GPUShaderStage = { COMPUTE: 4 };
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        writable: true,
+        value: { gpu: { wgslLanguageFeatures: new Set(['subgroup_id']) } },
+      });
+      setDevice(linearDevice, {
+        ...APPLE_DEVICE_OPTS,
+        adapterInfo: {
+          ...APPLE_DEVICE_OPTS.adapterInfo,
+          subgroupMinSize: 32,
+          subgroupMaxSize: 32,
+        },
+      });
+
+      const tensor = { buffer: new MockGPUBuffer(), dtype: 'f32' };
+      const baseState = {
+        numKHeads: 2,
+        numVHeads: 4,
+        headKDim: 128,
+        headVDim: 128,
+        qSize: 256,
+        kSize: 256,
+        valueDim: 512,
+        convDim: 1024,
+        convKernelSize: 4,
+        qRep: 2,
+        normMode: 'shared',
+        rmsNormEps: 1e-6,
+        recurrentStatePrecision: 'f32',
+        recurrentStateComponents: 1,
+        convWeightGPU: new MockGPUBuffer(),
+        convStateGPU: new MockGPUBuffer(),
+        recurrentStateGPU: new MockGPUBuffer(),
+        dtBiasGPU: new MockGPUBuffer(),
+        aLogGPU: new MockGPUBuffer(),
+        normWeightGPU: new MockGPUBuffer(),
+      };
+      const linearOpts = {
+        numTokens: 3,
+        outputDtype: 'f32',
+        normGateActivation: 'silu',
+        qkL2NormEps: 1e-6,
+        runtimeSession: {
+          useLinearAttentionRegisterPrefill: true,
+          useLinearAttentionRegisterDecode: false,
+          useLinearAttentionFusedDecodeCore: false,
+        },
+      };
+
+      const selectLinearRecurrent = async (sourceLayout) => {
+        capturedRecurrent = null;
+        await assert.rejects(
+          () => runLinearAttentionCoreGPU(tensor, tensor, tensor, tensor, { ...baseState, sourceLayout }, linearOpts),
+          new RegExp(CAPTURE_SENTINEL)
+        );
+        return capturedRecurrent;
+      };
+
+      const lanesShader = 'gated_delta_recurrent_lanes_prefill.wgsl';
+      const supportShaders = [
+        'gated_delta_conv_prefill.wgsl',
+        'gated_delta_prefill_norm_gate.wgsl',
+        'gated_delta_fused_decode.wgsl',
+      ];
+
+      for (const [label, sourceLayout, pinnedShader, lanesEntry] of [
+        ['Site 12a: linear-attention hf register_prefill -> lanes_prefill', 'hf', 'gated_delta_recurrent_register_prefill.wgsl', 'main'],
+        ['Site 12b: linear-attention gguf-v1 gguf_register_prefill -> gguf_lanes_prefill', 'gguf-v1', 'gated_delta_recurrent_gguf_register_prefill.wgsl', 'main_gguf'],
+      ]) {
+        const pinnedName = pinnedShader.replace(/\.wgsl$/, '');
+        const lanesName = lanesShader.replace(/\.wgsl$/, '');
+
+        // (a) No active scope: upgrades to subgroup lanes prefill.
+        const unrestricted = await selectLinearRecurrent(sourceLayout);
+        assert.equal(unrestricted.shaderName, lanesName, `${label} (no scope): expected ${lanesName}`);
+        assert.equal(unrestricted.entryPoint, lanesEntry, `${label} (no scope): entry mismatch`);
+
+        // (b) Restricted scope with pinned register shader + supporting shaders (no lanes shader): stays on register prefill.
+        const pinnedOnlyScope = makeScopeForShaders([...supportShaders, pinnedShader]);
+        await runWithShaderSourceScope(pinnedOnlyScope, async () => {
+          const selected = await selectLinearRecurrent(sourceLayout);
+          assert.equal(selected.shaderName, pinnedName, `${label} (pinned-only scope): expected ${pinnedName}`);
+          assert.equal(selected.entryPoint, 'main', `${label} (pinned-only scope): entry mismatch`);
+          assert.equal(
+            await loadShaderSource(pinnedShader),
+            `// verified-capsule-source: ${pinnedShader}\n`,
+            `${label} (pinned-only scope): loadShaderSource must succeed for pinned shader`
+          );
+          await assert.rejects(
+            loadShaderSource(lanesShader),
+            /outside the verified Capsule source closure/,
+            `${label} (pinned-only scope): lanes shader must remain outside closure`
+          );
+        });
+
+        // (c) Scope containing both pinned and lanes shaders: upgrades to subgroup lanes prefill.
+        const bothScope = makeScopeForShaders([...supportShaders, pinnedShader, lanesShader]);
+        await runWithShaderSourceScope(bothScope, async () => {
+          const selected = await selectLinearRecurrent(sourceLayout);
+          assert.equal(selected.shaderName, lanesName, `${label} (both-shaders scope): expected ${lanesName}`);
+          assert.equal(selected.entryPoint, lanesEntry, `${label} (both-shaders scope): entry mismatch`);
+          assert.equal(
+            await loadShaderSource(lanesShader),
+            `// verified-capsule-source: ${lanesShader}\n`,
+            `${label} (both-shaders scope): loadShaderSource must succeed for lanes shader`
+          );
+        });
+      }
+    } finally {
+      if (originalGPUBuffer === undefined) delete globalThis.GPUBuffer;
+      else globalThis.GPUBuffer = originalGPUBuffer;
+      if (originalGPUShaderStage === undefined) delete globalThis.GPUShaderStage;
+      else globalThis.GPUShaderStage = originalGPUShaderStage;
+      if (originalNavigatorDescriptor) Object.defineProperty(globalThis, 'navigator', originalNavigatorDescriptor);
+      else delete globalThis.navigator;
+    }
   }
 
   console.log('capsule-adaptive-scope-guard.test: ok (contract doubles, not GPU execution)');

@@ -13699,8 +13699,11 @@
      "workgroup": [256,1,1],
      "requires": [],
      "reachability": {
-      "status": "selectable",
-      "inlineConfigs": [],
+      "status": "pinned",
+      "inlineConfigs": [
+       "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
+       "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32"
+      ],
       "ruleChains": ["rep-penalty.rules.json#variant"],
       "wgslOnDisk": true
      }
@@ -13711,7 +13714,7 @@
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
      "reachability": {
-      "status": "selectable",
+      "status": "model-selectable",
       "inlineConfigs": [],
       "ruleChains": ["rep-penalty.rules.json#variant"],
       "wgslOnDisk": true

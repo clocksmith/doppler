@@ -30,7 +30,7 @@ globalThis.convGridProbe = {
 };
 const modules = {
   '../device.js': 'export const getDevice = () => convGridProbe.device; export const getKernelCapabilities = () => null;',
-  './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0;',
+  './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0; export const isShaderAllowedInActiveScope = () => true;',
   '../../memory/buffer-pool.js': `export const acquireBuffer = () => convGridProbe.acquire();
     export const releaseBuffer = buffer => convGridProbe.release(buffer);`,
   '../../config/runtime.js': 'export const getRuntimeConfig = () => ({});',

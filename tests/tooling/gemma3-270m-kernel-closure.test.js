@@ -33,6 +33,7 @@ const REQUIRED_MECHANISM_PAIRS = [
   ['fused_ffn.wgsl', 'main_batched'],
   ['fused_ffn.wgsl', 'main_f16'],
   ['fused_ffn_f16w_f32a_batched.wgsl', 'main'],
+  ['rep_penalty.wgsl', 'main'],
 ];
 
 const REQUIRED_FILES = [...new Set(REQUIRED_MECHANISM_PAIRS.map(([file]) => file))];
@@ -70,18 +71,23 @@ const materialized = resolveMaterializedManifestFromConversionConfig(recipe, {
 assert.deepEqual(materialized.inference.execution.mechanismKernels, recipe.execution.mechanismKernels);
 
 // Removing a mechanism kernel must fail closed at runtime shader scope lookup.
-const incomplete = structuredClone(recipe.execution);
-incomplete.mechanismKernels = incomplete.mechanismKernels.filter((id) => id !== 'dequant_q4_f16');
-const missing = await buildWgslClosure(incomplete, expandExecutionV1(incomplete), { repoRoot });
-assert.equal(missing.modules.some((module) => module.file === 'dequant_f16_out_vec4.wgsl'), false);
-const missingScope = createShaderSourceScope(new Map(missing.modules.map((module) => [
-  module.file,
-  missing.packageFiles.find((file) => file.path === module.sourcePath).contents,
-])));
-await assert.rejects(
-  runWithShaderSourceScope(missingScope, async () => getScopedShaderSource('dequant_f16_out_vec4.wgsl')),
-  /outside the verified Capsule source closure/
-);
+for (const [kernelId, shaderFile] of [
+  ['dequant_q4_f16', 'dequant_f16_out_vec4.wgsl'],
+  ['rep_penalty', 'rep_penalty.wgsl'],
+]) {
+  const incomplete = structuredClone(recipe.execution);
+  incomplete.mechanismKernels = incomplete.mechanismKernels.filter((id) => id !== kernelId);
+  const missing = await buildWgslClosure(incomplete, expandExecutionV1(incomplete), { repoRoot });
+  assert.equal(missing.modules.some((module) => module.file === shaderFile), false);
+  const missingScope = createShaderSourceScope(new Map(missing.modules.map((module) => [
+    module.file,
+    missing.packageFiles.find((file) => file.path === module.sourcePath).contents,
+  ])));
+  await assert.rejects(
+    runWithShaderSourceScope(missingScope, async () => getScopedShaderSource(shaderFile)),
+    /outside the verified Capsule source closure/
+  );
+}
 
 // Corrupting a mechanism kernel digest must fail closed during closure export.
 const stale = structuredClone(recipe.execution);

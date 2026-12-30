@@ -53,7 +53,7 @@ globalThis.gdnSelectionProbe = {
 };
 const modules = {
   '../device.js': 'export const getDevice = () => gdnSelectionProbe.device; export const getKernelCapabilities = () => gdnSelectionProbe.capabilities;',
-  './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0;',
+  './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0; export const isShaderAllowedInActiveScope = () => true;',
   './shader-cache.js': 'export const getShaderModule = async (_device, name) => gdnSelectionProbe.module(name);',
   './pipeline-cache.js': 'export const getOrCreateBindGroupLayout = () => ({}); export const getOrCreatePipelineLayout = () => ({});',
   '../../memory/buffer-pool.js': 'export const acquireBuffer = () => { throw Error("unexpected allocation"); }; export const releaseBuffer = () => {};',

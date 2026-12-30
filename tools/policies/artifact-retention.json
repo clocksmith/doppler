@@ -296,7 +296,7 @@
       "retentionClass": "runtime-source-inventory",
       "files": 3,
       "bytes": 18460,
-      "inventoryHash": "sha256:9f8f56cfc0b8d7c1451eac8c5c1cc66e565dfd6d25135b9821dfa3c8cc9e1dd2"
+      "inventoryHash": "sha256:07a1c425e97f614e514ca0b99d3bf99114f2fe8e7116787de8d49626bec7a6a8"
     },
     "reports/choice-scoring": {
       "retentionClass": "frozen-evidence",

@@ -7185,6 +7185,7 @@
         "tests/tooling/qualify-sequence-capsule.test.js",
         "tests/tooling/quickstart-registry-sync-contract.test.js",
         "tests/tooling/qwen-q4k-independent-blocks.test.js",
+        "tests/tooling/qwen3-4b-kernel-closure.test.js",
         "tests/tooling/qwen4-exp-source-execution.test.js",
         "tests/tooling/rdrr-integrity-refresh.test.js",
         "tests/tooling/rdrr-shard-hash-migration.test.js",
@@ -8941,7 +8942,7 @@
     {
       "file": "tests/gpu/capsule-adaptive-scope-guard.test.js",
       "kind": "dynamic",
-      "line": 258,
+      "line": 259,
       "expression": "import(matmulSelectionUrl)"
     },
     {

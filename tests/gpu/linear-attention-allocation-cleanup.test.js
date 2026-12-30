@@ -21,7 +21,7 @@ globalThis.linearAllocationProbe = {
 };
 const modules = {
   '../device.js': 'export const getDevice = () => linearAllocationProbe.device; export const getKernelCapabilities = () => null;',
-  './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0;',
+  './shader-source-scope.js': 'export const getShaderScopeCacheKey = () => 0; export const isShaderAllowedInActiveScope = () => true;',
   '../../memory/buffer-pool.js': `export const acquireBuffer = (...args) => linearAllocationProbe.acquire(...args);
     export const releaseBuffer = buffer => linearAllocationProbe.release(buffer);`,
   '../../config/runtime.js': 'export const getRuntimeConfig = () => linearAllocationProbe.config();',
