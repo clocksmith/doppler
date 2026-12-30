@@ -1,8 +1,8 @@
 import path from 'node:path';
 
 import { createConverterConfig } from '../config/schema/index.js';
-import { resolveLinearNormGateActivation } from "../config/schema/manifest/manifest.schema.js";
 import { resolveConversionPlan } from '../converter/conversion-plan.js';
+import { resolveManifestLinearNormGateActivation } from '../converter/linear-norm-gate.js';
 import { normalizeQuantTag } from '../converter/quantization-info.js';
 
 function toSafeString(value) {
@@ -51,12 +51,6 @@ function buildRefreshRawConfig(manifest) {
     };
   }
   return baseConfig;
-}
-
-function resolveManifestLinearNormGateActivation(manifest) {
-  const normalization = manifest?.inference?.normalization;
-  if (!normalization || typeof normalization !== 'object' || Array.isArray(normalization)) return null;
-  return resolveLinearNormGateActivation(normalization, 'manifest.inference.normalization');
 }
 
 function extractTensorEntriesFromManifest(manifest) {

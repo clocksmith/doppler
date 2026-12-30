@@ -12,6 +12,7 @@ import { parseManifest, parseTensorMap } from '../src/formats/rdrr/parsing.js';
 import { createConverterConfig } from '../src/config/schema/index.js';
 import { buildModelNameSuffix } from '../src/converter/quantization-info.js';
 import { resolveConversionPlan } from '../src/converter/conversion-plan.js';
+import { resolveManifestLinearNormGateActivation } from '../src/converter/linear-norm-gate.js';
 import { buildArtifactIdentity, extractArchitecture } from '../src/converter/artifact-identity.js';
 import { assertCanonicalModelId, assertModelIdDescribesFormat, formatRecordProblems } from '../src/converter/model-naming.js';
 import { inferBundledTokenizerBehaviorFlags } from '../src/inference/tokenizers/behavior-flags.js';
@@ -460,6 +461,7 @@ async function main() {
     architectureHint: resolveArchitectureHint(manifest.architecture),
     architectureConfig: architecture,
     headDim: resolveHeadDim(architecture),
+    establishedLinearNormGateActivation: sourceConfig ? null : resolveManifestLinearNormGateActivation(manifest),
   });
 
   if (!args.skipShardCheck && !args.renameOnly) {

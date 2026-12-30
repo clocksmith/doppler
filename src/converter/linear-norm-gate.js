@@ -1,4 +1,4 @@
-import { LINEAR_NORM_GATE_ACTIVATIONS } from "../config/schema/manifest/manifest.schema.js";
+import { LINEAR_NORM_GATE_ACTIVATIONS, resolveLinearNormGateActivation } from "../config/schema/manifest/manifest.schema.js";
 import { isLinearLayerType } from "../config/schema/execution/execution-schedule.schema.js";
 
 // Source semantics of the linear-attention gated RMSNorm activation, as pinned
@@ -65,6 +65,13 @@ export function resolveSourceLinearNormGateActivation(rawConfig) {
     return 'silu';
   }
   return null;
+}
+
+/** @type {typeof import('./linear-norm-gate.js').resolveManifestLinearNormGateActivation} */
+export function resolveManifestLinearNormGateActivation(manifest) {
+  const normalization = manifest?.inference?.normalization;
+  if (!normalization || typeof normalization !== 'object' || Array.isArray(normalization)) return null;
+  return resolveLinearNormGateActivation(normalization, 'manifest.inference.normalization');
 }
 
 /**

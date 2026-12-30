@@ -17,6 +17,15 @@ export declare function resolveSourceLinearNormGateActivation(
 ): LinearNormGateActivation | null;
 
 /**
+ * Resolve the linear-attention norm-gate activation already declared by a manifest
+ * (omitted = schema legacy default `silu`), or `null` when the manifest has no
+ * normalization object.
+ */
+export declare function resolveManifestLinearNormGateActivation(
+  manifest: { inference?: { normalization?: Record<string, unknown> | null } | null } | null | undefined
+): LinearNormGateActivation | null;
+
+/**
  * Throw when an authored activation disagrees with the source, or a non-legacy source omits it.
  * `established` replaces source-family inference when refreshing an existing manifest.
  */
