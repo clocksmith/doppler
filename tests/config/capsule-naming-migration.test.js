@@ -56,7 +56,23 @@ for (const entry of manifest.files) {
       'sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870',
     'sha256:7b52d30fb741beef2dbf728e0c4ecffe5b08d9661d63c306caecb4cb3ced85e5':
       'sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb',
+    // 4c7a1e2a8 + 44a0dcf0e: 64-lane streaming attention and coalesced f16w_f32a matmul.
+    'sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f':
+      'sha256:5f7ed2bb29f8aa3654de6fe0eba6843eefc7aca5ccf0200f5752c16be19b5004',
+    'sha256:027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc':
+      'sha256:9594fc97a64faa1c12d4634b18ae6bb9f2cacf1163d3002555a9d928cb5641d2',
+    // cf19c1e7f + 05a7d4101: 2D d-split prefill attention for small and head512 f16kv kernels.
+    'sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668':
+      'sha256:7cedc612add74e9995bc71d50fbf1eee723f13a5560a9a3f410893c27da8b635',
+    'sha256:fe8bc99230a5ee4c969ba1cf9eca289ad936d14f1f87c12a7ca95640cdd8d89e':
+      'sha256:e897b0c1097c75f6f4ebe1c14ef82fff2b15d4057fb1c597bde1b21a06473089',
+    // 2e1ec3d34: cooperative subgroup GEMV in matmul_gemv_subgroup.wgsl.
+    'sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011':
+      'sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585',
+    'sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f':
+      'sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7',
   };
+  // Membership of the archived key in shaderChanges permits that shader's digest to have advanced to KERNEL_REF_CONTENT_DIGESTS.
   for (const [id, kernel] of Object.entries(expected.execution.kernels)) {
     if (kernel.digest in shaderChanges) {
       const currentDigest = `sha256:${KERNEL_REF_CONTENT_DIGESTS[`${kernel.kernel}#${kernel.entry}`]}`;

@@ -404,11 +404,17 @@ This is a reference inventory, not the behavior guide. Manual API guides live on
   - `DEFAULT_KVCACHE_CONFIG`
   - `DEFAULT_MANIFEST_INFERENCE`
   - `describeManifestGpuNeeds`
+  - `describeSubgroupRequirements`
+  - `DescribeSubgroupRequirementsOptions`
   - `getManifest`
   - `ManifestExecutionGraph`
   - `ManifestGpuNeeds`
   - `parseManifest`
   - `setManifest`
+  - `SubgroupRequirementEntry`
+  - `SubgroupRequirementPhase`
+  - `SubgroupRequirementsSummary`
+  - `UnresolvedSubgroupStepEntry`
 
 ## `dopplerx/tooling/runtime`
 

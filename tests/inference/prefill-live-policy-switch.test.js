@@ -56,6 +56,7 @@ probe.device = {
 
 const poolModule = `
   const p = globalThis.prefillPolicySwitchProbe;
+  export const BufferUsage = { STORAGE: 0x8c };
   export const acquireBuffer = () => p.acquire();
   export const getBufferRequestedSize = buffer => buffer.size;
   export const releaseBuffer = buffer => p.active.delete(buffer);
