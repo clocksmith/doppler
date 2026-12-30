@@ -6064,6 +6064,7 @@
         "tests/gpu/attention-streaming-parity-gpu.test.js",
         "tests/gpu/attention-uniform-bytes.test.js",
         "tests/gpu/bind-group-cache.test.js",
+        "tests/gpu/capsule-adaptive-scope-guard.test.js",
         "tests/gpu/cast-large-dispatch-contract.test.js",
         "tests/gpu/check-stop-cleanup.test.js",
         "tests/gpu/command-recorder-cleanup.test.js",
@@ -8935,6 +8936,12 @@
       "kind": "asset",
       "line": 428,
       "expression": "new URL(`../../src/gpu/kernels/${cfg.shaderFile}`, import.meta.url)"
+    },
+    {
+      "file": "tests/gpu/capsule-adaptive-scope-guard.test.js",
+      "kind": "dynamic",
+      "line": 250,
+      "expression": "import(matmulSelectionUrl)"
     },
     {
       "file": "tests/gpu/fused-ffn-uniform-layout.test.js",

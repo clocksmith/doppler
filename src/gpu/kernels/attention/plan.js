@@ -2,6 +2,7 @@ import { assertSubgroupPartition, fixedSubgroupSize } from '../kernel-geometry.j
 import { TILE_SIZES } from '../constants.js';
 import { getKernelThresholdSnapshot } from '../../../config/schema/index.js';
 import { getKernelConfig } from '../kernel-configs.js';
+import { isShaderAllowedInActiveScope } from '../shader-source-scope.js';
 import { hasRequiredFeatures, getKernelWgslRequirements } from '../feature-check.js';
 import { log, trace } from '../../../debug/index.js';
 import { getKernelPathAttentionVariant, getKernelPathStrict } from '../../../config/kernel-path-loader.js';
@@ -475,7 +476,10 @@ export function resolveAttentionPlan(
           kvLen,
           sharedLimit
         );
-        if (validatedAdaptive !== variantOverride) {
+        if (
+          validatedAdaptive !== variantOverride
+          && isShaderAllowedInActiveScope(getKernelConfig('attention', validatedAdaptive).shaderFile)
+        ) {
           variantOverride = validatedAdaptive;
           selectionReason = 'path-override-adaptive-prefill';
         }

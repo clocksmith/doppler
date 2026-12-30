@@ -44,6 +44,11 @@ export function getStorageShaderSourceScope(storage) {
   return storageScopes.get(storage) ?? null;
 }
 
+/** @type {typeof import('./shader-source-scope.js').isShaderAllowedInActiveScope} */
+export function isShaderAllowedInActiveScope(filename) {
+  return activeScope === null || scopes.get(activeScope)?.has(filename) === true;
+}
+
 /** @type {typeof import('./shader-source-scope.js').getScopedShaderSource} */
 export function getScopedShaderSource(filename) {
   if (activeScope === null) return null;

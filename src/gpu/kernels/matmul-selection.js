@@ -1,4 +1,3 @@
-
 import { getKernelCapabilities } from '../device.js';
 import { getBuffer, getLayout } from '../weight-buffer.js';
 import { log, trace, isTraceEnabled } from '../../debug/index.js';
@@ -17,7 +16,13 @@ import { selectRuleValue as selectSharedRuleValue } from '../../rules/rule-regis
 import { logKernelSelectionOnce } from '../kernel-selection-log.js';
 import { resolvePipelineIdentity } from './pipeline-cache.js';
 import { assertSubgroupPartition } from './kernel-geometry.js';
+import { isShaderAllowedInActiveScope } from './shader-source-scope.js';
 import { validateMatmulWorkgroupCapacity, validateQ4KMatmulConstants } from './matmul-workgroup-capacity.js';
+
+function isMatmulVariantInActiveScope(variant) {
+  const config = getKernelConfig('matmul', variant);
+  return isShaderAllowedInActiveScope(config.shaderFile);
+}
 
 const preparedMatmulConfigs = new WeakMap();
 const Q4K_PREFILL_TILED_MIN_ROWS = 64;
@@ -49,7 +54,6 @@ function canUpgradeQ4KWideTilePrefill(options, phase, capabilities) {
 // Q4K Variant Lookup Tables
 // =============================================================================
 
-
 function selectQ4KFusedVariant(isM1, wantF16Output, aDtype, phase) {
   const useF16A = wantF16Output && aDtype === 'f16';
   const useF16Out = wantF16Output && aDtype !== 'f16';
@@ -74,7 +78,6 @@ function selectW4A16FusedVariant(outputDtype, aDtype, transposeB, isPrefill) {
   });
 }
 
-
 export function resolveMatmulPhase(M, phaseOverride = null) {
   if (phaseOverride != null) {
     if (phaseOverride !== 'decode' && phaseOverride !== 'prefill') {
@@ -84,7 +87,6 @@ export function resolveMatmulPhase(M, phaseOverride = null) {
   }
   return selectKernelRuleValue('matmul', 'phase', { isDecode: M === 1 });
 }
-
 
 export function resolveMatmulConstants(options, phase) {
   if (options.constants && Object.keys(options.constants).length > 0) {
@@ -101,7 +103,6 @@ export function resolveMatmulConstants(options, phase) {
   }
   return null;
 }
-
 
 function applyMatmulConstants(config, constants) {
   if (!constants && config.variantMetadata?.workgroupConstants === undefined) return config;
@@ -177,7 +178,6 @@ export function getMatmulConfig(variant, constants) {
   return resolved;
 }
 
-
 export function isFusedQ4KDisabled(options = {}) {
   if (options.disableFusedQ4K === true) return true;
   const capabilities = getKernelCapabilities();
@@ -189,11 +189,9 @@ export function isFusedQ4KDisabled(options = {}) {
   return !hasSubgroups;
 }
 
-
 export function toMatmulDtype(dtype) {
   return selectSharedRuleValue('shared', 'dtype', 'matmulDtype', { dtype });
 }
-
 
 export function selectMatmulKernel(options = {}) {
   const capabilities = getKernelCapabilities();
@@ -215,14 +213,14 @@ export function selectMatmulKernel(options = {}) {
   const useF16wF32aTiled = isPrefill && useF16wF32a && transposeB === true && prefillRows >= tiledPrefillMinRows;
   const useF32Tiled = isPrefill && !useF16Matmul && !useF16wF32a && outputDtype === 'f32'
     && !(options.constants && Object.keys(options.constants).length > 0)
-    && qualifiesF32PrefillTiled(prefillRows, prefillCols);
+    && qualifiesF32PrefillTiled(prefillRows, prefillCols)
+    && isMatmulVariantInActiveScope('f32_tiled');
   return selectKernelRuleValue('matmul', 'matmulKernel', { useF16Matmul, useF16wF32a, useF16wF32aTiled, useVec4, useTiled, useF32Tiled });
 }
 
 // Debug counter to limit logging
 let _transposeDebugCount = 0;
 const MATMUL_OVERRIDE_WARNINGS = new Set();
-
 
 export function resolveTransposeB(B, transposeBOption) {
   if (transposeBOption === 'auto') {
@@ -239,7 +237,6 @@ export function resolveTransposeB(B, transposeBOption) {
   return transposeBOption;
 }
 
-
 export function validateMatmulDimensions(label, M, N, K) {
   if (!Number.isFinite(M) || !Number.isFinite(N) || !Number.isFinite(K)) {
     throw new Error(`[${label}] Invalid dimensions: M=${M}, N=${N}, K=${K}`);
@@ -248,7 +245,6 @@ export function validateMatmulDimensions(label, M, N, K) {
     throw new Error(`[${label}] Dimensions must be positive: M=${M}, N=${N}, K=${K}`);
   }
 }
-
 
 export function validateMatmulOffsets(label, aOffset, bOffset, cOffset) {
   if (!Number.isFinite(aOffset) || aOffset < 0 ||
@@ -267,7 +263,6 @@ export function validateMatmulOffsets(label, aOffset, bOffset, cOffset) {
     );
   }
 }
-
 
 export function getMatmulBindingSizes(label, A, B, M, N, K, aDtype, bDtype, transposeB, aOffset, bOffset, kernelWeightDtype = null) {
   if (kernelWeightDtype !== null && kernelWeightDtype !== bDtype) {
@@ -319,7 +314,6 @@ export function getMatmulBindingSizes(label, A, B, M, N, K, aDtype, bDtype, tran
   return { aBindingSize, bBindingSize };
 }
 
-
 function isQ4KFusedVariant(variant) {
   return variant.startsWith('q4_fused');
 }
@@ -332,11 +326,9 @@ function isW4A16FusedVariant(variant) {
   return variant.startsWith('w4a16_');
 }
 
-
 function isGemvVariant(variant) {
   return variant.startsWith('gemv');
 }
-
 
 function supportsF16Input(variant) {
   return variant === 'f16'
@@ -353,7 +345,6 @@ export function requiresF32Input(variant) {
 function resolveRequiredWeightDtype(config) {
   return config?.weightDtype ?? null;
 }
-
 
 function resolveMatmulOverride(
   variantOverride,
@@ -493,7 +484,6 @@ function selectGemvVariant(useF16Gemv, useF32Gemv, hasSubgroups, useVec4, N, mul
   );
 }
 
-
 export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, transposeB, requestedOutputDtype, options) {
   const capabilities = getKernelCapabilities();
   const strict = getKernelPathStrict();
@@ -503,7 +493,10 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
 
   if (pathVariant && !strict && M === 1 && bDtype === 'f16' && capabilities.hasSubgroups) {
     const { multicolThreshold } = getKernelThresholdSnapshot().matmul;
-    pathVariant = resolveGemvPathVariant(pathVariant, aDtype, requestedOutputDtype, N, multicolThreshold);
+    const upgraded = resolveGemvPathVariant(pathVariant, aDtype, requestedOutputDtype, N, multicolThreshold);
+    if (upgraded === pathVariant || isMatmulVariantInActiveScope(upgraded)) {
+      pathVariant = upgraded;
+    }
   }
 
   const fusedQ4KDisabled = isFusedQ4KDisabled(options);
@@ -559,7 +552,7 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
             prefillRows: M,
             transposeB,
           });
-          if (adaptiveVariant !== override.variant) {
+          if (adaptiveVariant !== override.variant && isMatmulVariantInActiveScope(adaptiveVariant)) {
             const adaptiveSelection = {
               variant: adaptiveVariant,
               useQ4KFused: false,
@@ -578,6 +571,7 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
         override.variant === 'f32' && phase === 'prefill'
         && aDtype === 'f32' && bDtype === 'f32' && requestedOutputDtype === 'f32'
         && qualifiesF32PrefillTiled(M, N) && resolveMatmulConstants(options, phase) == null
+        && isMatmulVariantInActiveScope('f32_tiled')
       ) {
         logKernelSelectionOnce('matmul', { variant: 'f32_tiled', reason: 'path-override-adaptive-prefill' });
         return { ...override, variant: 'f32_tiled' };
@@ -588,6 +582,7 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
         && transposeB === true && requestedOutputDtype === 'f32'
         && !options.residualTensor && !options.normWeight
         && canUpgradeQ4KWideTilePrefill(options, phase, capabilities)
+        && isMatmulVariantInActiveScope('q4_fused_prefill_tiled')
       ) {
         logKernelSelectionOnce('matmul', { variant: 'q4_fused_prefill_tiled', reason: 'path-override-adaptive-prefill' });
         return { ...override, variant: 'q4_fused_prefill_tiled' };
@@ -598,6 +593,7 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
         && requestedOutputDtype === 'f16' && capabilities.hasF16 === true
         && !options.residualTensor && !options.normWeight
         && resolveMatmulConstants(options, phase) == null && qualifiesQ4KF16APrefillTiled(M, N)
+        && isMatmulVariantInActiveScope('q4_fused_prefill_tiled_f16a')
       ) {
         logKernelSelectionOnce('matmul', { variant: 'q4_fused_prefill_tiled_f16a', reason: 'path-override-adaptive-prefill' });
         return { ...override, variant: 'q4_fused_prefill_tiled_f16a' };
@@ -643,11 +639,11 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
     options.useTiledQ4KPrefill === true && phase === 'prefill'
     && transposeB === true && resolveMatmulConstants(options, phase) == null
   ) {
-    if (aDtype === 'f16' && q4kVariant === 'q4_fused_batched_f16a' && M >= 16 && wantF16Output && capabilities.hasF16 === true) {
+    if (aDtype === 'f16' && q4kVariant === 'q4_fused_batched_f16a' && M >= 16 && wantF16Output && capabilities.hasF16 === true && isMatmulVariantInActiveScope('q4_fused_prefill_tiled_f16a')) {
       q4kVariant = 'q4_fused_prefill_tiled_f16a';
-    } else if (aDtype === 'f32' && q4kVariant === 'q4_fused_batched_f16' && M >= 16 && wantF16Output && capabilities.hasF16 === true) {
+    } else if (aDtype === 'f32' && q4kVariant === 'q4_fused_batched_f16' && M >= 16 && wantF16Output && capabilities.hasF16 === true && isMatmulVariantInActiveScope('q4_fused_prefill_tiled_f16')) {
       q4kVariant = 'q4_fused_prefill_tiled_f16';
-    } else if (aDtype === 'f32' && q4kVariant === 'q4_fused_batched' && M >= Q4K_PREFILL_TILED_MIN_ROWS && !wantF16Output) {
+    } else if (aDtype === 'f32' && q4kVariant === 'q4_fused_batched' && M >= Q4K_PREFILL_TILED_MIN_ROWS && !wantF16Output && isMatmulVariantInActiveScope('q4_fused_prefill_tiled')) {
       q4kVariant = 'q4_fused_prefill_tiled';
     }
   }
@@ -660,6 +656,7 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
         M >= Q4K_PREFILL_TILED_MIN_ROWS && transposeB === true
         && !options.residualTensor && !options.normWeight
         && canUpgradeQ4KWideTilePrefill(options, phase, capabilities)
+        && isMatmulVariantInActiveScope('q4_fused_prefill_tiled')
       ) ? 'q4_fused_prefill_tiled' : 'q4_fused_widetile';
     }
   }
@@ -725,7 +722,6 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
 
   return selection;
 }
-
 
 export function resolveMatmulOutput(variant, M, N, outputBuffer) {
   const config = getKernelConfig('matmul', variant);

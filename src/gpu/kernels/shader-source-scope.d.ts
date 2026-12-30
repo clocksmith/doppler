@@ -3,6 +3,7 @@ export type ShaderSourceScope = Readonly<object>;
 export declare function createShaderSourceScope(sources: Map<string, string>): ShaderSourceScope;
 export declare function bindStorageShaderSourceScope(storage: object, scope: ShaderSourceScope): void;
 export declare function getStorageShaderSourceScope(storage: object): ShaderSourceScope | null;
+export declare function isShaderAllowedInActiveScope(filename: string): boolean;
 export declare function getScopedShaderSource(filename: string): ShaderSourceEntry | null;
 export declare function getScopedWgslRequirements(filename: string): readonly string[] | null;
 export declare function getShaderScopeCacheKey(): string;
