@@ -60,6 +60,77 @@ try {
       }
     }
   }
+  // Exhaustive f16 sweep: every finite f16 bit pattern must stay finite in plain and gated modes,
+  // and every NaN encoding must propagate without being masked.
+  {
+    const f16Code = await fs.readFile(new URL('../../src/gpu/kernels/gelu_f16.wgsl', import.meta.url), 'utf8');
+    const f16Module = device.createShaderModule({ code: f16Code });
+    const count = 65536;
+    const allF16 = Uint16Array.from({ length: count }, (_, bits) => bits);
+    // Keep gated up = 0.5 so gelu(65504) * up = 32752 cannot overflow f16 on its own.
+    const gatedScale = 0.5;
+    const upF16 = new Uint16Array(count).fill(float32ToFloat16(gatedScale));
+    for (const erf of [false, true]) {
+      for (const gated of [false, true]) {
+        const buffers = [];
+        const make = (size, usage) => {
+          const buffer = device.createBuffer({ size, usage }); buffers.push(buffer); return buffer;
+        };
+        try {
+          const size = count * 2;
+          const inputBuf = make(size, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
+          const gateBuf = make(size, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
+          device.queue.writeBuffer(inputBuf, 0, gated ? upF16 : allF16);
+          device.queue.writeBuffer(gateBuf, 0, allF16);
+          const outputBuf = make(size, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC);
+          const uniformBuf = make(16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+          device.queue.writeBuffer(uniformBuf, 0, new Uint32Array([count, 0, 0, 0]));
+          const stagingBuf = make(size, GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ);
+          const constants = { HAS_GATE: Number(gated), ...(erf ? { GELU_ERF: 1 } : {}) };
+          const pipeline = await device.createComputePipelineAsync({
+            layout: 'auto',
+            compute: { module: f16Module, entryPoint: 'main', constants },
+          });
+          const bind = device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [uniformBuf, inputBuf, outputBuf, gateBuf].map((buffer, binding) => ({ binding, resource: { buffer } })),
+          });
+          const encoder = device.createCommandEncoder();
+          const pass = encoder.beginComputePass();
+          pass.setPipeline(pipeline);
+          pass.setBindGroup(0, bind);
+          pass.dispatchWorkgroups(count / 256);
+          pass.end();
+          encoder.copyBufferToBuffer(outputBuf, 0, stagingBuf, 0, size);
+          device.queue.submit([encoder.finish()]);
+          await stagingBuf.mapAsync(GPUMapMode.READ);
+          const result = new Uint16Array(stagingBuf.getMappedRange());
+          const scale = gated ? gatedScale : 1;
+          for (let bits = 0; bits < count; bits++) {
+            const x = f16ToF32(bits);
+            const actual = f16ToF32(result[bits]);
+            if (Number.isNaN(x)) {
+              assert(Number.isNaN(actual),
+                `f16-all/${erf}/${gated}/0x${bits.toString(16)}: NaN input was masked to ${actual}`);
+              continue;
+            }
+            if (!Number.isFinite(x)) continue;
+            assert(Number.isFinite(actual),
+              `f16-all/${erf}/${gated}/0x${bits.toString(16)} (x=${x}): expected finite output, got ${actual}`);
+            if (x >= 5.6875) {
+              const expected = x * scale;
+              assert(Math.abs(actual - expected) <= 0.01 * Math.abs(expected),
+                `f16-all/${erf}/${gated}/0x${bits.toString(16)} (x=${x}): ${actual} != ${expected}`);
+            } else if (x <= -5.6875) {
+              assert(Math.abs(actual) <= 1e-4,
+                `f16-all/${erf}/${gated}/0x${bits.toString(16)} (x=${x}): expected ~0, got ${actual}`);
+            }
+          }
+          stagingBuf.unmap();
+        } finally { for (const buffer of buffers) buffer.destroy(); }
+      }
+    }
+  }
   const inputValues = Float32Array.from(reference.inputs);
   const inputBuffer = acquireBuffer(inputValues.byteLength);
   uploadData(inputBuffer, inputValues);

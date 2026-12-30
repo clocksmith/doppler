@@ -381,7 +381,7 @@
       "gelu": {
         "kernel": "gelu_f16.wgsl",
         "entry": "main",
-        "digest": "sha256:1f713a30bf6777270e9386792bde2a13824d37284abd0ece1abb1de7e2807fd2",
+        "digest": "sha256:8fe98f10a5594177826b586e3386d23f5214d49a8cd72f60405e293edf40b7bc",
         "constants": {
           "HAS_GATE": true
         }

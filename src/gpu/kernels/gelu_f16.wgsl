@@ -35,6 +35,18 @@ fn erf_gelu(x: f32) -> f32 {
     return 0.5 * x * cdf_twice;
 }
 
+fn safe_tanh(x: f16) -> f16 {
+    // f16 tanh(x) rounds to +-1.0 for |x| >= 4.51; guard before exp overflow
+    // past ln(65504) = 11.09 while letting NaN fall through both comparisons.
+    if (x >= f16(10.0)) {
+        return f16(1.0);
+    }
+    if (x <= f16(-10.0)) {
+        return f16(-1.0);
+    }
+    return tanh(x);
+}
+
 fn gelu(x: f16) -> f16 {
     if (GELU_ERF) {
         return f16(erf_gelu(f32(x)));
@@ -42,8 +54,7 @@ fn gelu(x: f16) -> f16 {
     let sqrt_2_over_pi = f16(0.7978845608);
     let c = f16(0.044715);
     let inner = sqrt_2_over_pi * (x + c * x * x * x);
-    let inner_clamped = clamp(inner, f16(-15.0), f16(15.0));
-    return f16(0.5) * x * (f16(1.0) + tanh(inner_clamped));
+    return f16(0.5) * x * (f16(1.0) + safe_tanh(inner));
 }
 
 @compute @workgroup_size(WORKGROUP_SIZE, 1, 1)

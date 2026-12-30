@@ -248,7 +248,7 @@ export const KERNEL_REF_CONTENT_DIGESTS = Object.freeze({
   "gather_vec4_f16_out.wgsl#gather_vec4_f16_out": "9e3025b0a7d36eeebaa14034b7b19ec7bea13f7d82563b4850da985fd9776c61",
   "gather_vec4.wgsl#gather_vec4": "12d87972c4e0696a84eeca4abd59e0897504da8ad1d9ee0a4471c184595a6779",
   "gather.wgsl#main": "07fa1796cbddf137054897c831cf10ac7845dc98bffa1a8637614ddb4b82d74d",
-  "gelu_f16.wgsl#main": "1f713a30bf6777270e9386792bde2a13824d37284abd0ece1abb1de7e2807fd2",
+  "gelu_f16.wgsl#main": "8fe98f10a5594177826b586e3386d23f5214d49a8cd72f60405e293edf40b7bc",
   "gelu.wgsl#main": "db864455ec72070d7d8729c8744e2eac377a4939a9bc2ecb26eb086d866e16b0",
   "gemma4_route_q4_matmul_f16a.wgsl#route_matmul_f16a": "7f42e4bc7d7f398cf826df6c708b3da760557a713f5d208aefcd71c6a2512380",
   "gptoss_mxfp4_expert_fused.wgsl#main_expert": "3159e8cd81da13f909cf905e6d35307fefe1dcbbdf1b2b8e8ff0ce923bd71180",
