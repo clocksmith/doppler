@@ -49,20 +49,10 @@ function probeSegmentedLimits() {
   const { segmentTestSizes, safeSegmentSizeBytes } = getRuntimeConfig().shared.memory.segmentTesting;
   const { targetAddressSpaceBytes } = getRuntimeConfig().shared.memory.addressSpace;
 
-  let maxSegmentSize = safeSegmentSizeBytes; // Safe default
-
-  for (const size of segmentTestSizes) {
-    try {
-      // Actually try to allocate to see if it works
-      const testBuffer = new ArrayBuffer(size);
-      if (testBuffer.byteLength === size) {
-        maxSegmentSize = size;
-        break; // Use the largest working size
-      }
-    } catch {
-      continue;
-    }
-  }
+  const preferred = Array.isArray(segmentTestSizes)
+    ? segmentTestSizes.find((s) => Number.isFinite(s) && s > 0)
+    : null;
+  const maxSegmentSize = preferred ?? safeSegmentSizeBytes;
 
   return {
     maxSegmentSize,

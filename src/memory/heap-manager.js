@@ -80,12 +80,9 @@ export class HeapManager {
     this.#addressTable = new AddressTable(limits.maxSegmentSize);
     this.#segments = [];
 
-    // Pre-allocate first segment
-    this.#allocateSegment();
-
     log.info(
       'HeapManager',
-      `Segmented heap: ${limits.maxSegmentSize / GB}GB per segment`
+      `Segmented heap: ${limits.maxSegmentSize / GB}GB per segment (lazy allocation)`
     );
   }
 
@@ -171,6 +168,17 @@ export class HeapManager {
 
   
   #allocateSegmented(size) {
+    if (size === 0 && this.#segments.length === 0) {
+      return {
+        virtualAddress: 0,
+        size: 0,
+        view: new Uint8Array(0),
+        segmentIndex: 0,
+        segmentOffset: 0,
+        strategy: 'SEGMENTED',
+      };
+    }
+
     // Find segment with enough space, or allocate new one
     let segment = this.#segments.find((s) => s.buffer.byteLength - s.used >= size);
 
@@ -199,8 +207,16 @@ export class HeapManager {
     if (this.#strategy === 'MEMORY64') {
       return new Uint8Array( (this.#memory64Heap).buffer, virtualAddress, length);
     } else {
+      if (length === 0) {
+        return new Uint8Array(0);
+      }
       const { segmentIndex, offset } =  (this.#addressTable).decode(virtualAddress);
       const segment = this.#segments[segmentIndex];
+      if (!segment) {
+        throw new Error(
+          `HeapManager has no allocated segment ${segmentIndex} for virtual address ${virtualAddress}.`
+        );
+      }
       return new Uint8Array(segment.buffer, offset, length);
     }
   }
@@ -221,8 +237,16 @@ export class HeapManager {
       );
       return slice;
     } else {
+      if (length === 0) {
+        return new ArrayBuffer(0);
+      }
       const { segmentIndex, offset } =  (this.#addressTable).decode(virtualAddress);
       const segment = this.#segments[segmentIndex];
+      if (!segment) {
+        throw new Error(
+          `HeapManager has no allocated segment ${segmentIndex} for virtual address ${virtualAddress}.`
+        );
+      }
       return segment.buffer.slice(offset, offset + length);
     }
   }
@@ -241,7 +265,6 @@ export class HeapManager {
   reset() {
     if (this.#strategy === 'SEGMENTED') {
       this.#segments = [];
-      this.#allocateSegment();
     }
     // Memory64 heap can't be shrunk, but we can reset allocation pointer
     this.#totalAllocated = 0;

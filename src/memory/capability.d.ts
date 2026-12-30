@@ -21,6 +21,7 @@ export type MemoryStrategy = 'MEMORY64' | 'SEGMENTED';
  * Segmented heap limits
  */
 export interface SegmentedLimits {
+  /** Initial segment size in bytes to try first (not a pre-allocated proven maximum; smaller fallback sizes are tried on first real allocation if needed) */
   maxSegmentSize: number;
   recommendedSegments: number;
 }

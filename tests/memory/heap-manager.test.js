@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
 
 import { AddressTable, ADDRESS_TABLE_CONSTANTS } from '../../src/memory/address-table.js';
+import { getMemoryCapabilities } from '../../src/memory/capability.js';
 import { HeapManager } from '../../src/memory/heap-manager.js';
 
 // ============================================================================
@@ -198,7 +202,7 @@ import { HeapManager } from '../../src/memory/heap-manager.js';
 }
 
 // ============================================================================
-// HeapManager: init sets up SEGMENTED strategy in Node
+// HeapManager: init sets up SEGMENTED strategy lazily in Node
 // ============================================================================
 
 {
@@ -208,7 +212,11 @@ import { HeapManager } from '../../src/memory/heap-manager.js';
   const stats = hm.getStats();
   assert.equal(stats.strategy, 'SEGMENTED');
   assert.equal(stats.totalAllocated, 0);
-  assert.ok(stats.segmentCount >= 1);
+  assert.equal(stats.segmentCount, 0);
+  assert.equal(stats.memory64HeapSize, 0);
+
+  hm.allocate(16);
+  assert.ok(hm.getStats().segmentCount >= 1);
 }
 
 // ============================================================================
@@ -319,16 +327,53 @@ import { HeapManager } from '../../src/memory/heap-manager.js';
 }
 
 // ============================================================================
-// HeapManager: zero-size allocation returns valid empty result
+// HeapManager: zero-size allocation before and after positive allocation
 // ============================================================================
 
 {
   const hm = new HeapManager();
   await hm.init();
 
-  const alloc = hm.allocate(0);
-  assert.equal(alloc.size, 0);
-  assert.equal(alloc.view.length, 0);
+  // Before any positive allocation: stays lazy (0 segments), zero-length reads/slices work,
+  // and positive-length reads/slices throw a clear error instead of TypeError.
+  const emptyAlloc = hm.allocate(0);
+  assert.equal(emptyAlloc.virtualAddress, 0);
+  assert.equal(emptyAlloc.size, 0);
+  assert.equal(emptyAlloc.view.length, 0);
+  assert.equal(emptyAlloc.segmentIndex, 0);
+  assert.equal(emptyAlloc.segmentOffset, 0);
+  assert.equal(emptyAlloc.strategy, 'SEGMENTED');
+  assert.equal(hm.getStats().segmentCount, 0);
+
+  const emptyRead = hm.read(emptyAlloc.virtualAddress, 0);
+  assert.ok(emptyRead instanceof Uint8Array);
+  assert.equal(emptyRead.length, 0);
+
+  const emptySlice = hm.getBufferSlice(emptyAlloc.virtualAddress, 0);
+  assert.ok(emptySlice instanceof ArrayBuffer);
+  assert.equal(emptySlice.byteLength, 0);
+
+  hm.write(emptyAlloc.virtualAddress, new Uint8Array(0));
+  assert.equal(hm.getStats().segmentCount, 0);
+
+  assert.throws(
+    () => hm.read(emptyAlloc.virtualAddress, 4),
+    /HeapManager has no allocated segment 0 for virtual address 0/
+  );
+  assert.throws(
+    () => hm.getBufferSlice(emptyAlloc.virtualAddress, 4),
+    /HeapManager has no allocated segment 0 for virtual address 0/
+  );
+
+  // After a positive allocation: allocate(0) preserves the next sequential offset.
+  const a1 = hm.allocate(32);
+  assert.ok(hm.getStats().segmentCount >= 1);
+  const a0 = hm.allocate(0);
+  assert.equal(a0.size, 0);
+  assert.equal(a0.view.length, 0);
+  assert.equal(a0.virtualAddress, a1.virtualAddress + a1.size);
+  assert.equal(a0.segmentIndex, a1.segmentIndex);
+  assert.equal(a0.segmentOffset, a1.segmentOffset + a1.size);
 }
 
 // ============================================================================
@@ -353,7 +398,7 @@ import { HeapManager } from '../../src/memory/heap-manager.js';
 }
 
 // ============================================================================
-// HeapManager: reset clears totalAllocated and re-creates first segment
+// HeapManager: reset clears totalAllocated and drops segments lazily
 // ============================================================================
 
 {
@@ -363,17 +408,20 @@ import { HeapManager } from '../../src/memory/heap-manager.js';
   hm.allocate(1024);
   hm.allocate(2048);
   assert.equal(hm.getStats().totalAllocated, 3072);
+  assert.ok(hm.getStats().segmentCount >= 1);
 
   hm.reset();
 
   const stats = hm.getStats();
   assert.equal(stats.totalAllocated, 0);
-  assert.ok(stats.segmentCount >= 1);
+  assert.equal(stats.segmentCount, 0);
+  assert.equal(stats.memory64HeapSize, 0);
 
-  // Can allocate again after reset
+  // Can allocate again after reset, lazily re-creating segment 0
   const alloc = hm.allocate(512);
   assert.equal(alloc.size, 512);
   assert.equal(hm.getStats().totalAllocated, 512);
+  assert.ok(hm.getStats().segmentCount >= 1);
 }
 
 // ============================================================================
@@ -479,6 +527,118 @@ import { HeapManager } from '../../src/memory/heap-manager.js';
   assert.equal(chunks[0].segmentIndex, 2);
   assert.equal(chunks[0].offset, 0);
   assert.equal(chunks[0].length, segmentSize);
+}
+
+// ============================================================================
+// HeapManager: forced 1 GiB allocation failure falls back to smaller segment
+// ============================================================================
+
+{
+  const ONE_GIB = 1024 * 1024 * 1024;
+  const OrigArrayBuffer = globalThis.ArrayBuffer;
+  class Failing1GiBArrayBuffer extends OrigArrayBuffer {
+    constructor(byteLength, ...rest) {
+      if (byteLength === ONE_GIB) {
+        throw new RangeError('Simulated 1 GiB ArrayBuffer allocation failure');
+      }
+      super(byteLength, ...rest);
+    }
+  }
+
+  globalThis.ArrayBuffer = Failing1GiBArrayBuffer;
+  try {
+    const hm = new HeapManager();
+    await hm.init();
+    assert.equal(hm.getStats().segmentCount, 0);
+
+    const alloc = hm.allocate(256);
+    assert.equal(alloc.size, 256);
+    assert.equal(hm.getStats().segmentCount, 1);
+    assert.ok(
+      alloc.view.buffer.byteLength > 0 && alloc.view.buffer.byteLength < ONE_GIB,
+      `Expected fallback segment size < 1 GiB, got ${alloc.view.buffer.byteLength}`
+    );
+
+    const payload = Uint8Array.from({ length: 256 }, (_, i) => (i * 7 + 3) & 0xff);
+    hm.write(alloc.virtualAddress, payload);
+    assert.deepEqual([...hm.read(alloc.virtualAddress, 256)], [...payload]);
+
+    const slice = hm.getBufferSlice(alloc.virtualAddress, 256);
+    assert.deepEqual([...new Uint8Array(slice)], [...payload]);
+  } finally {
+    globalThis.ArrayBuffer = OrigArrayBuffer;
+  }
+}
+
+// ============================================================================
+// Capability + HeapManager: isolated child-process memory measurement
+// (no --expose-gc; verifies zero-allocation probe/init/reset + positive control)
+// ============================================================================
+
+{
+  const capCheck = await getMemoryCapabilities();
+  assert.equal(capCheck.strategy, 'SEGMENTED');
+  assert.ok(capCheck.segmentedLimits && capCheck.segmentedLimits.maxSegmentSize > 0);
+  assert.ok(capCheck.segmentedLimits.recommendedSegments >= 1);
+
+  const capabilityUrl = pathToFileURL(path.resolve('src/memory/capability.js')).href;
+  const heapManagerUrl = pathToFileURL(path.resolve('src/memory/heap-manager.js')).href;
+
+  // 1) Isolated child process verifying getMemoryCapabilities() x2 allocates < 16 MiB.
+  const capScript = `
+    import assert from 'node:assert/strict';
+    import { getMemoryCapabilities } from ${JSON.stringify(capabilityUrl)};
+    const base = process.memoryUsage().arrayBuffers;
+    const c1 = await getMemoryCapabilities();
+    const c2 = await getMemoryCapabilities();
+    const delta = process.memoryUsage().arrayBuffers - base;
+    assert.equal(c1.strategy, 'SEGMENTED');
+    assert.equal(c2.strategy, 'SEGMENTED');
+    assert.ok(c1.segmentedLimits.maxSegmentSize > 0);
+    assert.ok(c1.segmentedLimits.recommendedSegments >= 1);
+    assert.equal(c2.segmentedLimits.maxSegmentSize, c1.segmentedLimits.maxSegmentSize);
+    assert.equal(c2.segmentedLimits.recommendedSegments, c1.segmentedLimits.recommendedSegments);
+    assert.ok(delta < 16 * 1024 * 1024, 'getMemoryCapabilities allocated ' + delta + ' bytes');
+    console.log(JSON.stringify({ capDeltaBytes: delta, maxSegmentSize: c1.segmentedLimits.maxSegmentSize }));
+  `;
+  const capOut = execFileSync(process.execPath, ['--input-type=module', '-e', capScript], {
+    encoding: 'utf8',
+  });
+  const capParsed = JSON.parse(capOut.trim().split('\n').pop());
+  assert.ok(capParsed.capDeltaBytes < 16 * 1024 * 1024);
+
+  // 2) Isolated child process verifying full lazy lifecycle + positive control allocate(1).
+  const lifecycleScript = `
+    import assert from 'node:assert/strict';
+    import { getMemoryCapabilities } from ${JSON.stringify(capabilityUrl)};
+    import { HeapManager } from ${JSON.stringify(heapManagerUrl)};
+    const base = process.memoryUsage().arrayBuffers;
+    const caps = await getMemoryCapabilities();
+    assert.equal(caps.strategy, 'SEGMENTED');
+    const hm = new HeapManager();
+    await hm.init();
+    await hm.init();
+    const zeroAlloc = hm.allocate(0);
+    assert.equal(zeroAlloc.size, 0);
+    hm.reset();
+    const lazyDelta = process.memoryUsage().arrayBuffers - base;
+    assert.equal(hm.getStats().segmentCount, 0);
+    assert.ok(lazyDelta < 16 * 1024 * 1024, 'Lazy lifecycle allocated ' + lazyDelta + ' bytes');
+
+    // Positive control: a 1-byte allocation must lazily allocate the backing segment (>= 512 MiB).
+    const posAlloc = hm.allocate(1);
+    assert.equal(posAlloc.size, 1);
+    const posDelta = process.memoryUsage().arrayBuffers - base;
+    assert.equal(hm.getStats().segmentCount, 1);
+    assert.ok(posDelta >= 512 * 1024 * 1024, 'Positive control did not detect backing segment: ' + posDelta);
+    console.log(JSON.stringify({ lazyDeltaBytes: lazyDelta, posDeltaBytes: posDelta }));
+  `;
+  const lifecycleOut = execFileSync(process.execPath, ['--input-type=module', '-e', lifecycleScript], {
+    encoding: 'utf8',
+  });
+  const lifecycleParsed = JSON.parse(lifecycleOut.trim().split('\n').pop());
+  assert.ok(lifecycleParsed.lazyDeltaBytes < 16 * 1024 * 1024);
+  assert.ok(lifecycleParsed.posDeltaBytes >= 512 * 1024 * 1024);
 }
 
 console.log('heap-manager.test: ok');
