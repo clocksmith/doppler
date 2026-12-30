@@ -4,7 +4,7 @@
  *
  * Orchestrates the complete model loading pipeline:
  * - Storage: Load shards from OPFS
- * - Memory: Stage in heap (Memory64 or segmented)
+ * - Memory: Stage in segmented heap
  * - GPU: Transfer to VRAM for compute
  *
  * @module loader/doppler-loader

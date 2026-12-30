@@ -641,4 +641,79 @@ import { HeapManager } from '../../src/memory/heap-manager.js';
   assert.ok(lifecycleParsed.posDeltaBytes >= 512 * 1024 * 1024);
 }
 
+// ============================================================================
+// Capability + HeapManager: WebAssembly is never touched
+// ============================================================================
+
+{
+  const origCompile = WebAssembly.compile;
+  const origMemory = WebAssembly.Memory;
+  let compileCalls = 0;
+  let memoryCalls = 0;
+
+  WebAssembly.compile = async (..._args) => {
+    compileCalls += 1;
+    throw new Error('WebAssembly.compile must not be called');
+  };
+  WebAssembly.Memory = function SpyWebAssemblyMemory(..._args) {
+    memoryCalls += 1;
+    throw new Error('WebAssembly.Memory must not be called');
+  };
+
+  try {
+    const caps = await getMemoryCapabilities();
+    assert.equal(compileCalls, 0, 'getMemoryCapabilities must not call WebAssembly.compile');
+    assert.equal(memoryCalls, 0, 'getMemoryCapabilities must not call WebAssembly.Memory');
+    assert.equal(caps.hasMemory64, false);
+    assert.equal(caps.maxHeapSize, null);
+    assert.equal(caps.strategy, 'SEGMENTED');
+    assert.ok(caps.segmentedLimits !== null);
+    assert.ok(caps.segmentedLimits.maxSegmentSize > 0);
+    assert.ok(caps.segmentedLimits.recommendedSegments >= 1);
+
+    const hm = new HeapManager();
+    await hm.init();
+    assert.equal(compileCalls, 0, 'HeapManager.init must not call WebAssembly.compile');
+    assert.equal(memoryCalls, 0, 'HeapManager.init must not call WebAssembly.Memory');
+    const stats = hm.getStats();
+    assert.equal(stats.strategy, 'SEGMENTED');
+    assert.equal(stats.memory64HeapSize, 0);
+    assert.equal(stats.segmentCount, 0);
+    assert.equal(stats.totalAllocated, 0);
+  } finally {
+    WebAssembly.compile = origCompile;
+    WebAssembly.Memory = origMemory;
+  }
+}
+
+// ============================================================================
+// Capability + HeapManager: succeeds when globalThis.WebAssembly is undefined
+// ============================================================================
+
+{
+  const origDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'WebAssembly');
+  globalThis.WebAssembly = undefined;
+
+  try {
+    const caps = await getMemoryCapabilities();
+    assert.equal(caps.hasMemory64, false);
+    assert.equal(caps.maxHeapSize, null);
+    assert.equal(caps.strategy, 'SEGMENTED');
+    assert.ok(caps.segmentedLimits !== null);
+    assert.ok(caps.segmentedLimits.maxSegmentSize > 0);
+    assert.ok(caps.segmentedLimits.recommendedSegments >= 1);
+
+    const hm = new HeapManager();
+    await hm.init();
+    const stats = hm.getStats();
+    assert.equal(stats.strategy, 'SEGMENTED');
+    assert.equal(stats.memory64HeapSize, 0);
+    assert.equal(stats.segmentCount, 0);
+  } finally {
+    if (origDescriptor) {
+      Object.defineProperty(globalThis, 'WebAssembly', origDescriptor);
+    }
+  }
+}
+
 console.log('heap-manager.test: ok');

@@ -330,7 +330,6 @@ export class DopplerLoader {
     const caps = [
       this.gpuCapabilities.hasF16 ? 'f16' : null,
       this.gpuCapabilities.hasSubgroups ? 'subgroups' : null,
-      this.memoryCapabilities.hasMemory64 ? 'mem64' : null,
       this.isUnifiedMemory ? 'unified' : null,
     ].filter(Boolean).join(', ');
     log.info('Loader', `Initialized (${caps})`);

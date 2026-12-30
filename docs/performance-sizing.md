@@ -12,12 +12,11 @@ Examples:
 - future large-memory APUs
 
 Typical characteristics:
-- `memory64`
 - `subgroups`
 - `shader-f16`
 - high effective memory bandwidth for large models
 
-### Tier 2: Discrete memory64
+### Tier 2: Discrete GPU
 
 Examples:
 - RTX 3090/4090
@@ -26,7 +25,6 @@ Examples:
 
 Typical characteristics:
 - dedicated VRAM
-- `memory64`
 - good large-model support depending on quantization
 
 ### Tier 3: Basic WebGPU

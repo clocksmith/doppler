@@ -2,9 +2,8 @@
  * Heap Manager
  * Agent-A | Domain: memory/
  *
- * Manages memory allocation for model weights:
- * - Memory64 mode: Single large WASM heap
- * - Segmented mode: Multiple 4GB ArrayBuffers with virtual addressing
+ * Manages host-memory allocation for model weights using lazily allocated
+ * segmented ArrayBuffers with virtual addressing (`strategy` is always `'SEGMENTED'`).
  *
  * @module memory/heap-manager
  */
@@ -12,11 +11,11 @@
 import { MemoryStrategy } from './capability.js';
 
 /**
- * HeapManager - Unified interface for both memory strategies
+ * HeapManager - Segmented host-memory allocator
  */
 export declare class HeapManager {
   /**
-   * Initialize heap manager based on detected capabilities
+   * Initialize heap manager using segmented allocation limits
    */
   init(): Promise<void>;
 
@@ -28,6 +27,7 @@ export declare class HeapManager {
     virtualAddress: number;
     size: number;
     view: Uint8Array;
+    /** Always `'SEGMENTED'` (`'MEMORY64'` is never returned). */
     strategy: MemoryStrategy;
     segmentIndex?: number;
     segmentOffset?: number;
@@ -58,9 +58,11 @@ export declare class HeapManager {
    * Get memory stats
    */
   getStats(): {
+    /** `null` before `init()`, always `'SEGMENTED'` after `init()` (`'MEMORY64'` is never returned). */
     strategy: MemoryStrategy | null;
     totalAllocated: number;
     segmentCount: number;
+    /** Always `0` (kept for compatibility). */
     memory64HeapSize: number;
     allocated?: number;
     limit?: number;

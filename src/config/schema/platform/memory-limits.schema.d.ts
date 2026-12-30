@@ -1,24 +1,21 @@
 /**
  * Memory Limits Config Schema
  *
- * Configuration for memory capability detection and heap management.
- * These settings control heap test sizes, segment allocation, and
- * fallback limits for both Memory64 and segmented heap strategies.
+ * Configuration for memory capability detection and segmented heap management.
+ * These settings control segment sizing, allocation fallbacks, address space,
+ * and emulated storage budgets.
  *
  * @module config/schema/memory-limits
  */
 
 /**
- * Configuration for heap size testing.
- *
- * Controls the sizes probed when detecting maximum WASM heap size
- * and the fallback when all probes fail.
+ * Legacy heap size testing configuration (kept for schema compatibility; unread).
  */
 export interface HeapTestingConfigSchema {
-  /** Sizes to test for maximum heap, in descending order (bytes) */
+  /** @deprecated Kept for compatibility; unread and has no effect. */
   heapTestSizes: number[];
 
-  /** Fallback maximum heap size when all probes fail (bytes) */
+  /** @deprecated Kept for compatibility; unread and has no effect. */
   fallbackMaxHeapBytes: number;
 }
 
@@ -28,11 +25,11 @@ export declare const DEFAULT_HEAP_TESTING_CONFIG: HeapTestingConfigSchema;
 /**
  * Configuration for segment size testing.
  *
- * Controls the sizes probed when detecting maximum ArrayBuffer size
+ * Controls the sizes considered when sizing ArrayBuffer segments
  * for segmented heap mode.
  */
 export interface SegmentTestingConfigSchema {
-  /** Sizes to test for maximum segment, in descending order (bytes) */
+  /** Preferred segment sizes, in descending order (bytes) */
   segmentTestSizes: number[];
 
   /** Safe segment size to use as default (bytes) */
@@ -62,7 +59,7 @@ export declare const DEFAULT_ADDRESS_SPACE_CONFIG: AddressSpaceConfigSchema;
  * Controls fallback behavior when segment allocation fails.
  */
 export interface SegmentAllocationConfigSchema {
-  /** Fallback segment size for Memory64 init failure (bytes) */
+  /** @deprecated Kept for compatibility; unread and has no effect. */
   fallbackSegmentSizeBytes: number;
 
   /** Fallback sizes to try when segment allocation fails, in descending order (bytes) */

@@ -548,7 +548,7 @@ owners must be reachable from an exported runtime or type entry, and generated
 | `inference/` | Pipeline orchestration, KV cache, MoE routing |
 | `loader/` | Weight loading, dequantization |
 | `storage/` | OPFS shard management, download |
-| `memory/` | Heap manager + Memory64/unified detection for loader/preflight |
+| `memory/` | Segmented heap manager + unified-memory detection for loader/preflight |
 | `client/` | Root facade and runtime coordination |
 | `debug/` | Logging, trace categories, probes |
 | `errors/` | Error codes and helpers |
@@ -1159,12 +1159,12 @@ and client API use these signals to size host memory allocations and report limi
 Detects runtime capabilities:
 ```javascript
 {
-  hasMemory64: boolean,        // WebAssembly Memory64
+  hasMemory64: false,          // Always false (kept for compatibility)
   isUnifiedMemory: boolean,    // Unified memory GPUs (Apple/AMD)
   unifiedMemoryInfo: object,   // Unified memory metadata
-  maxHeapSize: number | null,  // Max heap size (Memory64 only)
-  segmentedLimits: object | null, // Segment caps (non-Memory64)
-  strategy: 'MEMORY64' | 'SEGMENTED',
+  maxHeapSize: null,           // Always null (kept for compatibility)
+  segmentedLimits: object,     // Segment sizing limits
+  strategy: 'SEGMENTED',       // Always 'SEGMENTED'
 }
 ```
 
@@ -1177,8 +1177,7 @@ Apple Silicon detection for optimal buffer sharing:
 ### heap-manager.js - Heap Allocation
 
 Manages host-memory allocations for weight staging and conversion:
-- Memory64: single large WASM heap
-- Segmented: multiple ArrayBuffers with virtual addressing
+- Segmented: lazily allocated ArrayBuffers with virtual addressing (`strategy: 'SEGMENTED'`)
 
 ---
 

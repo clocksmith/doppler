@@ -2,10 +2,9 @@
  * Memory Capability Detection
  * Agent-A | Domain: memory/
  *
- * Detects browser memory capabilities:
- * - Memory64 (WASM large heap support)
+ * Detects runtime memory capabilities:
  * - Unified memory (Apple/AMD Strix)
- * - Maximum heap sizes
+ * - Segmented heap limits
  *
  * @module memory/capability
  */
@@ -13,7 +12,9 @@
 import { UnifiedMemoryInfo } from './unified-detect.js';
 
 /**
- * Memory strategy type
+ * Memory strategy type.
+ * `'MEMORY64'` is kept in the union for type compatibility and is never returned;
+ * `getMemoryCapabilities()` always selects `'SEGMENTED'`.
  */
 export type MemoryStrategy = 'MEMORY64' | 'SEGMENTED';
 
@@ -30,17 +31,17 @@ export interface SegmentedLimits {
  * Memory capabilities result
  */
 export interface MemoryCapabilities {
-  /** Browser supports WASM Memory64 */
+  /** Always `false` (kept for compatibility; runtime always uses segmented ArrayBuffer heaps). */
   hasMemory64: boolean;
   /** GPU shares system RAM (Apple/Strix) */
   isUnifiedMemory: boolean;
   /** Details from unified-detect */
   unifiedMemoryInfo: UnifiedMemoryInfo;
-  /** Max single heap size (Memory64 only) */
+  /** Always `null` (kept for compatibility). */
   maxHeapSize: number | null;
-  /** Segment limits (non-Memory64) */
+  /** Segmented heap limits (always populated by `getMemoryCapabilities()`). */
   segmentedLimits: SegmentedLimits | null;
-  /** Recommended heap strategy */
+  /** Always `'SEGMENTED'` (`'MEMORY64'` is never returned). */
   strategy: MemoryStrategy;
 }
 
