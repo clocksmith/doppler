@@ -263,6 +263,10 @@ async function resolveNodePath(p) {
   return resolve(String(p));
 }
 
+export function toPosixRelativePath(fromDir, targetPath, pathApi) {
+  return pathApi.relative(fromDir, targetPath).split(pathApi.sep).join('/');
+}
+
 async function readJson(filePath) {
   const { readFile } = await nodeFs();
   const raw = await readFile(filePath, 'utf8');
@@ -406,18 +410,16 @@ export async function createUlArtifactSession(options) {
     throw new Error('UL artifacts currently require Node runtime.');
   }
   const { mkdir, appendFile, writeFile } = await nodeFs();
-  const { join, relative } = await nodePath();
+  const pathApi = await nodePath();
 
   const resolvedStage = stage || ulConfig.stage || 'stage1-joint';
   const timestamp = normalizeTimestamp(runOptions.timestamp);
-  const artifactRoot = await resolveNodePath(
-    runOptions.ulArtifactDir || ulConfig.artifactDir || 'reports/training/ul'
-  );
-  const runDir = join(artifactRoot, `${resolvedStage}_${timestamp}`);
+  const artifactRoot = await resolveNodePath(runOptions.ulArtifactDir || ulConfig.artifactDir || 'reports/training/ul');
+  const runDir = pathApi.join(artifactRoot, `${resolvedStage}_${timestamp}`);
   await mkdir(runDir, { recursive: true });
-  const metricsPath = join(runDir, 'metrics.ndjson');
-  const latentDatasetPath = join(runDir, 'latents.ndjson');
-  const manifestPath = join(
+  const metricsPath = pathApi.join(runDir, 'metrics.ndjson');
+  const latentDatasetPath = pathApi.join(runDir, 'latents.ndjson');
+  const manifestPath = pathApi.join(
     runDir,
     resolvedStage === 'stage2-base' ? 'ul_stage2_manifest.json' : 'ul_stage1_manifest.json'
   );
@@ -458,7 +460,7 @@ export async function createUlArtifactSession(options) {
       if (resolvedStage === 'stage1-joint' && latentDatasetCount > 0) {
         const parsed = await readNdjson(latentDatasetPath);
         latentDataset = {
-          path: relative(process.cwd(), latentDatasetPath),
+          path: toPosixRelativePath(process.cwd(), latentDatasetPath, pathApi),
           hash: sha256Hex(parsed.raw),
           count: parsed.entries.length,
           summary: summarizeLatentDataset(parsed.entries),
@@ -479,7 +481,7 @@ export async function createUlArtifactSession(options) {
         freeze: ulConfig.freeze,
         metrics: {
           count: Array.isArray(stepMetrics) ? stepMetrics.length : 0,
-          stepMetricsPath: relative(process.cwd(), metricsPath),
+          stepMetricsPath: toPosixRelativePath(process.cwd(), metricsPath, pathApi),
         },
         latentDataset: latentDataset || stageDependency?.manifest?.latentDataset || null,
         lineage: {
@@ -488,7 +490,7 @@ export async function createUlArtifactSession(options) {
         },
         stage1Dependency: stageDependency
           ? {
-            path: relative(process.cwd(), stageDependency.path),
+            path: toPosixRelativePath(process.cwd(), stageDependency.path, pathApi),
             hash: stageDependency.hash,
             manifestHash: stageDependency.manifest?.manifestHash || null,
           }
@@ -504,9 +506,9 @@ export async function createUlArtifactSession(options) {
       return {
         kind: 'ul',
         stage: resolvedStage,
-        runDir: relative(process.cwd(), runDir),
-        metricsPath: relative(process.cwd(), metricsPath),
-        manifestPath: relative(process.cwd(), manifestPath),
+        runDir: toPosixRelativePath(process.cwd(), runDir, pathApi),
+        metricsPath: toPosixRelativePath(process.cwd(), metricsPath, pathApi),
+        manifestPath: toPosixRelativePath(process.cwd(), manifestPath, pathApi),
         manifestHash,
         manifestContentHash,
         manifestFileHash,
@@ -774,17 +776,15 @@ export async function createDistillArtifactSession(options) {
     throw new Error('Distill artifacts currently require Node runtime.');
   }
   const { mkdir, appendFile, writeFile } = await nodeFs();
-  const { join, relative } = await nodePath();
+  const pathApi = await nodePath();
 
   const resolvedStage = stage || distillConfig.stage || 'stage-a';
   const timestamp = normalizeTimestamp(runOptions.timestamp);
-  const artifactRoot = await resolveNodePath(
-    runOptions.distillArtifactDir || distillConfig.artifactDir || 'reports/training/distill'
-  );
-  const runDir = join(artifactRoot, `${resolvedStage}_${timestamp}`);
+  const artifactRoot = await resolveNodePath(runOptions.distillArtifactDir || distillConfig.artifactDir || 'reports/training/distill');
+  const runDir = pathApi.join(artifactRoot, `${resolvedStage}_${timestamp}`);
   await mkdir(runDir, { recursive: true });
-  const metricsPath = join(runDir, 'metrics.ndjson');
-  const manifestPath = join(
+  const metricsPath = pathApi.join(runDir, 'metrics.ndjson');
+  const manifestPath = pathApi.join(
     runDir,
     resolvedStage === 'stage-b' ? 'distill_stage_b_manifest.json' : 'distill_stage_a_manifest.json'
   );
@@ -839,7 +839,7 @@ export async function createDistillArtifactSession(options) {
         freeze: distillConfig.freeze,
         metrics: {
           count: Array.isArray(stepMetrics) ? stepMetrics.length : 0,
-          stepMetricsPath: relative(process.cwd(), metricsPath),
+          stepMetricsPath: toPosixRelativePath(process.cwd(), metricsPath, pathApi),
           hash: sha256Hex(parsedMetrics.raw),
         },
         lossSummary,
@@ -849,7 +849,7 @@ export async function createDistillArtifactSession(options) {
         },
         stageADependency: stageDependency
           ? {
-            path: relative(process.cwd(), stageDependency.path),
+            path: toPosixRelativePath(process.cwd(), stageDependency.path, pathApi),
             hash: stageDependency.hash,
             manifestHash: stageDependency.manifest?.manifestHash || null,
             metricsHash: stageDependency.metrics.hash,
@@ -867,9 +867,9 @@ export async function createDistillArtifactSession(options) {
       return {
         kind: 'distill',
         stage: resolvedStage,
-        runDir: relative(process.cwd(), runDir),
-        metricsPath: relative(process.cwd(), metricsPath),
-        manifestPath: relative(process.cwd(), manifestPath),
+        runDir: toPosixRelativePath(process.cwd(), runDir, pathApi),
+        metricsPath: toPosixRelativePath(process.cwd(), metricsPath, pathApi),
+        manifestPath: toPosixRelativePath(process.cwd(), manifestPath, pathApi),
         manifestHash,
         manifestContentHash,
         manifestFileHash,

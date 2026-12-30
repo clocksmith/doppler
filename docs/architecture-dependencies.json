@@ -5931,6 +5931,7 @@
         "tests/config/support-matrix-contract.test.js",
         "tests/config/target-plan.test.js",
         "tests/config/tracked-benchmark-evidence-contract.test.js",
+        "tests/config/training-artifact-paths.test.js",
         "tests/config/training-defaults-isolation.test.js",
         "tests/config/training-freeze-enforcement.test.js",
         "tests/config/training-metrics-schema.test.js",

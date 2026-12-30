@@ -135,6 +135,17 @@ export interface StageAArtifactContext {
   };
 }
 
+export interface RelativePathApi {
+  relative(from: string, to: string): string;
+  sep: string;
+}
+
+export declare function toPosixRelativePath(
+  fromDir: string,
+  targetPath: string,
+  pathApi: RelativePathApi
+): string;
+
 export declare function resolveUlTrainingContract(
   ulConfig: TrainingConfigSchema['training']['ul'] | null | undefined
 ): UlTrainingContract;
