@@ -9,7 +9,7 @@
     "rmsnorm": {
       "kernel": "rmsnorm.wgsl",
       "entry": "main",
-      "digest": "sha256:4f4d144735bdff86b8567346ba7ea7b82fe68a2ac9656ba1577106158af9bc7c"
+      "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18"
     },
     "q4_decode": {
       "kernel": "fused_matmul_q4.wgsl",
@@ -60,12 +60,12 @@
     "tiled": {
       "kernel": "matmul_f16w_f32a.wgsl",
       "entry": "main",
-      "digest": "sha256:027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc"
+      "digest": "sha256:9594fc97a64faa1c12d4634b18ae6bb9f2cacf1163d3002555a9d928cb5641d2"
     },
     "attn_stream": {
       "kernel": "attention_streaming_f16kv.wgsl",
       "entry": "main",
-      "digest": "sha256:c3ec920699a81ee6df04a64eb0ea2477bec168ebb809af29f2d4b0924a4bdf8f",
+      "digest": "sha256:5f7ed2bb29f8aa3654de6fe0eba6843eefc7aca5ccf0200f5752c16be19b5004",
       "precision": {
         "kvDtype": "f16"
       }
@@ -73,7 +73,7 @@
     "attn_head256": {
       "kernel": "attention_head256_f16kv.wgsl",
       "entry": "main",
-      "digest": "sha256:4e1eafa0a5e407c99714d04f0e75f3834e1156bcb25579892f248d95aae197da",
+      "digest": "sha256:d0e3be68d917488ee5611201d92701bff076464efea8de8c96481258b65995af",
       "precision": {
         "kvDtype": "f16"
       }
@@ -81,7 +81,7 @@
     "lm_head_gemv": {
       "kernel": "matmul_gemv_subgroup.wgsl",
       "entry": "main_multicol",
-      "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+      "digest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
       "constants": {
         "MULTICOL_COLS_PER_WG": 64,
         "MULTICOL_THREADS_PER_COL": 4

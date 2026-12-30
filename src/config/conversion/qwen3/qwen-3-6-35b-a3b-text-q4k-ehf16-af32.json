@@ -321,7 +321,7 @@
       "lm_head_gemv": {
         "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_multicol",
-        "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+        "digest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
         "constants": {
           "MULTICOL_COLS_PER_WG": 64,
           "MULTICOL_THREADS_PER_COL": 4

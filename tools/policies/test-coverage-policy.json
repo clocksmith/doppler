@@ -62,6 +62,7 @@
         "tests/gpu/linear-prefill-token-chunk-equivalence-gpu.test.js",
         "tests/gpu/matmul-f32-row-subgroup-gpu.test.js",
         "tests/gpu/matmul-f32-tiled-gpu.test.js",
+        "tests/gpu/matmul-gemv-subgroup-gpu.test.js",
         "tests/gpu/matmul-gguf-pair-gpu.test.js",
         "tests/gpu/matmul-q41-columns-gpu.test.js",
         "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",

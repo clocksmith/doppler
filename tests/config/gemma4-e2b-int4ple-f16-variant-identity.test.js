@@ -138,6 +138,11 @@ const digestRebindings = {
   // 2D d-split prefill attention replaced the 1D tiled loop in attention_small_f16kv.wgsl.
   'sha256:ad3bb913c17167eb28fefc6abd24602ea0f148bc22a2b5f437eeffcc6f7fc668':
     'sha256:7cedc612add74e9995bc71d50fbf1eee723f13a5560a9a3f410893c27da8b635',
+  // Cooperative multi-column / vec4 F16 GEMV (matmul_gemv_subgroup.wgsl).
+  'sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f':
+    'sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7',
+  'sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011':
+    'sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585',
 };
 for (const [id, kernel] of Object.entries(retainedConfig.execution.kernels)) {
   if (kernel.digest in digestRebindings) {

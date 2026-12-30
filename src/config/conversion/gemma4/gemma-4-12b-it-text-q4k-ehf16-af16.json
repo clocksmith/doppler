@@ -352,7 +352,7 @@
       "gemv": {
         "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_vec4",
-        "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
+        "digest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585"
       },
       "q4_decode_gemv": {
         "kernel": "fused_matmul_q4.wgsl",
@@ -443,7 +443,7 @@
       "lm_head_gemv": {
         "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_multicol",
-        "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+        "digest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
         "constants": {
           "MULTICOL_COLS_PER_WG": 64,
           "MULTICOL_THREADS_PER_COL": 4
@@ -452,7 +452,7 @@
       "lm_head_gemv_stable": {
         "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_multicol",
-        "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+        "digest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
         "constants": {
           "MULTICOL_COLS_PER_WG": 64,
           "MULTICOL_THREADS_PER_COL": 4

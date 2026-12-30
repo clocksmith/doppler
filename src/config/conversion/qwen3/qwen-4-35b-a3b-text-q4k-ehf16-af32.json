@@ -488,12 +488,12 @@
       "lm_head_gemv": {
         "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_vec4",
-        "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
+        "digest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585"
       },
       "f16_decode_vec4": {
         "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_vec4",
-        "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
+        "digest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585"
       },
       "lm_head_q4": {
         "kernel": "fused_matmul_q4.wgsl",

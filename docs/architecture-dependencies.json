@@ -6109,6 +6109,7 @@
         "tests/gpu/matmul-f16w-f32a-coalesced-gpu.test.js",
         "tests/gpu/matmul-f32-row-subgroup-gpu.test.js",
         "tests/gpu/matmul-f32-tiled-gpu.test.js",
+        "tests/gpu/matmul-gemv-subgroup-gpu.test.js",
         "tests/gpu/matmul-gguf-pair-gpu.test.js",
         "tests/gpu/matmul-q41-columns-gpu.test.js",
         "tests/gpu/matmul-q4k-prefill-tiled-gpu.test.js",
@@ -9304,13 +9305,13 @@
     {
       "file": "tests/inference/partition-decode-workspace.test.js",
       "kind": "dynamic",
-      "line": 199,
+      "line": 200,
       "expression": "import(execTarget)"
     },
     {
       "file": "tests/inference/partition-decode-workspace.test.js",
       "kind": "dynamic",
-      "line": 200,
+      "line": 201,
       "expression": "import(attemptTarget)"
     },
     {

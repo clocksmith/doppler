@@ -15,6 +15,16 @@
     },
     {
       "manifestPath": "models/local/create-gemma-3-1b-qualification/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/create-gemma-3-1b-qualification/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/create-gemma-3-1b-qualification/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -56,6 +66,21 @@
     {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
       "kernelId": "final_norm_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
       "status": "digest-mismatch"
     },
     {
@@ -95,6 +120,16 @@
     },
     {
       "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
       "kernelId": "rmsnorm",
       "status": "digest-mismatch"
     },
@@ -111,6 +146,16 @@
     {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
       "kernelId": "attn_small",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -141,6 +186,16 @@
     {
       "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
       "kernelId": "attn_small",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -186,6 +241,21 @@
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
       "kernelId": "final_norm_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
       "status": "digest-mismatch"
     },
     {
@@ -236,6 +306,21 @@
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
       "kernelId": "final_norm_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
       "status": "digest-mismatch"
     },
     {
@@ -295,6 +380,21 @@
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
       "kernelId": "lm_head_prefill_stable",
       "status": "digest-mismatch"
     },
@@ -345,6 +445,21 @@
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
       "kernelId": "lm_head_prefill_stable",
       "status": "digest-mismatch"
     },
@@ -395,6 +510,21 @@
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
       "kernelId": "lm_head_prefill_stable",
       "status": "digest-mismatch"
     },
@@ -445,6 +575,21 @@
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
       "kernelId": "lm_head_prefill_stable",
       "status": "digest-mismatch"
     },
@@ -495,6 +640,21 @@
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
       "kernelId": "lm_head_prefill_stable",
       "status": "digest-mismatch"
     },
@@ -541,6 +701,21 @@
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
       "kernelId": "final_norm_stable",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv_stable",
       "status": "digest-mismatch"
     },
     {
@@ -565,6 +740,16 @@
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -595,6 +780,16 @@
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -636,6 +831,16 @@
     {
       "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
       "kernelId": "attn_small",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/lfm2-5-1-2b-instruct-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -666,6 +871,16 @@
     {
       "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
       "kernelId": "attn_stream",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -736,6 +951,16 @@
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
       "kernelId": "attn_stream",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/muse-glimmer-30b-text-f16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -880,6 +1105,11 @@
     },
     {
       "manifestPath": "models/local/qwen-3-5-2b-q4k-ehaf16/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-5-2b-q4k-ehaf16/manifest.json",
       "kernelId": "lm_head_q4",
       "status": "digest-mismatch"
     },
@@ -940,6 +1170,11 @@
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -971,6 +1206,11 @@
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
       "kernelId": "attn_stream",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1021,6 +1261,16 @@
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
       "kernelId": "attn_stream",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-f16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1060,6 +1310,16 @@
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -1105,6 +1365,16 @@
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
       "kernelId": "residual",
       "status": "digest-mismatch"
     },
@@ -1146,6 +1416,11 @@
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
       "kernelId": "gated_delta_recurrent",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1176,6 +1451,16 @@
     {
       "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
       "kernelId": "attn_stream",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
+      "kernelId": "gemv",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1201,6 +1486,11 @@
     {
       "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
       "kernelId": "attn_stream",
+      "status": "digest-mismatch"
+    },
+    {
+      "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
+      "kernelId": "lm_head_gemv",
       "status": "digest-mismatch"
     },
     {
@@ -1288,21 +1578,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -1413,7 +1703,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -1495,7 +1785,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:e3416eda3cec3209757892ac7d5b0910272901f8c16e34b39d3c37a006471741"
+      "digest": "sha256:7d0db3941856736e7f0474d9a630ac6394b237e909ac4317e9dacdf99ac80ec5"
     },
     {
       "manifestPath": "models/local/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/manifest.json",
@@ -1590,31 +1880,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -1718,7 +2008,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:b31b3598873a114c0a3bb4465976707d09e07fa82c5e246b7bb9e020155574db"
+      "digest": "sha256:7836c4f412270e1f18073b8807ad743e304c26171e725f8fcd69680eb3796348"
     },
     {
       "manifestPath": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
@@ -1782,21 +2072,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "q4_prefill_shared",
@@ -1907,7 +2197,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -1989,7 +2279,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:f031a64b32792758917793fb98f5a3f1fe6a479eed4f6dcb6ec6b7b01019cc6b"
+      "digest": "sha256:e941b98de03b7e00fc526f54335e656d01154e044a91de004c9e4698468cb87a"
     },
     {
       "manifestPath": "models/local/gemma-3-270m-it-f16-af32/manifest.json",
@@ -2053,21 +2343,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -2138,7 +2428,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -2220,7 +2510,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:00149c48ac48b304faba8d36b7b93a760733e97c4fca474dbff4d55a2c1dafd1"
+      "digest": "sha256:e75b0af9d7142c86142bea2d25da981ce75673dce2db563401caa1ca9f821879"
     },
     {
       "manifestPath": "models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json",
@@ -2284,21 +2574,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -2369,7 +2659,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -2451,7 +2741,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:b696d795597beb73872e37f944985bfedc310f6d14fa84b135603334c371f0e8"
+      "digest": "sha256:9236ca28da1184fc18e0c9102bd5f6104846543c2e5164fec4248fef2675f754"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af16/manifest.json",
@@ -2546,31 +2836,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -2664,7 +2954,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:ac47d55996ea5274ebaa2c8680b49fb212a38f143f25d6f19f17b9df0c8b98ce"
+      "digest": "sha256:93ca41ec12eeb94ed0c73dc8c5db62a37aec4d3e01652e4343a1c7c0c9bdab12"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-q4k-ehf16-af32/manifest.json",
@@ -2759,31 +3049,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -2971,7 +3261,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:92af09cce17b678d8f9d8ec8bcc121baef15646752e4a11780ff265f045d65df"
+      "digest": "sha256:e8a30996d602c58c219e72cd44e86a16548fc35b2330949bfe5f3cdeeb3833cb"
     },
     {
       "manifestPath": "models/local/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/manifest.json",
@@ -3067,31 +3357,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -3155,7 +3445,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:53097b5dc122f077a7681563ab6c3ff6a4eea628452bf62514d309737434c36d"
+      "digest": "sha256:9240714ea919e743ef2c397b980bf5f71dfe6916534505a1a8d90820745cec23"
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json",
@@ -3250,31 +3540,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -3368,7 +3658,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:ca6cf280f6fbb22d51d7df0312cde6a39723518d5adee1dbe1a6381424f9bc2b"
+      "digest": "sha256:4effd0be2aba109891677424c4e3517254abb81e192854b7b42fb77f79e136a4"
     },
     {
       "manifestPath": "models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json",
@@ -3463,31 +3753,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -3675,7 +3965,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:9c0703062554bb3f255088097f2c95cab22c0d1d146c8ff1168be28bca1269c8"
+      "digest": "sha256:5d42408a65ef5e2c5e1e46358cb162ac0ce7e089bf095033e64aef4d96e23082"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/manifest.json",
@@ -3770,31 +4060,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -3888,7 +4178,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:4c762521049f731f13f58d790bb35fad07036d103002e0163cbc2b0427f49655"
+      "digest": "sha256:f07427f289c76a37a55bbaed4d5824e0b0df258df4eae4e35775e87f3408e3fb"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/manifest.json",
@@ -3983,31 +4273,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -4125,7 +4415,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -4173,7 +4463,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:c1a057b70b57aa6d4e8889aeee63fd80871834a179e7c17dfa12e561c99ef217"
+      "digest": "sha256:3d90db159f6c36cb84189cd672f46b18edcaa827af44b5bdcfbc6a98c2905c81"
     },
     {
       "manifestPath": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
@@ -4268,31 +4558,31 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv_stable",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_prefill_stable",
@@ -4410,7 +4700,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -4458,7 +4748,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:cbffdc1ddfb5781eafd29cb241318b7511cb6a20e35d4462ad39d1d3ce99323f"
+      "digest": "sha256:67bd768aa595d5fd2e712ae2d3a5bc1807a8e5128381105ed120093e36b73371"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32-pad-token-v1/manifest.json",
@@ -4501,21 +4791,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -4623,7 +4913,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -4702,7 +4992,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:819509fe13231c3a7c10162148b808e01005a6aa312b0461d2da477530fd3033"
+      "digest": "sha256:8abc24434bd72230d7182b804c2db98e7123e81cf4ca0ce347cdbdb19aad0264"
     },
     {
       "manifestPath": "models/local/glm-ocr-f16-af32/manifest.json",
@@ -4745,21 +5035,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -4867,7 +5157,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -5003,7 +5293,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:79e7d007be31a5d2f8ccd3f36859b6f44a9c7d226427668ddcadf27f4cfad344"
+      "digest": "sha256:b7211ccd28d0f73166971f09f9c839b1f92cc6359a3085536964b8ed60e7c817"
     },
     {
       "manifestPath": "models/local/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json",
@@ -5488,21 +5778,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -5613,7 +5903,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -5867,7 +6157,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:552d3b8fa67d8617bfec1e2ce9398f2e90e3916f85d244dd171dc7c151d2a404"
+      "digest": "sha256:8c8a277fb58e04e445b4ef145c240f76967e18c27bbd4d905bca9ed481179831"
     },
     {
       "manifestPath": "models/local/minicpm4-0-5b-f16-af32/manifest.json",
@@ -5911,21 +6201,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -6036,7 +6326,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -6324,7 +6614,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:2f55773f349371fa84fe499338d92b8c6679573eb31155ce9942aee9af252504"
+      "digest": "sha256:7f0e455b9530220bce791df541b112e8ef976c81e51cc36a766a894043791e1e"
     },
     {
       "manifestPath": "models/local/muse-glimmer-30b-text-bf16-af32/manifest.json",
@@ -6711,21 +7001,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -6836,7 +7126,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -7122,7 +7412,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:369dc5c464f9401b62299bec45fb55abc464f14331eb11935eef4db8ef06e92c"
+      "digest": "sha256:386fa1b241806212d9e4403c093507d10f8e52df8f34a40ddb9deb529880ae03"
     },
     {
       "manifestPath": "models/local/qwen-3-5-0-8b-q4k-ehaf16/manifest.json",
@@ -7778,11 +8068,11 @@
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_q4",
@@ -8025,7 +8315,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:749700c271ced8e89eeb26decc51b657950ce3eb09ac9291236fe9bb7f9690a4"
+      "digest": "sha256:a847b85f2985169b52a6d4001a6c7f958bb1c7ac7ef27cf61588b1fe4e5edd0b"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-eaf16/manifest.json",
@@ -8079,11 +8369,11 @@
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_q4",
@@ -8197,7 +8487,7 @@
         }
       ],
       "opportunities": [],
-      "digest": "sha256:46b40bd005cd29c8b91275b8a8cc0680a7d11575e3995a9116bfca6b0cc9a97f"
+      "digest": "sha256:b5abb113eedea1a94c42f91541224385136965fd6be09529bde7d80541b0080e"
     },
     {
       "manifestPath": "models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json",
@@ -8251,11 +8541,11 @@
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_q4",
@@ -8498,7 +8788,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:a1ac1c7be1c91783c7b56af461fc47228dc9d864f80dbee52854991ac3862ecb"
+      "digest": "sha256:b876df18cdb94de5770a01e6e0df1079b755c8d98050f7847215ffe62f79306b"
     },
     {
       "manifestPath": "models/local/qwen-3-embedding-0-6b-q4k-ehf16-af32/manifest.json",
@@ -8914,21 +9204,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -9039,7 +9329,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -9325,7 +9615,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:56a7a84ede2478f42b4a4a6da3d2d6f7e81b527105400d8bbdd9d063649e4271"
+      "digest": "sha256:37d2244a04be2b44f0cc82a1ac1bd3e4dda96c441749ce7d1e0d374fdd4f4a54"
     },
     {
       "manifestPath": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
@@ -9380,21 +9670,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_q4",
@@ -9541,7 +9831,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -9882,7 +10172,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:ddd6af4a755c62f3b0a533043e50416b2be48bac5473fe84a94915cc6bd5c05f"
+      "digest": "sha256:645609fcddbfda6208f52b4f3ccf9234cae75a96f1939445e4328faf410b5b29"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-f16-af32/manifest.json",
@@ -9966,21 +10256,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_q4",
@@ -10141,7 +10431,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -10258,7 +10548,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:d4d8c67115237c854cfaab5ad20ff8071e6c435d89a85a2e424b832a24b9601c"
+      "digest": "sha256:615d32677b50b1b797e580b853450bad7d7fe42d95fd3a3306917202b9225eb3"
     },
     {
       "manifestPath": "models/local/qwen3-8-27b-text-q4k-ehaf16/manifest.json",
@@ -10342,11 +10632,11 @@
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_q4",
@@ -10589,7 +10879,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:e353b7be2a89f7c7ad9113682772075a16743ce6f69d575568003b38f0c4a14f"
+      "digest": "sha256:f68b1eae2323585c718623b9e0e516c00b079efeb4313c192a9a540affafef0d"
     },
     {
       "manifestPath": "models/local/translategemma-4b-1b-enes-q4k-ehf16-af32/manifest.json",
@@ -10643,21 +10933,21 @@
           "kernelId": "gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_vec4",
           "declaredDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
-          "expectedDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+          "expectedDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
           "registeredVariants": [
             "matmul/gemv_subgroup_vec4"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "residual",
@@ -10758,7 +11048,7 @@
             "operation": "matmul",
             "variantId": "gemv_subgroup_vec4",
             "descriptorDigest": "sha256:0d03514c8bf5d927be95f78c037989e0801bf3b1f7c9ea5789edff9f7450c7d9",
-            "kernelDigest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011",
+            "kernelDigest": "sha256:d48e12890daf71f89001a2e71e46acb3544a2bc229ea7df692fd4dc4028fe585",
             "requires": [
               "shader-f16",
               "subgroups"
@@ -11390,7 +11680,7 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:69ec51268a6fd4fd7fab3e54161c6de205b705cb5c812353254531e45e5f381c"
+      "digest": "sha256:8c05d339887db2643ad54ddc6964f5984ae4e3c7c83dab6410c3f4b6280f4942"
     },
     {
       "manifestPath": "models/local/translategemma-4b-it-q4k-ehf16-af32/manifest.json",
@@ -11454,11 +11744,11 @@
           "kernelId": "lm_head_gemv",
           "key": "matmul_gemv_subgroup.wgsl#main_multicol",
           "declaredDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "expectedDigest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
+          "expectedDigest": "sha256:a557a893214accf014e6127bb0d31046fede238aefc2b80bb45103f8ec950da7",
           "registeredVariants": [
             "matmul/gemv_subgroup_multicol"
           ],
-          "status": "verified"
+          "status": "digest-mismatch"
         },
         {
           "kernelId": "lm_head_tiled",
@@ -12097,8 +12387,8 @@
           "selectionPolicy": "required-after-evidence-promotion-on-compatible-hardware"
         }
       ],
-      "digest": "sha256:0fb7a3da376729b68230307527938d0c11ac2ed01789fdb1915aa8be037aef2f"
+      "digest": "sha256:cc8c84d1c54788984fcbc38fe37cd76fdf5cd1e6576284786da3caf0611fd5ad"
     }
   ],
-  "digest": "sha256:dbd002e287c1d2bfac142ae62b9cc7f6f9ab590d808de3c120e1a4a30c6782ab"
+  "digest": "sha256:26dc0f9daabf443c75485a07452525d9e6745a970ad6a9663642454f0bcbd81c"
 }

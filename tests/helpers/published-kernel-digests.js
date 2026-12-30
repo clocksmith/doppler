@@ -33,6 +33,11 @@ const EARLIER_DIGESTS = {
   'attention_f16.wgsl#main': ['sha256:b051dcd77296f3e7e463b97cdd4267ba903cc90d62b95dafec4bce68c5e90cb3'],
   // Coalesced 64x64x32 Q4_K prefill tiled matmul.
   'fused_matmul_q4_prefill_tiled_f16.wgsl#main': ['sha256:d44a8d727ccfb0ea84a60aa4c7f521caf696570cbbce7b7e9378086c50521ca0'],
+  // Cooperative multi-column / vec4 F16 GEMV (matmul_gemv_subgroup.wgsl).
+  'matmul_gemv_subgroup.wgsl#main': ['sha256:4580bf1b828a185612ccec3d59669430826a7bc4d7dadd92716b3ba98d277d0d'],
+  'matmul_gemv_subgroup.wgsl#main_cols64': ['sha256:b2b69d751ac0fc734eede7ea8d0c3d10d6d9335d30cd23dee5bbfdb40b240d88'],
+  'matmul_gemv_subgroup.wgsl#main_multicol': ['sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f'],
+  'matmul_gemv_subgroup.wgsl#main_vec4': ['sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011'],
 };
 
 export function isPublishedKernelDigest({ kernel, entry }, digest) {
