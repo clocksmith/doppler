@@ -6141,6 +6141,7 @@
         "tests/gpu/paired-sigmoid-expression.test.js",
         "tests/gpu/paired-split-contract.test.js",
         "tests/gpu/paired-tensor-metadata.test.js",
+        "tests/gpu/partition-recorded-logits-argmax-gpu.test.js",
         "tests/gpu/pipeline-cache-hot-path.test.js",
         "tests/gpu/pipeline-cache-identity.test.js",
         "tests/gpu/prepared-batch-projections-gpu.test.js",
@@ -6481,6 +6482,7 @@
         "tests/inference/partition-kv-cache.test.js",
         "tests/inference/partition-load-session-order.test.js",
         "tests/inference/partition-prefill-lifetime.test.js",
+        "tests/inference/partition-recorded-logits-argmax.test.js",
         "tests/inference/partition-recording-policy.test.js",
         "tests/inference/partition-recurrent-continuation.test.js",
         "tests/inference/partition-tensor-ownership.test.js",
@@ -9296,6 +9298,18 @@
       "kind": "dynamic",
       "line": 110,
       "expression": "import(target)"
+    },
+    {
+      "file": "tests/inference/partition-recorded-logits-argmax.test.js",
+      "kind": "dynamic",
+      "line": 205,
+      "expression": "import(execTarget)"
+    },
+    {
+      "file": "tests/inference/partition-recorded-logits-argmax.test.js",
+      "kind": "dynamic",
+      "line": 206,
+      "expression": "import(residentTarget)"
     },
     {
       "file": "tests/inference/prefill-chunk-cleanup.test.js",

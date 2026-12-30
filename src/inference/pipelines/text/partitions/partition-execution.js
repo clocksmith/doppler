@@ -1,6 +1,7 @@
 import { createCommandRecorder } from "../../../../gpu/command-recorder.js";
 import { beginImmediateDispatchProfile } from "../../../../gpu/kernels/dispatch.js";
 import { log } from "../../../../debug/index.js";
+import { allowReadback } from "../../../../debug/perf-guards.js";
 import { acquireBuffer, releaseBuffer, discardBuffer, readBuffer, uploadData } from "../../../../memory/buffer-pool.js";
 import { retireIdleBuffersUnderDeviceBudget } from "../../../../memory/sequence-retirement.js";
 import { getDevice } from "../../../../gpu/device.js";
@@ -16,7 +17,9 @@ import { resolveActiveExecutionPlan, resolvePrefillRecorderChunkLayers } from ".
 import { buildLayerContext } from "../generator/session/session-context.js";
 import { releaseSharedAttentionState } from "../generator/session/attention-lifecycle.js";
 import { computeLogits } from "../logits/index.js";
+import { recordLogitsGPU } from "../logits/gpu.js";
 import { getLogitsWeights, getLogitsConfig } from "../logits/logits-config.js";
+import { recordArgmax } from "../../../../gpu/kernels/sample.js";
 import { resolveLayerPartition, getPartitionActivationContract, validateActivationTensorShape } from "../execution/layer-partition-contract.js";
 import { createHyperConnectionSession } from "../hyper-connection/session.js";
 import { resolvePrefillTokenChunkSize, shouldDisablePrefillCommandBatching } from "../generator/prefill/prefill-policy.js";
@@ -150,6 +153,19 @@ function createPartitionTiming() {
     logitsMs: 0, gpuKernelsMs: /** @type {number | null} */ (null) };
 }
 
+/** @type {import('./partition-execution.js').canRecordPartitionLogits} */
+export function canRecordPartitionLogits(weights, config) {
+  if (!weights || !config) return false;
+  if ((!weights.finalNorm && !config.hyperConnections) || !weights.lmHead) return false;
+  if (isCpuWeightBuffer(weights.lmHead) || isSplitWeightBuffer(weights.lmHead)) return false;
+  if (!isGpuBufferInstance(weights.lmHead) && !isWeightBuffer(weights.lmHead)) return false;
+  if (config.normalizationType === 'layernorm') return false;
+  if (config.largeWeights && 'gpuNeedsChunking' in config.largeWeights && config.largeWeights.gpuNeedsChunking) {
+    return false;
+  }
+  return true;
+}
+
 /** @type {import('./partition-execution.js').executePartitionLayers} */
 export async function executePartitionLayers(state, input, signal) {
   signal.throwIfAborted();
@@ -168,6 +184,9 @@ export async function executePartitionLayers(state, input, signal) {
   if (!prefill || chunkSize === null) {
     const result = await executePartitionChunk(state, input, signal, prefill, true);
     state.hyperConnectionSession?.assertLength(state.currentSeqLen + input.numTokens);
+    if (result.sampledTokenId !== undefined) {
+      return { sampledTokenId: result.sampledTokenId, sampledReadbackMs: result.sampledReadbackMs ?? 0, timing: result.timing };
+    }
     if (result.logits) return { logits: result.logits, timing: result.timing };
     if (result.activationBytes) return { activationBytes: result.activationBytes, timing: result.timing };
     throw new Error('Resident partition produced no boundary result.');
@@ -268,6 +287,11 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
   /** @type {GPUBuffer | null} */
   let hidden = null;
   let output = null;
+  /** @type {GPUBuffer | null} */
+  let recordedLogitsBuffer = null;
+  let recordedLogitsCompleted = false;
+  /** @type {GPUBuffer | null} */
+  let argmaxStaging = null;
   let primaryFailure = null;
   /** @type {(() => void) | null} */
   let releaseProfile = null;
@@ -368,6 +392,106 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       }
     }
     signal.throwIfAborted();
+    // Single-submit batched decode logits on the final stage when the LM head is
+    // GPU-resident and eligible for recorded execution; skips the carry copy and
+    // eliminates the separate unrecorded computeLogits submit.
+    const greedyArgmax = !prefill && numTokens === 1 ? (input.greedyArgmax ?? null) : null;
+    if (recordLayers && partition.hasLmHead && finalChunk && !prefill && numTokens === 1) {
+      let recordedWeights = null;
+      let recordedConfig = null;
+      try {
+        const candidateWeights = getLogitsWeights(state);
+        const candidateConfig = getLogitsConfig(state, 'decode');
+        if (canRecordPartitionLogits(candidateWeights, candidateConfig)) {
+          recordedWeights = candidateWeights;
+          recordedConfig = candidateConfig;
+        }
+      } catch {
+        recordedWeights = null;
+        recordedConfig = null;
+      }
+      if (recordedWeights && recordedConfig) {
+        const logitsStarted = performance.now();
+        let logits = await recordLogitsGPU(
+          recorder,
+          hidden,
+          1,
+          recordedWeights,
+          recordedConfig,
+          state.operatorDiagnostics,
+          { applySoftcap: true }
+        );
+        boundaryOwner.trackTemporaryBuffer(hidden);
+        hidden = null;
+        recordedLogitsBuffer = logits.logitsBuffer;
+        if (!greedyArgmax && logits.logitsDtype === 'f16') {
+          const castTensor = await recordCastF16ToF32(
+            recorder,
+            createTensor(logits.logitsBuffer, 'f16', [1, logits.vocabSize], 'recorded_partition_logits_f16')
+          );
+          recorder.trackTemporaryBuffer(logits.logitsBuffer);
+          logits = { ...logits, logitsBuffer: castTensor.buffer, logitsDtype: 'f32' };
+          recordedLogitsBuffer = logits.logitsBuffer;
+        }
+        if (greedyArgmax) {
+          if (!allowReadback('pipeline.decode.sample')) {
+            throw new Error('[Pipeline] GPU readback disabled for sampling');
+          }
+          const sampleOut = await recordArgmax(recorder, logits.logitsBuffer, logits.vocabSize, {
+            padTokenId: greedyArgmax.padTokenId ?? null,
+            logitSoftcap: null,
+            logitsDtype: logits.logitsDtype,
+            outputIndex: 0,
+          });
+          recorder.trackTemporaryBuffer(logits.logitsBuffer);
+          recordedLogitsBuffer = null;
+          recorder.trackTemporaryBuffer(sampleOut);
+          argmaxStaging = recorder.device.createBuffer({
+            label: 'resident_partition_argmax_readback',
+            size: 4,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+          });
+          recorder.getEncoder().copyBufferToBuffer(sampleOut, 0, argmaxStaging, 0, 4);
+          releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
+          timing.logitsMs = performance.now() - logitsStarted;
+          timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
+          await submit(partition.layerRange[1]);
+          releaseProfile?.();
+          releaseProfile = null;
+          signal.throwIfAborted();
+          const readbackStarted = performance.now();
+          let mapped = false;
+          let sampledTokenId;
+          try {
+            await argmaxStaging.mapAsync(GPUMapMode.READ);
+            mapped = true;
+            sampledTokenId = new Uint32Array(argmaxStaging.getMappedRange(0, 4))[0];
+          } finally {
+            try { if (mapped) argmaxStaging.unmap(); }
+            finally {
+              argmaxStaging.destroy();
+              argmaxStaging = null;
+            }
+          }
+          const sampledReadbackMs = performance.now() - readbackStarted;
+          signal.throwIfAborted();
+          if (sampledTokenId === 0xffffffff || sampledTokenId >= logits.vocabSize) {
+            throw new Error('[Sampling] No finite candidate logits.');
+          }
+          return { sampledTokenId, sampledReadbackMs, timing };
+        }
+        releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
+        timing.logitsMs = performance.now() - logitsStarted;
+        timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
+        await submit(partition.layerRange[1]);
+        recordedLogitsCompleted = true;
+        releaseProfile?.();
+        releaseProfile = null;
+        signal.throwIfAborted();
+        recordedLogitsBuffer = null;
+        return { logits: { logitsBuffer: logits.logitsBuffer, vocabSize: logits.vocabSize, logitsDtype: /** @type {const} */ ('f32') }, timing };
+      }
+    }
     // Layer kernels may register their output as temporary. Carry only the
     // declared boundary bytes past recorder cleanup; no borrowed GPU pointer escapes.
     output = acquireBuffer(byteLength, undefined, 'resident_partition_output');
@@ -418,8 +542,17 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       if (recordLayers && recorder.getStats().submitted) releaseBuffer(hidden);
       else boundaryOwner.trackTemporaryBuffer(hidden);
     }
+    const submittedLogits = recordedLogitsBuffer !== null && recorder.getStats().submitted;
+    if (recordedLogitsBuffer && !submittedLogits) {
+      recorder.trackTemporaryBuffer(recordedLogitsBuffer);
+      recordedLogitsBuffer = null;
+    }
     await recorder.abort();
     releaseDirectBuffers(completionFailure !== null);
+    if (recordedLogitsBuffer) {
+      (recordedLogitsCompleted ? releaseBuffer : discardBuffer)(recordedLogitsBuffer);
+    }
+    if (argmaxStaging) argmaxStaging.destroy();
     if (output) (completionFailure ? discardBuffer : releaseBuffer)(output);
     if (completionFailure) throw new AggregateError(
       primaryFailure ? [primaryFailure, completionFailure] : [completionFailure],

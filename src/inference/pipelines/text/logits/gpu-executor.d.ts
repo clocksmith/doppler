@@ -44,7 +44,8 @@ export declare function recordLogitsGPU(
   numTokens: number,
   weights: LogitsWeights,
   config: LogitsConfig,
-  operatorDiagnostics?: unknown
+  operatorDiagnostics?: unknown,
+  options?: { applySoftcap?: boolean } | null
 ): Promise<{ logitsBuffer: GPUBuffer; vocabSize: number; logitsDtype: 'f16' | 'f32' }>;
 export declare function recordGreedyLmHeadArgmaxGPU(
   recorder: CommandRecorder,

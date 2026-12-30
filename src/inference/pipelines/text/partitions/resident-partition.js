@@ -97,8 +97,9 @@ export async function createResidentPartitionSession(pipeline, allocation, token
       || id < 0 || id >= allocation.plan.vocabSize)) throw new Error('Resident input token context is invalid.');
   }
   /** @param {import('./resident-partition-contract.js').ResidentPartitionARequest | import('./resident-partition-contract.js').ResidentPartitionBRequest} input
-   * @param {boolean} canonicalMode */
-  async function execute(input, canonicalMode = false) {
+   * @param {boolean} canonicalMode
+   * @param {boolean} returnLogits */
+  async function execute(input, canonicalMode = false, returnLogits = true) {
     assertOpen(); input.signal.throwIfAborted();
     if (Boolean(canonical) !== canonicalMode) throw new Error('Resident canonical execution mode differs from its allocation.');
     const { signal, ...data } = input;
@@ -177,9 +178,23 @@ export async function createResidentPartitionSession(pipeline, allocation, token
         attempt.execution ??= createPartitionAttempt(owner, canonicalMode && canonical ? canonical.policy.materializedInputCapacity
           : request.inputTokenCount + request.maxTokens);
         const state = attempt.execution.state;
+        const canUseGpuGreedyArgmax = !canonicalMode
+          && returnLogits === false
+          && partition.hasLmHead
+          && state.currentSeqLen > 0
+          && request.inputTokenCount === 1
+          && (generation.temperature === 0 || generation.topK === 1)
+          && (generation.repetitionPenalty ?? 1) === 1
+          && (generation.presencePenalty ?? 0) === 0
+          && (!generation.suppressTokenIds || generation.suppressTokenIds.length === 0);
+        const greedyArgmax = canUseGpuGreedyArgmax
+          ? { padTokenId: tokens.getTokenContract().padTokenId ?? null }
+          : null;
         const executionStarted = performance.now();
         const result = await executePartitionLayers(state, { numTokens: request.inputTokenCount,
-          tokenIds: ids, ...('activation' in request ? { activationBytes: request.activation.tensorData } : {}) }, combined);
+          tokenIds: ids,
+          ...('activation' in request ? { activationBytes: request.activation.tensorData } : {}),
+          ...(greedyArgmax ? { greedyArgmax } : {}) }, combined);
         state.currentSeqLen += request.inputTokenCount;
         state.decodeStepCount++;
         attempt.step++; attempt.position = state.currentSeqLen;
@@ -202,12 +217,19 @@ export async function createResidentPartitionSession(pipeline, allocation, token
             seqOffset: request.tokenPosition }, continuation: next, metrics };
         }
         if (!partition.hasLmHead && ordered) throw new Error('Only the final ordered stage may produce logits.');
-        if (!result.logits) throw new Error('Resident final stage did not produce logits.');
+        const hasSampledToken = !canonicalMode && 'sampledTokenId' in result && result.sampledTokenId !== undefined;
         let logits;
-        const readbackStarted = performance.now();
-        try { logits = new Float32Array(await readBuffer(result.logits.logitsBuffer, result.logits.vocabSize * Float32Array.BYTES_PER_ELEMENT)); queueSettled = true; }
-        finally { releaseBuffer(result.logits.logitsBuffer); }
-        metrics.logitsReadbackMs = performance.now() - readbackStarted;
+        if (hasSampledToken) {
+          queueSettled = true;
+          metrics.logitsReadbackMs = result.sampledReadbackMs ?? 0;
+          logits = new Float32Array(0);
+        } else {
+          if (!result.logits) throw new Error('Resident final stage did not produce logits.');
+          const readbackStarted = performance.now();
+          try { logits = new Float32Array(await readBuffer(result.logits.logitsBuffer, result.logits.vocabSize * Float32Array.BYTES_PER_ELEMENT)); queueSettled = true; }
+          finally { releaseBuffer(result.logits.logitsBuffer); }
+          metrics.logitsReadbackMs = performance.now() - readbackStarted;
+        }
         combined.throwIfAborted();
         if (canonicalMode) {
           const target = attempt.canonicalState;
@@ -225,8 +247,10 @@ export async function createResidentPartitionSession(pipeline, allocation, token
         else if (ids.length !== 1 || ids[0] !== attempt.contextTokens.at(-1)) throw new Error('Resident continuation token differs from the selected token.');
         const samplingStarted = performance.now();
         const tokenContract = tokens.getTokenContract();
-        const tokenId = sampleCapsuleLogits(logits, attempt.contextTokens,
-          { ...generation, seed: samplingSeedForToken(generation.seed, request.step) }, tokenContract);
+        const tokenId = hasSampledToken
+          ? /** @type {number} */ (result.sampledTokenId)
+          : sampleCapsuleLogits(logits, attempt.contextTokens,
+            { ...generation, seed: samplingSeedForToken(generation.seed, request.step) }, tokenContract);
         attempt.contextTokens.push(tokenId);
         attempt.decoder ??= tokens.createIncrementalDecoder();
         const decoder = attempt.decoder;
@@ -391,13 +415,17 @@ export async function createResidentPartitionSession(pipeline, allocation, token
       const { expectedBytes } = validateActivationTensorShape({ ...layout, dtype: allocation.plan.activationDtype,
         shape: [1, snapshot.inputTokenCount, getPartitionActivationContract(allocation.plan).hiddenSize] });
       if (expectedBytes > allocation.limits.maxActivationBytes) throw new Error('Resident activation exceeds its byte allocation.');
+      if (snapshot.returnLogits !== undefined && typeof snapshot.returnLogits !== 'boolean') {
+        throw new Error('Resident stage returnLogits must be a boolean.');
+      }
+      const returnLogits = snapshot.returnLogits !== false;
       const stepInput = { identity: snapshot.identity, step: snapshot.step, tokenPosition: snapshot.tokenPosition,
         inputTokenCount: snapshot.inputTokenCount, maxTokens: snapshot.maxTokens,
         generation: snapshot.generation, continuation: snapshot.continuation, signal: stageSignal };
       const result = partition.hasEmbedding
-        ? await execute({ ...stepInput, tokenIds: snapshot.inputTokenIds })
+        ? await execute({ ...stepInput, tokenIds: snapshot.inputTokenIds }, false, returnLogits)
         : await execute({ ...stepInput, inputTokenIds: snapshot.inputTokenIds,
-          activation: /** @type {import('./resident-partition-contract.js').ResidentPartitionBRequest['activation']} */ (snapshot.activation) });
+          activation: /** @type {import('./resident-partition-contract.js').ResidentPartitionBRequest['activation']} */ (snapshot.activation) }, false, returnLogits);
       return { ...result, identity: snapshot.identity, partitionIndex: allocation.index,
         step: snapshot.step, tokenPosition: snapshot.tokenPosition };
     },

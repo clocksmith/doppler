@@ -69,6 +69,7 @@
         "tests/gpu/narrow-subgroup-portability-gpu.test.js",
         "tests/gpu/native-cooperative-shared-slot-gpu.test.js",
         "tests/gpu/native-prefill-padded-grid-gpu.test.js",
+        "tests/gpu/partition-recorded-logits-argmax-gpu.test.js",
         "tests/gpu/prepared-batch-projections-gpu.test.js",
         "tests/gpu/prepared-normalization-gpu.test.js",
         "tests/gpu/q4_0-kernels-gpu.test.js",

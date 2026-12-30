@@ -140,6 +140,7 @@ export interface ResidentCanonicalGeneration {
 export interface ResidentStageRequest extends Omit<ResidentPartitionStep, 'identity'> {
   identity: ResidentOrderedPartitionIdentity; partitionIndex: number; inputTokenIds: number[];
   generationDigest: string; activation?: ResidentPartitionBRequest['activation'];
+  returnLogits?: boolean;
 }
 export type ResidentStageResult = (ResidentPartitionAResult | ResidentPartitionBResult) & {
   identity: ResidentOrderedPartitionIdentity; partitionIndex: number; step: number; tokenPosition: number;
