@@ -25,6 +25,7 @@ const {
   acquireBuffer,
   destroyBufferPool,
   getBufferPool,
+  isBufferActive,
   releaseBuffer,
 } = await import('../../src/memory/buffer-pool.js');
 const { CommandRecorder } = await import('../../src/gpu/command-recorder.js');
@@ -832,6 +833,48 @@ await withDevice({}, async (device, getDeferredCleanups) => {
   assert.equal(getDeferredCleanups(), 0, 'profiler path does not use deferred cleanup');
   assert.deepEqual(new Uint8Array(result.activationBytes), inputBytes);
   assert.equal(getBufferPool(device).getStats().activeBuffers, 0);
+});
+
+// Profiler enabled on non-final activation + allocation failure on 'resident_partition_output':
+// original error propagates, 0 active pooled buffers remain, and no buffer is released twice.
+await withDevice({}, async (device, getDeferredCleanups) => {
+  const state = createState({ hiddenSize: 4, hasLmHead: false, profilerEnabled: true });
+  const inputBytes = makeBytes(16, i => i + 1);
+  const pool = getBufferPool(device);
+  const originalAcquire = pool.acquire;
+  const originalRelease = pool.release;
+  let injectedCount = 0;
+  let releaseCount = 0;
+  pool.release = function (buffer) {
+    assert.ok(isBufferActive(buffer), 'resident_partition_output allocation failure must not release a buffer twice');
+    releaseCount += 1;
+    return originalRelease.call(this, buffer);
+  };
+  pool.acquire = function (size, usage, label) {
+    if (label === 'resident_partition_output') {
+      injectedCount += 1;
+      throw new Error('injected-resident-partition-output-failure');
+    }
+    return originalAcquire.call(this, size, usage, label);
+  };
+  try {
+    await assert.rejects(
+      executePartitionLayers(
+        state,
+        { numTokens: 1, activationBytes: inputBytes.buffer },
+        new AbortController().signal
+      ),
+      /injected-resident-partition-output-failure/
+    );
+  } finally {
+    pool.acquire = originalAcquire;
+    pool.release = originalRelease;
+  }
+  assert.equal(injectedCount, 1, 'profiler-on non-final partition must reach resident_partition_output allocation');
+  assert.ok(releaseCount > 0, 'abort cleanup must release temporary buffers acquired before resident_partition_output');
+  assert.equal(device.submitCalls, 0, 'allocation failure before submit must not submit commands');
+  assert.equal(getDeferredCleanups(), 0, 'profiler path does not use deferred cleanup');
+  assert.equal(pool.getStats().activeBuffers, 0, 'allocation failure must leak zero active pooled buffers');
 });
 
 // Profiler enabled on final greedyArgmax -> uses submitAndWait + dedicated argmaxStaging.

@@ -52,9 +52,11 @@ const report = [];
  const expected = report[0].results[0].tokens;
  const abort = new AbortController(), partial = [];
  await pipeline.reset();
- for await (const token of pipeline.generateTokens([{role:'user',content:prompts[0]}], { ...options, speculation: { mode: 'lookup', tokens: 3, maxMatchTokens: 4, minMatchTokens: 3, maxRejectedBlocks: 1 }, signal: abort.signal })) {
-   partial.push(token); if (partial.length === 4) abort.abort();
- }
+ await assert.rejects(async () => {
+   for await (const token of pipeline.generateTokens([{role:'user',content:prompts[0]}], { ...options, speculation: { mode: 'lookup', tokens: 3, maxMatchTokens: 4, minMatchTokens: 3, maxRejectedBlocks: 1 }, signal: abort.signal })) {
+     partial.push(token); if (partial.length === 4) abort.abort();
+   }
+ }, { name: 'AbortError' });
  assert.deepEqual(partial, expected.slice(0, 4));
  await pipeline.reset();
  const reused = [];
