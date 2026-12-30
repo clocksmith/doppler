@@ -95,8 +95,10 @@ export function resolvePrefillWorkChunk(state, numTokens, opts) {
     || opts?.embeddingOverrides || opts?.embeddingInputSpan || opts?.multimodalBidirectionalSpan) {
     return null;
   }
-  // Below this many rows other matmul kernels run, whose results differ in the last bits. The last
-  // chunk also holds every row whose logits the caller asked for.
+  // Below this many rows other matmul kernels run, whose results differ in the last bits. Some
+  // adaptive kernels switch at higher row or output-size thresholds, so on other models a chunk and
+  // a whole prompt can still run different shaders. The last chunk also holds every row whose logits
+  // the caller asked for.
   const minRows = Math.max(getKernelThresholdSnapshot().matmul.tiledPrefillMinRows, opts?._trailingLogitRows ?? 1);
   const position = state.currentSeqLen;
   const fits = Math.floor(Math.sqrt(position * position + 2 * budget) - position);

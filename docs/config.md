@@ -472,7 +472,9 @@ default resets a GPU that does not yield for 2 s. Those are times of a whole pro
 In a full-attention layer a token reads every key up to its own, so a chunk reads chunk × (tokens before it +
 chunk / 2) keys. That product is the budget, and chunks get shorter along the prompt. The split follows from
 the position alone, never from a clock, so one machine splits a prompt alike on every run. No chunk has fewer
-than 32 rows unless the whole prompt does, because fewer rows run other kernels, which round differently.
+than 32 rows unless the whole prompt does, because fewer rows run other kernels, which round differently. Some
+models also use kernels that switch at higher row counts or output sizes, so there a chunk and a whole prompt
+can still run different shaders.
 
 The rule sets a budget in two places, both for the two Qwen 3.5 0.8B files under Windows. On an AMD `rdna-3`
 GPU, where a long prompt lost the GPU device, it is 2,000,000. There 4,000 tokens are read in pieces of 2,000,
@@ -521,12 +523,17 @@ They also did with subgroups, 16-bit floats or both hidden from the library, whi
 With 2,000,000 the first token at 4,000 tokens comes 2 to 6% later, where two runs without a budget differ by
 2 to 3%, and prompts that fit the budget take the same time. The peak of all GPU buffers above the loaded
 model, a process of its own each, is about the same at 4,000 tokens with and without the split (2,109 and
-2,123 MiB); at 8,000 it is 2,174 instead of 3,917.
+2,123 MiB); at 8,000 it is 2,174 instead of 3,917. A kept context reads the last prompt token in a pass of
+its own. It keeps every bit against the same prompt split at that token, but against a prompt read in one
+pass the logits were up to 0.012 apart on the 0.8B files whose kernels use 16-bit products.
 
 A prompt with an image is still read whole, because its embeddings are placed by their offset in the whole
 prompt; so is the text of `prefillWithEmbedding`, which returns a row for every token. A
-`prefillTokenChunkSize` or a scheduling policy's `tokenChunkSize` stands instead of the budget. A caller's budget
-on another model than these two files is not covered by a test.
+`prefillTokenChunkSize` or a scheduling policy's `tokenChunkSize` stands instead of the budget. The
+bit-for-bit check covers only the two Qwen 3.5 0.8B files on an Apple M6; on other models a chunk and a whole
+prompt can run different shaders, so scores can differ slightly and two nearly tied tokens can swap. On the
+one other model measured, Qwen 3.5 2B, scores differed by up to 1.6e-3 (one 700-token prompt on Apple Metal,
+kept context, 8 random splits) and the top token stayed the same. That is an observation, not a limit.
 
 `prefillTokenChunkSize: null` is no choice either; to read a prompt whole where the rule names
 a size, set a number at least as large as the prompt. `speculation: null` switches it off.

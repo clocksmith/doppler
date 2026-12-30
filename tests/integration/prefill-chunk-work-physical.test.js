@@ -1,6 +1,8 @@
-// A long prompt is read in token chunks (session.prefillChunkWork). However it is split, the logits,
-// the K/V cache and the recurrent state keep every bit, as long as each chunk has the rows that the
-// tiled matmul kernels ask for. On a real model file and a real GPU:
+// A long prompt is read in token chunks (session.prefillChunkWork). For the two Qwen 3.5 0.8B
+// files on an Apple M6, the logits, K/V cache and recurrent state keep every bit across splits
+// whose chunks meet the 32-row floor. Other models can select different adaptive tiled shaders for
+// a chunk than for a whole prompt, so scores can differ slightly and nearly tied tokens can swap.
+// On a real model file and a real GPU:
 //   DOPPLER_CHUNK_WORK_MODEL_DIR=<model directory> node tests/integration/prefill-chunk-work-physical.test.js
 // DOPPLER_CHUNK_WORK_WITHHOLD=shader-f16,subgroups hides those features, so that the kernels for a GPU
 // without them run. DOPPLER_CHUNK_WORK_TOKENS (700,2000) and DOPPLER_CHUNK_WORK_SPLITS (6 for each length and path) ask for more.
