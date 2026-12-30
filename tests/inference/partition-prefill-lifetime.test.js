@@ -5,6 +5,9 @@ import { dispatch, beginImmediateDispatchProfile } from '../../src/gpu/kernels/d
 
 // Inject GPU ports only: exercise real partition orchestration and configured
 // chunk boundaries. This is lifetime evidence, not numerical GPU evidence.
+const prevGPUMapMode = globalThis.GPUMapMode;
+globalThis.GPUMapMode = prevGPUMapMode ?? { READ: 0x0001 };
+
 const target = new URL("../../src/inference/pipelines/text/partitions/partition-execution.js", import.meta.url).href;
 let probe;
 let expectRecordedLayers = true;
@@ -14,10 +17,33 @@ globalThis.partitionLifetime = {
     const buffer = { size, bytes: new Uint8Array(size), __dopplerFakeGPUBuffer: true };
     probe.live.add(buffer); probe.peak = Math.max(probe.peak, probe.live.size); return buffer;
   },
+  createStagingBuffer(size) {
+    if (probe.live.size >= (probe.wire ? 8 : 7)) throw Error('allocation budget exceeded');
+    const buffer = {
+      size,
+      bytes: new Uint8Array(size),
+      __dopplerFakeGPUBuffer: true,
+      mapped: false,
+      async mapAsync(_mode, _offset = 0, _len = size) {
+        if (probe.fail === 'cancel' || (probe.fail === 'later-cancel' && probe.submissions === 4)) probe.controller.abort();
+        this.mapped = true;
+      },
+      getMappedRange(offset = 0, len = size) {
+        return this.bytes.buffer.slice(offset, offset + len);
+      },
+      unmap() {
+        assert.equal(this.mapped, true);
+        this.mapped = false;
+      },
+    };
+    probe.live.add(buffer);
+    probe.peak = Math.max(probe.peak, probe.live.size);
+    return buffer;
+  },
   release(buffer) { assert(probe.live.delete(buffer), 'owned buffer released exactly once'); },
   recorder() {
     if (probe.fail === 'recorder' && probe.submissions > 0) throw Error('recorder failed');
-    const owned = new Set(); let submitted = false; let dispatches = 0;
+    const owned = new Set(); let deferredOwned = null; let submitted = false; let dispatches = 0;
     return {
       device: probe.device ??= { queue: { async onSubmittedWorkDone() {
         probe.queueBarriers = (probe.queueBarriers ?? 0) + 1;
@@ -32,6 +58,37 @@ globalThis.partitionLifetime = {
         if (probe.fail === 'copy') throw Error('copy failed');
         destination.bytes.set(source.bytes.subarray(sourceOffset, sourceOffset + size), destinationOffset);
       } }),
+      submit(options = {}) {
+        submitted = true; probe.submissions++;
+        const cleanup = options.cleanup ?? 'queue';
+        if (probe.fail === 'submit') {
+          for (const buffer of owned) globalThis.partitionLifetime.release(buffer);
+          owned.clear();
+          throw Error('submit failed');
+        }
+        if (cleanup === 'deferred') {
+          deferredOwned = [...owned];
+          owned.clear();
+          return;
+        }
+        for (const buffer of owned) globalThis.partitionLifetime.release(buffer);
+        owned.clear();
+      },
+      async completeDeferredCleanup(options = {}) {
+        const discardPooled = options.discardPooled === true;
+        if (deferredOwned) {
+          const list = deferredOwned;
+          deferredOwned = null;
+          for (const buffer of list) {
+            if (discardPooled) {
+              globalThis.partitionLifetime.release(buffer);
+              (globalThis.partitionLifetime.discarded ??= []).push(buffer);
+            } else {
+              globalThis.partitionLifetime.release(buffer);
+            }
+          }
+        }
+      },
       async submitAndWait() {
         submitted = true; probe.submissions++;
         for (const buffer of owned) globalThis.partitionLifetime.release(buffer);
@@ -73,13 +130,34 @@ globalThis.partitionLifetime.castOutput = async buffer => {
   if (probe.fail === 'wire') throw Error('wire failed');
   return Uint16Array.from(new Float32Array(buffer.bytes.buffer), float32ToFloat16).buffer;
 };
+globalThis.partitionLifetime.recordCastOutput = async (recorder, input, shape) => {
+  if (probe.fail === 'wire') throw Error('wire failed');
+  const size = shape.reduce((a, b) => a * b, 1);
+  const byteLength = size * 2;
+  const guardOffset = Math.ceil(byteLength / 4) * 4;
+  const readbackSize = guardOffset + 16;
+  const staging = globalThis.partitionLifetime.createStagingBuffer(readbackSize);
+  recorder.trackTemporaryBuffer(staging);
+  const encoded = Uint16Array.from(new Float32Array(input.bytes.buffer, 0, size), float32ToFloat16);
+  staging.bytes.set(new Uint8Array(encoded.buffer, encoded.byteOffset, encoded.byteLength), 0);
+  return { staging, byteLength, guardOffset, readbackSize };
+};
+globalThis.partitionLifetime.decodeCastOutput = (bytes, byteLength, guardOffset) => {
+  if (new DataView(bytes).getUint32(guardOffset, true) !== 0) {
+    throw Error('Partition f16 transport rejected nonfinite or overflowing activations.');
+  }
+  return bytes.slice(0, byteLength);
+};
 const modules = {
   "../../../../gpu/device.js": 'export const getDevice = () => partitionLifetime.getDevice();',
   "../../../../gpu/kernels/cast.js": `export const recordCastF16ToF32 = (...args) => partitionLifetime.castInput(...args);
     export const castF16ToF32 = input => partitionLifetime.castInput(null, input);`,
-  './partition-wire.js': 'export const readPartitionF16Boundary = (...args) => partitionLifetime.castOutput(...args);',
+  './partition-wire.js': `export const readPartitionF16Boundary = (...args) => partitionLifetime.castOutput(...args);
+    export const recordPartitionF16BoundaryReadback = (...args) => partitionLifetime.recordCastOutput(...args);
+    export const decodePartitionF16BoundaryBytes = (...args) => partitionLifetime.decodeCastOutput(...args);`,
   "../../../../gpu/command-recorder.js": 'export const createCommandRecorder = () => partitionLifetime.recorder();',
   "../../../../memory/buffer-pool.js": `export const acquireBuffer = size => partitionLifetime.acquire(size);
+    export const createStagingBuffer = size => partitionLifetime.createStagingBuffer(size);
     export const releaseBuffer = buffer => partitionLifetime.release(buffer);
     export const discardBuffer = buffer => { partitionLifetime.release(buffer); (partitionLifetime.discarded ??= []).push(buffer); };
     export const uploadData = (buffer, source) => buffer.bytes.set(ArrayBuffer.isView(source)
@@ -253,5 +331,10 @@ try {
     await assert.rejects(executePartitionLayers(state, { numTokens: 1, activationBytes: bytes }, probe.controller.signal), /nonfinite/);
     assert.equal(probe.live.size, 0); assert.equal(probe.submissions, 0);
   }
-} finally { hooks.deregister(); delete globalThis.partitionLifetime; }
+} finally {
+  hooks.deregister();
+  if (prevGPUMapMode === undefined) delete globalThis.GPUMapMode;
+  else globalThis.GPUMapMode = prevGPUMapMode;
+  delete globalThis.partitionLifetime;
+}
 console.log('partition-prefill-lifetime: bounded chunks, carry, failures and cancellation passed');

@@ -5,6 +5,16 @@ import type { AdmissionOnlyResult } from "../../../resident-state-contract.js";
 import type { IncrementalTokenDecoder } from "../../../tokenizers/bundled/incremental-decoder.js";
 import type { GenerationTokenContract } from "../../../generation-step.js";
 import type { KernelPipelineIdentity } from "../../../../gpu/kernels/pipeline-cache.js";
+/**
+ * Wall-clock timing metrics for one resident partition execution step.
+ * - `encodeMs` includes `inputUploadMs` (and `logitsMs` when logits are recorded), plus recording
+ *   boundary conversion and staging copies on coalesced deferred steps.
+ * - `submitWaitMs` and the readback interval (`activationReadbackMs` / `sampledReadbackMs`) do not
+ *   overlap `encodeMs` or each other; under coalesced deferred readback, `submitWaitMs` covers
+ *   earlier chunk waits plus the final synchronous `submit()` call duration, and the readback
+ *   interval includes GPU execution, readback, and deferred cleanup.
+ * - Compare `executionMs` only; do not compare `submitWaitMs` alone or sum timing fields.
+ */
 export interface PartitionTiming {
   inputUploadMs: number; encodeMs: number; submitWaitMs: number; activationReadbackMs: number;
   logitsMs: number; gpuKernelsMs: number | null;

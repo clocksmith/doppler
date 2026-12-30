@@ -66,6 +66,30 @@ globalThis.partitionDecodeWorkspaceProbe = {
     probe.poolAcquired.push(label ?? 'pool');
     return buffer;
   },
+  createStagingBuffer(size) {
+    const buffer = {
+      size,
+      label: 'staging_read',
+      bytes: new Uint8Array(size),
+      __dopplerFakeGPUBuffer: true,
+      mapped: false,
+      async mapAsync(_mode, _offset = 0, _len = size) {
+        if (probe.fail === 'map') throw new Error('map failed');
+        if (probe.fail === 'abort-after-submit') probe.controller.abort();
+        this.mapped = true;
+      },
+      getMappedRange(offset = 0, len = size) {
+        return this.bytes.buffer.slice(offset, offset + len);
+      },
+      unmap() {
+        assert.equal(this.mapped, true, 'unmap called only when mapped');
+        this.mapped = false;
+      },
+    };
+    probe.poolLive.add(buffer);
+    probe.poolAcquired.push('staging_read');
+    return buffer;
+  },
   release(buffer) {
     assert(probe.poolLive.delete(buffer), `pool buffer released once (got ${buffer?.label})`);
     probe.poolReleased.push(buffer);
@@ -82,6 +106,7 @@ globalThis.partitionDecodeWorkspaceProbe = {
   },
   recorder() {
     const owned = new Set();
+    let deferredOwned = null;
     let submitted = false;
     const rec = {
       device,
@@ -99,6 +124,34 @@ globalThis.partitionDecodeWorkspaceProbe = {
           dst.bytes.set(src.bytes.subarray(srcOffset, srcOffset + size), dstOffset);
         },
       }),
+      submit(options = {}) {
+        submitted = true;
+        probe.submits++;
+        const cleanup = options.cleanup ?? 'queue';
+        if (probe.fail === 'submit') {
+          for (const buffer of owned) globalThis.partitionDecodeWorkspaceProbe.discard(buffer);
+          owned.clear();
+          throw new Error('submit failed');
+        }
+        if (cleanup === 'deferred') {
+          deferredOwned = [...owned];
+          owned.clear();
+          return;
+        }
+        for (const buffer of owned) globalThis.partitionDecodeWorkspaceProbe.release(buffer);
+        owned.clear();
+      },
+      async completeDeferredCleanup(options = {}) {
+        const discardPooled = options.discardPooled === true;
+        if (deferredOwned) {
+          const list = deferredOwned;
+          deferredOwned = null;
+          for (const buffer of list) {
+            if (discardPooled) globalThis.partitionDecodeWorkspaceProbe.discard(buffer);
+            else globalThis.partitionDecodeWorkspaceProbe.release(buffer);
+          }
+        }
+      },
       async submitAndWait() {
         submitted = true;
         probe.submits++;
@@ -168,6 +221,7 @@ globalThis.partitionDecodeWorkspaceProbe = {
 const execMods = {
   '../../../../gpu/command-recorder.js': 'export const createCommandRecorder = () => partitionDecodeWorkspaceProbe.recorder();',
   '../../../../memory/buffer-pool.js': `export const acquireBuffer = (...a) => partitionDecodeWorkspaceProbe.acquire(...a);
+    export const createStagingBuffer = s => partitionDecodeWorkspaceProbe.createStagingBuffer(s);
     export const releaseBuffer = b => partitionDecodeWorkspaceProbe.release(b);
     export const discardBuffer = b => partitionDecodeWorkspaceProbe.discard(b);
     export const uploadData = (b, src) => b.bytes.set(ArrayBuffer.isView(src) ? new Uint8Array(src.buffer, src.byteOffset, src.byteLength) : new Uint8Array(src));
@@ -336,11 +390,11 @@ try {
         assert.ok(!attempt.state.decodeBuffers?.ownsBuffer(buf), `fail=${fail}: decode buffer never passed to pool release/discard`);
       }
       if (fail === 'submit') {
-        assert.ok(probe.poolDiscarded.some(b => b.label === 'resident_partition_output'), 'unconfirmed carry submit discards resident_partition_output');
-        assert.ok(!probe.poolReleased.some(b => b.label === 'resident_partition_output'), 'unconfirmed carry submit never re-pools resident_partition_output');
+        assert.ok(probe.poolDiscarded.some(b => b.label === 'staging_read'), 'unconfirmed coalesced submit discards staging_read');
+        assert.ok(!probe.poolReleased.some(b => b.label === 'staging_read'), 'unconfirmed coalesced submit never re-pools staging_read');
       } else if (fail === 'abort-after-submit' || fail === 'copy') {
-        assert.ok(probe.poolReleased.some(b => b.label === 'resident_partition_output'), `${fail} releases resident_partition_output`);
-        assert.equal(probe.poolDiscarded.length, 0, `${fail} does not discard resident_partition_output`);
+        assert.ok(probe.poolReleased.some(b => b.label === 'staging_read'), `${fail} releases staging_read`);
+        assert.equal(probe.poolDiscarded.length, 0, `${fail} does not discard staging_read`);
       } else {
         assert.equal(probe.poolDiscarded.length, 0, 'pre-submit layer failure releases cleanly without discarding');
       }

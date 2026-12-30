@@ -6489,6 +6489,7 @@
         "tests/inference/partition-recording-policy.test.js",
         "tests/inference/partition-recurrent-continuation.test.js",
         "tests/inference/partition-tensor-ownership.test.js",
+        "tests/inference/partition-wait-coalescing.test.js",
         "tests/inference/partition-wire-gpu.test.js",
         "tests/inference/pipeline-buffer-write-cleanup.test.js",
         "tests/inference/pipeline-context-restoration.test.js",
@@ -9305,13 +9306,13 @@
     {
       "file": "tests/inference/partition-decode-workspace.test.js",
       "kind": "dynamic",
-      "line": 200,
+      "line": 254,
       "expression": "import(execTarget)"
     },
     {
       "file": "tests/inference/partition-decode-workspace.test.js",
       "kind": "dynamic",
-      "line": 201,
+      "line": 255,
       "expression": "import(attemptTarget)"
     },
     {
@@ -9323,19 +9324,19 @@
     {
       "file": "tests/inference/partition-prefill-lifetime.test.js",
       "kind": "dynamic",
-      "line": 110,
+      "line": 188,
       "expression": "import(target)"
     },
     {
       "file": "tests/inference/partition-recorded-logits-argmax.test.js",
       "kind": "dynamic",
-      "line": 205,
+      "line": 275,
       "expression": "import(execTarget)"
     },
     {
       "file": "tests/inference/partition-recorded-logits-argmax.test.js",
       "kind": "dynamic",
-      "line": 206,
+      "line": 276,
       "expression": "import(residentTarget)"
     },
     {

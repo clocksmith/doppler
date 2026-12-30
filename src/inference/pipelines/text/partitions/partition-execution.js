@@ -2,12 +2,16 @@ import { createCommandRecorder } from "../../../../gpu/command-recorder.js";
 import { beginImmediateDispatchProfile } from "../../../../gpu/kernels/dispatch.js";
 import { log } from "../../../../debug/index.js";
 import { allowReadback } from "../../../../debug/perf-guards.js";
-import { acquireBuffer, releaseBuffer, discardBuffer, readBuffer, uploadData } from "../../../../memory/buffer-pool.js";
+import { acquireBuffer, createStagingBuffer, releaseBuffer, discardBuffer, readBuffer, uploadData } from "../../../../memory/buffer-pool.js";
 import { retireIdleBuffersUnderDeviceBudget } from "../../../../memory/sequence-retirement.js";
 import { getDevice } from "../../../../gpu/device.js";
 import { createTensor } from "../../../../gpu/tensor.js";
 import { castF16ToF32, recordCastF16ToF32 } from "../../../../gpu/kernels/cast.js";
-import { readPartitionF16Boundary } from './partition-wire.js';
+import {
+  decodePartitionF16BoundaryBytes,
+  readPartitionF16Boundary,
+  recordPartitionF16BoundaryReadback,
+} from './partition-wire.js';
 import { writeBufferAligned } from "../../../../loader/tensors/buffer-write.js";
 import { getWeightDtype, getWeightMetadata, isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer } from "../../../../gpu/weight-buffer.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
@@ -25,6 +29,8 @@ import { resolveLayerPartition, getPartitionActivationContract, validateActivati
 import { createHyperConnectionSession } from "../hyper-connection/session.js";
 import { resolvePrefillTokenChunkSize, shouldDisablePrefillCommandBatching } from "../generator/prefill/prefill-policy.js";
 import { beginStagedRelease, settleStagedRelease } from "../../../../loader/experts/mapped-expert-staging.js";
+
+const GPU_MAP_MODE_READ = typeof GPUMapMode === 'object' && GPUMapMode ? GPUMapMode.READ : 1;
 
 /** @type {import('./partition-execution.js').assertPartitionExecutionSupported} */
 export function assertPartitionExecutionSupported(state, plan, requireAdapter = true) {
@@ -276,6 +282,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
   });
   const recordLayers = shouldRecordPartitionLayers(state,
     executionPlan.defaultDisableCommandBatching, prefill, finalChunk);
+  const coalesceBoundaryReadback = recordLayers && !state.runtimeConfig.shared.debug.profiler.enabled;
   const createRecorder = () => createCommandRecorder('resident_partition_layers', {
     profile: state.runtimeConfig.shared.debug.profiler.enabled,
   });
@@ -292,6 +299,7 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
   let recordedLogitsBuffer = null;
   let recordedLogitsCompleted = false;
   let finalSubmitCompleted = false;
+  let deferredCleanupPending = false;
   /** @type {GPUBuffer | null} */
   let argmaxStaging = null;
   let primaryFailure = null;
@@ -317,6 +325,49 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
   const releaseDirectBuffers = (discard) => {
     for (const buffer of directBuffers) (discard ? discardBuffer : releaseBuffer)(buffer);
     directBuffers.clear();
+  };
+  /** @param {number} size */
+  const acquireTrackedStaging = (size) => {
+    const staging = createStagingBuffer(size);
+    try {
+      recorder.trackTemporaryBuffer(staging);
+    } catch (error) {
+      releaseBuffer(staging);
+      throw error;
+    }
+    return staging;
+  };
+  /**
+   * Coalesced deferred submit + terminal staging mapAsync + deferred cleanup.
+   * Shared by final greedy argmax and non-final boundary activation readback so
+   * submit/map/abort/cleanup invariants stay identical across both paths.
+   * @param {GPUBuffer} staging
+   * @param {number} alignedSize
+   * @returns {Promise<{ bytes: ArrayBuffer, readbackMs: number }>}
+   */
+  const submitAndReadDeferred = async (staging, alignedSize) => {
+    const submitStarted = performance.now();
+    recorder.submit({ cleanup: 'deferred' });
+    timing.submitWaitMs += performance.now() - submitStarted;
+    deferredCleanupPending = true;
+    const readbackStarted = performance.now();
+    let mapped = false;
+    let bytes;
+    try {
+      await staging.mapAsync(GPU_MAP_MODE_READ, 0, alignedSize);
+      mapped = true;
+      bytes = staging.getMappedRange(0, alignedSize).slice(0);
+    } finally {
+      if (mapped) {
+        staging.unmap();
+        mapped = false;
+      }
+    }
+    deferredCleanupPending = false;
+    await recorder.completeDeferredCleanup();
+    const readbackMs = performance.now() - readbackStarted;
+    finalSubmitCompleted = true;
+    return { bytes, readbackMs };
   };
   /** @param {number} layer */
   const submit = async (layer) => {
@@ -481,6 +532,22 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
           recorder.trackTemporaryBuffer(logits.logitsBuffer);
           recordedLogitsBuffer = null;
           recorder.trackTemporaryBuffer(sampleOut);
+          if (coalesceBoundaryReadback) {
+            const staging = acquireTrackedStaging(4);
+            recorder.getEncoder().copyBufferToBuffer(sampleOut, 0, staging, 0, 4);
+            releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
+            timing.logitsMs = performance.now() - logitsStarted;
+            timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
+            const { bytes, readbackMs: sampledReadbackMs } = await submitAndReadDeferred(staging, 4);
+            releaseProfile?.();
+            releaseProfile = null;
+            signal.throwIfAborted();
+            const sampledTokenId = new Uint32Array(bytes, 0, 1)[0];
+            if (sampledTokenId === 0xffffffff || sampledTokenId >= logits.vocabSize) {
+              throw new Error('[Sampling] No finite candidate logits.');
+            }
+            return { sampledTokenId, sampledReadbackMs, timing };
+          }
           argmaxStaging = recorder.device.createBuffer({
             label: 'resident_partition_argmax_readback',
             size: 4,
@@ -528,6 +595,43 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
         recordedLogitsBuffer = null;
         return { logits: { logitsBuffer: logits.logitsBuffer, vocabSize: logits.vocabSize, logitsDtype: /** @type {const} */ ('f32') }, timing };
       }
+    }
+    if (!partition.hasLmHead && coalesceBoundaryReadback) {
+      if (!allowReadback('pipeline.partition.activation')) {
+        throw new Error('[Pipeline] GPU readback disabled for partition activation');
+      }
+      if (wireCast) {
+        const { staging, byteLength: wireBytes, guardOffset, readbackSize } = await recordPartitionF16BoundaryReadback(
+          recorder,
+          hidden,
+          shape
+        );
+        trackIfNotOwnedDecode(hidden);
+        hidden = null;
+        releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
+        timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
+        const { bytes, readbackMs } = await submitAndReadDeferred(staging, readbackSize);
+        timing.activationReadbackMs = readbackMs;
+        releaseProfile?.();
+        releaseProfile = null;
+        signal.throwIfAborted();
+        const activationBytes = decodePartitionF16BoundaryBytes(bytes, wireBytes, guardOffset);
+        return { activationBytes, timing };
+      }
+      const alignedSize = Math.ceil(byteLength / 4) * 4;
+      const staging = acquireTrackedStaging(alignedSize);
+      recorder.getEncoder().copyBufferToBuffer(hidden, 0, staging, 0, alignedSize);
+      trackIfNotOwnedDecode(hidden);
+      hidden = null;
+      releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
+      timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
+      const { bytes, readbackMs } = await submitAndReadDeferred(staging, alignedSize);
+      timing.activationReadbackMs = readbackMs;
+      releaseProfile?.();
+      releaseProfile = null;
+      signal.throwIfAborted();
+      const activationBytes = alignedSize === byteLength ? bytes : bytes.slice(0, byteLength);
+      return { activationBytes, timing };
     }
     // Layer kernels may register their output as temporary. Carry only the
     // declared boundary bytes past recorder cleanup; no borrowed GPU pointer escapes.
@@ -589,7 +693,13 @@ async function runPartitionChunk(state, input, signal, prefill, finalChunk) {
       recorder.trackTemporaryBuffer(recordedLogitsBuffer);
       recordedLogitsBuffer = null;
     }
-    await recorder.abort();
+    if (deferredCleanupPending) {
+      deferredCleanupPending = false;
+      try { await recorder.device.queue.onSubmittedWorkDone(); } catch {}
+      try { await recorder.completeDeferredCleanup({ discardPooled: true }); } catch {}
+    } else {
+      await recorder.abort();
+    }
     releaseDirectBuffers(completionFailure !== null);
     if (recordedLogitsBuffer) {
       (recordedLogitsCompleted ? releaseBuffer : discardBuffer)(recordedLogitsBuffer);

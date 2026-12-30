@@ -20,10 +20,43 @@ const residentTarget = new URL('../../src/inference/pipelines/text/partitions/re
 
 let probe;
 globalThis.partitionRecordedProbe = {
-  acquire(size) {
-    const buffer = { size, bytes: new Uint8Array(size), __dopplerFakeGPUBuffer: true };
+  acquire(size, _usage, label = 'pool') {
+    const buffer = { size, label, bytes: new Uint8Array(size), __dopplerFakeGPUBuffer: true };
     probe.live.add(buffer);
     return buffer;
+  },
+  createStagingBuffer(size) {
+    const buf = {
+      size,
+      label: 'staging_read',
+      bytes: new Uint8Array(size),
+      __dopplerFakeGPUBuffer: true,
+      mapped: false,
+      destroyed: false,
+      async mapAsync(_mode, _offset = 0, _len = size) {
+        probe.mapAsyncCalls++;
+        if (probe.fail === 'map') throw new Error('map failed');
+        if (probe.fail === 'abort-after-submit') probe.controller.abort();
+        this.mapped = true;
+      },
+      getMappedRange(offset = 0, len = size) {
+        return this.bytes.buffer.slice(offset, offset + len);
+      },
+      unmap() {
+        assert.equal(this.mapped, true, 'unmap called only when mapped');
+        this.mapped = false;
+        probe.stagingUnmapped++;
+      },
+      destroy() {
+        if (!this.destroyed) {
+          this.destroyed = true;
+          probe.stagingDestroyed++;
+        }
+      },
+    };
+    probe.live.add(buf);
+    probe.stagingBuffers.push(buf);
+    return buf;
   },
   release(buffer) {
     assert(probe.live.delete(buffer), 'owned buffer released exactly once');
@@ -35,6 +68,7 @@ globalThis.partitionRecordedProbe = {
   },
   recorder() {
     const owned = new Set();
+    let deferredOwned = null;
     let submitted = false;
     return {
       device: {
@@ -47,6 +81,7 @@ globalThis.partitionRecordedProbe = {
             mapped: false,
             destroyed: false,
             async mapAsync() {
+              probe.mapAsyncCalls++;
               if (probe.fail === 'map') throw new Error('map failed');
               this.mapped = true;
             },
@@ -68,7 +103,11 @@ globalThis.partitionRecordedProbe = {
           probe.stagingBuffers.push(buf);
           return buf;
         },
-        queue: { async onSubmittedWorkDone() {} },
+        queue: {
+          async onSubmittedWorkDone() {
+            probe.queueWaits++;
+          },
+        },
       },
       trackTemporaryBuffer(buffer) {
         assert(!submitted, 'cannot track temporary buffer after submit');
@@ -81,9 +120,39 @@ globalThis.partitionRecordedProbe = {
           destination.bytes.set(source.bytes.subarray(sourceOffset, sourceOffset + size), destinationOffset);
         },
       }),
+      submit(options = {}) {
+        submitted = true;
+        probe.submits++;
+        const cleanup = options.cleanup ?? 'queue';
+        if (probe.fail === 'submit') {
+          for (const buffer of owned) globalThis.partitionRecordedProbe.release(buffer);
+          owned.clear();
+          throw new Error('submit failed');
+        }
+        if (cleanup === 'deferred') {
+          deferredOwned = [...owned];
+          owned.clear();
+          return;
+        }
+        for (const buffer of owned) globalThis.partitionRecordedProbe.release(buffer);
+        owned.clear();
+      },
+      async completeDeferredCleanup(options = {}) {
+        probe.deferredCleanups++;
+        const discardPooled = options.discardPooled === true;
+        if (deferredOwned) {
+          const list = deferredOwned;
+          deferredOwned = null;
+          for (const buffer of list) {
+            if (discardPooled) globalThis.partitionRecordedProbe.discard(buffer);
+            else globalThis.partitionRecordedProbe.release(buffer);
+          }
+        }
+      },
       async submitAndWait() {
         submitted = true;
         probe.submits++;
+        probe.submitAndWaits++;
         for (const buffer of owned) globalThis.partitionRecordedProbe.release(buffer);
         owned.clear();
         if (probe.fail === 'submit') throw new Error('submit failed');
@@ -164,7 +233,8 @@ globalThis.partitionResidentProbe = {
 
 const execMods = {
   '../../../../gpu/command-recorder.js': 'export const createCommandRecorder = () => partitionRecordedProbe.recorder();',
-  '../../../../memory/buffer-pool.js': `export const acquireBuffer = s => partitionRecordedProbe.acquire(s);
+  '../../../../memory/buffer-pool.js': `export const acquireBuffer = (...a) => partitionRecordedProbe.acquire(...a);
+    export const createStagingBuffer = s => partitionRecordedProbe.createStagingBuffer(s);
     export const releaseBuffer = b => partitionRecordedProbe.release(b);
     export const discardBuffer = b => partitionRecordedProbe.discard(b);
     export const uploadData = (b, src) => b.bytes.set(ArrayBuffer.isView(src) ? new Uint8Array(src.buffer, src.byteOffset, src.byteLength) : new Uint8Array(src));
@@ -256,6 +326,10 @@ try {
       discarded: [],
       lastLogitsBuf: null,
       submits: 0,
+      submitAndWaits: 0,
+      queueWaits: 0,
+      mapAsyncCalls: 0,
+      deferredCleanups: 0,
       copies: [],
       recordLogitsCalls: [],
       argmaxCalls: [],
@@ -333,6 +407,10 @@ try {
       probe.controller.signal
     );
     assert.equal(probe.submits, 1, 'Part B executes layers + logits + argmax + 4B copy in 1 total submit');
+    assert.equal(probe.submitAndWaits, 0, 'Part B coalesced path avoids awaited submitAndWait');
+    assert.equal(probe.queueWaits, 0, 'Part B coalesced path avoids awaited onSubmittedWorkDone');
+    assert.equal(probe.mapAsyncCalls, 1, 'Part B performs 1 terminal mapAsync');
+    assert.equal(probe.deferredCleanups, 1, 'Part B completes deferred cleanup once');
     assert.equal(probe.readBufferCalls, 0, 'Part B does not call readBuffer');
     assert.equal(probe.computeLogitsCalls, 0);
     assert.equal(probe.recordLogitsCalls.length, 1);
@@ -346,10 +424,10 @@ try {
     });
     assert.deepEqual(probe.copies, [{ size: 4, toStaging: true }]);
     assert.equal(probe.stagingUnmapped, 1);
-    assert.equal(probe.stagingDestroyed, 1);
+    assert.ok(probe.released.includes(probe.stagingBuffers[0]), 'Part B returns pooled staging buffer to pool');
     assert.equal(res.sampledTokenId, 5);
     assert.equal(typeof res.sampledReadbackMs, 'number');
-    assert.equal(probe.live.size, 0, 'Part B settles every buffer including logits and sampleOut');
+    assert.equal(probe.live.size, 0, 'Part B settles every buffer including logits, sampleOut, and staging');
   }
 
   // Part B perf-guard readback blocking (both non-strict false and strictMode throw):
@@ -376,7 +454,7 @@ try {
     }
   }
 
-  // Part B sentinel 0xffffffff and OOB >= vocabSize throw and destroy staging cleanly.
+  // Part B sentinel 0xffffffff and OOB >= vocabSize throw and release pooled staging cleanly.
   for (const badId of [0xffffffff, 16, 999]) {
     resetProbe({ argmaxTokenId: badId, vocabSize: 16 });
     await assert.rejects(
@@ -387,11 +465,11 @@ try {
       ),
       /No finite candidate logits/
     );
-    assert.equal(probe.stagingDestroyed, 1);
+    assert.ok(probe.released.includes(probe.stagingBuffers[0]), `bad tokenId ${badId} releases staging`);
     assert.equal(probe.live.size, 0, `bad tokenId ${badId} cleans up`);
   }
 
-  // Part B abort/failure cleanup destroys staging buffer and settles all pool buffers.
+  // Part B abort/failure cleanup settles pooled staging buffer and all pool buffers.
   for (const fail of ['argmax', 'submit', 'abort-after-submit', 'map']) {
     resetProbe({ fail });
     await assert.rejects(
@@ -402,7 +480,12 @@ try {
       ),
       fail === 'abort-after-submit' ? /abort/i : /failed/
     );
-    if (fail !== 'argmax') assert.equal(probe.stagingDestroyed, 1, `Part B ${fail} destroys 4B staging`);
+    if (fail === 'map') {
+      assert.equal(probe.queueWaits, 1, 'Part B map failure waits for queue settlement before cleanup');
+      assert.ok(probe.discarded.includes(probe.stagingBuffers[0]), 'Part B map failure discards pooled staging');
+    } else if (fail !== 'argmax') {
+      assert.ok(probe.released.includes(probe.stagingBuffers[0]), `Part B ${fail} settles 4B pooled staging`);
+    }
     assert.equal(probe.live.size, 0, `Part B ${fail} settles every buffer`);
   }
 
