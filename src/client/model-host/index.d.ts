@@ -85,7 +85,7 @@ export interface DopplerRuntimeService {
 }
 
 export declare function createDopplerRuntimeService(options: {
-  ensureWebGPUAvailable: () => Promise<void>;
+  ensureWebGPUAvailable: (options?: { runtimeConfig?: Record<string, unknown> | null }) => Promise<void>;
   ruleRegistry?: import('../../rules/rule-registry.js').RuleRegistry;
   kernelRegistry?: import('../../config/kernel-registry-contract.js').KernelRegistry;
   observer?: { observe(event: Record<string, unknown>): void } | null;

@@ -250,7 +250,7 @@ export function createDopplerRuntimeService({
 
     emitLoadProgress(userProgress, 'resolve', 5, 'Resolving model');
     const resolved = await resolveModelSource(model);
-    await ensureWebGPUAvailable();
+    await ensureWebGPUAvailable({ runtimeConfig: options.runtimeConfig });
 
     emitLoadProgress(userProgress, 'manifest', 15, 'Fetching manifest');
     const persistentSource = useSavedCopy && options.cache === 'opfs' && !isNodeRuntime()
@@ -501,7 +501,7 @@ export function createDopplerRuntimeService({
           return selectedDeviceBinding().device;
         },
         async getProfile() {
-          await ensureWebGPUAvailable();
+          await ensureWebGPUAvailable({ runtimeConfig: options.runtimeConfig });
           assertCapsuleLoadActive(options.signal);
           deviceBinding = await acquireHostDeviceBinding(options.signal);
           assertCapsuleLoadActive(options.signal);

@@ -13,6 +13,39 @@ const MODEL_OVERRIDE_ALLOWED_PREFIXES = Object.freeze([
   'audio_config',
 ]);
 
+export function createConfigInvalidError(message) {
+  return createDopplerError(ERROR_CODES.CONFIG_INVALID, message);
+}
+
+export function normalizeNodeWebGpuPollIntervalMs(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === 0) return 0;
+  if (
+    typeof value !== 'number'
+    || !Number.isFinite(value)
+    || value < 0
+    || value > 5
+  ) {
+    throw createDopplerError(ERROR_CODES.CONFIG_INVALID,
+      'DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs must be null, 0, or a finite number in (0, 5].'
+    );
+  }
+  return value;
+}
+
+export function assertNodeWebGpuPollIntervalUnsupportedInBrowser(runtimeConfig, globalRuntimeConfig = null) {
+  const explicit = runtimeConfig?.shared?.tooling?.nodeWebGpuPollIntervalMs;
+  const normalized = (explicit !== undefined && explicit !== null)
+    ? normalizeNodeWebGpuPollIntervalMs(explicit)
+    : normalizeNodeWebGpuPollIntervalMs(globalRuntimeConfig?.shared?.tooling?.nodeWebGpuPollIntervalMs ?? null);
+  if (normalized > 0) {
+    throw createDopplerError(
+      ERROR_CODES.CONFIG_INVALID,
+      `DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs (${normalized} ms) is Node-only (for Dawn's "webgpu" provider) and cannot be used in a browser.`
+    );
+  }
+}
+
 export function validateCallTimeOptions(options) {
   if (!options) return;
 
@@ -261,20 +294,7 @@ function validateToolingDiagnostics(runtimeConfig) {
       `${REFACTOR_RECEIPT_POLICIES.join(', ')}.`
     );
   }
-  const pollIntervalMs = tooling?.nodeWebGpuPollIntervalMs ?? null;
-  if (
-    pollIntervalMs !== null
-    && (
-      typeof pollIntervalMs !== 'number'
-      || !Number.isFinite(pollIntervalMs)
-      || pollIntervalMs < 0
-      || pollIntervalMs > 5
-    )
-  ) {
-    throw createDopplerError(ERROR_CODES.CONFIG_INVALID,
-      'DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs must be null, 0, or a finite number in (0, 5].'
-    );
-  }
+  normalizeNodeWebGpuPollIntervalMs(tooling?.nodeWebGpuPollIntervalMs ?? null);
 }
 
 function flattenObject(obj, prefix = '') {

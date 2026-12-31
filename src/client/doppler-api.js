@@ -1,17 +1,22 @@
 import { createDefaultNodeLoadProgressLogger } from './runtime/model-source.js';
 import { createDopplerRuntimeService } from './model-host/index.js';
 import { isNodeRuntime } from '../storage/runtime-env.js';
+import { getRuntimeConfig } from '../config/runtime.js';
+import { assertNodeWebGpuPollIntervalUnsupportedInBrowser } from '../config/param-validator.js';
 import { createFetchCapsuleArtifactStore } from './runtime/fetch-capsule-artifact-store.js';
 import { fetchCapsuleMetadata } from './runtime/capsule-acquisition.js';
 
-async function ensureWebGPUAvailable() {
-  if (typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
-    return;
-  }
+async function ensureWebGPUAvailable(options = {}) {
+  const runtimeConfig = options?.runtimeConfig ?? null;
   if (isNodeRuntime()) {
-    const { bootstrapNodeWebGPU } = await import('../tooling/node-webgpu.js');
-    const result = await bootstrapNodeWebGPU();
-    if (result.ok && globalThis.navigator?.gpu) {
+    const { ensureNodeWebGPUAvailable } = await import('../tooling/node-webgpu.js');
+    const status = await ensureNodeWebGPUAvailable({ runtimeConfig });
+    if (status.ok) {
+      return;
+    }
+  } else {
+    assertNodeWebGpuPollIntervalUnsupportedInBrowser(runtimeConfig, getRuntimeConfig());
+    if (typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
       return;
     }
   }

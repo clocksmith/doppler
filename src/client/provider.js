@@ -6,6 +6,8 @@ import { classifyProviderFailure, normalizeFailureClass } from './failure-taxono
 import { buildProviderReceiptV1 } from './receipt.js';
 import { createFaultInjector } from './fault-injection.js';
 import { isNodeRuntime } from '../storage/runtime-env.js';
+import { getRuntimeConfig } from '../config/runtime.js';
+import { assertNodeWebGpuPollIntervalUnsupportedInBrowser } from '../config/param-validator.js';
 
 // Re-export handle adapter so consumers can reach both via
 // `dopplerx/provider` without a second subpath.
@@ -121,15 +123,18 @@ async function callOpenAIFallback(config, prompt, options) {
   return String(choice.message?.content ?? '');
 }
 
-async function ensureWebGPUAvailable() {
-  if (typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
-    return;
-  }
+async function ensureWebGPUAvailable(options = {}) {
+  const runtimeConfig = options?.runtimeConfig ?? null;
   if (isNodeRuntime()) {
     const nodeWebgpuUrl = new URL('../tooling/node-webgpu.js', import.meta.url).href;
-    const { bootstrapNodeWebGPU } = await import(/* @vite-ignore */ nodeWebgpuUrl);
-    const result = await bootstrapNodeWebGPU();
-    if (result.ok && globalThis.navigator?.gpu) {
+    const { ensureNodeWebGPUAvailable } = await import(/* @vite-ignore */ nodeWebgpuUrl);
+    const status = await ensureNodeWebGPUAvailable({ runtimeConfig });
+    if (status.ok) {
+      return;
+    }
+  } else {
+    assertNodeWebGpuPollIntervalUnsupportedInBrowser(runtimeConfig, getRuntimeConfig());
+    if (typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
       return;
     }
   }

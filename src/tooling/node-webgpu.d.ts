@@ -17,6 +17,8 @@ export class DopplerNodeWebGPUError extends Error {
 
 export interface DopplerNodeWebGPUContractOptions {
   providerContractModule?: string;
+  runtimeConfig?: { shared?: { tooling?: { nodeWebGpuPollIntervalMs?: number | null } | null } | null } | null;
+  pollIntervalMs?: number | null;
 }
 
 export interface BootstrapNodeWebGPUOptions extends DopplerNodeWebGPUContractOptions {
@@ -56,7 +58,21 @@ export interface NodeWebGpuPollThrottleState {
   reason: 'active' | 'disabled' | 'missing-gpu' | 'global-not-writable' | 'provider-not-webgpu';
 }
 
+export interface EnsureNodeWebGPUAvailableResult {
+  ok: boolean;
+  owned: boolean;
+  result: BootstrapNodeWebGPUResult | null;
+}
+
 export declare function getNodeWebGpuPollThrottleState(): NodeWebGpuPollThrottleState | null;
+
+export declare function assertNodeWebGpuPollThrottleCompatibility(
+  options?: Pick<DopplerNodeWebGPUContractOptions, 'runtimeConfig' | 'pollIntervalMs'>,
+): void;
+
+export declare function ensureNodeWebGPUAvailable(
+  options?: BootstrapNodeWebGPUOptions,
+): Promise<EnsureNodeWebGPUAvailableResult>;
 
 export declare function openNodeWebGPU(
   providerOptions: NodeWebGPUProviderOptions,

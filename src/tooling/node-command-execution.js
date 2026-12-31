@@ -9,7 +9,7 @@ import {
 import { assertCommandRequestIsObject, normalizeCommandOptions } from './command-validation.js';
 import { convertSafetensorsDirectory } from './node-converter.js';
 import { installNodeFileFetchShim } from './node-file-fetch.js';
-import { bootstrapNodeWebGPU } from './node-webgpu.js';
+import { ensureNodeWebGPUAvailable } from './node-webgpu.js';
 import { runDiagnoseCommand } from './diagnose-runner.js';
 import {
   applyRuntimeInputs,
@@ -70,14 +70,14 @@ export function hasNodeWebGPUSupport() {
 }
 
 async function assertNodeWebGPUSupport() {
-  const bootstrap = await bootstrapNodeWebGPU();
-  const bootstrapProvider = bootstrap.provider ?? null;
-  const bootstrapOk = bootstrap.ok === true;
-  const bootstrapDetail = typeof bootstrap.detail === 'string' && bootstrap.detail.trim().length > 0
+  const status = await ensureNodeWebGPUAvailable();
+  const bootstrap = status.result;
+  const bootstrapProvider = bootstrap?.provider ?? null;
+  const bootstrapDetail = typeof bootstrap?.detail === 'string' && bootstrap.detail.trim().length > 0
     ? bootstrap.detail.trim()
     : null;
 
-  if (bootstrapOk && hasNodeWebGPUSupport()) return;
+  if (status.ok && hasNodeWebGPUSupport()) return;
 
   const providerDetail = bootstrapProvider
     ? ` Provider "${bootstrapProvider}" was attempted but did not yield a usable adapter.${bootstrapDetail ? ` Detail: ${bootstrapDetail}.` : ''}`
@@ -182,12 +182,12 @@ export async function runNodeCommandExecution(commandRequest, options = {}) {
       );
     }
 
-    await assertNodeWebGPUSupport();
     const modules = await loadRuntimeModules();
     const runtimeBridge = createRuntimeBridge(modules);
 
     return await runWithRuntimeIsolation(runtimeBridge, async () => {
       await applyRuntimeInputs(request, runtimeBridge, validatedOptions.runtimeLoadOptions || {});
+      await assertNodeWebGPUSupport();
       const result = await modules.harness.runBrowserSuite(buildSuiteOptions(request, 'node'));
 
       return createToolingSuccessEnvelope({

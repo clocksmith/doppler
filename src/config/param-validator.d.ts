@@ -34,6 +34,15 @@ export function validateRuntimeConfig(runtimeConfig?: {
   } | null;
 } | null): void;
 
+export function createConfigInvalidError(message: string): Error & { code: string };
+
+export function normalizeNodeWebGpuPollIntervalMs(value: unknown): number | undefined;
+
+export function assertNodeWebGpuPollIntervalUnsupportedInBrowser(
+  runtimeConfig?: { shared?: { tooling?: { nodeWebGpuPollIntervalMs?: unknown } | null } | null } | null,
+  globalRuntimeConfig?: { shared?: { tooling?: { nodeWebGpuPollIntervalMs?: unknown } | null } | null } | null
+): void;
+
 export function validateUnsupportedSessionOptions(
   session?: { useOrtFlashPrefillAttention?: unknown } | null,
   label?: string

@@ -2,7 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate as realNodeSetImmediate, setTimeout as realNodeSetTimeout } from 'node:timers';
 import { installNodeWebGpuPollThrottle } from '../../src/tooling/node-webgpu-poll-throttle.js';
-import { resolveRuntimeConfig } from '../../src/config/runtime.js';
+import {
+  ensureNodeWebGPUAvailable,
+  getNodeWebGpuPollThrottleState,
+  releaseNodeWebGPU,
+} from '../../src/tooling/node-webgpu.js';
+import { createDopplerRuntimeService } from '../../src/client/model-host/index.js';
+import { doppler as nodeDoppler } from '../../src/client/doppler-api.js';
+import { doppler as browserDoppler } from '../../src/client/doppler-api.browser.js';
+import { resetRuntimeConfig, resolveRuntimeConfig, setRuntimeConfig } from '../../src/config/runtime.js';
+import {
+  TEST_CAPSULE_AUTHORITY,
+  TEST_CAPSULE_PUBLIC_KEY,
+  createSignedCapsuleFixture,
+} from '../helpers/capsule-v2-fixture.js';
 
 // Constructs an unnamed function whose Function.prototype.toString() includes
 // "[native code]", matching Dawn's C++ Napi::Function::New(env, lambda).
@@ -536,4 +549,407 @@ test('disabled intervalMs (0 or null) installs zero wrappers and config validate
     () => resolveRuntimeConfig({ shared: { tooling: { nodeWebGpuPollIntervalMs: 5.1 } } }),
     /nodeWebGpuPollIntervalMs/
   );
+});
+
+const WEBGPU_GLOBAL_NAMES = ['GPUBufferUsage', 'GPUShaderStage', 'GPUMapMode', 'GPUTextureUsage'];
+const FAKE_DAWN_PROVIDER_SOURCE = `
+  export const globals = Object.fromEntries(${JSON.stringify(WEBGPU_GLOBAL_NAMES)}.map((name) => [name, { marker: name }]));
+  export function create() {
+    const adapter = {
+      async requestDevice() {
+        return {
+          queue: { onSubmittedWorkDone: async () => {} },
+          createBuffer() { return { usage: 1, async mapAsync() {} }; },
+          createShaderModule() { return { async getCompilationInfo() { return { messages: [] }; } }; },
+          createComputePipelineAsync: async () => ({}),
+          createRenderPipelineAsync: async () => ({}),
+          popErrorScope: async () => null,
+        };
+      },
+    };
+    return {
+      async requestAdapter() { return adapter; },
+    };
+  }
+`;
+const FAKE_DAWN_PROVIDER_URL = `data:text/javascript,${encodeURIComponent(FAKE_DAWN_PROVIDER_SOURCE)}`;
+
+function makeFakeWebGpuProviderOptions(id = 'webgpu') {
+  return {
+    providers: [{
+      id,
+      kind: 'module',
+      module: FAKE_DAWN_PROVIDER_URL,
+      gpu: { kind: 'factory', path: 'create', args: [[]] },
+      globals: Object.fromEntries(WEBGPU_GLOBAL_NAMES.map((name) => [name, `globals.${name}`])),
+    }],
+    adapterOptions: null,
+    globals: { mode: 'replace' },
+  };
+}
+
+const STOP_AFTER_WEBGPU_SOURCE = {
+  modelId: 'synthetic-poll-wiring-test',
+  url: 'file:///definitely-nonexistent-doppler-poll-test-dir/',
+};
+const STOP_AFTER_WEBGPU_POLICY = undefined;
+const POST_WEBGPU_STOP_RE = /ENOENT|Failed to fetch manifest|fetch failed|not implemented|Unsupported/i;
+
+function snapshotGlobals() {
+  const keys = [...WEBGPU_GLOBAL_NAMES, 'navigator'];
+  return new Map(keys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+}
+
+function restoreGlobals(snapshot) {
+  for (const [key, desc] of snapshot) {
+    if (desc) Object.defineProperty(globalThis, key, desc);
+    else Reflect.deleteProperty(globalThis, key);
+  }
+}
+
+test('load and openCapsule pass runtimeConfig.shared.tooling.nodeWebGpuPollIntervalMs when Doppler opens fake webgpu provider', async () => {
+  const saved = snapshotGlobals();
+  const savedEnv = process.env.DOPPLER_NODE_WEBGPU_MODULE;
+  delete process.env.DOPPLER_NODE_WEBGPU_MODULE;
+  resetRuntimeConfig();
+  await releaseNodeWebGPU();
+  Reflect.deleteProperty(globalThis, 'navigator');
+
+  try {
+    const service = createDopplerRuntimeService({
+      async ensureWebGPUAvailable(opts = {}) {
+        const status = await ensureNodeWebGPUAvailable({
+          runtimeConfig: opts?.runtimeConfig ?? null,
+          providerOptions: makeFakeWebGpuProviderOptions('webgpu'),
+        });
+        if (!status.ok) throw new Error('WebGPU unavailable');
+      },
+      async resolveCapsuleInput() {
+        return {
+          capsule: {
+            schema: 'doppler.capsule/v2',
+            capsuleId: 'synthetic-capsule',
+          },
+          artifactStore: {
+            async releaseBacking() {},
+          },
+        };
+      },
+    });
+
+    // Case 1a: doppler.load(model, { runtimeConfig }) activates the throttle on first load.
+    await assert.rejects(
+      () => service.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+    assert.deepEqual(getNodeWebGpuPollThrottleState(), {
+      active: true,
+      intervalMs: 0.2,
+      reason: 'active',
+    });
+    assert.equal(Object.prototype.hasOwnProperty.call(globalThis.navigator.gpu, 'requestAdapter'), true);
+    await releaseNodeWebGPU();
+    assert.equal(getNodeWebGpuPollThrottleState(), null);
+
+    // Case 1b: openCapsule forwards runtimeConfig through device.getProfile() -> ensureWebGPUAvailable().
+    const capsuleFixture = await createSignedCapsuleFixture();
+    const capsuleAbort = new AbortController();
+    const capsuleService = createDopplerRuntimeService({
+      async ensureWebGPUAvailable(opts = {}) {
+        const status = await ensureNodeWebGPUAvailable({
+          runtimeConfig: opts?.runtimeConfig ?? null,
+          providerOptions: makeFakeWebGpuProviderOptions('webgpu'),
+        });
+        if (!status.ok) throw new Error('WebGPU unavailable');
+        capsuleAbort.abort(new Error('stop-after-capsule-webgpu'));
+      },
+      async resolveCapsuleInput(source, opts) {
+        return { capsule: source, artifactStore: opts.artifactStore };
+      },
+    });
+    await assert.rejects(
+      () => capsuleService.openCapsule(capsuleFixture.capsule, {
+        artifactStore: capsuleFixture.artifactStore,
+        trustedSigners: { [TEST_CAPSULE_AUTHORITY]: TEST_CAPSULE_PUBLIC_KEY },
+        signal: capsuleAbort.signal,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.05 } } },
+      }),
+      /stop-after-capsule-webgpu/
+    );
+    assert.deepEqual(getNodeWebGpuPollThrottleState(), {
+      active: true,
+      intervalMs: 0.05,
+      reason: 'active',
+    });
+    assert.equal(Object.prototype.hasOwnProperty.call(globalThis.navigator.gpu, 'requestAdapter'), true);
+
+    // Case 1c: null means "no preference", so global setRuntimeConfig applies when load passes null.
+    await releaseNodeWebGPU();
+    setRuntimeConfig({ shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } });
+    await assert.rejects(
+      () => service.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: null } } },
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+    assert.deepEqual(getNodeWebGpuPollThrottleState(), {
+      active: true,
+      intervalMs: 0.2,
+      reason: 'active',
+    });
+  } finally {
+    resetRuntimeConfig();
+    await releaseNodeWebGPU();
+    restoreGlobals(saved);
+    if (savedEnv === undefined) delete process.env.DOPPLER_NODE_WEBGPU_MODULE;
+    else process.env.DOPPLER_NODE_WEBGPU_MODULE = savedEnv;
+  }
+});
+
+test('public nodeDoppler.load rejects mismatched value after Doppler already opened WebGPU, and allows unset or same value', async () => {
+  const saved = snapshotGlobals();
+  const savedEnv = process.env.DOPPLER_NODE_WEBGPU_MODULE;
+  delete process.env.DOPPLER_NODE_WEBGPU_MODULE;
+  resetRuntimeConfig();
+  await releaseNodeWebGPU();
+  Reflect.deleteProperty(globalThis, 'navigator');
+
+  try {
+    // Open Doppler-owned fake webgpu session at 0.2 ms.
+    const opened = await ensureNodeWebGPUAvailable({
+      providerOptions: makeFakeWebGpuProviderOptions('webgpu'),
+      runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+    });
+    assert.equal(opened.ok, true);
+    assert.deepEqual(getNodeWebGpuPollThrottleState(), { active: true, intervalMs: 0.2, reason: 'active' });
+
+    // Case 2a: Different positive value -> clear config error naming both values and process scope.
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.05 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /0\.05 ms/);
+        assert.match(err.message, /0\.2 ms/);
+        assert.match(err.message, /per process.*first load/i);
+        return true;
+      }
+    );
+
+    // Case 2b: Explicit 0 ("explicitly off") when opened at 0.2 ms -> clear config error naming both values.
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /off \(0\)/);
+        assert.match(err.message, /0\.2 ms/);
+        return true;
+      }
+    );
+
+    // Case 2b-null: null ("no preference", e.g., passing a complete resolved config) when opened at 0.2 ms -> no error.
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: resolveRuntimeConfig(),
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+
+    // Case 2c: Same value -> no error at WebGPU check.
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+
+    // Case 2d: Not set -> no error at WebGPU check.
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+
+    // Case 2e: Reopen with default off (null), then request 0.2 ms -> clear config error naming both values.
+    await releaseNodeWebGPU();
+    const openedOff = await ensureNodeWebGPUAvailable({
+      providerOptions: makeFakeWebGpuProviderOptions('webgpu'),
+    });
+    assert.equal(openedOff.ok, true);
+    assert.deepEqual(getNodeWebGpuPollThrottleState(), { active: false, intervalMs: 0, reason: 'disabled' });
+
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /0\.2 ms/);
+        assert.match(err.message, /off \(0\)/);
+        assert.match(err.message, /per process.*first load/i);
+        return true;
+      }
+    );
+  } finally {
+    resetRuntimeConfig();
+    await releaseNodeWebGPU();
+    restoreGlobals(saved);
+    if (savedEnv === undefined) delete process.env.DOPPLER_NODE_WEBGPU_MODULE;
+    else process.env.DOPPLER_NODE_WEBGPU_MODULE = savedEnv;
+  }
+});
+
+test('public load rejects nodeWebGpuPollIntervalMs when host supplies navigator.gpu, non-webgpu provider is used, or running in browser', async () => {
+  const saved = snapshotGlobals();
+  const savedEnv = process.env.DOPPLER_NODE_WEBGPU_MODULE;
+  delete process.env.DOPPLER_NODE_WEBGPU_MODULE;
+  resetRuntimeConfig();
+  await releaseNodeWebGPU();
+
+  try {
+    // Case 3a: Host program brought its own navigator.gpu.
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { gpu: { marker: 'host-provided-gpu' } },
+      configurable: true,
+    });
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /already provided by the host program/);
+        return true;
+      }
+    );
+    // Unset or null/0 still passes with host-provided navigator.gpu.
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+
+    // Case 3b: Browser surface rejects positive nodeWebGpuPollIntervalMs (explicit and global).
+    await assert.rejects(
+      () => browserDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /Node-only.*browser/i);
+        return true;
+      }
+    );
+    setRuntimeConfig({ shared: { tooling: { nodeWebGpuPollIntervalMs: 0.05 } } });
+    await assert.rejects(
+      () => browserDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /Node-only.*browser/i);
+        return true;
+      }
+    );
+    resetRuntimeConfig();
+    await assert.rejects(
+      () => browserDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0 } } },
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+
+    // Case 3c: Non-webgpu Node provider via DOPPLER_NODE_WEBGPU_MODULE rejects positive option and cleans up.
+    Reflect.deleteProperty(globalThis, 'navigator');
+    process.env.DOPPLER_NODE_WEBGPU_MODULE = FAKE_DAWN_PROVIDER_URL;
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /only supported when Doppler opens Node's "webgpu" provider/);
+        return true;
+      }
+    );
+    assert.equal(getNodeWebGpuPollThrottleState(), null);
+
+    // Opening that non-webgpu provider without the option succeeds, then a later load asking for 0.2 rejects.
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+      }),
+      POST_WEBGPU_STOP_RE
+    );
+    await assert.rejects(
+      () => nodeDoppler.load(STOP_AFTER_WEBGPU_SOURCE, {
+        resolutionPolicy: STOP_AFTER_WEBGPU_POLICY,
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /active provider/);
+        return true;
+      }
+    );
+  } finally {
+    resetRuntimeConfig();
+    await releaseNodeWebGPU();
+    restoreGlobals(saved);
+    if (savedEnv === undefined) delete process.env.DOPPLER_NODE_WEBGPU_MODULE;
+    else process.env.DOPPLER_NODE_WEBGPU_MODULE = savedEnv;
+  }
+});
+
+test('opening webgpu with explicit nodeWebGpuPollIntervalMs rejects when globalThis.setImmediate is non-writable', async () => {
+  const saved = snapshotGlobals();
+  const savedSetImmediateDesc = Object.getOwnPropertyDescriptor(globalThis, 'setImmediate');
+  resetRuntimeConfig();
+  await releaseNodeWebGPU();
+  Reflect.deleteProperty(globalThis, 'navigator');
+
+  try {
+    Object.defineProperty(globalThis, 'setImmediate', {
+      value: globalThis.setImmediate,
+      writable: false,
+      configurable: true,
+    });
+    await assert.rejects(
+      () => ensureNodeWebGPUAvailable({
+        providerOptions: makeFakeWebGpuProviderOptions('webgpu'),
+        runtimeConfig: { shared: { tooling: { nodeWebGpuPollIntervalMs: 0.2 } } },
+      }),
+      (err) => {
+        assert.equal(err.code, 'DOPPLER_CONFIG_INVALID');
+        assert.match(err.message, /globalThis\.setImmediate is not writable/);
+        return true;
+      }
+    );
+    assert.equal(getNodeWebGpuPollThrottleState(), null);
+  } finally {
+    if (savedSetImmediateDesc) {
+      Object.defineProperty(globalThis, 'setImmediate', savedSetImmediateDesc);
+    }
+    resetRuntimeConfig();
+    await releaseNodeWebGPU();
+    restoreGlobals(saved);
+  }
 });

@@ -74,6 +74,14 @@ buffers that the pool keeps for reuse. The default, `null`, is half the device's
 given, and zero keeps nothing. Buffers in use and buffers waiting for the GPU queue
 before they are destroyed are not part of this limit.
 
+## Node WebGPU polling throttle
+
+`runtime.shared.tooling.nodeWebGpuPollIntervalMs` (default `null`, otherwise `0` or up to `5` ms) limits how often Dawn's `webgpu` provider checks for finished GPU work in Node. This avoids most long garbage-collection pauses. One CPU core still stays busy during GPU waits.
+
+- Use `0.2` when decoding several tokens per batch. Leave it off for `batchSize: 1`, where the first token can arrive slightly later.
+- Set it before the first load. It applies to the whole process until `releaseNodeWebGPU()`.
+- `null` means no preference, `0` asks for off. A value that differs from the active one fails with `DOPPLER_CONFIG_INVALID`. So does a positive value in a browser, with a host-supplied `navigator.gpu`, with another provider, or when `setImmediate` is not writable.
+
 ## MoE expert preparation
 
 `runtime.loading.expertPreparation.mode` controls when expert banks are materialized:

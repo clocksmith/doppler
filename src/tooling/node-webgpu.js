@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { getRuntimeConfig } from '../config/runtime.js';
+import {
+  createConfigInvalidError,
+  normalizeNodeWebGpuPollIntervalMs,
+} from '../config/param-validator.js';
 import { installNodeWebGpuPollThrottle } from './node-webgpu-poll-throttle.js';
+
+const CONFIG_INVALID_CODE = 'DOPPLER_CONFIG_INVALID';
 
 const PROVIDER_CONTRACT_SPECIFIER = './provider-v1-contract.js';
 const PROVIDER_CONTRACT_SCHEMA = 'doe.webgpu-provider/v1';
@@ -22,6 +28,59 @@ let openingProvider = null;
 
 export function getNodeWebGpuPollThrottleState() {
   return ownedPollThrottleState ? { ...ownedPollThrottleState } : null;
+}
+
+function formatPollInterval(intervalMs) {
+  return intervalMs > 0 ? `${intervalMs} ms` : 'off (0)';
+}
+
+function resolveRequestedPollIntervalMs(options = {}) {
+  const explicitRaw = options?.pollIntervalMs !== undefined
+    ? options.pollIntervalMs
+    : options?.runtimeConfig?.shared?.tooling?.nodeWebGpuPollIntervalMs;
+  if (explicitRaw !== undefined && explicitRaw !== null) {
+    return {
+      specified: true,
+      explicit: true,
+      intervalMs: normalizeNodeWebGpuPollIntervalMs(explicitRaw),
+    };
+  }
+  const globalRaw = getRuntimeConfig()?.shared?.tooling?.nodeWebGpuPollIntervalMs;
+  const globalInterval = normalizeNodeWebGpuPollIntervalMs(globalRaw ?? null);
+  return {
+    specified: globalRaw !== null && globalRaw !== undefined,
+    explicit: false,
+    intervalMs: globalInterval,
+  };
+}
+
+export function assertNodeWebGpuPollThrottleCompatibility(options = {}) {
+  const req = resolveRequestedPollIntervalMs(options);
+  if (ownedProviderSession === null) {
+    if (req.intervalMs > 0 && typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
+      throw createConfigInvalidError(
+        `DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs (${req.intervalMs} ms) requires Doppler to open Node's "webgpu" provider itself, but navigator.gpu was already provided by the host program.`,
+      );
+    }
+    return;
+  }
+
+  const activeIntervalMs = ownedPollThrottleState?.active ? ownedPollThrottleState.intervalMs : 0;
+  const activeProviderId = ownedProviderSession.receipt?.selectedProviderId ?? null;
+
+  if (req.intervalMs > 0 && activeProviderId !== 'webgpu') {
+    throw createConfigInvalidError(
+      `DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs (${req.intervalMs} ms) is only supported for Node's "webgpu" provider, but the active provider is "${activeProviderId ?? 'unknown'}".`,
+    );
+  }
+
+  if (req.specified && req.intervalMs !== activeIntervalMs) {
+    throw createConfigInvalidError(
+      `DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs requested ${formatPollInterval(req.intervalMs)}, ` +
+      `but Doppler already opened Node WebGPU with ${formatPollInterval(activeIntervalMs)}. ` +
+      'This option applies per process and must be set before the first load (or after releaseNodeWebGPU()).',
+    );
+  }
 }
 
 function readDefaultProviderOptions() {
@@ -147,25 +206,41 @@ export async function openNodeWebGPU(providerOptions, options = {}) {
       { stage: 'lifecycle' },
     );
   }
+  const requestedPoll = resolveRequestedPollIntervalMs(options);
   providerTransitionPending = true;
   try {
     openingProvider = (async () => {
       const contract = await loadProviderContract(options.providerContractModule);
       const external = await contract.openNodeWebGPU(providerOptions);
-      const pollIntervalMs = getRuntimeConfig()?.shared?.tooling?.nodeWebGpuPollIntervalMs ?? null;
-      const isDawnWebGpuProvider = external.receipt?.selectedProviderId === 'webgpu';
-      const pollThrottle = isDawnWebGpuProvider && typeof pollIntervalMs === 'number' && pollIntervalMs > 0
-        ? installNodeWebGpuPollThrottle({
+      const selectedProviderId = external.receipt?.selectedProviderId ?? null;
+      let pollThrottle = {
+        active: false,
+        intervalMs: 0,
+        reason: 'disabled',
+        uninstall() {},
+      };
+      if (requestedPoll.intervalMs > 0) {
+        if (selectedProviderId !== 'webgpu') {
+          await external.close().catch(() => {});
+          throw createConfigInvalidError(
+            `DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs (${requestedPoll.intervalMs} ms) is only supported when Doppler opens Node's "webgpu" provider, but the selected provider is "${selectedProviderId ?? 'unknown'}".`,
+          );
+        }
+        pollThrottle = installNodeWebGpuPollThrottle({
           gpu: external.gpu,
           adapter: external.adapter,
-          intervalMs: pollIntervalMs,
-        })
-        : {
-          active: false,
-          intervalMs: 0,
-          reason: pollIntervalMs ? 'provider-not-webgpu' : 'disabled',
-          uninstall() {},
-        };
+          intervalMs: requestedPoll.intervalMs,
+        });
+        if (!pollThrottle.active) {
+          await external.close().catch(() => {});
+          const detail = pollThrottle.reason === 'global-not-writable'
+            ? 'globalThis.setImmediate is not writable'
+            : pollThrottle.reason;
+          throw createConfigInvalidError(
+            `DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs (${requestedPoll.intervalMs} ms) could not be enabled (${detail}).`,
+          );
+        }
+      }
       const throttleSnapshot = {
         active: pollThrottle.active,
         intervalMs: pollThrottle.intervalMs,
@@ -211,6 +286,7 @@ export async function bootstrapNodeWebGPUProvider(providerSpecifier, options = {
 
 export async function bootstrapNodeWebGPU(options = {}) {
   if (ownedProviderSession !== null) {
+    assertNodeWebGpuPollThrottleCompatibility(options);
     return resultFromSession(ownedProviderSession);
   }
   let providerOptions;
@@ -220,6 +296,9 @@ export async function bootstrapNodeWebGPU(options = {}) {
     const session = await openNodeWebGPU(providerOptions, options);
     return resultFromSession(session);
   } catch (error) {
+    if (error?.code === CONFIG_INVALID_CODE) {
+      throw error;
+    }
     const receipt = error?.receipt ?? null;
     const lastAttempt = Array.isArray(receipt?.attempts)
       ? receipt.attempts[receipt.attempts.length - 1]
@@ -234,6 +313,18 @@ export async function bootstrapNodeWebGPU(options = {}) {
       error,
     };
   }
+}
+
+export async function ensureNodeWebGPUAvailable(options = {}) {
+  if (typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
+    assertNodeWebGpuPollThrottleCompatibility(options);
+    return { ok: true, owned: ownedProviderSession !== null, result: null };
+  }
+  const result = await bootstrapNodeWebGPU(options);
+  if (result.ok && globalThis.navigator?.gpu) {
+    return { ok: true, owned: true, result };
+  }
+  return { ok: false, owned: false, result };
 }
 
 export async function releaseNodeWebGPU() {

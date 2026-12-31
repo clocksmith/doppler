@@ -1,9 +1,12 @@
 import { createDefaultNodeLoadProgressLogger } from './runtime/model-source.js';
 import { createDopplerRuntimeService } from './model-host/index.js';
+import { getRuntimeConfig } from '../config/runtime.js';
+import { assertNodeWebGpuPollIntervalUnsupportedInBrowser } from '../config/param-validator.js';
 import { createFetchCapsuleArtifactStore } from './runtime/fetch-capsule-artifact-store.js';
 import { fetchCapsuleMetadata } from './runtime/capsule-acquisition.js';
 
-async function ensureWebGPUAvailable() {
+async function ensureWebGPUAvailable(options = {}) {
+  assertNodeWebGpuPollIntervalUnsupportedInBrowser(options?.runtimeConfig ?? null, getRuntimeConfig());
   if (typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
     return;
   }
