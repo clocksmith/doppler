@@ -6,11 +6,21 @@ import {
   createAttentionExecutor,
   executeBoundAttentionPlan,
   resolveAttentionPlan,
+  resolveAttentionPlanForDispatch,
 } from '../../src/inference/pipelines/text/attention/plan.js';
+import {
+  resolveRecordedAttentionDispatch,
+} from '../../src/inference/pipelines/text/attention/interpreter/immediate.js';
+import {
+  failRecordedAttention,
+  finalizeRecordedAttentionSuccess,
+} from '../../src/inference/pipelines/text/attention/interpreter/recorded.js';
 import {
   createRefactorReceipt,
   verifyRefactorReceipt,
 } from '../../src/inference/refactor-receipt.js';
+import { deepFreeze } from '../../src/formats/deep-freeze.js';
+import { setDevice } from '../../src/gpu/device.js';
 
 function createPlanInput() {
   return {
@@ -260,4 +270,244 @@ test('paired intermediates select separate residual/gate paths and exclude scala
   const prefill=resolveAttentionPlan({...input,phase:'prefill',geometry:{...input.geometry,numTokens:4}});
   assert.equal(prefill.attention.flashPrefill,false);
   assert.equal(prefill.attention.ortFlashPrefill,false);
+});
+
+test('plan id is lazy on dispatch, frozen before read, and matches serialization contracts', async () => {
+  const plan = resolveAttentionPlan(createPlanInput());
+  const other = resolveAttentionPlan(createPlanInput());
+
+  // Shared frozen stages reference across plans.
+  assert.equal(plan.stages, other.stages);
+  assert.equal(Object.isFrozen(plan.stages), true);
+
+  // `id` is an enumerable, non-configurable lazy getter; `plan` is already frozen before reading `.id`.
+  const desc = Object.getOwnPropertyDescriptor(plan, 'id');
+  assert.equal(typeof desc?.get, 'function');
+  assert.equal(desc?.enumerable, true);
+  assert.equal(desc?.configurable, false);
+  assert.equal(Object.isFrozen(plan), true);
+  assert.equal(Object.isFrozen(plan.outputProjection), true);
+  assert.equal(deepFreeze(plan), plan);
+  assert.throws(() => {
+    plan.id = 'sha256:tampered';
+  }, TypeError);
+
+  // Dispatch-path reads + bindAttentionPlan + executeBoundAttentionPlan must never access `.id`.
+  const noIdProxy = new Proxy(plan, {
+    get(target, prop, receiver) {
+      if (prop === 'id') {
+        throw new Error('Dispatch path must not read plan.id');
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  assert.equal(noIdProxy.attention.implementation, 'contiguous');
+  assert.equal(noIdProxy.outputGate.mode, 'none');
+  assert.equal(noIdProxy.outputProjection.residualMode, 'matmul-residual');
+  const stages = [];
+  await executeBoundAttentionPlan(
+    bindAttentionPlan(noIdProxy, {}),
+    createAttentionExecutor('recorded', {
+      attention: () => stages.push('attention'),
+    }),
+  );
+  assert.deepEqual(stages, ['attention']);
+
+  // Reading `.id`, JSON.stringify, structuredClone, object spread, deepStrictEqual, and receipts agree.
+  const id = plan.id;
+  assert.match(id, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(plan.id, id);
+  assert.equal(other.id, id);
+  assert.deepStrictEqual(plan, other);
+  assert.equal(JSON.parse(JSON.stringify(plan)).id, id);
+  assert.equal(structuredClone(plan).id, id);
+  assert.equal(({ ...plan }).id, id);
+  const receipt = createRefactorReceipt({
+    operationPlan: plan,
+    observationContext: { receiptPolicy: 'always' },
+  });
+  assert.equal(verifyRefactorReceipt(receipt), true);
+  assert.equal(receipt.operationPlan.id, id);
+});
+
+test('sliding-window decode steps above window cap keep distinct plan ids when read', () => {
+  const stepA = createPlanInput();
+  stepA.geometry.currentSeqLen = 512;
+  stepA.kv.length = 512;
+  const stepB = createPlanInput();
+  stepB.geometry.currentSeqLen = 513;
+  stepB.kv.length = 512;
+
+  const planA = resolveAttentionPlan(stepA);
+  const planB = resolveAttentionPlan(stepB);
+  assert.equal(planA.kv.length, 512);
+  assert.equal(planB.kv.length, 512);
+  assert.notEqual(planA.id, planB.id);
+});
+
+test('resolveAttentionPlanForDispatch skips scanning kernelPath when output gate is disabled', () => {
+  const throwingKernelPath = {
+    decode: new Proxy({}, {
+      get(_target, prop) {
+        throw new Error(`Unexpected kernelPath.decode.${String(prop)} access when output gate is off`);
+      },
+    }),
+  };
+  const baseDispatch = {
+    config: {
+      isPrefill: false,
+      layerIdx: 0,
+      numTokens: 1,
+      numHeads: 4,
+      numKVHeads: 1,
+      headDim: 256,
+      hiddenSize: 1024,
+      currentSeqLen: 10,
+      queryScale: 1,
+      disableRoPE: false,
+      attentionOutputGate: false,
+      kernelPath: throwingKernelPath,
+    },
+    inputDtype: 'f32',
+    activationDtype: 'f32',
+    projectionDtype: 'f32',
+    kvDtype: 'f16',
+    outputProjectionInputDtype: 'f32',
+    outputDtype: 'f32',
+    session: { attentionDecodeOnline: { useOutputGateFusion: true } },
+    capabilities: { hasF16: true, hasSubgroups: true },
+    fusion: {},
+    qGateTensor: null,
+    kvState: { kvLayout: 'contiguous', coldQuantMode: 'none', kvLenForAttention: 11, kvPageSize: 0 },
+    dispatchParams: { cachedKDtype: 'f16', cachedVDtype: 'f16' },
+  };
+  const noGatePlan = resolveAttentionPlanForDispatch(baseDispatch);
+  assert.equal(noGatePlan.outputGate.enabled, false);
+  assert.equal(noGatePlan.outputGate.mode, 'none');
+
+  const fusedGatePlan = resolveAttentionPlanForDispatch({
+    ...baseDispatch,
+    config: {
+      ...baseDispatch.config,
+      attentionOutputGate: true,
+      kernelPath: {
+        decode: {
+          steps: [{ op: 'attention', kernel: 'attention_decode_online_head256_f16kv_output_gate.wgsl' }],
+        },
+      },
+    },
+    qGateTensor: { dtype: 'f32', shape: [1, 1024] },
+  });
+  assert.equal(fusedGatePlan.outputGate.mode, 'attention-epilogue');
+
+  const unfusedGatePlan = resolveAttentionPlanForDispatch({
+    ...baseDispatch,
+    config: {
+      ...baseDispatch.config,
+      attentionOutputGate: true,
+      kernelPath: {
+        decode: {
+          steps: [{ op: 'attention', kernel: 'attention_decode_online_f16kv.wgsl' }],
+        },
+      },
+    },
+    qGateTensor: { dtype: 'f32', shape: [1, 1024] },
+  });
+  assert.equal(unfusedGatePlan.outputGate.mode, 'sigmoid-post-attention');
+});
+
+test('missing observationContext defaults to receiptPolicy off in dispatch and recorder finalizers', () => {
+  const cached = { __dopplerFakeGPUBuffer: true, size: 16 * 256 * 2 };
+  const input = { buffer: cached, dtype: 'f32', shape: [1, 1024] };
+  const makeDispatch = (observationContext) => ({
+    attentionActivationDtype: 'f32',
+    attentionPrecisionContract: { resolvedKvCacheDtype: 'f16' },
+    config: {
+      numHeads: 4, numKVHeads: 1, headDim: 256, hiddenSize: 1024, numTokens: 1,
+      layerIdx: 0, currentSeqLen: 4, queryScale: 1, causalAttention: true, attentionOutputGate: false,
+    },
+    input,
+    normed: input,
+    isPrefill: false,
+    numTokens: 1,
+    numHeads: 4,
+    numKVHeads: 1,
+    headDim: 256,
+    hiddenSize: 1024,
+    layerIdx: 0,
+    kvCacheDtype: 'f16',
+    kvState: {
+      kvLayout: 'contiguous', kvLenForAttention: 5, startPosForMask: 4,
+      coldQuantMode: 'none', cachedK: cached, cachedV: cached, hasCache: true,
+    },
+    kTensor: { buffer: cached, dtype: 'f16', shape: [1, 256] },
+    vTensor: { buffer: cached, dtype: 'f16', shape: [1, 256] },
+    qTensor: { buffer: cached, dtype: 'f32', shape: [1, 1024] },
+    matmulOutputDtype: 'f32',
+    oProjInputDtype: 'f32',
+    oProjOutputDtype: 'f32',
+    layerWeights: {},
+    runtimeSession: {},
+    state: { kvCache: { kvDtype: 'f16' }, observationContext, stats: {} },
+  });
+
+  const makeScope = () => ({
+    release() {},
+    register() {},
+    retain() {},
+    close(outcome) { return [{ sequence: 0, action: outcome, label: 'attention-output', ownership: 'scopeOwned' }]; },
+  });
+
+  setDevice({ features: new Set(['shader-f16']), limits: {}, createBindGroup() {}, queue: { submit() {} } });
+  try {
+    for (const missingContext of [undefined, null]) {
+      const opts = makeDispatch(missingContext);
+      const dispatched = resolveRecordedAttentionDispatch(opts);
+      assert.equal(opts.state.stats.attentionPlans, undefined);
+
+      finalizeRecordedAttentionSuccess({
+        attentionPlan: dispatched.attentionPlan,
+        buffersToTrack: [],
+        finalOutput: { buffer: cached },
+        kTensor: null,
+        qGateTensor: null,
+        qTensor: null,
+        resourceScope: makeScope(),
+        retainSharedKvBuffers: true,
+        state: opts.state,
+        vTensor: null,
+      });
+      assert.equal(opts.state.stats.attentionResourceEvents, undefined);
+      assert.equal(opts.state.stats.refactorReceipts, undefined);
+
+      assert.throws(() => failRecordedAttention({
+        resourceScope: makeScope(),
+        state: opts.state,
+        attentionPlan: dispatched.attentionPlan,
+        error: new Error('synthetic attention failure'),
+      }), /synthetic attention failure/);
+      assert.equal(opts.state.stats.attentionResourceEvents, undefined);
+      assert.equal(opts.state.stats.refactorReceipts, undefined);
+    }
+
+    const enabledOpts = makeDispatch({ receiptPolicy: 'always' });
+    const enabledDispatched = resolveRecordedAttentionDispatch(enabledOpts);
+    assert.equal(enabledOpts.state.stats.attentionPlans?.length, 1);
+    finalizeRecordedAttentionSuccess({
+      attentionPlan: enabledDispatched.attentionPlan,
+      buffersToTrack: [],
+      finalOutput: { buffer: cached },
+      kTensor: null,
+      qGateTensor: null,
+      qTensor: null,
+      resourceScope: makeScope(),
+      retainSharedKvBuffers: true,
+      state: enabledOpts.state,
+      vTensor: null,
+    });
+    assert.equal(enabledOpts.state.stats.attentionResourceEvents?.length, 1);
+    assert.equal(enabledOpts.state.stats.refactorReceipts?.length, 1);
+  } finally {
+    setDevice(null);
+  }
 });

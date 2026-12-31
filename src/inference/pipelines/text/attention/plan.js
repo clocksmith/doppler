@@ -5,6 +5,14 @@ import { deepFreeze } from '../../../../formats/deep-freeze.js';
 export const ATTENTION_PLAN_SCHEMA = 'doppler.attention-plan/v1';
 // An enabled output gate is sigmoid(gate), including HF `output_gate_type=swish`.
 export const ATTENTION_OUTPUT_GATE_ACTIVATION = 'sigmoid';
+const ATTENTION_PLAN_STAGES = Object.freeze([
+  'input-normalization',
+  'qkv-projection',
+  'kv-update',
+  'attention',
+  'output-gate',
+  'output-projection',
+]);
 
 function requirePositiveInteger(value, label) {
   if (!Number.isInteger(value) || value < 1) {
@@ -225,20 +233,25 @@ export function resolveAttentionPlan(input = {}) {
       valueMayAliasKey: true,
       submitRetentionRequired: true,
     },
-    stages: [
-      'input-normalization',
-      'qkv-projection',
-      'kv-update',
-      'attention',
-      'output-gate',
-      'output-projection',
-    ],
+    stages: ATTENTION_PLAN_STAGES,
   };
-  return deepFreeze({
-    schema: ATTENTION_PLAN_SCHEMA,
-    id: hashRefactorReceiptValue(planCore),
-    ...planCore,
+  // Deep-freeze planCore before attaching the lazy `id` getter, then shallow-freeze `plan`
+  // so `Object.isFrozen(plan)` holds without invoking the getter during construction.
+  deepFreeze(planCore);
+  let cachedId = null;
+  const plan = { schema: ATTENTION_PLAN_SCHEMA };
+  Object.defineProperty(plan, 'id', {
+    enumerable: true,
+    configurable: false,
+    get() {
+      if (cachedId === null) {
+        cachedId = hashRefactorReceiptValue(planCore);
+      }
+      return cachedId;
+    },
   });
+  Object.assign(plan, planCore);
+  return Object.freeze(plan);
 }
 
 function tensorElementCount(tensor) {
@@ -252,6 +265,7 @@ export function resolveAttentionPlanForDispatch(options = {}) {
   const config = options.config ?? {};
   const dispatchParams = options.dispatchParams ?? {};
   const kvState = options.kvState ?? {};
+  const outputGateEnabled = config.attentionOutputGate === true;
   return resolveAttentionPlan({
     phase: config.isPrefill ? 'prefill' : 'decode',
     geometry: {
@@ -287,10 +301,10 @@ export function resolveAttentionPlanForDispatch(options = {}) {
       rope: config.disableRoPE === true ? 'disabled' : 'enabled',
     },
     outputGate: {
-      enabled: config.attentionOutputGate === true,
-      tensorDtype: options.qGateTensor?.dtype ?? null,
-      tensorElementCount: tensorElementCount(options.qGateTensor),
-      kernelPathSupportsFusion: kernelPathSupportsOutputGateFusion(config.kernelPath),
+      enabled: outputGateEnabled,
+      tensorDtype: outputGateEnabled ? (options.qGateTensor?.dtype ?? null) : null,
+      tensorElementCount: outputGateEnabled ? tensorElementCount(options.qGateTensor) : 0,
+      kernelPathSupportsFusion: outputGateEnabled && kernelPathSupportsOutputGateFusion(config.kernelPath),
     },
     outputProjection: {
       weightDtype: options.outputProjectionWeightDtype ?? null,

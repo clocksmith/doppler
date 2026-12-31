@@ -395,7 +395,7 @@ export function finalizeRecordedAttentionSuccess(options) {
   resourceScope.retain(finalOutput.buffer, 'attention-output', 'returned-to-layer');
 
   const resourceEvents = resourceScope.close('success');
-  if (state.observationContext?.receiptPolicy !== 'off') {
+  if ((state.observationContext?.receiptPolicy ?? 'off') !== 'off') {
     state.stats.attentionResourceEvents ??= [];
     state.stats.attentionResourceEvents.push(...resourceEvents);
   }
@@ -463,7 +463,7 @@ export function failRecordedAttention({
       decoderKVState.ownedBuffers = null;
     }
     const resourceEvents = resourceScope.close('failure');
-    if (state.observationContext?.receiptPolicy !== 'off') {
+    if ((state.observationContext?.receiptPolicy ?? 'off') !== 'off') {
       state.stats.attentionResourceEvents ??= [];
       state.stats.attentionResourceEvents.push(...resourceEvents);
     }

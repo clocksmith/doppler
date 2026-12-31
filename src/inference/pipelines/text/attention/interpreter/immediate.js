@@ -140,7 +140,7 @@ export function resolveRecordedAttentionDispatch(options) {
       `plan=${attentionPlan.attention.implementation}, dispatch=${attentionKernelVariant}.`
     );
   }
-  if (state.observationContext?.receiptPolicy !== 'off') {
+  if ((state.observationContext?.receiptPolicy ?? 'off') !== 'off') {
     state.stats.attentionPlans ??= [];
     state.stats.attentionPlans.push(attentionPlan);
   }
