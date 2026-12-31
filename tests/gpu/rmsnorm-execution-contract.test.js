@@ -59,6 +59,7 @@ try {
     assert.equal(dispatch[1], recorded ? recorder : null);
     assert.equal(dispatch[2], 'default');
     assert.equal(dispatch[6].WORKGROUP_SIZE, 128);
+    assert.equal(Object.isFrozen(dispatch[6]), true, 'RMSNorm constants passed to pipeline cache are frozen');
     assert.equal(live.size, recorded ? 2 : 1, 'Recorded placeholder remains owned until recorder settlement');
     if (recorded) {
       assert(temporaries.has(dispatch[7][0].buffer), 'The recorder owns the extra binding');
@@ -66,6 +67,59 @@ try {
     }
     assert.equal(live.size, 1, 'Only the returned output remains after recorder settlement');
     globalThis.rmsnormContract.release(result.buffer);
+
+    // Frozen shared constants: default (no declared constants) and frozen declared constants reuse identity;
+    // distinct declared constants or mutated unfrozen declared constants never collide.
+    const rDef1 = await run(options);
+    const cDef1 = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rDef1.buffer);
+    const rDef2 = await run(options);
+    const cDef2 = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rDef2.buffer);
+    assert.equal(Object.isFrozen(cDef1), true);
+    assert.equal(cDef1, cDef2, 'Identical default RMSNorm flags share one frozen constants object');
+
+    const rOff = await run({ ...options, rmsNormWeightOffset: true });
+    const cOff = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rOff.buffer);
+    assert.notEqual(cOff, cDef1);
+    assert.equal(cOff.RMS_NORM_OFFSET, true);
+
+    const frozenStepA = Object.freeze({ WORKGROUP_SIZE: 128 });
+    const frozenStepB = Object.freeze({ WORKGROUP_SIZE: 256 });
+    const rFrz1 = await run({ ...options, kernelPath: path([{ ...step, constants: frozenStepA }]) });
+    const cFrz1 = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rFrz1.buffer);
+    const rFrz2 = await run({ ...options, kernelPath: path([{ ...step, constants: frozenStepA }]) });
+    const cFrz2 = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rFrz2.buffer);
+    const rFrzB = await run({ ...options, kernelPath: path([{ ...step, constants: frozenStepB }]) });
+    const cFrzB = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rFrzB.buffer);
+    assert.equal(cFrz1, cFrz2, 'Repeated frozen declared constants share one merged frozen object');
+    assert.notEqual(cFrz1, cDef1);
+    assert.notEqual(cFrz1, cFrzB);
+    assert.equal(cFrzB.WORKGROUP_SIZE, 256);
+
+    const mutableDeclared = { WORKGROUP_SIZE: 64 };
+    const mutablePath = path([{ ...step, constants: mutableDeclared }]);
+    const rMut1 = await run({ ...options, kernelPath: mutablePath });
+    const cMut1 = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rMut1.buffer);
+    mutableDeclared.WORKGROUP_SIZE = 256;
+    const rMut2 = await run({ ...options, kernelPath: mutablePath });
+    const cMut2 = dispatches.at(-1)[6];
+    if (recorded) recorder.abort();
+    globalThis.rmsnormContract.release(rMut2.buffer);
+    assert.equal(cMut1.WORKGROUP_SIZE, 64);
+    assert.equal(cMut2.WORKGROUP_SIZE, 256, 'Unfrozen declared constants must not return stale cached values');
     const count = dispatches.length;
     await assert.rejects(run({ ...options, kernelPath: path([{ ...step, constants: { RMS_NORM_OFFSET: true } }]) }), /RMS_NORM_OFFSET/);
     assert.equal(dispatches.length, count, 'Conflicting constants fail before dispatch');

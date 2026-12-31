@@ -2,7 +2,7 @@
 
 import { getDevice, getDeviceEpoch } from '../device.js';
 import { isDeviceLost, observeDeviceLoss } from '../../memory/device-residency.js';
-import { getKernelConfig, getKernelRegistry } from './kernel-configs.js';
+import { getKernelRegistry } from './kernel-configs.js';
 import { getShaderModule, getShaderSourceIdentity, getShaderModuleIdentity } from './shader-cache.js';
 import { canonicalizeJson } from '../../formats/canonical-hash.js';
 import { hasRequiredFeatures, getKernelWgslRequirements } from './feature-check.js';
@@ -158,23 +158,26 @@ export function getPipelineBindGroupLayout(pipeline, index = 0) {
 // ============================================================================
 
 
-function buildPipelineCacheKey(operation, variant, constants, bindGroupLayout, device, sourceIdentity) {
-  const config = getKernelConfig(operation, variant);
+function compareConstantKeys(a, b) {
+  return a < b ? -1 : (a > b ? 1 : 0);
+}
+
+// Cache keys are private in-memory Map keys and never leave process memory.
+function buildPipelineCacheKey(config, registryIdentity, constants, bindGroupLayout, device, sourceIdentity) {
   const source = sourceIdentity ?? getShaderSourceIdentity(config.shaderFile);
   if (source === null) return null;
   let constantsKey = '[]';
   if (constants != null) {
     constantsKey = Object.isFrozen(constants) ? constantKeys.get(constants) : null;
     if (constantsKey == null) {
-      constantsKey = JSON.stringify(Object.entries(constants).sort(([a], [b]) => a.localeCompare(b)));
+      constantsKey = JSON.stringify(Object.entries(constants).sort(([a], [b]) => compareConstantKeys(a, b)));
       if (Object.isFrozen(constants)) constantKeys.set(constants, constantsKey);
     }
   }
-  return `${getDeviceId(device)}\0${getKernelRegistry().identity}\0${source}\0${config.entryPoint}\0${constantsKey}\0${bindGroupLayout ? getLayoutId(bindGroupLayout) : 'auto'}`;
+  return `${getDeviceId(device)}\0${registryIdentity}\0${source}\0${config.entryPoint}\0${constantsKey}\0${bindGroupLayout ? getLayoutId(bindGroupLayout) : 'auto'}`;
 }
 
-function resolveConstants(operation, variant, constants) {
-  const config = getKernelConfig(operation, variant);
+function resolveConstants(config, constants) {
   const overrides = config.wgslOverrides;
   if (!overrides || Object.keys(overrides).length === 0) {
     return constants;
@@ -203,8 +206,7 @@ function normalizePipelineConstants(constants) {
   return normalized;
 }
 
-function resolveNormalizedConstants(operation, variant, constants) {
-  const config = getKernelConfig(operation, variant);
+function resolveNormalizedConstants(config, constants) {
   let cacheable = constants == null;
   if (constants && Object.isFrozen(constants)) {
     let staticValues = staticConstantMaps.get(constants);
@@ -221,7 +223,7 @@ function resolveNormalizedConstants(operation, variant, constants) {
   }
   const prepared = constants == null ? plans?.empty : plans?.values.get(constants);
   if (prepared !== undefined) return prepared;
-  const resolved = normalizePipelineConstants(resolveConstants(operation, variant, constants));
+  const resolved = normalizePipelineConstants(resolveConstants(config, constants));
   if (plans) {
     if (resolved) Object.freeze(resolved);
     if (constants == null) plans.empty = resolved;
@@ -259,8 +261,8 @@ function assertWorkgroupDimensions(operation, variant, workgroupSize, constants,
 // constants resolve exactly as createPipeline resolves them.
 export function resolvePipelineIdentity(request) {
   const { operation, variant, constants } = request;
-  const config = getKernelConfig(operation, variant);
-  const constantsPlan = resolveNormalizedConstants(operation, variant, constants);
+  const config = getKernelRegistry().getKernelConfig(operation, variant);
+  const constantsPlan = resolveNormalizedConstants(config, constants);
   return {
     operation, variant, shaderFile: config.shaderFile, entryPoint: config.entryPoint,
     constants: constantsPlan === null ? null : { ...constantsPlan },
@@ -276,8 +278,10 @@ export function getCachedPipeline(
   if (!device) {
     return null;
   }
-  const resolvedConstants = resolveNormalizedConstants(operation, variant, constants);
-  const cacheKey = buildPipelineCacheKey(operation, variant, resolvedConstants, null, device);
+  const registry = getKernelRegistry();
+  const config = registry.getKernelConfig(operation, variant);
+  const resolvedConstants = resolveNormalizedConstants(config, constants);
+  const cacheKey = buildPipelineCacheKey(config, registry.identity, resolvedConstants, null, device);
   const pipelineCache = getDeviceCaches(device).pipelines;
   return pipelineCache.get(cacheKey) || null;
 }
@@ -293,15 +297,17 @@ export async function getPipelineFast(
   if (!device) {
     throw new Error('Device not initialized');
   }
-  const resolvedConstants = resolveNormalizedConstants(operation, variant, constants);
+  const registry = getKernelRegistry();
+  const config = registry.getKernelConfig(operation, variant);
+  const resolvedConstants = resolveNormalizedConstants(config, constants);
   const pipelineCache = getDeviceCaches(device).pipelines;
   if (bindGroupLayout) {
-    const layoutKey = buildPipelineCacheKey(operation, variant, resolvedConstants, bindGroupLayout, device);
+    const layoutKey = buildPipelineCacheKey(config, registry.identity, resolvedConstants, bindGroupLayout, device);
     const cached = pipelineCache.get(layoutKey);
     if (cached) return cached;
     return createPipeline(operation, variant, bindGroupLayout, constants, device, arguments.length < 5);
   }
-  const cacheKey = buildPipelineCacheKey(operation, variant, resolvedConstants, null, device);
+  const cacheKey = buildPipelineCacheKey(config, registry.identity, resolvedConstants, null, device);
   const cached = pipelineCache.get(cacheKey);
   if (cached) return cached;
   return createPipeline(operation, variant, null, constants, device, arguments.length < 5);
@@ -320,17 +326,18 @@ export async function createPipeline(
     throw new Error('Device not initialized');
   }
 
-  const config = getKernelConfig(operation, variant);
+  const registry = getKernelRegistry();
+  const config = registry.getKernelConfig(operation, variant);
   const pipelineCache = getDeviceCaches(device).pipelines;
   const pipelineTasks = getDeviceCaches(device).tasks;
   const epoch = getDeviceEpoch();
   const generation = cacheGeneration;
   assertDeviceValid(device, epoch, requireCurrentDevice);
-  const resolvedConstants = resolveNormalizedConstants(operation, variant, constants);
+  const resolvedConstants = resolveNormalizedConstants(config, constants);
   const constantsKey = resolvedConstants
     ? Object.entries(resolvedConstants).sort().map(([k, v]) => `${k}=${v}`).join('|')
     : '';
-  let cacheKey = buildPipelineCacheKey(operation, variant, resolvedConstants, bindGroupLayout, device);
+  let cacheKey = buildPipelineCacheKey(config, registry.identity, resolvedConstants, bindGroupLayout, device);
 
   // Return cached pipeline if available
   if (pipelineCache.has(cacheKey)) {
@@ -372,7 +379,7 @@ export async function createPipeline(
   }
   assertDeviceValid(device, epoch, requireCurrentDevice);
   if (generation !== cacheGeneration) throw new Error('Pipeline preparation invalidated by cache reset.');
-  cacheKey = buildPipelineCacheKey(operation, variant, resolvedConstants, bindGroupLayout, device, getShaderModuleIdentity(shaderModule));
+  cacheKey = buildPipelineCacheKey(config, registry.identity, resolvedConstants, bindGroupLayout, device, getShaderModuleIdentity(shaderModule));
   if (pipelineCache.has(cacheKey)) return pipelineCache.get(cacheKey);
   if (pipelineTasks.has(cacheKey)) return pipelineTasks.get(cacheKey);
 
@@ -394,7 +401,7 @@ export async function createPipeline(
   const provenance = {
     operation, variant, shaderFile: config.shaderFile,
     shaderHash: getShaderModuleIdentity(shaderModule), entryPoint: config.entryPoint,
-    constants: structuredClone(resolvedConstants ?? {}), registryIdentity: getKernelRegistry().identity,
+    constants: structuredClone(resolvedConstants ?? {}), registryIdentity: registry.identity,
   };
   const task = Promise.resolve().then(async () => {
     assertDeviceValid(device, epoch, requireCurrentDevice);

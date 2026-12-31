@@ -146,20 +146,63 @@ export function selectRMSNormKernel(options = {}, isF16 = false) {
   );
 }
 
+const DEFAULT_RMSNORM_CONSTANTS = Object.freeze(
+  Array.from({ length: 16 }, (_, mask) => Object.freeze({
+    RMS_NORM_OFFSET: (mask & 1) !== 0,
+    WEIGHT_IS_F16: (mask & 2) !== 0,
+    PRE_RESIDUAL: (mask & 4) !== 0,
+    OUTPUT_PRENORM: (mask & 8) !== 0,
+  }))
+);
+const staticDeclaredRMSNormConstants = new WeakMap();
+const declaredRMSNormConstantsCache = new WeakMap();
+
+function isStaticFrozenConstants(constants) {
+  if (!Object.isFrozen(constants)) return false;
+  let staticValues = staticDeclaredRMSNormConstants.get(constants);
+  if (staticValues === undefined) {
+    staticValues = Object.values(Object.getOwnPropertyDescriptors(constants))
+      .every(descriptor => 'value' in descriptor);
+    staticDeclaredRMSNormConstants.set(constants, staticValues);
+  }
+  return staticValues;
+}
+
 function resolveRMSNormConstants(options, normWeightDtype) {
   const declared = getKernelPathRMSNormSpec(options.role, options.section, options.phase, options.layerIdx, options.kernelPath);
-  const actual = {
-    RMS_NORM_OFFSET: Boolean(options.rmsNormWeightOffset),
-    WEIGHT_IS_F16: normWeightDtype === 'f16',
-    PRE_RESIDUAL: !!options.preResidual,
-    OUTPUT_PRENORM: !!options.preResidual && !!options.residualSumOutput,
-  };
-  for (const [key, value] of Object.entries(actual)) {
-    if (declared?.constants?.[key] != null && Number(declared.constants[key]) !== Number(value)) {
+  const rmsNormOffset = Boolean(options.rmsNormWeightOffset);
+  const weightIsF16 = normWeightDtype === 'f16';
+  const preResidual = !!options.preResidual;
+  const outputPrenorm = preResidual && !!options.residualSumOutput;
+  const mask = (rmsNormOffset ? 1 : 0)
+    | (weightIsF16 ? 2 : 0)
+    | (preResidual ? 4 : 0)
+    | (outputPrenorm ? 8 : 0);
+  const base = DEFAULT_RMSNORM_CONSTANTS[mask];
+  const declaredConstants = declared?.constants ?? null;
+  if (!declaredConstants) {
+    return base;
+  }
+  for (const [key, value] of Object.entries(base)) {
+    if (declaredConstants[key] != null && Number(declaredConstants[key]) !== Number(value)) {
       throw new Error(`RMSNorm ${key} disagrees with the declared execution step.`);
     }
   }
-  return { ...actual, ...declared?.constants };
+  if (Object.keys(declaredConstants).length === 0) {
+    return base;
+  }
+  if (isStaticFrozenConstants(declaredConstants)) {
+    let table = declaredRMSNormConstantsCache.get(declaredConstants);
+    if (!table) {
+      table = new Array(16);
+      declaredRMSNormConstantsCache.set(declaredConstants, table);
+    }
+    if (table[mask] === undefined) {
+      table[mask] = Object.freeze({ ...base, ...declaredConstants });
+    }
+    return table[mask];
+  }
+  return Object.freeze({ ...base, ...declaredConstants });
 }
 
 export async function runRMSNorm(input, weight, eps, options = {}) {

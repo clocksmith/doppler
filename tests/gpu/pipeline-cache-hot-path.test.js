@@ -156,6 +156,14 @@ try {
   assert.equal(noConstants, emptyConstants);
   assert.equal(device.pipelineCount, 2);
 
+  // Frozen shared constants hit WeakMap fast paths and match reordered unfrozen equivalents.
+  const frozenMix = Object.freeze({ Z: 1, a_1: 2, A_1: true, B: false });
+  const fromFrozen = await getPipelineFast('scale', 'default', null, frozenMix);
+  assert.equal(device.pipelineCount, 3);
+  assert.equal(getCachedPipeline('scale', 'default', frozenMix), fromFrozen);
+  assert.equal(getCachedPipeline('scale', 'default', { B: false, A_1: true, a_1: 2, Z: 1 }), fromFrozen);
+  assert.equal(device.pipelineCount, 3);
+
   const autoLayoutA = getPipelineBindGroupLayout(first, 0);
   const autoLayoutB = getPipelineBindGroupLayout(first, 0);
   assert.equal(autoLayoutB, autoLayoutA);
