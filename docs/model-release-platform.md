@@ -4,7 +4,7 @@ Doppler's release tooling turns a pinned model revision into an immutable signed
 Capsule and a signed `eligible` or `blocked` recommendation for one pinned
 application revision. It is an optional supporting operation, not the library's
 primary onboarding path or a competing engineering queue.
-[GOALS.md](../GOALS.md#current-priorities) owns product priorities. Useful local
+[Project goals](../README.md#current-priorities) owns product priorities. Useful local
 execution and independent adoption remain primary; free retained use counts.
 Doe, Poolday, Reploid, and payment are not prerequisites. The separate network
 experiment cannot inherit adoption proof.

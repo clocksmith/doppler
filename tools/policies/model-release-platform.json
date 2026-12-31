@@ -393,7 +393,7 @@
       "gate": "The validated contract and goal matrix declare the Rig/Capsule/Run release contract, the Electron reranking application class, and the customer-controlled activation boundary.",
       "completionState": "implemented",
       "evidencePaths": [
-        "GOALS.md",
+        "README.md",
         "docs/model-release-platform.md",
         "tools/policies/model-release-platform.json"
       ],

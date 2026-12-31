@@ -10,5 +10,5 @@
   [AGENTS.md](../AGENTS.md#agent-instruction--skills-parity-required) apply
   (symlinks, `skills/` entries, or listed AGENTS.md headings change).
 - Benchmark and comparison claims: [benchmark methodology](benchmark-methodology.md).
-- Public priorities and where to pick work: [GOALS.md](../GOALS.md#current-priorities)
+- Public priorities and where to pick work: [Project goals](../README.md#current-priorities)
   and [GitHub issues](https://github.com/clocksmith/doppler/issues).

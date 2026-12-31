@@ -20,7 +20,7 @@ Make local AI an ordinary JavaScript dependency. Advance generation and search i
 
 ## Contracts
 
-- Input: [Strategic goals](GOALS.md)
+- Input: [Strategic goals](README.md#project-goals)
 - Input: [System intent and invariants](INTENT.md)
 - Input: [Subsystem support policy](src/config/support-tiers/subsystems.json).
 - Output: [Package surfaces](package.json), qualified artifacts, execution, and receipts.
@@ -41,7 +41,7 @@ Make local AI an ordinary JavaScript dependency. Advance generation and search i
 
 - `npm run check:green` passes: behavior checks plus [input-triggered checks](tools/policies/check-gate-policy.json).
 - Evidence: [goal completion matrix](src/config/goal-completion-matrix.json).
-- Meet [standalone adoption acceptance](GOALS.md#standalone-adoption-acceptance); reference apps are not independent adoption or promotion.
+- Meet [standalone adoption acceptance](README.md#standalone-adoption-acceptance); reference apps are not independent adoption or promotion.
 
 ## Non-goals
 

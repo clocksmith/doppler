@@ -14,7 +14,7 @@ Deliver a simple, fast, portable JavaScript inference library, supported by Rig
 model preparation and signed immutable Capsules. Run executes the declared
 implementation; the application retains publisher trust and upgrade authority.
 
-Mission and priorities: see [GOALS.md](GOALS.md#current-priorities).
+Mission and priorities: see [Project goals](README.md#current-priorities).
 
 ## Invariants
 
@@ -74,5 +74,5 @@ Execution proof and verifiable receipts determine capability. Benchmarks and com
 ---
 
 Links:
-- Root strategy: [GOALS.md](GOALS.md)
+- Root strategy: [Project goals](README.md#project-goals)
 - Technical charter: [CATSCAN.md](CATSCAN.md)

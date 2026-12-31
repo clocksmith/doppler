@@ -127,7 +127,7 @@ execution: generation, embeddings, reranking, narrow choice scoring, and support
 partition execution. Applications embed one maintained implementation for loading,
 execution, streaming, cancellation, and cleanup. Useful outputs, straightforward
 installation, fast opening, bounded memory, reuse, and recovery drive the work;
-[GOALS.md](../GOALS.md#current-priorities) states product priorities.
+[Project goals](../README.md#current-priorities) states product priorities.
 
 Rig is the supporting model compiler/preparation system. It converts pinned source
 truth into signed immutable Capsules containing ModelIR-derived, qualified
@@ -145,7 +145,7 @@ from `src/config/support-tiers/subsystems.json`; see
 
 See also: [INDEX.md](INDEX.md)
 
-[GOALS.md](../GOALS.md) describes the mainline product and technical goals.
+[Project goals](../README.md#project-goals) describes the mainline product and technical goals.
 
 Source-truth Rig automation and an uncreative Doppler Run are the
 architecture used to deliver those goals, not a separate portfolio objective.
@@ -364,7 +364,7 @@ the supported Windows/macOS fleet.
 | **JavaScript Orchestration** | Pure JS dispatches GPU work, handles sampling | Browser embedding through exposed WebGPU; Node may require a native provider |
 
 These principles are not independent product claims. Public claims require the
-support matrices and benchmark receipts named in [GOALS.md](../GOALS.md).
+support matrices and benchmark receipts named in [Project goals](../README.md#project-goals).
 
 ## Execution Planes
 
@@ -448,7 +448,7 @@ DOPPLER may trade some kernel-level peak performance for runtime composability a
 | LoRA hot-swap | Adapters are loaded/activated at runtime via adapter and hotswap surfaces |
 | Multi-model orchestration | Runtime exposes explicit multi-model primitives and policy-layer hooks |
 
-Current priorities belong to [GOALS.md](../GOALS.md#current-priorities). Optional experiment contracts and retained evidence are indexed under [historical campaigns](INDEX.md#historical-and-experimental-campaigns).
+Current priorities belong to [Project goals](../README.md#current-priorities). Optional experiment contracts and retained evidence are indexed under [historical campaigns](INDEX.md#historical-and-experimental-campaigns).
 
 ---
 

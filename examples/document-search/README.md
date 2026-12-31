@@ -17,7 +17,7 @@ indexing, cosine candidate retrieval, and candidate-to-document mapping. Documen
 parsing and index policy stay outside the inference runtime.
 
 This is Doppler's reference copy-and-run local-search application. Its acceptance
-requirements are in [search application acceptance](../../GOALS.md#next-product-increment-copy-and-run-local-search):
+requirements are in [search application acceptance](../../README.md#next-product-increment-copy-and-run-local-search):
 reusable sessions and indexes, application-owned cancellation/disposal, complete
 pinned setup, honest progress, and clean-environment physical acceptance. The
 [engineering build](ENGINEERING.md) is retained for reproduction; installed

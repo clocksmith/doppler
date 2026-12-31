@@ -10,8 +10,8 @@ host qualification, and external adoption are separate.
 - [Run API](api/root.md) — signed-Capsule source facade and its release scope.
 - [Compatibility API](api/compat.md) — explicit published manifest-loading path.
 - [Performance and sizing](performance-sizing.md) — measured limits and prerequisites.
-- [Product priorities](../GOALS.md#current-priorities) — durable goals and ownership.
-- [Product acceptance](../GOALS.md#product-acceptance-and-evidence) — technical requirements and retained campaign evidence.
+- [Product priorities](../README.md#current-priorities) — durable goals and ownership.
+- [Product acceptance](../README.md#product-acceptance-and-evidence) — technical requirements and retained campaign evidence.
 - [Receipt index](evidence/receipt-index.md) — which retained receipts are superseded by later ones, and errata for receipt summaries that contradict their own data.
 
 ## Supported operations and evidence

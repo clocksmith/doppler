@@ -61,7 +61,7 @@ function registry() {
           ...EMPTY_TARGETS,
           modelIds: ['replacement-model'],
         },
-        evidencePaths: ['GOALS.md'],
+        evidencePaths: ['README.md'],
       },
     ],
   };

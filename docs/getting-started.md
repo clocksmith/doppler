@@ -101,7 +101,7 @@ have separate host scopes.
 ## Next steps
 
 - [API index](api/index.md): select operations qualified for your model and host.
-- [Current priorities](../GOALS.md#current-priorities): one maintained implementation.
+- [Current priorities](../README.md#current-priorities): one maintained implementation.
 - [Engineering workflows](developer-guides/library-engineering-workflows.md):
   repository setup, conversion, verification, and benchmark commands.
 - [Operations](operations.md): diagnostics and failure handling.

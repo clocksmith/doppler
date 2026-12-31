@@ -1095,7 +1095,7 @@ function renderMarkdown(inventory) {
   lines.push('');
   lines.push(`Updated at: ${inventory.updated}`);
   lines.push('');
-  lines.push('Size tiers group recorded artifact bytes, not parameter classes or implementation priorities. [GOALS.md](../GOALS.md#current-priorities) owns work selection. A preferred architecture requires runtime verification, compare JSON, and summary SVG evidence for its exact lane.');
+  lines.push('Size tiers group recorded artifact bytes, not parameter classes or implementation priorities. [Project goals](../README.md#current-priorities) owns work selection. A preferred architecture requires runtime verification, compare JSON, and summary SVG evidence for its exact lane.');
   lines.push('');
   lines.push('## Gate Order');
   lines.push('');

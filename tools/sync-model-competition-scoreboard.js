@@ -1112,7 +1112,7 @@ function renderMarkdown(scoreboard) {
   lines.push('# Model Competition Scoreboard');
   lines.push('');
   lines.push('Generated from the catalog, support inventory, release matrix, embedding/rerank compare configs, and saved compare receipts.');
-  lines.push('This is an evidence ledger, not an implementation queue. It records scoped verification, publication metadata, comparable measurements, and missing acceptance. [GOALS.md](../GOALS.md#current-priorities) owns work selection.');
+  lines.push('This is an evidence ledger, not an implementation queue. It records scoped verification, publication metadata, comparable measurements, and missing acceptance. [Project goals](../README.md#current-priorities) owns work selection.');
   lines.push('');
   lines.push(`Source evidence timestamp: ${scoreboard.updatedAt || 'unknown'}`);
   lines.push('');

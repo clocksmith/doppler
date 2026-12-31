@@ -59,7 +59,7 @@ function revocations(includeMatch = false) {
         artifactVariantIds: [ARTIFACT_ID],
       },
       replacements: emptyTargets(),
-      evidencePaths: ['GOALS.md'],
+      evidencePaths: ['README.md'],
     });
   }
   return registry;

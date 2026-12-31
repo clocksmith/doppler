@@ -47,7 +47,7 @@ assert.deepEqual(
       adapterIds: [],
       adapterDigests: [],
     },
-    evidencePaths: ['GOALS.md'],
+    evidencePaths: ['README.md'],
   });
   assert.equal(
     buildQuickstartRegistryPayload(catalog, revoked).models.some((entry) => entry.modelId === modelId),

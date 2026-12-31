@@ -9,10 +9,10 @@ a standalone checkout does not require the Deco workspace.
 **Prime Directive:** Build Doppler as a dependable JavaScript library for local
 WebGPU inference; Rig prepares signed Capsules and Run executes them unchanged.
 
-**Current priorities:** [GOALS.md](GOALS.md#current-priorities) describes mission and
+**Current priorities:** [Project goals](README.md#current-priorities) describes mission and
 priorities. The maintainers' ordered roadmap is private (in the deco workspace:
 `../ouroboros/docs/projects/doppler/roadmap.md`); public contributors follow
-GitHub issues and GOALS.md. Reploid is a consumer, not the owner of Doppler's
+GitHub issues and [project goals](README.md#project-goals). Reploid is a consumer, not the owner of Doppler's
 roadmap. Retained campaigns are evidence, not mandatory next work.
 
 **File Extensions:** Always use `.js`; never create `.mjs`. `package.json` sets `"type": "module"`, so every `.js` file is already an ES module. Code is JavaScript only (WGSL shaders are fine): no Python or Go files, and no scripts that run them. `npm run js-only:check`, part of `check:fast`, enforces this; run vendor or reference stacks that need Python outside the repository and import their JSON.
@@ -147,6 +147,4 @@ Edit `AGENTS.md`; `CLAUDE.md` and `GEMINI.md` are symlinks to it. Edit `skills/`
 after moving either, or after renaming a heading listed in
 `tools/policies/agent-parity-policy.json`.
 
-## Deco objectives
-
-Within Deco, edit goals in the private `ouroboros/deco/mesh/registry/goals/doppler.json`. `GOALS.md` presents those goals for readers.
+Edit [project goals](README.md#project-goals) in `ouroboros/deco/mesh/registry/goals/doppler.json`.

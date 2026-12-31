@@ -4,7 +4,7 @@ Generated from model catalog, model type taxonomy, conversion configs, support r
 
 Updated at: 2026-11-09
 
-Size tiers group recorded artifact bytes, not parameter classes or implementation priorities. [GOALS.md](../GOALS.md#current-priorities) owns work selection. A preferred architecture requires runtime verification, compare JSON, and summary SVG evidence for its exact lane.
+Size tiers group recorded artifact bytes, not parameter classes or implementation priorities. [Project goals](../README.md#current-priorities) owns work selection. A preferred architecture requires runtime verification, compare JSON, and summary SVG evidence for its exact lane.
 
 ## Gate Order
 
