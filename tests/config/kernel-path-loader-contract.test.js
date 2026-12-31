@@ -5,10 +5,12 @@ import {
   getActiveKernelPathPolicy,
   getActiveKernelPathSource,
   getKernelPathActivationDtype,
+  getKernelPathAttentionPrecision,
   getKernelPathAttentionVariant,
   getKernelPathKVDtype,
   getKernelPathMatmulConstants,
   getKernelPathMatmulPrecision,
+  getKernelPathRMSNormSpec,
   getKernelPathStepPrecision,
   getKernelPathMatmulVariant,
   getKernelPathOutputDtype,
@@ -23,6 +25,10 @@ import {
   setActiveKernelPath,
   validateKernelPath,
 } from '../../src/config/kernel-path-loader.js';
+import {
+  createKernelRegistry,
+  enterKernelRegistry,
+} from '../../src/config/kernel-registry-contract.js';
 
 const originalPath = getActiveKernelPath();
 const originalSource = getActiveKernelPathSource();
@@ -521,6 +527,218 @@ try {
   );
 
   assert.equal(getKernelPathStrict(), true);
+
+  // Frozen shared RMSNorm spec caching + setActiveKernelPath invalidation + unfrozen constants safety.
+  {
+    const rmsPath = {
+      id: 'rms-cache-test',
+      name: 'RMSNorm cache test',
+      activationDtype: 'f32',
+      decode: {
+        steps: [
+          { op: 'input_norm', kernel: 'rmsnorm.wgsl', entry: 'main' },
+          { op: 'q_proj', kernel: 'matmul_f16.wgsl', entry: 'main' },
+          { op: 'attention', kernel: 'attention_decode_online_f16kv.wgsl', entry: 'main', precision: { kvDtype: 'f16' } },
+        ],
+      },
+      prefill: {
+        steps: [
+          { op: 'input_norm', kernel: 'rmsnorm.wgsl', entry: 'main' },
+          { op: 'q_proj', kernel: 'matmul_f16.wgsl', entry: 'main' },
+          { op: 'attention', kernel: 'attention_head256_f16kv.wgsl', entry: 'main', precision: { kvDtype: 'f16' } },
+        ],
+      },
+      postLayer: [
+        { op: 'final_norm', kernel: 'rmsnorm.wgsl', entry: 'main', precision: { inputDtype: 'f32', outputDtype: 'f32' } },
+      ],
+    };
+    setActiveKernelPath(rmsPath, 'config');
+    const spec1 = getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 0, rmsPath);
+    const spec2 = getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 5, rmsPath);
+    assert.equal(Object.isFrozen(spec1), true, 'RMSNorm spec must be frozen');
+    assert.equal(spec1, spec2, 'Frozen RMSNorm spec without overrides is shared across layers');
+    assert.equal(spec1.variant, 'default');
+    assert.equal(spec1.inputDtype, 'f32');
+    assert.equal(spec1.constants, null);
+
+    // Mutating step in place + setActiveKernelPath clears the RMSNorm spec cache.
+    rmsPath.decode.steps[0] = {
+      op: 'input_norm',
+      kernel: 'rmsnorm.wgsl',
+      entry: 'main_subgroup',
+      precision: { inputDtype: 'f16' },
+    };
+    setActiveKernelPath(rmsPath, 'config');
+    const specAfter = getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 0, rmsPath);
+    assert.equal(specAfter.variant, 'subgroup');
+    assert.equal(specAfter.inputDtype, 'f16');
+
+    // Unfrozen step.constants is not cached stale even without setActiveKernelPath.
+    const mutableConst = { WORKGROUP_SIZE: 64 };
+    const unfrozenConstPath = {
+      id: 'rms-unfrozen-const',
+      name: 'RMSNorm unfrozen constants',
+      activationDtype: 'f32',
+      decode: {
+        steps: [
+          { op: 'input_norm', kernel: 'rmsnorm.wgsl', entry: 'main', constants: mutableConst },
+        ],
+      },
+    };
+    const u1 = getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 0, unfrozenConstPath);
+    assert.equal(Object.isFrozen(u1), true);
+    assert.equal(u1.constants.WORKGROUP_SIZE, 64);
+    mutableConst.WORKGROUP_SIZE = 256;
+    const u2 = getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 0, unfrozenConstPath);
+    assert.notEqual(u1, u2);
+    assert.equal(u2.constants.WORKGROUP_SIZE, 256);
+
+    // Adding layerOverrides later is noticed immediately on all layers (and after setActiveKernelPath).
+    assert.equal(getKernelPathMatmulVariant('q_proj', 'decode', 1, rmsPath), 'f16');
+    assert.equal(getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 1, rmsPath).variant, 'subgroup');
+    assert.equal(getKernelPathAttentionVariant('decode', 1, rmsPath), 'decode_online_f16kv');
+    assert.deepEqual(getKernelPathAttentionPrecision('decode', 1, rmsPath), { kvDtype: 'f16' });
+
+    rmsPath.layerOverrides = [
+      {
+        layers: [1],
+        decode: {
+          steps: [
+            { op: 'input_norm', kernel: 'rmsnorm.wgsl', entry: 'main', precision: { inputDtype: 'f32' } },
+            { op: 'q_proj', kernel: 'matmul_f32.wgsl', entry: 'main', precision: { outputDtype: 'f32' } },
+            { op: 'attention', kernel: 'attention_small_f16kv.wgsl', entry: 'main', precision: { kvDtype: 'f32' } },
+          ],
+        },
+      },
+    ];
+    assert.equal(getKernelPathMatmulVariant('q_proj', 'decode', 0, rmsPath), 'f16');
+    assert.equal(getKernelPathMatmulVariant('q_proj', 'decode', 1, rmsPath), 'f32');
+    assert.deepEqual(getKernelPathMatmulPrecision('q_proj', 'decode', 1, rmsPath), { outputDtype: 'f32' });
+    assert.equal(getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 1, rmsPath).variant, 'default');
+    assert.equal(getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 1, rmsPath).inputDtype, 'f32');
+
+    setActiveKernelPath(rmsPath, 'config');
+    assert.equal(getKernelPathMatmulVariant('q_proj', 'decode', 1, rmsPath), 'f32');
+    assert.equal(getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 1, rmsPath).variant, 'default');
+    assert.equal(getKernelPathAttentionVariant('decode', 1, rmsPath), 'decode_small_f16kv');
+    assert.deepEqual(getKernelPathAttentionPrecision('decode', 1, rmsPath), { kvDtype: 'f32' });
+  }
+
+  // Non-negative integer guard and never caching RMSNorm errors.
+  {
+    const errPath = {
+      id: 'rms-error-test',
+      name: 'RMSNorm error test',
+      activationDtype: 'f32',
+      decode: {
+        steps: [
+          { op: 'dup_norm', kernel: 'rmsnorm.wgsl', entry: 'main' },
+          { op: 'dup_norm', kernel: 'rmsnorm.wgsl', entry: 'main' },
+          { op: 'q_proj', kernel: 'matmul_f16.wgsl', entry: 'main' },
+        ],
+      },
+    };
+    const missingDtypePath = {
+      id: 'rms-missing-dtype',
+      name: 'RMSNorm missing dtype',
+      decode: {
+        steps: [
+          { op: 'input_norm', kernel: 'rmsnorm.wgsl', entry: 'main' },
+        ],
+      },
+    };
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      assert.throws(
+        () => getKernelPathRMSNormSpec('dup_norm', 'layer', 'decode', 0, errPath),
+        /requires exactly one declared step/
+      );
+      assert.throws(
+        () => getKernelPathRMSNormSpec('absent_norm', 'layer', 'decode', 0, errPath),
+        /requires exactly one declared step/
+      );
+      assert.throws(
+        () => getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 0, missingDtypePath),
+        /requires an explicit activation dtype/
+      );
+      assert.throws(
+        () => getKernelPathRMSNormSpec('dup_norm', 'layer', 'decode', -1, errPath),
+        /requires an explicit role, section, phase and layer index/
+      );
+      assert.throws(
+        () => getKernelPathRMSNormSpec('dup_norm', 'layer', 'decode', 1.5, errPath),
+        /requires an explicit role, section, phase and layer index/
+      );
+    }
+    // Non-integer / negative layerIndex takes the fallback path safely without polluting fast arrays.
+    for (const badIdx of [-1, 1.5, Number.NaN, '0']) {
+      assert.equal(getKernelPathMatmulVariant('q_proj', 'decode', badIdx, errPath), 'f16');
+      assert.equal(getKernelPathMatmulPrecision('q_proj', 'decode', badIdx, errPath), null);
+      assert.equal(getKernelPathMatmulConstants('q_proj', 'decode', badIdx, errPath), null);
+      assert.equal(getKernelPathAttentionVariant('decode', badIdx, errPath), null);
+      assert.equal(getKernelPathAttentionPrecision('decode', badIdx, errPath), null);
+      assert.ok(Array.isArray(getLayerSteps(errPath, badIdx, 'decode')));
+    }
+  }
+
+  // One-entry MRU fast path must notice alternating kernel registries.
+  {
+    const baseStep = {
+      wgsl: 'test_alt_matmul.wgsl',
+      entryPoint: 'main',
+      workgroup: [64, 1, 1],
+      requires: [],
+      bindings: [],
+      uniforms: null,
+    };
+    const baseRms = {
+      wgsl: 'test_alt_rmsnorm.wgsl',
+      entryPoint: 'main',
+      workgroup: [64, 1, 1],
+      requires: [],
+      bindings: [],
+      uniforms: null,
+    };
+    const regA = createKernelRegistry({
+      extensions: {
+        matmul: { variants: { alt_matmul_a: baseStep } },
+        rmsnorm: { variants: { alt_rms_a: baseRms } },
+      },
+    });
+    const regB = createKernelRegistry({
+      extensions: {
+        matmul: { variants: { alt_matmul_b: baseStep } },
+        rmsnorm: { variants: { alt_rms_b: baseRms } },
+      },
+    });
+    const sharedPath = Object.freeze({
+      id: 'alt-registry-path',
+      name: 'Alternating registry path',
+      activationDtype: 'f32',
+      decode: Object.freeze({
+        steps: Object.freeze([
+          Object.freeze({ op: 'q_proj', kernel: 'test_alt_matmul.wgsl', entry: 'main' }),
+          Object.freeze({ op: 'input_norm', kernel: 'test_alt_rmsnorm.wgsl', entry: 'main' }),
+        ]),
+      }),
+    });
+
+    for (let round = 0; round < 3; round += 1) {
+      const leaveA = enterKernelRegistry(regA);
+      try {
+        assert.equal(getKernelPathMatmulVariant('q_proj', 'decode', 0, sharedPath), 'alt_matmul_a');
+        assert.equal(getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 0, sharedPath).variant, 'alt_rms_a');
+      } finally {
+        leaveA();
+      }
+      const leaveB = enterKernelRegistry(regB);
+      try {
+        assert.equal(getKernelPathMatmulVariant('q_proj', 'decode', 0, sharedPath), 'alt_matmul_b');
+        assert.equal(getKernelPathRMSNormSpec('input_norm', 'layer', 'decode', 0, sharedPath).variant, 'alt_rms_b');
+      } finally {
+        leaveB();
+      }
+    }
+  }
 } finally {
   setActiveKernelPath(originalPath, originalSource, originalPolicy);
 }

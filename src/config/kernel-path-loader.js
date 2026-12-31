@@ -9,23 +9,54 @@ const CONSTANTS_CACHE_KEYS = new WeakMap();
 const KERNEL_VARIANT_CACHE = new Map();
 const MAX_KERNEL_VARIANT_CACHE_ENTRIES = 512;
 
+let lastLookupPath = null;
+let lastLookupConfigs = null;
+let lastLookupCache = null;
+
+const makeRoleBucket = () => ({ flat: new Map(), byLayer: new Map() });
+const makePhaseBuckets = () => ({ decode: makeRoleBucket(), prefill: makeRoleBucket() });
+const makeLayerBuckets = () => ({ decode: { flat: undefined, byLayer: [] }, prefill: { flat: undefined, byLayer: [] } });
+const hasLayerOverrides = (p) => Array.isArray(p?.layerOverrides) && p.layerOverrides.length > 0;
+const isFastPhase = (ph) => ph === 'decode' || ph === 'prefill';
+const isNonNegInt = (n) => Number.isInteger(n) && n >= 0;
+
+function readRole(b, key, idx, ov) {
+  if (!ov) return b.flat.get(key);
+  const arr = b.byLayer.get(key);
+  return arr ? arr[idx] : undefined;
+}
+function writeRole(b, key, idx, ov, val) {
+  if (!ov) { b.flat.set(key, val); return val; }
+  let arr = b.byLayer.get(key);
+  if (!arr) { arr = []; b.byLayer.set(key, arr); }
+  arr[idx] = val;
+  return val;
+}
+function readLayer(b, idx, ov) { return ov ? b.byLayer[idx] : b.flat; }
+function writeLayer(b, idx, ov, val) { if (ov) b.byLayer[idx] = val; else b.flat = val; return val; }
+
 function getPathLookupCache(path) {
   if (!path || typeof path !== 'object') return null;
+  const configs = getKernelConfigs();
+  if (path === lastLookupPath && configs === lastLookupConfigs) return lastLookupCache;
   let registries = PATH_LOOKUP_CACHE.get(path);
   if (!registries) { registries = new WeakMap(); PATH_LOOKUP_CACHE.set(path, registries); }
-  const configs = getKernelConfigs();
   let cache = registries.get(configs);
   if (!cache) {
     cache = {
       attentionPrecision: new Map(),
       attentionVariant: new Map(),
       kernelSteps: null,
-      layerSteps: new Map(),
+      layerSteps: new Map(), layerStepsFast: makeLayerBuckets(),
       matmulSteps: new Map(),
+      matmulStepFast: { step: makePhaseBuckets(), precision: makePhaseBuckets() },
+      matmulVariantFast: makePhaseBuckets(), matmulPrecisionFast: makePhaseBuckets(),
+      rmsnormSpecFast: { layer: makePhaseBuckets(), preLayer: makePhaseBuckets(), postLayer: makePhaseBuckets() },
       stepPrecision: new Map(),
     };
     registries.set(configs, cache);
   }
+  lastLookupPath = path; lastLookupConfigs = configs; lastLookupCache = cache;
   return cache;
 }
 
@@ -50,6 +81,11 @@ function collectKernelPathStepArrays(path) {
 
 function invalidateKernelPathCache(path) {
   if (path && typeof path === 'object') {
+    if (path === lastLookupPath) {
+      lastLookupPath = null;
+      lastLookupConfigs = null;
+      lastLookupCache = null;
+    }
     PATH_LOOKUP_CACHE.delete(path);
     for (const steps of collectKernelPathStepArrays(path)) {
       STEP_BY_OP_CACHE.delete(steps);
@@ -92,47 +128,33 @@ export function resolveKernelPath(ref) {
 // Step Resolution
 // =============================================================================
 
-export function getLayerSteps(
-  path,
-  layerIndex,
-  phase
-) {
+export function getLayerSteps(path, layerIndex, phase) {
   const cache = getPathLookupCache(path);
-  const cacheKey = `${phase}:${layerIndex}`;
-  if (cache?.layerSteps.has(cacheKey)) {
-    return cache.layerSteps.get(cacheKey);
+  const useFast = cache != null && isFastPhase(phase) && isNonNegInt(layerIndex);
+  const ov = useFast && hasLayerOverrides(path);
+  if (useFast) {
+    const cached = readLayer(cache.layerStepsFast[phase], layerIndex, ov);
+    if (cached !== undefined) return cached;
+  } else if (cache) {
+    const cacheKey = `${phase}:${layerIndex}`;
+    if (cache.layerSteps.has(cacheKey)) return cache.layerSteps.get(cacheKey);
   }
 
-  const resolveOverrideSteps = (override) => {
-    const phaseSteps = phase === 'prefill'
-      ? override.prefill?.steps
-      : override.decode?.steps;
-    if (Array.isArray(phaseSteps) && phaseSteps.length > 0) {
-      return phaseSteps;
-    }
-    if (Array.isArray(override.steps) && override.steps.length > 0) {
-      return override.steps;
-    }
-    return null;
-  };
-
+  let steps = null;
   if (path.layerOverrides) {
     for (const override of path.layerOverrides) {
       if (override.layers.includes(layerIndex)) {
-        const overrideSteps = resolveOverrideSteps(override);
-        if (overrideSteps) {
-          cache?.layerSteps.set(cacheKey, overrideSteps);
-          return overrideSteps;
-        }
+        const phaseSteps = phase === 'prefill' ? override.prefill?.steps : override.decode?.steps;
+        steps = Array.isArray(phaseSteps) && phaseSteps.length > 0
+          ? phaseSteps
+          : (Array.isArray(override.steps) && override.steps.length > 0 ? override.steps : null);
         break;
       }
     }
   }
-
-  // Use phase-specific or decode as fallback
-  const layerPath = phase === 'prefill' && path.prefill ? path.prefill : path.decode;
-  const steps = layerPath.steps;
-  cache?.layerSteps.set(cacheKey, steps);
+  if (steps === null) steps = (phase === 'prefill' && path.prefill ? path.prefill : path.decode).steps;
+  if (useFast) return writeLayer(cache.layerStepsFast[phase], layerIndex, ov, steps);
+  cache?.layerSteps.set(`${phase}:${layerIndex}`, steps);
   return steps;
 }
 
@@ -379,42 +401,44 @@ export function getKernelPathStepConfig(operation, step, phase = null) {
   return config?.entryPoint === (step.entry ?? DEFAULT_ENTRY) ? config : null;
 }
 
-export function getKernelPathMatmulVariant(
-  role,
-  phase,
-  layerIndex,
-  path = undefined
-) {
-  const step = getKernelPathMatmulStep(role, phase, layerIndex, path, MATMUL_STEP_ROLE_ALIASES);
-  if (!step) return null;
-  return findKernelVariant('matmul', step.kernel, step.entry, phase, step.constants);
+export function getKernelPathMatmulVariant(role, phase, layerIndex, path = undefined) {
+  const lookupPath = path === undefined ? activeKernelPath : path;
+  if (!lookupPath || !role) return null;
+  const idx = layerIndex ?? 0;
+  const cache = getPathLookupCache(lookupPath);
+  const useFast = cache != null && isFastPhase(phase) && isNonNegInt(idx);
+  const ov = useFast && hasLayerOverrides(lookupPath);
+  if (useFast) {
+    const cached = readRole(cache.matmulVariantFast[phase], role, idx, ov);
+    if (cached !== undefined) return cached;
+  }
+  const step = getKernelPathMatmulStep(role, phase, layerIndex, lookupPath, MATMUL_STEP_ROLE_ALIASES);
+  const variant = step ? findKernelVariant('matmul', step.kernel, step.entry, phase, step.constants) : null;
+  return useFast ? writeRole(cache.matmulVariantFast[phase], role, idx, ov, variant) : variant;
 }
 
-export function getKernelPathMatmulConstants(
-  role,
-  phase,
-  layerIndex,
-  path = undefined
-) {
+export function getKernelPathMatmulConstants(role, phase, layerIndex, path = undefined) {
   const step = getKernelPathMatmulStep(role, phase, layerIndex, path, MATMUL_STEP_ROLE_ALIASES);
   return step?.constants ?? null;
 }
 
-export function getKernelPathMatmulPrecision(
-  role,
-  phase,
-  layerIndex,
-  path = undefined
-) {
-  const step = getKernelPathMatmulStep(role, phase, layerIndex, path, MATMUL_PRECISION_ROLE_ALIASES);
-  if (step?.precision) {
-    return step.precision;
+export function getKernelPathMatmulPrecision(role, phase, layerIndex, path = undefined) {
+  const lookupPath = path === undefined ? activeKernelPath : path;
+  if (!lookupPath || !role) return null;
+  const idx = layerIndex ?? 0;
+  const cache = getPathLookupCache(lookupPath);
+  const useFast = cache != null && isFastPhase(phase) && isNonNegInt(idx);
+  const ov = useFast && hasLayerOverrides(lookupPath);
+  if (useFast) {
+    const cached = readRole(cache.matmulPrecisionFast[phase], role, idx, ov);
+    if (cached !== undefined) return cached;
   }
-  if (!FUSED_FFN_PRECISION_FALLBACK_ROLES.has(role)) {
-    return null;
+  const step = getKernelPathMatmulStep(role, phase, layerIndex, lookupPath, MATMUL_PRECISION_ROLE_ALIASES);
+  let precision = step?.precision ?? null;
+  if (!precision && FUSED_FFN_PRECISION_FALLBACK_ROLES.has(role)) {
+    precision = getKernelPathMatmulStep('ffn', phase, layerIndex, lookupPath)?.precision ?? null;
   }
-  const fusedStep = getKernelPathMatmulStep('ffn', phase, layerIndex, path);
-  return fusedStep?.precision ?? null;
+  return useFast ? writeRole(cache.matmulPrecisionFast[phase], role, idx, ov, precision) : precision;
 }
 
 export function getKernelPathActivationSpec(op, phase, layerIndex, path) {
@@ -443,8 +467,14 @@ export function getKernelPathRMSNormSpec(op, section, phase, layerIndex, path) {
     || !Number.isInteger(layerIndex) || layerIndex < 0) {
     throw new Error('RMSNorm kernel lookup requires an explicit role, section, phase and layer index.');
   }
-  const steps = getKernelPathStepsForSection(path, section, phase, layerIndex)
-    .filter(step => step.op === op);
+  const cache = getPathLookupCache(path);
+  const ov = section === 'layer' && hasLayerOverrides(path);
+  const bucket = cache ? cache.rmsnormSpecFast[section][phase] : null;
+  if (bucket) {
+    const cached = readRole(bucket, op, layerIndex, ov);
+    if (cached !== undefined) return cached;
+  }
+  const steps = getKernelPathStepsForSection(path, section, phase, layerIndex).filter(step => step.op === op);
   if (steps.length !== 1) {
     throw new Error(`RMSNorm ${op} requires exactly one declared step at ${phase}/${layerIndex}; found ${steps.length}.`);
   }
@@ -458,7 +488,11 @@ export function getKernelPathRMSNormSpec(op, section, phase, layerIndex, path) {
   if (!['f16', 'f32'].includes(inputDtype)) {
     throw new Error(`RMSNorm ${op} requires an explicit activation dtype.`);
   }
-  return { variant, inputDtype, constants: step.constants ?? null };
+  const spec = Object.freeze({ variant, inputDtype, constants: step.constants ?? null });
+  if (bucket && (!step.constants || Object.isFrozen(step.constants))) {
+    writeRole(bucket, op, layerIndex, ov, spec);
+  }
+  return spec;
 }
 
 const QK_NORM_OPS = Object.freeze(['q_norm', 'k_norm']);
@@ -502,43 +536,35 @@ export function getKernelPathStepPrecision(
   return precision;
 }
 
-function getKernelPathMatmulStep(
-  role,
-  phase,
-  layerIndex,
-  path = undefined,
-  aliasMap = MATMUL_STEP_ROLE_ALIASES
-) {
+function getKernelPathMatmulStep(role, phase, layerIndex, path = undefined, aliasMap = MATMUL_STEP_ROLE_ALIASES) {
   const lookupPath = path === undefined ? activeKernelPath : path;
   if (!lookupPath || !role) return null;
   const aliasMapId = aliasMap === MATMUL_STEP_ROLE_ALIASES
     ? 'step'
-    : aliasMap === MATMUL_PRECISION_ROLE_ALIASES
-      ? 'precision'
-      : null;
+    : (aliasMap === MATMUL_PRECISION_ROLE_ALIASES ? 'precision' : null);
   const cache = aliasMapId ? getPathLookupCache(lookupPath) : null;
-  const cacheKey = `${aliasMapId}:${role}:${phase}:${layerIndex ?? 0}`;
-  if (cache?.matmulSteps.has(cacheKey)) {
-    return cache.matmulSteps.get(cacheKey);
+  const idx = layerIndex ?? 0;
+  const useFast = cache != null && isFastPhase(phase) && isNonNegInt(idx);
+  const ov = useFast && hasLayerOverrides(lookupPath);
+  if (useFast) {
+    const cached = readRole(cache.matmulStepFast[aliasMapId][phase], role, idx, ov);
+    if (cached !== undefined) return cached;
+  } else if (cache) {
+    const cacheKey = `${aliasMapId}:${role}:${phase}:${idx}`;
+    if (cache.matmulSteps.has(cacheKey)) return cache.matmulSteps.get(cacheKey);
   }
   const alias = aliasMap[role] ?? { section: 'layer', ops: [role] };
-  const steps = getKernelPathStepsForSection(lookupPath, alias.section, phase, layerIndex ?? 0);
-  if (role === 'lm_head' && phase === 'prefill') {
-    const prefillStep = findStepByOp(steps, 'lm_head_prefill');
-    if (prefillStep) {
-      cache?.matmulSteps.set(cacheKey, prefillStep);
-      return prefillStep;
+  const steps = getKernelPathStepsForSection(lookupPath, alias.section, phase, idx);
+  let resolved = (role === 'lm_head' && phase === 'prefill') ? findStepByOp(steps, 'lm_head_prefill') : null;
+  if (!resolved) {
+    for (const op of alias.ops) {
+      const step = findStepByOp(steps, op);
+      if (step) { resolved = step; break; }
     }
   }
-  for (const op of alias.ops) {
-    const step = findStepByOp(steps, op);
-    if (step) {
-      cache?.matmulSteps.set(cacheKey, step);
-      return step;
-    }
-  }
-  cache?.matmulSteps.set(cacheKey, null);
-  return null;
+  if (useFast) return writeRole(cache.matmulStepFast[aliasMapId][phase], role, idx, ov, resolved);
+  cache?.matmulSteps.set(`${aliasMapId}:${role}:${phase}:${idx}`, resolved);
+  return resolved;
 }
 
 export function getKernelPathAttentionVariant(
