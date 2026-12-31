@@ -73,12 +73,14 @@ export function resolveDecodeCadence(runtimeConfig, executionPlan = null, loaded
   const executionPlanCadence = resolveExecutionPlanCadence(executionPlan);
   const batchSize = executionPlanCadence?.batchSize ?? decodeLoop.batchSize ?? batching.batchSize ?? null;
   const readbackInterval = executionPlanCadence?.readbackInterval ?? decodeLoop.readbackInterval ?? batching.readbackInterval ?? null;
+  const tokensPerSubmit = executionPlanCadence?.tokensPerSubmit ?? decodeLoop.tokensPerSubmit ?? batching.tokensPerSubmit ?? null;
   const maxBatchDecodeTokens = executionPlanCadence?.maxBatchDecodeTokens
     ?? decodeLoop.maxBatchDecodeTokens
     ?? null;
   return {
     batchSize,
     readbackInterval,
+    tokensPerSubmit,
     maxBatchDecodeTokens,
     stopCheckMode: executionPlanCadence?.stopCheckMode ?? decodeLoop.stopCheckMode ?? batching.stopCheckMode ?? null,
     readbackMode: executionPlanCadence?.readbackMode ?? decodeLoop.readbackMode ?? batching.readbackMode ?? null,
@@ -92,6 +94,7 @@ export function resolveDecodeCadence(runtimeConfig, executionPlan = null, loaded
       batching: {
         batchSize: batching.batchSize ?? null,
         readbackInterval: batching.readbackInterval ?? null,
+        tokensPerSubmit: batching.tokensPerSubmit ?? null,
         stopCheckMode: batching.stopCheckMode ?? null,
         readbackMode: batching.readbackMode ?? null,
       },
@@ -104,6 +107,7 @@ export function resolveDecodeCadence(runtimeConfig, executionPlan = null, loaded
         ringTokens: decodeLoop.ringTokens ?? null,
         ringStop: decodeLoop.ringStop ?? null,
         ringStaging: decodeLoop.ringStaging ?? null,
+        tokensPerSubmit: decodeLoop.tokensPerSubmit ?? null,
         layerSubmitInterval: decodeLoop.layerSubmitInterval ?? null,
         wholeTokenProgram: decodeLoop.wholeTokenProgram ?? false,
       },
@@ -113,6 +117,7 @@ export function resolveDecodeCadence(runtimeConfig, executionPlan = null, loaded
         id: executionPlanCadence.id ?? null,
         batchSize: executionPlanCadence.batchSize ?? null,
         readbackInterval: executionPlanCadence.readbackInterval ?? null,
+        tokensPerSubmit: executionPlanCadence.tokensPerSubmit ?? null,
         maxBatchDecodeTokens: executionPlanCadence.maxBatchDecodeTokens ?? null,
         stopCheckMode: executionPlanCadence.stopCheckMode ?? null,
         readbackMode: executionPlanCadence.readbackMode ?? null,

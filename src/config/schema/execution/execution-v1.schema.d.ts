@@ -117,6 +117,14 @@ export interface ExecutionV1DecodeLoopSchema {
    * Absent uses Node's DOPPLER_LOOP_ROLLBACK=full, otherwise 'delta'. */
   rollback?: 'full' | 'delta';
   /**
+   * Optional GPU submit interval (in tokens) inside a multi-token decode group.
+   * Absent or null submits at `batchSize` boundaries (unchanged behavior).
+   * Setting a smaller positive integer (for example `1` with `batchSize: 4`)
+   * flushes partial command buffers inside the group so GPU execution overlaps
+   * CPU recording of later tokens without changing `batchSize` or `readbackInterval`.
+   */
+  tokensPerSubmit?: number | null;
+  /**
    * Recorded single-token decode submits the work encoded so far after every N layers,
    * so the GPU executes earlier layers while later ones are encoded. Absent or null
    * keeps one submission per token.

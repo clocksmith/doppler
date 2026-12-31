@@ -377,6 +377,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
   assert.deepEqual(result.metrics.decodeCadence, {
     batchSize: 8,
     readbackInterval: 4,
+    tokensPerSubmit: null,
     maxBatchDecodeTokens: 64,
     stopCheckMode: 'batch',
     readbackMode: 'sequential',
@@ -388,6 +389,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
       batching: {
         batchSize: 8,
         readbackInterval: 4,
+        tokensPerSubmit: null,
         stopCheckMode: 'batch',
         readbackMode: 'overlapped',
       },
@@ -400,6 +402,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
         ringTokens: 2,
         ringStop: 1,
         ringStaging: 2,
+        tokensPerSubmit: null,
         layerSubmitInterval: null,
         wholeTokenProgram: false,
       },
@@ -408,6 +411,7 @@ const { getRuntimeConfig, setRuntimeConfig } = await import('../../src/config/ru
       id: 'resolved-plan',
       batchSize: 8,
       readbackInterval: 4,
+      tokensPerSubmit: null,
       maxBatchDecodeTokens: 64,
       stopCheckMode: 'batch',
       readbackMode: 'sequential',

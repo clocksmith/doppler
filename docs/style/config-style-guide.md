@@ -36,11 +36,12 @@ summarize them.
 
 - batchSize, maxTokens, stopCheckMode
 - readbackInterval (null = read back each batch)
+- tokensPerSubmit (absent or null = submit at `batchSize` boundaries; positive integer N = flush a partial GPU submission after every N tokens inside a multi-token decode group so GPU work overlaps host recording of later tokens)
 - ringTokens / ringStop / ringStaging (null = disable ring allocation; used for batch decode and single-token GPU sampling readback reuse)
 - layerSubmitInterval (absent or null = one submission per single-token step; N = submit the recorded prefix after every N layers so the GPU executes it while later layers are encoded)
 - wholeTokenProgram (absent or false = ordinary recorded step; true = observe four consecutive decode steps from step 2, build one whole-token command program and replay it with encode-ahead. The token input and context thresholds are declared by their owning operations (`declareStepContract`); other per-step words must be affine in the position, and any other difference between the observed steps fails closed. A step outside the declared positions or affine bounds, or with a changed plan or bound resource, invalidates the program and is observed again. Repetition/presence penalties and stochastic sampling are rejected)
 
-Ordinary recorded batch decode submits at `batchSize` token boundaries; `readbackInterval`
+Ordinary recorded batch decode submits at `tokensPerSubmit` (or `batchSize` when absent) token boundaries; `readbackInterval`
 groups those batches before token readback but never merges them into one
 unbounded command buffer. Resources stay owned until the grouped work completes,
 including aborts after a submitted prefix. Execution statistics count actual

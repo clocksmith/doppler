@@ -154,6 +154,7 @@ export function summarizeExecutionPlan(plan) {
     activationDtype: plan.activationDtype,
     readbackInterval: plan.readbackInterval ?? null,
     readbackMode: plan.readbackMode ?? null,
+    tokensPerSubmit: plan.tokensPerSubmit ?? null,
     maxBatchDecodeTokens: plan.maxBatchDecodeTokens ?? null,
     batchSize: plan.defaultBatchSize,
     stopCheckMode: plan.defaultStopCheckMode,

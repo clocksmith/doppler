@@ -3329,6 +3329,7 @@ function resolveDopplerDecodeCadenceFromRuntimeConfig(runtimeConfig) {
   return {
     batchSize: decodeLoop.batchSize,
     readbackInterval: decodeLoop.readbackInterval,
+    tokensPerSubmit: decodeLoop.tokensPerSubmit ?? batching.tokensPerSubmit ?? null,
     maxBatchDecodeTokens: decodeLoop.maxBatchDecodeTokens ?? null,
     stopCheckMode: decodeLoop.stopCheckMode,
     readbackMode: decodeLoop.readbackMode ?? batching.readbackMode ?? null,
@@ -3342,12 +3343,14 @@ function resolveDopplerDecodeCadenceFromRuntimeConfig(runtimeConfig) {
       batching: {
         batchSize: batching.batchSize,
         readbackInterval: batching.readbackInterval,
+        tokensPerSubmit: batching.tokensPerSubmit ?? null,
         stopCheckMode: batching.stopCheckMode,
         readbackMode: batching.readbackMode ?? null,
       },
       decodeLoop: {
         batchSize: decodeLoop.batchSize,
         readbackInterval: decodeLoop.readbackInterval,
+        tokensPerSubmit: decodeLoop.tokensPerSubmit ?? null,
         maxBatchDecodeTokens: decodeLoop.maxBatchDecodeTokens ?? null,
         stopCheckMode: decodeLoop.stopCheckMode,
         readbackMode: decodeLoop.readbackMode ?? null,
@@ -3366,6 +3369,7 @@ function mergeDopplerDecodeCadence(runtimeCadence, metricsCadence) {
   return {
     batchSize: metricsCadence.batchSize ?? runtimeCadence.batchSize,
     readbackInterval: metricsCadence.readbackInterval ?? runtimeCadence.readbackInterval,
+    tokensPerSubmit: metricsCadence.tokensPerSubmit ?? runtimeCadence.tokensPerSubmit ?? null,
     maxBatchDecodeTokens: metricsCadence.maxBatchDecodeTokens ?? runtimeCadence.maxBatchDecodeTokens,
     stopCheckMode: metricsCadence.stopCheckMode ?? runtimeCadence.stopCheckMode,
     readbackMode: metricsCadence.readbackMode ?? runtimeCadence.readbackMode,

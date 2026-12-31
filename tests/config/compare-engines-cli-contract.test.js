@@ -190,6 +190,7 @@ function assertCommandOutputMatches(result, pattern) {
     assert.deepEqual(cadenceSection.dopplerDecodeCadence, {
       batchSize: 8,
       readbackInterval: 6,
+      tokensPerSubmit: null,
       maxBatchDecodeTokens: null,
       stopCheckMode: 'batch',
       readbackMode: 'overlapped',
@@ -201,12 +202,14 @@ function assertCommandOutputMatches(result, pattern) {
         batching: {
           batchSize: 8,
           readbackInterval: 6,
+          tokensPerSubmit: null,
           stopCheckMode: 'batch',
           readbackMode: 'overlapped',
         },
         decodeLoop: {
           batchSize: 8,
           readbackInterval: 6,
+          tokensPerSubmit: null,
           maxBatchDecodeTokens: null,
           stopCheckMode: 'batch',
           readbackMode: 'overlapped',
@@ -283,8 +286,42 @@ function assertCommandOutputMatches(result, pattern) {
       transformersjs: { runs: [] },
     });
     assert.equal(measuredCadenceSection.dopplerDecodeCadence.readbackMode, 'sequential');
+    assert.equal(measuredCadenceSection.dopplerDecodeCadence.tokensPerSubmit, null);
     assert.equal(measuredCadenceSection.dopplerDecodeCadence.runtimeMirror.decodeLoop.readbackMode, null);
     assert.equal(measuredCadenceSection.dopplerDecodeCadence.executionPlan.id, 'resolved-parity-plan');
+    const explicitSubmitCadenceSection = buildCompareSection({
+      cacheMode: 'warm',
+      loadMode: 'opfs',
+      doppler: {
+        request: {
+          runtimeConfig: {
+            inference: {
+              generation: { disableMultiTokenDecode: false },
+              batching: { batchSize: 4, readbackInterval: 1, tokensPerSubmit: 1, stopCheckMode: 'batch' },
+              session: { decodeLoop: { batchSize: 4, readbackInterval: 1, tokensPerSubmit: 1, stopCheckMode: 'batch', disableCommandBatching: false } },
+            },
+          },
+        },
+        result: {
+          metrics: {
+            decodeCadence: {
+              batchSize: 4,
+              readbackInterval: 1,
+              tokensPerSubmit: 1,
+              maxBatchDecodeTokens: null,
+              stopCheckMode: 'batch',
+              readbackMode: 'sequential',
+              disableCommandBatching: false,
+              disableMultiTokenDecode: false,
+              speculationMode: null,
+              tokensPerReadback: 4,
+            },
+          },
+        },
+      },
+      transformersjs: { runs: [] },
+    });
+    assert.equal(explicitSubmitCadenceSection.dopplerDecodeCadence.tokensPerSubmit, 1);
     const bottleneckSection = buildCompareSection({
       cacheMode: 'warm',
       loadMode: 'opfs',

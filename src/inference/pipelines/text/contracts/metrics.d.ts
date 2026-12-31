@@ -184,6 +184,7 @@ export interface PipelineStats {
       activationDtype: string;
       readbackInterval: number | null;
       readbackMode: string | null;
+      tokensPerSubmit?: number | null;
       maxBatchDecodeTokens?: number | null;
       batchSize: number;
       stopCheckMode: string;
@@ -199,6 +200,7 @@ export interface PipelineStats {
       activationDtype: string;
       readbackInterval: number | null;
       readbackMode: string | null;
+      tokensPerSubmit?: number | null;
       maxBatchDecodeTokens?: number | null;
       batchSize: number;
       stopCheckMode: string;

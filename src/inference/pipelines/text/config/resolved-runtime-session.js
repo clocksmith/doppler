@@ -82,12 +82,14 @@ export function createResolvedRuntimeSession(options = {}) {
   }
 
   const session = cloneJsonRecord(runtimeConfig.inference.session, 'runtime session');
-  // Runtime hints outside execution identity: they change how a step is recorded or rolled
-  // back, never what it computes.
+  // Runtime hints outside execution identity: they change how a step is recorded, submitted,
+  // or rolled back, never what it computes.
   if (session.decodeLoop && (Object.hasOwn(session.decodeLoop, 'bindGroupReuse')
-    || Object.hasOwn(session.decodeLoop, 'rollback'))) {
+    || Object.hasOwn(session.decodeLoop, 'rollback')
+    || Object.hasOwn(session.decodeLoop, 'tokensPerSubmit'))) {
     delete session.decodeLoop.bindGroupReuse;
     delete session.decodeLoop.rollback;
+    delete session.decodeLoop.tokensPerSubmit;
     if (Object.keys(session.decodeLoop).length === 0) session.decodeLoop = null;
   }
   const compute = cloneJsonRecord(runtimeConfig.inference.compute, 'compute policy');

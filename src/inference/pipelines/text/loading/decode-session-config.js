@@ -144,12 +144,19 @@ function buildResolvedDecodeLoopRuntimePatch(
     'layerSubmitInterval',
     modelId
   );
+  if (decodeLoop.tokensPerSubmit != null && (!Number.isSafeInteger(decodeLoop.tokensPerSubmit) || decodeLoop.tokensPerSubmit < 1)) {
+    throw new Error(`Manifest "${modelId}" inference.session.decodeLoop.tokensPerSubmit must be a positive integer or null.`);
+  }
+  const tokensPerSubmit = decodeLoop.tokensPerSubmit;
 
   const batchingPatch = {
     batchSize,
     stopCheckMode,
     readbackInterval,
   };
+  if (tokensPerSubmit !== undefined) {
+    batchingPatch.tokensPerSubmit = tokensPerSubmit;
+  }
   const ringTokens = parseSessionDecodeLoopOptionalPositiveInt(
     decodeLoop.ringTokens,
     'ringTokens',
@@ -186,6 +193,7 @@ function buildResolvedDecodeLoopRuntimePatch(
         readbackMode,
         submitLatencyThresholdMs,
         ...(maxBatchDecodeTokens !== undefined ? { maxBatchDecodeTokens } : {}),
+        ...(tokensPerSubmit !== undefined ? { tokensPerSubmit } : {}),
         ...(layerSubmitInterval !== undefined ? { layerSubmitInterval } : {}),
         ...(ringTokens !== undefined ? { ringTokens } : {}),
         ...(ringStop !== undefined ? { ringStop } : {}),

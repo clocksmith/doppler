@@ -31,6 +31,7 @@ export interface StaticExecutionPlan {
   defaultMaxTokens: number;
   readbackInterval: number | null;
   readbackMode: 'sequential' | 'overlapped' | 'auto';
+  tokensPerSubmit?: number | null;
   maxBatchDecodeTokens?: number | null;
   ringTokens: number | null;
   ringStop: number | null;
@@ -67,6 +68,7 @@ export interface ExecutionSessionPlan {
   maxTokens: number;
   readbackInterval: number | null;
   readbackMode: 'sequential' | 'overlapped' | 'auto';
+  tokensPerSubmit?: number | null;
   maxBatchDecodeTokens?: number | null;
   ringTokens: number | null;
   ringStop: number | null;
@@ -78,6 +80,7 @@ export interface ExecutionSessionPlan {
     stopCheckMode?: 'batch' | 'per-token';
     maxTokens?: number;
     readbackInterval?: number;
+    tokensPerSubmit?: number | null;
     ringTokens?: number;
     ringStop?: number;
     ringStaging?: number;
@@ -112,6 +115,7 @@ export declare function resolveExecutionSessionPlan(
     stopCheckMode?: 'batch' | 'per-token';
     maxTokens?: number;
     readbackInterval?: number;
+    tokensPerSubmit?: number | null;
     ringTokens?: number;
     ringStop?: number;
     ringStaging?: number;

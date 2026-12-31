@@ -137,6 +137,20 @@ test('loop rollback mode does not change execution identity', () => {
   }
 });
 
+test('decodeLoop.tokensPerSubmit does not change execution identity', () => {
+  const inputs = createInputs();
+  inputs.runtimeConfig.inference.session.decodeLoop = { batchSize: 4, readbackInterval: 1 };
+  const baseline = createResolvedRuntimeSession(inputs);
+  for (const tokensPerSubmit of [null, 1, 2]) {
+    inputs.runtimeConfig.inference.session.decodeLoop.tokensPerSubmit = tokensPerSubmit;
+    inputs.executionPlanState.primaryPlan.tokensPerSubmit = tokensPerSubmit;
+    const resolved = createResolvedRuntimeSession(inputs);
+    assert.equal(resolved.id, baseline.id);
+    assert.deepEqual(resolved, baseline);
+  }
+  assert.equal(inputs.executionPlanState.primaryPlan.tokensPerSubmit, 2);
+});
+
 test('loop rollback defaults to delta; call option, config, then Node env choose full', () => {
   const saved = process.env.DOPPLER_LOOP_ROLLBACK;
   delete process.env.DOPPLER_LOOP_ROLLBACK;

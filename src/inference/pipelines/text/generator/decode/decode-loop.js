@@ -151,7 +151,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
     if (logBatchPath && useBatchPath) {
       log.debug(
         'Pipeline',
-        `Using batch decode path with batchSize=${executionPlan.batchSize}, stopCheckMode=${executionPlan.stopCheckMode}, readbackInterval=${readbackInterval}`
+        `Using batch decode path with batchSize=${executionPlan.batchSize}, stopCheckMode=${executionPlan.stopCheckMode}, readbackInterval=${readbackInterval}, tokensPerSubmit=${executionPlan.tokensPerSubmit ?? 'batchSize'}`
       );
     }
 

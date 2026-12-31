@@ -415,6 +415,9 @@ export function buildSessionRuntimePatch(session, options = {}) {
       batchSize: session.decodeLoop.batchSize,
       stopCheckMode: session.decodeLoop.stopCheckMode,
       readbackInterval: session.decodeLoop.readbackInterval,
+      ...(session.decodeLoop.tokensPerSubmit !== undefined
+        ? { tokensPerSubmit: session.decodeLoop.tokensPerSubmit }
+        : {}),
       ringTokens: session.decodeLoop.ringTokens,
       ringStop: session.decodeLoop.ringStop,
       ringStaging: session.decodeLoop.ringStaging,

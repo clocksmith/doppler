@@ -163,6 +163,9 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
     if (batching.readbackInterval !== undefined) {
       assertNullablePositiveInt('runtime.inference.batching.readbackInterval', batching.readbackInterval);
     }
+    if (batching.tokensPerSubmit !== undefined) {
+      assertNullablePositiveSafeInt('runtime.inference.batching.tokensPerSubmit', batching.tokensPerSubmit);
+    }
     if (batching.ringTokens !== undefined) {
       assertNullablePositiveInt('runtime.inference.batching.ringTokens', batching.ringTokens);
     }
@@ -220,6 +223,12 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
     assertNullablePositiveInt(
       'runtime.inference.session.decodeLoop.maxBatchDecodeTokens',
       session.decodeLoop.maxBatchDecodeTokens
+    );
+  }
+  if (session?.decodeLoop?.tokensPerSubmit !== undefined) {
+    assertNullablePositiveSafeInt(
+      'runtime.inference.session.decodeLoop.tokensPerSubmit',
+      session.decodeLoop.tokensPerSubmit
     );
   }
   if (kernelPathPolicy) {
@@ -338,6 +347,16 @@ function assertPositiveInt(label, value, { nullable = false } = {}) {
 
 function assertNullablePositiveInt(label, value) {
   assertPositiveInt(label, value, { nullable: true });
+}
+
+function assertNullablePositiveSafeInt(label, value) {
+  if (value === null) return;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
+    throw createDopplerError(
+      ERROR_CODES.CONFIG_INVALID,
+      `DopplerConfigError: ${label} must be a positive integer or null.`
+    );
+  }
 }
 
 function assertNullableBoolean(label, value) {

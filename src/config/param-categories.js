@@ -58,6 +58,7 @@ export const PARAM_CATEGORIES = Object.freeze({
   kvDtype: ParamCategory.SESSION,
   batchSize: ParamCategory.SESSION,
   readbackInterval: ParamCategory.SESSION,
+  tokensPerSubmit: ParamCategory.SESSION,
   ringTokens: ParamCategory.SESSION,
   ringStop: ParamCategory.SESSION,
   ringStaging: ParamCategory.SESSION,

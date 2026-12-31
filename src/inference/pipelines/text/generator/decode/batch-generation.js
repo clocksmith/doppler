@@ -108,6 +108,15 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
   const batchSize = executionPlan?.batchSize ?? opts.batchSize ?? state.runtimeConfig.inference.batching.batchSize;
   const readbackIntervalRaw = executionPlan?.readbackInterval ?? state.runtimeConfig.inference.batching.readbackInterval;
   const readbackInterval = readbackIntervalRaw == null ? 1 : readbackIntervalRaw;
+  const tokensPerSubmitRaw = executionPlan && executionPlan.tokensPerSubmit !== undefined
+    ? executionPlan.tokensPerSubmit
+    : (opts.tokensPerSubmit !== undefined
+      ? opts.tokensPerSubmit
+      : state.runtimeConfig.inference.batching.tokensPerSubmit);
+  if (tokensPerSubmitRaw != null && (!Number.isSafeInteger(tokensPerSubmitRaw) || tokensPerSubmitRaw < 1)) {
+    throw new Error(`[Pipeline] tokensPerSubmit must be a positive integer or null; got ${JSON.stringify(tokensPerSubmitRaw)}.`);
+  }
+  const submitInterval = tokensPerSubmitRaw == null ? batchSize : tokensPerSubmitRaw;
   const stopCheckMode = executionPlan?.stopCheckMode ?? opts.stopCheckMode ?? state.runtimeConfig.inference.batching.stopCheckMode;
   // GPU stop-flag checks are only useful when we read back every token.
   // With deferred readback, we already scan sampled tokens on CPU to find the
@@ -496,7 +505,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
       if (isGpuBufferInstance(stopCheck) && stopCheck !== stopBuffer) {
         recorder.trackTemporaryBuffer(stopCheck);
       }
-      if ((i + 1) % batchSize === 0 && i + 1 < N) {
+      if ((i + 1) % submitInterval === 0 && i + 1 < N) {
         recorder.submitPartial();
       }
     }

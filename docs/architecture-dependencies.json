@@ -6274,6 +6274,7 @@
         "tests/inference/decode-ring.test.js",
         "tests/inference/decode-sampling-ownership.test.js",
         "tests/inference/decode-step-settlement.test.js",
+        "tests/inference/decode-tokens-per-submit.test.js",
         "tests/inference/device-concurrent-init.test.js",
         "tests/inference/diagnostic-sequence.test.js",
         "tests/inference/diffusion-flowmatch-scheduler.test.js",
@@ -9146,6 +9147,18 @@
       "kind": "dynamic",
       "line": 20,
       "expression": "import(target)"
+    },
+    {
+      "file": "tests/inference/decode-tokens-per-submit.test.js",
+      "kind": "dynamic",
+      "line": 345,
+      "expression": "import(batchGenUrl)"
+    },
+    {
+      "file": "tests/inference/decode-tokens-per-submit.test.js",
+      "kind": "dynamic",
+      "line": 346,
+      "expression": "import(decodeLoopUrl)"
     },
     {
       "file": "tests/inference/gelu-erf-gpu-regression.test.js",

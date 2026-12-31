@@ -603,6 +603,14 @@ A group of `batchSize` x `readbackInterval` tokens is computed and delivered
 together. An answer that ends inside a group discards the rest of it, so larger
 groups make long answers faster and very short ones slower.
 
+Optional `inference.session.decodeLoop.tokensPerSubmit` (positive integer or
+`null`; absent or `null` defaults to `batchSize`) controls how many tokens go
+into each GPU submission inside a multi-token group. Setting a smaller value
+(such as `1` with `batchSize: 4`) submits completed tokens earlier so GPU
+execution overlaps host command recording of later tokens in the group, without
+changing `batchSize`, `readbackInterval`, or single-token delivery when
+`batchSize: 1`.
+
 ## Matmul workgroup geometry
 
 Opt-in matmul variants may declare `variantMetadata.workgroupConstants` as

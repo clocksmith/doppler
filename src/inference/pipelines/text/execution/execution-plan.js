@@ -92,6 +92,16 @@ function assertOptionalNullablePositiveInt(value, label) {
   return assertOptionalPositiveInt(value, label);
 }
 
+function assertOptionalNullablePositiveSafeInt(value, label) {
+  if (value === undefined || value === null) {
+    return value;
+  }
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`[ExecutionPlan] ${label} must be a positive integer or null when provided; got ${JSON.stringify(value)}.`);
+  }
+  return value;
+}
+
 function assertRequiredPositiveInt(value, label) {
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`[ExecutionPlan] ${label} must be a positive integer; got ${JSON.stringify(value)}.`);
@@ -202,6 +212,7 @@ function createStaticExecutionPlan({
     defaultMaxTokens: batchingConfig.maxTokens,
     readbackInterval: batchingConfig.readbackInterval,
     readbackMode: batchingConfig.readbackMode,
+    tokensPerSubmit: batchingConfig.tokensPerSubmit ?? null,
     maxBatchDecodeTokens: batchingConfig.maxBatchDecodeTokens,
     ringTokens: batchingConfig.ringTokens,
     ringStop: batchingConfig.ringStop,
@@ -299,6 +310,10 @@ export function compileExecutionPlanState(options) {
     maxTokens: assertRequiredPositiveInt(generationConfig.maxTokens, 'runtime.inference.generation.maxTokens'),
     readbackInterval: decodeLoopConfig.readbackInterval,
     readbackMode: assertReadbackMode(decodeLoopConfig.readbackMode),
+    tokensPerSubmit: assertOptionalNullablePositiveSafeInt(
+      decodeLoopConfig.tokensPerSubmit,
+      'runtimeConfig.inference.session.decodeLoop.tokensPerSubmit'
+    ),
     maxBatchDecodeTokens: assertOptionalNullablePositiveInt(
       decodeLoopConfig.maxBatchDecodeTokens,
       'runtimeConfig.inference.session.decodeLoop.maxBatchDecodeTokens'
@@ -457,6 +472,7 @@ function resolveExecutionOverrides(options = {}) {
     stopCheckMode: assertOptionalStopCheckMode(options.stopCheckMode),
     maxTokens: assertOptionalPositiveInt(options.maxTokens, 'maxTokens'),
     readbackInterval: assertOptionalPositiveInt(options.readbackInterval, 'readbackInterval'),
+    tokensPerSubmit: assertOptionalNullablePositiveSafeInt(options.tokensPerSubmit, 'tokensPerSubmit'),
     ringTokens: assertOptionalPositiveInt(options.ringTokens, 'ringTokens'),
     ringStop: assertOptionalPositiveInt(options.ringStop, 'ringStop'),
     ringStaging: assertOptionalPositiveInt(options.ringStaging, 'ringStaging'),
@@ -490,6 +506,7 @@ export function resolveExecutionSessionPlan(container, options = {}) {
     maxTokens: overrides.maxTokens ?? activePlan.defaultMaxTokens,
     readbackInterval: overrides.readbackInterval ?? activePlan.readbackInterval,
     readbackMode: activePlan.readbackMode,
+    tokensPerSubmit: overrides.tokensPerSubmit !== undefined ? overrides.tokensPerSubmit : activePlan.tokensPerSubmit,
     maxBatchDecodeTokens: activePlan.maxBatchDecodeTokens,
     ringTokens: overrides.ringTokens ?? activePlan.ringTokens,
     ringStop: overrides.ringStop ?? activePlan.ringStop,
