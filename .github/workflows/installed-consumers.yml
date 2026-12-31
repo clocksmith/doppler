@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: clocksmith/reploid
-          ref: 5fb5a6da47069dd481f2e508306103d84d3fe234
+          ref: 08ea468d144681ce5a2fefd3f2dc0a0cdcadf674
           path: .consumer-reploid
       - name: Require Reploid acceptance of the same installed archive
         env:
@@ -37,13 +37,13 @@ jobs:
         run: node .consumer-reploid/tests/fixtures/doppler-installed-generation.js > "$RUNNER_TEMP/doppler-candidate/reploid-receipt.json"
       - name: Require GPU-selection contract through the installed Reploid library
         run: node "$RUNNER_TEMP/doppler-candidate/consumer/token-selection-smoke.js" --reploid > "$RUNNER_TEMP/doppler-candidate/reploid-token-selection.json"
-      - name: Require published dopplerx 0.2.10 compatibility through the installed library
+      - name: Require published dopplerx 0.3.1 compatibility through the installed library
         env:
           DOPPLER_TEST_CONSUMER: ${{ runner.temp }}/doppler-published/consumer
         run: |
           mkdir -p "$DOPPLER_TEST_CONSUMER"
-          npm pack dopplerx@0.2.10 --json --pack-destination "$RUNNER_TEMP/doppler-published" > "$RUNNER_TEMP/doppler-published/npm-pack.json"
-          npm install --prefix "$DOPPLER_TEST_CONSUMER" --ignore-scripts --omit=optional --no-audit --no-fund "$RUNNER_TEMP/doppler-published/dopplerx-0.2.10.tgz"
+          npm pack dopplerx@0.3.1 --json --pack-destination "$RUNNER_TEMP/doppler-published" > "$RUNNER_TEMP/doppler-published/npm-pack.json"
+          npm install --prefix "$DOPPLER_TEST_CONSUMER" --ignore-scripts --omit=optional --no-audit --no-fund "$RUNNER_TEMP/doppler-published/dopplerx-0.3.1.tgz"
           cp "$RUNNER_TEMP/doppler-candidate/consumer/generation-fixture.json" "$RUNNER_TEMP/doppler-candidate/consumer/adapter-fixture.json" "$DOPPLER_TEST_CONSUMER/"
           node .consumer-reploid/tests/fixtures/doppler-installed-generation.js > "$RUNNER_TEMP/doppler-published/reploid-receipt.json"
       - name: Install browser for transport and native storage acceptance
