@@ -4,6 +4,63 @@ The package was published as `doppler-gpu` through 0.7.8 and renamed to `doppler
 to 0.1.x. Notes for `doppler-gpu` and for DopplerX up to 0.2.14 are in the `package-changelog-*` files in
 `docs/status/archive/`, outside the runtime archive.
 
+## DopplerX 0.3.1 (2026-12-31)
+
+Changes since DopplerX 0.3.0 (f139d0c57). Compared with `0.3.0`, reading prompts is faster or about the same on every machine and model we timed. Writing answers is faster or about the same too, with one measured exception: Gemma 3 270M on an AMD Radeon 760M under Windows (see Known issues). Large models also load faster in the browser. Models and manifests from `0.3.0` load without a refresh. A signed Gemma 3 270M Capsule containing the `0.3.0` shaders opens unchanged and gives the same tokens in Node and Chrome (tested on Apple M6). Existing browser-cached Gemma 3 270M weights from `0.2.18` and `0.3.0` load directly with no action; users packaging Capsules with Rig must refresh existing manifests because 74 shader digests changed since `0.3.0`.
+
+### Faster
+
+| Machine | Model | Reading the prompt | Writing the answer |
+| --- | --- | --- | --- |
+| Apple M6, macOS | Qwen 3.5 2B | 1.6x | 1.3x |
+| Apple M6, macOS | Gemma 4 E2B | 1.6x | about the same |
+| Apple M6, macOS | Gemma 3 270M | 1.6x | about the same |
+| Apple M6, macOS | Qwen 3.5 0.8B | 1.07x | about the same |
+| Apple M6, macOS | Qwen3-Embedding 0.6B | about the same | - |
+| AMD Radeon 8060S, Linux | Qwen3-Embedding 0.6B | 27x (2,353 to 87 ms) | - |
+| AMD Radeon 8060S, Linux | Gemma 4 E2B | 2.7x | 1.07x |
+| AMD Radeon 8060S, Linux | Gemma 3 270M | 2.4x | about the same |
+| AMD Radeon 8060S, Linux | LFM2.5-1.2B | 2.1x | 1.35x |
+| AMD Radeon 8060S, Linux | Qwen 3.5 0.8B | 1.1x | 1.03x |
+| AMD Radeon 8060S, Linux | Qwen 3.5 2B | 1.08x | about the same |
+| AMD Radeon 760M, Windows | Gemma 3 270M | 2.0x | about 3% slower |
+| AMD Radeon 760M, Windows | Qwen 3.5 0.8B | 1.45x | 1.36x |
+| Intel Arc 140V, Windows | Qwen3-Embedding 0.6B | 11x (8,614 to 783 ms) | - |
+| Intel Arc 140V, Windows | Gemma 3 270M | 1.3x | 1.15x |
+| Intel Arc 140V, Windows | Qwen 3.5 0.8B | about the same | about the same |
+
+Median of six paired runs in Node on the published Hugging Face models, prompts of 215 to 239 tokens, 64 output tokens (Gemma 4 E2B stopped at 32); every pair produced identical text, and embeddings had cosine similarity at least 0.999999. Gemma 3 270M on Apple M6, AMD Radeon 8060S, and AMD Radeon 760M (258-token prompt), and Gemma 3 270M and Qwen 3.5 0.8B on Intel Arc 140V (Windows' default Balanced plan): ten paired runs, 256 output tokens (Intel's Gemma 3 270M writing figure is the mean of the pairs). On Windows' High performance plan, Qwen 3.5 0.8B wrote 1.6x faster. On the same plan, Gemma 3 270M may write slightly slower than in `0.3.0`: 4% slower on average over 20 pairs, with a 95% interval from 2% faster to 11% slower, so this isn't settled.
+
+Browser HTTP loading now downloads and verifies shards in a Web Worker pool with lookahead and avoids allocating throwaway 1 GiB heap-probe buffers (`531133f84`, `72905f433`, `4754ac0c6`). On Intel Arc 140V (Windows, Node), Gemma 3 270M and Qwen 3.5 0.8B gave the same 64 tokens as Apple M6 and AMD for prompts of about 245 and 850 to 900 tokens; no browser was tested on Intel.
+
+### Fixed
+
+- **16-bit GeLU `NaN` on Intel Arc:** Models running with 16-bit activations returned `NaN` from GeLU for finite inputs with `|x| >= 5.6875` on Intel Arc 140V (Windows Direct3D 12, driver `32.0.101.8331`); `0.3.0` has this fault too, while default 32-bit activation models never reach this shader (`14b63dc52`).
+- **8-lane and 16-lane subgroup GPUs:** MoE shared-slot, split-K GQA decode, and query-tile prefill attention failed on narrow-subgroup GPUs such as Intel Arc; they now run there (`08644cbeb`).
+- **Baseline 16 KiB workgroup-storage limit:** Small-head-dimension (`head_dim <= 64`) prefill attention failed on GPUs capped at the 16 KiB WebGPU baseline limit; it now fits within 16 KiB (`be0df4162`).
+- **Non-multiple-of-4 projections and norm underflow:** Models whose projection width is not a multiple of 4 dropped their last 1 to 3 elements during subgroup decode (`2e1ec3d34`); LayerNorm lost precision on near-constant rows with large offsets, and 16-bit QK normalization could underflow tiny values to zero (`6c97e2966`).
+- **Capsule checkpoints and sealed shader scope:** A failed Capsule v3 load could advance the saved checkpoint before admission and device checks finished (`177e34276`), and adaptive kernel swaps could fail inside a sealed Capsule shader scope (`6122e3774`, `2ffdd99e8`, `f7967e4bf`).
+- **Gemma 3 270M Capsules:** Capsules packaged with Rig `0.3.0` failed to load with `Shader bf16_to_f32.wgsl is outside the verified Capsule source closure`, because the recipe didn't list its helper shaders. The recipe now lists them (`8816dcf01`, `f7967e4bf`). Capsules made with the old recipe don't open in this version either and must be packaged again.
+- **Windows training artifact paths:** Experimental UL and distillation artifact writers saved Windows backslashes in relative paths; they now write forward slashes (`2c7db8eb9`).
+
+### Changed
+
+- **Earlier subgroup preflight check (`92d3fdce0`):** Models whose `kernelPath` needs unsupported subgroup features now fail during preflight before downloading weights; adds `describeSubgroupRequirements`.
+- **Qwen 3.5 0.8B decode on Apple Silicon (`465771022`):** `useF16ProductDecodeProjections` was removed from the Qwen 3.5 0.8B capability rule and selectable transform list (the exported function remains); decode runs at about the same speed, and near-tie tokens may differ from `0.3.0` (as on newly unlocked and rewritten GPU paths).
+- **Memory64 probe removed (`acd3dbc84`, `4754ac0c6`):** Capability detection no longer invokes `WebAssembly` (preserving `hasMemory64: false`, `maxHeapSize: null`, `memory64HeapSize: 0`, `strategy: 'SEGMENTED'`), deprecates unused memory-limit fields (`heapTestSizes`, `fallbackMaxHeapBytes`, `fallbackSegmentSizeBytes`), and throws on reads from unallocated lazy segments.
+- `dopplerx/partitions` exports `resolvePartitionTensorOwnership(manifest, plan)`, and `executePartitionLayers` requires `tokenIds` on non-embedding hyper-connection stages only with `ngramEmbedding` (`3ca52ed29`, `db6f6b62f`).
+- `loading.shardCache.retainedReadAhead` (boolean, default `true`) scopes speculative HTTP shard read-ahead (`4882c87db`), and load diagnostics add `httpTransport.gauges.workerLimit` and `peakWorkerInFlight` (`da4e5ac8c`, `72905f433`).
+- `returnLogits: false` opts final partition stages into 4-byte greedy GPU argmax (`46f913f65`); `useTiledQ4KPrefill` covers F16 and F32 tiled Q4_K prefill (`b4f925ccc`, `0b5dbc1d9`); `useF32AccumF16ioMatmul` is a compatibility alias (`d71ac56bf`).
+- Invalid `WORKGROUP_SIZE`, `COLS_PER_WG`, or `THREADS_PER_COL_GEMV` overrides on Q4_K GEMV and batched multicol kernels now fail fast (`d71ac56bf`, `566b8bd70`, `aac23148a`).
+
+### Known issues
+
+- **Gemma 3 270M decode on AMD Radeon 760M (Windows):** Gemma 3 270M writes about 3% slower than in `0.3.0` on an AMD Radeon 760M under Windows. The cause isn't known. A whole 256-token answer takes about the same time, because the prompt is read faster.
+- **Non-finite attention keys:** Affects callers whose inputs or weights produce `Infinity`/`NaN` keys—default 32-lane-partition and query-tile attention return `0` instead of `NaN`, and the opt-in `qwen-3-5-0-8b-vulkan-subgroup8` profile silently drops them on Vulkan/RADV.
+- **Models Rig cannot package into Capsules:** Affects Rig users targeting linear-attention, multimodal, or `"custom"`-pattern models (Qwen 3.5/3.6/3.8/4, LFM2.5, Gemma 4 12B/31B, Inkling 2), which ModelIR v1 refuses.
+- **Incomplete Capsule helper-shader lists:** Affects Rig users on the 41 of 57 conversion configs that omit `execution.mechanismKernels`; only Gemma 3 270M (`gemma-3-270m-it-q4k-ehf16-af32`) was end-to-end Capsule-tested (temporary signing key, no signed release Capsule).
+- **Manifest refresh required for Rig:** Affects Rig users with pre-existing manifests—74 shader digests changed since `0.3.0`, so Rig refuses older manifests until refreshed with `tools/refresh-converted-manifest.js` or reconverted; direct loading of cached Gemma 3 270M works unchanged. Existing Capsules are covered above.
+
 ## DopplerX 0.3.0 (2026-12-27)
 
 Changes since DopplerX 0.2.18 (dacde9b6d), each with its commit.
