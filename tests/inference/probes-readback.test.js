@@ -368,6 +368,110 @@ try {
     components: 1, numTokens: 1, hiddenSize: 2, dtype: 'f32' }), /Paired observation/);
   await assert.rejects(runProbes('ffn_out', pairBuffer, { ...representation,
     numTokens: 2, hiddenSize: 2, dtype: 'f32' }), /logical shape/);
+
+  // Level-1 fast path returns a shared resolved Promise when inactive, while preserving
+  // activity.probe (including TypeError when activity lacks a probe method), paired buffer
+  // validation (with and without recorder), and async-only rejections.
+  {
+    const fastRecorder = new CommandRecorder(device, 'fast_probe_check');
+    try {
+      const p1 = runProbes('layer_in', pairBuffer, {
+        layerIdx: 0, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+        probes: [], recorder: fastRecorder, operatorDiagnostics: null,
+      });
+      const p2 = runProbes('layer_out', pairBuffer, {
+        layerIdx: 0, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+        probes: [], recorder: null, operatorDiagnostics: undefined,
+      });
+      assert.ok(p1 instanceof Promise);
+      assert.equal(p1, p2, 'Inactive runProbes calls share a resolved void Promise');
+      assert.equal(await p1, undefined);
+
+      // activity.probe must run both with and without an active recorder even when probes are empty.
+      const activityCalls = [];
+      const activity = {
+        tag: 'activity-owner',
+        async probe(stage, buf, opts) {
+          activityCalls.push({ selfTag: this.tag, stage, buf, hasRecorder: Boolean(opts.recorder) });
+        },
+      };
+      await runProbes('q_proj', pairBuffer, {
+        layerIdx: 0, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+        probes: [], recorder: fastRecorder, operatorDiagnostics: { enabled: false, activity },
+      });
+      await runProbes('k_proj', pairBuffer, {
+        layerIdx: 0, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+        probes: [], recorder: null, operatorDiagnostics: { enabled: false, activity },
+      });
+      assert.equal(activityCalls.length, 2);
+      assert.equal(activityCalls[0].selfTag, 'activity-owner');
+      assert.equal(activityCalls[0].stage, 'q_proj');
+      assert.equal(activityCalls[0].hasRecorder, true);
+      assert.equal(activityCalls[1].stage, 'k_proj');
+      assert.equal(activityCalls[1].hasRecorder, false);
+
+      // All errors must arrive as rejected Promises, never synchronous throws.
+      const assertRejectsAsync = async (callFn, pattern) => {
+        let promise;
+        assert.doesNotThrow(() => {
+          promise = callFn();
+        }, 'runProbes must never throw synchronously');
+        assert.ok(promise instanceof Promise, 'runProbes error must arrive as a Promise');
+        await assert.rejects(promise, pattern);
+      };
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', pairBuffer, {
+          ...representation, components: 1, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+          probes: [], recorder: fastRecorder, operatorDiagnostics: null,
+        }),
+        /Paired observation/
+      );
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', pairBuffer, {
+          ...representation, numTokens: 2, hiddenSize: 2, dtype: 'f32',
+          probes: [], recorder: fastRecorder, operatorDiagnostics: null,
+        }),
+        /logical shape/
+      );
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', pairBuffer, undefined),
+        TypeError
+      );
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', null, undefined),
+        TypeError
+      );
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', pairBuffer, {
+          get precision() { throw new Error('options getter failed'); },
+        }),
+        /options getter failed/
+      );
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', pairBuffer, {
+          layerIdx: 0, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+          recorder: fastRecorder, operatorDiagnostics: { activity: {} },
+        }),
+        TypeError
+      );
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', pairBuffer, {
+          layerIdx: 0, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+          recorder: null, operatorDiagnostics: { activity: {} },
+        }),
+        TypeError
+      );
+      await assertRejectsAsync(
+        () => runProbes('ffn_out', pairBuffer, {
+          layerIdx: 0, numTokens: 1, hiddenSize: 2, dtype: 'f32',
+          recorder: fastRecorder, operatorDiagnostics: { activity: { probe: 123 } },
+        }),
+        TypeError
+      );
+    } finally {
+      await fastRecorder.abort();
+    }
+  }
 } finally {
   trace.embed = originalEmbed;
   trace.attn = originalAttn;

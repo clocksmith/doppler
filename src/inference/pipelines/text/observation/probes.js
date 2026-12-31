@@ -213,7 +213,31 @@ export function tensorProbeOptions(tensor) {
     elementStrideBytes: tensor.elementStrideBytes };
 }
 
-export async function runProbes(stage, buffer, options) {
+const RESOLVED_VOID = Promise.resolve();
+
+export function runProbes(stage, buffer, options) {
+  if (!options || typeof options !== 'object') {
+    return runProbesAsync(stage, buffer, options);
+  }
+  if (!buffer) return RESOLVED_VOID;
+  try {
+    const hasPairedMeta = options.precision !== undefined
+      || options.components !== undefined
+      || options.elementStrideBytes !== undefined;
+    const diag = options.operatorDiagnostics;
+    const hasActivity = diag?.activity != null;
+    const hasDiagCapture = Boolean(diag?.tsirFixture?.dir || (diag?.enabled && diag?.emitter));
+    const hasActiveProbes = !options.recorder && Boolean(options.probes && options.probes.length > 0);
+    if (!hasPairedMeta && !hasActivity && !hasDiagCapture && !hasActiveProbes) {
+      return RESOLVED_VOID;
+    }
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return runProbesAsync(stage, buffer, options);
+}
+
+async function runProbesAsync(stage, buffer, options) {
   const { layerIdx, numTokens, hiddenSize, probes, recorder, dtype = 'f32' } = options;
   if (!buffer) return;
   await options.operatorDiagnostics?.activity?.probe(stage, buffer, options);
