@@ -12,7 +12,7 @@
 
 This reference application composes qualified embedding and reranking Capsules
 through the installed `dopplerx/host` API (this starter vendors the published
-`dopplerx` 0.3.0 archive). `search.js` owns text/Markdown
+`dopplerx` 0.3.1 archive). `search.js` owns text/Markdown
 indexing, cosine candidate retrieval, and candidate-to-document mapping. Document
 parsing and index policy stay outside the inference runtime.
 
@@ -45,8 +45,8 @@ application.
 ## Which build this is
 
 This directory is the **0.2.0** build: `package.json` version 0.2.0 and
-`vendor/dopplerx-0.3.0.tgz` with SHA-256
-`0298cbfba75b812ff799d9f0a898d9f4da2393f5ecbea94c8d5e62458e664aa8`, the registry archive of `dopplerx@0.3.0`, pinned by `package-lock.json`
+`vendor/dopplerx-0.3.1.tgz` with SHA-256
+`76bc4175a6ae4b2dfb1db7e152e19b3a374c4823c6be2e9957bdc00e9c997b4d`, the registry archive of `dopplerx@0.3.1`, pinned by `package-lock.json`
 and recorded in `build-receipt.json` when `prepare.js` runs. The 0.2.0 build has
 not been through physical browser qualification.
 

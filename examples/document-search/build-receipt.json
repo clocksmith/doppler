@@ -4,10 +4,10 @@
     "server.js": "a2e7755f9a902c689daac48419ee34c0a9779537ec6feca44dc4f85dcbe0ffa3",
     "prepare.js": "417113ee589a70265269c7f76ea6f646f7324684c2286e7d15b087c40e98b0b7"
   },
-  "packageSha256": "0298cbfba75b812ff799d9f0a898d9f4da2393f5ecbea94c8d5e62458e664aa8",
-  "packageIntegrity": "sha512-LjutkQNQukgzGhygeVRfsczwXB8eBuAwUiwXis4riWqxtatlPv3aQil95IS9VjvX6emLvKsUkzWTka3JlhMwww==",
-  "lockSha256": "649b0621ade573fb77f9e716753c215242f880c2566eb73cf081365d8fb40c53",
-  "applicationManifestSha256": "6821fe82d5d9cb287a14338cdf1984c512545d4c6a68e446c2183939e87f3889",
+  "packageSha256": "76bc4175a6ae4b2dfb1db7e152e19b3a374c4823c6be2e9957bdc00e9c997b4d",
+  "packageIntegrity": "sha512-A97KupwYu42DMLNT9QmONSd/0co6PSr4wKxO66IMLrzvh68h9fMZfltOtEVQh4GjtS7XJYPV0xenaNK3qwKFcA==",
+  "lockSha256": "0ad338b5bd64d0fb198edf559dbd615e4bb593ab6d88696b0d0c012b6a656810",
+  "applicationManifestSha256": "ec78e7156c776f7d2b41e901914f7c644ebb515317f6b7828eeef5372f9912fb",
   "models": [
     {
       "role": "embedding",
@@ -30,7 +30,7 @@
       }
     }
   ],
-  "runtimeFiles": 2141,
+  "runtimeFiles": 2146,
   "sourceSubstitution": false,
   "unavailableArtifacts": [],
   "physicalAcceptance": false

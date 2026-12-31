@@ -6,6 +6,6 @@
   "type": "module",
   "license": "MIT",
   "dependencies": {
-    "dopplerx": "0.3.0"
+    "dopplerx": "0.3.1"
   }
 }

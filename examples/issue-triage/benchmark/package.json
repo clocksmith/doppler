@@ -7,7 +7,7 @@
   "license": "MIT",
   "dependencies": {
     "@huggingface/transformers": "4.3.1",
-    "dopplerx": "0.3.0",
+    "dopplerx": "0.3.1",
     "open-jev": "0.1.2"
   }
 }
