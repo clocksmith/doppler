@@ -71,15 +71,14 @@ fn main(
     }
     workgroupBarrier();
 
-    let out_row = group.x * WORKGROUP_SIZE + lane;
-    if (out_row >= u.out_dim) {
+    let src_row = group.x * WORKGROUP_SIZE + lane;
+    if (src_row >= u.out_dim) {
         return;
     }
     let expert_idx = top_k_indices[route];
-    var src_row = out_row;
+    var out_row = src_row;
     if (u.row_interleaved != 0u) {
-        let half = u.out_dim >> 1u;
-        src_row = select(2u * (out_row - half) + 1u, 2u * out_row, out_row < half);
+        out_row = (src_row >> 1u) + (src_row & 1u) * (u.out_dim >> 1u);
     }
 
     let blocks = u.in_dim >> 5u;
