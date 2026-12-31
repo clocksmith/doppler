@@ -261,6 +261,20 @@ function validateToolingDiagnostics(runtimeConfig) {
       `${REFACTOR_RECEIPT_POLICIES.join(', ')}.`
     );
   }
+  const pollIntervalMs = tooling?.nodeWebGpuPollIntervalMs ?? null;
+  if (
+    pollIntervalMs !== null
+    && (
+      typeof pollIntervalMs !== 'number'
+      || !Number.isFinite(pollIntervalMs)
+      || pollIntervalMs < 0
+      || pollIntervalMs > 5
+    )
+  ) {
+    throw createDopplerError(ERROR_CODES.CONFIG_INVALID,
+      'DopplerConfigError: runtime.shared.tooling.nodeWebGpuPollIntervalMs must be null, 0, or a finite number in (0, 5].'
+    );
+  }
 }
 
 function flattenObject(obj, prefix = '') {

@@ -20,6 +20,11 @@ export interface ToolingConfigSchema {
   refactorReceipts: RefactorReceiptPolicy;
   /** Optional converter config overrides for browser tooling */
   converter?: Partial<ConverterConfigSchema> | null;
+  /**
+   * Optional Node `webgpu` (Dawn) fine polling interval in ms (`null` or `0` disables; `(0, 5]`).
+   * Owned by shared runtime tooling config; never mutates the provider-v1 contract.
+   */
+  nodeWebGpuPollIntervalMs?: number | null;
 }
 
 /** Allowed command and runtime-profile metadata intents */

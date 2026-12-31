@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { getRuntimeConfig } from '../config/runtime.js';
+import { installNodeWebGpuPollThrottle } from './node-webgpu-poll-throttle.js';
 
 const PROVIDER_CONTRACT_SPECIFIER = './provider-v1-contract.js';
 const PROVIDER_CONTRACT_SCHEMA = 'doe.webgpu-provider/v1';
@@ -14,8 +16,13 @@ const WEBGPU_GLOBAL_BINDINGS = Object.freeze({
 });
 
 let ownedProviderSession = null;
+let ownedPollThrottleState = null;
 let providerTransitionPending = false;
 let openingProvider = null;
+
+export function getNodeWebGpuPollThrottleState() {
+  return ownedPollThrottleState ? { ...ownedPollThrottleState } : null;
+}
 
 function readDefaultProviderOptions() {
   const parsed = JSON.parse(readFileSync(DEFAULT_PROVIDER_CONFIG_URL, 'utf8'));
@@ -145,6 +152,25 @@ export async function openNodeWebGPU(providerOptions, options = {}) {
     openingProvider = (async () => {
       const contract = await loadProviderContract(options.providerContractModule);
       const external = await contract.openNodeWebGPU(providerOptions);
+      const pollIntervalMs = getRuntimeConfig()?.shared?.tooling?.nodeWebGpuPollIntervalMs ?? null;
+      const isDawnWebGpuProvider = external.receipt?.selectedProviderId === 'webgpu';
+      const pollThrottle = isDawnWebGpuProvider && typeof pollIntervalMs === 'number' && pollIntervalMs > 0
+        ? installNodeWebGpuPollThrottle({
+          gpu: external.gpu,
+          adapter: external.adapter,
+          intervalMs: pollIntervalMs,
+        })
+        : {
+          active: false,
+          intervalMs: 0,
+          reason: pollIntervalMs ? 'provider-not-webgpu' : 'disabled',
+          uninstall() {},
+        };
+      const throttleSnapshot = {
+        active: pollThrottle.active,
+        intervalMs: pollThrottle.intervalMs,
+        reason: pollThrottle.reason,
+      };
       let closing = null;
       const session = {
         get gpu() { return external.gpu; },
@@ -153,13 +179,20 @@ export async function openNodeWebGPU(providerOptions, options = {}) {
         get receipt() { return external.receipt; },
         close() {
           if (closing) return closing;
-          closing = Promise.resolve().then(() => external.close()).then(() => {
-            if (ownedProviderSession === session) ownedProviderSession = null;
+          closing = Promise.resolve().then(() => {
+            pollThrottle.uninstall();
+            return external.close();
+          }).then(() => {
+            if (ownedProviderSession === session) {
+              ownedProviderSession = null;
+              ownedPollThrottleState = null;
+            }
           }, error => { closing = null; throw error; });
           return closing;
         },
       };
       ownedProviderSession = session;
+      ownedPollThrottleState = throttleSnapshot;
       return session;
     })();
     return await openingProvider;

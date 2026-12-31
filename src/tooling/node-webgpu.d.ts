@@ -50,6 +50,14 @@ export interface ReleaseNodeWebGPUResult {
   receipt: NodeWebGPUProviderReceipt | null;
 }
 
+export interface NodeWebGpuPollThrottleState {
+  active: boolean;
+  intervalMs: number;
+  reason: 'active' | 'disabled' | 'missing-gpu' | 'global-not-writable' | 'provider-not-webgpu';
+}
+
+export declare function getNodeWebGpuPollThrottleState(): NodeWebGpuPollThrottleState | null;
+
 export declare function openNodeWebGPU(
   providerOptions: NodeWebGPUProviderOptions,
   options?: DopplerNodeWebGPUContractOptions,

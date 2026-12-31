@@ -1159,6 +1159,7 @@ tooling/node-converter/output.d.ts
 tooling/node-file-fetch.d.ts
 tooling/node-runtime-bridge.d.ts
 tooling/node-source-runtime.d.ts
+tooling/node-webgpu-poll-throttle.d.ts
 tooling/node-webgpu.d.ts
 tooling/portable-source-path.d.ts
 tooling/program-bundle-host.d.ts

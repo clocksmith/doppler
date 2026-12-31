@@ -10,4 +10,5 @@ export const DEFAULT_TOOLING_CONFIG = {
   diagnostics: 'on-failure',
   refactorReceipts: 'off',
   converter: null,
+  nodeWebGpuPollIntervalMs: null,
 };
