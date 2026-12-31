@@ -26,11 +26,30 @@ const {
   getBufferPool,
   releaseBuffer,
 } = await import('../../src/memory/buffer-pool.js');
+const { resetUniformCache } = await import('../../src/gpu/uniform-cache.js');
 const { runLayerAttentionGPU } = await import('../../src/inference/pipelines/text/attention/executor-immediate.js');
 const { recordLayerAttentionGPU } = await import('../../src/inference/pipelines/text/attention/executor-recorded.js');
+const {
+  DECODE_GQA_SPLITK_VARIANT,
+  executeAttention,
+  executeAttentionBDPA,
+} = await import('../../src/gpu/kernels/attention/executors.js');
+const {
+  recordAttentionContiguousQuant,
+  runAttentionContiguousQuant,
+} = await import('../../src/gpu/kernels/attention/contiguous-quantized.js');
+const {
+  recordAttentionTieredQuant,
+  runAttentionTieredQuant,
+} = await import('../../src/gpu/kernels/attention/tiered-quantized.js');
+const {
+  recordAttentionTiered,
+  runAttentionTiered,
+} = await import('../../src/gpu/kernels/attention/tiered.js');
 
 class FakeBuffer {
-  constructor({ size, usage }) {
+  constructor({ label = '', size, usage }) {
+    this.label = label;
     this.size = size;
     this.usage = usage;
     this.destroyed = false;
@@ -41,9 +60,13 @@ class FakeBuffer {
   }
 }
 
-function createFakeDevice({ createBindGroupThrowAt = null } = {}) {
+globalThis.GPUBuffer = FakeBuffer;
+
+function createFakeDevice({ createBindGroupThrowAt = null, throwOnUniformBuffer = false } = {}) {
   let createBindGroupCount = 0;
+  const createdAttentionUniforms = [];
   return {
+    createdAttentionUniforms,
     lost: new Promise(() => {}),
     queue: {
       submit() {},
@@ -54,20 +77,27 @@ function createFakeDevice({ createBindGroupThrowAt = null } = {}) {
     },
     features: new Set(),
     limits: {
-      maxStorageBufferBindingSize: 1 << 20,
-      maxBufferSize: 1 << 20,
+      maxStorageBufferBindingSize: 1 << 26,
+      maxBufferSize: 1 << 26,
       maxComputeWorkgroupSizeX: 256,
       maxComputeWorkgroupSizeY: 1,
       maxComputeWorkgroupSizeZ: 1,
       maxComputeInvocationsPerWorkgroup: 256,
       maxComputeWorkgroupStorageSize: 16384,
-      maxStorageBuffersPerShaderStage: 8,
+      maxStorageBuffersPerShaderStage: 16,
       maxUniformBufferBindingSize: 65536,
       maxComputeWorkgroupsPerDimension: 65535,
       minStorageBufferOffsetAlignment: 16,
     },
-    createBuffer({ size, usage }) {
-      return new FakeBuffer({ size, usage });
+    createBuffer({ label = '', size, usage }) {
+      if (throwOnUniformBuffer && (usage & GPUBufferUsage.UNIFORM) !== 0) {
+        throw new Error('uniform createBuffer failed');
+      }
+      const buffer = new FakeBuffer({ label, size, usage });
+      if ((usage & GPUBufferUsage.UNIFORM) !== 0 && /attention.*uniform/.test(label) && !label.endsWith('_cached')) {
+        createdAttentionUniforms.push(buffer);
+      }
+      return buffer;
     },
     createBindGroup() {
       createBindGroupCount += 1;
@@ -117,9 +147,14 @@ function createFakeDevice({ createBindGroupThrowAt = null } = {}) {
   };
 }
 
-function resetRuntime(device = null) {
+let activeDevice = null;
+function resetRuntime(device = null, deviceOpts = {}) {
+  if (activeDevice) {
+    resetUniformCache(activeDevice);
+  }
   destroyBufferPool();
-  setDevice(device, { platformConfig: null });
+  setDevice(device, { platformConfig: null, ...deviceOpts });
+  activeDevice = device;
   if (device) {
     getBufferPool().configure({ enablePooling: false });
   }
@@ -168,6 +203,7 @@ function createConfig() {
 
 function createAttentionState() {
   return {
+    stats: {},
     resolvedRuntimeSession: {
       schema: 'doppler.resolved-runtime-session/v1',
       runtime: {
@@ -179,6 +215,17 @@ function createAttentionState() {
 
 function assertPoolIsClean() {
   assert.equal(getBufferPool().getStats().activeBuffers, 0);
+}
+
+function assertAttentionUniformsDestroyed(device, recorded = false) {
+  if (recorded) {
+    assert.equal(device.createdAttentionUniforms.length, 0, 'recorded path should use recorder uniform cache');
+    return;
+  }
+  assert.ok(device.createdAttentionUniforms.length > 0, 'expected at least one immediate attention uniform buffer');
+  for (const buf of device.createdAttentionUniforms) {
+    assert.equal(buf.destroyed, true, `attention uniform buffer "${buf.label}" was leaked`);
+  }
 }
 
 try {
@@ -231,7 +278,8 @@ try {
   }
 
   {
-    resetRuntime(createFakeDevice({ createBindGroupThrowAt: 4 }));
+    const device = createFakeDevice({ createBindGroupThrowAt: 4 });
+    resetRuntime(device);
     await assert.rejects(() => runLayerAttentionGPU(
       createInputTensor(),
       createLayerWeights(),
@@ -243,8 +291,30 @@ try {
       null,
       null,
       null
-    ));
+    ), /createBindGroup failed at 4/);
     assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, true);
+    resetRuntime();
+  }
+
+  // Direct immediate executeAttention (acquired output + direct uniform buffer) cleanup on error.
+  {
+    const device = createFakeDevice({ createBindGroupThrowAt: 1 });
+    resetRuntime(device);
+    const storageBuf = (size = 256) => new FakeBuffer({ size, usage: GPUBufferUsage.STORAGE });
+    const q = createTensor(storageBuf(16), 'f32', [1, 1, 4], 'q');
+    const k = createTensor(storageBuf(16), 'f32', [1, 1, 4], 'k');
+    const v = createTensor(storageBuf(16), 'f32', [1, 1, 4], 'v');
+    await assert.rejects(
+      () => executeAttention(null, q, k, v, null, 1, 4, {
+        seqLen: 1,
+        kvLen: 1,
+        numKVHeads: 1,
+      }),
+      /createBindGroup failed at 1/
+    );
+    assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, false);
     resetRuntime();
   }
 
@@ -257,16 +327,204 @@ try {
       createInputTensor(),
       createLayerWeights(),
       createConfig(),
-      {},
+      createAttentionState(),
       false,
-      {},
+      createAttentionState(),
       (weight) => weight,
       null,
       null,
       null
-    ));
+    ), /createBindGroup failed at 4/);
     await recorder.submitAndWait();
     assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, true);
+    resetRuntime();
+  }
+
+  // Supplied outputBuffer must stay intact (never released/destroyed) when executeAttention throws.
+  {
+    const device = createFakeDevice({ createBindGroupThrowAt: 1 });
+    resetRuntime(device);
+    const storageBuf = (size = 256) => new FakeBuffer({ size, usage: GPUBufferUsage.STORAGE });
+    const q = createTensor(storageBuf(16), 'f32', [1, 1, 4], 'q');
+    const k = createTensor(storageBuf(16), 'f32', [1, 1, 4], 'k');
+    const v = createTensor(storageBuf(16), 'f32', [1, 1, 4], 'v');
+    const suppliedOutput = storageBuf(1024);
+    await assert.rejects(
+      () => executeAttention(null, q, k, v, null, 1, 4, {
+        seqLen: 1,
+        kvLen: 1,
+        numKVHeads: 1,
+        outputBuffer: suppliedOutput,
+      }),
+      /createBindGroup failed at 1/
+    );
+    assert.equal(suppliedOutput.destroyed, false, 'supplied outputBuffer must remain intact');
+    assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, false);
+    resetRuntime();
+  }
+
+  // executeAttentionBDPA: immediate & recorded cleanup on bind-group error.
+  for (const recorded of [false, true]) {
+    const device = createFakeDevice({ createBindGroupThrowAt: 1 });
+    device.features.add('shader-f16');
+    resetRuntime(device);
+    const recorder = recorded ? new CommandRecorder(device, 'bdpa_cleanup') : null;
+    const storageBuf = (size = 256) => new FakeBuffer({ size, usage: GPUBufferUsage.STORAGE });
+    const q = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'q');
+    const basisK = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'basisK');
+    const basisV = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'basisV');
+    await assert.rejects(
+      () => executeAttentionBDPA(
+        recorder, q, basisK, basisV, storageBuf(), storageBuf(), storageBuf(), 1, 4,
+        { seqLen: 1, kvLen: 1, numKVHeads: 1, ropeCos: storageBuf(), ropeSin: storageBuf() }
+      ),
+      /createBindGroup failed at 1/
+    );
+    if (recorder) await recorder.submitAndWait();
+    assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, recorded);
+    resetRuntime();
+  }
+
+  // executeDecodeGqaSplitK: cleanup of outputBuf, partials, and uniformBuffer on bind-group and uniform creation failures.
+  {
+    const savedNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { gpu: { wgslLanguageFeatures: new Set(['subgroup_id']) } },
+      configurable: true,
+    });
+    try {
+      for (const mode of ['bindgroup-immediate', 'bindgroup-recorded', 'uniform-throw']) {
+        const device = createFakeDevice({
+          createBindGroupThrowAt: mode === 'uniform-throw' ? null : 1,
+          throwOnUniformBuffer: mode === 'uniform-throw',
+        });
+        device.features.add('subgroups');
+        resetRuntime(device, {
+          adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 32 },
+          capabilities: {
+            hasSubgroups: true,
+            hasF16: false,
+            wgslLanguageFeatures: ['subgroup_id'],
+            adapterInfo: { subgroupMinSize: 32, subgroupMaxSize: 32 },
+          },
+        });
+        const recorder = mode === 'bindgroup-recorded' ? new CommandRecorder(device, 'splitk_cleanup') : null;
+        const storageBuf = (size) => new FakeBuffer({ size, usage: GPUBufferUsage.STORAGE });
+        const q = createTensor(storageBuf(8 * 256 * 4), 'f32', [1, 8, 256], 'q');
+        const k = createTensor(storageBuf(4 * 1 * 256 * 4), 'f32', [4, 1, 256], 'k');
+        const v = createTensor(storageBuf(4 * 1 * 256 * 4), 'f32', [4, 1, 256], 'v');
+        await assert.rejects(
+          () => executeAttention(recorder, q, k, v, null, 8, 256, {
+            seqLen: 1,
+            kvLen: 4,
+            numKVHeads: 1,
+            startPos: 3,
+            causal: true,
+            kernelPath: {
+              id: 'splitk-cleanup-path',
+              decode: {
+                steps: [{
+                  op: 'attention',
+                  kernel: 'attention_decode_gqa_splitk.wgsl',
+                  entry: 'main',
+                  variant: DECODE_GQA_SPLITK_VARIANT,
+                  precision: { activationDtype: 'f32', kvDtype: 'f32', outputDtype: 'f32' },
+                }],
+              },
+            },
+          }),
+          mode === 'uniform-throw' ? /uniform createBuffer failed/ : /createBindGroup failed at 1/
+        );
+        if (recorder) await recorder.submitAndWait();
+        assertPoolIsClean();
+        if (mode !== 'uniform-throw') assertAttentionUniformsDestroyed(device, mode === 'bindgroup-recorded');
+        resetRuntime();
+      }
+    } finally {
+      if (savedNavDesc) Object.defineProperty(globalThis, 'navigator', savedNavDesc);
+      else Reflect.deleteProperty(globalThis, 'navigator');
+    }
+  }
+
+  // executeAttentionContiguousQuant: immediate & recorded cleanup on bind-group error.
+  for (const recorded of [false, true]) {
+    const device = createFakeDevice({ createBindGroupThrowAt: 1 });
+    device.features.add('shader-f16');
+    resetRuntime(device);
+    const recorder = recorded ? new CommandRecorder(device, 'contiguous_quant_cleanup') : null;
+    const storageBuf = (size = 256) => new FakeBuffer({ size, usage: GPUBufferUsage.STORAGE });
+    const q = createTensor(storageBuf(64), 'f32', [1, 1, 4], 'q');
+    const runner = recorded ? recordAttentionContiguousQuant : runAttentionContiguousQuant;
+    await assert.rejects(
+      () => (recorded
+        ? runner(recorder, q, storageBuf(), storageBuf(), storageBuf(), storageBuf(), 1, 4, {
+          seqLen: 1, kvLen: 1, numKVHeads: 1, packedStride: 2,
+          rotationMatrixBuffer: storageBuf(), codebookCentroidsBuffer: storageBuf(),
+        })
+        : runner(q, storageBuf(), storageBuf(), storageBuf(), storageBuf(), 1, 4, {
+          seqLen: 1, kvLen: 1, numKVHeads: 1, packedStride: 2,
+          rotationMatrixBuffer: storageBuf(), codebookCentroidsBuffer: storageBuf(),
+        })),
+      /createBindGroup failed at 1/
+    );
+    if (recorder) await recorder.submitAndWait();
+    assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, recorded);
+    resetRuntime();
+  }
+
+  // executeAttentionTieredQuant: immediate & recorded cleanup on bind-group error.
+  for (const recorded of [false, true]) {
+    const device = createFakeDevice({ createBindGroupThrowAt: 1 });
+    device.features.add('shader-f16');
+    resetRuntime(device);
+    const recorder = recorded ? new CommandRecorder(device, 'tiered_quant_cleanup') : null;
+    const storageBuf = (size = 256) => new FakeBuffer({ size, usage: GPUBufferUsage.STORAGE });
+    const q = createTensor(storageBuf(64), 'f32', [1, 1, 4], 'q');
+    const hotK = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'hotK');
+    const hotV = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'hotV');
+    const runner = recorded ? recordAttentionTieredQuant : runAttentionTieredQuant;
+    await assert.rejects(
+      () => (recorded
+        ? runner(recorder, q, hotK, hotV, storageBuf(), storageBuf(), storageBuf(), storageBuf(), 1, 4, {
+          seqLen: 1, coldLen: 1, hotLen: 1, numKVHeads: 1, packedStride: 2, mode: 'int8',
+        })
+        : runner(q, hotK, hotV, storageBuf(), storageBuf(), storageBuf(), storageBuf(), 1, 4, {
+          seqLen: 1, coldLen: 1, hotLen: 1, numKVHeads: 1, packedStride: 2, mode: 'int8',
+        })),
+      /createBindGroup failed at 1/
+    );
+    if (recorder) await recorder.submitAndWait();
+    assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, recorded);
+    resetRuntime();
+  }
+
+  // executeAttentionTiered: immediate & recorded cleanup on bind-group error.
+  for (const recorded of [false, true]) {
+    const device = createFakeDevice({ createBindGroupThrowAt: 1 });
+    device.features.add('shader-f16');
+    resetRuntime(device);
+    const recorder = recorded ? new CommandRecorder(device, 'tiered_cleanup') : null;
+    const storageBuf = (size = 256) => new FakeBuffer({ size, usage: GPUBufferUsage.STORAGE });
+    const q = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'q');
+    const hotK = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'hotK');
+    const hotV = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'hotV');
+    const coldK = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'coldK');
+    const coldV = createTensor(storageBuf(64), 'f16', [1, 1, 4], 'coldV');
+    const runner = recorded ? recordAttentionTiered : runAttentionTiered;
+    await assert.rejects(
+      () => (recorded
+        ? runner(recorder, q, hotK, hotV, coldK, coldV, 1, 4, { seqLen: 1, coldLen: 1, hotLen: 1, numKVHeads: 1 })
+        : runner(q, hotK, hotV, coldK, coldV, 1, 4, { seqLen: 1, coldLen: 1, hotLen: 1, numKVHeads: 1 })),
+      /createBindGroup failed at 1/
+    );
+    if (recorder) await recorder.submitAndWait();
+    assertPoolIsClean();
+    assertAttentionUniformsDestroyed(device, recorded);
     resetRuntime();
   }
 } finally {

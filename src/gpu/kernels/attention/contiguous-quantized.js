@@ -1,5 +1,4 @@
 import { getKernelCapabilities } from "../../device.js";
-import { acquireBuffer } from "../../../memory/buffer-pool.js";
 import { createTensor } from "../../tensor.js";
 import { KernelBase } from "../kernel-base.js";
 import { padToQ4KBlock } from "../../../config/schema/index.js";
@@ -10,7 +9,7 @@ import { hasRequiredFeatures } from "../feature-check.js";
 import { selectRuleValue as selectKernelRuleValue } from "../rule-registry.js";
 import { getRequiredVariantMaxKVLen } from "./plan.js";
 import { assertAttentionBindGroupBuffer, dispatchAttentionKernel, releaseAttentionUniform } from "./executors.js";
-import { resolveExecution } from '../kernel-execution.js';
+import { resolveExecution, withKernelOutput } from '../kernel-execution.js';
 
 function getContiguousQuantMaxKVLen() {
   return getRequiredVariantMaxKVLen(
@@ -121,79 +120,82 @@ async function executeAttentionContiguousQuant(
   const bytesPerElement = outputDtype === 'f16' ? 2 : 4;
   const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_contiguous_quant_output');
+  return withKernelOutput(recorder, outputBuffer, outputSize, 'attention_contiguous_quant_output', (outputBuf) => {
+    // Each variant's registry layout selects the packed strides its shader reads.
+    const uniformBuffer = createKernelUniformBuffer(
+      'attention_contiguous_quant_uniforms',
+      config,
+      {
+        num_heads: numHeads,
+        num_kv_heads: numKVHeads,
+        head_dim: headDim,
+        kv_len: kvLen,
+        seq_len: seqLen,
+        scale,
+        is_causal: causal ? 1 : 0,
+        start_pos: startPos,
+        attn_softcap: attnSoftcap ?? 0,
+        sliding_window: slidingWindow ?? 0,
+        packed_stride: packedStride,
+        packed_stride_mse: packedStrideMSE,
+        packed_stride_residual: packedStrideResidual,
+      },
+      execution.recorder,
+      execution.device,
+      isProd ? PROD_UNIFORM_BYTES : undefined
+    );
 
-  // Each variant's registry layout selects the packed strides its shader reads.
-  const uniformBuffer = createKernelUniformBuffer(
-    'attention_contiguous_quant_uniforms',
-    config,
-    {
-      num_heads: numHeads,
-      num_kv_heads: numKVHeads,
-      head_dim: headDim,
-      kv_len: kvLen,
-      seq_len: seqLen,
-      scale,
-      is_causal: causal ? 1 : 0,
-      start_pos: startPos,
-      attn_softcap: attnSoftcap ?? 0,
-      sliding_window: slidingWindow ?? 0,
-      packed_stride: packedStride,
-      packed_stride_mse: packedStrideMSE,
-      packed_stride_residual: packedStrideResidual,
-    },
-    execution.recorder,
-    execution.device,
-    isProd ? PROD_UNIFORM_BYTES : undefined
-  );
+    try {
+      let entries;
+      if (isProd) {
+        // Contiguous prod: 14 bindings
+        assertAttentionBindGroupBuffer('attention_contiguous_quant', variant, 6, 'residual_k', residualKBuffer);
+        assertAttentionBindGroupBuffer('attention_contiguous_quant', variant, 7, 'residual_v', residualVBuffer);
+        assertAttentionBindGroupBuffer('attention_contiguous_quant', variant, 13, 'qjl_matrix', qjlMatrixBuffer);
+        entries = [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: packedK } },
+          { binding: 3, resource: { buffer: packedV } },
+          { binding: 4, resource: { buffer: scalesK } },
+          { binding: 5, resource: { buffer: scalesV } },
+          { binding: 6, resource: { buffer: residualKBuffer } },
+          { binding: 7, resource: { buffer: residualVBuffer } },
+          { binding: 8, resource: { buffer: residualNormsKBuffer } },
+          { binding: 9, resource: { buffer: residualNormsVBuffer } },
+          { binding: 10, resource: { buffer: outputBuf } },
+          { binding: 11, resource: { buffer: rotationMatrixBuffer } },
+          { binding: 12, resource: { buffer: codebookCentroidsBuffer } },
+          { binding: 13, resource: { buffer: qjlMatrixBuffer } },
+        ];
+      } else {
+        // Contiguous MSE: 9 bindings
+        entries = [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: packedK } },
+          { binding: 3, resource: { buffer: packedV } },
+          { binding: 4, resource: { buffer: scalesK } },
+          { binding: 5, resource: { buffer: scalesV } },
+          { binding: 6, resource: { buffer: outputBuf } },
+          { binding: 7, resource: { buffer: rotationMatrixBuffer } },
+          { binding: 8, resource: { buffer: codebookCentroidsBuffer } },
+        ];
+      }
 
-  let entries;
-  if (isProd) {
-    // Contiguous prod: 14 bindings
-    assertAttentionBindGroupBuffer('attention_contiguous_quant', variant, 6, 'residual_k', residualKBuffer);
-    assertAttentionBindGroupBuffer('attention_contiguous_quant', variant, 7, 'residual_v', residualVBuffer);
-    assertAttentionBindGroupBuffer('attention_contiguous_quant', variant, 13, 'qjl_matrix', qjlMatrixBuffer);
-    entries = [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: packedK } },
-      { binding: 3, resource: { buffer: packedV } },
-      { binding: 4, resource: { buffer: scalesK } },
-      { binding: 5, resource: { buffer: scalesV } },
-      { binding: 6, resource: { buffer: residualKBuffer } },
-      { binding: 7, resource: { buffer: residualVBuffer } },
-      { binding: 8, resource: { buffer: residualNormsKBuffer } },
-      { binding: 9, resource: { buffer: residualNormsVBuffer } },
-      { binding: 10, resource: { buffer: outputBuf } },
-      { binding: 11, resource: { buffer: rotationMatrixBuffer } },
-      { binding: 12, resource: { buffer: codebookCentroidsBuffer } },
-      { binding: 13, resource: { buffer: qjlMatrixBuffer } },
-    ];
-  } else {
-    // Contiguous MSE: 9 bindings
-    entries = [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: packedK } },
-      { binding: 3, resource: { buffer: packedV } },
-      { binding: 4, resource: { buffer: scalesK } },
-      { binding: 5, resource: { buffer: scalesV } },
-      { binding: 6, resource: { buffer: outputBuf } },
-      { binding: 7, resource: { buffer: rotationMatrixBuffer } },
-      { binding: 8, resource: { buffer: codebookCentroidsBuffer } },
-    ];
-  }
+      const bindGroup = execution.device.createBindGroup({
+        label: 'attention_contiguous_quant_bind_group',
+        layout: getPipelineBindGroupLayout(pipeline, 0),
+        entries,
+      });
 
-  const bindGroup = execution.device.createBindGroup({
-    label: 'attention_contiguous_quant_bind_group',
-    layout: getPipelineBindGroupLayout(pipeline, 0),
-    entries,
+      dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
+    } finally {
+      releaseAttentionUniform(execution, uniformBuffer);
+    }
+
+    return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_contiguous_quant_output');
   });
-
-  dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
-  releaseAttentionUniform(execution, uniformBuffer);
-
-  return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_contiguous_quant_output');
 }
 
 export async function runAttentionContiguousQuant(

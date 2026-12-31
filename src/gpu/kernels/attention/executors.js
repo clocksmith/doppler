@@ -46,18 +46,7 @@ export {
 
 const ATTENTION_KV_LAYOUT_WORDS = Object.freeze({ ring: 1, paged: 2, packed: 3 });
 
-export async function executeAttentionBDPA(
-  recorder,
-  Q,
-  basisK,
-  basisV,
-  pagedK,
-  pagedV,
-  index,
-  numHeads,
-  headDim,
-  options = {}
-) {
+export async function executeAttentionBDPA(recorder, Q, basisK, basisV, pagedK, pagedV, index, numHeads, headDim, options = {}) {
   const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
@@ -107,86 +96,62 @@ export async function executeAttentionBDPA(
   const bytesPerElement = outputDtype === 'f16' ? 2 : 4;
   const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_bdpa_output');
+  return withKernelOutput(recorder, outputBuffer, outputSize, 'attention_bdpa_output', (outputBuf) => {
+    const uniformBuffer = createKernelUniformBuffer('attention_bdpa_uniforms', config, {
+      num_heads: numHeads, num_kv_heads: numKVHeads, head_dim: headDim, kv_len: kvLen, seq_len: seqLen,
+      scale, is_causal: causal ? 1 : 0, start_pos: startPos, attn_softcap: attnSoftcap ?? 0,
+      sliding_window: slidingWindow ?? 0, kv_len_source: 0,
+      _pad_1: 0, _pad_2: 0, _pad_3: 0, _pad_4: 0, _pad_5: 0,
+    }, execution.recorder, execution.device);
 
-  const uniformBuffer = createKernelUniformBuffer(
-    'attention_bdpa_uniforms',
-    config,
-    {
-      num_heads: numHeads,
-      num_kv_heads: numKVHeads,
-      head_dim: headDim,
-      kv_len: kvLen,
-      seq_len: seqLen,
-      scale,
-      is_causal: causal ? 1 : 0,
-      start_pos: startPos,
-      attn_softcap: attnSoftcap ?? 0,
-      sliding_window: slidingWindow ?? 0,
-      kv_len_source: 0,
-      _pad_1: 0,
-      _pad_2: 0,
-      _pad_3: 0,
-      _pad_4: 0,
-      _pad_5: 0,
-    },
-    execution.recorder,
-    execution.device
-  );
+    try {
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 0, 'uniforms', uniformBuffer);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 1, 'Q', Q?.buffer, [
+        `QLabel=${Q?.label ?? 'unknown'}`,
+        `QDtype=${Q?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 2, 'basisK', basisK?.buffer, [
+        `basisKLabel=${basisK?.label ?? 'unknown'}`,
+        `basisKDtype=${basisK?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 3, 'basisV', basisV?.buffer, [
+        `basisVLabel=${basisV?.label ?? 'unknown'}`,
+        `basisVDtype=${basisV?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 4, 'pagedK', pagedK);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 5, 'pagedV', pagedV);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 6, 'index', index);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 7, 'ropeCos', ropeCos);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 8, 'ropeSin', ropeSin);
+      assertAttentionBindGroupBuffer('attention_bdpa', variant, 9, 'output', outputBuf);
 
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 0, 'uniforms', uniformBuffer);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 1, 'Q', Q?.buffer, [
-    `QLabel=${Q?.label ?? 'unknown'}`,
-    `QDtype=${Q?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 2, 'basisK', basisK?.buffer, [
-    `basisKLabel=${basisK?.label ?? 'unknown'}`,
-    `basisKDtype=${basisK?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 3, 'basisV', basisV?.buffer, [
-    `basisVLabel=${basisV?.label ?? 'unknown'}`,
-    `basisVDtype=${basisV?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 4, 'pagedK', pagedK);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 5, 'pagedV', pagedV);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 6, 'index', index);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 7, 'ropeCos', ropeCos);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 8, 'ropeSin', ropeSin);
-  assertAttentionBindGroupBuffer('attention_bdpa', variant, 9, 'output', outputBuf);
+      const bindGroup = execution.device.createBindGroup({
+        label: 'attention_bdpa_bind_group',
+        layout: getPipelineBindGroupLayout(pipeline, 0),
+        entries: [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: basisK.buffer } },
+          { binding: 3, resource: { buffer: basisV.buffer } },
+          { binding: 4, resource: { buffer: pagedK } },
+          { binding: 5, resource: { buffer: pagedV } },
+          { binding: 6, resource: { buffer: index } },
+          { binding: 7, resource: { buffer: ropeCos } },
+          { binding: 8, resource: { buffer: ropeSin } },
+          { binding: 9, resource: { buffer: outputBuf } },
+        ],
+      });
 
-  const bindGroup = execution.device.createBindGroup({
-    label: 'attention_bdpa_bind_group',
-    layout: getPipelineBindGroupLayout(pipeline, 0),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: basisK.buffer } },
-      { binding: 3, resource: { buffer: basisV.buffer } },
-      { binding: 4, resource: { buffer: pagedK } },
-      { binding: 5, resource: { buffer: pagedV } },
-      { binding: 6, resource: { buffer: index } },
-      { binding: 7, resource: { buffer: ropeCos } },
-      { binding: 8, resource: { buffer: ropeSin } },
-      { binding: 9, resource: { buffer: outputBuf } },
-    ],
+      dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
+    } finally {
+      releaseAttentionUniform(execution, uniformBuffer);
+    }
+
+    return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_bdpa_output');
   });
-
-  dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
-  releaseAttentionUniform(execution, uniformBuffer);
-
-  return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_bdpa_output');
 }
 
-export async function executeAttention(
-  recorder,
-  Q,
-  K,
-  V,
-  mask,
-  numHeads,
-  headDim,
-  options = {}
-) {
+export async function executeAttention(recorder, Q, K, V, mask, numHeads, headDim, options = {}) {
   if (options.useOrtFlashPrefill === true) {
     return executeOrtFlashAttentionPrefill();
   }
@@ -343,108 +308,100 @@ export async function executeAttention(
   const bytesPerElement = outputDtype === 'f16' ? 2 : 4;
   const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_output');
+  return withKernelOutput(recorder, outputBuffer, outputSize, 'attention_output', (outputBuf) => {
+    const causalWord = causal ? 1 : 0;
+    const uniformBuffer = createAttentionUniformBuffer(execution.device, execution.recorder, outputConfig, {
+      num_heads: numHeads, num_kv_heads: numKVHeads, head_dim: headDim, kv_len: kvLen,
+      seq_len: attentionSeqLenWord(outputConfig, seqLen, kvLen), query_len: seqLen, scale,
+      is_causal: causalWord, causal: causalWord, start_pos: startPos,
+      attn_softcap: attnSoftcap ?? 0, sliding_window: slidingWindow ?? 0,
+      kv_len_source: kvLenBuffer ? 1 : 0, kv_start: kvStart ?? 0, page_size: kvPageSize ?? 0,
+      kv_layout: ATTENTION_KV_LAYOUT_WORDS[kvLayout] ?? 0,
+      bidirectional_span_start: bidirectionalSpanStart,
+      bidirectional_span_length: bidirectionalSpanLength,
+    });
 
-  const causalWord = causal ? 1 : 0;
-  const uniformBuffer = createAttentionUniformBuffer(execution.device, execution.recorder, outputConfig, {
-    num_heads: numHeads,
-    num_kv_heads: numKVHeads,
-    head_dim: headDim,
-    kv_len: kvLen,
-    seq_len: attentionSeqLenWord(outputConfig, seqLen, kvLen),
-    query_len: seqLen,
-    scale,
-    is_causal: causalWord,
-    causal: causalWord,
-    start_pos: startPos,
-    attn_softcap: attnSoftcap ?? 0,
-    sliding_window: slidingWindow ?? 0,
-    kv_len_source: kvLenBuffer ? 1 : 0,
-    kv_start: kvStart ?? 0,
-    page_size: kvPageSize ?? 0,
-    kv_layout: ATTENTION_KV_LAYOUT_WORDS[kvLayout] ?? 0,
-    bidirectional_span_start: bidirectionalSpanStart,
-    bidirectional_span_length: bidirectionalSpanLength,
+    try {
+      const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(execution.device);
+      const pageTableBinding = kvPageTable || getPageTableFallbackBuffer(execution.device);
+      const outputGateBinding = usesOutputGateFusion ? outputGate?.buffer : null;
+      if (usesOutputGateFusion) {
+        if (outputGate?.dtype !== 'f32') {
+          throw new Error(`[Attention] outputGate fusion requires f32 gate tensor; got ${String(outputGate?.dtype)}.`);
+        }
+        const requiredGateBytes = numHeads * headDim * F32_BYTES;
+        const actualGateBytes = outputGate?.buffer?.size;
+        if (Number.isFinite(actualGateBytes) && actualGateBytes < requiredGateBytes) {
+          throw new Error(
+            `[Attention] outputGate fusion requires at least ${requiredGateBytes} gate bytes; got ${actualGateBytes}.`
+          );
+        }
+      }
+      assertAttentionBindGroupBuffer('attention', plan.variant, 0, 'uniforms', uniformBuffer);
+      assertAttentionBindGroupBuffer('attention', plan.variant, 1, 'Q', Q?.buffer, [
+        `QLabel=${Q?.label ?? 'unknown'}`,
+        `QDtype=${Q?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention', plan.variant, 2, 'K', K?.buffer, [
+        `KLabel=${K?.label ?? 'unknown'}`,
+        `KDtype=${K?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention', plan.variant, 3, 'V', V?.buffer, [
+        `VLabel=${V?.label ?? 'unknown'}`,
+        `VDtype=${V?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention', plan.variant, 4, 'output', outputBuf);
+      assertAttentionBindGroupBuffer('attention', plan.variant, 5, 'kvLen', kvLenBinding);
+      assertAttentionBindGroupBuffer('attention', plan.variant, 6, 'pageTable', pageTableBinding, [
+        `kvLayout=${kvLayout}`,
+      ]);
+      if (usesOutputGateFusion) {
+        assertAttentionBindGroupBuffer('attention', plan.variant, 7, 'outputGate', outputGateBinding, [
+          `useOutputGateFusion=${usesOutputGateFusion}`,
+        ]);
+      }
+      const bindGroupEntries = [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: Q.buffer } },
+        { binding: 2, resource: { buffer: K.buffer } },
+        { binding: 3, resource: { buffer: V.buffer } },
+        { binding: 4, resource: { buffer: outputBuf } },
+        { binding: 5, resource: { buffer: kvLenBinding } },
+        { binding: 6, resource: { buffer: pageTableBinding } },
+      ];
+      if (usesOutputGateFusion) {
+        bindGroupEntries.push({ binding: 7, resource: { buffer: outputGateBinding } });
+      }
+      const bindGroup = execution.device.createBindGroup({
+        label: 'attention_bind_group',
+        layout: getPipelineBindGroupLayout(pipeline, 0),
+        entries: bindGroupEntries,
+      });
+
+      if (!indirectBuffer && limits && plan.workgroups > limits.maxComputeWorkgroupsPerDimension) {
+        throw new Error(
+          `Attention dispatch requires ${plan.workgroups} workgroups but device limit is ` +
+          `${limits.maxComputeWorkgroupsPerDimension}. Reduce prompt length or use streaming attention.`
+        );
+      }
+
+      if (indirectBuffer) {
+        if (execution.recorder) {
+          recordDispatchIndirect(execution.recorder, pipeline, bindGroup, indirectBuffer, indirectOffset, 'attention');
+        } else {
+          dispatchIndirect(execution.device, pipeline, bindGroup, indirectBuffer, indirectOffset, 'attention');
+        }
+      } else {
+        dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, plan.workgroups);
+      }
+    } finally {
+      releaseAttentionUniform(execution, uniformBuffer);
+    }
+
+    const outputTensor = createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_output');
+    outputTensor.outputGateFused = usesOutputGateFusion;
+    return outputTensor;
   });
-
-  const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(execution.device);
-  const pageTableBinding = kvPageTable || getPageTableFallbackBuffer(execution.device);
-  const outputGateBinding = usesOutputGateFusion ? outputGate?.buffer : null;
-  if (usesOutputGateFusion) {
-    if (outputGate?.dtype !== 'f32') {
-      throw new Error(`[Attention] outputGate fusion requires f32 gate tensor; got ${String(outputGate?.dtype)}.`);
-    }
-    const requiredGateBytes = numHeads * headDim * F32_BYTES;
-    const actualGateBytes = outputGate?.buffer?.size;
-    if (Number.isFinite(actualGateBytes) && actualGateBytes < requiredGateBytes) {
-      throw new Error(
-        `[Attention] outputGate fusion requires at least ${requiredGateBytes} gate bytes; got ${actualGateBytes}.`
-      );
-    }
-  }
-  assertAttentionBindGroupBuffer('attention', plan.variant, 0, 'uniforms', uniformBuffer);
-  assertAttentionBindGroupBuffer('attention', plan.variant, 1, 'Q', Q?.buffer, [
-    `QLabel=${Q?.label ?? 'unknown'}`,
-    `QDtype=${Q?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention', plan.variant, 2, 'K', K?.buffer, [
-    `KLabel=${K?.label ?? 'unknown'}`,
-    `KDtype=${K?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention', plan.variant, 3, 'V', V?.buffer, [
-    `VLabel=${V?.label ?? 'unknown'}`,
-    `VDtype=${V?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention', plan.variant, 4, 'output', outputBuf);
-  assertAttentionBindGroupBuffer('attention', plan.variant, 5, 'kvLen', kvLenBinding);
-  assertAttentionBindGroupBuffer('attention', plan.variant, 6, 'pageTable', pageTableBinding, [
-    `kvLayout=${kvLayout}`,
-  ]);
-  if (usesOutputGateFusion) {
-    assertAttentionBindGroupBuffer('attention', plan.variant, 7, 'outputGate', outputGateBinding, [
-      `useOutputGateFusion=${usesOutputGateFusion}`,
-    ]);
-  }
-  const bindGroupEntries = [
-    { binding: 0, resource: { buffer: uniformBuffer } },
-    { binding: 1, resource: { buffer: Q.buffer } },
-    { binding: 2, resource: { buffer: K.buffer } },
-    { binding: 3, resource: { buffer: V.buffer } },
-    { binding: 4, resource: { buffer: outputBuf } },
-    { binding: 5, resource: { buffer: kvLenBinding } },
-    { binding: 6, resource: { buffer: pageTableBinding } },
-  ];
-  if (usesOutputGateFusion) {
-    bindGroupEntries.push({ binding: 7, resource: { buffer: outputGateBinding } });
-  }
-  const bindGroup = execution.device.createBindGroup({
-    label: 'attention_bind_group',
-    layout: getPipelineBindGroupLayout(pipeline, 0),
-    entries: bindGroupEntries,
-  });
-
-  if (!indirectBuffer && limits && plan.workgroups > limits.maxComputeWorkgroupsPerDimension) {
-    throw new Error(
-      `Attention dispatch requires ${plan.workgroups} workgroups but device limit is ` +
-      `${limits.maxComputeWorkgroupsPerDimension}. Reduce prompt length or use streaming attention.`
-    );
-  }
-
-  if (indirectBuffer) {
-    if (execution.recorder) {
-      recordDispatchIndirect(execution.recorder, pipeline, bindGroup, indirectBuffer, indirectOffset, 'attention');
-    } else {
-      dispatchIndirect(execution.device, pipeline, bindGroup, indirectBuffer, indirectOffset, 'attention');
-    }
-  } else {
-    dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, plan.workgroups);
-  }
-
-  releaseAttentionUniform(execution, uniformBuffer);
-
-  const outputTensor = createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_output');
-  outputTensor.outputGateFused = usesOutputGateFusion;
-  return outputTensor;
 }
 
 export const DECODE_GQA_SPLITK_VARIANT = 'decode_gqa_splitk';
@@ -463,51 +420,64 @@ async function executeDecodeGqaSplitK(execution, Q, K, V, numHeads, headDim, opt
     : combineConstants;
   const partialPipeline = await kernel.getPipeline(DECODE_GQA_SPLITK_VARIANT, partialConstants);
   const combinePipeline = await kernel.getPipeline(`${DECODE_GQA_SPLITK_VARIANT}_combine`, combineConstants);
-  const outputBuf = outputBuffer || acquireBuffer(padToQ4KBlock(numHeads * headDim) * 4, undefined, 'attention_output');
-  const partialBytes = numHeads * DECODE_GQA_SPLITK_SPLITS * (headDim + 2) * 4;
-  const partials = acquireBuffer(partialBytes, undefined, 'attention_splitk_partials');
-  const uniformBuffer = createAttentionUniformBuffer(device, execution.recorder, getKernelConfig('attention', DECODE_GQA_SPLITK_VARIANT), {
-    num_heads: numHeads, num_kv_heads: numKVHeads, head_dim: headDim, kv_len: kvLen, seq_len: 1, query_len: 1,
-    scale, is_causal: 1, causal: 1, start_pos: startPos, attn_softcap: 0, sliding_window: 0,
-    kv_len_source: kvLenBuffer ? 1 : 0, kv_start: 0, page_size: 0, kv_layout: 0,
-    bidirectional_span_start: 0, bidirectional_span_length: 0,
-  });
-  const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(device);
-  try {
-    const partialGroup = device.createBindGroup({
-      label: 'attention_splitk_partials_bg',
-      layout: getPipelineBindGroupLayout(partialPipeline, 0),
-      entries: [
-        { binding: 0, resource: { buffer: uniformBuffer } },
-        { binding: 1, resource: { buffer: Q.buffer } },
-        { binding: 2, resource: { buffer: K.buffer } },
-        { binding: 3, resource: { buffer: V.buffer } },
-        { binding: 5, resource: { buffer: kvLenBinding } },
-        { binding: 7, resource: { buffer: partials } },
-      ],
-    });
-    const combineGroup = device.createBindGroup({
-      label: 'attention_splitk_combine_bg',
-      layout: getPipelineBindGroupLayout(combinePipeline, 0),
-      entries: [
-        { binding: 0, resource: { buffer: uniformBuffer } },
-        { binding: 4, resource: { buffer: outputBuf } },
-        { binding: 5, resource: { buffer: kvLenBinding } },
-        { binding: 7, resource: { buffer: partials } },
-      ],
-    });
-    dispatchAttentionKernel(execution, kernel, partialPipeline, partialGroup, [DECODE_GQA_SPLITK_SPLITS, numKVHeads, 1]);
-    dispatchAttentionKernel(execution, kernel, combinePipeline, combineGroup, [numHeads, 1, 1]);
-  } finally {
-    if (execution.recorder) {
-      execution.recorder.trackTemporaryBuffer(partials);
-    } else {
-      await device.queue.onSubmittedWorkDone();
-      releaseBuffer(partials);
+  const outputSize = padToQ4KBlock(numHeads * headDim) * 4;
+  return withKernelOutput(execution.recorder, outputBuffer, outputSize, 'attention_output', async (outputBuf) => {
+    const partialBytes = numHeads * DECODE_GQA_SPLITK_SPLITS * (headDim + 2) * 4;
+    let partials = null;
+    let uniformBuffer = null;
+    let dispatched = false;
+    try {
+      partials = acquireBuffer(partialBytes, undefined, 'attention_splitk_partials');
+      uniformBuffer = createAttentionUniformBuffer(device, execution.recorder, getKernelConfig('attention', DECODE_GQA_SPLITK_VARIANT), {
+        num_heads: numHeads, num_kv_heads: numKVHeads, head_dim: headDim, kv_len: kvLen, seq_len: 1, query_len: 1,
+        scale, is_causal: 1, causal: 1, start_pos: startPos, attn_softcap: 0, sliding_window: 0,
+        kv_len_source: kvLenBuffer ? 1 : 0, kv_start: 0, page_size: 0, kv_layout: 0,
+        bidirectional_span_start: 0, bidirectional_span_length: 0,
+      });
+      const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(device);
+      const partialGroup = device.createBindGroup({
+        label: 'attention_splitk_partials_bg',
+        layout: getPipelineBindGroupLayout(partialPipeline, 0),
+        entries: [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: K.buffer } },
+          { binding: 3, resource: { buffer: V.buffer } },
+          { binding: 5, resource: { buffer: kvLenBinding } },
+          { binding: 7, resource: { buffer: partials } },
+        ],
+      });
+      const combineGroup = device.createBindGroup({
+        label: 'attention_splitk_combine_bg',
+        layout: getPipelineBindGroupLayout(combinePipeline, 0),
+        entries: [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 4, resource: { buffer: outputBuf } },
+          { binding: 5, resource: { buffer: kvLenBinding } },
+          { binding: 7, resource: { buffer: partials } },
+        ],
+      });
+      dispatched = true;
+      dispatchAttentionKernel(execution, kernel, partialPipeline, partialGroup, [DECODE_GQA_SPLITK_SPLITS, numKVHeads, 1]);
+      dispatchAttentionKernel(execution, kernel, combinePipeline, combineGroup, [numHeads, 1, 1]);
+    } finally {
+      if (partials) {
+        if (execution.recorder) {
+          execution.recorder.trackTemporaryBuffer(partials);
+        } else {
+          try {
+            if (dispatched) await device.queue.onSubmittedWorkDone();
+          } finally {
+            releaseBuffer(partials);
+          }
+        }
+      }
+      if (uniformBuffer) {
+        releaseAttentionUniform(execution, uniformBuffer);
+      }
     }
-    releaseAttentionUniform(execution, uniformBuffer);
-  }
-  return createTensor(outputBuf, 'f32', [1, numHeads, headDim], 'attention_output');
+    return createTensor(outputBuf, 'f32', [1, numHeads, headDim], 'attention_output');
+  });
 }
 
 export const FLASH_BLOCK_SIZE = 32;

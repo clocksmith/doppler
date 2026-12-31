@@ -1,5 +1,4 @@
 import { getKernelCapabilities } from "../../device.js";
-import { acquireBuffer } from "../../../memory/buffer-pool.js";
 import { createTensor } from "../../tensor.js";
 import { KernelBase } from "../kernel-base.js";
 import { padToQ4KBlock } from "../../../config/schema/index.js";
@@ -10,7 +9,7 @@ import { hasRequiredFeatures } from "../feature-check.js";
 import { selectRuleValue as selectKernelRuleValue } from "../rule-registry.js";
 import { getRequiredVariantMaxKVLen } from "./plan.js";
 import { assertAttentionBindGroupBuffer, dispatchAttentionKernel, getPageTableFallbackBuffer, releaseAttentionUniform } from "./executors.js";
-import { resolveExecution } from '../kernel-execution.js';
+import { resolveExecution, withKernelOutput } from '../kernel-execution.js';
 
 // Track if we've logged the attention tier selection (avoid spam)
 
@@ -115,79 +114,82 @@ async function executeAttentionTiered(
   const bytesPerElement = outputDtype === 'f16' ? 2 : 4;
   const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_tiered_output');
+  return withKernelOutput(recorder, outputBuffer, outputSize, 'attention_tiered_output', (outputBuf) => {
+    const uniformBuffer = createKernelUniformBuffer(
+      'attention_tiered_uniforms',
+      config,
+      {
+        num_heads: numHeads,
+        num_kv_heads: numKVHeads,
+        head_dim: headDim,
+        cold_len: coldLen,
+        hot_len: hotLen,
+        seq_len: seqLen,
+        scale,
+        is_causal: causal ? 1 : 0,
+        start_pos: startPos,
+        attn_softcap: attnSoftcap ?? 0,
+        sliding_window: slidingWindow ?? 0,
+        hot_window: hotWindow,
+        hot_start: hotStart,
+        cold_page_size: coldPageSize,
+        cold_layout: coldLayout ?? 0,
+        hot_layout: hotLayout ?? 1,
+      },
+      execution.recorder,
+      execution.device,
+      TIERED_UNIFORM_BYTES
+    );
 
-  const uniformBuffer = createKernelUniformBuffer(
-    'attention_tiered_uniforms',
-    config,
-    {
-      num_heads: numHeads,
-      num_kv_heads: numKVHeads,
-      head_dim: headDim,
-      cold_len: coldLen,
-      hot_len: hotLen,
-      seq_len: seqLen,
-      scale,
-      is_causal: causal ? 1 : 0,
-      start_pos: startPos,
-      attn_softcap: attnSoftcap ?? 0,
-      sliding_window: slidingWindow ?? 0,
-      hot_window: hotWindow,
-      hot_start: hotStart,
-      cold_page_size: coldPageSize,
-      cold_layout: coldLayout ?? 0,
-      hot_layout: hotLayout ?? 1,
-    },
-    execution.recorder,
-    execution.device,
-    TIERED_UNIFORM_BYTES
-  );
+    try {
+      const pageTableBinding = coldPageTable || getPageTableFallbackBuffer(execution.device);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 0, 'uniforms', uniformBuffer);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 1, 'Q', Q?.buffer, [
+        `QLabel=${Q?.label ?? 'unknown'}`,
+        `QDtype=${Q?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 2, 'hotK', hotK?.buffer, [
+        `hotKLabel=${hotK?.label ?? 'unknown'}`,
+        `hotKDtype=${hotK?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 3, 'hotV', hotV?.buffer, [
+        `hotVLabel=${hotV?.label ?? 'unknown'}`,
+        `hotVDtype=${hotV?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 4, 'coldK', coldK?.buffer, [
+        `coldKLabel=${coldK?.label ?? 'unknown'}`,
+        `coldKDtype=${coldK?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 5, 'coldV', coldV?.buffer, [
+        `coldVLabel=${coldV?.label ?? 'unknown'}`,
+        `coldVDtype=${coldV?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 6, 'output', outputBuf);
+      assertAttentionBindGroupBuffer('attention_tiered', variant, 7, 'pageTable', pageTableBinding, [
+        `coldLayout=${coldLayout}`,
+      ]);
+      const bindGroup = execution.device.createBindGroup({
+        label: 'attention_tiered_bind_group',
+        layout: getPipelineBindGroupLayout(pipeline, 0),
+        entries: [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: hotK.buffer } },
+          { binding: 3, resource: { buffer: hotV.buffer } },
+          { binding: 4, resource: { buffer: coldK.buffer } },
+          { binding: 5, resource: { buffer: coldV.buffer } },
+          { binding: 6, resource: { buffer: outputBuf } },
+          { binding: 7, resource: { buffer: pageTableBinding } },
+        ],
+      });
 
-  const pageTableBinding = coldPageTable || getPageTableFallbackBuffer(execution.device);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 0, 'uniforms', uniformBuffer);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 1, 'Q', Q?.buffer, [
-    `QLabel=${Q?.label ?? 'unknown'}`,
-    `QDtype=${Q?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 2, 'hotK', hotK?.buffer, [
-    `hotKLabel=${hotK?.label ?? 'unknown'}`,
-    `hotKDtype=${hotK?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 3, 'hotV', hotV?.buffer, [
-    `hotVLabel=${hotV?.label ?? 'unknown'}`,
-    `hotVDtype=${hotV?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 4, 'coldK', coldK?.buffer, [
-    `coldKLabel=${coldK?.label ?? 'unknown'}`,
-    `coldKDtype=${coldK?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 5, 'coldV', coldV?.buffer, [
-    `coldVLabel=${coldV?.label ?? 'unknown'}`,
-    `coldVDtype=${coldV?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 6, 'output', outputBuf);
-  assertAttentionBindGroupBuffer('attention_tiered', variant, 7, 'pageTable', pageTableBinding, [
-    `coldLayout=${coldLayout}`,
-  ]);
-  const bindGroup = execution.device.createBindGroup({
-    label: 'attention_tiered_bind_group',
-    layout: getPipelineBindGroupLayout(pipeline, 0),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: hotK.buffer } },
-      { binding: 3, resource: { buffer: hotV.buffer } },
-      { binding: 4, resource: { buffer: coldK.buffer } },
-      { binding: 5, resource: { buffer: coldV.buffer } },
-      { binding: 6, resource: { buffer: outputBuf } },
-      { binding: 7, resource: { buffer: pageTableBinding } },
-    ],
+      dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
+    } finally {
+      releaseAttentionUniform(execution, uniformBuffer);
+    }
+
+    return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_tiered_output');
   });
-
-  dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
-  releaseAttentionUniform(execution, uniformBuffer);
-
-  return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_tiered_output');
 }
 
 export async function runAttentionTiered(

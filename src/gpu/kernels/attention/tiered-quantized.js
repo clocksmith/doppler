@@ -1,5 +1,4 @@
 import { getKernelCapabilities } from "../../device.js";
-import { acquireBuffer } from "../../../memory/buffer-pool.js";
 import { createTensor } from "../../tensor.js";
 import { KernelBase } from "../kernel-base.js";
 import { padToQ4KBlock } from "../../../config/schema/index.js";
@@ -10,7 +9,7 @@ import { hasRequiredFeatures } from "../feature-check.js";
 import { selectRuleValue as selectKernelRuleValue } from "../rule-registry.js";
 import { getRequiredVariantMaxKVLen } from "./plan.js";
 import { assertAttentionBindGroupBuffer, dispatchAttentionKernel, releaseAttentionUniform } from "./executors.js";
-import { resolveExecution } from '../kernel-execution.js';
+import { resolveExecution, withKernelOutput } from '../kernel-execution.js';
 
 function getTieredQuantMaxKVLen() {
   return getRequiredVariantMaxKVLen(
@@ -171,108 +170,111 @@ async function executeAttentionTieredQuant(
   const bytesPerElement = outputDtype === 'f16' ? 2 : 4;
   const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
   const outputSize = seqLen * paddedHiddenSize * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_tiered_quant_output');
+  return withKernelOutput(recorder, outputBuffer, outputSize, 'attention_tiered_quant_output', (outputBuf) => {
+    const uniformBuffer = createTieredQuantAttentionUniformBuffer(execution.device, execution.recorder, config, {
+      numHeads,
+      numKVHeads,
+      headDim,
+      coldLen,
+      hotLen,
+      seqLen,
+      scale,
+      causal,
+      startPos,
+      attnSoftcap,
+      slidingWindow,
+      hotWindow,
+      hotStart,
+      packedStride,
+      residualPackedStride,
+    });
 
-  const uniformBuffer = createTieredQuantAttentionUniformBuffer(execution.device, execution.recorder, config, {
-    numHeads,
-    numKVHeads,
-    headDim,
-    coldLen,
-    hotLen,
-    seqLen,
-    scale,
-    causal,
-    startPos,
-    attnSoftcap,
-    slidingWindow,
-    hotWindow,
-    hotStart,
-    packedStride,
-    residualPackedStride,
+    try {
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 0, 'uniforms', uniformBuffer);
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 1, 'Q', Q?.buffer, [
+        `QLabel=${Q?.label ?? 'unknown'}`,
+        `QDtype=${Q?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 2, 'hotK', hotK?.buffer, [
+        `hotKLabel=${hotK?.label ?? 'unknown'}`,
+        `hotKDtype=${hotK?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 3, 'hotV', hotV?.buffer, [
+        `hotVLabel=${hotV?.label ?? 'unknown'}`,
+        `hotVDtype=${hotV?.dtype ?? 'unknown'}`,
+      ]);
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 4, 'coldPackedK', coldPackedK);
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 5, 'coldPackedV', coldPackedV);
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 6, 'coldScalesK', coldScalesK);
+      assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 7, 'coldScalesV', coldScalesV);
+
+      let entries;
+      if (isProd) {
+        // TurboQuant prod tiered: 16 bindings
+        assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 8, 'residual_k', residualKBuffer);
+        assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 15, 'qjl_matrix', qjlMatrixBuffer);
+        entries = [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: hotK.buffer } },
+          { binding: 3, resource: { buffer: hotV.buffer } },
+          { binding: 4, resource: { buffer: coldPackedK } },
+          { binding: 5, resource: { buffer: coldPackedV } },
+          { binding: 6, resource: { buffer: coldScalesK } },
+          { binding: 7, resource: { buffer: coldScalesV } },
+          { binding: 8, resource: { buffer: residualKBuffer } },
+          { binding: 9, resource: { buffer: residualVBuffer } },
+          { binding: 10, resource: { buffer: residualNormsKBuffer } },
+          { binding: 11, resource: { buffer: residualNormsVBuffer } },
+          { binding: 12, resource: { buffer: outputBuf } },
+          { binding: 13, resource: { buffer: rotationMatrixBuffer } },
+          { binding: 14, resource: { buffer: codebookCentroidsBuffer } },
+          { binding: 15, resource: { buffer: qjlMatrixBuffer } },
+        ];
+      } else if (isTurboQuant) {
+        // TurboQuant MSE tiered: 11 bindings
+        entries = [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: hotK.buffer } },
+          { binding: 3, resource: { buffer: hotV.buffer } },
+          { binding: 4, resource: { buffer: coldPackedK } },
+          { binding: 5, resource: { buffer: coldPackedV } },
+          { binding: 6, resource: { buffer: coldScalesK } },
+          { binding: 7, resource: { buffer: coldScalesV } },
+          { binding: 8, resource: { buffer: outputBuf } },
+          { binding: 9, resource: { buffer: rotationMatrixBuffer } },
+          { binding: 10, resource: { buffer: codebookCentroidsBuffer } },
+        ];
+      } else {
+        // Standard int4/int8: 9 bindings
+        assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 8, 'output', outputBuf);
+        entries = [
+          { binding: 0, resource: { buffer: uniformBuffer } },
+          { binding: 1, resource: { buffer: Q.buffer } },
+          { binding: 2, resource: { buffer: hotK.buffer } },
+          { binding: 3, resource: { buffer: hotV.buffer } },
+          { binding: 4, resource: { buffer: coldPackedK } },
+          { binding: 5, resource: { buffer: coldPackedV } },
+          { binding: 6, resource: { buffer: coldScalesK } },
+          { binding: 7, resource: { buffer: coldScalesV } },
+          { binding: 8, resource: { buffer: outputBuf } },
+        ];
+      }
+
+      const bindGroup = execution.device.createBindGroup({
+        label: 'attention_tiered_quant_bind_group',
+        layout: getPipelineBindGroupLayout(pipeline, 0),
+        entries,
+      });
+
+      dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
+    } finally {
+      releaseAttentionUniform(execution, uniformBuffer);
+    }
+
+    return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_tiered_quant_output');
   });
-
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 0, 'uniforms', uniformBuffer);
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 1, 'Q', Q?.buffer, [
-    `QLabel=${Q?.label ?? 'unknown'}`,
-    `QDtype=${Q?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 2, 'hotK', hotK?.buffer, [
-    `hotKLabel=${hotK?.label ?? 'unknown'}`,
-    `hotKDtype=${hotK?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 3, 'hotV', hotV?.buffer, [
-    `hotVLabel=${hotV?.label ?? 'unknown'}`,
-    `hotVDtype=${hotV?.dtype ?? 'unknown'}`,
-  ]);
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 4, 'coldPackedK', coldPackedK);
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 5, 'coldPackedV', coldPackedV);
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 6, 'coldScalesK', coldScalesK);
-  assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 7, 'coldScalesV', coldScalesV);
-
-  let entries;
-  if (isProd) {
-    // TurboQuant prod tiered: 16 bindings
-    assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 8, 'residual_k', residualKBuffer);
-    assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 15, 'qjl_matrix', qjlMatrixBuffer);
-    entries = [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: hotK.buffer } },
-      { binding: 3, resource: { buffer: hotV.buffer } },
-      { binding: 4, resource: { buffer: coldPackedK } },
-      { binding: 5, resource: { buffer: coldPackedV } },
-      { binding: 6, resource: { buffer: coldScalesK } },
-      { binding: 7, resource: { buffer: coldScalesV } },
-      { binding: 8, resource: { buffer: residualKBuffer } },
-      { binding: 9, resource: { buffer: residualVBuffer } },
-      { binding: 10, resource: { buffer: residualNormsKBuffer } },
-      { binding: 11, resource: { buffer: residualNormsVBuffer } },
-      { binding: 12, resource: { buffer: outputBuf } },
-      { binding: 13, resource: { buffer: rotationMatrixBuffer } },
-      { binding: 14, resource: { buffer: codebookCentroidsBuffer } },
-      { binding: 15, resource: { buffer: qjlMatrixBuffer } },
-    ];
-  } else if (isTurboQuant) {
-    // TurboQuant MSE tiered: 11 bindings
-    entries = [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: hotK.buffer } },
-      { binding: 3, resource: { buffer: hotV.buffer } },
-      { binding: 4, resource: { buffer: coldPackedK } },
-      { binding: 5, resource: { buffer: coldPackedV } },
-      { binding: 6, resource: { buffer: coldScalesK } },
-      { binding: 7, resource: { buffer: coldScalesV } },
-      { binding: 8, resource: { buffer: outputBuf } },
-      { binding: 9, resource: { buffer: rotationMatrixBuffer } },
-      { binding: 10, resource: { buffer: codebookCentroidsBuffer } },
-    ];
-  } else {
-    // Standard int4/int8: 9 bindings
-    assertAttentionBindGroupBuffer('attention_tiered_quant', variant, 8, 'output', outputBuf);
-    entries = [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: hotK.buffer } },
-      { binding: 3, resource: { buffer: hotV.buffer } },
-      { binding: 4, resource: { buffer: coldPackedK } },
-      { binding: 5, resource: { buffer: coldPackedV } },
-      { binding: 6, resource: { buffer: coldScalesK } },
-      { binding: 7, resource: { buffer: coldScalesV } },
-      { binding: 8, resource: { buffer: outputBuf } },
-    ];
-  }
-
-  const bindGroup = execution.device.createBindGroup({
-    label: 'attention_tiered_quant_bind_group',
-    layout: getPipelineBindGroupLayout(pipeline, 0),
-    entries,
-  });
-
-  dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, numHeads);
-  releaseAttentionUniform(execution, uniformBuffer);
-
-  return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_tiered_quant_output');
 }
 
 export async function runAttentionTieredQuant(
