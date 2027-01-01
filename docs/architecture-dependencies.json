@@ -6074,6 +6074,7 @@
         "tests/gpu/bind-group-cache.test.js",
         "tests/gpu/capsule-adaptive-scope-guard.test.js",
         "tests/gpu/cast-large-dispatch-contract.test.js",
+        "tests/gpu/causal-conv1d-silu-backward-cleanup.test.js",
         "tests/gpu/check-stop-cleanup.test.js",
         "tests/gpu/command-recorder-cleanup.test.js",
         "tests/gpu/command-recorder-scratch-reuse.test.js",
