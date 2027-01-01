@@ -5,6 +5,12 @@ export const GOAL5_PARITY_TOLERANCE_RATIO = 1.10;
 export const GOAL5_MIN_PAIRED_SAMPLES_FOR_STRICT_THRESHOLD = 6;
 
 export const GOAL5_SURFACES = Object.freeze(['node-webgpu']);
+export const GOAL5_COLD_SPAN_STEPS = Object.freeze([
+  'process-start',
+  'model-load',
+  'ready',
+  'first-request',
+]);
 export const GOAL5_PRECISION_TRACKS = Object.freeze([
   'equal-precision',
   'practical-quantized',
@@ -526,6 +532,39 @@ function arraysEqual(a, b) {
   return true;
 }
 
+export function validateColdSpanRecord(record) {
+  if (!record || typeof record !== 'object') {
+    return { valid: false, reason: 'missing coldSpan record' };
+  }
+  if (!Array.isArray(record.steps) || !arraysEqual(record.steps, GOAL5_COLD_SPAN_STEPS)) {
+    return {
+      valid: false,
+      reason: `coldSpan.steps must equal ${JSON.stringify(GOAL5_COLD_SPAN_STEPS)}`,
+    };
+  }
+  if (!record.timestampsMs || typeof record.timestampsMs !== 'object') {
+    return { valid: false, reason: 'missing coldSpan.timestampsMs' };
+  }
+  let prev = -Infinity;
+  for (const step of GOAL5_COLD_SPAN_STEPS) {
+    const ts = record.timestampsMs[step];
+    if (typeof ts !== 'number' || !Number.isFinite(ts) || ts < 0) {
+      return { valid: false, reason: `coldSpan.timestampsMs["${step}"] must be a non-negative finite number` };
+    }
+    if (ts < prev) {
+      return { valid: false, reason: `coldSpan.timestampsMs["${step}"] (${ts}) is earlier than previous step (${prev})` };
+    }
+    prev = ts;
+  }
+  if (!(record.timestampsMs['first-request'] > record.timestampsMs['process-start'])) {
+    return {
+      valid: false,
+      reason: 'coldSpan.timestampsMs["first-request"] must be strictly greater than coldSpan.timestampsMs["process-start"]',
+    };
+  }
+  return { valid: true, reason: null };
+}
+
 function countNonNegativeInt(value) {
   if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value;
   return 0;
@@ -546,8 +585,8 @@ function computeColdTotalMs(sample) {
 function hasVerifiedLogitFiniteness(sample) {
   if (!sample || typeof sample !== 'object') return false;
   if (sample.logitFinitenessVerified === false) return false;
-  if (sample.logitFinitenessVerified === true) return true;
-  return Number.isInteger(sample.nanLogitCount) && Number.isInteger(sample.infLogitCount);
+  return Number.isInteger(sample.nanLogitCount) && sample.nanLogitCount >= 0
+    && Number.isInteger(sample.infLogitCount) && sample.infLogitCount >= 0;
 }
 
 export function aggregatePairedPhase(pairs, phaseName) {
@@ -1008,31 +1047,168 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   const numericTelemetry = {
     dopplerLogitFinitenessVerified: totalPairsCount > 0 && dopplerLogitUnverifiedCount === 0,
     llamacppLogitFinitenessVerified: totalPairsCount > 0 && llamacppLogitUnverifiedCount === 0,
+    byPhase: {
+      cold: {
+        pairCount: cold.pairCount,
+        dopplerLogitFinitenessVerified: cold.pairCount > 0
+          ? cold.telemetry.dopplerLogitFinitenessUnverifiedCount === 0
+          : null,
+        llamacppLogitFinitenessVerified: cold.pairCount > 0
+          ? cold.telemetry.llamacppLogitFinitenessUnverifiedCount === 0
+          : null,
+      },
+      warm: {
+        pairCount: warm.pairCount,
+        dopplerLogitFinitenessVerified: warm.pairCount > 0
+          ? warm.telemetry.dopplerLogitFinitenessUnverifiedCount === 0
+          : null,
+        llamacppLogitFinitenessVerified: warm.pairCount > 0
+          ? warm.telemetry.llamacppLogitFinitenessUnverifiedCount === 0
+          : null,
+      },
+    },
   };
   anomalies.logitFinitenessVerified = {
     doppler: numericTelemetry.dopplerLogitFinitenessVerified,
     llamacpp: numericTelemetry.llamacppLogitFinitenessVerified,
   };
 
+  const dopplerSpan = typeof input.executionResidency?.coldBoundaries?.dopplerSpan === 'string'
+    && input.executionResidency.coldBoundaries.dopplerSpan.trim().length > 0
+    ? input.executionResidency.coldBoundaries.dopplerSpan.trim()
+    : 'initializeInference-model-load-plus-engine-internal-run (excludes Node start and module import)';
+  const llamacppSpan = typeof input.executionResidency?.coldBoundaries?.llamacppSpan === 'string'
+    && input.executionResidency.coldBoundaries.llamacppSpan.trim().length > 0
+    ? input.executionResidency.coldBoundaries.llamacppSpan.trim()
+    : 'process-spawn-to-health-plus-first-request (includes process start and backend init)';
+  const coldSpanValidationErrors = [];
+  if (dopplerSpan !== llamacppSpan) {
+    coldSpanValidationErrors.push(`cold spans differ: doppler="${dopplerSpan}" vs llamacpp="${llamacppSpan}"`);
+  }
+  for (let i = 0; i < coldPairs.length; i += 1) {
+    const pair = coldPairs[i];
+    const dCheck = validateColdSpanRecord(pair?.doppler?.coldSpan);
+    if (!dCheck.valid) {
+      coldSpanValidationErrors.push(`cold pair ${i} doppler: ${dCheck.reason}`);
+    }
+    const lCheck = validateColdSpanRecord(pair?.llamacpp?.coldSpan);
+    if (!lCheck.valid) {
+      coldSpanValidationErrors.push(`cold pair ${i} llamacpp: ${lCheck.reason}`);
+    }
+    if (dCheck.valid && lCheck.valid && !arraysEqual(pair.doppler.coldSpan.steps, pair.llamacpp.coldSpan.steps)) {
+      coldSpanValidationErrors.push(`cold pair ${i}: doppler and llamacpp coldSpan.steps differ`);
+    }
+  }
+  // Derive coldBoundariesMatched strictly from identical span labels AND validated per-pair step records.
+  // Never trust a bare caller-supplied coldBoundariesMatched=true when spans or step timestamps fail validation.
+  const derivedColdBoundariesMatched = coldPairs.length === 0
+    ? dopplerSpan === llamacppSpan
+    : (dopplerSpan === llamacppSpan && coldSpanValidationErrors.length === 0);
+
   const coldBoundaries = {
-    matched: input.executionResidency?.coldBoundariesMatched === true,
-    dopplerSpan: input.executionResidency?.coldBoundaries?.dopplerSpan
-      ?? 'initializeInference-model-load-plus-engine-internal-run (excludes Node start and module import)',
-    llamacppSpan: input.executionResidency?.coldBoundaries?.llamacppSpan
-      ?? 'process-spawn-to-health-plus-first-request (includes process start and backend init)',
+    matched: derivedColdBoundariesMatched,
+    requiredSteps: [...GOAL5_COLD_SPAN_STEPS],
+    dopplerSpan,
+    llamacppSpan,
+    validationErrors: coldSpanValidationErrors,
   };
   cold.decisionStatistic.coldBoundaries = coldBoundaries;
 
+  const warmDopplerWorkerPids = warmPairs
+    .map((pair) => pair?.doppler?.workerPid)
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+  const warmDopplerHarnessPids = warmPairs
+    .map((pair) => pair?.doppler?.harnessPid)
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+  const warmDopplerLoadCounts = warmPairs
+    .map((pair) => pair?.doppler?.loadCount)
+    .filter((count) => Number.isInteger(count));
+
+  const rawHarnessWarm = input.executionResidency?.harnessWarmResidency ?? null;
+  const harnessObservedPids = Array.isArray(rawHarnessWarm?.observedPids)
+    ? rawHarnessWarm.observedPids.filter((pid) => Number.isInteger(pid) && pid > 0)
+    : [];
+  const harnessSpawnCount = Number.isInteger(rawHarnessWarm?.harnessSpawnCount)
+    ? rawHarnessWarm.harnessSpawnCount
+    : null;
+  const harnessInitCount = Number.isInteger(rawHarnessWarm?.harnessInitCount)
+    ? rawHarnessWarm.harnessInitCount
+    : null;
+  const harnessSinglePid = harnessObservedPids.length === 1 ? harnessObservedPids[0] : null;
+  const harnessWarmConsistentWithPairs = warmPairs.length > 0
+    && harnessSinglePid !== null
+    && warmDopplerWorkerPids.length === warmPairs.length
+    && warmDopplerWorkerPids.every((pid) => pid === harnessSinglePid)
+    && warmDopplerHarnessPids.length === warmPairs.length
+    && warmDopplerHarnessPids.every((pid) => pid === harnessSinglePid)
+    && warmDopplerLoadCounts.length === warmPairs.length
+    && warmDopplerLoadCounts.every((count) => count === 1);
+
+  const harnessWarmVerified = Boolean(
+    warmPairs.length > 0
+    && rawHarnessWarm
+    && harnessSpawnCount === 1
+    && harnessInitCount === 1
+    && harnessSinglePid !== null
+    && rawHarnessWarm.allProcessAliveDuringWarm === true
+    && rawHarnessWarm.workerPidMatchesHarnessPid === true
+    && harnessWarmConsistentWithPairs
+  );
+
+  // Derive warm residency from harness-measured process handle evidence, never worker self-report alone.
+  const dopplerWarmResident = input.executionResidency?.dopplerWarmResident === true && harnessWarmVerified;
+
+  // Derive cold fresh-process residency for Doppler from per-pair PID evidence:
+  // every cold pair must report matching positive integer workerPid === harnessPid,
+  // all cold PIDs must be distinct, and none may reuse the warm worker PID.
+  const coldDopplerPids = [];
+  let coldDopplerPidsValid = true;
+  for (const pair of coldPairs) {
+    const wPid = pair?.doppler?.workerPid;
+    const hPid = pair?.doppler?.harnessPid;
+    if (!Number.isInteger(wPid) || wPid <= 0 || !Number.isInteger(hPid) || hPid <= 0 || wPid !== hPid) {
+      coldDopplerPidsValid = false;
+    } else {
+      coldDopplerPids.push(wPid);
+    }
+  }
+  const distinctColdDopplerPids = [...new Set(coldDopplerPids)];
+  const warmPidSet = new Set(warmDopplerWorkerPids);
+  if (harnessSinglePid !== null) warmPidSet.add(harnessSinglePid);
+  const coldReusesWarmPid = distinctColdDopplerPids.some((pid) => warmPidSet.has(pid));
+  const dopplerColdPidEvidenceVerified = coldPairs.length === 0
+    || (coldDopplerPidsValid
+      && distinctColdDopplerPids.length === coldPairs.length
+      && !coldReusesWarmPid);
+  const dopplerColdFreshProcessPerPair = input.executionResidency?.dopplerColdFreshProcessPerPair === true
+    && dopplerColdPidEvidenceVerified;
+
   const executionResidency = {
-    dopplerWarmResident: input.executionResidency?.dopplerWarmResident === true,
+    dopplerWarmResident,
+    warmDopplerWorkerPid: harnessWarmVerified ? harnessSinglePid : null,
+    warmDopplerDistinctWorkerPids: [...new Set(warmDopplerWorkerPids)],
+    warmDopplerLoadCountConsistent: warmPairs.length > 0
+      && warmDopplerLoadCounts.length === warmPairs.length
+      && warmDopplerLoadCounts.every((count) => count === 1),
+    harnessWarmResidency: {
+      observedPids: harnessObservedPids,
+      harnessSpawnCount,
+      harnessInitCount,
+      allProcessAliveDuringWarm: rawHarnessWarm?.allProcessAliveDuringWarm === true,
+      workerPidMatchesHarnessPid: rawHarnessWarm?.workerPidMatchesHarnessPid === true,
+      verified: harnessWarmVerified,
+    },
     llamacppColdFreshProcessPerPair: input.executionResidency?.llamacppColdFreshProcessPerPair === true,
+    dopplerColdFreshProcessPerPair,
+    coldDopplerDistinctWorkerPids: distinctColdDopplerPids,
     coldIncludesModelLoad: coldPairs.length === 0 || cold.missingColdModelLoadCount === 0,
-    coldBoundariesMatched: coldBoundaries.matched,
+    coldBoundariesMatched: derivedColdBoundariesMatched,
     coldBoundaries,
   };
 
   const provenance = {
     serverManagedByHarness: input.provenance?.serverManagedByHarness === true,
+    dopplerWorkerManagedByHarness: input.provenance?.dopplerWorkerManagedByHarness === true,
     ggufSha256Verified: input.provenance?.ggufSha256Verified === true,
     dopplerSha256Verified: input.provenance?.dopplerSha256Verified === true,
   };
@@ -1070,6 +1246,9 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   if (coldPairs.length > 0 && !executionResidency.llamacppColdFreshProcessPerPair) {
     claimGateFailures.push('llamacpp-cold-not-fresh-process');
   }
+  if (coldPairs.length > 0 && !executionResidency.dopplerColdFreshProcessPerPair) {
+    claimGateFailures.push('doppler-cold-not-fresh-process');
+  }
   if (coldPairs.length > 0 && !executionResidency.coldIncludesModelLoad) {
     claimGateFailures.push('cold-model-load-missing');
   }
@@ -1078,6 +1257,9 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   }
   if (!provenance.serverManagedByHarness) {
     claimGateFailures.push('unmanaged-attached-llamacpp-server');
+  }
+  if (!provenance.dopplerWorkerManagedByHarness) {
+    claimGateFailures.push('unmanaged-doppler-worker');
   }
   if (!provenance.ggufSha256Verified) {
     claimGateFailures.push('gguf-sha256-unverified');
@@ -1104,6 +1286,7 @@ export function evaluateGoal5NativeLlamaCpp(input) {
     coldBoundariesMatched: coldPairs.length === 0 || executionResidency.coldBoundariesMatched,
     sufficientPairedSamples: hasSufficientPairedSamples,
     provenanceVerified: provenance.serverManagedByHarness
+      && provenance.dopplerWorkerManagedByHarness
       && provenance.ggufSha256Verified
       && provenance.dopplerSha256Verified,
     failures: claimGateFailures,

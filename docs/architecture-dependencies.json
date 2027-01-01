@@ -1087,6 +1087,7 @@
         "tools/document-search-recovery-checks.js",
         "tools/document-view.js",
         "tools/documents.js",
+        "tools/doppler-resident-worker.js",
         "tools/emit-training-contract-delta.js",
         "tools/evaluate-document-search-corpus.js",
         "tools/evaluate-routing-aware-acceptance.js",
@@ -9831,7 +9832,7 @@
     {
       "file": "tools/compare-native-llamacpp.js",
       "kind": "dynamic",
-      "line": 1301,
+      "line": 1878,
       "expression": "import(pathToFileURL(path.resolve(flags['doppler-runner'])).href)"
     },
     {

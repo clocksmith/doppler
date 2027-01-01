@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
+  GOAL5_COLD_SPAN_STEPS,
   GOAL5_NATIVE_LLAMACPP_SCHEMA,
   GOAL5_PARITY_TOLERANCE_RATIO,
   assertPrecisionTrackEligible,
@@ -14,9 +16,11 @@ import {
   evaluateGoal5NativeLlamaCpp,
   evaluatePrecisionTrackEligibility,
   studentTCritical95,
+  validateColdSpanRecord,
   validateDeclaredCellMetadata,
 } from '../../benchmarks/runners/goal5-native-llamacpp-contract.js';
 import {
+  SYMMETRIC_COLD_SPAN_LABEL,
   buildDopplerCliArgs,
   buildDopplerCliConfig,
   buildLlamaServerArgs,
@@ -31,6 +35,13 @@ import {
   runGoal5NativeComparison,
   runPreflightChecks,
 } from '../../tools/compare-native-llamacpp.js';
+import {
+  WORKER_PROTOCOL_PREFIX,
+  auditLogitsFloat32Array,
+  formatWorkerProtocolLine,
+  formatWorkerRunResult,
+  parseWorkerProtocolLine,
+} from '../../tools/doppler-resident-worker.js';
 import { buildRequest } from '../../src/cli/doppler-cli.js';
 import { applyRuntimeInputs } from '../../src/tooling/command-runtime-execution.js';
 import {
@@ -78,6 +89,7 @@ function makeCell(ggufSha, overrides = {}) {
 
 function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {}) {
   const order = pairIndex % 2 === 0 ? 'AB' : 'BA';
+  const phase = overrides.phase ?? 'warm';
   const promptTokenIds = overrides.promptTokenIds ?? [101, 202, 303, 404];
   const requestedMaxTokens = overrides.requestedMaxTokens ?? 8;
   const generatedTokenIds = overrides.generatedTokenIds ?? [11, 12, 13, 14, 15, 16, 17, 18];
@@ -85,7 +97,25 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
     promptTokenIds,
     generatedTokenIds,
     generatedTokenCount: generatedTokenIds.length,
-    modelLoadMs: overrides.phase === 'cold' ? 120 : null,
+    modelLoadMs: phase === 'cold' ? 120 : null,
+    ...(phase === 'cold' ? {
+      workerPid: 5000 + pairIndex,
+      harnessPid: 5000 + pairIndex,
+      loadCount: 1,
+      coldSpan: {
+        steps: [...GOAL5_COLD_SPAN_STEPS],
+        timestampsMs: {
+          'process-start': 0,
+          'model-load': 5,
+          ready: 120,
+          'first-request': 120 + dopplerE2eMs,
+        },
+      },
+    } : {
+      workerPid: 4242,
+      harnessPid: 4242,
+      loadCount: 1,
+    }),
     firstTokenMs: dopplerE2eMs * 0.25,
     prefillMs: dopplerE2eMs * 0.2,
     prefillTokensPerSec: (promptTokenIds.length / (dopplerE2eMs * 0.2)) * 1000,
@@ -105,7 +135,18 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
     promptTokenIds,
     generatedTokenIds,
     generatedTokenCount: generatedTokenIds.length,
-    modelLoadMs: overrides.phase === 'cold' ? 100 : null,
+    modelLoadMs: phase === 'cold' ? 100 : null,
+    ...(phase === 'cold' ? {
+      coldSpan: {
+        steps: [...GOAL5_COLD_SPAN_STEPS],
+        timestampsMs: {
+          'process-start': 0,
+          'model-load': 5,
+          ready: 100,
+          'first-request': 100 + llamacppE2eMs,
+        },
+      },
+    } : {}),
     firstTokenMs: llamacppE2eMs * 0.25,
     prefillMs: llamacppE2eMs * 0.2,
     prefillTokensPerSec: (promptTokenIds.length / (llamacppE2eMs * 0.2)) * 1000,
@@ -122,7 +163,7 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
     qualityMissReason: null,
   };
   return {
-    phase: overrides.phase ?? 'warm',
+    phase,
     pairIndex,
     order,
     promptTokenIds,
@@ -139,16 +180,25 @@ function makeQualifiedSyntheticUnitFixture(ggufSha, overrides = {}) {
     cell: makeCell(ggufSha),
     provenance: {
       serverManagedByHarness: true,
+      dopplerWorkerManagedByHarness: true,
       ggufSha256Verified: true,
       dopplerSha256Verified: true,
     },
     executionResidency: {
       dopplerWarmResident: true,
       llamacppColdFreshProcessPerPair: true,
+      dopplerColdFreshProcessPerPair: true,
       coldBoundariesMatched: true,
       coldBoundaries: {
-        dopplerSpan: 'synthetic-unit-fixture-matched-cold-span',
-        llamacppSpan: 'synthetic-unit-fixture-matched-cold-span',
+        dopplerSpan: SYMMETRIC_COLD_SPAN_LABEL,
+        llamacppSpan: SYMMETRIC_COLD_SPAN_LABEL,
+      },
+      harnessWarmResidency: {
+        observedPids: [4242],
+        harnessSpawnCount: 1,
+        harnessInitCount: 1,
+        allProcessAliveDuringWarm: true,
+        workerPidMatchesHarnessPid: true,
       },
     },
     sharedContract: {
@@ -157,6 +207,19 @@ function makeQualifiedSyntheticUnitFixture(ggufSha, overrides = {}) {
     },
     ...overrides,
   };
+}
+
+async function allocateEphemeralPort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close((closeErr) => (closeErr ? reject(closeErr) : resolve(port)));
+    });
+  });
 }
 
 async function startMockLlamaServer(behavior) {
@@ -1252,11 +1315,12 @@ try {
     assert.ok(coldNotFreshEval.claimGates.failures.includes('llamacpp-cold-not-fresh-process'));
     assert.ok(coldNotFreshEval.claimGates.failures.includes('cold-model-load-missing'));
 
-    // B4: Unmanaged attached server & skipped SHA-256 verification -> non-claimable
+    // B4: Unmanaged attached server, unmanaged worker & skipped SHA-256 verification -> non-claimable
     for (const [override, expectedFailure] of [
-      [{ provenance: { serverManagedByHarness: false, ggufSha256Verified: true, dopplerSha256Verified: true } }, 'unmanaged-attached-llamacpp-server'],
-      [{ provenance: { serverManagedByHarness: true, ggufSha256Verified: false, dopplerSha256Verified: true } }, 'gguf-sha256-unverified'],
-      [{ provenance: { serverManagedByHarness: true, ggufSha256Verified: true, dopplerSha256Verified: false } }, 'doppler-sha256-unverified'],
+      [{ provenance: { serverManagedByHarness: false, dopplerWorkerManagedByHarness: true, ggufSha256Verified: true, dopplerSha256Verified: true } }, 'unmanaged-attached-llamacpp-server'],
+      [{ provenance: { serverManagedByHarness: true, dopplerWorkerManagedByHarness: false, ggufSha256Verified: true, dopplerSha256Verified: true } }, 'unmanaged-doppler-worker'],
+      [{ provenance: { serverManagedByHarness: true, dopplerWorkerManagedByHarness: true, ggufSha256Verified: false, dopplerSha256Verified: true } }, 'gguf-sha256-unverified'],
+      [{ provenance: { serverManagedByHarness: true, dopplerWorkerManagedByHarness: true, ggufSha256Verified: true, dopplerSha256Verified: false } }, 'doppler-sha256-unverified'],
     ]) {
       const resProv = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
         ...override,
@@ -1414,6 +1478,561 @@ try {
       assert.throws(() => process.kill(orphanPid, 0), { code: 'ESRCH' });
     } finally {
       await new Promise((resolve) => realShapedServer.close(resolve));
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 13. Resident Doppler worker pure helpers, tamper-proof cold/warm derivation,
+  //     symmetric cold/warm process lifecycle, post-timed logit audit, & orphan guard
+  // -------------------------------------------------------------------------
+  {
+    // 13a. Pure worker helpers (zero GPU)
+    assert.equal(parseWorkerProtocolLine('noisy stdout log line'), null);
+    assert.deepEqual(
+      parseWorkerProtocolLine(formatWorkerProtocolLine({ id: 7, ok: true }).trim()),
+      { id: 7, ok: true }
+    );
+    assert.throws(() => parseWorkerProtocolLine(`${WORKER_PROTOCOL_PREFIX}{broken`));
+
+    const finiteAudit = auditLogitsFloat32Array(new Float32Array([0.1, -1.5, 42.0]));
+    assert.deepEqual(finiteAudit, { elementCount: 3, nanCount: 0, infCount: 0, allFinite: true });
+    const nanAudit = auditLogitsFloat32Array(new Float32Array([1.0, Number.NaN, -0.5, Number.NaN]));
+    assert.deepEqual(nanAudit, { elementCount: 4, nanCount: 2, infCount: 0, allFinite: false });
+    const infAudit = auditLogitsFloat32Array(new Float32Array([Number.POSITIVE_INFINITY, 0, Number.NEGATIVE_INFINITY]));
+    assert.deepEqual(infAudit, { elementCount: 3, nanCount: 0, infCount: 2, allFinite: false });
+    assert.throws(() => auditLogitsFloat32Array([1, 2, 3]), /Float32Array/);
+
+    const formattedWorkerRun = formatWorkerRunResult({
+      output: 'hello',
+      promptTokenIds: [10, 20],
+      tokenIds: [101, 102, 103, 104],
+      phase: {
+        totalMs: 92,
+        ttftMs: 21,
+        prefillMs: 18,
+        decodeMs: 74,
+        prefillTokensPerSec: 111.1,
+        decodeTokensPerSec: 54.0,
+        stopReason: 'max_tokens',
+      },
+    }, {
+      modelLoadMs: 250,
+      deviceInfo: { adapterInfo: { vendor: 'apple', architecture: 'apple-m3' } },
+      phase: 'cold',
+      maxTokens: 4,
+      workerPid: 9999,
+      loadCount: 1,
+      runCount: 1,
+    });
+    assert.equal(formattedWorkerRun.pid, 9999);
+    assert.equal(formattedWorkerRun.loadCount, 1);
+    assert.equal(formattedWorkerRun.result.timing.totalRunMs, 92);
+    assert.equal(formattedWorkerRun.result.timing.modelLoadMs, 250);
+    assert.deepEqual(formattedWorkerRun.result.metrics.referenceTranscript.tokens.ids, [101, 102, 103, 104]);
+    assert.throws(
+      () => formatWorkerRunResult({ output: '', tokenIds: [1], phase: { totalMs: null } }, { phase: 'warm' }),
+      /totalMs/
+    );
+
+    // 13b. Derived coldBoundariesMatched & harness-measured warm residency tamper tests
+    assert.equal(
+      validateColdSpanRecord({
+        steps: [...GOAL5_COLD_SPAN_STEPS],
+        timestampsMs: { 'process-start': 10, 'model-load': 5, ready: 20, 'first-request': 30 },
+      }).valid,
+      false
+    );
+    // Zero-duration degenerate coldSpan stub (0, 0, 0, 0) MUST be rejected
+    assert.equal(
+      validateColdSpanRecord({
+        steps: [...GOAL5_COLD_SPAN_STEPS],
+        timestampsMs: { 'process-start': 0, 'model-load': 0, ready: 0, 'first-request': 0 },
+      }).valid,
+      false
+    );
+
+    // Caller setting coldBoundariesMatched=true with mismatched spans MUST still be rejected
+    const forgedColdSpanLabels = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: [makeSyntheticPair(0, 85, 100, { phase: 'cold' })],
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+      executionResidency: {
+        dopplerWarmResident: true,
+        llamacppColdFreshProcessPerPair: true,
+        dopplerColdFreshProcessPerPair: true,
+        coldBoundariesMatched: true,
+        coldBoundaries: {
+          dopplerSpan: 'initializeInference-only',
+          llamacppSpan: 'process-spawn-to-health',
+        },
+        harnessWarmResidency: {
+          observedPids: [4242],
+          harnessSpawnCount: 1,
+          harnessInitCount: 1,
+          allProcessAliveDuringWarm: true,
+          workerPidMatchesHarnessPid: true,
+        },
+      },
+    }));
+    assert.equal(forgedColdSpanLabels.executionResidency.coldBoundariesMatched, false);
+    assert.equal(forgedColdSpanLabels.claimable, false);
+    assert.ok(forgedColdSpanLabels.claimGates.failures.includes('cold-boundary-unmatched'));
+
+    // Caller setting coldBoundariesMatched=true with missing/non-monotonic cold step timestamps MUST be rejected
+    const badColdStepTimestamps = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: [makeSyntheticPair(0, 85, 100, {
+        phase: 'cold',
+        doppler: {
+          coldSpan: {
+            steps: [...GOAL5_COLD_SPAN_STEPS],
+            timestampsMs: { 'process-start': 100, 'model-load': 50, ready: 120, 'first-request': 200 },
+          },
+        },
+      })],
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    }));
+    assert.equal(badColdStepTimestamps.executionResidency.coldBoundariesMatched, false);
+    assert.equal(badColdStepTimestamps.claimable, false);
+    assert.ok(badColdStepTimestamps.claimGates.failures.includes('cold-boundary-unmatched'));
+
+    // Worker self-reporting loadCount=1 when harnessSpawnCount > 1 OR PID changes mid-warm OR loadCount !== 1 -> rejected
+    const multiSpawnWarm = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+      executionResidency: {
+        dopplerWarmResident: true,
+        llamacppColdFreshProcessPerPair: true,
+        dopplerColdFreshProcessPerPair: true,
+        coldBoundaries: { dopplerSpan: SYMMETRIC_COLD_SPAN_LABEL, llamacppSpan: SYMMETRIC_COLD_SPAN_LABEL },
+        harnessWarmResidency: {
+          observedPids: [4242],
+          harnessSpawnCount: 2,
+          harnessInitCount: 2,
+          allProcessAliveDuringWarm: true,
+          workerPidMatchesHarnessPid: true,
+        },
+      },
+    }));
+    assert.equal(multiSpawnWarm.executionResidency.dopplerWarmResident, false);
+    assert.equal(multiSpawnWarm.claimable, false);
+    assert.ok(multiSpawnWarm.claimGates.failures.includes('doppler-warm-not-resident'));
+
+    const pidFlipWarm = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, {
+        doppler: { workerPid: i === 3 ? 9999 : 4242, harnessPid: 4242, loadCount: 1 },
+      })),
+    }));
+    assert.equal(pidFlipWarm.executionResidency.dopplerWarmResident, false);
+    assert.ok(pidFlipWarm.claimGates.failures.includes('doppler-warm-not-resident'));
+
+    const reloadMidWarm = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, {
+        doppler: { workerPid: 4242, harnessPid: 4242, loadCount: i === 4 ? 2 : 1 },
+      })),
+    }));
+    assert.equal(reloadMidWarm.executionResidency.dopplerWarmResident, false);
+    assert.ok(reloadMidWarm.claimGates.failures.includes('doppler-warm-not-resident'));
+
+    // Omitted per-pair workerPid/harnessPid/loadCount on warm pairs MUST fail doppler-warm-not-resident (no length===0 bypass)
+    const omittedWarmPerPairEvidence = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, {
+        doppler: { workerPid: null, harnessPid: null, loadCount: null },
+      })),
+    }));
+    assert.equal(omittedWarmPerPairEvidence.executionResidency.dopplerWarmResident, false);
+    assert.equal(omittedWarmPerPairEvidence.claimable, false);
+    assert.ok(omittedWarmPerPairEvidence.claimGates.failures.includes('doppler-warm-not-resident'));
+
+    // Duplicate cold Doppler PIDs across cold pairs -> fails doppler-cold-not-fresh-process
+    const duplicateColdPids = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: [
+        makeSyntheticPair(0, 85, 100, { phase: 'cold', doppler: { workerPid: 5000, harnessPid: 5000 } }),
+        makeSyntheticPair(1, 85, 100, { phase: 'cold', doppler: { workerPid: 5000, harnessPid: 5000 } }),
+      ],
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    }));
+    assert.equal(duplicateColdPids.executionResidency.dopplerColdFreshProcessPerPair, false);
+    assert.equal(duplicateColdPids.claimable, false);
+    assert.ok(duplicateColdPids.claimGates.failures.includes('doppler-cold-not-fresh-process'));
+
+    // Cold Doppler PID reusing warm worker PID (4242) -> fails doppler-cold-not-fresh-process
+    const coldReusesWarmPid = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: [
+        makeSyntheticPair(0, 85, 100, { phase: 'cold', doppler: { workerPid: 4242, harnessPid: 4242 } }),
+      ],
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    }));
+    assert.equal(coldReusesWarmPid.executionResidency.dopplerColdFreshProcessPerPair, false);
+    assert.equal(coldReusesWarmPid.claimable, false);
+    assert.ok(coldReusesWarmPid.claimGates.failures.includes('doppler-cold-not-fresh-process'));
+
+    // Probe Q2: all-pairs logit-finiteness gate MUST reject unaudited cold pairs even when warm pairs are verified
+    const unauditedColdDoppler = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, {
+        phase: 'cold',
+        doppler: { nanLogitCount: null, infLogitCount: null, logitFinitenessVerified: false },
+      })),
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    }));
+    assert.equal(unauditedColdDoppler.claimable, false);
+    assert.equal(unauditedColdDoppler.claimGatePassed, false);
+    assert.ok(unauditedColdDoppler.claimGates.failures.includes('numeric-telemetry-unverified'));
+    assert.equal(unauditedColdDoppler.numericTelemetry.dopplerLogitFinitenessVerified, false);
+    assert.equal(unauditedColdDoppler.numericTelemetry.llamacppLogitFinitenessVerified, true);
+    assert.equal(unauditedColdDoppler.numericTelemetry.byPhase.cold.dopplerLogitFinitenessVerified, false);
+    assert.equal(unauditedColdDoppler.numericTelemetry.byPhase.warm.dopplerLogitFinitenessVerified, true);
+
+    // Forged logitFinitenessVerified=true with null counts on cold Doppler MUST still fail closed
+    const forgedColdDopplerFlag = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, {
+        phase: 'cold',
+        doppler: { nanLogitCount: null, infLogitCount: null, logitFinitenessVerified: true },
+      })),
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    }));
+    assert.equal(forgedColdDopplerFlag.claimable, false);
+    assert.ok(forgedColdDopplerFlag.claimGates.failures.includes('numeric-telemetry-unverified'));
+    assert.equal(forgedColdDopplerFlag.numericTelemetry.byPhase.cold.dopplerLogitFinitenessVerified, false);
+
+    // Unaudited cold llama.cpp pairs MUST also fail all-pairs logit-finiteness gate
+    const unauditedColdLlama = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, {
+        phase: 'cold',
+        llamacpp: { nanLogitCount: null, infLogitCount: null, logitFinitenessVerified: false },
+      })),
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    }));
+    assert.equal(unauditedColdLlama.claimable, false);
+    assert.ok(unauditedColdLlama.claimGates.failures.includes('numeric-telemetry-unverified'));
+    assert.equal(unauditedColdLlama.numericTelemetry.llamacppLogitFinitenessVerified, false);
+    assert.equal(unauditedColdLlama.numericTelemetry.byPhase.cold.llamacppLogitFinitenessVerified, false);
+    assert.equal(unauditedColdLlama.numericTelemetry.byPhase.warm.llamacppLogitFinitenessVerified, true);
+
+    // Positive control: all 6 cold + 6 warm pairs audited -> claimable=true and both phases verified
+    const allPhasesAudited = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, { phase: 'cold' })),
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    }));
+    assert.equal(allPhasesAudited.claimable, true);
+    assert.deepEqual(allPhasesAudited.claimGates.failures, []);
+    assert.equal(allPhasesAudited.numericTelemetry.dopplerLogitFinitenessVerified, true);
+    assert.equal(allPhasesAudited.numericTelemetry.llamacppLogitFinitenessVerified, true);
+    assert.equal(allPhasesAudited.numericTelemetry.byPhase.cold.dopplerLogitFinitenessVerified, true);
+    assert.equal(allPhasesAudited.numericTelemetry.byPhase.warm.dopplerLogitFinitenessVerified, true);
+
+    // 13c. Real spawned Node JSON-lines resident worker + real spawned mock llama-server
+    const workerEventsLog = path.join(tempRoot, 'worker-events.ndjson');
+    const fakeWorkerPath = path.join(tempRoot, 'fake-doppler-worker.js');
+    await fs.writeFile(fakeWorkerPath, [
+      'import fs from "node:fs";',
+      'import readline from "node:readline";',
+      `const PREFIX = ${JSON.stringify(WORKER_PROTOCOL_PREFIX)};`,
+      `const LOG_PATH = ${JSON.stringify(workerEventsLog)};`,
+      'let loadCount = 0;',
+      'let runCount = 0;',
+      'function writeFrame(obj) { process.stdout.write(PREFIX + JSON.stringify(obj) + "\\n"); }',
+      'function logEvent(evt) { fs.appendFileSync(LOG_PATH, JSON.stringify({ ts: Date.now(), pid: process.pid, ...evt }) + "\\n"); }',
+      'process.stdout.write("[noise] worker booted on stdout\\n");',
+      'const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });',
+      'for await (const raw of rl) {',
+      '  const line = raw.trim();',
+      '  if (!line) continue;',
+      '  const msg = JSON.parse(line);',
+      '  logEvent({ cmd: msg.cmd, phase: msg.phase ?? null });',
+      '  if (msg.cmd === "init") {',
+      '    loadCount = 1;',
+      '    writeFrame({ id: msg.id, ok: true, pid: process.pid, loadCount, modelLoadMs: 35, deviceInfo: { adapterInfo: { vendor: "apple", architecture: "apple-m3" } } });',
+      '  } else if (msg.cmd === "tokenize") {',
+      '    writeFrame({ id: msg.id, ok: true, pid: process.pid, promptTokenIds: [10, 20, 30, 40] });',
+      '  } else if (msg.cmd === "run") {',
+      '    runCount += 1;',
+      '    const tokens = Array.from({ length: msg.maxTokens }, (_, i) => 100 + i);',
+      '    writeFrame({',
+      '      id: msg.id, ok: true, pid: process.pid, loadCount, runCount,',
+      '      result: {',
+      '        output: "ok",',
+      '        deviceInfo: { adapterInfo: { vendor: "apple", architecture: "apple-m3" } },',
+      '        timing: { modelLoadMs: msg.phase === "cold" ? 35 : null, firstTokenMs: 18, prefillMs: 15, prefillTokensPerSec: 266.7, decodeMs: 75, decodeTokensPerSec: 106.7, totalRunMs: 90 },',
+      '        metrics: { totalRunMs: 90, medianPrefillTokensPerSec: 266.7, decodeTokensPerSec: 106.7, referenceTranscript: { prompt: { ids: [10, 20, 30, 40] }, tokens: { ids: tokens }, output: { tokensGenerated: tokens.length, stopReason: "max_tokens" } } },',
+      '      },',
+      '    });',
+      '  } else if (msg.cmd === "auditLogits") {',
+      '    const mode = process.env.GOAL5_FAKE_AUDIT_MODE || "match";',
+      '    const isColdOnlyDiverge = mode === "cold-diverge" && runCount === 1;',
+      '    const isColdOnlyNan = mode === "cold-nan" && runCount === 1;',
+      '    const tokens = (mode === "diverge" || isColdOnlyDiverge)',
+      '      ? Array.from({ length: msg.maxTokens }, (_, i) => 900 + i)',
+      '      : Array.from({ length: msg.maxTokens }, (_, i) => 100 + i);',
+      '    const nanLogitCount = (mode === "nan" || isColdOnlyNan) ? 2 : 0;',
+      '    const infLogitCount = mode === "inf" ? 3 : 0;',
+      '    writeFrame({ id: msg.id, ok: true, pid: process.pid, generatedTokenIds: tokens, nanLogitCount, infLogitCount, stepsAudited: tokens.length, logitFinitenessVerified: true, auditMode: "post-timed-separate-pass" });',
+      '  } else if (msg.cmd === "shutdown") {',
+      '    writeFrame({ id: msg.id, ok: true, pid: process.pid });',
+      '    process.exit(0);',
+      '  }',
+      '}',
+    ].join('\n'));
+
+    const fakeManagedLlamaPath = path.join(tempRoot, 'fake-managed-llama-server.js');
+    await fs.writeFile(fakeManagedLlamaPath, [
+      `#!${process.execPath}`,
+      'import http from "node:http";',
+      'const portIdx = process.argv.indexOf("--port");',
+      'const port = Number(process.argv[portIdx + 1]);',
+      'process.stderr.write("ggml_metal_init\\nllm_load_tensors: offloaded 33/33 layers to GPU\\n");',
+      'const server = http.createServer(async (req, res) => {',
+      '  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ status: "ok" })); return; }',
+      '  if (req.method === "GET" && req.url === "/props") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ backend: "metal", n_gpu_layers: 99 })); return; }',
+      '  let raw = ""; for await (const c of req) raw += c; const body = raw ? JSON.parse(raw) : {};',
+      '  if (req.method === "POST" && req.url === "/tokenize") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ tokens: [10, 20, 30, 40] })); return; }',
+      '  if (req.method === "POST" && req.url === "/completion") {',
+      '    const toks = Array.from({ length: body.n_predict }, (_, i) => 100 + i);',
+      '    res.writeHead(200, { "content-type": "text/event-stream" });',
+      '    res.write("data: " + JSON.stringify({ content: "ok", tokens: toks, stop: true, stop_type: "limit", timings: { prompt_ms: 20, prompt_per_second: 200, predicted_ms: 80, predicted_per_second: 100 } }) + "\\n\\n");',
+      '    res.end(); return;',
+      '  }',
+      '  res.writeHead(404); res.end();',
+      '});',
+      'process.on("SIGTERM", () => { server.close(() => process.exit(0)); });',
+      'server.listen(port, "127.0.0.1");',
+    ].join('\n'), { mode: 0o755 });
+
+    const managedPort = await allocateEphemeralPort();
+    const residentReport = await runGoal5NativeComparison({
+      cell: makeCell(ggufSha),
+      dopplerMode: 'resident',
+      dopplerWorkerPath: fakeWorkerPath,
+      llamaServerPath: fakeManagedLlamaPath,
+      port: managedPort,
+      ggufPath,
+      dopplerModelDir,
+      maxTokens: 4,
+      coldPairs: 2,
+      warmupPairs: 1,
+      warmPairs: 6,
+      auditDopplerLogits: true,
+      expectedTokenIds: [100, 101, 102, 103],
+    });
+
+    // B4 guard: custom --doppler-worker forces mock + unmanaged-doppler-worker + claimable=false
+    assert.equal(residentReport.evidenceMode, 'mock');
+    assert.equal(residentReport.provenance.dopplerWorkerManagedByHarness, false);
+    assert.equal(residentReport.claimGatePassed, false);
+    assert.equal(residentReport.claimable, false);
+    assert.ok(residentReport.claimGates.failures.includes('unmanaged-doppler-worker'));
+
+    // Resident warm lifecycle: all 6 warm pairs served by SAME workerPid === harnessPid, loadCount === 1, runCount increments
+    const warmPids = residentReport.rawSamples.warm.map((p) => p.doppler.workerPid);
+    const warmHarnessPids = residentReport.rawSamples.warm.map((p) => p.doppler.harnessPid);
+    const warmRunCounts = residentReport.rawSamples.warm.map((p) => p.doppler.runCount);
+    assert.equal(new Set(warmPids).size, 1);
+    assert.deepEqual(warmPids, warmHarnessPids);
+    assert.deepEqual(residentReport.rawSamples.warm.map((p) => p.doppler.loadCount), [1, 1, 1, 1, 1, 1]);
+    assert.deepEqual(warmRunCounts, [2, 3, 4, 5, 6, 7]);
+    assert.equal(residentReport.executionResidency.dopplerWarmResident, true);
+    assert.equal(residentReport.executionResidency.harnessWarmResidency.verified, true);
+    assert.equal(residentReport.executionResidency.harnessWarmResidency.harnessSpawnCount, 1);
+    assert.equal(residentReport.executionResidency.harnessWarmResidency.harnessInitCount, 1);
+
+    // Cold lifecycle: cold pairs 0 and 1 have distinct workerPids different from warm workerPid, symmetric cold spans validated
+    const coldPid0 = residentReport.rawSamples.cold[0].doppler.workerPid;
+    const coldPid1 = residentReport.rawSamples.cold[1].doppler.workerPid;
+    assert.notEqual(coldPid0, coldPid1);
+    assert.notEqual(coldPid0, warmPids[0]);
+    assert.notEqual(coldPid1, warmPids[0]);
+    assert.equal(residentReport.executionResidency.coldBoundariesMatched, true);
+    assert.equal(residentReport.executionResidency.coldBoundaries.validationErrors.length, 0);
+    assert.equal(validateColdSpanRecord(residentReport.rawSamples.cold[0].doppler.coldSpan).valid, true);
+    assert.equal(validateColdSpanRecord(residentReport.rawSamples.cold[0].llamacpp.coldSpan).valid, true);
+
+    // Post-timed auditLogits: ran strictly AFTER each cold request AND strictly AFTER all 6 warm runs
+    const loggedEvents = (await fs.readFile(workerEventsLog, 'utf8'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l));
+    for (const coldPid of [coldPid0, coldPid1]) {
+      const coldPidEvents = loggedEvents.filter((evt) => evt.pid === coldPid);
+      assert.deepEqual(
+        coldPidEvents.map((evt) => evt.cmd),
+        ['init', 'run', 'auditLogits', 'shutdown']
+      );
+      assert.equal(coldPidEvents[1].phase, 'cold');
+    }
+    const warmPidEvents = loggedEvents.filter((evt) => evt.pid === warmPids[0]);
+    const lastWarmRunIdx = warmPidEvents.reduce((acc, evt, idx) => (evt.cmd === 'run' && evt.phase === 'warm' ? idx : acc), -1);
+    const warmAuditIdx = warmPidEvents.findIndex((evt) => evt.cmd === 'auditLogits');
+    assert.ok(lastWarmRunIdx >= 0 && warmAuditIdx > lastWarmRunIdx, 'warm auditLogits must execute strictly after all timed warm runs');
+    assert.equal(residentReport.dopplerLogitAudit.executedAfterWarmPairs, true);
+    assert.equal(residentReport.dopplerLogitAudit.tokenIdsMatchedAllWarmPairs, true);
+    assert.equal(residentReport.dopplerLogitAudit.coldAudits.length, 2);
+    assert.equal(residentReport.dopplerLogitAudit.coldAudits.every((entry) => entry.executedAfterColdRequest && entry.tokenIdsMatchedColdPair && entry.logitFinitenessVerified), true);
+    assert.equal(residentReport.dopplerLogitAudit.coldLogitFinitenessVerified, true);
+    assert.equal(residentReport.dopplerLogitAudit.warmLogitFinitenessVerified, true);
+    assert.equal(residentReport.dopplerLogitAudit.logitFinitenessVerified, true);
+    assert.equal(residentReport.numericTelemetry.byPhase.cold.dopplerLogitFinitenessVerified, true);
+    assert.equal(residentReport.numericTelemetry.byPhase.warm.dopplerLogitFinitenessVerified, true);
+    assert.equal(residentReport.numericTelemetry.dopplerLogitFinitenessVerified, true);
+    assert.equal(residentReport.rawSamples.cold[0].doppler.logitAuditMode, 'post-timed-separate-pass');
+    assert.equal(residentReport.rawSamples.cold[1].doppler.logitAuditMode, 'post-timed-separate-pass');
+
+    // Post-timed auditLogits divergence + NaN + Inf checks against loopback mock server
+    const auditMockServer = await startMockLlamaServer({
+      tokenize: () => [10, 20, 30, 40],
+      complete: (_idx, body) => ({
+        tokens: Array.from({ length: body.n_predict }, (_, i) => 100 + i),
+        endToEndMs: 100,
+        promptMs: 20,
+        predictedMs: 80,
+      }),
+    });
+    const prevAuditMode = process.env.GOAL5_FAKE_AUDIT_MODE;
+    try {
+      process.env.GOAL5_FAKE_AUDIT_MODE = 'diverge';
+      const divergeReport = await runGoal5NativeComparison({
+        cell: makeCell(ggufSha),
+        dopplerMode: 'resident',
+        dopplerWorkerPath: fakeWorkerPath,
+        llamacppUrl: auditMockServer.baseUrl,
+        ggufPath,
+        dopplerModelDir,
+        maxTokens: 4,
+        coldPairs: 0,
+        warmupPairs: 0,
+        warmPairs: 2,
+        auditDopplerLogits: true,
+      });
+      assert.equal(divergeReport.dopplerLogitAudit.tokenIdsMatchedAllWarmPairs, false);
+      assert.equal(divergeReport.numericTelemetry.dopplerLogitFinitenessVerified, false);
+      assert.ok(divergeReport.claimGates.failures.includes('numeric-telemetry-unverified'));
+
+      process.env.GOAL5_FAKE_AUDIT_MODE = 'nan';
+      const nanAuditReport = await runGoal5NativeComparison({
+        cell: makeCell(ggufSha),
+        dopplerMode: 'resident',
+        dopplerWorkerPath: fakeWorkerPath,
+        llamacppUrl: auditMockServer.baseUrl,
+        ggufPath,
+        dopplerModelDir,
+        maxTokens: 4,
+        coldPairs: 0,
+        warmupPairs: 0,
+        warmPairs: 2,
+        auditDopplerLogits: true,
+      });
+      assert.equal(nanAuditReport.anomalies.nanLogitCount, 2);
+      assert.equal(nanAuditReport.verdict.status, 'quality-gate-failed');
+      assert.deepEqual(nanAuditReport.verdict.failingEngines, ['doppler']);
+
+      process.env.GOAL5_FAKE_AUDIT_MODE = 'cold-diverge';
+      const coldDivergeReport = await runGoal5NativeComparison({
+        cell: makeCell(ggufSha),
+        dopplerMode: 'resident',
+        dopplerWorkerPath: fakeWorkerPath,
+        llamacppUrl: auditMockServer.baseUrl,
+        ggufPath,
+        dopplerModelDir,
+        maxTokens: 4,
+        coldPairs: 1,
+        warmupPairs: 0,
+        warmPairs: 2,
+        auditDopplerLogits: true,
+      });
+      assert.equal(coldDivergeReport.dopplerLogitAudit.warmLogitFinitenessVerified, true);
+      assert.equal(coldDivergeReport.dopplerLogitAudit.coldLogitFinitenessVerified, false);
+      assert.equal(coldDivergeReport.dopplerLogitAudit.logitFinitenessVerified, false);
+      assert.equal(coldDivergeReport.numericTelemetry.byPhase.warm.dopplerLogitFinitenessVerified, true);
+      assert.equal(coldDivergeReport.numericTelemetry.byPhase.cold.dopplerLogitFinitenessVerified, false);
+      assert.equal(coldDivergeReport.numericTelemetry.dopplerLogitFinitenessVerified, false);
+      assert.ok(coldDivergeReport.claimGates.failures.includes('numeric-telemetry-unverified'));
+
+      process.env.GOAL5_FAKE_AUDIT_MODE = 'cold-nan';
+      const coldNanReport = await runGoal5NativeComparison({
+        cell: makeCell(ggufSha),
+        dopplerMode: 'resident',
+        dopplerWorkerPath: fakeWorkerPath,
+        llamacppUrl: auditMockServer.baseUrl,
+        ggufPath,
+        dopplerModelDir,
+        maxTokens: 4,
+        coldPairs: 1,
+        warmupPairs: 0,
+        warmPairs: 2,
+        auditDopplerLogits: true,
+      });
+      assert.equal(coldNanReport.anomalies.nanLogitCount, 2);
+      assert.equal(coldNanReport.verdict.status, 'quality-gate-failed');
+      assert.deepEqual(coldNanReport.verdict.failingEngines, ['doppler']);
+
+      process.env.GOAL5_FAKE_AUDIT_MODE = 'inf';
+      const infAuditReport = await runGoal5NativeComparison({
+        cell: makeCell(ggufSha),
+        dopplerMode: 'resident',
+        dopplerWorkerPath: fakeWorkerPath,
+        llamacppUrl: auditMockServer.baseUrl,
+        ggufPath,
+        dopplerModelDir,
+        maxTokens: 4,
+        coldPairs: 0,
+        warmupPairs: 0,
+        warmPairs: 2,
+        auditDopplerLogits: true,
+      });
+      assert.equal(infAuditReport.anomalies.infLogitCount, 3);
+      assert.equal(infAuditReport.verdict.status, 'quality-gate-failed');
+      assert.deepEqual(infAuditReport.verdict.failingEngines, ['doppler']);
+
+      // Never-ready spawned Doppler worker MUST be killed cleanly on init timeout (zero orphan PID)
+      const neverReadyWorkerPidFile = path.join(tempRoot, 'never-ready-worker.pid');
+      const neverReadyWorkerPath = path.join(tempRoot, 'never-ready-doppler-worker.js');
+      await fs.writeFile(neverReadyWorkerPath, [
+        'import fs from "node:fs";',
+        `fs.writeFileSync(${JSON.stringify(neverReadyWorkerPidFile)}, String(process.pid));`,
+        'setInterval(() => {}, 1000);',
+      ].join('\n'));
+      await assert.rejects(
+        () => runGoal5NativeComparison({
+          cell: makeCell(ggufSha),
+          dopplerMode: 'resident',
+          dopplerWorkerPath: neverReadyWorkerPath,
+          llamacppUrl: auditMockServer.baseUrl,
+          ggufPath,
+          dopplerModelDir,
+          coldPairs: 0,
+          warmupPairs: 0,
+          warmPairs: 1,
+          workerInitTimeoutMs: 150,
+        }),
+        /timeout/
+      );
+      const deadWorkerPid = Number((await fs.readFile(neverReadyWorkerPidFile, 'utf8')).trim());
+      assert.ok(Number.isInteger(deadWorkerPid) && deadWorkerPid > 0);
+      assert.throws(() => process.kill(deadWorkerPid, 0), { code: 'ESRCH' });
+
+      // CLI --doppler-worker + --doppler-mode resident + --audit-doppler-logits end-to-end
+      process.env.GOAL5_FAKE_AUDIT_MODE = 'match';
+      const residentCellFile = path.join(tempRoot, 'cli-resident-cell.json');
+      await fs.writeFile(residentCellFile, JSON.stringify({ cell: makeCell(ggufSha) }));
+      const { stdout: cliResStdout } = await execFileAsync(process.execPath, [
+        path.resolve('tools/compare-native-llamacpp.js'),
+        '--cell', residentCellFile,
+        '--doppler-mode', 'resident',
+        '--doppler-worker', fakeWorkerPath,
+        '--audit-doppler-logits',
+        '--llamacpp-url', auditMockServer.baseUrl,
+        '--gguf', ggufPath,
+        '--doppler-model-dir', dopplerModelDir,
+        '--max-tokens', '4',
+        '--cold-pairs', '0',
+        '--warmup-pairs', '0',
+        '--warm-pairs', '2',
+      ]);
+      const cliResReceipt = JSON.parse(cliResStdout);
+      assert.equal(cliResReceipt.evidenceMode, 'mock');
+      assert.equal(cliResReceipt.claimable, false);
+      assert.ok(cliResReceipt.claimGates.failures.includes('unmanaged-doppler-worker'));
+      assert.equal(cliResReceipt.dopplerLogitAudit.logitFinitenessVerified, true);
+    } finally {
+      if (prevAuditMode === undefined) delete process.env.GOAL5_FAKE_AUDIT_MODE;
+      else process.env.GOAL5_FAKE_AUDIT_MODE = prevAuditMode;
+      await auditMockServer.close();
     }
   }
 } finally {

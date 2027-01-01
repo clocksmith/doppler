@@ -8,19 +8,26 @@ import path from 'node:path';
 import process from 'node:process';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import readline from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import {
+  GOAL5_COLD_SPAN_STEPS,
   GOAL5_NATIVE_LLAMACPP_SCHEMA,
   evaluateGoal5NativeLlamaCpp,
   evaluatePrecisionTrackEligibility,
   validateDeclaredCellMetadata,
 } from '../benchmarks/runners/goal5-native-llamacpp-contract.js';
+import { parseWorkerProtocolLine } from './doppler-resident-worker.js';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOPPLER_ROOT = path.resolve(__dirname, '..');
+export const CANONICAL_DOPPLER_WORKER_PATH = path.resolve(DOPPLER_ROOT, 'tools', 'doppler-resident-worker.js');
+export const SYMMETRIC_COLD_SPAN_LABEL = GOAL5_COLD_SPAN_STEPS.join('->');
+export const DEFAULT_DOPPLER_MODE = 'resident';
+export const DOPPLER_EXECUTION_MODES = Object.freeze(['resident', 'subprocess']);
 
 export const DEFAULT_SHARED_PROMPT = 'Summarize the key properties of matrix multiplication in two short sentences.';
 export const DEFAULT_MAX_TOKENS = 64;
@@ -41,6 +48,10 @@ export function usage() {
     '  --surface <surface>         Execution surface (overrides cell.surface; must be node-webgpu).',
     '  --precision-track <track>   equal-precision | practical-quantized.',
     '  --doppler-model-dir <dir>   Local Doppler RDRR model directory containing manifest.json and shards.',
+    '  --doppler-mode <mode>       resident | subprocess. Default: resident.',
+    '  --doppler-worker <path>     Custom Doppler resident worker script (forces mock + unmanaged-doppler-worker).',
+    '  --audit-doppler-logits      Run untimed post-request/post-warm Doppler logit finiteness audit (default on in resident mode).',
+    '  --no-audit-doppler-logits   Disable post-benchmark Doppler logit finiteness audit.',
     '  --runtime-profile <id>      Optional Doppler runtime profile id forwarded into request.runtimeProfile.',
     '  --gguf <path>               Local GGUF artifact path for llama.cpp.',
     '  --llama-server <path>       Path to llama-server executable (ignored when --llamacpp-url is passed).',
@@ -74,7 +85,13 @@ export function parseArgs(argv) {
       flags.help = true;
       continue;
     }
-    if (token === '--preflight-only' || token === '--dry-run' || token === '--record-gap') {
+    if (
+      token === '--preflight-only'
+      || token === '--dry-run'
+      || token === '--record-gap'
+      || token === '--audit-doppler-logits'
+      || token === '--no-audit-doppler-logits'
+    ) {
       flags[token.slice(2)] = true;
       continue;
     }
@@ -908,9 +925,259 @@ export function createSubprocessDopplerRunner({ modelDir, modelId, seed = DEFAUL
   };
 }
 
+function arraysEqualInt(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+export async function stopManagedChild(proc) {
+  if (!proc || proc.exitCode !== null) return;
+  proc.kill('SIGTERM');
+  const killTimeoutController = new AbortController();
+  try {
+    await Promise.race([
+      once(proc, 'exit'),
+      delay(5000, undefined, { ref: false, signal: killTimeoutController.signal }).catch(() => {}),
+    ]);
+  } finally {
+    killTimeoutController.abort();
+  }
+  if (proc.exitCode === null) proc.kill('SIGKILL');
+}
+
+export async function spawnManagedDopplerWorker({
+  workerPath = CANONICAL_DOPPLER_WORKER_PATH,
+  modelId,
+  modelDir,
+  runtimeProfile = null,
+  seed = DEFAULT_SEED,
+  prompt = DEFAULT_SHARED_PROMPT,
+  maxTokens = DEFAULT_MAX_TOKENS,
+  initTimeoutMs = 300_000,
+  commandTimeoutMs = 600_000,
+}) {
+  const resolvedWorker = path.resolve(workerPath);
+  const modelUrl = pathToFileURL(path.resolve(modelDir)).href;
+  const processStartMs = performance.now();
+  const proc = spawn(process.execPath, [resolvedWorker], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const modelLoadStartMs = performance.now();
+
+  let stderrLog = '';
+  proc.stderr?.on('data', (chunk) => {
+    if (stderrLog.length < 131_072) stderrLog += String(chunk);
+  });
+
+  const pending = new Map();
+  let nextId = 1;
+  const rl = readline.createInterface({
+    input: proc.stdout,
+    crlfDelay: Infinity,
+  });
+
+  const failAllPending = (reason) => {
+    for (const entry of pending.values()) {
+      entry.cleanup();
+      entry.reject(new Error(reason));
+    }
+    pending.clear();
+  };
+
+  rl.on('line', (line) => {
+    let message;
+    try {
+      message = parseWorkerProtocolLine(line);
+    } catch (error) {
+      failAllPending(`Malformed resident worker JSON frame: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (!message || typeof message !== 'object') return;
+    const entry = pending.get(message.id);
+    if (!entry) return;
+    pending.delete(message.id);
+    entry.cleanup();
+    if (message.ok === false) {
+      entry.reject(new Error(message.error || `Doppler resident worker command failed (id=${message.id}).`));
+    } else {
+      entry.resolve(message);
+    }
+  });
+
+  proc.on('error', (error) => {
+    failAllPending(`Doppler resident worker process error: ${error.message}`);
+  });
+  proc.on('exit', (code, signal) => {
+    const tail = stderrLog.trim() ? ` stderr: ${stderrLog.trim().slice(-500)}` : '';
+    failAllPending(`Doppler resident worker exited unexpectedly (code=${code}, signal=${signal}).${tail}`);
+  });
+
+  const sendCommand = (cmd, payload = {}, timeoutMs = commandTimeoutMs) => {
+    if (proc.exitCode !== null) {
+      return Promise.reject(new Error(`Doppler resident worker already exited (code=${proc.exitCode}).`));
+    }
+    const id = nextId;
+    nextId += 1;
+    return new Promise((resolve, reject) => {
+      const timeoutController = new AbortController();
+      const cleanup = () => {
+        timeoutController.abort();
+      };
+      pending.set(id, { resolve, reject, cleanup });
+      delay(timeoutMs, undefined, { ref: false, signal: timeoutController.signal })
+        .then(() => {
+          if (!pending.has(id)) return;
+          pending.delete(id);
+          const tail = stderrLog.trim() ? ` stderr: ${stderrLog.trim().slice(-500)}` : '';
+          reject(new Error(`Doppler resident worker "${cmd}" timeout after ${timeoutMs}ms.${tail}`));
+        })
+        .catch(() => {
+          // Aborted when command finished before timeout.
+        });
+
+      try {
+        proc.stdin.write(`${JSON.stringify({ id, cmd, ...payload })}\n`);
+      } catch (error) {
+        pending.delete(id);
+        cleanup();
+        reject(error);
+      }
+    });
+  };
+
+  const shutdown = async () => {
+    try {
+      if (proc.exitCode === null) {
+        await sendCommand('shutdown', {}, 1500).catch(() => {});
+      }
+    } finally {
+      rl.close();
+      await stopManagedChild(proc);
+    }
+  };
+
+  try {
+    const initReply = await sendCommand('init', {
+      modelId,
+      modelUrl,
+      runtimeProfile,
+      seed,
+      prompt,
+      maxTokens,
+    }, initTimeoutMs);
+    const readyAtMs = performance.now();
+    const readyMs = Math.max(0, readyAtMs - processStartMs);
+
+    return {
+      proc,
+      harnessPid: proc.pid,
+      initReply,
+      readyMs,
+      coldTimestampsStart: {
+        'process-start': processStartMs,
+        'model-load': modelLoadStartMs,
+        ready: readyAtMs,
+      },
+      async tokenize(content) {
+        const reply = await sendCommand('tokenize', { prompt: content });
+        if (!Array.isArray(reply.promptTokenIds) || !reply.promptTokenIds.every((t) => Number.isInteger(t))) {
+          throw new Error('Doppler resident worker tokenize did not return integer promptTokenIds.');
+        }
+        return [...reply.promptTokenIds];
+      },
+      async run({ phase, prompt: runPrompt, promptTokenIds, maxTokens: runMaxTokens, seed: runSeed }) {
+        const aliveBefore = proc.exitCode === null;
+        const harnessPidBefore = proc.pid;
+        const reply = await sendCommand('run', {
+          phase,
+          prompt: runPrompt,
+          maxTokens: runMaxTokens,
+          seed: runSeed ?? seed,
+        });
+        const firstRequestDoneMs = performance.now();
+        const aliveAfter = proc.exitCode === null;
+        const sample = extractDopplerSampleFromCliResult(reply, {
+          phase,
+          maxTokens: runMaxTokens,
+          promptTokenIds,
+        });
+        const workerPid = Number.isInteger(reply.pid) ? reply.pid : null;
+        const loadCount = Number.isInteger(reply.loadCount) ? reply.loadCount : null;
+        const runCount = Number.isInteger(reply.runCount) ? reply.runCount : null;
+        sample.workerPid = workerPid;
+        sample.harnessPid = harnessPidBefore;
+        sample.loadCount = loadCount;
+        sample.runCount = runCount;
+        sample.harnessAliveDuringRun = aliveBefore && aliveAfter;
+        if (phase === 'cold') {
+          sample.modelLoadMs = readyMs;
+          sample.coldSpan = {
+            steps: [...GOAL5_COLD_SPAN_STEPS],
+            timestampsMs: {
+              'process-start': processStartMs,
+              'model-load': modelLoadStartMs,
+              ready: readyAtMs,
+              'first-request': firstRequestDoneMs,
+            },
+          };
+        }
+        return sample;
+      },
+      async auditLogits({ prompt: auditPrompt, maxTokens: auditMaxTokens, seed: auditSeed }) {
+        const reply = await sendCommand('auditLogits', {
+          prompt: auditPrompt,
+          maxTokens: auditMaxTokens,
+          seed: auditSeed ?? seed,
+        });
+        return {
+          pid: Number.isInteger(reply.pid) ? reply.pid : null,
+          harnessPid: proc.pid,
+          generatedTokenIds: Array.isArray(reply.generatedTokenIds) ? [...reply.generatedTokenIds] : null,
+          nanLogitCount: Number.isInteger(reply.nanLogitCount) ? reply.nanLogitCount : null,
+          infLogitCount: Number.isInteger(reply.infLogitCount) ? reply.infLogitCount : null,
+          stepsAudited: Number.isInteger(reply.stepsAudited) ? reply.stepsAudited : 0,
+          logitFinitenessVerified: reply.logitFinitenessVerified === true,
+          auditMode: typeof reply.auditMode === 'string' ? reply.auditMode : 'post-timed-separate-pass',
+        };
+      },
+      shutdown,
+    };
+  } catch (error) {
+    rl.close();
+    await stopManagedChild(proc);
+    throw error;
+  }
+}
+
 export async function runGoal5NativeComparison(options = {}) {
   const cell = validateDeclaredCellMetadata(options.cell);
-  const usesInjectedMock = Boolean(options.dopplerRunner || options.llamacppClient || options.evidenceMode === 'mock');
+  const dopplerMode = options.dopplerMode ?? (options.dopplerRunner ? 'subprocess' : DEFAULT_DOPPLER_MODE);
+  if (!DOPPLER_EXECUTION_MODES.includes(dopplerMode)) {
+    throw new Error(
+      `Invalid --doppler-mode "${dopplerMode}". Expected one of: ${DOPPLER_EXECUTION_MODES.join(', ')}.`
+    );
+  }
+
+  const resolvedDopplerWorkerPath = options.dopplerWorkerPath
+    ? path.resolve(options.dopplerWorkerPath)
+    : CANONICAL_DOPPLER_WORKER_PATH;
+  const usesCustomDopplerWorker = Boolean(
+    options.dopplerWorkerPath && resolvedDopplerWorkerPath !== CANONICAL_DOPPLER_WORKER_PATH
+  );
+  const usesResidentDoppler = !options.dopplerRunner && dopplerMode === 'resident';
+  const auditDopplerLogits = options.auditDopplerLogits !== undefined
+    ? Boolean(options.auditDopplerLogits)
+    : usesResidentDoppler;
+
+  const usesInjectedMock = Boolean(
+    options.dopplerRunner
+    || options.llamacppClient
+    || usesCustomDopplerWorker
+    || options.evidenceMode === 'mock'
+  );
   const evidenceMode = usesInjectedMock ? 'mock' : (options.evidenceMode ?? 'physical');
 
   const prompt = options.prompt ?? DEFAULT_SHARED_PROMPT;
@@ -951,6 +1218,9 @@ export async function runGoal5NativeComparison(options = {}) {
   const engineOverlays = {
     doppler: {
       surface: cell.surface,
+      mode: options.dopplerRunner ? 'injected-runner' : dopplerMode,
+      workerPath: usesResidentDoppler ? resolvedDopplerWorkerPath : null,
+      auditDopplerLogits,
       modelDir: options.dopplerModelDir ? path.resolve(options.dopplerModelDir) : null,
       runtimeProfile: options.runtimeProfile ?? null,
       timingInstrumentation: 'referenceTranscript.enabled=false (command batching preserved in timed window; token IDs collected post-run)',
@@ -967,6 +1237,7 @@ export async function runGoal5NativeComparison(options = {}) {
   };
 
   const serverManagedByHarness = !options.llamacppUrl && !options.llamacppClient;
+  const dopplerWorkerManagedByHarness = !options.dopplerRunner && !usesCustomDopplerWorker;
 
   const preflight = await runPreflightChecks({
     llamaServerPath: options.llamaServerPath,
@@ -980,6 +1251,7 @@ export async function runGoal5NativeComparison(options = {}) {
 
   const provenance = {
     serverManagedByHarness,
+    dopplerWorkerManagedByHarness,
     ggufSha256Verified: options.verifyGgufSha256 !== false
       && preflight.verified.ggufSha256 === cell.llamacpp.artifactSha256,
     dopplerSha256Verified: options.verifyDopplerSha256 !== false
@@ -1038,37 +1310,33 @@ export async function runGoal5NativeComparison(options = {}) {
     };
   }
 
-  const dopplerRunner = options.dopplerRunner ?? createSubprocessDopplerRunner({
-    modelDir: preflight.verified.dopplerModelDir,
-    modelId: cell.modelId,
-    seed,
-    runtimeProfile: options.runtimeProfile ?? null,
-  });
+  const dopplerRunner = usesResidentDoppler
+    ? null
+    : (options.dopplerRunner ?? createSubprocessDopplerRunner({
+      modelDir: preflight.verified.dopplerModelDir,
+      modelId: cell.modelId,
+      seed,
+      runtimeProfile: options.runtimeProfile ?? null,
+    }));
 
-  const executionResidency = {
-    dopplerWarmResident: dopplerRunner.isWarmResident === true,
+  const dopplerColdSpanLabel = usesResidentDoppler
+    ? SYMMETRIC_COLD_SPAN_LABEL
+    : 'initializeInference-model-load-plus-engine-internal-run (excludes Node start and module import)';
+  const llamacppColdSpanLabel = serverManagedByHarness
+    ? SYMMETRIC_COLD_SPAN_LABEL
+    : 'attached-server-first-request (excludes process spawn and model load)';
+
+  const baseExecutionResidency = {
+    dopplerWarmResident: false,
     llamacppColdFreshProcessPerPair: serverManagedByHarness,
-    coldBoundariesMatched: false,
+    dopplerColdFreshProcessPerPair: usesResidentDoppler,
+    coldBoundariesMatched: usesResidentDoppler && serverManagedByHarness,
     coldBoundaries: {
-      dopplerSpan: 'initializeInference-model-load-plus-engine-internal-run (excludes Node start and module import)',
-      llamacppSpan: 'process-spawn-to-health-plus-first-request (includes process start and backend init)',
+      dopplerSpan: dopplerColdSpanLabel,
+      llamacppSpan: llamacppColdSpanLabel,
     },
+    harnessWarmResidency: null,
   };
-
-  async function stopManagedChild(proc) {
-    if (!proc || proc.exitCode !== null) return;
-    proc.kill('SIGTERM');
-    const killTimeoutController = new AbortController();
-    try {
-      await Promise.race([
-        once(proc, 'exit'),
-        delay(5000, undefined, { ref: false, signal: killTimeoutController.signal }).catch(() => {}),
-      ]);
-    } finally {
-      killTimeoutController.abort();
-    }
-    if (proc.exitCode === null) proc.kill('SIGKILL');
-  }
 
   async function spawnManagedLlamaServer() {
     const ctxSize = options.ctxSize ?? (4096 + maxTokens);
@@ -1082,9 +1350,11 @@ export async function runGoal5NativeComparison(options = {}) {
       flashAttn,
     });
     engineOverlays.llamacpp.serverArgs = serverArgs;
+    const processStartMs = performance.now();
     const proc = spawn(preflight.verified.llamaServerPath, serverArgs, {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    const modelLoadStartMs = performance.now();
     try {
       let stderrLog = '';
       proc.stderr?.on('data', (chunk) => {
@@ -1093,23 +1363,49 @@ export async function runGoal5NativeComparison(options = {}) {
       const client = createLlamaServerClient(`http://127.0.0.1:${port}`, { fetchImpl: options.fetchImpl });
       const healthTimeoutMs = options.healthTimeoutMs ?? 300_000;
       const healthPollMs = Math.min(250, Math.max(10, Math.floor(healthTimeoutMs / 5)));
-      const health = await client.waitForHealth(
+      await client.waitForHealth(
         healthTimeoutMs,
         healthPollMs,
         () => proc.exitCode !== null
       );
+      const readyAtMs = performance.now();
+      const readyMs = Math.max(0, readyAtMs - processStartMs);
       const props = await client.fetchProps();
       const spawnedGpuEvidence = parseLlamaServerGpuEvidence(stderrLog, props);
-      return { proc, client, readyMs: health.readyMs, spawnedGpuEvidence };
+      return {
+        proc,
+        client,
+        readyMs,
+        coldTimestampsStart: {
+          'process-start': processStartMs,
+          'model-load': modelLoadStartMs,
+          ready: readyAtMs,
+        },
+        spawnedGpuEvidence,
+      };
     } catch (error) {
       await stopManagedChild(proc);
       throw error;
     }
   }
 
-  let activeManaged = null;
+  const spawnResidentDoppler = () => spawnManagedDopplerWorker({
+    workerPath: resolvedDopplerWorkerPath,
+    modelId: cell.modelId,
+    modelDir: preflight.verified.dopplerModelDir,
+    runtimeProfile: options.runtimeProfile ?? null,
+    seed,
+    prompt,
+    maxTokens,
+    initTimeoutMs: options.workerInitTimeoutMs ?? 300_000,
+    commandTimeoutMs: options.workerCommandTimeoutMs ?? 600_000,
+  });
+
+  let activeManagedLlama = null;
+  let activeDopplerWorker = null;
   let attachedClient = options.llamacppClient ?? null;
   let attachedGpuEvidence = null;
+  let dopplerLogitAudit = null;
 
   try {
     let tokenizeClient = attachedClient;
@@ -1121,14 +1417,18 @@ export async function runGoal5NativeComparison(options = {}) {
         attachedGpuEvidence = parseLlamaServerGpuEvidence('', props);
         tokenizeClient = attachedClient;
       } else {
-        activeManaged = await spawnManagedLlamaServer();
-        tokenizeClient = activeManaged.client;
+        activeManagedLlama = await spawnManagedLlamaServer();
+        tokenizeClient = activeManagedLlama.client;
       }
+    }
+
+    if (usesResidentDoppler) {
+      activeDopplerWorker = await spawnResidentDoppler();
     }
 
     // Fail-closed token-ID identity check BEFORE any timed run.
     const [dopplerPromptIds, llamacppPromptIds] = await Promise.all([
-      dopplerRunner.tokenize(prompt),
+      usesResidentDoppler ? activeDopplerWorker.tokenize(prompt) : dopplerRunner.tokenize(prompt),
       tokenizeClient.tokenize(prompt),
     ]);
 
@@ -1149,7 +1449,7 @@ export async function runGoal5NativeComparison(options = {}) {
         },
         engineOverlays,
         provenance,
-        executionResidency,
+        executionResidency: baseExecutionResidency,
         qualityGates: options.qualityGates,
         qualityPolicy: options.qualityPolicy,
         preflightAnomalies: { promptTokenMismatchCount: 1 },
@@ -1163,16 +1463,94 @@ export async function runGoal5NativeComparison(options = {}) {
 
     sharedContract.promptTokenIds = [...dopplerPromptIds];
 
-    // If managed by harness and cold pairs are requested, shut down the tokenizer probe
-    // process so every cold pair starts a genuinely fresh llama-server process.
-    if (serverManagedByHarness && activeManaged && coldPairsCount > 0) {
-      await stopManagedChild(activeManaged.proc);
-      activeManaged = null;
+    // If cold pairs are requested, shut down BOTH tokenizer probe processes cleanly so every
+    // cold pair starts a genuinely fresh process for each managed engine.
+    if (coldPairsCount > 0) {
+      if (serverManagedByHarness && activeManagedLlama) {
+        await stopManagedChild(activeManagedLlama.proc);
+        activeManagedLlama = null;
+      }
+      if (usesResidentDoppler && activeDopplerWorker) {
+        await activeDopplerWorker.shutdown();
+        activeDopplerWorker = null;
+      }
     }
 
-    const executeOnePair = async (phase, pairIndex, order, llamaClient, llamaLoadMs, llamaGpuEvidence) => {
-      const runDoppler = async () => dopplerRunner.run({
-        phase,
+    const coldLogitAudits = [];
+
+    const executeManagedColdDoppler = async (pairIndex, order) => {
+      if (usesResidentDoppler) {
+        const coldWorker = await spawnResidentDoppler();
+        activeDopplerWorker = coldWorker;
+        try {
+          const sample = await coldWorker.run({
+            phase: 'cold',
+            pairIndex,
+            order,
+            prompt,
+            promptTokenIds: sharedContract.promptTokenIds,
+            maxTokens,
+            seed,
+          });
+          // Untimed post-request logit audit on the same fresh cold worker; runs strictly AFTER
+          // coldWorker.run() has captured endToEndMs and coldSpan.timestampsMs['first-request'].
+          if (auditDopplerLogits) {
+            const audit = await coldWorker.auditLogits({ prompt, maxTokens, seed });
+            const hasFiniteCounts = Number.isInteger(audit.nanLogitCount) && audit.nanLogitCount >= 0
+              && Number.isInteger(audit.infLogitCount) && audit.infLogitCount >= 0;
+            const pidMatched = audit.pid === coldWorker.harnessPid && audit.harnessPid === coldWorker.harnessPid;
+            const tokenIdsMatched = Array.isArray(audit.generatedTokenIds)
+              && audit.generatedTokenIds.length > 0
+              && arraysEqualInt(sample.generatedTokenIds, audit.generatedTokenIds);
+            const verifiedFinite = audit.logitFinitenessVerified === true
+              && hasFiniteCounts
+              && pidMatched
+              && tokenIdsMatched;
+            const observedNan = Number.isInteger(audit.nanLogitCount) && audit.nanLogitCount >= 0
+              ? audit.nanLogitCount
+              : 0;
+            const observedInf = Number.isInteger(audit.infLogitCount) && audit.infLogitCount >= 0
+              ? audit.infLogitCount
+              : 0;
+
+            sample.logitAuditMode = audit.auditMode;
+            if (observedNan > 0 || observedInf > 0) {
+              sample.nanLogitCount = observedNan;
+              sample.infLogitCount = observedInf;
+              sample.logitFinitenessVerified = verifiedFinite;
+            } else if (verifiedFinite) {
+              sample.nanLogitCount = 0;
+              sample.infLogitCount = 0;
+              sample.logitFinitenessVerified = true;
+            } else {
+              sample.nanLogitCount = null;
+              sample.infLogitCount = null;
+              sample.logitFinitenessVerified = false;
+            }
+
+            coldLogitAudits.push({
+              pairIndex,
+              order,
+              executedAfterColdRequest: true,
+              auditMode: audit.auditMode,
+              workerPid: audit.pid,
+              harnessPid: audit.harnessPid,
+              stepsAudited: audit.stepsAudited,
+              generatedTokenIds: audit.generatedTokenIds,
+              tokenIdsMatchedColdPair: tokenIdsMatched,
+              nanLogitCount: audit.nanLogitCount,
+              infLogitCount: audit.infLogitCount,
+              logitFinitenessVerified: verifiedFinite,
+            });
+          }
+          return sample;
+        } finally {
+          await coldWorker.shutdown();
+          if (activeDopplerWorker === coldWorker) activeDopplerWorker = null;
+        }
+      }
+      return dopplerRunner.run({
+        phase: 'cold',
         pairIndex,
         order,
         prompt,
@@ -1180,17 +1558,125 @@ export async function runGoal5NativeComparison(options = {}) {
         maxTokens,
         seed,
       });
-      const runLlama = async () => {
-        const res = await llamaClient.complete(sharedContract.promptTokenIds, {
+    };
+
+    const executeManagedColdLlama = async () => {
+      if (serverManagedByHarness) {
+        const coldManaged = await spawnManagedLlamaServer();
+        activeManagedLlama = coldManaged;
+        try {
+          const res = await coldManaged.client.complete(sharedContract.promptTokenIds, {
+            maxTokens,
+            seed,
+            spawnedGpuEvidence: coldManaged.spawnedGpuEvidence,
+          });
+          const firstRequestDoneMs = performance.now();
+          res.modelLoadMs = coldManaged.readyMs;
+          res.coldSpan = {
+            steps: [...GOAL5_COLD_SPAN_STEPS],
+            timestampsMs: {
+              ...coldManaged.coldTimestampsStart,
+              'first-request': firstRequestDoneMs,
+            },
+          };
+          return res;
+        } finally {
+          await stopManagedChild(coldManaged.proc);
+          if (activeManagedLlama === coldManaged) activeManagedLlama = null;
+        }
+      }
+      return attachedClient.complete(sharedContract.promptTokenIds, {
+        maxTokens,
+        seed,
+        spawnedGpuEvidence: attachedGpuEvidence,
+      });
+    };
+
+    const coldPairs = [];
+    for (let i = 0; i < coldPairsCount; i += 1) {
+      const order = i % 2 === 0 ? 'AB' : 'BA';
+      let dopplerSample;
+      let llamacppSample;
+      if (order === 'AB') {
+        dopplerSample = await executeManagedColdDoppler(i, order);
+        llamacppSample = await executeManagedColdLlama();
+      } else {
+        llamacppSample = await executeManagedColdLlama();
+        dopplerSample = await executeManagedColdDoppler(i, order);
+      }
+      coldPairs.push({
+        phase: 'cold',
+        pairIndex: i,
+        order,
+        promptTokenIds: sharedContract.promptTokenIds,
+        requestedMaxTokens: maxTokens,
+        doppler: dopplerSample,
+        llamacpp: llamacppSample,
+      });
+    }
+
+    let harnessWarmSpawnCount = 0;
+    let harnessWarmInitCount = 0;
+    const harnessWarmObservedPids = [];
+    let harnessWarmAliveOnAllPairs = true;
+    let harnessPidMatchesWorkerReplyOnAllPairs = true;
+
+    if (warmupPairsCount > 0 || warmPairsCount > 0) {
+      if (serverManagedByHarness && !activeManagedLlama) {
+        activeManagedLlama = await spawnManagedLlamaServer();
+      }
+      if (usesResidentDoppler) {
+        if (!activeDopplerWorker) {
+          activeDopplerWorker = await spawnResidentDoppler();
+        }
+        // Exactly one resident Doppler worker process serves the entire warmup + warm phase.
+        harnessWarmSpawnCount = 1;
+        harnessWarmInitCount = 1;
+      }
+    }
+
+    const warmLlamaClient = serverManagedByHarness ? activeManagedLlama?.client : attachedClient;
+    const warmLlamaGpuEvidence = serverManagedByHarness ? activeManagedLlama?.spawnedGpuEvidence : attachedGpuEvidence;
+
+    const executeResidentWarmPair = async (phase, pairIndex, order) => {
+      const runDoppler = async () => {
+        if (usesResidentDoppler) {
+          const sample = await activeDopplerWorker.run({
+            phase,
+            pairIndex,
+            order,
+            prompt,
+            promptTokenIds: sharedContract.promptTokenIds,
+            maxTokens,
+            seed,
+          });
+          if (phase === 'warm') {
+            const harnessPid = activeDopplerWorker.harnessPid;
+            harnessWarmObservedPids.push(harnessPid);
+            if (!sample.harnessAliveDuringRun || activeDopplerWorker.proc.exitCode !== null) {
+              harnessWarmAliveOnAllPairs = false;
+            }
+            if (sample.workerPid !== harnessPid || sample.loadCount !== 1) {
+              harnessPidMatchesWorkerReplyOnAllPairs = false;
+            }
+          }
+          return sample;
+        }
+        return dopplerRunner.run({
+          phase,
+          pairIndex,
+          order,
+          prompt,
+          promptTokenIds: sharedContract.promptTokenIds,
           maxTokens,
           seed,
-          spawnedGpuEvidence: llamaGpuEvidence,
         });
-        if (phase === 'cold' && res.modelLoadMs == null && llamaLoadMs != null) {
-          res.modelLoadMs = llamaLoadMs;
-        }
-        return res;
       };
+      const runLlama = async () => warmLlamaClient.complete(sharedContract.promptTokenIds, {
+        maxTokens,
+        seed,
+        spawnedGpuEvidence: warmLlamaGpuEvidence,
+      });
 
       let dopplerSample;
       let llamacppSample;
@@ -1213,45 +1699,129 @@ export async function runGoal5NativeComparison(options = {}) {
       };
     };
 
-    const coldPairs = [];
-    for (let i = 0; i < coldPairsCount; i += 1) {
-      const order = i % 2 === 0 ? 'AB' : 'BA';
-      if (serverManagedByHarness) {
-        const coldManaged = await spawnManagedLlamaServer();
-        activeManaged = coldManaged;
-        try {
-          coldPairs.push(
-            await executeOnePair('cold', i, order, coldManaged.client, coldManaged.readyMs, coldManaged.spawnedGpuEvidence)
-          );
-        } finally {
-          await stopManagedChild(coldManaged.proc);
-          if (activeManaged === coldManaged) activeManaged = null;
-        }
-      } else {
-        coldPairs.push(
-          await executeOnePair('cold', i, order, attachedClient, null, attachedGpuEvidence)
-        );
-      }
-    }
-
-    if (serverManagedByHarness && !activeManaged && (warmupPairsCount > 0 || warmPairsCount > 0)) {
-      activeManaged = await spawnManagedLlamaServer();
-    }
-
-    const warmClient = serverManagedByHarness ? activeManaged?.client : attachedClient;
-    const warmGpuEvidence = serverManagedByHarness ? activeManaged?.spawnedGpuEvidence : attachedGpuEvidence;
-
     const warmupPairs = [];
     for (let i = 0; i < warmupPairsCount; i += 1) {
       const order = i % 2 === 0 ? 'AB' : 'BA';
-      warmupPairs.push(await executeOnePair('warmup', i, order, warmClient, null, warmGpuEvidence));
+      warmupPairs.push(await executeResidentWarmPair('warmup', i, order));
     }
 
     const warmPairs = [];
     for (let i = 0; i < warmPairsCount; i += 1) {
       const order = i % 2 === 0 ? 'AB' : 'BA';
-      warmPairs.push(await executeOnePair('warm', i, order, warmClient, null, warmGpuEvidence));
+      warmPairs.push(await executeResidentWarmPair('warm', i, order));
     }
+
+    // Post-timed untimed Doppler logit-finiteness audit (runs strictly AFTER all timed warm pairs).
+    let warmLogitAudit = null;
+    if (usesResidentDoppler && activeDopplerWorker && auditDopplerLogits && warmPairs.length > 0) {
+      const audit = await activeDopplerWorker.auditLogits({ prompt, maxTokens, seed });
+      const mismatchedPairIndices = [];
+      for (let i = 0; i < warmPairs.length; i += 1) {
+        if (!arraysEqualInt(warmPairs[i].doppler.generatedTokenIds, audit.generatedTokenIds)) {
+          mismatchedPairIndices.push(i);
+        }
+      }
+      const hasFiniteCounts = Number.isInteger(audit.nanLogitCount) && audit.nanLogitCount >= 0
+        && Number.isInteger(audit.infLogitCount) && audit.infLogitCount >= 0;
+      const pidMatched = audit.pid === activeDopplerWorker.harnessPid
+        && audit.harnessPid === activeDopplerWorker.harnessPid;
+      const tokenIdsMatchedAllWarmPairs = Array.isArray(audit.generatedTokenIds)
+        && audit.generatedTokenIds.length > 0
+        && mismatchedPairIndices.length === 0;
+      const verifiedFinite = audit.logitFinitenessVerified === true
+        && hasFiniteCounts
+        && pidMatched
+        && tokenIdsMatchedAllWarmPairs;
+
+      warmLogitAudit = {
+        executedAfterWarmPairs: true,
+        auditMode: audit.auditMode,
+        workerPid: audit.pid,
+        harnessPid: audit.harnessPid,
+        stepsAudited: audit.stepsAudited,
+        generatedTokenIds: audit.generatedTokenIds,
+        tokenIdsMatchedAllWarmPairs,
+        mismatchedPairIndices,
+        nanLogitCount: audit.nanLogitCount,
+        infLogitCount: audit.infLogitCount,
+        logitFinitenessVerified: verifiedFinite,
+      };
+
+      const observedNan = Number.isInteger(audit.nanLogitCount) && audit.nanLogitCount >= 0
+        ? audit.nanLogitCount
+        : 0;
+      const observedInf = Number.isInteger(audit.infLogitCount) && audit.infLogitCount >= 0
+        ? audit.infLogitCount
+        : 0;
+      for (let i = 0; i < warmPairs.length; i += 1) {
+        const d = warmPairs[i].doppler;
+        d.logitAuditMode = audit.auditMode;
+        if (observedNan > 0 || observedInf > 0) {
+          d.nanLogitCount = i === 0 ? observedNan : 0;
+          d.infLogitCount = i === 0 ? observedInf : 0;
+          d.logitFinitenessVerified = verifiedFinite;
+        } else if (verifiedFinite) {
+          d.nanLogitCount = 0;
+          d.infLogitCount = 0;
+          d.logitFinitenessVerified = true;
+        } else {
+          d.nanLogitCount = null;
+          d.infLogitCount = null;
+          d.logitFinitenessVerified = false;
+        }
+      }
+    }
+
+    if (warmLogitAudit || coldLogitAudits.length > 0) {
+      const allColdAuditsVerified = coldLogitAudits.every((entry) => entry.logitFinitenessVerified === true);
+      if (warmLogitAudit) {
+        dopplerLogitAudit = {
+          ...warmLogitAudit,
+          coldAudits: coldLogitAudits,
+          coldLogitFinitenessVerified: coldLogitAudits.length > 0 ? allColdAuditsVerified : null,
+          warmLogitFinitenessVerified: warmLogitAudit.logitFinitenessVerified,
+          logitFinitenessVerified: warmLogitAudit.logitFinitenessVerified
+            && (coldLogitAudits.length === 0 || allColdAuditsVerified),
+        };
+      } else {
+        dopplerLogitAudit = {
+          executedAfterWarmPairs: false,
+          auditMode: coldLogitAudits[0].auditMode,
+          coldAudits: coldLogitAudits,
+          coldLogitFinitenessVerified: allColdAuditsVerified,
+          warmLogitFinitenessVerified: null,
+          logitFinitenessVerified: allColdAuditsVerified,
+        };
+      }
+      engineOverlays.doppler.logitAudit = dopplerLogitAudit;
+    }
+
+    const distinctHarnessPids = [...new Set(harnessWarmObservedPids)];
+    const harnessWarmResidency = usesResidentDoppler
+      ? {
+        observedPids: distinctHarnessPids,
+        perPairHarnessPids: [...harnessWarmObservedPids],
+        harnessSpawnCount: harnessWarmSpawnCount,
+        harnessInitCount: harnessWarmInitCount,
+        allProcessAliveDuringWarm: harnessWarmAliveOnAllPairs,
+        workerPidMatchesHarnessPid: harnessPidMatchesWorkerReplyOnAllPairs,
+        verified: Boolean(
+          warmPairs.length > 0
+          && harnessWarmSpawnCount === 1
+          && harnessWarmInitCount === 1
+          && distinctHarnessPids.length === 1
+          && harnessWarmObservedPids.length === warmPairs.length
+          && harnessWarmAliveOnAllPairs
+          && harnessPidMatchesWorkerReplyOnAllPairs
+        ),
+      }
+      : null;
+
+    const executionResidency = {
+      ...baseExecutionResidency,
+      dopplerWarmResident: Boolean(harnessWarmResidency?.verified),
+      harnessWarmResidency,
+    };
 
     const report = evaluateGoal5NativeLlamaCpp({
       evidenceMode,
@@ -1267,11 +1837,18 @@ export async function runGoal5NativeComparison(options = {}) {
       warmupPairs,
     });
     report.preflight = preflight;
+    if (dopplerLogitAudit) {
+      report.dopplerLogitAudit = dopplerLogitAudit;
+    }
     return report;
   } finally {
-    if (activeManaged) {
-      await stopManagedChild(activeManaged.proc);
-      activeManaged = null;
+    if (activeDopplerWorker) {
+      await activeDopplerWorker.shutdown();
+      activeDopplerWorker = null;
+    }
+    if (activeManagedLlama) {
+      await stopManagedChild(activeManagedLlama.proc);
+      activeManagedLlama = null;
     }
   }
 }
@@ -1310,9 +1887,16 @@ export async function main(argv = process.argv.slice(2)) {
     }
   }
 
+  const auditDopplerLogitsFlag = flags['no-audit-doppler-logits']
+    ? false
+    : (flags['audit-doppler-logits'] ? true : undefined);
+
   const report = await runGoal5NativeComparison({
     cell,
     evidenceMode: flags['evidence-mode'] ?? (dopplerRunner ? 'mock' : undefined),
+    dopplerMode: flags['doppler-mode'] ?? cellConfig.dopplerMode ?? undefined,
+    dopplerWorkerPath: flags['doppler-worker'] ?? cellConfig.dopplerWorkerPath ?? null,
+    auditDopplerLogits: auditDopplerLogitsFlag,
     prompt: flags.prompt ?? cellConfig.prompt ?? DEFAULT_SHARED_PROMPT,
     maxTokens: parsePositiveInteger(flags['max-tokens'], '--max-tokens', cellConfig.maxTokens ?? DEFAULT_MAX_TOKENS),
     coldPairs: parseNonNegativeInteger(flags['cold-pairs'], '--cold-pairs', cellConfig.coldPairs ?? DEFAULT_COLD_PAIRS),
