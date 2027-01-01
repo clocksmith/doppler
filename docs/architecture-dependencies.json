@@ -6179,6 +6179,7 @@
         "tests/gpu/rmsnorm-recorded-binding-lifetime.test.js",
         "tests/gpu/rmsnorm-stats-ownership.test.js",
         "tests/gpu/rmsnorm-striped-parity-gpu.test.js",
+        "tests/gpu/rope-backward-cleanup.test.js",
         "tests/gpu/rope-precompute-dispatch-contract.test.js",
         "tests/gpu/rule-matcher.test.js",
         "tests/gpu/runtime-infra-regressions.test.js",

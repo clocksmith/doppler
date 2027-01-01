@@ -1,10 +1,11 @@
 import { getDevice } from '../../device.js';
-import { acquireBuffer } from '../../../memory/buffer-pool.js';
+import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createTensor, dtypeBytes } from '../../tensor.js';
 import { WORKGROUP_SIZES } from '../constants.js';
 import { dispatch, recordDispatch } from '../dispatch.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
+import { destroyAfterSubmit } from '../kernel-execution.js';
 
 function validateInputs(gradOutput, freqsCos, freqsSin, geometry) {
   const { seqLen, numHeads, headDim, rotaryDim, pairSpanDim } = geometry;
@@ -50,44 +51,66 @@ export async function runRoPEBackward(gradOutput, freqsCos, freqsSin, options = 
 
   const bytesPerElement = dtypeBytes(gradOutput.dtype);
   const outputSize = seqLen * numHeads * headDim * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'rope_backward_output');
+  const ownsOutput = !outputBuffer;
 
-  const pipeline = await createPipeline('rope_backward', 'default');
-  const uniformBuffer = createUniformBufferWithView(
-    'rope_backward_uniforms',
-    32,
-    (view) => {
-      view.setUint32(0, seqLen, true);
-      view.setUint32(4, numHeads, true);
-      view.setUint32(8, headDim, true);
-      view.setUint32(12, startPos, true);
-      view.setUint32(16, rotaryDim, true);
-      view.setUint32(20, pairSpanDim, true);
-      view.setUint32(24, interleaved ? 1 : 0, true);
-    },
-    null,
-    device
-  );
+  let outputBuf = outputBuffer;
+  let uniformBuffer = null;
+  let dispatchAttempted = false;
+  let completed = false;
 
-  const bindGroup = device.createBindGroup({
-    label: 'rope_backward_bind_group',
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: gradOutput.buffer } },
-      { binding: 2, resource: { buffer: freqsCos.buffer } },
-      { binding: 3, resource: { buffer: freqsSin.buffer } },
-      { binding: 4, resource: { buffer: outputBuf } },
-    ],
-  });
+  try {
+    if (!outputBuf) {
+      outputBuf = acquireBuffer(outputSize, undefined, 'rope_backward_output');
+    }
 
-  const totalElements = seqLen * numHeads * headDim;
-  const workgroups = Math.ceil(totalElements / WORKGROUP_SIZES.DEFAULT);
-  dispatch(device, pipeline, bindGroup, workgroups, 'rope_backward');
+    const pipeline = await createPipeline('rope_backward', 'default');
+    uniformBuffer = createUniformBufferWithView(
+      'rope_backward_uniforms',
+      32,
+      (view) => {
+        view.setUint32(0, seqLen, true);
+        view.setUint32(4, numHeads, true);
+        view.setUint32(8, headDim, true);
+        view.setUint32(12, startPos, true);
+        view.setUint32(16, rotaryDim, true);
+        view.setUint32(20, pairSpanDim, true);
+        view.setUint32(24, interleaved ? 1 : 0, true);
+      },
+      null,
+      device
+    );
 
-  uniformBuffer.destroy();
+    const bindGroup = device.createBindGroup({
+      label: 'rope_backward_bind_group',
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: gradOutput.buffer } },
+        { binding: 2, resource: { buffer: freqsCos.buffer } },
+        { binding: 3, resource: { buffer: freqsSin.buffer } },
+        { binding: 4, resource: { buffer: outputBuf } },
+      ],
+    });
 
-  return createTensor(outputBuf, gradOutput.dtype, [seqLen, numHeads, headDim], 'rope_backward_output');
+    const totalElements = seqLen * numHeads * headDim;
+    const workgroups = Math.ceil(totalElements / WORKGROUP_SIZES.DEFAULT);
+    dispatchAttempted = true;
+    dispatch(device, pipeline, bindGroup, workgroups, 'rope_backward');
+
+    completed = true;
+    return createTensor(outputBuf, gradOutput.dtype, [seqLen, numHeads, headDim], 'rope_backward_output');
+  } finally {
+    if (uniformBuffer) {
+      if (dispatchAttempted) {
+        destroyAfterSubmit(device, uniformBuffer);
+      } else {
+        uniformBuffer.destroy();
+      }
+    }
+    if (!completed && ownsOutput && outputBuf) {
+      releaseBuffer(outputBuf);
+    }
+  }
 }
 
 export async function recordRoPEBackward(recorder, gradOutput, freqsCos, freqsSin, options = {}) {
@@ -109,39 +132,59 @@ export async function recordRoPEBackward(recorder, gradOutput, freqsCos, freqsSi
 
   const bytesPerElement = dtypeBytes(gradOutput.dtype);
   const outputSize = seqLen * numHeads * headDim * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'rope_backward_output');
+  const ownsOutput = !outputBuffer;
 
-  const pipeline = await createPipeline('rope_backward', 'default');
-  const uniformBuffer = createUniformBufferWithView(
-    'rope_backward_uniforms',
-    32,
-    (view) => {
-      view.setUint32(0, seqLen, true);
-      view.setUint32(4, numHeads, true);
-      view.setUint32(8, headDim, true);
-      view.setUint32(12, startPos, true);
-      view.setUint32(16, rotaryDim, true);
-      view.setUint32(20, pairSpanDim, true);
-      view.setUint32(24, interleaved ? 1 : 0, true);
-    },
-    recorder
-  );
+  let outputBuf = outputBuffer;
+  let dispatchRecorded = false;
+  let completed = false;
 
-  const bindGroup = device.createBindGroup({
-    label: 'rope_backward_bind_group',
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: gradOutput.buffer } },
-      { binding: 2, resource: { buffer: freqsCos.buffer } },
-      { binding: 3, resource: { buffer: freqsSin.buffer } },
-      { binding: 4, resource: { buffer: outputBuf } },
-    ],
-  });
+  try {
+    if (!outputBuf) {
+      outputBuf = acquireBuffer(outputSize, undefined, 'rope_backward_output');
+    }
 
-  const totalElements = seqLen * numHeads * headDim;
-  const workgroups = Math.ceil(totalElements / WORKGROUP_SIZES.DEFAULT);
-  recordDispatch(recorder, pipeline, bindGroup, workgroups, 'rope_backward');
+    const pipeline = await createPipeline('rope_backward', 'default');
+    const uniformBuffer = createUniformBufferWithView(
+      'rope_backward_uniforms',
+      32,
+      (view) => {
+        view.setUint32(0, seqLen, true);
+        view.setUint32(4, numHeads, true);
+        view.setUint32(8, headDim, true);
+        view.setUint32(12, startPos, true);
+        view.setUint32(16, rotaryDim, true);
+        view.setUint32(20, pairSpanDim, true);
+        view.setUint32(24, interleaved ? 1 : 0, true);
+      },
+      recorder
+    );
 
-  return createTensor(outputBuf, gradOutput.dtype, [seqLen, numHeads, headDim], 'rope_backward_output');
+    const bindGroup = device.createBindGroup({
+      label: 'rope_backward_bind_group',
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: gradOutput.buffer } },
+        { binding: 2, resource: { buffer: freqsCos.buffer } },
+        { binding: 3, resource: { buffer: freqsSin.buffer } },
+        { binding: 4, resource: { buffer: outputBuf } },
+      ],
+    });
+
+    const totalElements = seqLen * numHeads * headDim;
+    const workgroups = Math.ceil(totalElements / WORKGROUP_SIZES.DEFAULT);
+    dispatchRecorded = true;
+    recordDispatch(recorder, pipeline, bindGroup, workgroups, 'rope_backward');
+
+    completed = true;
+    return createTensor(outputBuf, gradOutput.dtype, [seqLen, numHeads, headDim], 'rope_backward_output');
+  } finally {
+    if (!completed && ownsOutput && outputBuf) {
+      if (dispatchRecorded) {
+        recorder.trackTemporaryBuffer(outputBuf);
+      } else {
+        releaseBuffer(outputBuf);
+      }
+    }
+  }
 }
