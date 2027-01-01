@@ -121,17 +121,20 @@ async function executeEnergyEval(recorder, state, target, options = {}, op) {
   const elementCount = resolveElementCount(state, count);
 
   const outputSize = elementCount * 4;
-  const output = outputBuffer || acquireBuffer(outputSize, undefined, 'energy_eval_output');
-  const ownedOutput = outputBuffer ? null : output;
-
   const variant = selectEnergyEvalVariant(state.dtype);
   const pipeline = await getPipelineFast('energy_eval', variant);
 
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'energy_eval_uniforms', 16, (view) => {
-    view.setUint32(0, elementCount, true);
-    view.setFloat32(4, scale, true);
-  });
+  let ownedOutput = null;
+  let uniformBuffer = null;
   try {
+    const output = outputBuffer || acquireBuffer(outputSize, undefined, 'energy_eval_output');
+    ownedOutput = outputBuffer ? null : output;
+
+    uniformBuffer = createExecutionUniformBuffer(execution, 'energy_eval_uniforms', 16, (view) => {
+      view.setUint32(0, elementCount, true);
+      view.setFloat32(4, scale, true);
+    });
+
     const bindGroup = execution.device.createBindGroup({
       label: 'energy_eval_bind_group',
       layout: pipeline.getBindGroupLayout(0),
@@ -150,7 +153,9 @@ async function executeEnergyEval(recorder, state, target, options = {}, op) {
     releaseOwnedBuffer(ownedOutput);
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 
@@ -273,24 +278,27 @@ async function executeEnergyQuintelReduce(recorder, state, options = {}, op) {
   const pipeline = await getPipelineFast('energy_quintel_reduce', variant);
   const flags = resolveQuintelFlags(options, op);
 
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'energy_quintel_reduce_uniforms', 48, (view) => {
-    writeQuintelReduceUniform(view, {
-      elementCount,
-      boardSize,
-      flags,
-      symmetryWeight,
-      centerWeight,
-      binarizeWeight,
-      centerTarget,
-    });
-  });
-
   const workgroups = Math.ceil(elementCount / WORKGROUP_SIZES.DEFAULT);
   const outputSize = workgroups * 16;
-  const output = outputBuffer || acquireBuffer(outputSize, undefined, 'energy_quintel_reduce_output');
-  const ownedOutput = outputBuffer ? null : output;
+  let ownedOutput = null;
+  let uniformBuffer = null;
 
   try {
+    uniformBuffer = createExecutionUniformBuffer(execution, 'energy_quintel_reduce_uniforms', 48, (view) => {
+      writeQuintelReduceUniform(view, {
+        elementCount,
+        boardSize,
+        flags,
+        symmetryWeight,
+        centerWeight,
+        binarizeWeight,
+        centerTarget,
+      });
+    });
+
+    const output = outputBuffer || acquireBuffer(outputSize, undefined, 'energy_quintel_reduce_output');
+    ownedOutput = outputBuffer ? null : output;
+
     const bindGroup = execution.device.createBindGroup({
       label: 'energy_quintel_reduce_bind_group',
       layout: pipeline.getBindGroupLayout(0),
@@ -307,7 +315,9 @@ async function executeEnergyQuintelReduce(recorder, state, options = {}, op) {
     releaseOwnedBuffer(ownedOutput);
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 
@@ -335,25 +345,28 @@ async function executeEnergyQuintelGrad(recorder, state, options = {}, op) {
   const pipeline = await getPipelineFast('energy_quintel_grad', variant);
   const flags = resolveQuintelFlags(options, op);
 
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'energy_quintel_grad_uniforms', 64, (view) => {
-    writeQuintelGradUniform(view, {
-      elementCount,
-      boardSize,
-      flags,
-      countDiff,
-      symmetryWeight,
-      countWeight,
-      centerWeight,
-      binarizeWeight,
-      centerTarget,
-    });
-  });
-
   const outputSize = elementCount * 4;
-  const output = outputBuffer || acquireBuffer(outputSize, undefined, 'energy_quintel_grad_output');
-  const ownedOutput = outputBuffer ? null : output;
+  let ownedOutput = null;
+  let uniformBuffer = null;
 
   try {
+    uniformBuffer = createExecutionUniformBuffer(execution, 'energy_quintel_grad_uniforms', 64, (view) => {
+      writeQuintelGradUniform(view, {
+        elementCount,
+        boardSize,
+        flags,
+        countDiff,
+        symmetryWeight,
+        countWeight,
+        centerWeight,
+        binarizeWeight,
+        centerTarget,
+      });
+    });
+
+    const output = outputBuffer || acquireBuffer(outputSize, undefined, 'energy_quintel_grad_output');
+    ownedOutput = outputBuffer ? null : output;
+
     const bindGroup = execution.device.createBindGroup({
       label: 'energy_quintel_grad_bind_group',
       layout: pipeline.getBindGroupLayout(0),
@@ -371,7 +384,9 @@ async function executeEnergyQuintelGrad(recorder, state, options = {}, op) {
     releaseOwnedBuffer(ownedOutput);
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 

@@ -58,17 +58,21 @@ async function executeTopK(recorder, probs, numTokens, numExperts, topK, options
 
   const indicesSize = numTokens * topK * 4;
   const weightsSize = numTokens * topK * 4;
-  const indices = acquireBuffer(indicesSize, undefined, 'topk_indices');
-  const weights = acquireBuffer(weightsSize, undefined, 'topk_weights');
-
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'topk_uniforms', 16, (view) => {
-    view.setUint32(0, numTokens, true);
-    view.setUint32(4, numExperts, true);
-    view.setUint32(8, topK, true);
-    view.setUint32(12, normalize ? 1 : 0, true);
-  });
+  let indices = null;
+  let weights = null;
+  let uniformBuffer = null;
 
   try {
+    indices = acquireBuffer(indicesSize, undefined, 'topk_indices');
+    weights = acquireBuffer(weightsSize, undefined, 'topk_weights');
+
+    uniformBuffer = createExecutionUniformBuffer(execution, 'topk_uniforms', 16, (view) => {
+      view.setUint32(0, numTokens, true);
+      view.setUint32(4, numExperts, true);
+      view.setUint32(8, topK, true);
+      view.setUint32(12, normalize ? 1 : 0, true);
+    });
+
     const bindGroup = execution.device.createBindGroup({
       label: 'topk_bind_group',
       layout: pipeline.getBindGroupLayout(0),
@@ -86,7 +90,9 @@ async function executeTopK(recorder, probs, numTokens, numExperts, topK, options
     releaseTemporaryBuffer(execution, weights);
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 
@@ -220,22 +226,27 @@ async function executeMoEGather(recorder, hiddenStates, expertIndices, numTokens
   const tokenCountsSize = numExperts * 4;
   const tokenMapSize = numExperts * maxTokensPerExpert * 2 * 4;
 
-  const gatheredBuffer = acquireBuffer(gatheredSize, undefined, 'moe_gathered');
-  const tokenCounts = acquireBuffer(tokenCountsSize, undefined, 'moe_token_counts');
-  const tokenMap = acquireBuffer(tokenMapSize, undefined, 'moe_token_map');
-
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'moe_gather_uniforms', 32, (view) => {
-    view.setUint32(0, numTokens, true);
-    view.setUint32(4, hiddenSize, true);
-    view.setUint32(8, numExperts, true);
-    view.setUint32(12, topK, true);
-    view.setUint32(16, maxTokensPerExpert, true);
-    view.setUint32(20, gatherDispatch.threadsPerRow, true);
-    view.setUint32(24, 0, true);
-    view.setUint32(28, 0, true);
-  });
+  let gatheredBuffer = null;
+  let tokenCounts = null;
+  let tokenMap = null;
+  let uniformBuffer = null;
 
   try {
+    gatheredBuffer = acquireBuffer(gatheredSize, undefined, 'moe_gathered');
+    tokenCounts = acquireBuffer(tokenCountsSize, undefined, 'moe_token_counts');
+    tokenMap = acquireBuffer(tokenMapSize, undefined, 'moe_token_map');
+
+    uniformBuffer = createExecutionUniformBuffer(execution, 'moe_gather_uniforms', 32, (view) => {
+      view.setUint32(0, numTokens, true);
+      view.setUint32(4, hiddenSize, true);
+      view.setUint32(8, numExperts, true);
+      view.setUint32(12, topK, true);
+      view.setUint32(16, maxTokensPerExpert, true);
+      view.setUint32(20, gatherDispatch.threadsPerRow, true);
+      view.setUint32(24, 0, true);
+      view.setUint32(28, 0, true);
+    });
+
     const bindGroup = await createBindGroupWithValidation(execution.device, {
       label: 'moe_gather_bind_group',
       layout: explicitLayout,
@@ -299,7 +310,9 @@ async function executeMoEGather(recorder, hiddenStates, expertIndices, numTokens
     releaseTemporaryBuffer(execution, tokenMap);
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 
@@ -317,16 +330,21 @@ async function executeScatterAdd(recorder, expertOutputs, indices, weights, numT
 
   const bytesPerElement = expertOutputs.dtype === 'f16' ? 2 : 4;
   const outputSize = numTokens * hiddenSize * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'scatter_add_output');
-
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'scatter_add_uniforms', 16, (view) => {
-    view.setUint32(0, numTokens, true);
-    view.setUint32(4, hiddenSize, true);
-    view.setUint32(8, topK, true);
-    view.setUint32(12, numExperts, true);
-  });
+  let outputBuf = outputBuffer;
+  let uniformBuffer = null;
 
   try {
+    if (!outputBuf) {
+      outputBuf = acquireBuffer(outputSize, undefined, 'scatter_add_output');
+    }
+
+    uniformBuffer = createExecutionUniformBuffer(execution, 'scatter_add_uniforms', 16, (view) => {
+      view.setUint32(0, numTokens, true);
+      view.setUint32(4, hiddenSize, true);
+      view.setUint32(8, topK, true);
+      view.setUint32(12, numExperts, true);
+    });
+
     const bindGroup = execution.device.createBindGroup({
       label: 'scatter_add_bind_group',
       layout: pipeline.getBindGroupLayout(0),
@@ -367,7 +385,9 @@ async function executeScatterAdd(recorder, expertOutputs, indices, weights, numT
     }
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 
@@ -385,20 +405,25 @@ async function executeMoEBuildTokenOffsets(recorder, tokenCounts, tokenMap, numT
   const pipeline = await createPipeline('moe_offsets', 'default', explicitLayout);
 
   const tokenOffsetsSize = numTokens * topK * 4;
-  const tokenOffsets = outputBuffer || acquireBuffer(tokenOffsetsSize, undefined, 'moe_token_offsets');
-
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'moe_offsets_uniforms', 32, (view) => {
-    view.setUint32(0, numTokens, true);
-    view.setUint32(4, numExperts, true);
-    view.setUint32(8, topK, true);
-    view.setUint32(12, maxTokensPerExpert, true);
-    view.setUint32(16, 0, true);
-    view.setUint32(20, 0, true);
-    view.setUint32(24, 0, true);
-    view.setUint32(28, 0, true);
-  });
+  let tokenOffsets = outputBuffer;
+  let uniformBuffer = null;
 
   try {
+    if (!tokenOffsets) {
+      tokenOffsets = acquireBuffer(tokenOffsetsSize, undefined, 'moe_token_offsets');
+    }
+
+    uniformBuffer = createExecutionUniformBuffer(execution, 'moe_offsets_uniforms', 32, (view) => {
+      view.setUint32(0, numTokens, true);
+      view.setUint32(4, numExperts, true);
+      view.setUint32(8, topK, true);
+      view.setUint32(12, maxTokensPerExpert, true);
+      view.setUint32(16, 0, true);
+      view.setUint32(20, 0, true);
+      view.setUint32(24, 0, true);
+      view.setUint32(28, 0, true);
+    });
+
     const bindGroup = await createBindGroupWithValidation(execution.device, {
       label: 'moe_offsets_bind_group',
       layout: explicitLayout,
@@ -436,7 +461,9 @@ async function executeMoEBuildTokenOffsets(recorder, tokenCounts, tokenMap, numT
     }
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 
@@ -472,15 +499,20 @@ async function executeScatterAddDynamic(recorder, expertOutputs, indices, weight
 
   const bytesPerElement = expertOutputs.dtype === 'f16' ? 2 : 4;
   const outputSize = numTokens * hiddenSize * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'scatter_add_dynamic_output');
-
-  const uniformBuffer = createExecutionUniformBuffer(execution, 'scatter_add_dynamic_uniforms', 16, (view) => {
-    view.setUint32(0, numTokens, true);
-    view.setUint32(4, hiddenSize, true);
-    view.setUint32(8, topK, true);
-  });
+  let outputBuf = outputBuffer;
+  let uniformBuffer = null;
 
   try {
+    if (!outputBuf) {
+      outputBuf = acquireBuffer(outputSize, undefined, 'scatter_add_dynamic_output');
+    }
+
+    uniformBuffer = createExecutionUniformBuffer(execution, 'scatter_add_dynamic_uniforms', 16, (view) => {
+      view.setUint32(0, numTokens, true);
+      view.setUint32(4, hiddenSize, true);
+      view.setUint32(8, topK, true);
+    });
+
     const entries = [
       { binding: 0, resource: { buffer: uniformBuffer } },
       { binding: 1, resource: { buffer: expertOutputs.buffer } },
@@ -529,7 +561,9 @@ async function executeScatterAddDynamic(recorder, expertOutputs, indices, weight
     }
     throw error;
   } finally {
-    destroyImmediateUniformBuffer(execution, uniformBuffer);
+    if (uniformBuffer) {
+      destroyImmediateUniformBuffer(execution, uniformBuffer);
+    }
   }
 }
 

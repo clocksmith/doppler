@@ -4,6 +4,7 @@ import { createPipeline } from './pipeline-cache.js';
 import { createUniformBufferWithView } from './uniform-utils.js';
 import { createBindGroupWithValidation } from './bind-group-validation.js';
 import { dispatchKernel } from './dispatch.js';
+import { destroyAfterSubmit } from './kernel-execution.js';
 import { requirePositiveInteger as kernelPositiveInteger } from './kernel-geometry.js';
 
 const UNIFORM_SIZE = 32;
@@ -81,17 +82,27 @@ export async function runDiffusionGemmaCanvasStats(logitsBuffer, options = /** @
 
   const tokenBytes = options.canvasLength * Uint32Array.BYTES_PER_ELEMENT;
   const entropyBytes = options.canvasLength * Float32Array.BYTES_PER_ELEMENT;
-  const argmaxBuffer = options.argmaxBuffer ?? acquireBuffer(tokenBytes, undefined, 'diffusion_gemma_argmax_canvas');
-  const entropyBuffer = options.entropyBuffer ?? acquireBuffer(entropyBytes, undefined, 'diffusion_gemma_entropy_canvas');
-  const sampledBuffer = options.sampledBuffer ?? acquireBuffer(tokenBytes, undefined, 'diffusion_gemma_sampled_canvas');
   const ownsArgmax = options.argmaxBuffer == null;
   const ownsEntropy = options.entropyBuffer == null;
   const ownsSampled = options.sampledBuffer == null;
+  let argmaxBuffer = options.argmaxBuffer ?? null;
+  let entropyBuffer = options.entropyBuffer ?? null;
+  let sampledBuffer = options.sampledBuffer ?? null;
   let uniformBuffer = null;
   let drawsBuffer = null;
+  let dispatchAttempted = false;
   let completed = false;
 
   try {
+    if (!argmaxBuffer) {
+      argmaxBuffer = acquireBuffer(tokenBytes, undefined, 'diffusion_gemma_argmax_canvas');
+    }
+    if (!entropyBuffer) {
+      entropyBuffer = acquireBuffer(entropyBytes, undefined, 'diffusion_gemma_entropy_canvas');
+    }
+    if (!sampledBuffer) {
+      sampledBuffer = acquireBuffer(tokenBytes, undefined, 'diffusion_gemma_sampled_canvas');
+    }
     if (argmaxBuffer.size < tokenBytes) {
       throw new Error('[DiffusionGemmaSampling] argmaxBuffer is too small.');
     }
@@ -118,17 +129,24 @@ export async function runDiffusionGemmaCanvasStats(logitsBuffer, options = /** @
       ],
     }, 'diffusion_gemma_sampling/entropy_stats');
 
+    dispatchAttempted = true;
     dispatchKernel(null, pipeline, bindGroup, options.canvasLength, 'diffusion_gemma_entropy_stats');
     completed = true;
     return { argmaxBuffer, entropyBuffer, sampledBuffer };
   } finally {
-    uniformBuffer?.destroy?.();
+    if (uniformBuffer) {
+      if (dispatchAttempted) {
+        destroyAfterSubmit(device, uniformBuffer);
+      } else {
+        uniformBuffer.destroy();
+      }
+    }
     // The dispatch is submitted; the pool reuses this buffer only behind it in queue order.
     if (drawsBuffer) releaseBuffer(drawsBuffer);
     if (!completed) {
-      if (ownsArgmax) releaseBuffer(argmaxBuffer);
-      if (ownsEntropy) releaseBuffer(entropyBuffer);
-      if (ownsSampled) releaseBuffer(sampledBuffer);
+      if (ownsArgmax && argmaxBuffer) releaseBuffer(argmaxBuffer);
+      if (ownsEntropy && entropyBuffer) releaseBuffer(entropyBuffer);
+      if (ownsSampled && sampledBuffer) releaseBuffer(sampledBuffer);
     }
   }
 }
