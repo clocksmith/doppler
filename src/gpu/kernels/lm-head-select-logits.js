@@ -12,6 +12,7 @@ import {
 } from './pipeline-cache.js';
 import { createUniformBufferWithView } from './uniform-utils.js';
 import { dispatch } from './dispatch.js';
+import { destroyAfterSubmit } from './kernel-execution.js';
 
 const WORKGROUP_SIZE = 256;
 
@@ -156,12 +157,16 @@ export async function runLmHeadSelectLogitsF16(inputTensor, lmHead, options = {}
 
   const tokenIds = normalizeSelectedTokenIds(options.tokenIds, vocabSize);
   const weight = resolveLmHeadWeight(lmHead, vocabSize, hiddenSize);
-  const tokenIdBuffer = acquireBuffer(tokenIds.length * Uint32Array.BYTES_PER_ELEMENT, undefined, 'lm_head_select_token_ids');
-  const outputBuffer = acquireBuffer(tokenIds.length * Float32Array.BYTES_PER_ELEMENT, undefined, 'lm_head_select_logits_output');
+  let tokenIdBuffer = null;
+  let outputBuffer = null;
+  let uniformBuffer = null;
+  let dispatchAttempted = false;
   let completed = false;
   try {
+    tokenIdBuffer = acquireBuffer(tokenIds.length * Uint32Array.BYTES_PER_ELEMENT, undefined, 'lm_head_select_token_ids');
+    outputBuffer = acquireBuffer(tokenIds.length * Float32Array.BYTES_PER_ELEMENT, undefined, 'lm_head_select_logits_output');
     uploadData(tokenIdBuffer, Uint32Array.from(tokenIds));
-    const uniformBuffer = createUniformBuffer(device, {
+    uniformBuffer = createUniformBuffer(device, {
       hiddenSize,
       vocabSize,
       tokenCount: tokenIds.length,
@@ -181,6 +186,7 @@ export async function runLmHeadSelectLogitsF16(inputTensor, lmHead, options = {}
         { binding: 4, resource: { buffer: outputBuffer } },
       ],
     });
+    dispatchAttempted = true;
     dispatch(device, pipeline, bindGroup, [tokenIds.length, 1, 1], 'lm_head_select_logits');
     completed = true;
     return {
@@ -189,9 +195,16 @@ export async function runLmHeadSelectLogitsF16(inputTensor, lmHead, options = {}
       tokenIds,
     };
   } finally {
+    if (uniformBuffer) {
+      if (dispatchAttempted) {
+        destroyAfterSubmit(device, uniformBuffer);
+      } else {
+        uniformBuffer.destroy();
+      }
+    }
     if (!completed) {
-      releaseBuffer(tokenIdBuffer);
-      releaseBuffer(outputBuffer);
+      if (tokenIdBuffer) releaseBuffer(tokenIdBuffer);
+      if (outputBuffer) releaseBuffer(outputBuffer);
     }
   }
 }
