@@ -13,11 +13,63 @@ import type { Tensor } from '../../../../gpu/tensor.js';
 import type { WeightBuffer } from '../../../../gpu/weight-buffer.js';
 import type { LayerContext, LayerWeights } from '../types.js';
 
+export type GateUpPathMode = 'fused' | 'split' | 'implicit';
+
+export type GateUpPathReason =
+  | 'missing-context'
+  | 'explicit-fused-variant'
+  | 'explicit-step-precision'
+  | 'non-q4k-prefill-steps'
+  | 'variant-separate-gate-up'
+  | 'multirow-tiled-prefill-variant'
+  | 'implicit-rule-selection';
+
+export declare function resolveGateUpPathDecision(options?: {
+  kernelPath?: Record<string, unknown> | null;
+  phase?: 'prefill' | 'decode' | null;
+  layerIdx?: number;
+  numTokens?: number;
+}): {
+  mode: GateUpPathMode;
+  reason: GateUpPathReason;
+};
+
 export declare function resolveGateUpPathMode(options?: {
   kernelPath?: Record<string, unknown> | null;
   phase?: 'prefill' | 'decode' | null;
   layerIdx?: number;
-}): 'fused' | 'split' | 'implicit';
+  numTokens?: number;
+}): GateUpPathMode;
+
+export declare function resolveDenseGateUpExecutionDecision(options?: {
+  kernelPath?: Record<string, unknown> | null;
+  phase?: 'prefill' | 'decode' | null;
+  layerIdx?: number;
+  numTokens?: number;
+  hasGate?: boolean;
+  hasUp?: boolean;
+  hasDown?: boolean;
+  hasFusedWeights?: boolean;
+  inputIsSupported?: boolean;
+  hasLoRA?: boolean;
+  gateDtype?: string | null;
+  upDtype?: string | null;
+  dtypeMatches?: boolean;
+  dtypeSupported?: boolean;
+  hasQ4KMaterialization?: boolean;
+  activationDtype?: string | null;
+  f16BatchSupported?: boolean;
+  useLargeBatchF16F32FusedGateUp?: boolean;
+  hiddenSizeAligned32?: boolean;
+  useDoubleWideMlp?: boolean;
+  requiresRotationActivation?: boolean;
+}): {
+  gateUpPathMode: GateUpPathMode;
+  gateUpPathReason: GateUpPathReason;
+  splitPrefillF16FusionAllowed: boolean;
+  useFusedGateUpByRule: boolean;
+  useFusedGateUp: boolean;
+};
 
 export declare function resolveFusedGateUpWeights(
   layerWeights: LayerWeights | undefined,

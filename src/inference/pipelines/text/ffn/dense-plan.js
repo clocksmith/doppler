@@ -208,17 +208,18 @@ export function hasExplicitMatmulPrecision(role, phase, layerIdx, kernelPath) {
   return precision.inputDtype != null || precision.outputDtype != null;
 }
 
-export function resolveGateUpPathMode(options = {}) {
+export function resolveGateUpPathDecision(options = {}) {
   const kernelPath = options.kernelPath ?? null;
   const phase = options.phase ?? null;
   const layerIdx = Number.isFinite(options.layerIdx) ? options.layerIdx : 0;
+  const numTokens = options.numTokens;
   if (!kernelPath || !phase) {
-    return 'implicit';
+    return { mode: 'implicit', reason: 'missing-context' };
   }
 
   const fusedVariant = getKernelPathMatmulVariant('ffn_gate_up', phase, layerIdx, kernelPath);
   if (fusedVariant != null) {
-    return 'fused';
+    return { mode: 'fused', reason: 'explicit-fused-variant' };
   }
 
   const gateVariant = getKernelPathMatmulVariant('ffn_gate', phase, layerIdx, kernelPath);
@@ -234,7 +235,7 @@ export function resolveGateUpPathMode(options = {}) {
       && gateVariant === upVariant
       && (hasExplicitGatePrecision || hasExplicitUpPrecision);
     if (!decodeQ4PrecisionCanStayFused) {
-      return 'split';
+      return { mode: 'split', reason: 'explicit-step-precision' };
     }
   }
   if (
@@ -246,14 +247,31 @@ export function resolveGateUpPathMode(options = {}) {
       && !isQ4KMatmulVariant(gateVariant)
       && !isQ4KMatmulVariant(upVariant)
     ) {
-      return 'split';
+      return { mode: 'split', reason: 'non-q4k-prefill-steps' };
     }
-    if (gateVariant === upVariant && getKernelConfig('matmul', gateVariant).variantMetadata?.separateGateUp === true) {
-      return 'split';
+    if (gateVariant === upVariant) {
+      const variantMetadata = getKernelConfig('matmul', gateVariant).variantMetadata;
+      if (variantMetadata?.separateGateUp === true) {
+        return { mode: 'split', reason: 'variant-separate-gate-up' };
+      }
+      if (
+        phase === 'prefill'
+        && Number.isInteger(numTokens)
+        && numTokens > 1
+        && variantMetadata?.dispatchGeometry === 'row-column-tile'
+        && Number.isInteger(variantMetadata.tileM)
+        && variantMetadata.tileM > 1
+      ) {
+        return { mode: 'split', reason: 'multirow-tiled-prefill-variant' };
+      }
     }
   }
 
-  return 'implicit';
+  return { mode: 'implicit', reason: 'implicit-rule-selection' };
+}
+
+export function resolveGateUpPathMode(options = {}) {
+  return resolveGateUpPathDecision(options).mode;
 }
 
 export function canFuseSplitPrefillF16GateUpPath(options = {}) {
@@ -279,6 +297,76 @@ export function canFuseSplitPrefillF16GateUpPath(options = {}) {
   return gateVariant != null
     && gateVariant === upVariant
     && !isQ4KMatmulVariant(gateVariant);
+}
+
+export function resolveDenseGateUpExecutionDecision(options = {}) {
+  const {
+    kernelPath = null,
+    phase = null,
+    layerIdx = 0,
+    numTokens,
+    hasGate = false,
+    hasUp = false,
+    hasDown = false,
+    hasFusedWeights = false,
+    inputIsSupported = false,
+    hasLoRA = false,
+    gateDtype = null,
+    upDtype = null,
+    dtypeMatches = false,
+    dtypeSupported = false,
+    hasQ4KMaterialization = false,
+    activationDtype = null,
+    f16BatchSupported = false,
+    useLargeBatchF16F32FusedGateUp = false,
+    hiddenSizeAligned32 = false,
+    useDoubleWideMlp = false,
+    requiresRotationActivation = false,
+  } = options;
+
+  const { mode: gateUpPathMode, reason: gateUpPathReason } = resolveGateUpPathDecision({
+    kernelPath,
+    phase,
+    layerIdx,
+    numTokens,
+  });
+  const useFusedGateUpByRule = selectRuleValue('inference', 'ffn', 'useFusedGateUp', {
+    hasGate,
+    hasUp,
+    hasDown,
+    hasFusedWeights,
+    inputIsSupported,
+    hasLoRA,
+    dtypeMatches,
+    dtypeSupported,
+    weightDtype: gateDtype,
+    hasQ4KMaterialization,
+    activationDtype,
+    f16BatchSupported,
+    useLargeBatchF16F32FusedGateUp,
+    batchSize: numTokens,
+    hiddenSizeAligned32,
+    useDoubleWideMlp,
+  });
+  const splitPrefillF16FusionAllowed = gateUpPathMode === 'split'
+    && canFuseSplitPrefillF16GateUpPath({
+      kernelPath,
+      phase,
+      layerIdx,
+      gateDtype,
+      upDtype,
+    });
+  const useFusedGateUp = requiresRotationActivation || (gateUpPathMode === 'split' && !splitPrefillF16FusionAllowed)
+    ? false
+    : useFusedGateUpByRule;
+
+  return {
+    gateUpPathMode,
+    gateUpPathReason,
+    splitPrefillF16FusionAllowed,
+    useFusedGateUpByRule,
+    useFusedGateUp,
+  };
 }
 
 export function resolveFusedGateUpWeights(layerWeights, options = {}) {

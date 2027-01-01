@@ -19,7 +19,7 @@ import { selectRuleValue } from "../../../../rules/rule-registry.js";
 
 import { resolveLayerIntermediateSize } from "../config.js";
 
-import { canFuseSplitPrefillF16GateUpPath, resolveFusedGateUpWeights, resolveGateUpPathMode } from "./dense-plan.js";
+import { resolveDenseGateUpExecutionDecision, resolveFusedGateUpWeights } from "./dense-plan.js";
 import { coerceTensorDtype, dispatchActivation, requireFusedWeightDtype, resolveMatmulStepDtype, runDenseUngatedFFNGPU } from "./dense-executor.js";
 import { runPairedFFNGPU } from "./paired.js";
 import { captureTrainingActivation, captureProjectionInput, enqueueRecordedDenseHealth } from "./activation-observation.js";
@@ -27,7 +27,7 @@ import { captureTrainingActivation, captureProjectionInput, enqueueRecordedDense
 // Lazily loaded once: each dynamic import() makes the browser re-walk the module graph.
 let fusedGateUpGeluModule = null;
 export { canUseNativeF16FusedGateUp, runDenseFFNWithFusedPostNormGPU } from './dense-executor.js';
-export { canFuseSplitPrefillF16GateUpPath, resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights, resolveGateUpPathMode } from './dense-plan.js';
+export { canFuseSplitPrefillF16GateUpPath, resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveDenseGateUpExecutionDecision, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights, resolveGateUpPathDecision, resolveGateUpPathMode } from './dense-plan.js';
 
 export async function runDenseFFNGPU(
   layerIdx,
@@ -55,7 +55,6 @@ export async function runDenseFFNGPU(
   const ffnStepPrecision = context.ffnStepPrecision ?? null;
   const kernelPath = context.kernelPath ?? null;
   const phase = context.phase ?? (numTokens === 1 ? 'decode' : 'prefill');
-  const gateUpPathMode = resolveGateUpPathMode({ kernelPath, phase, layerIdx });
 
   if (config.gatedActivation === false) {
     return runDenseUngatedFFNGPU(layerIdx, inputTensor, numTokens, context, layerWeights);
@@ -116,40 +115,39 @@ export async function runDenseFFNGPU(
   const q4kFusedAllowed = gateDtype !== 'q4k' || !isFusedQ4KDisabled();
   const dtypeSupported = gateDtype === 'f16' || gateDtype === 'f32' || (gateDtype === 'q4k' && q4kFusedAllowed);
   const f16BatchSupported = getKernelCapabilities().hasF16;
-  const useFusedGateUpByRule = selectRuleValue('inference', 'ffn', 'useFusedGateUp', {
+  // Rotation's declared contract needs the post-SwiGLU tensor before down projection.
+  const requiresRotationActivation = channelGain?.transformKind === 'rotation';
+  const {
+    gateUpPathMode,
+    gateUpPathReason,
+    splitPrefillF16FusionAllowed,
+    useFusedGateUp,
+  } = resolveDenseGateUpExecutionDecision({
+    kernelPath,
+    phase,
+    layerIdx,
+    numTokens,
     hasGate,
     hasUp,
     hasDown,
     hasFusedWeights,
     inputIsSupported,
     hasLoRA,
+    gateDtype,
+    upDtype,
     dtypeMatches,
     dtypeSupported,
-    weightDtype: gateDtype,
     hasQ4KMaterialization: fusedGateUpWeights.hasQ4KMaterialization,
     activationDtype,
     f16BatchSupported,
     useLargeBatchF16F32FusedGateUp: context.useLargeBatchF16F32FusedGateUp === true,
-    batchSize: numTokens,
     hiddenSizeAligned32,
     useDoubleWideMlp: Boolean(useDoubleWideMlp),
+    requiresRotationActivation,
   });
-  const splitPrefillF16FusionAllowed = gateUpPathMode === 'split'
-    && canFuseSplitPrefillF16GateUpPath({
-      kernelPath,
-      phase,
-      layerIdx,
-      gateDtype,
-      upDtype,
-    });
-  // Rotation's declared contract needs the post-SwiGLU tensor before down projection.
-  const requiresRotationActivation = channelGain?.transformKind === 'rotation';
-  const useFusedGateUp = requiresRotationActivation || (gateUpPathMode === 'split' && !splitPrefillF16FusionAllowed)
-    ? false
-    : useFusedGateUpByRule;
   trace.ffn(
     layerIdx,
-    `useFusedGateUp=${useFusedGateUp} gateUpPathMode=${gateUpPathMode} splitPrefillF16FusionAllowed=${splitPrefillF16FusionAllowed} ` +
+    `useFusedGateUp=${useFusedGateUp} gateUpPathMode=${gateUpPathMode} reason=${gateUpPathReason} splitPrefillF16FusionAllowed=${splitPrefillF16FusionAllowed} ` +
     `inputDtype=${inputTensor.dtype} activationDtype=${activationDtype} ` +
     `gateDtype=${gateDtype} upDtype=${upDtype} hasQ4KMaterialization=${fusedGateUpWeights.hasQ4KMaterialization} ` +
     `dtypeMatches=${dtypeMatches} dtypeSupported=${dtypeSupported} hiddenSizeAligned32=${hiddenSizeAligned32} ` +

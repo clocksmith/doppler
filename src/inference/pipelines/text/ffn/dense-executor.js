@@ -18,7 +18,7 @@ import { getWeightBuffer, getNormWeightBuffer, getVectorTensor } from "../loadin
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { resolveLayerIntermediateSize } from '../config.js';
 import { assertImplicitDtypeTransitionAllowed } from "../policy/dtype-contract.js";
-import { canFuseSplitPrefillF16GateUpPath, resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights, resolveGateUpPathMode } from './dense-plan.js';
+import { resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveDenseGateUpExecutionDecision, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights } from './dense-plan.js';
 
 export const ACTIVATION_FN_MAP = {
   gelu: doGeLU,
@@ -405,7 +405,6 @@ export async function runDenseFFNWithFusedPostNormGPU(
   const ffnStepPrecision = context.ffnStepPrecision ?? null;
   const kernelPath = context.kernelPath ?? null;
   const phase = context.phase ?? (numTokens === 1 ? 'decode' : 'prefill');
-  const gateUpPathMode = resolveGateUpPathMode({ kernelPath, phase, layerIdx });
 
   if (!layerWeights.down || !layerWeights.postFeedforwardNorm) {
     throw new Error('Missing down or norm weights');
@@ -534,38 +533,36 @@ export async function runDenseFFNWithFusedPostNormGPU(
     const dtypeMatches = gateDtype != null && upDtype != null && gateDtype === upDtype;
     const q4kFusedAllowed = gateDtype !== 'q4k' || !isFusedQ4KDisabled();
     const dtypeSupported = gateDtype === 'f16' || gateDtype === 'f32' || (gateDtype === 'q4k' && q4kFusedAllowed);
-    const canUseFusedGateUpByRule = selectRuleValue('inference', 'ffn', 'useFusedGateUp', {
+    const {
+      gateUpPathMode,
+      gateUpPathReason,
+      splitPrefillF16FusionAllowed,
+      useFusedGateUp: canUseFusedGateUp,
+    } = resolveDenseGateUpExecutionDecision({
+      kernelPath,
+      phase,
+      layerIdx,
+      numTokens,
       hasGate: true,
       hasUp: true,
       hasDown: true,
       hasFusedWeights: false,
       inputIsSupported: inputTensor.dtype === 'f32' || inputTensor.dtype === 'f16',
       hasLoRA: hasLoRAGate || hasLoRAUp,
+      gateDtype,
+      upDtype,
       dtypeMatches,
       dtypeSupported,
-      weightDtype: gateDtype,
       hasQ4KMaterialization: fusedGateUpWeights.hasQ4KMaterialization,
       activationDtype,
       f16BatchSupported: getKernelCapabilities().hasF16,
       useLargeBatchF16F32FusedGateUp: context.useLargeBatchF16F32FusedGateUp === true,
-      batchSize: numTokens,
       hiddenSizeAligned32,
       useDoubleWideMlp: Boolean(useDoubleWideMlp),
     });
-    const splitPrefillF16FusionAllowed = gateUpPathMode === 'split'
-      && canFuseSplitPrefillF16GateUpPath({
-        kernelPath,
-        phase,
-        layerIdx,
-        gateDtype,
-        upDtype,
-      });
-    const canUseFusedGateUp = gateUpPathMode === 'split' && !splitPrefillF16FusionAllowed
-      ? false
-      : canUseFusedGateUpByRule;
     trace.ffn(
       layerIdx,
-      `useFusedGateUpWithPostNorm=${canUseFusedGateUp} gateUpPathMode=${gateUpPathMode} splitPrefillF16FusionAllowed=${splitPrefillF16FusionAllowed} ` +
+      `useFusedGateUpWithPostNorm=${canUseFusedGateUp} gateUpPathMode=${gateUpPathMode} reason=${gateUpPathReason} splitPrefillF16FusionAllowed=${splitPrefillF16FusionAllowed} ` +
       `inputDtype=${inputTensor.dtype} activationDtype=${activationDtype} ` +
       `gateDtype=${gateDtype} upDtype=${upDtype} hasQ4KMaterialization=${fusedGateUpWeights.hasQ4KMaterialization} ` +
       `dtypeMatches=${dtypeMatches} dtypeSupported=${dtypeSupported} hiddenSizeAligned32=${hiddenSizeAligned32} ` +
