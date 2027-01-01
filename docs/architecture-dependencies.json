@@ -6184,6 +6184,7 @@
         "tests/gpu/rule-matcher.test.js",
         "tests/gpu/runtime-infra-regressions.test.js",
         "tests/gpu/sample-cleanup.test.js",
+        "tests/gpu/scale-backward-cleanup.test.js",
         "tests/gpu/shader-source-scope.test.js",
         "tests/gpu/sigmoid-gated-add-contract.test.js",
         "tests/gpu/sigmoid-gated-add-gpu.test.js",
