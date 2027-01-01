@@ -101,7 +101,7 @@
       "claimAllowed": false,
       "evidencePaths": [
         "README.md",
-        "docs/model-release-platform.md",
+        "docs/model-release-platform.doc.jsonl",
         "tools/policies/model-release-platform.json"
       ],
       "blockers": [
@@ -143,7 +143,7 @@
           "smokeCommand": "npm run model-release:check",
           "evidencePaths": [
             "README.md",
-            "docs/model-release-platform.md",
+            "docs/model-release-platform.doc.jsonl",
             "tools/policies/model-release-platform.json",
             "src/config/schema/policy/model-release-platform.schema.json",
             "tools/check-model-release-platform.js",
@@ -162,7 +162,7 @@
           "packageExport": null,
           "smokeCommand": "npm run production-release:check",
           "evidencePaths": [
-            "docs/model-release-platform.md",
+            "docs/model-release-platform.doc.jsonl",
             "src/config/production-release.js",
             "src/config/schema/capsule/production-release.schema.json",
             "tests/fixtures/production-release/electron-document-search-reranker.json",
@@ -182,8 +182,8 @@
           "packageExport": null,
           "smokeCommand": "npm run production-release:check",
           "evidencePaths": [
-            "docs/model-release-platform.md",
-            "docs/api/root.md",
+            "docs/model-release-platform.doc.jsonl",
+            "docs/api/root.doc.jsonl",
             "src/capsule-runtime.js",
             "src/client/runtime/capsule-rerank.js",
             "src/client/runtime/capsule-program-adapter.js",
@@ -204,8 +204,8 @@
           "packageExport": "./host/electron",
           "smokeCommand": "npm run production-release:check",
           "evidencePaths": [
-            "docs/model-release-platform.md",
-            "docs/cli.md",
+            "docs/model-release-platform.doc.jsonl",
+            "docs/cli.doc.jsonl",
             "src/config/production-release.js",
             "src/config/production-release-evidence.js",
             "src/tooling/production-release.js",
@@ -230,7 +230,7 @@
           "smokeCommand": null,
           "evidencePaths": [
             "README.md",
-            "docs/product-integration-qualification.md",
+            "docs/product-integration-qualification.doc.jsonl",
             "tools/policies/product-integration-qualification.json",
             "tools/check-product-integration-qualification.js",
             "tests/config/product-integration-qualification.test.js",
@@ -251,7 +251,7 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/model-release-platform.md",
+            "docs/model-release-platform.doc.jsonl",
             "src/config/production-release.js",
             "src/config/production-release-evidence.js",
             "src/tooling/production-release.js",
@@ -274,7 +274,7 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/revocation.md",
+            "docs/revocation.doc.jsonl",
             "src/config/revocation-updates.js",
             "src/client/electron/release-state.js",
             "tools/policies/signed-revocation-authority-qualification.json",
@@ -297,8 +297,8 @@
       "claimAllowed": false,
       "evidencePaths": [
         "README.md",
-        "docs/model-support-matrix.md",
-        "docs/rdrr-format.md"
+        "docs/model-support-matrix.doc.jsonl",
+        "docs/rdrr-format.doc.jsonl"
       ],
       "blockers": [
         "capsule-first-surface-migration-incomplete",
@@ -317,8 +317,8 @@
           "packageExport": null,
           "smokeCommand": "npm run support:matrix:check",
           "evidencePaths": [
-            "docs/rdrr-format.md",
-            "docs/architecture.md",
+            "docs/rdrr-format.doc.jsonl",
+            "docs/architecture.doc.jsonl",
             "src/formats/rdrr/manifest.js",
             "src/storage/shard-manager.js",
             "src/config/support-tiers/subsystems.json"
@@ -338,8 +338,8 @@
           "evidencePaths": [
             "src/config/quickstart-registry.json",
             "models/catalog.json",
-            "docs/registry-workflow.md",
-            "docs/model-support-matrix.md",
+            "docs/registry-workflow.doc.jsonl",
+            "docs/model-support-matrix.doc.jsonl",
             "tools/policies/model-artifact-contract.json",
             "tools/check-model-artifact-contract.js",
             "src/config/schema/policy/model-artifact-contract.schema.json"
@@ -358,7 +358,7 @@
           "smokeCommand": "npm run runtime:identity:check",
           "evidencePaths": [
             "README.md",
-            "docs/api/root.md",
+            "docs/api/root.doc.jsonl",
             "src/client/model-host/model-session.js",
             "src/client/runtime/resolution-policy.js",
             "src/client/runtime/lora.js",
@@ -386,7 +386,7 @@
           "packageExport": null,
           "smokeCommand": "npm run revocations:check",
           "evidencePaths": [
-            "docs/revocation.md",
+            "docs/revocation.doc.jsonl",
             "src/config/revocation-registry.json",
             "src/config/revocation-policy.js",
             "src/client/model-host/index.js",
@@ -409,7 +409,7 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/provider-conformance.md",
+            "docs/provider-conformance.doc.jsonl",
             "tools/policies/provider-conformance.json",
             "src/config/schema/policy/provider-conformance-policy.schema.json",
             "src/config/schema/policy/provider-conformance-capture.schema.json",
@@ -437,7 +437,7 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/runtime-ownership.md",
+            "docs/runtime-ownership.doc.jsonl",
             "benchmarks/vendors/runtime-ownership-decisions.json",
             "benchmarks/vendors/schema/runtime-ownership-decisions.schema.json",
             "benchmarks/vendors/schema/runtime-ownership-dimension-evidence.schema.json",
@@ -462,7 +462,7 @@
           "packageExport": null,
           "smokeCommand": "npm run support:matrix:check",
           "evidencePaths": [
-            "docs/rdrr-format.md",
+            "docs/rdrr-format.doc.jsonl",
             "src/storage/shard-manager.js",
             "src/loader/shard-resolver.js"
           ],
@@ -479,7 +479,7 @@
           "packageExport": null,
           "smokeCommand": "npm run support:matrix:check",
           "evidencePaths": [
-            "docs/rdrr-format.md",
+            "docs/rdrr-format.doc.jsonl",
             "src/formats/tokenizer/types.js",
             "src/inference/tokenizer.js"
           ],
@@ -496,7 +496,7 @@
           "packageExport": null,
           "smokeCommand": "npm run test:unit",
           "evidencePaths": [
-            "docs/model-support-matrix.md",
+            "docs/model-support-matrix.doc.jsonl",
             "src/config/schema/manifest/quantization.schema.js",
             "src/config/quantization-contract-check.js"
           ],
@@ -530,7 +530,7 @@
           "packageExport": null,
           "smokeCommand": "npm run config:single-source:check",
           "evidencePaths": [
-            "docs/style/config-style-guide.md",
+            "docs/style/config-style-guide.doc.jsonl",
             "src/config/schema/execution/inference.schema.js",
             "src/config/runtime/profiles/turboquant-contiguous-prod.json",
             "src/config/schema/policy-schema-registry.json",
@@ -549,7 +549,7 @@
           "packageExport": null,
           "smokeCommand": "npm run support:matrix:check",
           "evidencePaths": [
-            "docs/model-support-matrix.md",
+            "docs/model-support-matrix.doc.jsonl",
             "tools/sync-model-support-matrix.js",
             "models/catalog.json"
           ],
@@ -567,8 +567,8 @@
           "smokeCommand": "npm run product:portfolio:check",
           "evidencePaths": [
             "README.md",
-            "docs/model-support-matrix.md",
-            "docs/release-matrix.md",
+            "docs/model-support-matrix.doc.jsonl",
+            "docs/release-matrix.doc.jsonl",
             "models/catalog.json",
             "tools/policies/release-claim-policy.json",
             "tools/policies/product-integration-qualification.json",
@@ -590,8 +590,8 @@
           "packageExport": null,
           "smokeCommand": "npm run capsule:check",
           "evidencePaths": [
-            "docs/model-release-platform.md",
-            "docs/architecture.md",
+            "docs/model-release-platform.doc.jsonl",
+            "docs/architecture.doc.jsonl",
             "tools/policies/model-release-platform.json",
             "src/config/schema/policy/model-release-platform.schema.json",
             "src/config/capsule/capsule-v2.js",
@@ -614,8 +614,8 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/model-release-platform.md",
-            "docs/api/compat.md",
+            "docs/model-release-platform.doc.jsonl",
+            "docs/api/compat.doc.jsonl",
             "tools/policies/model-release-platform.json",
             "src/capsule-runtime.js",
             "src/cli/doppler-serve.js",
@@ -638,8 +638,8 @@
       "claimAllowed": false,
       "evidencePaths": [
         "README.md",
-        "docs/release-matrix.md",
-        "docs/benchmark-methodology.md"
+        "docs/release-matrix.doc.jsonl",
+        "docs/benchmark-methodology.doc.jsonl"
       ],
       "blockers": [
         "provider-conformance-receipts-missing",
@@ -659,7 +659,7 @@
           "packageExport": null,
           "smokeCommand": "npm run release-claims:check",
           "evidencePaths": [
-            "docs/release-matrix.md",
+            "docs/release-matrix.doc.jsonl",
             "benchmarks/vendors/release-matrix.json",
             "tools/check-release-claims.js",
             "tools/policies/claim-evidence-contract.json",
@@ -679,7 +679,7 @@
           "packageExport": null,
           "smokeCommand": "npm run bench:vendors:validate",
           "evidencePaths": [
-            "docs/benchmark-methodology.md",
+            "docs/benchmark-methodology.doc.jsonl",
             "benchmarks/vendors/benchmark-policy.json",
             "benchmarks/vendors/local-inference-claim-matrix.json",
             "tools/policies/claim-evidence-contract.json",
@@ -698,7 +698,7 @@
           "packageExport": null,
           "smokeCommand": "npm run test:unit",
           "evidencePaths": [
-            "docs/cli.md",
+            "docs/cli.doc.jsonl",
             "src/tooling/command-api.js",
             "tests/config/vendor-bench-cli-contract.test.js",
             "tools/policies/command-surface-contract.json",
@@ -718,8 +718,8 @@
           "packageExport": null,
           "smokeCommand": "npm run support:matrix:check",
           "evidencePaths": [
-            "docs/model-support-matrix.md",
-            "docs/subsystem-support-matrix.md",
+            "docs/model-support-matrix.doc.jsonl",
+            "docs/subsystem-support-matrix.doc.jsonl",
             "tools/sync-model-support-matrix.js",
             "tools/sync-subsystem-support-matrix.js",
             "tools/policies/subsystem-support-contract.json",
@@ -756,7 +756,7 @@
           "packageExport": null,
           "smokeCommand": "npm run bench:vendors:validate",
           "evidencePaths": [
-            "docs/benchmark-methodology.md",
+            "docs/benchmark-methodology.doc.jsonl",
             "benchmarks/vendors/benchmark-policy.json",
             "benchmarks/vendors/compare-engines.config.json"
           ],
@@ -773,8 +773,8 @@
           "packageExport": null,
           "smokeCommand": "npm run test:unit",
           "evidencePaths": [
-            "docs/style/general-style-guide.md",
-            "docs/style/config-style-guide.md",
+            "docs/style/general-style-guide.doc.jsonl",
+            "docs/style/config-style-guide.doc.jsonl",
             "tests/config/claimed-text-models-failfast-contract.test.js",
             "src/rules/loader/tensor-loader.rules.json"
           ],
@@ -791,7 +791,7 @@
           "packageExport": null,
           "smokeCommand": "npm run optimization:control:check",
           "evidencePaths": [
-            "docs/evidence-loop.md",
+            "docs/evidence-loop.doc.jsonl",
             "src/config/evidence/workflow-ownership-policy.json",
             "src/tooling/runtime-optimization.js",
             "src/tooling/runtime-optimization-campaign.js",
@@ -815,7 +815,7 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/evidence-loop.md",
+            "docs/evidence-loop.doc.jsonl",
             "tools/policies/runtime-promotion-monitoring.json",
             "src/config/schema/policy/runtime-promotion-monitoring.schema.json",
             "src/config/schema/policy/runtime-promotion-observation-evidence.schema.json",
@@ -843,7 +843,7 @@
           "packageExport": null,
           "smokeCommand": "npm run revocations:check",
           "evidencePaths": [
-            "docs/revocation.md",
+            "docs/revocation.doc.jsonl",
             "src/config/revocation-registry.json",
             "src/config/schema/runtime/revocation-registry.schema.json",
             "tools/check-revocation-registry.js",
@@ -863,7 +863,7 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/revocation.md",
+            "docs/revocation.doc.jsonl",
             "src/config/revocation-registry.json",
             "src/config/schema/runtime/revocation-registry.schema.json",
             "src/config/revocation-updates.js",
@@ -899,8 +899,8 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/provider-conformance.md",
-            "docs/integration/program-bundle.md",
+            "docs/provider-conformance.doc.jsonl",
+            "docs/integration/program-bundle.doc.jsonl",
             "tools/policies/provider-conformance.json",
             "tools/check-provider-conformance.js",
             "tools/record-provider-conformance.js",
@@ -930,8 +930,8 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/runtime-ownership.md",
-            "docs/model-competition-scoreboard.md",
+            "docs/runtime-ownership.doc.jsonl",
+            "docs/model-competition-scoreboard.doc.jsonl",
             "benchmarks/vendors/runtime-ownership-decisions.json",
             "benchmarks/vendors/schema/runtime-ownership-execution-evidence.schema.json",
             "benchmarks/vendors/schema/runtime-ownership-dimension-evidence.schema.json",
@@ -963,9 +963,9 @@
           "packageExport": null,
           "smokeCommand": "npm run release-claims:check",
           "evidencePaths": [
-            "docs/release-matrix.md",
+            "docs/release-matrix.doc.jsonl",
             "benchmarks/vendors/local-inference-claim-matrix.json",
-            "docs/model-support-matrix.md",
+            "docs/model-support-matrix.doc.jsonl",
             "tools/policies/release-claim-policy.json",
             "tools/policies/claim-evidence-contract.json",
             "tools/check-claim-evidence-contract.js"
@@ -1053,7 +1053,7 @@
       "description": "The post-promotion evaluator is implemented, but no promoted runtime candidate has complete monitoring observations and a terminal retain or revoke decision.",
       "exitCriteria": "Register a real human-promoted candidate with its accepted optimization receipt, pre-activation monitor plan, exact execution scope, known-safe rollback evidence, repeated retained observations, and a terminal retain decision or matching active revocation record.",
       "evidencePaths": [
-        "docs/evidence-loop.md",
+        "docs/evidence-loop.doc.jsonl",
         "tools/policies/runtime-promotion-monitoring.json",
         "src/config/schema/policy/runtime-promotion-observation-evidence.schema.json",
         "src/config/schema/policy/runtime-promotion-activation-evidence.schema.json",
@@ -1075,7 +1075,7 @@
       "description": "Doppler implements opt-in signed live updates, persistent sequence and epoch checks, online-key recovery, bounded offline state, and loaded-identity invalidation, but ships no qualified production authority, trusted production key custody, qualified durable store, or operational drill receipts.",
       "exitCriteria": "Deploy and qualify the signed revocation endpoint, bind package-trusted online and recovery key custody, qualify atomic durable state on supported hosts, retain refresh, rotation, rollback, offline-expiry, and compromise-recovery receipts under one harness revision and environment fingerprint, and add a digest-bound human production-authority promotion receipt.",
       "evidencePaths": [
-        "docs/revocation.md",
+        "docs/revocation.doc.jsonl",
         "src/config/revocation-registry.json",
         "src/config/revocation-updates.js",
         "src/client/model-host/index.js",
@@ -1103,7 +1103,7 @@
       "description": "The broader provider portfolio remains unqualified. The next bounded experiment is the unchanged installed search application on Doe and the supported provider; no complete shared comparison or Doe advantage is claimed. Doe remains optional and does not gate unrelated maintenance releases.",
       "exitCriteria": "Retain the frozen shared search comparison specified in README.md: identical application, model/program bytes, inputs, quality gates, hardware scope, and timing boundaries; opening, complete queries, allocation peaks, cancellation, cleanup and recovery; minimal reproductions for failed boundaries. An unsupported result closes diagnosis, not provider qualification. Promote only exact evidenced provider/workload tuples and paired suites through the existing conformance path; broader portfolio support remains separate. No customer or payment is required to run or publish this bounded experiment.",
       "evidencePaths": [
-        "docs/provider-conformance.md",
+        "docs/provider-conformance.doc.jsonl",
         "tools/policies/provider-conformance.json",
         "tools/check-provider-conformance.js",
         "tools/record-provider-conformance.js",
@@ -1126,7 +1126,7 @@
       "description": "The general generation, embedding, and reranking portfolio has no claimable runtime-ownership decisions. The first Electron release compares only its declared reranking workload and incumbent control.",
       "exitCriteria": "For each externally required workload, retain source, incumbent, and Doppler evidence with canonical receipt identities, predeclared material-advantage thresholds, one harness revision and environment fingerprint, then publish only the evidenced incumbent, Doppler, or dual disposition through digest-bound human promotion.",
       "evidencePaths": [
-        "docs/runtime-ownership.md",
+        "docs/runtime-ownership.doc.jsonl",
         "benchmarks/vendors/runtime-ownership-decisions.json",
         "benchmarks/vendors/schema/runtime-ownership-execution-evidence.schema.json",
         "benchmarks/vendors/schema/runtime-ownership-dimension-evidence.schema.json",
@@ -1151,9 +1151,9 @@
       "description": "The root openCapsule surface and the declared Electron reranking workload are Capsule-authoritative; the generic OpenAI-compatible server, generation, and embedding compatibility paths remain outside that production route.",
       "exitCriteria": "Keep the declared Electron production workload on Capsule validation, qualified TargetPlan selection, execution, and evidence. Migrate another compatibility surface only when an external production release requires it, with parity and fail-closed regression tests.",
       "evidencePaths": [
-        "docs/model-release-platform.md",
-        "docs/api/root.md",
-        "docs/api/compat.md",
+        "docs/model-release-platform.doc.jsonl",
+        "docs/api/root.doc.jsonl",
+        "docs/api/compat.doc.jsonl",
         "tools/policies/model-release-platform.json",
         "src/capsule-runtime.js",
         "src/client/runtime/capsule-rerank.js",
@@ -1172,7 +1172,7 @@
       "description": "The qualification agent and receipt contract are implemented, but no customer-operated Windows and macOS agents have retained exact production device receipts for the pinned Electron release.",
       "exitCriteria": "Retain signed receipts from every declared Windows and macOS target that bind the exact application revision, Capsule semantic root, workload, oracle, Electron version, GPU, driver, acceptance observations, and customer-operated signer authority.",
       "evidencePaths": [
-        "docs/model-release-platform.md",
+        "docs/model-release-platform.doc.jsonl",
         "src/config/production-release.js",
         "src/config/production-release-evidence.js",
         "src/tooling/production-release.js",
@@ -1190,7 +1190,7 @@
       "description": "The atomic Electron release-state coordinator is implemented, but no external customer has exercised rejection, activation, revocation failure, and customer-authorized rollback against its durable application state.",
       "exitCriteria": "Retain an external application receipt proving candidate rejection preserves the active Capsule, activation requires the customer authorization, expired or matching revocation fails closed, and customer-authorized rollback restores the previous working Capsule after restart.",
       "evidencePaths": [
-        "docs/revocation.md",
+        "docs/revocation.doc.jsonl",
         "src/client/electron/release-state.js",
         "src/client/electron/ipc-contract.js",
         "tests/client/electron-release-adapter.test.js",
@@ -1206,7 +1206,7 @@
       "description": "The Reploid, Dream, and Columbo qualifications expired on 2026-11-15. Their product claims were withdrawn on 2026-12-26 until the applications are measured again.",
       "exitCriteria": "For each application, retain newly measured receipts that bind one current application revision, harness revision, and environment, then a human promotion that restores claimAllowed.",
       "evidencePaths": [
-        "docs/product-integration-qualification.md",
+        "docs/product-integration-qualification.doc.jsonl",
         "tools/policies/product-integration-qualification.json",
         "tools/check-product-integration-qualification.js"
       ]

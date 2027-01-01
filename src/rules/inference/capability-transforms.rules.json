@@ -138,7 +138,7 @@
       ],
       "reason": "Runtime requested the experimental selective f16 decode lane for Gemma 4 E2B INT4 PLE.",
       "evidence": [
-        "docs/perf-investigations/gemma-4-int4ple-loop.md",
+        "docs/perf-investigations/gemma-4-int4ple-loop.doc.jsonl",
         "tests/config/gemma4-e2b-conversion-config-contract.test.js"
       ]
     },

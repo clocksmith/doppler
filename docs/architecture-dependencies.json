@@ -1084,6 +1084,8 @@
         "tools/document-search-installed-build.js",
         "tools/document-search-lifecycle-checks.js",
         "tools/document-search-recovery-checks.js",
+        "tools/document-view.js",
+        "tools/documents.js",
         "tools/emit-training-contract-delta.js",
         "tools/evaluate-document-search-corpus.js",
         "tools/evaluate-routing-aware-acceptance.js",
@@ -9679,7 +9681,7 @@
     {
       "file": "tests/kernels/kernel-uniform-echo-physical.test.js",
       "kind": "asset",
-      "line": 69,
+      "line": 71,
       "expression": "new URL(`../../src/gpu/kernels/${config.shaderFile}`, import.meta.url)"
     },
     {
@@ -9805,7 +9807,7 @@
     {
       "file": "tools/compare-release-answers.js",
       "kind": "dynamic",
-      "line": 34,
+      "line": 35,
       "expression": "import(pathToFileURL(path.join(tree, file)).href)"
     },
     {

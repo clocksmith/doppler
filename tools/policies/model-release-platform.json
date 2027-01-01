@@ -5,8 +5,8 @@
   "id": "doppler-model-release-platform",
   "architecture": {
     "authorityPaths": [
-      "docs/architecture.md",
-      "docs/adr/0001-dual-hexagon-capsule-spine.md"
+      "docs/architecture.doc.jsonl",
+      "docs/adr/0001-dual-hexagon-capsule-spine.doc.jsonl"
     ],
     "invariant": "After a Capsule is qualified and signed, Runtime may not change its semantic graph, kernel closure, dtype lane, fusion strategy, quantization policy, or memory model.",
     "forgeStages": [
@@ -39,7 +39,7 @@
   },
   "modelIR": {
     "authorityPaths": [
-      "docs/model-ir-v2-source-truth-forge.md",
+      "docs/model-ir-v2-source-truth-forge.doc.jsonl",
       "src/config/model-ir-v2.js"
     ],
     "requirements": [
@@ -61,10 +61,10 @@
     "authorityPaths": [
       "src/config/capsule/capsule-v2.js",
       "src/config/schema/capsule/capsule-v2.schema.json",
-      "docs/api/root.md",
+      "docs/api/root.doc.jsonl",
       "src/config/capsule/capsule-v3.js",
       "src/config/capsule/capsule-release-events.js",
-      "docs/capsule-identity-migration.md"
+      "docs/capsule-identity-migration.doc.jsonl"
     ],
     "authoritativeFor": [
       "distribution",
@@ -79,7 +79,7 @@
         "id": "source-revision-license-provenance",
         "implementationState": "implemented",
         "evidencePaths": [
-          "docs/model-ir-v2-source-truth-forge.md",
+          "docs/model-ir-v2-source-truth-forge.doc.jsonl",
           "src/config/capsule/capsule-release-contract.js",
           "src/config/capsule/capsule-v2.js",
           "tests/capsule/capsule-v2.test.js"
@@ -163,7 +163,7 @@
         "id": "known-exclusions-typed-rejections",
         "implementationState": "implemented",
         "evidencePaths": [
-          "docs/model-support-matrix.md",
+          "docs/model-support-matrix.doc.jsonl",
           "src/config/capsule/capsule-release-contract.js",
           "src/config/capsule/capsule-v2.js",
           "tests/capsule/capsule-v2.test.js"
@@ -176,7 +176,7 @@
         "evidencePaths": [
           "src/config/capsule/capsule-release-contract.js",
           "src/config/capsule/capsule-v2.js",
-          "docs/revocation.md",
+          "docs/revocation.doc.jsonl",
           "tests/capsule/capsule-v2.test.js"
         ],
         "blockerCode": null
@@ -241,7 +241,7 @@
       {
         "id": "cpu-reference",
         "role": "reference",
-        "qualificationAuthority": "docs/runtime-ownership.md"
+        "qualificationAuthority": "docs/runtime-ownership.doc.jsonl"
       }
     ]
   },
@@ -252,7 +252,7 @@
       "evidencePaths": [
         "src/capsule-runtime.js",
         "src/capsule-runtime.d.ts",
-        "docs/api/root.md"
+        "docs/api/root.doc.jsonl"
       ],
       "blockerCode": null
     },
@@ -262,7 +262,7 @@
       "evidencePaths": [
         "src/index.js",
         "src/loader/doppler-loader.js",
-        "docs/api/compat.md"
+        "docs/api/compat.doc.jsonl"
       ],
       "blockerCode": null
     },
@@ -271,7 +271,7 @@
       "mode": "migration-required",
       "evidencePaths": [
         "src/cli/doppler-serve.js",
-        "docs/cli.md"
+        "docs/cli.doc.jsonl"
       ],
       "blockerCode": "capsule-first-surface-migration-incomplete"
     },
@@ -280,7 +280,7 @@
       "mode": "migration-required",
       "evidencePaths": [
         "src/inference/pipelines/text.js",
-        "docs/api/generation.md"
+        "docs/api/generation.doc.jsonl"
       ],
       "blockerCode": "capsule-first-surface-migration-incomplete"
     },
@@ -289,7 +289,7 @@
       "mode": "migration-required",
       "evidencePaths": [
         "src/client/model-host/model-session.js",
-        "docs/product-integration-qualification.md"
+        "docs/product-integration-qualification.doc.jsonl"
       ],
       "blockerCode": "capsule-first-surface-migration-incomplete"
     },
@@ -321,7 +321,7 @@
       "id": "failed-upgrade-preserves-previous-capsule",
       "implementationState": "implemented",
       "evidencePaths": [
-        "docs/revocation.md",
+        "docs/revocation.doc.jsonl",
         "src/config/capsule/capsule-release-contract.js",
         "src/config/capsule/capsule-v2.js",
         "src/client/electron/release-state.js",
@@ -334,7 +334,7 @@
       "id": "portable-state-snapshot-identity",
       "implementationState": "implemented",
       "evidencePaths": [
-        "docs/architecture.md",
+        "docs/architecture.doc.jsonl",
         "src/config/capsule/capsule-release-contract.js",
         "src/client/model-host/model-session.js",
         "tests/capsule/capsule-v2.test.js"
@@ -394,7 +394,7 @@
       "completionState": "implemented",
       "evidencePaths": [
         "README.md",
-        "docs/model-release-platform.md",
+        "docs/model-release-platform.doc.jsonl",
         "tools/policies/model-release-platform.json"
       ],
       "blockerCode": null
@@ -479,7 +479,7 @@
       "gate": "Revocation authority is production-qualified and customer-controlled rollback is exercised against atomic durable release state.",
       "completionState": "external-evidence-required",
       "evidencePaths": [
-        "docs/revocation.md",
+        "docs/revocation.doc.jsonl",
         "src/config/revocation-updates.js",
         "src/client/electron/release-state.js",
         "tests/client/electron-release-adapter.test.js"

@@ -36,7 +36,7 @@
       "id": "browser-webgpu",
       "kind": "browser-webgpu",
       "role": "core",
-      "contractPath": "docs/architecture.md"
+      "contractPath": "docs/architecture.doc.jsonl"
     },
     {
       "id": "node-webgpu",
