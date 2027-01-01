@@ -1,6 +1,6 @@
 import { getDevice } from '../device.js';
 import { getShaderScopeCacheKey } from './shader-source-scope.js';
-import { acquireBuffer } from '../../memory/buffer-pool.js';
+import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { recordDispatch } from './dispatch.js';
 import { createUniformBufferFromData } from './uniform-utils.js';
 import {
@@ -63,20 +63,29 @@ export async function recordCheckHotVocabStop(recorder, params) {
   ]);
   const uniformBuffer = createUniformBufferFromData('check_hot_vocab_stop_uniforms', uniformData, recorder);
   const requiredBytes = (tokenIndex + 1) * U32_BYTES;
+  const ownsStopBuffer = params.shouldStopBuffer == null;
   const shouldStopBuffer = params.shouldStopBuffer ?? acquireBuffer(requiredBytes, undefined, 'check_hot_vocab_stop_output');
-  if (shouldStopBuffer.size < requiredBytes) {
-    throw new Error('[CheckHotVocabStop] shouldStopBuffer too small for tokenIndex.');
+  let completed = false;
+  try {
+    if (shouldStopBuffer.size < requiredBytes) {
+      throw new Error('[CheckHotVocabStop] shouldStopBuffer too small for tokenIndex.');
+    }
+    const bindGroup = device.createBindGroup({
+      layout: getBindGroupLayout(device),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: params.sampledTokenBuffer } },
+        { binding: 2, resource: { buffer: shouldStopBuffer } },
+        { binding: 3, resource: { buffer: params.hotTokenIndexMapBuffer } },
+        { binding: 4, resource: { buffer: params.nextInputTokenBuffer } },
+      ],
+    });
+    recordDispatch(recorder, hotStopPipeline, bindGroup, 1, 'check_hot_vocab_stop');
+    completed = true;
+    return shouldStopBuffer;
+  } finally {
+    if (!completed && ownsStopBuffer) {
+      releaseBuffer(shouldStopBuffer);
+    }
   }
-  const bindGroup = device.createBindGroup({
-    layout: getBindGroupLayout(device),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: params.sampledTokenBuffer } },
-      { binding: 2, resource: { buffer: shouldStopBuffer } },
-      { binding: 3, resource: { buffer: params.hotTokenIndexMapBuffer } },
-      { binding: 4, resource: { buffer: params.nextInputTokenBuffer } },
-    ],
-  });
-  recordDispatch(recorder, hotStopPipeline, bindGroup, 1, 'check_hot_vocab_stop');
-  return shouldStopBuffer;
 }

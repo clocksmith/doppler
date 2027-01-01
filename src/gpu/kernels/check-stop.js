@@ -2,7 +2,7 @@
 
 import { getDevice } from '../device.js';
 import { getShaderScopeCacheKey } from './shader-source-scope.js';
-import { acquireBuffer, readBufferSlice } from '../../memory/buffer-pool.js';
+import { acquireBuffer, readBufferSlice, releaseBuffer } from '../../memory/buffer-pool.js';
 import { recordDispatch } from './dispatch.js';
 import { createUniformBufferFromData } from './uniform-utils.js';
 import {
@@ -70,24 +70,32 @@ export async function recordCheckStop(
 
   // Create output buffer
   const requiredBytes = (tokenIndex + 1) * U32_BYTES;
+  const ownsStopBuffer = params.shouldStopBuffer == null;
   const shouldStopBuffer = params.shouldStopBuffer ?? acquireBuffer(requiredBytes, undefined, 'check_stop_output');
-  if (shouldStopBuffer.size < requiredBytes) {
-    throw new Error('[CheckStop] shouldStopBuffer too small for tokenIndex.');
+  let completed = false;
+  try {
+    if (shouldStopBuffer.size < requiredBytes) {
+      throw new Error('[CheckStop] shouldStopBuffer too small for tokenIndex.');
+    }
+
+    // Create bind group
+    const bindGroup = device.createBindGroup({
+      layout: getCheckStopBindGroupLayout(device),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: params.sampledTokenBuffer } },
+        { binding: 2, resource: { buffer: shouldStopBuffer } },
+      ],
+    });
+
+    recordDispatch(recorder, pipeline, bindGroup, 1, 'check_stop');
+    completed = true;
+    return shouldStopBuffer;
+  } finally {
+    if (!completed && ownsStopBuffer) {
+      releaseBuffer(shouldStopBuffer);
+    }
   }
-
-  // Create bind group
-  const bindGroup = device.createBindGroup({
-    layout: getCheckStopBindGroupLayout(device),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: params.sampledTokenBuffer } },
-      { binding: 2, resource: { buffer: shouldStopBuffer } },
-    ],
-  });
-
-  recordDispatch(recorder, pipeline, bindGroup, 1, 'check_stop');
-
-  return shouldStopBuffer;
 }
 
 
