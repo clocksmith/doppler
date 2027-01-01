@@ -6088,6 +6088,7 @@
         "tests/gpu/device-ownership-contract.test.js",
         "tests/gpu/diffusion-gemma-sampling-cleanup.test.js",
         "tests/gpu/dispatch-device-loss-context.test.js",
+        "tests/gpu/embed-backward-cleanup.test.js",
         "tests/gpu/energy-cleanup.test.js",
         "tests/gpu/forward-norm-striped-parity-gpu.test.js",
         "tests/gpu/fused-ffn-uniform-layout.test.js",
