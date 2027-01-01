@@ -195,7 +195,7 @@
         "src/inference/pipelines/text/generator/generator-steps.js",
         "src/tooling/source-runtime-bundle.js",
         "src/tooling/node-source-runtime.js",
-        "docs/operations.md",
+        "docs/operations.doc.jsonl",
         "tools/compare-engines.js",
         "tools/qualify-installed-reranker-browser.js",
         "benchmarks/vendors/harnesses/doppler-rerank-reference.json"

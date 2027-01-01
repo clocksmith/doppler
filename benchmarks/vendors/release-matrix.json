@@ -22,8 +22,8 @@
     },
     "capabilities": {
       "path": "benchmarks/vendors/capabilities.json",
-      "sha256": "e0c7eedb39342f9f77cec4275708008c198ae001af0c1d448c5db3c09746dde2",
-      "bytes": 24760,
+      "sha256": "88301ae2da6ad4a963ec97fd64de80b51c7ae5a884bc83ac97afdb19f4352d9d",
+      "bytes": 24767,
       "updated": "2026-07-07"
     },
     "compareConfig": {
@@ -233,7 +233,7 @@
         "src/inference/pipelines/text/generator/generator-steps.js",
         "src/tooling/source-runtime-bundle.js",
         "src/tooling/node-source-runtime.js",
-        "docs/operations.md",
+        "docs/operations.doc.jsonl",
         "tools/compare-engines.js",
         "tools/qualify-installed-reranker-browser.js",
         "benchmarks/vendors/harnesses/doppler-rerank-reference.json"
