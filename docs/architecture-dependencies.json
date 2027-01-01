@@ -6115,6 +6115,7 @@
         "tests/gpu/lm-head-select-logits-cleanup.test.js",
         "tests/gpu/lm-head-select-support.test.js",
         "tests/gpu/logit-merge-cleanup.test.js",
+        "tests/gpu/matmul-backward-cleanup.test.js",
         "tests/gpu/matmul-backward-transpose-contract.test.js",
         "tests/gpu/matmul-config-immutability.test.js",
         "tests/gpu/matmul-dispatch-contract.test.js",
