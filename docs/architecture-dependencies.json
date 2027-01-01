@@ -1066,6 +1066,7 @@
         "tools/compare-document-search-retention.js",
         "tools/compare-embeddings.js",
         "tools/compare-engines.js",
+        "tools/compare-native-llamacpp.js",
         "tools/compare-release-answers.js",
         "tools/compare-reranker-reference-runs.js",
         "tools/compare-rerankers-hf.js",
@@ -4877,6 +4878,7 @@
         "benchmarks/compute/linear.js",
         "benchmarks/compute/report.js",
         "benchmarks/compute/runner.js",
+        "benchmarks/runners/goal5-native-llamacpp-contract.js",
         "benchmarks/runners/llamacpp-bench.js",
         "benchmarks/runners/onnxruntime-webgpu-bench.js",
         "benchmarks/runners/transformersjs-bench.js",
@@ -7139,6 +7141,7 @@
         "tests/tooling/command-api-release.test.js",
         "tests/tooling/command-surface-contract.test.js",
         "tests/tooling/command-surface-style.test.js",
+        "tests/tooling/compare-native-llamacpp.test.js",
         "tests/tooling/compile-layer-partition-plan.test.js",
         "tests/tooling/conversion-config-materializer.test.js",
         "tests/tooling/conversion-digest-selection.test.js",
@@ -9824,6 +9827,12 @@
       "kind": "asset",
       "line": 8,
       "expression": "new URL(`../../src/inference/pipelines/text/${relative}`, import.meta.url)"
+    },
+    {
+      "file": "tools/compare-native-llamacpp.js",
+      "kind": "dynamic",
+      "line": 1301,
+      "expression": "import(pathToFileURL(path.resolve(flags['doppler-runner'])).href)"
     },
     {
       "file": "tools/compare-release-answers.js",
