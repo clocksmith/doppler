@@ -6088,6 +6088,7 @@
         "tests/gpu/energy-cleanup.test.js",
         "tests/gpu/forward-norm-striped-parity-gpu.test.js",
         "tests/gpu/fused-ffn-uniform-layout.test.js",
+        "tests/gpu/fused-gate-up-gelu-cleanup.test.js",
         "tests/gpu/gated-delta-conv-grid-gpu.test.js",
         "tests/gpu/gather-contract.test.js",
         "tests/gpu/gather-dispatch.test.js",
