@@ -6108,6 +6108,7 @@
         "tests/gpu/kernel-output-transaction.test.js",
         "tests/gpu/kernel-uniform-writers.test.js",
         "tests/gpu/kernel-wrapper-cleanup.test.js",
+        "tests/gpu/layernorm-backward-cleanup.test.js",
         "tests/gpu/linear-attention-allocation-cleanup.test.js",
         "tests/gpu/linear-attention-conv-grid.test.js",
         "tests/gpu/linear-norm-ab-gpu.test.js",
