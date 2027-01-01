@@ -1,0 +1,65 @@
+{"type":"document","version":1,"sha256":"45ec31192687f919ec77095b260499551d05a083073bc8e25fc7a83bf969e02b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Kernel Tests"}
+{"type":"break"}
+{"type":"text","text":"GPU kernel correctness validation and benchmarks for the DOPPLER WebGPU inference engine."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Quick Start"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"# From repo root"}
+{"type":"code","text":"node tools/serve-static.js --port 8080"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Open the harness in a WebGPU-capable browser:"}
+{"type":"text","text":"`http://localhost:8080/tests/harness.html?runtimeConfig=...`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Structure"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"tests/kernels/"}
+{"type":"code","text":"├── harness/              # Test utilities (tolerance, benchmark)"}
+{"type":"code","text":"├── reference/            # CPU reference implementations"}
+{"type":"code","text":"└── browser/              # WebGPU test page"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernels Tested"}
+{"type":"break"}
+{"type":"columns","cells":[" Kernel "," Reference "]}
+{"type":"alignment","cells":["--------","-----------"]}
+{"type":"row","cells":[" matmul "," matmul.js "]}
+{"type":"row","cells":[" softmax "," softmax.js "]}
+{"type":"row","cells":[" attention "," attention.js "]}
+{"type":"row","cells":[" rmsnorm "," rmsnorm.js "]}
+{"type":"row","cells":[" rope "," rope.js "]}
+{"type":"row","cells":[" silu "," silu.js "]}
+{"type":"row","cells":[" gather "," gather.js "]}
+{"type":"row","cells":[" residual "," residual.js "]}
+{"type":"row","cells":[" topk "," topk.js "]}
+{"type":"row","cells":[" scatter-add "," scatter-add.js "]}
+{"type":"row","cells":[" moe-gather "," moe-gather.js "]}
+{"type":"row","cells":[" dequant "," dequant.js "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tolerances"}
+{"type":"break"}
+{"type":"columns","cells":[" Kernel "," Tolerance "," Notes "]}
+{"type":"alignment","cells":["--------","-----------","-------"]}
+{"type":"row","cells":[" matmul_f32 "," rtol=1e-5 "," Standard FP32 "]}
+{"type":"row","cells":[" matmul_f16 "," rtol=1e-2 "," FP16 has ~3 decimal digits "]}
+{"type":"row","cells":[" softmax "," rtol=1e-5 "," Numerically stable "]}
+{"type":"row","cells":[" topk indices "," exact "," Must match exactly "]}
+{"type":"row","cells":[" topk weights "," rtol=1e-5 "," After renormalization "]}
+{"type":"row","cells":[" scatter_add "," rtol=1e-5 "," Weighted sum "]}
+{"type":"row","cells":[" rmsnorm "," rtol=1e-4 "," Reduction tolerance "]}
+{"type":"row","cells":[" attention "," rtol=1e-3 "," Multiple reductions "]}
+{"type":"row","cells":[" dequant "," rtol=1e-4 "," Quantization error "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Test Configuration"}
+{"type":"break"}
+{"type":"text","text":"Use Chrome/Chromium (or another WebGPU-capable browser). Ensure WebGPU is enabled"}
+{"type":"text","text":"and that the browser allows file/HTTP access for local hosting."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[benchmarks.md](./benchmarks.md) - Benchmark baselines and expected ranges"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[testing-runbook.md](../../docs/testing-runbook.md) - How to run tests and what CI runs"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[operations.md](../../docs/operations.md) - Troubleshooting and validation workflows"}

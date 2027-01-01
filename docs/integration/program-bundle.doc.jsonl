@@ -1,0 +1,388 @@
+{"type":"document","version":1,"sha256":"2b6ffd194d6d90cc17be80acf065fe28a1f1ba8d089e877d8d44594ab52f3197","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Program Bundle"}
+{"type":"break"}
+{"type":"text","text":"This document defines the Doppler-owned export shape for a portable model"}
+{"type":"text","text":"program. A Program Bundle is the closed artifact that browser WebGPU, Node"}
+{"type":"text","text":"providers, Doe.js capture, and Doe backend lowering should consume."}
+{"type":"break"}
+{"type":"text","text":"The bundle is not arbitrary JavaScript. It is declared model identity,"}
+{"type":"text","text":"manifest/config state, constrained JS host orchestration, declared WGSL"}
+{"type":"text","text":"kernels, artifact identities, and validation transcripts tied together by"}
+{"type":"text","text":"hashes."}
+{"type":"break"}
+{"type":"text","text":"This is the normative home for Program Bundle fields. Doe owns ingest,"}
+{"type":"text","text":"capture, HostPlan, CSL, and receipt validation in its own repo; the cross-repo"}
+{"type":"text","text":"journey and map are maintained outside this repository."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"The Program Bundle is Doppler's portable model-program artifact for downstream"}
+{"type":"text","text":"execution backends such as Doe/Cerebras. It names a constrained Doppler program"}
+{"type":"text","text":"made from:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a materialized `manifest.json` for either an `RDRR` artifact or a persisted"}
+{"type":"text","text":"  direct-source artifact"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the manifest-owned execution-v1 graph"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the reachable WGSL kernel closure"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"declared JS host entrypoints"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model artifacts and hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a browser/WebGPU reference transcript"}
+{"type":"break"}
+{"type":"text","text":"It owns portable program export, not Doppler model promotion. Semantic boundary"}
+{"type":"text","text":"comparison is the sole model-correctness gate. Program Bundle parity is a"}
+{"type":"text","text":"portability diagnostic and reports `modelPromotionAuthority: false`."}
+{"type":"break"}
+{"type":"text","text":"Doppler owns the model program. Doe owns capture, HostPlan generation,"}
+{"type":"text","text":"WGSL-to-CSL lowering, and backend execution."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"Doppler authoring layer"}
+{"type":"code","text":"  -> Doppler Program Bundle"}
+{"type":"code","text":"       -> browser WebGPU reference"}
+{"type":"code","text":"       -> Node WebGPU / Dawn / Doe.js provider run"}
+{"type":"code","text":"       -> Doe ingest for HostPlan / CSL lowering"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Doe may execute the JS entrypoint through a provider for capture and"}
+{"type":"text","text":"validation, but portable lowering is based on the declared execution-v1 graph,"}
+{"type":"text","text":"declared WGSL modules, and declared artifacts."}
+{"type":"break"}
+{"type":"field","key":"In one sentence","space":" ","value":"the Program Bundle is the single source of truth for the"}
+{"type":"text","text":"portable program; Doppler executes it on WebGPU, and Doe lowers the same"}
+{"type":"text","text":"declared program into backend artifacts such as HostPlan and CSL."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Contract"}
+{"type":"break"}
+{"type":"field","key":"Schema","space":" ","value":"`doppler.program-bundle/v1`"}
+{"type":"break"}
+{"type":"text","text":"Implementation:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"schema and validator: `src/config/schema/capsule/program-bundle.schema.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generated JSON Schema: `src/config/schema/capsule/program-bundle.schema.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Node exporter/checker API: `src/tooling/program-bundle.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CLI wrapper: `doppler program-bundle`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tools: `tools/export-program-bundle.js`, `tools/check-program-bundle.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"bounded reference-run exporter: `tools/run-program-bundle-reference.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"parity checker: `tools/check-program-bundle-parity.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"example: `examples/program-bundles/gemma-3-270m-it-q4k-ehf16-af32.program-bundle.json`"}
+{"type":"break"}
+{"type":"text","text":"The bundle must contain:"}
+{"type":"break"}
+{"type":"columns","cells":[" Field "," Meaning "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `package` "," Hash-bound, bundle-relative WGSL and constrained host-JS source bytes "]}
+{"type":"row","cells":[" `sources.manifest.hash` "," SHA-256 of the exact manifest JSON "]}
+{"type":"row","cells":[" `sources.executionGraph.hash` "," Stable hash of `manifest.inference.execution` "]}
+{"type":"row","cells":[" `sources.executionGraph.expandedStepHash` "," Stable hash of expanded execution-v1 steps "]}
+{"type":"row","cells":[" `sources.weightSetHash` "," Stable hash of declared shard paths, sizes, and digests "]}
+{"type":"row","cells":[" `sources.artifactSetHash` "," Stable hash of every declared artifact in the bundle "]}
+{"type":"row","cells":[" `host` "," constrained JS host contract "]}
+{"type":"row","cells":[" `wgslModules` "," tree-shaken reachable WGSL module closure "]}
+{"type":"row","cells":[" `execution.kernelClosure` "," declared/reachable/excluded kernel IDs and phase counts "]}
+{"type":"row","cells":[" `execution.steps` "," expanded execution steps with kernel IDs, symbolic dispatch, and static binding metadata "]}
+{"type":"row","cells":[" `captureProfile` "," deterministic capture surfaces, adapter stamp, and capture hash "]}
+{"type":"row","cells":[" `artifacts` "," manifest, shard, tokenizer, conversion config, and reference report hashes "]}
+{"type":"row","cells":[" `referenceTranscript` "," prompt/output/token/phase/KV identity from a browser report "]}
+{"type":"break"}
+{"type":"field","key":"The bundle must be closed","space":" ","value":"every reachable WGSL source and constrained host-JS"}
+{"type":"text","text":"entrypoint is copied under `program/`, declared in `package.files`, and checked"}
+{"type":"text","text":"against its SHA-256 and byte size. There are no hidden imports, implicit"}
+{"type":"text","text":"kernels, runtime-discovered shader strings, or undeclared model behavior."}
+{"type":"text","text":"Unsupported features must reject early when `unsupportedFeaturePolicy` is"}
+{"type":"text","text":"`fail`; there is no downgrade from portable program to best-effort capture."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Direct-source manifests"}
+{"type":"break"}
+{"type":"text","text":"Program Bundle v1 stays manifest-first even when the source artifact began life"}
+{"type":"text","text":"as `safetensors`, `gguf`, or another direct-source format."}
+{"type":"break"}
+{"type":"text","text":"For a persisted direct-source artifact:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sources.manifest.hash` still names the exact materialized `manifest.json`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"raw source-file identity enters through `manifest.metadata.sourceRuntime` and"}
+{"type":"text","text":"  the declared artifact set, not through an undeclared raw-file side channel;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sources.executionGraph.hash` and `execution.steps` still come from the"}
+{"type":"text","text":"  normalized execution-v1 graph, not from source-format-specific runtime"}
+{"type":"text","text":"  assumptions."}
+{"type":"break"}
+{"type":"text","text":"For proof-grade direct-source bundles, the materialized manifest must carry"}
+{"type":"text","text":"portable source-runtime identity:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`metadata.sourceRuntime.pathSemantics` must be `artifact-relative`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`metadata.sourceRuntime.sourceFiles[]` and `auxiliaryFiles[]` must carry"}
+{"type":"text","text":"  complete digest coverage;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tokenizer/config assets required for replay must be declared through the same"}
+{"type":"text","text":"  materialized-manifest contract."}
+{"type":"break"}
+{"type":"text","text":"If a direct-source input still depends on `runtime-local` paths, incomplete"}
+{"type":"text","text":"digests, or loader-only assumptions that do not survive the materialized"}
+{"type":"text","text":"manifest, it is not yet a portable Program Bundle source."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Authoring Sources"}
+{"type":"break"}
+{"type":"text","text":"Doppler authoring remains in normal project-owned locations:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/` for conversion-time artifact and execution-v1 policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/runtime/` for runtime profiles"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/catalog.json` for model registration"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/` for JS orchestration"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/` for WGSL kernels and WebGPU dispatch"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/rules/` for rule-map policy"}
+{"type":"break"}
+{"type":"text","text":"The WGSL variant registry under `src/config/kernels/registry.json` is metadata"}
+{"type":"text","text":"for WGSL variants. It is not a string kernel-path ID registry. Portable"}
+{"type":"text","text":"program identity comes from execution-v1 graph steps and pinned WGSL digests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"JS Host Boundary"}
+{"type":"break"}
+{"type":"text","text":"The host boundary is intentionally narrow:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`host.jsSubset` must be `doppler-webgpu-host/v1`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"declared entrypoints name Doppler JS modules and exports."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"dynamic imports are disallowed for the model path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"each declared entrypoint is source-hashed and scanned by the exporter."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"filesystem and network access are limited to declared artifacts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"DOM access is disallowed in the model execution path."}
+{"type":"break"}
+{"type":"text","text":"Portable host JS may:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"build or run the declared model program"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"allocate buffers and bind weights"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"issue WebGPU-compatible commands"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"select prefill/decode behavior from fixed config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"produce or validate a capture trace"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stay deterministic under fixed config and inputs"}
+{"type":"break"}
+{"type":"text","text":"Portable host JS must not:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"perform hidden filesystem or network work during capture"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"import undeclared model execution modules dynamically"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generate undeclared WGSL at runtime"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"depend on DOM state for model execution"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"mutate global state that changes graph shape"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"call provider-specific native APIs unless the bundle marks the path as"}
+{"type":"text","text":"  non-portable"}
+{"type":"break"}
+{"type":"text","text":"This is a tree-shaking/capture contract, not a general JS compiler target."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"WGSL Closure"}
+{"type":"break"}
+{"type":"text","text":"The public Capsule loader binds verified WGSL bytes to its pipeline. Shader and"}
+{"type":"text","text":"compute-pipeline cache keys include source identity; a warm runtime cache or"}
+{"type":"text","text":"consumer preseed cannot supply a module outside that Capsule's closure. Public"}
+{"type":"text","text":"pipeline invocations lease their shader context through completion or iterator"}
+{"type":"text","text":"cleanup. Calls using different source sets are serialized within the runtime"}
+{"type":"text","text":"realm; direct low-level kernel calls are not a concurrent execution API."}
+{"type":"break"}
+{"type":"text","text":"Conversion-owned `execution.mechanismKernels` declares required initialization,"}
+{"type":"text","text":"pooling, and optimized dispatch helpers alongside graph steps. Missing helpers"}
+{"type":"text","text":"fail closed rather than refetching the runtime's model shaders. Device-bootstrap"}
+{"type":"text","text":"probes belong to the installed runtime and must be available separately before"}
+{"type":"text","text":"model execution; they do not authorize model-kernel fallback."}
+{"type":"break"}
+{"type":"text","text":"The exporter reads the manifest execution graph, expands execution-v1, collects"}
+{"type":"text","text":"reachable kernel refs, and emits only the reachable WGSL modules. Each module"}
+{"type":"text","text":"must have:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"kernel ID"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL file"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"entry point"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sha256:<64 hex>` content digest"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source path when the local registry can resolve it"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"static `@group/@binding` declarations"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`@workgroup_size` metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL `override` declarations"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"subgroup requirement flag"}
+{"type":"break"}
+{"type":"text","text":"The exporter compares execution graph digests against the generated kernel"}
+{"type":"text","text":"digest registry. A mismatch fails before a bundle is written."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Execution Metadata"}
+{"type":"break"}
+{"type":"text","text":"The exporter expands `manifest.inference.execution` and emits"}
+{"type":"text","text":"`execution.steps`. Each step records:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stable step ID and index"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"op, phase, section, and layer coverage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src`/`dst` state roles"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"kernel ID, WGSL file, entry point, and digest"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"weight template, constants, and precision metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"symbolic dispatch identity and the static WGSL binding set for the module"}
+{"type":"break"}
+{"type":"text","text":"Concrete dispatch counts still belong to runtime/capture or Doe lowering. The"}
+{"type":"text","text":"bundle gives Doe the deterministic static plan and hash-stable closure needed"}
+{"type":"text","text":"to reject undeclared kernels before lowering."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Identity"}
+{"type":"break"}
+{"type":"text","text":"Execution-v1 is the bridge. A Program Bundle must not depend on:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"string `runtime.inference.kernelPath` IDs"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"legacy `kernelPlan`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"removed kernel-path registry assets"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"implicit defaults that change execution behavior"}
+{"type":"break"}
+{"type":"text","text":"Runtime `kernelPath` may be `null` or an inline object generated from"}
+{"type":"text","text":"execution-v1. `null` means an explicit no-override/reset value and must not be"}
+{"type":"text","text":"rewritten into defaults."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reference Transcript"}
+{"type":"break"}
+{"type":"text","text":"Program Bundle validation requires a reference transcript. A manual receipt is"}
+{"type":"text","text":"not enough."}
+{"type":"break"}
+{"type":"text","text":"The exporter accepts a browser/debug report and derives:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompt identity and hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"output text hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generated token ID hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generated text hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"per-token proof hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prefill/decode timing and token counts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stop reason and stop token ID when available"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"KV-cache layout, seqLen/maxSeqLen, byte counters, and state hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"optional KV-cache byte digests by layer/key/value"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit logits policy and optional per-step logits digests"}
+{"type":"break"}
+{"type":"text","text":"Program Bundle reference runs request proof-grade browser diagnostics. Those"}
+{"type":"text","text":"reports include `metrics.referenceTranscript` with prompt token identity, full"}
+{"type":"text","text":"generated token IDs, per-step finalized logits digests, and KV byte digests for"}
+{"type":"text","text":"the used cache region when the active KV layout supports byte readback. Older"}
+{"type":"text","text":"reports can still be used only when their token diagnostics are complete enough"}
+{"type":"text","text":"to identify the generated output; missing logits remain represented honestly as"}
+{"type":"text","text":"`logits.mode: \"not-captured\"`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validation"}
+{"type":"break"}
+{"type":"text","text":"A bundle is not proof by itself. It becomes evidence only when a run binds:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the same manifest hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the same execution graph hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the same weight/artifact hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the same tokenized input"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the same declared WGSL digests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a transcript from the selected runtime or backend"}
+{"type":"break"}
+{"type":"text","text":"For the Cerebras lane, the expected proof target is bounded deterministic"}
+{"type":"text","text":"prefill+decode transcript parity, not a single logits tensor snapshot."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"CLI"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"One-command composition: `doppler bundle`"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js bundle \\"}
+{"type":"code","text":"  --manifest models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json \\"}
+{"type":"code","text":"  --out reports/program-bundles/gemma-3-270m-it-q4k-ehf16-af32/ci/ \\"}
+{"type":"code","text":"  --prompt \"The color of the sky is\" \\"}
+{"type":"code","text":"  --max-tokens 8 \\"}
+{"type":"code","text":"  --surface browser"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`doppler bundle` is the WS1 exit-condition command. It chains the three"}
+{"type":"text","text":"stages that previously required separate invocations:"}
+{"type":"break"}
+{"type":"columns","cells":[" Stage "," Emits "," Schema "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" intake "," `intake-report.json` "," `doppler.intake-report/v1` "]}
+{"type":"row","cells":[" capture "," `reference-report.json`, `reference-transcript.json` "," verify report; `doppler.reference-transcript/v1` "]}
+{"type":"row","cells":[" bundle "," `program-bundle.json` "," `doppler.program-bundle/v1` "]}
+{"type":"break"}
+{"type":"text","text":"A top-level `bundle-summary.json` (`doppler.bundle-summary/v1`) names"}
+{"type":"text","text":"every emitted artifact and records per-stage status and blockers. A"}
+{"type":"text","text":"failure in any stage aborts the pipeline; partial artifacts remain for"}
+{"type":"text","text":"triage."}
+{"type":"break"}
+{"type":"text","text":"Use `--convert-config <path|json>` to run the convert stage ahead of"}
+{"type":"text","text":"intake (useful for new models). Use `--skip-capture` with"}
+{"type":"text","text":"`--reference-report <path> --reference-transcript <path>` to replay a"}
+{"type":"text","text":"pre-existing capture (used by CI)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Lower-level subcommands"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js program-bundle --config '{"}
+{"type":"code","text":"  \"manifestPath\": \"models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json\","}
+{"type":"code","text":"  \"referenceReportPath\": \"tests/fixtures/reports/gemma-3-270m-it-q4k-ehf16-af32/2026-03-18T13-33-38.973Z.json\","}
+{"type":"code","text":"  \"conversionConfigPath\": \"src/config/conversion/gemma3/gemma-3-270m-it-q4k-ehf16-af32.json\","}
+{"type":"code","text":"  \"outputPath\": \"examples/program-bundles/gemma-3-270m-it-q4k-ehf16-af32.program-bundle.json\""}
+{"type":"code","text":"}'"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`doppler intake` is the stage-level validation subcommand; `doppler bundle`"}
+{"type":"text","text":"calls the shared `performIntake` helper and the shared"}
+{"type":"text","text":"`src/tooling/reference-verify.js` capture helpers."}
+{"type":"break"}
+{"type":"text","text":"Equivalent tool scripts:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run program-bundle:export -- --manifest <manifest.json> --reference-report <report.json> --out <bundle.json>"}
+{"type":"code","text":"npm run program-bundle:reference -- --manifest <manifest.json> --conversion-config <config.json> --out <bundle.json> --surface browser --prompt \"<text>\" --max-tokens <n>"}
+{"type":"code","text":"npm run program-bundle:reference:gemma4-int4ple"}
+{"type":"code","text":"npm run program-bundle:check"}
+{"type":"code","text":"npm run program-bundle:parity"}
+{"type":"code","text":"npm run program-bundle:schema:check"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`program-bundle:reference` is the portable reference-capture lane. It runs one bounded"}
+{"type":"text","text":"`verify` request with a fixed prompt and token budget, captures the actual"}
+{"type":"text","text":"`result.report` object returned by the selected provider, writes that report to"}
+{"type":"text","text":"`reports/program-bundles/<modelId>/...reference.json`, and immediately exports"}
+{"type":"text","text":"the closed bundle from that report. A manual receipt without transcript metrics"}
+{"type":"text","text":"is rejected. This establishes a replayable portability reference; it does not"}
+{"type":"text","text":"replace the semantic boundary promotion gate."}
+{"type":"break"}
+{"type":"text","text":"Program Bundle parity also works through the shared command contract:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js verify --config '{"}
+{"type":"code","text":"  \"request\": {"}
+{"type":"code","text":"    \"workload\": \"inference\","}
+{"type":"code","text":"    \"workloadType\": \"program-bundle\","}
+{"type":"code","text":"    \"programBundlePath\": \"examples/program-bundles/gemma-3-270m-it-q4k-ehf16-af32.program-bundle.json\","}
+{"type":"code","text":"    \"parityProviders\": [\"browser-webgpu\", \"node:webgpu\", \"node:doe-gpu\"],"}
+{"type":"code","text":"    \"programBundleParityMode\": \"contract\""}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}'"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Set `programBundlePath`, or pass the bundle object inline as `programBundle`."}
+{"type":"text","text":"Parity mode and providers are required. `contract` validates the closed bundle"}
+{"type":"text","text":"and probes selected Node providers without claiming execution. `execute` runs"}
+{"type":"text","text":"selected executable providers. Every provider row reports `schemaValid`,"}
+{"type":"text","text":"`providerAvailable`, `executed`, and `transcriptMatched`; none of those facts is"}
+{"type":"text","text":"inferred from another."}
+{"type":"break"}
+{"type":"text","text":"Program Bundle parity remains portability-diagnostic-only. It does not satisfy"}
+{"type":"text","text":"the broader [provider conformance](../provider-conformance.md) gate, which also"}
+{"type":"text","text":"requires a shared operation contract, load/execute/unload lifecycle evidence,"}
+{"type":"text","text":"exact resolution and environment identities, a predeclared correctness class,"}
+{"type":"text","text":"current receipts, and coverage of the required product workloads."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Failure Modes"}
+{"type":"break"}
+{"type":"text","text":"The validator/exporter fails when:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the manifest has no execution-v1 graph"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a reachable execution step references an undeclared kernel"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a WGSL digest does not match the checked-in digest registry"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a required artifact hash is missing"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the host contract allows dynamic imports"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a host entrypoint contains a static import and therefore is not self-contained"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a packaged path escapes the bundle root or packaged bytes fail hash/size verification"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a declared host entrypoint source file contains dynamic imports or DOM globals"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the reference report lacks prompt/output/token transcript identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the reference transcript graph hash does not match the bundle graph hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a Program Bundle parity request lacks a replayable bundle or asks a browser"}
+{"type":"text","text":"  surface to run Node/Doe providers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a Program Bundle parity request omits its mode or selected providers"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Ownership"}
+{"type":"break"}
+{"type":"columns","cells":[" Area "," Owner "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" model architecture, quantization, session baseline, execution graph "," Doppler conversion config and manifest "]}
+{"type":"row","cells":[" WGSL file/entry/digest identity "," Doppler execution-v1 graph "]}
+{"type":"row","cells":[" JS host entrypoint and allowed subset "," Doppler Program Bundle contract "]}
+{"type":"row","cells":[" reference transcript "," Doppler browser/WebGPU report "]}
+{"type":"row","cells":[" HostPlan, CSL, simfabric/hardware receipts "," Doe "]}

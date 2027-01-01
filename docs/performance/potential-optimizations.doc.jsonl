@@ -1,0 +1,258 @@
+{"type":"document","version":1,"sha256":"5a0c72eab05ee644cb66b323e537d7c4c1c9845ae91d8a6dce4609f6d978ba09","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Potential Doppler optimizations"}
+{"type":"break"}
+{"type":"text","text":"Move work from repeated execution into validated preparation, while keeping model"}
+{"type":"text","text":"identity, target-specific execution plans, and private cached state separate."}
+{"type":"text","text":"This is the single maintained inventory of potential optimizations. Implement"}
+{"type":"text","text":"**1 → 2 → 3 → 4 → 5**, selecting a measured bottleneck and qualifying each change"}
+{"type":"text","text":"independently. Extend the existing prepared-execution machinery. Published"}
+{"type":"text","text":"speedups motivate experiments; they are not Doppler performance promises."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prepared execution ownership"}
+{"type":"break"}
+{"type":"columns","cells":[" Boundary "," Responsibility "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Portable manifest "," Model and tokenizer identities, tensor semantics, quantization identity, architecture, and compatible artifact references. "]}
+{"type":"row","cells":[" TargetPlan "," Device-specific representation loading, packed layouts, kernel variants/constants, binding recipes, shape-specific schedules, scratch lifetimes, allocation, target requirements, and invalidation rules. "]}
+{"type":"row","cells":[" Capsule "," Signed implementations and immutable prepared assets bound to their model and TargetPlan: packed layouts, qualified indices, and continuation automata. Only explicitly distributable checkpoint assets belong here. "]}
+{"type":"row","cells":[" Runtime cache "," Device-bound objects and permission-scoped tokenization, embeddings, prefix checkpoints, and conversation state. Private prompts and state never become part of a publicly distributed model package. "]}
+{"type":"break"}
+{"type":"text","text":"Signing establishes provenance, not correctness or confidentiality. Device"}
+{"type":"text","text":"objects remain local instantiations of a validated plan. Prepared immutable"}
+{"type":"text","text":"parameters may survive conversation resets; dynamic sequence state must be"}
+{"type":"text","text":"cleared or restored from an authorized exact checkpoint. Unload and device loss"}
+{"type":"text","text":"invalidate owned resources. Do not add another artifact format or planner where"}
+{"type":"text","text":"an existing contract can be extended."}
+{"type":"break"}
+{"type":"text","text":"Reduce local repeated work before adding WAN partitioning. Prefer a whole-model"}
+{"type":"text","text":"participant when it fits the exact model and context. Partitioning is principally"}
+{"type":"text","text":"justified by capacity; treat a latency benefit as a separate hypothesis requiring"}
+{"type":"text","text":"transfer, coordination, and complete-answer measurements."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1 Per tensor representation reachability"}
+{"type":"break"}
+{"type":"text","text":"Compile every tensor and alias as `packed-only`, `dense-only`, or `both`, including"}
+{"type":"text","text":"all reachable fallback kernels. Load no representation the selected plan cannot"}
+{"type":"text","text":"consume. A packed consumer elsewhere in the graph cannot justify dropping a"}
+{"type":"text","text":"dense representation required by another reachable consumer; tied weights and"}
+{"type":"text","text":"aliases must be analyzed together. Remove dense shadows only after proving that"}
+{"type":"text","text":"every reachable consumer accepts the retained representation."}
+{"type":"break"}
+{"type":"text","text":"The text loader now compiles these requirements in"}
+{"type":"text","text":"[`weight-representation-plan.js`](../../src/loader/weight-representation-plan.js)"}
+{"type":"text","text":"before reading weights, using shared loader bindings and the runtime's exact"}
+{"type":"text","text":"layer/phase variant resolver. The Q4 materializer retains independent F16/F32"}
+{"type":"text","text":"copies when required. Explicit fallback plans, composite FFN consumers, physical"}
+{"type":"text","text":"aliases, tied endpoints and stored-F16 adaptive fallbacks participate in the"}
+{"type":"text","text":"union. Unknown consumers remain conservative; legacy callers without resolved"}
+{"type":"text","text":"paths retain their existing loading policy. This is not universal optimization"}
+{"type":"text","text":"of every quantization format or implicit sharing of alias allocations."}
+{"type":"break"}
+{"type":"text","text":"The [frozen comparison](../../reports/weight-representation-20261017/README.md)"}
+{"type":"text","text":"and its [hosted closure](../../reports/weight-representation-closure-20261017/README.md)"}
+{"type":"text","text":"own qualification status. A physical mixed-consumer fixture demonstrates one"}
+{"type":"text","text":"removed F16 shadow while preserving fallback copies. The final 2B comparison on"}
+{"type":"text","text":"M3/AMD and 27B comparison on AMD retain identical model and peak pool bytes;"}
+{"type":"text","text":"these profiles were already packed. Their timings establish no speedup. Hosted"}
+{"type":"text","text":"CI run 39085130244 passed at `bbcf7ffd` (software Vulkan, with the logged"}
+{"type":"text","text":"optional skips retained), and the closure corrected BLAKE3. Only the M3 27B lane"}
+{"type":"field","key":"remains open","space":" ","value":"that model is unprovisioned on the M3."}
+{"type":"break"}
+{"type":"field","key":"Expected benefit","space":" ","value":"less startup conversion and GPU residency. Removing an F16"}
+{"type":"text","text":"shadow saves roughly `2N` bytes for `N` elements; F32 saves `4N`, before alignment"}
+{"type":"text","text":"and allocator effects. This does not inherently reduce downloaded weight bytes"}
+{"type":"text","text":"or model arithmetic. Count packed and dense lifetimes separately."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2 Static dispatch and memory plans"}
+{"type":"break"}
+{"type":"text","text":"Extend [execution-v1 preparation](../../src/inference/pipelines/text/execution/execution-v1-overrides.js)"}
+{"type":"text","text":"and [resident pipeline preparation](../../src/inference/pipelines/text/partitions/resident-pipeline-preparation.js)."}
+{"type":"text","text":"TargetPlan should declare binding recipes, uniform-ring ownership, kernel"}
+{"type":"text","text":"constants, tensor lifetimes, scratch requirements, alias-compatible arena"}
+{"type":"text","text":"offsets, and invalidation rules."}
+{"type":"break"}
+{"type":"text","text":"Prepare compatible bind groups once buffers stabilize, starting with the"}
+{"type":"text","text":"[matmul wrapper](../../src/gpu/kernels/matmul.js) and"}
+{"type":"text","text":"[dispatch owner](../../src/gpu/kernels/dispatch.js). Include pipeline layout,"}
+{"type":"text","text":"buffer identity, offsets, sizes, and device identity in compatibility checks."}
+{"type":"text","text":"Rebuild after relocation, device loss, or incompatible session state. Cached bind"}
+{"type":"text","text":"groups must never observe another request's uniforms or reclaimed scratch."}
+{"type":"break"}
+{"type":"field","key":"Keep binding identity separate from execution compatibility","space":" ","value":"shape and constants"}
+{"type":"text","text":"can select a different pipeline even when buffer ranges match. A cache hit never"}
+{"type":"text","text":"authorizes overwriting a uniform-ring slot or scratch buffer still owned by an"}
+{"type":"text","text":"earlier submission; those ownership leases last through GPU completion."}
+{"type":"break"}
+{"type":"text","text":"The [successor 2B Metal observation](../../reports/qwen-bind-group-reuse-20261017/README.md)"}
+{"type":"text","text":"found changing input/output buffers on successive recorded matmul calls and no"}
+{"type":"text","text":"exact repeats within a recorder. A binding-only cache for that measured path was"}
+{"type":"text","text":"rejected before implementation. Do not infer the same result for other models,"}
+{"type":"text","text":"operations, or lifetimes. The subsequent [bounded FFN scratch experiment](../../reports/qwen-scratch-reuse-20261018/README.md)"}
+{"type":"text","text":"reused one existing session intermediate and removed 744 pool allocations per"}
+{"type":"text","text":"request, but failed its fixed complete-request improvement gate. Its runtime"}
+{"type":"text","text":"patch was removed; the candidate and negative evidence remain frozen. Do not"}
+{"type":"field","key":"resume bind-group caching from input stability alone","space":" ","value":"the output still changed."}
+{"type":"text","text":"Next attribute the measured GPU completion wait to operators before another"}
+{"type":"text","text":"allocation or kernel change; keep general scratch arenas separate."}
+{"type":"break"}
+{"type":"text","text":"Derive scratch slots and safe reuse from the selected graph's actual lifetimes;"}
+{"type":"text","text":"extend [decode buffers](../../src/inference/decode-buffers.js), the"}
+{"type":"text","text":"[buffer pool](../../src/memory/buffer-pool.js), and"}
+{"type":"text","text":"[command recorder](../../src/gpu/command-recorder.js). Keep concurrent requests"}
+{"type":"text","text":"and pending GPU operations isolated. Use shape-specific arenas where justified,"}
+{"type":"text","text":"including context and concurrency bounds, instead of assuming one static"}
+{"type":"text","text":"allocation fits all requests."}
+{"type":"break"}
+{"type":"text","text":"Also retain validated immutable parameter preparation across fresh sequences."}
+{"type":"text","text":"The [linear-attention owner](../../src/inference/pipelines/text/linear-attention/linear-attention.js)"}
+{"type":"text","text":"separates prepared parameters from dynamic recurrent state. Qualify reuse against"}
+{"type":"text","text":"changed weights, precision, reset failures, cancellation, and device loss; never"}
+{"type":"text","text":"reuse the previous conversation's recurrent state implicitly."}
+{"type":"break"}
+{"type":"text","text":"The [2026-10-17 frozen-runtime delivery experiment](../../reports/qwen-delivery-attribution-20261017/README.md)"}
+{"type":"text","text":"attributes 16-token bursts to grouped readback before generator yield. Reducing"}
+{"type":"text","text":"readback grouping to four tokens improves cadence but regresses 0.8B decode by"}
+{"type":"text","text":"roughly 14% on M3 and 33% on AMD against restored controls; that candidate is"}
+{"type":"text","text":"rejected. Readback wait includes GPU execution, not just transfer. Preserve queued"}
+{"type":"text","text":"work and explicit resource ownership when evaluating progressive delivery; do not"}
+{"type":"text","text":"trade away measured throughput merely to reduce the group size."}
+{"type":"break"}
+{"type":"field","key":"Expected benefit","space":" ","value":"less CPU orchestration, repeated conversion/readback, and"}
+{"type":"text","text":"allocation. Graph-level layout, constant, fusion, and buffer optimization have"}
+{"type":"text","text":"precedent in [oneDNN Graph Compiler](https://arxiv.org/abs/2301.01333);"}
+{"type":"text","text":"its [official implementation documentation](https://uxlfoundation.github.io/oneDNN/v3.5/dev_guide_graph_compiler.html)"}
+{"type":"text","text":"describes graph compilation and flexible fusion. That precedent supplies no"}
+{"type":"text","text":"Doppler speedup estimate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3 Exact prefix state checkpoints"}
+{"type":"break"}
+{"type":"text","text":"Extend existing [KV state copying](../../src/inference/kv-cache/copy-state.js) and"}
+{"type":"text","text":"[recurrent snapshots](../../src/inference/pipelines/text/linear-attention/state-clone.js)"}
+{"type":"text","text":"into bounded, permission-scoped caches for identical system prompts, schemas,"}
+{"type":"text","text":"document prefixes, and conversation roots. Cache tokenization and embeddings"}
+{"type":"text","text":"where their own input/representation contracts match; cache all causal state"}
+{"type":"text","text":"needed to resume, including KV pages and recurrent state for hybrid models."}
+{"type":"break"}
+{"type":"text","text":"Bind a checkpoint to the exact model, quantization, adapter, tokenizer, token"}
+{"type":"text","text":"sequence, positions, attention/RoPE policy, state layout, runtime representation,"}
+{"type":"text","text":"and kernel/execution identity. Cross-plan reuse needs explicit numerical"}
+{"type":"text","text":"compatibility evidence. No similar-hidden-state reuse. A document after a"}
+{"type":"text","text":"different preceding context generally cannot reuse its previous contextual KV"}
+{"type":"text","text":"state. Semantic-search embeddings form a separate cache."}
+{"type":"break"}
+{"type":"text","text":"Measure lookup and restoration against recomputation. Bound retention and count"}
+{"type":"text","text":"disk storage, resident memory, eviction, misses, transfers, and copy-on-write."}
+{"type":"text","text":"Test distinct prefixes, adapters, permission scopes, concurrent branches, and"}
+{"type":"text","text":"cancellation. Cached preparation must not be disguised as uncached prefill in a"}
+{"type":"text","text":"comparison."}
+{"type":"break"}
+{"type":"text","text":"[Prompt Cache](https://arxiv.org/html/2311.04934v2) reports 8× GPU and 60× CPU TTFT"}
+{"type":"text","text":"improvements in its abstract. Its modular attention scheme restricts attention"}
+{"type":"text","text":"to individual modules, an approximation described in section 3.1. It does not"}
+{"type":"text","text":"prove arbitrary module reuse is exact relative to ordinary full-context causal"}
+{"type":"text","text":"attention."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4 Verified continuation automata"}
+{"type":"break"}
+{"type":"text","text":"Use tokenizer-bound suffix tries or compact n-gram structures derived from"}
+{"type":"text","text":"accepted corpora and permitted prior outputs to draft multiple likely tokens."}
+{"type":"text","text":"Verify drafts with the target model; correct and resume target execution at the"}
+{"type":"text","text":"first rejection. Reuse the existing"}
+{"type":"text","text":"[speculative runtime](../../src/inference/pipelines/text/generator/session/speculative-runtime.js),"}
+{"type":"text","text":"[sampling support](../../src/inference/speculative.js), and rollback machinery."}
+{"type":"text","text":"Avoid a second speculative execution path."}
+{"type":"break"}
+{"type":"text","text":"Acceptance and correction must be correct for the sampling policy. Greedy"}
+{"type":"text","text":"verification and probabilistic verification need separate gates. Preserving the"}
+{"type":"text","text":"sampling distribution does not necessarily reproduce the same seeded token"}
+{"type":"text","text":"sequence. Include rejected drafts, rollback, verification work, datastore"}
+{"type":"text","text":"residency, construction cost, and invalidation after tokenizer/model/adapter"}
+{"type":"text","text":"changes. A draft's likelihood is never authority to emit an unverified token."}
+{"type":"break"}
+{"type":"text","text":"[CREST](https://arxiv.org/abs/2408.04678) reports matching REST's accepted-token"}
+{"type":"text","text":"length with 10.6–13.5× less datastore storage on its tested workloads. This is"}
+{"type":"text","text":"datastore compression, not model-weight compression or a guaranteed decode"}
+{"type":"text","text":"speedup. Learned draft heads such as ReDrafter/EAGLE remain separate candidates"}
+{"type":"text","text":"requiring training/loading and the same acceptance gates; prefer the compact"}
+{"type":"text","text":"retrieval experiment first."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5 Conditional sparse and compressed assets"}
+{"type":"break"}
+{"type":"text","text":"Keep these experiments separate and activate only for a selected bottleneck or"}
+{"type":"text","text":"memory-constrained workload:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Indexed output head:** investigate only when vocabulary projection dominates."}
+{"type":"text","text":"  Retrieve candidates and score them precisely, but exact candidate scores do"}
+{"type":"text","text":"  not prove omitted tokens irrelevant. The"}
+{"type":"text","text":"  [indexed output-head paper](https://arxiv.org/abs/2608.27460) uses approximate"}
+{"type":"text","text":"  HNSW retrieval and reports up to 82% greater batch-one CPU throughput in its"}
+{"type":"text","text":"  tested scope. It does not establish exact argmax or full-softmax equivalence."}
+{"type":"text","text":"  Certified bounds plus full-projection fallback would be additional"}
+{"type":"text","text":"  engineering, initially scoped to greedy selection. Count index storage,"}
+{"type":"text","text":"  fallback frequency, and quality independently."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Expert placement and prefetch:** prepare hot/cold placement and transfer"}
+{"type":"text","text":"  schedules for MoE workloads that need lower GPU residency. Moving exact"}
+{"type":"text","text":"  weights without changing routing can preserve model semantics; dropping or"}
+{"type":"text","text":"  approximating experts cannot. Count transfers, host memory, missed prefetches,"}
+{"type":"text","text":"  latency, and cancellation. Lower GPU residency is not a universal speedup."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Immutable block deduplication:** share only byte-identical immutable blocks"}
+{"type":"text","text":"  with correct ownership, aliasing, and lifetime checks. Count physical storage"}
+{"type":"text","text":"  and transfer savings separately from logical model size."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Shared bases plus low-rank residuals:** these alter model representation and"}
+{"type":"text","text":"  require fresh quality qualification and an explicit model identity. They are"}
+{"type":"text","text":"  not exact caches. [DeltaLLM](https://arxiv.org/abs/2501.18596) is a post-training"}
+{"type":"text","text":"  model compression method of this kind. Keep the original representation as an"}
+{"type":"text","text":"  explicitly selected fallback where required; fallback alone does not establish"}
+{"type":"text","text":"  quality of the compressed path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel opportunities merged from earlier investigations"}
+{"type":"break"}
+{"type":"text","text":"These are conditional implementation choices within the preparation order,"}
+{"type":"text","text":"not a competing roadmap. Reprofile the selected model before reviving them."}
+{"type":"break"}
+{"type":"columns","cells":[" Opportunity "," Qualification condition "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Packed Q4_K projections and FFN fusion "," Preserve numerical gates and packed residency; local operator gains must survive full-model timing. Resolve the recorded Gemma/Metal numerical failure before removing a guard. "]}
+{"type":"row","cells":[" F16 activation paths and fused gate/up activation "," Bind a separate numerical execution plan; qualify prefill and decode, PLE, output softcap, and quality. Historical speedup estimates are not acceptance evidence. "]}
+{"type":"row","cells":[" RMSNorm, QKV, output-head and dispatch fusion "," Target measured launch or memory work; count register pressure, grid expansion, scratch, and complete latency. "]}
+{"type":"row","cells":[" Attention layout, flash prefill and quantized KV "," Revisit when attention or long-context memory dominates; short-context neutral results do not justify global selection. "]}
+{"type":"row","cells":[" PLE preparation and prefetch "," Move repeated immutable preparation off the request path where profiling supports it; keep token-dependent work and ownership exact. "]}
+{"type":"row","cells":[" Persistent dispatch or megakernels "," Require a measured dispatch bottleneck and a portable target contract; do not add architecture merely because another runtime reports gains. "]}
+{"type":"row","cells":[" Decode submission and readback overlap "," Reduce actual token-delivery stalls while preserving CPU/GPU overlap. Measure streamed iterator delivery, cancellation, and complete decode, not just callback timestamps. "]}
+{"type":"row","cells":[" [Dense decode specialization](dense-decode-candidate.md) "," Opt-in M=1 subgroup GEMV selection; CPU admission only. Physically qualify the emitted programs and full model with unchanged weights and tolerances before any manifest promotion. "]}
+{"type":"row","cells":[" [Native cooperative and shared-slot MoE programs](native-cooperative-shared-slot-candidate.md) "," Opt-in engine programs with software-only compile and reference tests. Require full-model numerics, continuation and matched performance receipts on the physical Radeon target. "]}
+{"type":"row","cells":[" [Native packed prefill grid guard](native-prefill-padded-tiles.md) "," Padded workgroups now return before shared-memory work; component numerics pass on M3. Full-model numerical, quality and performance qualification on AMD Chrome are pending; no speedup is claimed. "]}
+{"type":"row","cells":[" [Native prefill token budget](native-prefill-token-budget.md) "," Native profile declares 256-token prefill chunks; bounded component evidence on M3 only. Full-model numerical, quality and long-request qualification on AMD Chrome are pending. "]}
+{"type":"row","cells":[" [Shared expert combine](shared-expert-combine-candidate.md) "," One `sigmoid_gated_add` dispatch replaces three; component cases match exactly on M3. Full-model logit/token gates and balanced timing on AMD Chrome are pending; do not promote on dispatch count. "]}
+{"type":"row","cells":[" [F32 KV online decode attention](attention-f32kv-online-qualification.md) "," F32-KV decode now selects the online kernel; operator and component timing pass on M3. Full-model continuation, quality and balanced production-path timing remain separate gates. "]}
+{"type":"break"}
+{"type":"text","text":"Historical observations and failed trials remain in the"}
+{"type":"text","text":"[Gemma INT4 PLE investigation](../perf-investigations/gemma-4-int4ple-loop.md),"}
+{"type":"text","text":"[corrected Gemma browser diagnosis](gemma4-e2b-browser-decode-bottleneck.md), and"}
+{"type":"text","text":"[kernel optimization guide](../developer-guides/16-kernel-performance-optimization.md)."}
+{"type":"text","text":"Those receipts retain their original model, hardware, and date scope."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Evidence required for each change"}
+{"type":"break"}
+{"type":"text","text":"Use the existing [evidence loop](../evidence-loop.md) and"}
+{"type":"text","text":"[benchmark methodology](../benchmark-methodology.md). Freeze exact model and"}
+{"type":"text","text":"artifact identity, precision, target/browser/provider, prompts/tokens, sampling,"}
+{"type":"text","text":"context, output budget, concurrency, warmup, and cache policy. Interleave paired"}
+{"type":"text","text":"runs, retain failures and all declared samples, and report uncertainty."}
+{"type":"break"}
+{"type":"text","text":"Report independently:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cold opening/loading, preparation, and download time; identify which disk,"}
+{"type":"text","text":"  browser, shader, OS, and model caches were actually empty."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Warm opening, warm first-token latency, prefill, decode, token-delivery stall"}
+{"type":"text","text":"  percentiles, waiting, and complete-answer latency."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CPU work, submissions/readbacks/transfers, downloaded bytes, disk footprint,"}
+{"type":"text","text":"  host RAM, peak and resident GPU memory, retained caches, and eviction costs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Numerical/reference gates, workload quality, token agreement in its tested"}
+{"type":"text","text":"  scope, cancellation, recovery, device loss, and concurrent-request isolation."}
+{"type":"break"}
+{"type":"text","text":"Do not double-count overlapping GPU waits or describe host wall-time counters as"}
+{"type":"text","text":"GPU kernel time. Keep profiling separate from comparison runs. Show wins,"}
+{"type":"text","text":"regressions, and unmeasured metrics; a universal superiority claim requires"}
+{"type":"text","text":"matched evidence for every claimed metric and GPU. Do not close earlier CI"}
+{"type":"text","text":"failures while their required checks remain skipped."}

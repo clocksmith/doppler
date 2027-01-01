@@ -1,0 +1,124 @@
+{"type":"document","version":1,"sha256":"4e5a995a7bc31a816d74af29d11f5f7f9a8d15d983bfb1df2444d792391511e4","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Compose Kernel Paths From Execution Graphs"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Define or change execution identity using existing kernels without adding a"}
+{"type":"text","text":"parallel kernel-path registry."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You want a different decode or prefill path without writing new WGSL."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The change is about execution identity, dtype mix, or kernel sequencing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You are preparing a candidate graph for benchmark or promotion work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion config JSON"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Execution graph transforms when capability adaptation is required"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profiles only for session/dtype/policy knobs"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/<family>/<model>.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/transforms/execution-graph-transforms.js` when the change is a"}
+{"type":"text","text":"  capability transform instead of a model-owned graph change"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/runtime/**` only for session, dtype, or kernel-path policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tests under `tests/config` or `tests/integration`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Start from the model's conversion config and inspect `inference.execution`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Update the graph steps, entries, dtypes, and `kernelRef` pins there, or add an"}
+{"type":"text","text":"   explicit graph transform if the change is capability-driven."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Keep runtime profiles free of string `runtime.inference.kernelPath` values."}
+{"type":"text","text":"   Runtime `kernelPath` may be `null` or an inline object generated from"}
+{"type":"text","text":"   execution-v1; it may not be a registry ID."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Keep every non-cast step explicit: WGSL file, entry point, digest, source,"}
+{"type":"text","text":"   destination, and precision policy."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Run digest and kernel checks before promoting a converted artifact."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Verify the candidate with one deterministic debug or bench run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run kernels:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run kernels:supported-manifests:report` when the graph change may make"}
+{"type":"text","text":"  a registered kernel unused"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run config:single-source:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one debug pass with the new path selected by the manifest or an inline"}
+{"type":"text","text":"  runtime override"}
+{"type":"break"}
+{"type":"text","text":"The supported-manifest report separates scope from deletion safety. A kernel"}
+{"type":"text","text":"variant can be unused by the selected verified catalog and still be retained by"}
+{"type":"text","text":"outside-scope manifests, conversion/config contracts, JS dispatch, registry"}
+{"type":"text","text":"reachability, or the kernel usage allowlist. Only `delete-candidate` is the"}
+{"type":"text","text":"strict cleanup class."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reintroducing removed kernel-path registry assets or string kernel-path IDs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Updating runtime profiles when the model-owned execution graph is the actual"}
+{"type":"text","text":"  source of truth."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting to update digest pins after changing WGSL file or entry-point"}
+{"type":"text","text":"  identity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Referencing a kernel filename or entry point that does not exist."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Making decode and prefill inconsistent when the model needs both phases."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hiding capability adaptation in JS instead of execution graph transforms."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Grouped routed-MoE prefill candidate"}
+{"type":"break"}
+{"type":"text","text":"Grouped prefill is an explicit complete-graph choice through"}
+{"type":"text","text":"`moe_grouped_sort`, `moe_grouped_gu` and `moe_grouped_down` steps."}
+{"type":"field","key":"Keep decode declared separately","space":" ","value":"a builder's prefill-to-decode copy must not"}
+{"type":"text","text":"activate prefill-only kernels. Apply the steps to each relevant phase/layer"}
+{"type":"text","text":"program, including nonempty overrides, rather than assuming a default step"}
+{"type":"text","text":"reaches every layer."}
+{"type":"break"}
+{"type":"text","text":"The candidate admits resident separate row-packed Q4_0/Q4_1/Q8_0 expert banks,"}
+{"type":"text","text":"scalar F32 activations and SiLU, subject to declared geometry and device limits."}
+{"type":"text","text":"Stable GPU grouping retains original route slots; activation and ordered scatter"}
+{"type":"text","text":"remain with their existing owners. Shared-expert gating and the outer residual"}
+{"type":"text","text":"must each execute exactly once. Unsupported layouts require an explicit"}
+{"type":"text","text":"ungrouped graph, with an actionable admission error; no precision or algorithm"}
+{"type":"text","text":"fallback is implicit."}
+{"type":"break"}
+{"type":"text","text":"Grouping changes floating-point reduction order. Require routing/normalization,"}
+{"type":"text","text":"empty/repeated experts, group/block tails, recording/cleanup and full-model"}
+{"type":"text","text":"logit/token gates before promotion. A successful small fixture does not admit"}
+{"type":"text","text":"all checkpoints, precisions, devices or production defaults."}
+{"type":"break"}
+{"type":"text","text":"The separate `moe_grouped_matmul_ordered_f32.wgsl#main` candidate registers"}
+{"type":"text","text":"`native_f32_ordered` for GU and down. It retains eight-route weight reuse while"}
+{"type":"text","text":"using 32 scalar FMA lanes per output and a stride-16-to-1 shared tree. The sort,"}
+{"type":"text","text":"buffer ABI, native packed formats, activation and scatter owners are unchanged."}
+{"type":"text","text":"Declared projection geometry supplies the sort's indirect dispatch counts:"}
+{"type":"text","text":"`WORKGROUP_SIZE / reductionLanes * ROWS_PER_THREAD` output rows per workgroup."}
+{"type":"text","text":"Both projections must select the same reduction topology. The original"}
+{"type":"text","text":"`native_f32` variant and shader digest remain available unchanged."}
+{"type":"break"}
+{"type":"text","text":"Use the offline [ordered program helper](../../tools/experiments/moe-grouped-ordered-program.js)"}
+{"type":"text","text":"to prepare an explicit complete program and cloned manifest mechanism closure."}
+{"type":"text","text":"It preserves decode and every non-grouped step. The grouped execution wrapper"}
+{"type":"text","text":"consumes the declared phase/layer path; omitting the path in the original direct"}
+{"type":"text","text":"component API retains its original arithmetic. The helper does not qualify or"}
+{"type":"text","text":"promote its output. Require exact route GU/down bit comparisons against pinned"}
+{"type":"text","text":"baseline GPU operators on identical packed bytes and input tensors, with"}
+{"type":"text","text":"activation/scatter checked separately, before the unchanged full-model gate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[03-model-family-config.md](03-model-family-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/execution/execution-v1.schema.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../config.md](../config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../conversion-runtime-contract.md](../conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/config-style-guide.md](../style/config-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/execution/execution-v1.js`"}

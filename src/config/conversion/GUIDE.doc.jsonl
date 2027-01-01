@@ -1,0 +1,67 @@
+{"type":"document","version":1,"sha256":"99ac8d9531cb6832a0921c6580b8a8772be69a04d569eea07ff08514271ad77d","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Conversion Configs"}
+{"type":"break"}
+{"type":"text","text":"Run conversion with the CLI `convert` command."}
+{"type":"text","text":"Canonical first-run examples live in [../../../docs/getting-started.md](../../../docs/getting-started.md)."}
+{"type":"text","text":"Command contract details live in [../../../docs/api/tooling.md](../../../docs/api/tooling.md)."}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Canonical conversion-vs-runtime ownership matrix:"}
+{"type":"text","text":"  [`docs/conversion-runtime-contract.md`](../../../docs/conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`output.modelBaseId` is authoritative for emitted model IDs: when set, it is used as the final resolved `modelId`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model IDs follow [`docs/style/model-naming.md`](../../../docs/style/model-naming.md): lowercase letters, digits and"}
+{"type":"text","text":"  single hyphens, with a format suffix that describes the manifest. The converter refuses a new ID that breaks the rule."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If `output.modelBaseId` is omitted, converter config resolution can still append the inferred `variantTag`"}
+{"type":"text","text":"  to avoid collisions (same as legacy behavior for non-explicit IDs)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"All configs use `output.baseDir` (no implicit `--output-dir` requirement)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion configs are self-contained. Do not rely on external family selection or implicit family detection."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Worker execution tuning belongs in `request.convertPayload.execution`"}
+{"type":"text","text":"  (`workers`, `workerCountPolicy`, `rowChunkRows`, `rowChunkMinTensorBytes`,"}
+{"type":"text","text":"  `maxInFlightJobs`, `useGpuCast`, `gpuCastMinTensorBytes`, `retainedSourceFiles`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"To pin deterministic manifest timestamps, set `manifest.conversion.convertedAt` in converter config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Execution-v1 configs may set `execution.inlineKernelPath: false` when the"}
+{"type":"text","text":"  manifest must own an explicit execution graph without lowering it into"}
+{"type":"text","text":"  `runtime.inference.kernelPath`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest session policy is authored as `inference.session`."}
+{"type":"break"}
+{"type":"text","text":"Checked-in config inventory:"}
+{"type":"break"}
+{"type":"columns","cells":[" Config "," Resolved Model ID "," Notes "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" `embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32.json` "," `google-embeddinggemma-300m-q4k-ehf16-af32` "," Q4K embedding model with explicit runtime/session policy "]}
+{"type":"row","cells":[" `gemma3/gemma-3-1b-it-f16-af32.json` "," `gemma-3-1b-it-f16-af32` "," F16 weights, F32 activation policy "]}
+{"type":"row","cells":[" `gemma3/gemma-3-1b-it-q4k-ehf16-af32.json` "," `gemma-3-1b-it-q4k-ehf16-af32` "," Q4K row layout with execution-v1 graph "]}
+{"type":"row","cells":[" `gemma3/gemma-3-270m-it-q4k-ehf16-af32.json` "," `gemma-3-270m-it-q4k-ehf16-af32` "," Q4K row layout with execution-v1 graph "]}
+{"type":"row","cells":[" `gemma3/gemma-3-270m-it-q4k-ehf16-af16.json` "," `gemma-3-270m-it-q4k-ehf16-af16` "," Experimental Q4K f16 activation repro; blocked by layer-8 prefill attention-core NaNs on local verify "]}
+{"type":"row","cells":[" `gemma3/translategemma-4b-1b-enes-q4k-ehf16-af32.json` "," `translategemma-4b-1b-enes-q4k-ehf16-af32` "," TranslateGemma distill/variant artifact "]}
+{"type":"row","cells":[" `gemma3/translategemma-4b-it-q4k-ehf16-af32.json` "," `translategemma-4b-it-q4k-ehf16-af32` "," Text-only TranslateGemma artifact "]}
+{"type":"row","cells":[" `gemma4/gemma-4-e2b-it-q4k-ehf16-af32.json` "," `gemma-4-e2b-it-q4k-ehf16-af32` "," Gemma 4 E2B Q4K, execution-v1 graph "]}
+{"type":"row","cells":[" `gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple.json` "," `gemma-4-e2b-it-q4k-ehf16-af32-int4ple` "," Gemma 4 E2B Q4K with INT4 PLE policy "]}
+{"type":"row","cells":[" `gemma4/gemma-4-12b-it-text-q4k-ehf16-af32.json` "," `gemma-4-12b-it-text-q4k-ehf16-af32` "," Gemma 4 12B text-only Q4K, execution-v1 graph "]}
+{"type":"row","cells":[" `gemma4/gemma-4-12b-it-text-q4k-ehf16-af16.json` "," `gemma-4-12b-it-text-q4k-ehf16-af16` "," Gemma 4 12B text-only Q4K f16 activation sibling over the existing weight capsule "]}
+{"type":"row","cells":[" `gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16.json` "," `gemma-4-12b-it-text-w4a16-ct-ehf16-af16` "," Gemma 4 12B official W4A16 compressed-tensors QAT reference-dequant lane "]}
+{"type":"row","cells":[" `gemma4/gemma-4-moe-q4k-ehf16-af32.json` "," `gemma-4-moe-q4k-ehf16-af32` "," Gemma 4 MoE Q4K "]}
+{"type":"row","cells":[" `diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16.json` "," `diffusiongemma-26b-a4b-it-q4k-ehf16-af16` "," DiffusionGemma text-only Q4K f16 activation block-diffusion artifact "]}
+{"type":"row","cells":[" `gpt-oss-20b-f16-xmxfp4.json` "," `gpt-oss-20b-f16-xmxfp4` "," GPT-OSS F16/XMXFP4 config "]}
+{"type":"row","cells":[" `janus/janus-pro-1b-text-q4k-ehaf16.json` "," `janus-pro-1b-text-q4k-ehaf16` "," Janus text-only Q4K artifact "]}
+{"type":"row","cells":[" `lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32.json` "," `lfm2.5-1.2b-instruct-q4k-ehf16-af32` "," LFM2 hybrid conv/attention scheduling. This `modelBaseId` predates the naming rule (it contains dots), so the converter rejects it until the config is renamed "]}
+{"type":"row","cells":[" `qwen3/qwen-3-5-0-8b-q4k-ehaf16.json` "," `qwen-3-5-0-8b-q4k-ehaf16` "," Qwen hybrid linear/full attention graph "]}
+{"type":"row","cells":[" `qwen3/qwen-3-5-2b-q4k-ehaf16.json` "," `qwen-3-5-2b-q4k-ehaf16` "," Qwen hybrid linear/full attention graph "]}
+{"type":"row","cells":[" `qwen3/qwen-3-5-9b-f16-af32.json` "," `qwen-3-5-9b-f16-af32` "," Qwen 3.5 9B F16 correctness control "]}
+{"type":"row","cells":[" `qwen3/qwen-3-5-9b-q4k-ehaf16.json` "," `qwen-3-5-9b-q4k-ehaf16` "," Qwen 3.5 9B mixed Q4K/F16 correctness investigation; not catalog-promoted "]}
+{"type":"row","cells":[" `qwen3/qwen-3-6-27b-q4k-ehaf16.json` "," `qwen-3-6-27b-q4k-ehaf16` "," Qwen 3.6 27B f32 activation lane "]}
+{"type":"row","cells":[" `qwen3/qwen-3-6-27b-q4k-eaf16.json` "," `qwen-3-6-27b-q4k-eaf16` "," Qwen 3.6 27B f16 sibling over the existing Q4K weight capsule "]}
+{"type":"row","cells":[" `qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32.json` "," `qwen-3-embedding-0-6b-q4k-ehf16-af32` "," Qwen3 SentenceTransformers embedding target with last-token L2 postprocessing "]}
+{"type":"row","cells":[" `qwen3/qwen-3-reranker-0-6b-f16-af32.json` "," `qwen-3-reranker-0-6b-f16-af32` "," Qwen3 SentenceTransformers reranker target; F16 lane passes semantic rerank verification "]}
+{"type":"row","cells":[" `qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32.json` "," `qwen-3-reranker-0-6b-q4k-ehf16-af32` "," Qwen3 SentenceTransformers reranker Q4K lane with F16 MLP projections and manifest-owned true-logit scoring; passes semantic rerank verification "]}
+{"type":"row","cells":[" `minicpm/minicpm4-0-5b-f16-af32.json` "," `minicpm4-0-5b-f16-af32` "," MiniCPM4 0.5B text onboarding lane; artifact complete but coherence verification fails "]}
+{"type":"break"}
+{"type":"text","text":"LFM2.5 q4 kernel planning notes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reuse candidates:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Q4K dequant primitives (`dequant_q4k*`) and q4k matmul backends (`matmul_q4k`, `dequant_matmul_f16w`) for linear weights."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Existing attention, RoPE, RMSNorm, residual, and sampler kernels for layers using `self_attn.*` tensors."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"New kernels required:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Conv operator kernels for `model.layers.*.conv.{in_proj,conv,out_proj}` blocks."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Execution-plan support that follows explicit hybrid `layer_types` schedules (conv vs full_attention), not only alternating/every_n attention patterns."}

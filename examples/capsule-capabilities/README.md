@@ -54,7 +54,7 @@ the descriptor's release policy rather than discarding its accepted history.
 
 To run the standalone contract consumers against a candidate build, retain an
 installed-package bundle as described in
-[document-search ENGINEERING.md](../document-search/ENGINEERING.md#retain-an-installed-package-bundle).
+[document-search ENGINEERING.md](../document-search/ENGINEERING.doc.jsonl#retain-an-installed-package-bundle).
 Reploid consumes the same installed bytes with
 `DOPPLER_TEST_CONSUMER=/absolute/new-bundle/consumer npm run test:doppler-consumer`.
 Those injected contract fixtures test API wiring; physical model receipts are

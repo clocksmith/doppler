@@ -1,0 +1,62 @@
+{"type":"document","version":1,"sha256":"c3dc82959c5f437cd582748197e4f9263f6c4a3b4934dbd507173816d1b93935","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a KV-Cache Layout"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new KV-cache layout or inference memory-management strategy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Existing contiguous, paged, sliding-window, or tiered paths do not fit the new runtime behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The change affects allocation, reads, writes, and attention compatibility."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cache internals + attention integration"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/execution/kvcache.schema.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/init.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/kv-cache/*`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Attention run and record integration when the new layout changes how keys or values are accessed"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optional kernel-path or runtime-profile updates"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unit, GPU, and end-to-end decode tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Add the layout identifier and any layout-specific fields to the KV-cache schema."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Implement the layout class or helper under `src/inference/kv-cache/`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Update `createKVCache()` in `src/inference/pipelines/text/init.js`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add explicit compatibility or fail-closed checks for attention kernels that cannot use the new layout."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Add tests for allocation, read/write behavior, and one end-to-end decode path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:unit`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu:browser`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one end-to-end decode flow with the layout forced through runtime config"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting that full-attention models must remain on a contiguous-compatible path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Letting the contiguous-to-paged auto-upgrade logic apply when the model or layout should stay explicit."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding the schema value without updating `createKVCache()`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Testing only on Node and missing browser-specific divergence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Not failing closed when an attention kernel cannot read the new layout correctly."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-pipeline-family.md](composite-pipeline-family.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/execution/kvcache.schema.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/init.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/kv-cache/base.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/GUIDE.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../architecture.md](../architecture.md)"}

@@ -1,0 +1,43 @@
+{"type":"document","version":1,"sha256":"00b64f1597b1d3e3c20069377db4ab0b03bf9ae21c8b29277321e62a0ca44906","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 9B M3 base parity under Doppler 0.4.9"}
+{"type":"break"}
+{"type":"text","text":"The exact mixed-Q4 artifact now produces coherent base inference under Doppler"}
+{"type":"text","text":"0.4.9. With the same 31 input tokens, correctness profile, and greedy sampling,"}
+{"type":"text","text":"Q4 and the accepted F16 control both generate `f32` with token IDs"}
+{"type":"text","text":"`69, 18, 17, 248046`."}
+{"type":"break"}
+{"type":"text","text":"This reverses the earlier fixed-prompt Q4 rejection under Doppler 0.4.8. The"}
+{"type":"text","text":"0.4.9 Q4 run selects `f` rather than `<|im_end|>`. A second Q4 run produces the"}
+{"type":"text","text":"same selected token, generated tokens, output, and complete raw-logit hash."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fixed identities"}
+{"type":"break"}
+{"type":"columns","cells":[" Field "," Mixed Q4 "," F16 control "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Source revision "," `c202236235762e1c871ad0ccb60c8ee5ba337b9a` "," same "]}
+{"type":"row","cells":[" Manifest, shard-set and weight-pack hashes "," See [canonical status](qwen35-9b-metal-status.md#fixed-identities) "," same "]}
+{"type":"row","cells":[" First token "," `f` (`69`) "," `f` (`69`) "]}
+{"type":"row","cells":[" Output "," `f32` "," `f32` "]}
+{"type":"break"}
+{"type":"text","text":"The raw first-token logit vectors are finite but not identical. Their maximum"}
+{"type":"text","text":"absolute difference is `2.761598229408264`, RMSE is"}
+{"type":"text","text":"`0.5122713217379021`, and cosine similarity is"}
+{"type":"text","text":"`0.9814944043975279`. The claim is coherent greedy-token parity for this"}
+{"type":"text","text":"control, not exact numerical parity."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claim boundary"}
+{"type":"break"}
+{"type":"text","text":"This receipt establishes base correctness for one fixed deterministic prompt"}
+{"type":"text","text":"on the exact Q4 and F16 artifacts under Doppler 0.4.9. It does not promote the"}
+{"type":"text","text":"Q4 artifact for general use, prove adapter activation, report a training gain,"}
+{"type":"text","text":"or establish runtime performance. General base promotion still requires a"}
+{"type":"text","text":"declared multi-prompt correctness population. The frozen AMD ROCm training"}
+{"type":"text","text":"matrix was not changed or rerun."}
+{"type":"break"}
+{"type":"text","text":"Machine-readable evidence:"}
+{"type":"text","text":"[qwen35-9b-metal-049-base-parity-2026-07-14.json](qwen35-9b-metal-049-base-parity-2026-07-14.json)."}
+{"type":"break"}
+{"type":"text","text":"Raw receipts and logits were written to"}
+{"type":"text","text":"`reports/qwen-3-5-9b-metal/2026-07-14/` and are not retained in the tree; their"}
+{"type":"text","text":"SHA-256 values are in the JSON receipt. The canonical summary is"}
+{"type":"text","text":"[qwen35-9b-metal-status.md](qwen35-9b-metal-status.md)."}

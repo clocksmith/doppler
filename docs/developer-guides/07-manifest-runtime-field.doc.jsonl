@@ -1,0 +1,62 @@
+{"type":"document","version":1,"sha256":"6c69dd81a1e814063755b86a6994da1917437980426ffdfa0bffc776515cbb99","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a Manifest or Runtime Contract Field"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new behavior-controlling field without breaking Doppler's manifest-first and config-first contracts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You need a new inference knob, cache setting, or model-behavior field."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Larger journeys depend on a new field before they can be implemented cleanly."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Schema + merge + parser + tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The owning schema file under `src/config/schema/*.schema.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/merge.js` when manifest and runtime layers need explicit precedence tracking"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The runtime consumer, often `src/inference/pipelines/text/config.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If manifest-owned: the conversion configs' `inference` block, read by `src/converter/conversion-plan.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tests under `tests/config/`, `tests/converter/`, or the relevant runtime area"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Decide whether the field is runtime-owned, conversion-owned, or both."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Add the field to the schema and declaration files, including defaults where appropriate."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Propagate it through `src/config/merge.js` with `_sources` tracking if it participates in manifest-vs-runtime precedence."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Parse and validate it in the runtime consumer."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"If the field is manifest-owned, author it in conversion output through explicit conversion config fields (the `inference` block is required; there is no preset fallback)."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Add regression tests that prove the field survives the intended path without silent rewrite."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:unit`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If manifest-owned, run one real conversion or the targeted converter test that exercises the field"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating a runtime-only tuning knob as if it belongs in converted manifests."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding the field to schema but not to merge or parser code, leaving it as a silent no-op."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting `_sources` tracking when field precedence matters."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Using `undefined` where the contract requires explicit `null`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Updating behavior without updating docs and tests in the same change."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[03-model-family-config.md](03-model-family-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[09-sampling-strategy.md](09-sampling-strategy.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[14-quantization-format.md](14-quantization-format.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[15-kvcache-layout.md](15-kvcache-layout.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/general-style-guide.md](../style/general-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/javascript-style-guide.md](../style/javascript-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../conversion-runtime-contract.md](../conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/merge.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/config.js`"}

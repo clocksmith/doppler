@@ -2,7 +2,7 @@
 
 This folder is the source of truth for cross-product benchmark comparisons.
 It is intentionally separate from style guides and from Doppler-only benchmark notes.
-Claim methodology and fairness policy are canonical in [docs/benchmark-methodology.md](../../docs/benchmark-methodology.md).
+Claim methodology and fairness policy are canonical in [docs/benchmark-methodology.doc.jsonl](../../docs/benchmark-methodology.doc.jsonl).
 
 ## Quick Links
 
@@ -12,13 +12,13 @@ Claim methodology and fairness policy are canonical in [docs/benchmark-methodolo
 - Target registry: [registry.json](./registry.json)
 - Capability matrix: [capabilities.json](./capabilities.json)
 - Local inference claim matrix: [local-inference-claim-matrix.json](./local-inference-claim-matrix.json)
-- Local GPU challenger matrix: [local-gpu-challenger-matrix.json](./local-gpu-challenger-matrix.json) and [docs/local-gpu-challenger-framework.md](../../docs/local-gpu-challenger-framework.md)
+- Local GPU challenger matrix: [local-gpu-challenger-matrix.json](./local-gpu-challenger-matrix.json) and [docs/local-gpu-challenger-framework.doc.jsonl](../../docs/local-gpu-challenger-framework.doc.jsonl)
 - Support rollout policy: [support-rollout-policy.json](./support-rollout-policy.json)
-- Smallest-first support inventory: [model-support-inventory.json](./model-support-inventory.json) and [docs/model-support-inventory.md](../../docs/model-support-inventory.md)
-- Competition scoreboard: [model-competition-scoreboard.json](./model-competition-scoreboard.json) and [docs/model-competition-scoreboard.md](../../docs/model-competition-scoreboard.md)
+- Smallest-first support inventory: [model-support-inventory.json](./model-support-inventory.json) and [docs/model-support-inventory.doc.jsonl](../../docs/model-support-inventory.doc.jsonl)
+- Competition scoreboard: [model-competition-scoreboard.json](./model-competition-scoreboard.json) and [docs/model-competition-scoreboard.doc.jsonl](../../docs/model-competition-scoreboard.doc.jsonl)
 - Harness definitions: [harnesses/](./harnesses)
 - Latest generated matrix: [release-matrix.json](./release-matrix.json)
-- Published matrix doc: [docs/release-matrix.md](../../docs/release-matrix.md)
+- Published matrix doc: [docs/release-matrix.doc.jsonl](../../docs/release-matrix.doc.jsonl)
 
 Embedding compare runs use the embedding-specific workload contract:
 
@@ -95,9 +95,9 @@ Claim format to keep reports auditable:
 
 Claim requirements and fairness rules (output-parity policy, product-format versus
 format-identical comparisons, artifact source, real performance lane) are canonical
-in [Benchmark Methodology](../../docs/benchmark-methodology.md#fair-comparison-rules);
+in [Benchmark Methodology](../../docs/benchmark-methodology.doc.jsonl#fair-comparison-rules);
 the pre-promotion checklist is in
-[Claimable compare checklist](../../docs/benchmark-methodology.md#claimable-compare-checklist).
+[Claimable compare checklist](../../docs/benchmark-methodology.doc.jsonl#claimable-compare-checklist).
 What the compare tooling in this folder adds:
 
 - `tools/compare-engines.js` records `promptContract` with raw/rendered prompt
@@ -121,16 +121,16 @@ What the compare tooling in this folder adds:
   Lanes stay `candidate` until competitor artifact hashes, compare JSON, and the summary SVG are present.
 - [local-gpu-challenger-matrix.json](./local-gpu-challenger-matrix.json): model-level, multi-platform plan for fair local GPU challengers beyond the Transformers.js anchor lanes.
   It keeps shared benchmark contracts separate from engine overlays, records the allowed platform target set, and records which runner, artifact, or environment gate blocks each challenger.
-  The human overview is [docs/local-gpu-challenger-framework.md](../../docs/local-gpu-challenger-framework.md).
+  The human overview is [docs/local-gpu-challenger-framework.doc.jsonl](../../docs/local-gpu-challenger-framework.doc.jsonl).
 - [runtime-ownership-decisions.json](./runtime-ownership-decisions.json): exact-workload decisions for retaining an incumbent, owning the Doppler path, or supporting both.
   It requires source/incumbent/Doppler evidence and predeclared material-advantage thresholds; benchmark wins alone cannot select the owner.
-  The human contract is [docs/runtime-ownership.md](../../docs/runtime-ownership.md).
+  The human contract is [docs/runtime-ownership.doc.jsonl](../../docs/runtime-ownership.doc.jsonl).
 - [support-rollout-policy.json](./support-rollout-policy.json): support-inventory gate order and artifact-size tiers.
   It is separate from [benchmark-policy.json](./benchmark-policy.json) so support queue edits do not invalidate saved compare artifact policy hashes.
 - [model-support-inventory.json](./model-support-inventory.json): generated smallest-first support queue from catalog lifecycle, conversion configs, HF publication fields, compare profiles, local claim lanes, release matrix rows, and release-claim receipts.
-  The rendered doc is [docs/model-support-inventory.md](../../docs/model-support-inventory.md).
+  The rendered doc is [docs/model-support-inventory.doc.jsonl](../../docs/model-support-inventory.doc.jsonl).
 - [model-competition-scoreboard.json](./model-competition-scoreboard.json): generated model/platform/competitor evidence ledger from the support inventory, release matrix, embedding compare config, and saved embedding compare receipts.
-  The rendered doc is [docs/model-competition-scoreboard.md](../../docs/model-competition-scoreboard.md).
+  The rendered doc is [docs/model-competition-scoreboard.doc.jsonl](../../docs/model-competition-scoreboard.doc.jsonl).
 - [harnesses/](./harnesses): one harness definition per vendor.
 - [schema/](./schema): schemas for registry, workloads, harness, capabilities, metric contract, and normalized result records.
 - [schema/compare-engines-config.schema.json](./schema/compare-engines-config.schema.json): schema for `compare-engines.config.json`.
@@ -350,7 +350,7 @@ Use [tools/vendor-bench.js](../../tools/vendor-bench.js):
 - `node tools/vendor-bench.js run --target webllm --workload p064-d064-t0-k1 -- node ./path/to/runner.js`
 
 `import` and `run` both produce normalized records under [results/](./results/) unless `--output` is specified.
-`matrix` writes [release-matrix.json](./release-matrix.json) and [docs/release-matrix.md](../../docs/release-matrix.md).
+`matrix` writes [release-matrix.json](./release-matrix.json) and [docs/release-matrix.doc.jsonl](../../docs/release-matrix.doc.jsonl).
 By default, `matrix` auto-discovers committed compare fixtures ending in `.compare.json` under [fixtures/](./fixtures/) only.
 Use `--include-local-results` to also scan [results/](./results/) for additional compare JSON artifacts.
 Use `--strict-compare-artifacts` to fail generation when any auto-discovered compare artifact is invalid.

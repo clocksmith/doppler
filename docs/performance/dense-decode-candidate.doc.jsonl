@@ -1,0 +1,43 @@
+{"type":"document","version":1,"sha256":"d12d177673edd039837c1c9f50ff276c9dcd53e0b201e3cc6eca257bea3f7a74","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Dense decode specialization screening"}
+{"type":"break"}
+{"type":"text","text":"The dense-decode candidate tool (`tools/experiments/dense-decode-candidate.js`) builds an explicit inline kernel path. It does"}
+{"type":"text","text":"not change runtime defaults or promote a kernel. Selection policy lives in the"}
+{"type":"text","text":"canonical matmul rule map (`src/rules/kernels/matmul.rules.json`); the existing rule-bundle generator supplies its mirror (`src/rules/generated/rule-bundle.json`)."}
+{"type":"break"}
+{"type":"text","text":"Input contains kernelPath, bindings and capabilities. Each binding names one"}
+{"type":"text","text":"declared decode operation and its section (layer or postLayer), actual"}
+{"type":"text","text":"materialized weight/activation/output dtypes, transpose layout and positive"}
+{"type":"text","text":"integer M/N/K. Capabilities explicitly include hasF16, hasSubgroups and"}
+{"type":"text","text":"hasSubgroupId. Capture these from the executing device rather than inferring them"}
+{"type":"text","text":"from a vendor or model filename."}
+{"type":"break"}
+{"type":"text","text":"For M=1 row-major projections, the opt-in policy offers existing full-F32 subgroup"}
+{"type":"text","text":"GEMV or F16-weight/F32-activation subgroup GEMV. It retains the declared program"}
+{"type":"text","text":"when shape or capabilities do not qualify, recording a reason. Storage/output or"}
+{"type":"text","text":"explicit precision contradictions fail before rewriting. Prefill steps stay"}
+{"type":"text","text":"unchanged, including the prefill vocabulary head. Output records program"}
+{"type":"text","text":"identity, canonical digest and registry constants and remains unqualified."}
+{"type":"break"}
+{"type":"text","text":"Graphs with layer overrides must first be expanded into independently"}
+{"type":"text","text":"materialized per-layer plans. The builder refuses them instead of applying a"}
+{"type":"text","text":"shared dtype assumption to mixed-format layers. Missing, duplicate or unknown"}
+{"type":"text","text":"projection bindings also fail. These are intake limits, not fallback support."}
+{"type":"break"}
+{"type":"text","text":"Run the focused contract test (`tests/config/dense-decode-candidate.test.js`), then physically qualify the emitted programs and"}
+{"type":"text","text":"full model using unchanged weights, reference tolerances and output delivery."}
+{"type":"text","text":"Keep diagnostic instrumentation separate from uninstrumented paired timing."}
+{"type":"text","text":"CPU admission proves selection and boundary handling, not numerics or speed."}
+{"type":"text","text":"Do not promote a conversion manifest before reference and performance gates pass."}
+{"type":"break"}
+{"type":"text","text":"In the b72ad041 35B product source, CPU reconstruction selects subgroup"}
+{"type":"text","text":"GEMV for linear QKV, Z and output projections. The vocabulary-head step selects"}
+{"type":"text","text":"the tiled F16-weight/F32-activation kernel, and F32 controls select tiled F32."}
+{"type":"text","text":"Do not generalize the vocabulary-head issue to every linear projection without"}
+{"type":"text","text":"an actual selected-variant receipt."}
+{"type":"break"}
+{"type":"text","text":"This source reconstruction is separate from the 405409c9 measured execution"}
+{"type":"text","text":"receipt and from the native packed-format 5d2c13bf lane. Use actual per-operation"}
+{"type":"text","text":"receipts before attributing a selected entry point or cost to either run. (Note:"}
+{"type":"text","text":"the historical `b72ad041`, `405409c9`, and `5d2c13bf` run receipts are external"}
+{"type":"text","text":"run identifiers not checked into this repository.)"}

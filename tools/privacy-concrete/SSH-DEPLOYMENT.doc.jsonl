@@ -1,0 +1,82 @@
+{"type":"document","version":1,"sha256":"163237d3fe221a390126235c3c5995088c05d057e5a12c40f99ed393a0923f6f","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Authenticated research evaluator interface"}
+{"type":"break"}
+{"type":"text","text":"> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/privacy-concrete/SSH-DEPLOYMENT.md)."}
+{"type":"break"}
+{"type":"text","text":"The all-linear client can use an explicitly configured OpenSSH endpoint instead of spawning its evaluator locally. This interface installs nothing and transfers no repository source. It does not provision or authorize a host connection; use an independently authorized endpoint."}
+{"type":"break"}
+{"type":"text","text":"The client requires a locally supplied route manifest, an explicit private SSH identity file and a requester operator allowlist. The manifest pins one Ed25519 host key, host/port/account, exact base model/plan/protocol and pre-provisioned interpreter/provider/cache/manifest paths. Its immutable identity includes the SSH policy and is bound into every encrypted frame. Endpoint, key, participant or executable-path changes produce a different route; no local fallback or retry is selected after failure."}
+{"type":"break"}
+{"type":"text","text":"Ambient SSH configuration, known-host files, agents, forwarding and password/interactive authentication are disabled. The public host pin lives in an owned temporary directory until SSH exits. A host key must be obtained and authenticated independently; this interface does not fetch a key from the endpoint and trust it on first use. Private keys are not created or copied by the deployment interface."}
+{"type":"break"}
+{"type":"text","text":"On an independently authorized, pre-provisioned endpoint, place the same route manifest at its declared `remoteManifest` path and the same validated public model cache at `remoteCache`. The SSH command starts the installed provider with the manifest identity. Both ends must currently match the exact implementation versions recorded in the model plan; no cross-platform dependency variant is silently substituted."}
+{"type":"break"}
+{"type":"text","text":"The historical client invocation (`full_model.py`, kept at commit 3e485ca93) added:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"--ssh-deployment /client/trusted-route.json \\"}
+{"type":"code","text":"--ssh-identity-file /client/private-identity \\"}
+{"type":"code","text":"--allowed-operator research-provider"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`ssh-policy.json` and `SSHRoute` own the manifest contract. The manifest fields are `schema`, `operatorId`, `host`, `port`, `user`, `hostKey` (`algorithm`, `base64`), `basePlanId`, `modelId`, `backendProtocol`, `remotePython`, `remoteProvider`, `remoteCache` and `remoteManifest`. Unknown fields, duplicate JSON keys, unsupported keys/protocols and malformed paths fail before evaluator startup/key export. No attestation flag is accepted."}
+{"type":"break"}
+{"type":"text","text":"The isolated transport workflow (removed in 1e4bd1ffa) exercised a real loopback SSH daemon with ephemeral fixture keys, opaque framing, wrong-host-key rejection and wrong-client-key rejection. It does not establish separate-machine model execution, endpoint software appraisal, hardware attestation or production cryptographic privacy. SSH authenticates an endpoint/account; it does not attest its application, accelerators or complete downstream execution. The existing pre-decryption replay remains required. Production admission stays closed."}
+{"type":"break"}
+{"type":"text","text":"Direct transport launch rechecks the requester allowlist, base plan/model binding and private identity file; callers cannot bypass admission by skipping bridge construction. Client evidence carries the bound execution-route identity and actual frame protocol. The constructed public-fixture artifact may include only the route digest and a closed transport-kind label, never the endpoint manifest or credential path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Explicit version-two research profiles"}
+{"type":"break"}
+{"type":"text","text":"Version-one manifests still accept only their original stock full-Qwen protocol."}
+{"type":"text","text":"They cannot acquire another backend by adding a field or changing a protocol. A"}
+{"type":"text","text":"separate `doppler.encrypted-ssh-route/v2` manifest requires `backendProfile` as well"}
+{"type":"text","text":"as `backendProtocol`; both must identify the same installed Qwen research route."}
+{"type":"text","text":"The supported profiles are those registered by `plan_backends.qwen_backend`,"}
+{"type":"text","text":"including the separate NTT, higher-storage and twelve-bit candidates. Flash and"}
+{"type":"text","text":"advertised/unknown backends fail before any process or evaluation-key export."}
+{"type":"break"}
+{"type":"text","text":"The immutable v2 route binds the explicit profile, exact base plan/model, endpoint,"}
+{"type":"text","text":"Ed25519 key, participant and executable paths. Every frame has a distinct v2"}
+{"type":"text","text":"transport schema and route identity. The remote command includes the admitted"}
+{"type":"text","text":"`--profile`; CPU limits come from that installed backend's policy. Client selection"}
+{"type":"text","text":"must use the same `--backend-profile`. A mismatch is rejected rather than retried"}
+{"type":"text","text":"with the stock implementation."}
+{"type":"break"}
+{"type":"text","text":"Version-two support adds no provisioning or connection authority. Its isolated"}
+{"type":"text","text":"loopback tests use an authenticated echo service and opaque public fixture bytes;"}
+{"type":"text","text":"they cannot qualify remote model execution, native ciphertext processing or"}
+{"type":"text","text":"cryptographic security. All candidates retain full trusted-client replay and"}
+{"type":"text","text":"production admission remains closed. A genuine separate-machine execution still"}
+{"type":"text","text":"requires an authorized, independently provisioned endpoint and matching complete"}
+{"type":"text","text":"source/binary/model identities."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prepare an exact route from an installed cache"}
+{"type":"break"}
+{"type":"text","text":"`ssh_route.py` derives the base plan, model and backend protocol from the same"}
+{"type":"text","text":"installed cache loader used by execution. Supply a private endpoint JSON containing"}
+{"type":"text","text":"exactly `operatorId`, `host`, `port`, `user`, `hostKey`, `remotePython`,"}
+{"type":"text","text":"`remoteProvider`, `remoteCache` and `remoteManifest`. These are the endpoint fields"}
+{"type":"text","text":"described above; `hostKey` must be an independently authenticated Ed25519 key."}
+{"type":"text","text":"Do not put credentials in this file or supply model/plan identity overrides."}
+{"type":"break"}
+{"type":"text","text":"`ssh_route.py` (kept at commit 3e485ca93) took the prepared cache directory, `--backend-profile qwen-all-linear-ntt12`, the pinned endpoint file, `--allowed-operator` and an `--output` path."}
+{"type":"break"}
+{"type":"text","text":"Endpoint syntax and requester permission are checked before cache admission."}
+{"type":"text","text":"The command created a version-two manifest with mode `0600`, refuses to replace"}
+{"type":"text","text":"an existing file or symlink, and prints only its route identity and research"}
+{"type":"text","text":"status. It connects nowhere and reads no private SSH identity. Place the resulting"}
+{"type":"text","text":"manifest on the independently provisioned evaluator at its declared path, then"}
+{"type":"text","text":"use it with the client invocation above and the same backend profile. Creating"}
+{"type":"text","text":"a manifest provides neither endpoint appraisal nor cryptographic qualification;"}
+{"type":"text","text":"execution still rechecks the complete plan and requester binding."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retained separate-host model evidence"}
+{"type":"break"}
+{"type":"text","text":"The [completed public Qwen research run](FULL-QWEN.md#completed-two-machine-ssh-research-execution)"}
+{"type":"text","text":"exercised the v2 twelve-bit route across two authorized Linux hosts and verified"}
+{"type":"text","text":"all four model steps after route closure. Its trusted client host held the keys;"}
+{"type":"text","text":"this was neither a browser client nor hardware attestation. The evidence records"}
+{"type":"text","text":"the pinned older experiment revision and actual costs, and does not qualify"}
+{"type":"text","text":"subsequent repository changes, arbitrary private inputs or production security."}

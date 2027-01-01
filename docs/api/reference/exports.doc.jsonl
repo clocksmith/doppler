@@ -1,0 +1,687 @@
+{"type":"document","version":1,"sha256":"c73ee8897f287d1beeb01fb37ed32fd5d48971946563c5f5d48b03c15bdb16ad","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Public Export Inventory"}
+{"type":"break"}
+{"type":"text","text":"Auto-generated from `package.json` exports and shipped `.d.ts` entrypoints."}
+{"type":"text","text":"This is a reference inventory, not the behavior guide. Manual API guides live one level up in `docs/api/`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: app authors"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: preferred public (tier1)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manual guide: [docs/api/root.md](../root.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/capsule-runtime.d.ts](../../../src/capsule-runtime.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/capsule-runtime.js](../../../src/capsule-runtime.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: Primary Capsule-native surface. Capsule identity, trust, and execution ports are explicit."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support tier source: `src/config/support-tiers/subsystems.json` (api.root-facade)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleEmbeddingRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleEmbeddingResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleOperationEvent`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleOperationRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`capsuleOperationSnapshots`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleRerankApplicationBinding`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleRerankReceipt`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleRerankRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CHOICE_SCORING_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceScoringResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createCapsuleStreamAccumulator`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createDopplerRun`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createDopplerRuntime`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createFetchCapsuleArtifactStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createForecastProgramFactory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DOPPLER_VERSION`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRun`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRunSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRuntime`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRuntimeSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`EmbeddingBatchSemantics`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GENERATION_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationCompletion`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationError`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOutput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResolvedGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`resolveEmbeddingBatchSemantics`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`resolveGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RUN_CORE_VERSION`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RunPorts`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RUNTIME_CORE_VERSION`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RuntimePorts`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`snapshotChoiceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`snapshotTargetSequenceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TARGET_SEQUENCE_SCORING_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoreResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoringMessage`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateChoiceScoringResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateGenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateTargetSequenceScoreResult`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/runtime`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: app authors"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: preferred public"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manual guide: [docs/api/root.md](../root.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/capsule-runtime.d.ts](../../../src/capsule-runtime.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/capsule-runtime.js](../../../src/capsule-runtime.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: Compatibility alias of Doppler Run and the Capsule-native root surface."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleEmbeddingRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleEmbeddingResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleOperationEvent`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleOperationRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`capsuleOperationSnapshots`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleRerankApplicationBinding`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleRerankReceipt`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleRerankRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CHOICE_SCORING_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceScoringResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createCapsuleStreamAccumulator`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createDopplerRun`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createDopplerRuntime`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createFetchCapsuleArtifactStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createForecastProgramFactory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DOPPLER_VERSION`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRun`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRunSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRuntime`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRuntimeSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`EmbeddingBatchSemantics`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GENERATION_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationCompletion`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationError`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOutput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResolvedGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`resolveEmbeddingBatchSemantics`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`resolveGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RUN_CORE_VERSION`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RunPorts`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RUNTIME_CORE_VERSION`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RuntimePorts`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`snapshotChoiceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`snapshotTargetSequenceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TARGET_SEQUENCE_SCORING_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoreResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoringMessage`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateChoiceScoringResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateGenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateTargetSequenceScoreResult`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/generation-contract`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/config/generation-contract.d.ts](../../../src/config/generation-contract.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/config/generation-contract.js](../../../src/config/generation-contract.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CanonicalGenerationPolicy`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CanonicalStopReason`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationCompletion`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOutput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationStoppingReason`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResolvedGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RuntimeSamplingOptions`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/host`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/client/capsule-host.d.ts](../../../src/client/capsule-host.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/client/capsule-host.js](../../../src/client/capsule-host.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildCapsuleV2`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildCapsuleV3`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleIdentity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`capsuleOperationSnapshots`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleReleaseAuthorization`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleReleaseEvent`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleReleasePolicy`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleReleaseStateError`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleRetainedLocalUse`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CapsuleSigner`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CHOICE_SCORING_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceScoringResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createCapsuleStreamAccumulator`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerCapsuleOpenOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerCapsuleV3`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRuntimeSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GENERATION_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationCompletion`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationError`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOutput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getCapsuleIdentity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`hashCapsuleReleaseEvent`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`hashCapsuleV2`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`hashCapsuleV3`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`migrateCapsuleV2`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ReleaseCheckpoint`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResolvedGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`resolveGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`signCapsuleReleaseEvent`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`signCapsuleV2`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`signCapsuleV3`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`snapshotChoiceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`snapshotTargetSequenceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TARGET_SEQUENCE_SCORING_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoreResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoringMessage`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TargetSequenceScoringRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateCapsuleReleaseEvent`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateCapsuleV2`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateCapsuleV3`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateChoiceScoringResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateGenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateTargetSequenceScoreResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verifyCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verifyCapsuleReleaseEvents`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/host/electron`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/client/electron/index.d.ts](../../../src/client/electron/index.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/client/electron/index.js](../../../src/client/electron/index.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`*`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verifyProductionReleaseEvidenceSignature`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/compat`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: legacy application authors"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: experimental export"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manual guide: [docs/api/compat.md](../compat.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/index.d.ts](../../../src/index.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/index.js](../../../src/index.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: Explicit legacy manifest-loading facade; new production integrations should use signed Capsules."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support tier source: `src/config/support-tiers/subsystems.json` (api.compat-facade)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`capsuleOperationSnapshots`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createCapsuleStreamAccumulator`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createDopplerProvider`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DOPPLER_VERSION`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerCapsuleOpenOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerGenerationResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerPromptInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerResolutionPolicy`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRevocationPublicKey`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerRevocationStateStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerScopedGenerateOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerScopedModelSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerSignedRevocationAuthorityOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerSignedRevocationEnvelope`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerSignedRevocationStatus`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`dr`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`generate`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GENERATION_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationCompletion`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationError`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationOutput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`load`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`open`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResolvedGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`resolveGenerationOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SequenceEncodeOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SequenceEncodeResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateGenerationInput`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/provider`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/client/provider.d.ts](../../../src/client/provider.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/client/provider.js](../../../src/client/provider.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerProvider`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`FailureClass`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`FaultInjectionConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`InferenceSource`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LegacyFailureClass`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ModelHandle`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PolicyMode`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderDiagnosticsConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderFallbackConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderGenerateOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderLocalConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderPolicyConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderReceiptV1`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProviderResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ReceiptDevice`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ReceiptFailure`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ReceiptFallbackDecision`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ReceiptModel`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResolutionIdentity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`wrapPipelineAsDreamProvider`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`wrapPipelineAsHandle`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/tooling`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: tool builders"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: experimental export"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manual guide: [docs/api/tooling.md](../tooling.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/tooling-exports.d.ts](../../../src/tooling-exports.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/tooling-exports.js](../../../src/tooling-exports.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: Tooling and command-runner surface, not the main app-facing API."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support tier source: `src/config/support-tiers/subsystems.json` (api.tooling-operator-commands)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`*`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildManifestIntegrityFromModelDir`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`checkProgramBundleFile`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`checkProgramBundleParity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`exportProgramBundle`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`hasNodeWebGPUSupport`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`inspectSourceModel`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadProgramBundle`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NodeBrowserCommandRunOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NodeCommandRunOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NodeCommandRunResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`normalizeNodeBrowserCommand`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`normalizeNodeCommand`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProductionReleaseCommandRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PROGRAM_BUNDLE_PARITY_SCHEMA_ID`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProgramBundleCheckResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProgramBundleExportOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProgramBundleParityOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProgramBundleParityResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ProgramBundleWriteResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`refreshManifestIntegrity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`runBrowserCommandInNode`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`runNodeCommand`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`runProductionRelease`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SOURCE_INTAKE_CONTRACT_TEST_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SOURCE_INTAKE_CONVERSION_SKELETON_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SOURCE_INTAKE_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SourceIntakeFact`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SourceIntakePolicy`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SourceIntakeReport`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verifyClosedProgramBundle`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`writeProgramBundle`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/tooling/storage`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/tooling-exports/storage.d.ts](../../../src/tooling-exports/storage.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/tooling-exports/storage.js](../../../src/tooling-exports/storage.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildManifestVersionSet`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`computeHash`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createArtifactStorageContext`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createBlake3Hasher`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createOpfsRangeReaders`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createOpfsStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`deleteModel`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`deleteStorageEntry`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`downloadShardWithOptionalDistribution`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ensureModelCached`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ensureModelCachedSource`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`exportModelToDirectory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`formatBytes`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getQuotaInfo`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`inspectModelDownloadResume`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`listFilesInStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`listModels`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`listRegisteredModels`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`listStorageInventory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadFileFromStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadManifestFromStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadPersistentModelSource`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadShard`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadTensorsFromStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadTokenizerFromStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadTokenizerModelFromStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ModelDownloadResumeInspection`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`modelExists`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openModelDirectory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openModelReadSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openModelStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`openModelStoreSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`OpfsStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`OpfsStoreConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`registerModel`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`removeRegisteredModel`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`saveAuxFile`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`saveManifest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`saveTensorsToStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`saveTokenizer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`saveTokenizerModel`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`streamFileFromStore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verifyIntegrity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verifyStoredSourceArtifact`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`writeShard`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/tooling/device`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/tooling-exports/device.d.ts](../../../src/tooling-exports/device.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/tooling-exports/device.js](../../../src/tooling-exports/device.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`destroyDevice`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getDevice`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getKernelCapabilities`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getPlatformConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`hasPreseededShaderSource`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`initDevice`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`isWebGPUAvailable`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`registerShaderSources`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/tooling/manifest`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/tooling-exports/manifest.d.ts](../../../src/tooling-exports/manifest.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/tooling-exports/manifest.js](../../../src/tooling-exports/manifest.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`classifyTensorRole`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`clearManifest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DEFAULT_KVCACHE_CONFIG`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DEFAULT_MANIFEST_INFERENCE`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`describeManifestGpuNeeds`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`describeSubgroupRequirements`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DescribeSubgroupRequirementsOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getManifest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ManifestExecutionGraph`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ManifestGpuNeeds`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`parseManifest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`setManifest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SubgroupRequirementEntry`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SubgroupRequirementPhase`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SubgroupRequirementsSummary`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`UnresolvedSubgroupStepEntry`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/tooling/runtime`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/tooling-exports/runtime.d.ts](../../../src/tooling-exports/runtime.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/tooling-exports/runtime.js](../../../src/tooling-exports/runtime.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`applyRuntimeConfigFromUrl`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`applyRuntimeProfile`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createKernelRegistry`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createRuleRegistry`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getRuntimeConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`initializeInference`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`installDebugGlobal`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadRuntimeConfigFromUrl`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadRuntimeProfile`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`setRuntimeConfig`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/tooling/evidence`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/tooling-exports/evidence.d.ts](../../../src/tooling-exports/evidence.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/tooling-exports/evidence.js](../../../src/tooling-exports/evidence.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ActivationFrame`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ActivationGeometry`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ActivationTraceLimits`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ActivationTraceReceipt`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`assertComparableFingerprints`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`BOUNDARY_COMPARISON_RECEIPT_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`BOUNDARY_PROVIDER_CAPTURE_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildComparisonFingerprint`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildDeterministicTokenEvidenceFromReferenceTranscript`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildModeScoreMaps`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildRuntimeBoundaryCapture`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildSourceBoundaryCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildSourceBoundaryCapsuleFromProviderCapture`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildTokenCostLedger`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`calibrateRegisteredVariants`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`classifyTokenCostLedger`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`compareBoundaryEvidence`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DEMO_CONTRACT_RECEIPT_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DEMO_HARDWARE_RECEIPT_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DETERMINISTIC_TOKEN_EVIDENCE_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`digestRegisteredVariantDescriptor`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DopplerModelHandle`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`isExecutionObservationRequested`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`listObservationPolicies`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`REGISTERED_VARIANT_CALIBRATION_JOB_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`REGISTERED_VARIANT_CALIBRATION_PLAN_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`REGISTERED_VARIANT_CALIBRATION_RECEIPT_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`resolveObservationPolicy`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`runRegisteredVariantCalibrationJob`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RUNTIME_BOUNDARY_CAPTURE_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`sortTokenIdsByScore`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SOURCE_BOUNDARY_CAPSULE_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TOKEN_COST_LEDGER_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateDemoContractReceipt`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateDemoHardwareReceipt`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`validateRegisteredVariantCalibrationPlan`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/structured`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/tooling-exports/structured.d.ts](../../../src/tooling-exports/structured.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/tooling-exports/structured.js](../../../src/tooling-exports/structured.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`applyChoiceTemperatureCalibration`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CALIBRATED_CHOICE_RESULT_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CalibratedChoiceEntry`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CalibratedChoiceScoringResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CHOICE_CALIBRATION_SCHEMA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceCalibrationMetrics`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ChoiceTemperatureCalibration`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`computeChoiceProbabilities`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createDreamStructuredPipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createJsonGrammarMask`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createStructuredJsonHeadPipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DreamStructuredPipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`evaluateChoiceCalibration`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`fitChoiceTemperatureCalibration`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`isDreamStructuredModelType`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`isStructuredJsonHeadModelType`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LabeledChoiceScoringExample`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`StructuredJsonHeadPipeline`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/client/model-manager`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/client/runtime/model-manager.d.ts](../../../src/client/runtime/model-manager.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/client/runtime/model-manager.js](../../../src/client/runtime/model-manager.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`activateLoRAFromTrainingOutput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`extractTextModelConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`fetchArrayBuffer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getActiveLoRA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getCurrentModelId`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getPipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadModel`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`readOPFSFile`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verifyExplicitModelUrlMatch`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`writeOPFSFile`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/generation`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: advanced runtime consumers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: tier1 advanced"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manual guide: [docs/api/generation.md](../generation.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/generation/index.d.ts](../../../src/generation/index.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/generation/index.js](../../../src/generation/index.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: Lower-level text pipeline construction and pipeline types."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support tier source: `src/config/support-tiers/subsystems.json` (api.generation-subpath)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`AbortError`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`AdvanceEmbeddingResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`BatchingStats`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createPipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`EmbeddingPipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ExpertWeights`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerateOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`GenerationResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`InferencePipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`isAbortError`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`KVCacheSnapshot`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LayerWeights`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LogitsStepResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRAAdapter`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRAModuleName`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ParsedModelConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PipelineContexts`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PipelineStats`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PrefillEmbeddingResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PrefillResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PromptInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`RouterWeights`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`SamplingOptions`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/training`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: training and adapter pipeline authors"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: experimental export"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manual guide: [docs/api/training.md](../training.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/training.d.ts](../../../src/training.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/training.js](../../../src/training.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: Capability-gated SFT/LoRA orchestration, WebGPU training primitives, and adapter export."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support tier source: `src/config/support-tiers/subsystems.json` (api.training-subpath)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`AdamOptimizer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`assertTrainingBackend`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`AutogradTape`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`bootstrapNativeTrainingHost`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`buildAttentionSoftmaxCache`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CausalLmLoraTrainer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CausalLmLoraTrainerInput`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CausalLmLoraTrainerResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CausalLmLoraTrainerTensor`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`clipGradients`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`compareLoraRun`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createNativeQwenLoRATrainer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createTabGPTTrainer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`crossEntropyLoss`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DataLoader`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`detectOverflow`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`DynamicLossScaler`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`evaluateLoraCheckpoint`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`exportLoRAAdapter`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`exportLoraCheckpoint`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getLoraRunnerCompatibility`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`getTrainingCapabilities`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadCheckpoint`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoadedTrainingWorkload`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadLoRAFromManifest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadNativeQwenTrainingPipeline`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loadTrainingWorkloadCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LORA_RUNNER_BASE_MODEL_REGISTRY`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LORA_RUNNER_DATASET_FORMAT_REGISTRY`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LORA_RUNNER_SUPPORT_CONTRACT`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoraAdapter`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRAGradientContribution`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRALoadOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRAManifest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRATrainingAssignment`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRATrainingRound`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRATrainingSample`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LoRAWorkloadPipelineConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NativeQwenLoRACheckpoint`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NativeQwenLoRAExportOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NativeQwenLoRAStepResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NativeQwenLoRATrainer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NativeQwenLoRATrainerOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`NativeQwenSftLoRAOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`normalizeTrainingWorkloadCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`OpType`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`parseLoRATensorName`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`qualityGateLoraRun`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`recordAttentionForward`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`releaseNativeTrainingHost`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`runTraining`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`saveCheckpoint`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`serializeLoRASafetensors`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`serializeTrainingWorkloadLock`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TabGPTConfig`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TabGPTTrainer`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TRAINING_BACKENDS`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TrainingBackend`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TrainingBackendCapability`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TrainingCapabilities`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TrainingRunner`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TrainingWorkloadCapsule`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`trainNativeQwenSftLoRA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`trainSftLoRA`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`TrainSftLoRAOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`trainStep`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`watchLoraCheckpoints`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`dopplerx/partitions`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audience: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stability: unspecified"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Types: [src/partitions.d.ts](../../../src/partitions.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementation: [src/partitions.js](../../../src/partitions.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Notes: No manual classification recorded for this export path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exported symbols:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`*`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CanonicalGenerationPolicy`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`CanonicalStopReason`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`configureDeviceMemoryBudget`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createManifestResidentPartitionFactory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createResidentPartitionFactory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`createVerifiedPieceStorage`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`hashPartitionGeneration`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`inspectDeviceMemory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`metadataDigest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`PartitionTiming`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`proposeHardwarePartitionPlan`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentCanonicalARequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentCanonicalBRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentCanonicalBResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentCanonicalGeneration`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentExecutionIdentity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentOrderedPartitionIdentity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionAllocation`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionARequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionAResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionBRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionBResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionDescriptor`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionFactory`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionIdentity`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionLimits`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionMetrics`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionOpenOptions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionSession`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionStep`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionTokenizationRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentPartitionTokenizationResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentRecoveryCapabilities`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentStageRequest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`ResidentStageResult`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`tokenDigest`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`VerifiedPiece`"}

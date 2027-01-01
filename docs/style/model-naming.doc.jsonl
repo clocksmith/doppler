@@ -1,0 +1,193 @@
+{"type":"document","version":1,"sha256":"22060e7a44fa44a76e616464dd880613bb245db4665fc4719d3e7539d2dda022","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Model Naming"}
+{"type":"break"}
+{"type":"text","text":"<!-- style-rules: MODEL-001, MODEL-002 -->"}
+{"type":"break"}
+{"type":"field","key":"How a model ID is written","space":" ","value":"the `modelId` in a manifest, `output.modelBaseId` in a"}
+{"type":"text","text":"conversion config, and the entries of a catalog. Code that reads a model must not"}
+{"type":"text","text":"branch on its name ([General Style Guide](./general-style-guide.md)); the name is"}
+{"type":"text","text":"for people and for catalogs, so it has to be regular and it has to be true."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Characters"}
+{"type":"break"}
+{"type":"text","text":"Lowercase letters, digits and single hyphens. Nothing else: no underscores, dots,"}
+{"type":"text","text":"capitals or spaces, and no hyphen at either end."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"^[a-z0-9]+(-[a-z0-9]+)*$"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"A dot in a version becomes a hyphen (`3.5` is written `3-5`). A format that GGUF"}
+{"type":"text","text":"spells with an underscore has a name token without it; see the table below."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Shape"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"<family>-<version>[-<release>]-<size>[-<descriptor>...]-<format suffix>"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"columns","cells":[" Part "," Rule "," Examples "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" family "," the model family, one word "," `qwen`, `gemma`, `lfm` "]}
+{"type":"row","cells":[" version "," digits, hyphen for the dot "," `3-5`, `3-8`, `2-5` "]}
+{"type":"row","cells":[" release "," the publisher's name for this release, where it has one "," `flash-next` "]}
+{"type":"row","cells":[" size "," parameter count; a mixture-of-experts model adds its active count "," `2b`, `0-8b`, `270m`, `35b-a3b`, `177b` "]}
+{"type":"row","cells":[" descriptor "," what distinguishes this variant, in the publisher's words "," `it`, `instruct`, `text` "]}
+{"type":"row","cells":[" `source` "," the model runs from the original file's tensors, unchanged "," `text-source` "]}
+{"type":"row","cells":[" format suffix "," generated from the manifest; see below "," `q4k-ehf16-af32` "]}
+{"type":"break"}
+{"type":"field","key":"The family and the version are separate parts","space":" ","value":"`qwen-3-8-27b`, not `qwen3-8-27b`."}
+{"type":"break"}
+{"type":"text","text":"Every name has a size. Where the publisher's name carries none, it is the parameter"}
+{"type":"text","text":"count of the tensors in the manifest, rounded to the nearest billion or million"}
+{"type":"text","text":"(`Qwen3.8-Flash-Next` has 176.9 billion, so `qwen-3-8-flash-next-177b`). A codename"}
+{"type":"field","key":"is not a name","space":" ","value":"`flash-peer-effective-q8-v2` says nothing a catalog can sort by."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Format suffix"}
+{"type":"break"}
+{"type":"text","text":"The suffix says how the model is stored and computed. It is generated from the"}
+{"type":"text","text":"manifest's `quantizationInfo`. The converter uses `buildModelNameSuffix` for"}
+{"type":"text","text":"the name and `buildVariantTag` for the stored tag. Existing manifests retain"}
+{"type":"text","text":"their original tag spelling, including grouped roles and GGUF underscores."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Write the weight format and any layout first."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Group embeddings (`e`) and the output head (`h`) by storage type when it"}
+{"type":"text","text":"   differs from the weights."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Write the declared activation precision in its own part, such as `af16` or"}
+{"type":"text","text":"   `af32`, even when it matches the weights or embeddings. If the source"}
+{"type":"text","text":"   declares no activation precision, the converter leaves that part absent."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Append experts (`x`), vision (`v`), audio, TTS, projector (`p`) and the"}
+{"type":"text","text":"   per-layer embedding tag (`int4ple`, `q40ple`) where the format record calls"}
+{"type":"text","text":"   for them."}
+{"type":"break"}
+{"type":"columns","cells":[" Suffix "," Reads as "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `q4k-ehf16-af32` "," Q4_K_M weights; embeddings and head in F16; F32 activations "]}
+{"type":"row","cells":[" `q4k-ef16-af32` "," Q4_K_M weights and head; embeddings in F16; F32 activations "]}
+{"type":"row","cells":[" `f16-af32` "," everything stored in F16; F32 activations "]}
+{"type":"row","cells":[" `f32-af32` "," F32 weights and F32 activations "]}
+{"type":"row","cells":[" `q4k-ehf16-af16` "," Q4_K_M weights, F16 embeddings and head, F16 activations "]}
+{"type":"row","cells":[" `q40-hq6k-af32` "," Q4_0 weights and embeddings; Q6_K head; F32 activations "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Format tokens"}
+{"type":"break"}
+{"type":"text","text":"A manifest field keeps the format's own spelling. A name uses the token."}
+{"type":"break"}
+{"type":"columns","cells":[" Format "," In a manifest field "," In a name "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Q4_K_M "," `q4k` "," `q4k` "]}
+{"type":"row","cells":[" Q5_K, Q6_K "," `q5k`, `q6k` "," `q5k`, `q6k` "]}
+{"type":"row","cells":[" Q4_0, Q4_1 "," `q4_0`, `q4_1` "," `q40`, `q41` "]}
+{"type":"row","cells":[" Q5_0, Q8_0 "," `q5_0`, `q8_0` "," `q50`, `q80` "]}
+{"type":"row","cells":[" Float "," `f16`, `bf16`, `f32` "," the same "]}
+{"type":"break"}
+{"type":"text","text":"Either spelling is accepted where a quantization is written as input; `q40` means"}
+{"type":"text","text":"`q4_0`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"One name, one identity"}
+{"type":"break"}
+{"type":"text","text":"A manifest carries its model ID, and a model's identity is the hash of its"}
+{"type":"text","text":"manifest. So:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A name is fixed when the model is converted. Renaming a model is a new"}
+{"type":"text","text":"  conversion with a new identity, never an edit to a catalog."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The suffix must describe the manifest it travels with. A name that says F16"}
+{"type":"text","text":"  activations over a manifest that says F32 is a defect, not a nickname."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A model that should run with different parameters on different GPUs is"}
+{"type":"text","text":"  published as one variant per parameter set, each under its own name"}
+{"type":"text","text":"  (`...-af16` and `...-af32`). Variants share weights through `weightsRef`; they do"}
+{"type":"text","text":"  not share a name."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Enforcement"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Characters.** `resolveConvertedModelId` refuses a new model ID that breaks the"}
+{"type":"text","text":"  character rule on every path, including a name given explicitly, which is how the"}
+{"type":"text","text":"  command-line converter passes `output.modelBaseId` (`assertCanonicalModelId`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Suffix.** A conversion, in Node or in the browser, refuses a name that does not"}
+{"type":"text","text":"  end with the suffix its tensors generate, after at least one other part"}
+{"type":"text","text":"  (`assertModelIdDescribesFormat`). `tools/refresh-converted-manifest.js`, the tool"}
+{"type":"text","text":"  that reissues a manifest, applies both checks to what it writes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Before conversion.** `tests/converter/model-id-naming.test.js` checks every name"}
+{"type":"text","text":"  in `models/catalog.json`, and for every conversion config the characters and the"}
+{"type":"text","text":"  suffix its own `quantization` block generates. A converter integration test sends"}
+{"type":"text","text":"  `new_model` and `a1` through the production path and expects both refused."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Not checked by code.** Family, version, release, size and descriptors are read by"}
+{"type":"text","text":"  a person. A direct-source runtime label is checked for characters only."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Identities issued before this guide"}
+{"type":"break"}
+{"type":"text","text":"These exist and stay valid until their model is reissued. Nothing new may be added"}
+{"type":"text","text":"to either list, and the test fails when a listed name is no longer used."}
+{"type":"break"}
+{"type":"text","text":"`LEGACY_NONCANONICAL_MODEL_IDS`, names with a character that is not allowed:"}
+{"type":"break"}
+{"type":"columns","cells":[" Model ID "," What breaks the rule "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `qwen-3-6-35b-a3b-text-source-q4_0-af32` "," underscore; the suffix omits its Q6_K head "]}
+{"type":"row","cells":[" `qwen3-8-27b-text-source-q4_0-af32` "," underscore; family and version run together "]}
+{"type":"break"}
+{"type":"text","text":"`LEGACY_HANDWRITTEN_SUFFIX_MODEL_IDS` identifies exact older IDs that callers may"}
+{"type":"text","text":"still request explicitly. This includes Janus 1B, the Qwen 0.8B canonical F32"}
+{"type":"text","text":"config and the Qwen 3.6 27B F16 variant, which were issued under the earlier"}
+{"type":"text","text":"grouping rule. An explicit request for an existing ID retains its identity."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Catalog audit (2026-11-20)"}
+{"type":"break"}
+{"type":"text","text":"Across 31 Doppler catalog entries, 23 already end in the suffix their format"}
+{"type":"text","text":"records generate. This includes the F16 Gemma variants with matching F16 heads"}
+{"type":"text","text":"and the three F32 protein/nucleotide models. Eight have a suffix or descriptor"}
+{"type":"text","text":"placement that would change under a reissue."}
+{"type":"break"}
+{"type":"columns","cells":[" Issued models "," What a reissue must express "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Qwen 3.5 0.8B and 2B "," Reploid already carries `q4k-ef16-af32-vf16` and `q4k-ef16-af32` respectively. The Doppler entries resolve older manifests. "]}
+{"type":"row","cells":[" Both Qwen 3.6 27B variants "," Their heads use Q4K and their embeddings use F16. The two suffixes are `q4k-ef16-af32` and `q4k-ef16-af16`. "]}
+{"type":"row","cells":[" Three Gemma 4 E2B variants "," After the text suffix, include `vf16-audiof16-pf16`. Preserve `int4ple` for the two variants that declare per-row embeddings. "]}
+{"type":"row","cells":[" Gemma 4 12B compressed-tensors W4A16 "," Place the `ct` descriptor before the generated `w4a16-ehf16-af16` suffix. "]}
+{"type":"break"}
+{"type":"text","text":"Doppler’s existing 0.8B and 2B IDs and short aliases keep their original"}
+{"type":"text","text":"Hugging Face manifests. The reissued IDs have separate catalog records. Their"}
+{"type":"text","text":"`hostedSource` pins the exact manifest URL and SHA-256 and gives the Hugging"}
+{"type":"text","text":"Face revision and directory for the payload files. The quickstart loader reads"}
+{"type":"text","text":"the manifest from the first source and the tokenizer and shards from the"}
+{"type":"text","text":"second. The legacy data directory also contains a different manifest."}
+{"type":"break"}
+{"type":"text","text":"Quickstart promotion requires an inference receipt for the reissued identity."}
+{"type":"text","text":"For a local verification run, give the harness a `file://` RDRR directory"}
+{"type":"text","text":"containing the reissued manifest and matching payload files. A manifest hash"}
+{"type":"text","text":"mismatch fails before model loading."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Renaming a model"}
+{"type":"break"}
+{"type":"field","key":"A rename is a reissue","space":" ","value":"the same weights under a new manifest, with a new identity."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Start from the config the manifest records.** `artifactIdentity.conversionConfigDigest`"}
+{"type":"text","text":"   names the version of the conversion config that produced the model; find it in the"}
+{"type":"text","text":"   history of the file at `conversionConfigPath`. Copy that version to a new file named"}
+{"type":"text","text":"   after the new model ID and change `output.modelBaseId`. Do not start from the config"}
+{"type":"text","text":"   as it stands today. Four of the first four models reissued had configs edited since"}
+{"type":"text","text":"   their conversion, and one of those edits would have run an F16 head kernel over a"}
+{"type":"text","text":"   head stored as Q4_K_M."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Reissue the manifest.** With the weights at hand:"}
+{"type":"text","text":"   `node tools/refresh-converted-manifest.js <model directory> --config <new config> --model-id <new name>`."}
+{"type":"text","text":"   Without them, add `--rename-only` and point the tool at a directory that holds only"}
+{"type":"text","text":"   `manifest.json`. Rename-only carries over everything the manifest says about how"}
+{"type":"text","text":"   the model is stored and run, changes the name, the provenance and a source recorded"}
+{"type":"text","text":"   as a local path, and refuses a config that generates a different format or a"}
+{"type":"text","text":"   different execution graph from the manifest's own."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Carry the rules.** Rules select behaviour by model ID"}
+{"type":"text","text":"   (`src/rules/inference/capability-transforms.rules.json`,"}
+{"type":"text","text":"   `src/rules/inference/execution.rules.json`, `src/config/runtime/model-sessions.json`)."}
+{"type":"text","text":"   Add the new name wherever the earlier one appears, in the same change, and keep the"}
+{"type":"text","text":"   earlier one while its identity is still served."}
+{"type":"text","text":"   `tests/converter/model-id-naming.test.js` compares the transforms the two names"}
+{"type":"text","text":"   resolve."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Keep the earlier config and its entry in the lists above** until nothing serves"}
+{"type":"text","text":"   the earlier identity."}
+{"type":"break"}
+{"type":"text","text":"The weight pack keeps its `weightCapsuleId`, which was formed from the earlier name:"}
+{"type":"text","text":"the weights are the same weights."}
+{"type":"break"}
+{"type":"text","text":"A direct-source manifest (`metadata.sourceRuntime`) has no conversion config to"}
+{"type":"text","text":"refresh from. Its name is the `modelId` field alone, and that is the only field a"}
+{"type":"text","text":"rename changes."}

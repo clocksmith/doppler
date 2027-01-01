@@ -1,0 +1,109 @@
+{"type":"document","version":1,"sha256":"fe81fe9f2df0b49b35361655678d2a33ed1870ccacef6625fe55f9eb29c3eb55","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Docs Index"}
+{"type":"break"}
+{"type":"text","text":"The [README](../README.md) is the project front door. Use this index to find the"}
+{"type":"text","text":"owner of a contract or the evidence for a claim; package publication, model and"}
+{"type":"text","text":"host qualification, and external adoption are separate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Install and run"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Getting Started](getting-started.md) — published installation and first use."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Run API](api/root.md) — signed-Capsule source facade and its release scope."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Compatibility API](api/compat.md) — explicit published manifest-loading path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Performance and sizing](performance-sizing.md) — measured limits and prerequisites."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Product priorities](../README.md#current-priorities) — durable goals and ownership."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Product acceptance](../README.md#product-acceptance-and-evidence) — technical requirements and retained campaign evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Receipt index](evidence/receipt-index.md) — which retained receipts are superseded by later ones, and errata for receipt summaries that contradict their own data."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Supported operations and evidence"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[API index](api/index.md) — public operations and stability boundaries."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Generation API](api/generation.md) — lower-level text generation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Choice scoring](api/choice-scoring.md) — contextual single-token labels, raw logits, separate qualification."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Target sequence scoring](api/target-sequence-scoring.md) — teacher-forced `log P(target | prompt)`, reproducible per pinned provider."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Model support matrix](model-support-matrix.md) — generated model verification scope."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Model support inventory](model-support-inventory.md) — evidence gaps."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Subsystem support](subsystem-support-matrix.md) — public, experimental, and internal-only status."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Model competition scoreboard](model-competition-scoreboard.md) — comparison receipts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Release matrix](release-matrix.md) — engines, models and local comparison lanes, generated from the benchmark registry."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Model preparation"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Library engineering workflows](developer-guides/library-engineering-workflows.md) — repository conversion, verification, and benchmarks."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Developer guides](developer-guides/README.md) — task-oriented extension playbooks."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Onboarding tooling](onboarding-tooling.md) — source inspection, checks, and scaffolding."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[RDRR format](rdrr-format.md) — runtime artifact specification."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Conversion/runtime contract](conversion-runtime-contract.md) — ownership and overrides."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[ModelIR v2 and source-truth Rig](model-ir-v2-source-truth-forge.md) — semantics and provenance."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Model promotion](model-promotion-playbook.md) and [registry workflow](registry-workflow.md) — artifact/catalog/hosting synchronization."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Direct-source proof lanes](direct-source-proof-lanes.md) — additional source-format promotion requirements."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Node verified-piece gathering](developer-guides/verified-piece-gather.md) — bounded worker range leases, timing attribution, and optional host-protected piece caching."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Integration"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Architecture](architecture.md#technical-diagrams) — component diagrams, Capsule execution, partition resource lifetimes, and host boundaries."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Resident partitions](distribution/resident-partition-execution.md) — public factories, implemented restrictions, and remaining physical acceptance."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Program Bundles](integration/program-bundle.md) — closed export and optional provider integration."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Product integration qualification](product-integration-qualification.md) — identity and application outcomes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Provider conformance](provider-conformance.md) — separately scoped browser/Node/provider support."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Runtime ownership](runtime-ownership.md) — choosing an execution owner with evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Bun qualification](bun-product-qualification.md) — experimental host evidence and promotion."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Advanced root exports](api/advanced-root-exports.md) — lower-level APIs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Advanced operations"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Rig/Run naming](rig-run-naming.md) — names and compatibility."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Component index](component-index.md) — generated authority map."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Pipeline contract](pipeline-contract.md) and [config](config.md) — normative execution behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[CLI reference](cli.md), [tooling API](api/tooling.md), and [operations](operations.md) — engineering commands and diagnostics."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Incremental Capsule streams](capsule-streaming.md) — migration and receipt transport."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Revocation](revocation.md) — explicit trust and release-history boundaries."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Release contract](model-release-platform.md) — Capsule release closure, the non-promoting release command, and activation and custody boundaries."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[LoRA format](lora-format.md) — separately scoped capability."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Generated exports](api/reference/exports.md) — machine-derived inventory."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Historical and experimental campaigns"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Archived package changelogs [DopplerX through 0.2.0](status/archive/package-changelog-dopplerx-through-0.2.0.md), and for `doppler-gpu` [through 0.7.9](status/archive/package-changelog-through-0.7.9.md), [through 0.6.1](status/archive/package-changelog-through-0.6.1.md) and [through 0.4.15](status/archive/package-changelog-through-0.4.15.md) — retained history of the former `doppler-gpu` package."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Search starter](../examples/document-search/README.md) — versioned example; fresh-install metadata expired."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Glimmer campaign](programs/glimmer-architectural-generalization.md) — lowered candidates with failing source parity; separate capability gates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[MoM layer draft](distribution/mom-layer-draft.md) — experimental coordination/research proposal."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Testing and Benchmarks"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Testing Runbook](testing-runbook.md) - canonical test tiers, repository gate, and what CI runs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Inference test matrix](inference-test-matrix.md) - layered coverage and representative-model slicing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Debug playbook](debug-playbook.md) - debug workflow."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Test harness guide](../tests/GUIDE.md) and [kernel test coverage](../tests/kernels/GUIDE.md) - harness and kernel test references."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Kernel Testing Design](kernel-testing-design.md) - kernel correctness design guidance."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Kernel compatibility and overrides](style/wgsl-style-guide.md#kernel-compatibility-and-overrides) - override and compatibility policy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Potential Doppler optimizations](performance/potential-optimizations.md) - single prepared-execution opportunity inventory, ordered implementation and evidence gates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Kernel Performance Optimization](developer-guides/16-kernel-performance-optimization.md) - phase-led GPU optimization, negative results, and parity stopping rules."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Kernel Benchmark Baselines](../tests/kernels/benchmarks.md) - expected kernel perf ranges and reference baselines."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Routing-aware acceptance](routing-aware-acceptance.md) - proposed gate for routed-MoE models: near-tie root attribution, forced controls, pre-registered task quality."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Benchmark Methodology](benchmark-methodology.md) - fairness and claim publication policy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Vendor Registry](../benchmarks/vendors/README.md) - cross-product benchmark contracts and tooling."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Training and Distillation"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Training Handbook](training-handbook.md) - canonical operator workflow, gates, and artifact contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Training Artifact Policy](training-artifact-policy.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Verifier-Guided and RLVR Training Contract](rlvr-training-contract.md) - method names, rollout and reward receipts, verifier separation, and promotion gates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[WGSL Repair and Writer Campaign](https://github.com/clocksmith/gamma/blob/main/projects/distillation/wgsl/campaign/README.md) - moved to Gamma: V8 student replay, V9-V13 repair, writer v1-v3, and source catalog v2 receipts, tools, and policies."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Qwen 3.5 9B Metal status](status/qwen35-9b-metal-status.md) - current verdict and dated chronology for the Qwen 3.5 9B M3 lane; the dated status pages link here."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[WGSL Writer v2 Result](status/wgsl-writer-v2-result-2026-07-14.md) - Qwen 3.5 9B seed 47 is selected, three-seed semantic confirmation passes at 95.83% mean, and the selected LoRA has exact Transformers-to-Doppler completion parity; external promotion and general writing remain blocked."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Qwen 3.5 9B Doppler-Native Training Parity Design](status/qwen35-9b-doppler-native-training-parity-design-2026-07-12.md) - SAME-R backend-parity gates, implemented F16 frozen-weight mechanics, and explicit Qwen hybrid-graph blockers."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Training Migrations](training-migrations.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Style Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Style Guides](style/README.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Specs and Source Readmes"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Benchmark Schema](../benchmarks/benchmark-schema.json)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Training Engine](../src/experimental/training/GUIDE.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Inference Guide](../src/inference/GUIDE.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Kernel Tests](../tests/kernels/GUIDE.md)"}
+{"type":"break"}
+{"type":"text","text":"[Execution backend privacy boundary](execution-privacy-contract.md) and [two-server shares research route](../tools/privacy-concrete/SHARES.md) (research only; production cryptographic admission closed)."}

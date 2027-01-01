@@ -1,0 +1,50 @@
+{"type":"document","version":1,"sha256":"8d294e21b4a214977d0d38a82b4a802c4cb1a4cd4454adb237d86fb96fa67d9d","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"F32 KV online decode attention"}
+{"type":"break"}
+{"type":"text","text":"The historical 35B runs discussed here used **F32 activations**. F16 weight"}
+{"type":"text","text":"storage and F16 KV storage are separate contracts and do not imply F16"}
+{"type":"text","text":"activations. The native attribution run used F32 activations and F32 KV; its"}
+{"type":"text","text":"prepared decode workspace was active (700 buffers, 660 bindings and 20,160"}
+{"type":"text","text":"recorded hits). The compatibility attention selection therefore cannot be"}
+{"type":"text","text":"explained by an F16 activation admission gate or an inactive workspace. Pure CPU"}
+{"type":"text","text":"encode time has not been isolated; orchestration timers include awaits."}
+{"type":"break"}
+{"type":"text","text":"The execution compiler previously widened `attention_decode_online_f16kv.wgsl`"}
+{"type":"text","text":"and its fixed-head-256 variant to `attention_streaming.wgsl`. The latter is a"}
+{"type":"text","text":"compatibility baseline with one invocation per head. Selecting it did not mean"}
+{"type":"field","key":"that the GPU was unavailable","space":" ","value":"it changed the attention algorithm's parallelism."}
+{"type":"text","text":"The retained native 35B diagnostic selected that baseline and attributed 27.499 ms"}
+{"type":"text","text":"of an 82.360 ms median profiled decode step to ten attention dispatches."}
+{"type":"break"}
+{"type":"text","text":"The F32 widening map now selects `attention_decode_online.wgsl`. This registered"}
+{"type":"text","text":"variant is generated from the existing online F32-Q/F16-KV source by changing only"}
+{"type":"text","text":"KV storage element types and removing the F16 capability requirement. It retains"}
+{"type":"text","text":"F32 accumulators, compensated summation, masks, and the existing subgroup/chunk"}
+{"type":"text","text":"algorithm. It supports heads through 512 and does not inherit the separate"}
+{"type":"text","text":"`decode_subgroup` kernel's 2048-key limit. It does not require the `subgroup_id`"}
+{"type":"text","text":"WGSL language feature. Hardware without subgroups still uses the declared"}
+{"type":"text","text":"non-subgroup fallback; F32 buffers are never bound to F16-KV shaders."}
+{"type":"break"}
+{"type":"text","text":"`tests/integration/attention-f32kv-online-policy.test.js` covers the widened"}
+{"type":"text","text":"identity, precision metadata, digest invalidation, source immutability, feature"}
+{"type":"text","text":"rejection and non-subgroup fallback. The existing capability and graph-transform"}
+{"type":"text","text":"suites remain required. Kernel registry, generated uniforms, content digests,"}
+{"type":"text","text":"style and declaration checks cover the added variant."}
+{"type":"break"}
+{"type":"text","text":"`tests/inference/attention-f32kv-online-gpu-regression.test.js` compares immediate"}
+{"type":"text","text":"and recorded execution with an independent Float64 reference. The first Apple M3"}
+{"type":"field","key":"Metal qualification passed 16 cases","space":" ","value":"16 query heads / 2 KV heads / head dimension"}
+{"type":"text","text":"256 with KV lengths 0, 1, 43, 257 and 2287; sliding-window plus softcap; and head"}
+{"type":"text","text":"128/512 boundaries. Maximum absolute error was 1.192e-8 against the unchanged"}
+{"type":"text","text":"1e-4 operator gate."}
+{"type":"break"}
+{"type":"text","text":"Instrumented component timings used five alternating samples per variant after"}
+{"type":"text","text":"one warmup. At KV length 43 the streaming/online medians were 2.818048/0.065536 ms;"}
+{"type":"text","text":"at KV length 2287 they were 153.878528/1.245184 ms. Timestamp resolution was"}
+{"type":"text","text":"65.536 microseconds, including one zero-valued short sample. These component"}
+{"type":"text","text":"measurements do not establish model-level speed, token parity, Radeon performance,"}
+{"type":"text","text":"or comparison with another engine. Full-model numerical continuation, quality,"}
+{"type":"text","text":"and balanced production-path timing remain separate admission gates."}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"`doppler.runtime-source.gpu.kernels` and the existing execution-graph"}
+{"type":"text","text":"compiler. Intent preserved. No public session field or execution adapter changed."}

@@ -1,0 +1,67 @@
+{"type":"document","version":1,"sha256":"e1abada8994cef41bdb8609300f3af8ee5be49c24c3a78a22183fbeb0a0b0a37","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 9B M3 base-inference status"}
+{"type":"break"}
+{"type":"text","text":"> Superseded by [qwen35-9b-metal-status.md](qwen35-9b-metal-status.md) (2026-07-14 reversal of the mixed-Q4 rejection)."}
+{"type":"break"}
+{"type":"text","text":"> **Later audit (2026-07-13):** an initial hypothesis that the v1 manifest used"}
+{"type":"text","text":"> the wrong post-attention normalization route was disproved. The v1 inference"}
+{"type":"text","text":"> graph already has the required norm order and split-half RoPE pairing. This"}
+{"type":"text","text":"> receipt retains its original base-inference failure scope. See"}
+{"type":"text","text":"> [the native-training architecture correction](qwen35-architecture-contract-correction-2026-07-13.md)."}
+{"type":"break"}
+{"type":"text","text":"The exact 8.8 GB mixed-Q4_K candidate reproducibly fails the deterministic"}
+{"type":"text","text":"first-token check on the Apple M3 Metal lane. Both runs produced the same raw"}
+{"type":"text","text":"logits SHA-256, selected `<|im_end|>` (`248046`), and stopped with an empty"}
+{"type":"text","text":"answer. This is base-model inference evidence only; it is not a training,"}
+{"type":"text","text":"adapter, or performance result."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fixed inputs"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler commit: `f1ecec81f84d31ffc9a66645d46ebefe820fa6b7`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Source checkpoint: `Qwen/Qwen3.5-9B` at"}
+{"type":"text","text":"  `c202236235762e1c871ad0ccb60c8ee5ba337b9a`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Q4 manifest, shard-set and weight-pack hashes: see [canonical status](qwen35-9b-metal-status.md#fixed-identities)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profile, prompt and sampling: see"}
+{"type":"text","text":"  [fixed prompt](qwen35-9b-metal-status.md#fixed-prompt)"}
+{"type":"break"}
+{"type":"text","text":"The complete 31-token input sequence is recorded in the machine-readable"}
+{"type":"text","text":"receipt. The selected token's logit was `17.236438751220703`; the runner also"}
+{"type":"text","text":"captured the top 20 candidates and all 248,320 raw F32 logits. The raw vector"}
+{"type":"text","text":"is finite and has SHA-256"}
+{"type":"text","text":"`cb3420f9986a2f2e81fdfe204064d8aec24dffa8488e6bcdb9c795092a1f6162`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Boundary evidence"}
+{"type":"break"}
+{"type":"text","text":"The diagnostic replay recorded 469 ordered slices from `embed.out` through"}
+{"type":"text","text":"`logits.final`. Every captured slice reports finite statistics. This trace"}
+{"type":"field","key":"does not by itself identify a bad boundary","space":" ","value":"the exact F16 control must be run"}
+{"type":"text","text":"with the same input and capture plan before a first numerical divergence can"}
+{"type":"text","text":"be named. Q4_K scale/min decoding, recurrent projection materialization, and"}
+{"type":"text","text":"mixed-precision boundary handling remain hypotheses, not conclusions."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Gated work"}
+{"type":"break"}
+{"type":"text","text":"The exact accepted F16 control is not yet present on this host (it was"}
+{"type":"text","text":"provisioned later the same day; see"}
+{"type":"text","text":"[F16 control availability](qwen35-9b-metal-status.md#f16-control-availability-on-the-m3-host)). Transfer from"}
+{"type":"text","text":"the authorized artifact host is currently rejected by SSH authentication, so"}
+{"type":"text","text":"no load or allocation outcome is claimed. Adapter activation is also not run:"}
+{"type":"text","text":"the V11 GRPO adapter test remains gated on coherent base-Q4 token parity."}
+{"type":"text","text":"Dispatch, attention, and kernel-speed optimization were not started."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Evidence"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Machine-readable status:"}
+{"type":"text","text":"  [qwen35-9b-metal-base-inference-2026-07-12.json](qwen35-9b-metal-base-inference-2026-07-12.json)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Base receipt:"}
+{"type":"text","text":"  `reports/qwen-3-5-9b-metal/2026-07-12/q4-base-first-token.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Base raw logits:"}
+{"type":"text","text":"  `reports/qwen-3-5-9b-metal/2026-07-12/q4-base-first-token-logits.f32`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Boundary receipt:"}
+{"type":"text","text":"  `reports/qwen-3-5-9b-metal/2026-07-12/q4-boundaries.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Boundary raw logits:"}
+{"type":"text","text":"  `reports/qwen-3-5-9b-metal/2026-07-12/q4-boundaries-logits.f32`"}
+{"type":"break"}
+{"type":"text","text":"The JSON status records host and Metal metadata, artifact identities, runtime"}
+{"type":"text","text":"configuration, input tokens, top-k logits, exact evidence hashes, and both"}
+{"type":"text","text":"commands verbatim."}

@@ -1,0 +1,84 @@
+{"type":"document","version":1,"sha256":"d04e41b6f5cc93b5a85f94b25c12633c170b49dd91b669bdd57d26f70cddcb0e","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a Conversion Config"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a reproducible conversion config for a checkpoint that already fits an existing runtime path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You want a checked-in conversion recipe under `src/config/conversion/`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The model family, execution graph pattern, and quantization workflow already exist."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON only"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/<family>/<model>.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optional `src/config/conversion/GUIDE.md` note if the config becomes a maintained example"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Copy the closest existing config in `src/config/conversion/`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Set `output.baseDir` and `output.modelBaseId`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Set `quantization` and any manifest-owned inference fields needed by the artifact."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add the explicit execution graph (kernels, decode, prefill, preLayer, postLayer, and policies)."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Run conversion, then run a real verify or debug pass against the produced artifact."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run `convert` with the checked-in config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run `verify` or `debug` on the produced artifact"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Review deterministic output quality before any promotion or publication step"}
+{"type":"break"}
+{"type":"text","text":"For command-shape examples, use [../getting-started.md](../getting-started.md) and `src/config/conversion/GUIDE.md`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Running conversion ad hoc and not checking the config into `src/config/conversion/`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stopping at manifest or load validation without a coherence check."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting that `output.modelBaseId` is authoritative for the emitted model ID."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Assuming the browser OPFS store is populated automatically by the convert step."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Omitting the `inference.execution` graph — the converter only accepts v1 configs with an explicit execution graph."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[05-promote-model-artifact.md](05-promote-model-artifact.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/GUIDE.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../conversion-runtime-contract.md](../conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../getting-started.md](../getting-started.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/conversion-plan.js`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Packed expert preparation"}
+{"type":"break"}
+{"type":"text","text":"Node conversion can row-chunk a declared `[expert, row, column]` bank for"}
+{"type":"text","text":"row-major Q4K materialization. It uses the existing bounded worker pool and"}
+{"type":"text","text":"preserves expert/row order; each row retains independent block padding."}
+{"type":"text","text":"`--workers`, `--max-in-flight-jobs` and `--row-chunk-rows` control preparation"}
+{"type":"text","text":"concurrency and memory. Unclassified rank-three tensors and column-major banks"}
+{"type":"text","text":"do not acquire this path. The packed-bank regression checks exact bytes against"}
+{"type":"text","text":"the unchunked converter, including partial blocks and streamed writes."}
+{"type":"break"}
+{"type":"text","text":"This changes preparation scheduling, not artifact quantization or inference"}
+{"type":"text","text":"precision. Keep load, conversion and resident request timings separate."}
+{"type":"break"}
+{"type":"text","text":"Declare routing and recurrent control projection consumers in the execution"}
+{"type":"text","text":"graph as well as preserving their source precision during conversion. The"}
+{"type":"text","text":"loader's representation plan binds named consumers before allocation; an"}
+{"type":"text","text":"unclassified control weight can otherwise retain the legacy materialization"}
+{"type":"text","text":"policy. Check the actual loaded dtype and first divergent operator against the"}
+{"type":"text","text":"reference. A debug-wide F32 retention flag is useful for diagnosis, but is not"}
+{"type":"text","text":"the model's production precision contract."}
+{"type":"break"}
+{"type":"text","text":"A verified resident packed expert bank is independent of the bounded raw-shard"}
+{"type":"text","text":"cache. Selecting another expert row reuses that bank; evicting raw shards does"}
+{"type":"text","text":"not require downloading them again until the bank itself needs preparation."}
+{"type":"text","text":"First preparation still verifies the required artifact shards. This residency"}
+{"type":"text","text":"optimization does not qualify numerical or performance behavior by itself."}

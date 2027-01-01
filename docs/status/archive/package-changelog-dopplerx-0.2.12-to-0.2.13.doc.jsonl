@@ -1,0 +1,30 @@
+{"type":"document","version":1,"sha256":"a9933f993f511da97193150a04de1c1e28a008b7cb6b9769440c728317900d79","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"DopplerX 0.2.12 and 0.2.13 changelog"}
+{"type":"break"}
+{"type":"text","text":"Moved out of the runtime archive. Current notes are in the root `CHANGELOG.md`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"DopplerX 0.2.13 (2026-12-08)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support Qwen4-35B-A3B (`qwen-4-35b-a3b-text-q4k-ehf16-af32`) on `!hasF16`"}
+{"type":"text","text":"  GPUs (including Orin) with F32-widened activations, conversion contract, and"}
+{"type":"text","text":"  explicit `onLogits` observation support."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support split F32 GPU `lm_head` loading/execution and remove `enable f16;`"}
+{"type":"text","text":"  requirement from `cast_f16_to_f32.wgsl` via `unpack2x16float`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fix `scatter_add_dynamic` workgroup count calculation (`numTokens * hiddenSize`)"}
+{"type":"text","text":"  and add `RoutedExpertCache.#allocate` `clearBuffer` initialization before"}
+{"type":"text","text":"  `queue.writeBuffer` so Dawn/Vulkan retires lazy zero-init prior to"}
+{"type":"text","text":"  `copyBufferToBuffer` reads."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"DopplerX 0.2.12 (2026-12-07)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forward `allowAdvisoryQuotaBypass`, `maxAuthorizedBytes`, and"}
+{"type":"text","text":"  `requestPersistence` cleanly in `ensureModelCachedSource`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optimize Inkling 2 Mini decode attention (`BK = 4` tiled dot reductions,"}
+{"type":"text","text":"  workgroup `q`/`rel_states` caching, branched `from_new` loads, and 2-pass"}
+{"type":"text","text":"  Split-K with single sink initialization in `inkling_attention_split_k_reduce`),"}
+{"type":"text","text":"  cutting 1,000-token decode step wall median on AMD RDNA-3 from `229.71 ms` to"}
+{"type":"text","text":"  `124.91 ms` with exact greedy token parity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Add released Qwen4-35B-A3B (`qwen4_moe` / `qwen4_moe_text` and `qwen4exp`"}
+{"type":"text","text":"  GGUF) text source contracts and BigInt PLE normalization (`10M` vocab base,"}
+{"type":"text","text":"  `512` padding, `128` parts, `hc_lowrank = 256`, `indexer_head_dim = 128`),"}
+{"type":"text","text":"  keeping Flash-Next defaults and existing tolerances unchanged."}

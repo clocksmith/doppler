@@ -1,0 +1,251 @@
+{"type":"document","version":1,"sha256":"16d1eba0160091de954c7a18b8f24aa3b8e6d642aca7a3effab104f1a992cd93","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Kernel Performance Optimization"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Optimize an already-correct GPU execution path while preserving deterministic"}
+{"type":"text","text":"output, explicit kernel selection, and claim-grade benchmark evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"text","text":"Use this guide when a model passes deterministic verification but remains behind"}
+{"type":"text","text":"a reference engine on a specific hardware and workload lane."}
+{"type":"break"}
+{"type":"text","text":"Do not use it to route around a stale artifact, a manifest mismatch, incoherent"}
+{"type":"text","text":"output, or an invalid comparison contract. Follow"}
+{"type":"text","text":"[debugging protocol](../agents/debug-protocol.md) until correctness"}
+{"type":"text","text":"and artifact identity are established first."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL + kernel wrapper + runtime profile + registry + GPU tests + benchmark evidence"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernels under `src/gpu/kernels/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Wrapper and dispatch selection under `src/gpu/kernels/*.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profiles under `src/config/runtime/profiles/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/kernels/registry.json` and pinned kernel digests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CPU-reference GPU tests under `tests/inference/` or `tests/gpu/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Vendor comparison config and saved receipts under `benchmarks/vendors/`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Baseline Contract"}
+{"type":"break"}
+{"type":"text","text":"Before changing a kernel:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Lock the model artifact, prompt, sampling tuple, token budgets, load mode,"}
+{"type":"text","text":"   decode cadence, browser, and hardware."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Save a deterministic greedy run with exact token IDs for at least 128 decode"}
+{"type":"text","text":"   tokens."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Capture the resolved runtime profile and active kernel variants. A requested"}
+{"type":"text","text":"   variant that silently falls back is not optimization evidence."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Record phase timing and dispatch count per token before attributing the gap"}
+{"type":"text","text":"   to arithmetic."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Change one lever at a time and retain the baseline result beside the candidate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Decompose the token into projections, FFN, attention, LM head, sampling, and"}
+{"type":"text","text":"   encoding/submission cost."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Tune the dominant Q4_K projection or fused-FFN shape only when that phase is"}
+{"type":"text","text":"   measurably behind."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Preserve f32 accumulation and prove numeric parity before changing storage or"}
+{"type":"text","text":"   activation dtype."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Count workgroups, barriers, dispatches, and submissions before accepting a"}
+{"type":"text","text":"   locally faster inner loop."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Treat fused LM-head argmax as a greedy-only specialization with its own"}
+{"type":"text","text":"   correctness gates."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Profile RoPE, softmax, and KV-cache reads when projection math no longer"}
+{"type":"text","text":"   explains the residual."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Close the comparison with the paired statistical protocol in"}
+{"type":"text","text":"   [Benchmark Methodology](../benchmark-methodology.md)."}
+{"type":"break"}
+{"type":"text","text":"For the executable intake, boundary, cost-ledger, registered-variant, and"}
+{"type":"text","text":"promotion contracts, follow"}
+{"type":"text","text":"[Model and Kernel Evidence Loop](../evidence-loop.md)."}
+{"type":"break"}
+{"type":"text","text":"Potential work is consolidated in [Potential Doppler optimizations](../performance/potential-optimizations.md). This guide owns investigation methods, kernel constraints, and retained negative results."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Optimization Levers"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Q4_K Decomposition"}
+{"type":"break"}
+{"type":"text","text":"For tall, single-token Q4_K projections, lane-to-row decomposition matters more"}
+{"type":"text","text":"than nominal workgroup size. The Apple Metal Qwen 3.5 2B result used 16 subgroup"}
+{"type":"text","text":"lanes per output row for the decode projections and fused gate/up path. Each lane"}
+{"type":"text","text":"dequantizes and accumulates its share in f32, then the row reduces in f32."}
+{"type":"break"}
+{"type":"text","text":"Keep these properties explicit:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Q4_K block layout and scale/min decoding match the established reference path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A full-block specialization is enabled only when the hidden dimension is an"}
+{"type":"text","text":"  exact multiple of the Q4_K block size."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Partial blocks use bounds-safe activation loads."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Workgroup constants live in the runtime profile and are recorded in evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unsupported subgroup capability or an unresolved named variant fails closed."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Argmax Reduction"}
+{"type":"break"}
+{"type":"text","text":"A fused LM-head argmax is valid only for deterministic greedy decode. Preserve"}
+{"type":"text","text":"the materialized-logits path for temperature, top-k, top-p, or downstream logit"}
+{"type":"text","text":"consumers."}
+{"type":"break"}
+{"type":"text","text":"Both reduction phases must use the same `(value, index)` operator:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the higher value wins"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an exact tie selects the lower vocabulary index"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the identity is `(-inf, UINT_MAX)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"absent vocabulary rows are padded with `-inf`, never zero"}
+{"type":"break"}
+{"type":"text","text":"For a 16-lane row reduction, shuffle offsets must remain `1`, `2`, `4`, and `8`."}
+{"type":"text","text":"An offset of `16` merges adjacent rows on a 32-wide Apple subgroup. Do not assume"}
+{"type":"field","key":"a subgroup width","space":" ","value":"gate the variant on the observed width, record it in the"}
+{"type":"text","text":"profile/evidence, and fail closed when the layout contract is not met."}
+{"type":"break"}
+{"type":"text","text":"The reduction can still lose overall even when its dot product is efficient."}
+{"type":"text","text":"Count the phase-one workgroups and the second dispatch before promoting it."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Accumulation Dtype"}
+{"type":"break"}
+{"type":"text","text":"Dequantize, multiply, and reduce Q4_K partials in f32. Do not downcast lane"}
+{"type":"text","text":"partials before the tree reduction. A different f32 summation order can create a"}
+{"type":"text","text":"small rounding delta, so CPU-reference tolerances and long token-ID parity remain"}
+{"type":"text","text":"required. F16 accumulation across a full hidden dimension is not an acceptable"}
+{"type":"text","text":"shortcut for an exact greedy lane."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Launch And Fusion"}
+{"type":"break"}
+{"type":"text","text":"Kernel time is not the only decode cost. For each candidate record:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"dispatches per token"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"workgroups per dispatch"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"command-buffer submissions per token"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"barriers introduced by the decomposition"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"phase timing before and after the change"}
+{"type":"break"}
+{"type":"text","text":"A decomposition that changes roughly 2,000 workgroups into roughly 16,000 can"}
+{"type":"text","text":"lose despite doing less work per row. Once projection math is competitive,"}
+{"type":"text","text":"compare encoded dispatch counts with the reference engine. A lower reference"}
+{"type":"text","text":"count points to operation fusion, not another Q4_K inner-loop rewrite."}
+{"type":"break"}
+{"type":"text","text":"Separate three host walls before changing WGSL:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeRecordMs`: JavaScript planning, descriptor construction, and command"}
+{"type":"text","text":"  encoding."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeSubmitWaitMs` / `decodeReadbackWaitMs`: overlapping observations of"}
+{"type":"text","text":"  the same GPU fence; compare their maximum."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeReadbackMapWaitMs`, cleanup, and copy: a nested readback breakdown."}
+{"type":"break"}
+{"type":"text","text":"The token cost ledger performs this accounting without double-counting. In"}
+{"type":"text","text":"ordinary runs, recorder labels and dispatch-geometry objects are disabled."}
+{"type":"text","text":"Execution-observer runs opt into them explicitly. Layer execution uses the"}
+{"type":"text","text":"immutable per-layer phase plan compiled at session resolution; a kernel wrapper"}
+{"type":"text","text":"must not rescan execution policy or read live global config to repair stale"}
+{"type":"text","text":"state."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Attention"}
+{"type":"break"}
+{"type":"text","text":"Projection tuning does not cover RoPE, softmax, KV-cache reads, or attention"}
+{"type":"text","text":"output assembly. Profile attention separately. If its decode share is larger"}
+{"type":"text","text":"than the reference engine's, inspect contiguous versus strided KV access, cache"}
+{"type":"text","text":"layout, read width, and dispatch fusion before revisiting projection kernels."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What We Ruled Out"}
+{"type":"break"}
+{"type":"text","text":"These results came from the Qwen 3.5 2B Apple Metal investigation. They are"}
+{"type":"text","text":"negative evidence for that shape, not universal bans."}
+{"type":"break"}
+{"type":"columns","cells":[" Candidate "," Observed result "," Reuse rule "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" F16 projection/activation path "," Regressed or failed to improve the exact-parity decode lane "," Do not trade accumulation precision for a nominally cheaper dtype without phase evidence and token parity "]}
+{"type":"row","cells":[" Dense F16 down-projection weights "," Required about 6.40 GB and did not produce a usable end-to-end win "," Reject materialization that removes the memory advantage of the Q4_K candidate without a measured decode gain "]}
+{"type":"row","cells":[" Workgroup geometry sweeps "," 64 and 128 threads were neutral-to-worse; 256 remained best for the promoted SIMD16 path "," Sweep geometry after fixing decomposition, and retain only a repeatable end-to-end gain "]}
+{"type":"row","cells":[" Shared-memory and barrier rearrangements "," Did not explain the remaining decode delta "," Treat barrier removal as a measured hypothesis, not an assumed win "]}
+{"type":"row","cells":[" SIMD16 fused LM-head argmax "," Increased phase-one workgroups from about 2,000 to about 16,000 and reduced decode from 38.83 to 38.17 tok/s "," Reject an inner-loop win when grid expansion loses end to end "]}
+{"type":"row","cells":[" Paired-row LM-head variant "," Produced 38.75 versus the 38.83 tok/s baseline "," Barrier/layout changes inside LM head were within noise and not promotable "]}
+{"type":"row","cells":[" Smaller submission cadence "," Decode already used one submission, so submission count did not explain the residual "," Inspect dispatch count and untouched attention work next "]}
+{"type":"break"}
+{"type":"text","text":"Do not hand-copy these numbers into the generated competition scoreboard. Saved"}
+{"type":"text","text":"benchmark receipts remain the source for generated model/platform results."}
+{"type":"break"}
+{"type":"text","text":"Device-specific screening failures belong in"}
+{"type":"text","text":"`benchmarks/kernels/negative-results.json`. A deterministic token match alone"}
+{"type":"field","key":"does not promote an F16 lane","space":" ","value":"the candidate must also beat the baseline and pass"}
+{"type":"text","text":"the source-bound boundary and neighboring-workload gates. Once an F16 candidate"}
+{"type":"text","text":"passes those gates, it is required for its bound compatible"}
+{"type":"text","text":"model/device/browser/phase/shape scope; capability absence or revoked evidence"}
+{"type":"text","text":"are the only automatic reasons to retain the baseline."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"text","text":"Minimum kernel gates:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic CPU-reference comparison for a full-block Q4_K shape"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic CPU-reference comparison for a partial-tail shape"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"comparison with the established GPU kernel where one exists"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exact 128-token greedy output parity after profile wiring"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an interleaved long-form paired comparison before a parity or win claim"}
+{"type":"break"}
+{"type":"text","text":"Before opening a new shader experiment, run:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run routing:audit"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use its exact-head, tiled-prefill, and F16-output findings to build a registered"}
+{"type":"text","text":"calibration job. Then run `npm run calibrate:registered -- --job ... --out ...`."}
+{"type":"text","text":"The job must bind operator references, a boundary receipt, 128-token parity, and"}
+{"type":"text","text":"the checked-in candidate registry entry before the real Node/Bun or Chromium"}
+{"type":"text","text":"tournament begins."}
+{"type":"break"}
+{"type":"text","text":"Current SIMD16 regression anchors:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/inference/fused-matmul-q4-metal-simd16-gpu-regression.test.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/inference/fused-ffn-q4-metal-simd16-gpu-regression.test.js`"}
+{"type":"break"}
+{"type":"text","text":"When adding a subgroup fused-argmax variant, also add:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an exact tie split across phase-one workgroups; the lower index must win"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a vocabulary length of `16 * N + 3`; padded lanes must never win"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a subgroup-width rejection test"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a 128-token exact golden-parity run"}
+{"type":"break"}
+{"type":"text","text":"Run the focused GPU and profile tests, then the kernel registry/digest checks and"}
+{"type":"text","text":"the repository green gate. GPU-required tests must skip explicitly on unsupported"}
+{"type":"text","text":"hosts rather than becoming CI requirements."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Measuring a shader in isolation while ignoring grid size and launch count."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Changing multiple projections, cadence, and prompt shape in one comparison."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Assuming a profile key loaded without inspecting the resolved runtime report."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Using zero as an argmax tail value or reduction identity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Letting a greedy-only fused path run for probabilistic sampling."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reporting a point estimate when the paired confidence interval crosses zero."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reintroducing synthetic workgroup shaders as a runtime selection authority."}
+{"type":"text","text":"  Calibrate only checked-in registered variants through the canonical evaluator."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Enabling the debug profiler during calibrate instead of the standard"}
+{"type":"text","text":"  `shared.benchmark.run.executionObserver`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Repeatedly checking an ordinary confidence interval and stopping when it"}
+{"type":"text","text":"  becomes favorable. Use predeclared fixed looks with alpha spending."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Re-running a disproved projection variant after the residual moved to launch or"}
+{"type":"text","text":"  attention cost."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[01-runtime-profile.md](01-runtime-profile.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[14-quantization-format.md](14-quantization-format.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Model Onboarding Playbook](model-onboarding-playbook.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Local GPU Challenger Framework](../local-gpu-challenger-framework.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Kernel Testing Design](../kernel-testing-design.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Benchmark Methodology](../benchmark-methodology.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[WGSL Style Guide](../style/wgsl-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/kernels/registry.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/kernels/kernel-ref-digests.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`benchmarks/vendors/README.md`"}

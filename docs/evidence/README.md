@@ -1,7 +1,7 @@
 # Evidence storage
 
 Receipts are frozen. Corrections, closures and errata for them are indexed in
-[receipt-index.md](receipt-index.md).
+[receipt-index.doc.jsonl](receipt-index.doc.jsonl).
 
 Committed evidence under `artifacts/` and `reports/` must be cited by code,
 tests, config, docs, a report, or a workspace repository. Evidence that nothing

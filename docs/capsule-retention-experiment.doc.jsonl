@@ -1,0 +1,86 @@
+{"type":"document","version":1,"sha256":"583db4f90a87e87e1ea9ec9b198e38e646d45e503012e9eabc88670af03c4cfb","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Reproduce the Capsule retention experiment"}
+{"type":"break"}
+{"type":"text","text":"This experiment asks whether an explicit limit on verified artifact retention"}
+{"type":"text","text":"reduces process memory while preserving the same model programs, frozen source"}
+{"type":"text","text":"references, and opening/inference budgets. It measures the opening-time cost as"}
+{"type":"text","text":"well as the memory benefit. Unlimited retention remains the runtime default."}
+{"type":"break"}
+{"type":"text","text":"This page covers the 20260907 retention-experiment campaign"}
+{"type":"text","text":"(`reports/retention-experiment/20260907`) and its independent public-reconstruction"}
+{"type":"text","text":"replay (`reports/retention-experiment/20260907-independent`). The earlier"}
+{"type":"text","text":"retention comparison in the 20260906 capsule-baseline campaign is a separate"}
+{"type":"text","text":"campaign with its own receipt; see"}
+{"type":"text","text":"[Capsule physical baseline](capsule-physical-baseline.md#measured-retention-tradeoff)."}
+{"type":"break"}
+{"type":"text","text":"The [separate public-reconstruction replay](../reports/retention-experiment/20260907-independent/acceptance.json)"}
+{"type":"text","text":"passed from a clean isolated checkout and a freshly installed consumer built from"}
+{"type":"text","text":"independently reconstructed artifacts. Both application arms passed their full"}
+{"type":"text","text":"functional checks. Across three interleaved openings per arm, median renderer RSS"}
+{"type":"text","text":"was 2.62 GB unlimited versus 0.95 GB bounded, and median opening time was 84 versus"}
+{"type":"text","text":"263 seconds. These observations remain separate from the first campaign. The"}
+{"type":"text","text":"operator and AMD Radeon 8060S were the same; this establishes reproducibility,"}
+{"type":"text","text":"not independent operation or hardware diversity."}
+{"type":"break"}
+{"type":"text","text":"The [retained experiment acceptance](../reports/retention-experiment/20260907/acceptance.json)"}
+{"type":"text","text":"records passing Node held-out references and transfer to browser search on AMD"}
+{"type":"text","text":"Radeon 8060S. Three interleaved browser openings per policy measured median"}
+{"type":"text","text":"renderer peak RSS of 3.03 GB unlimited and 1.16 GB bounded, with opening medians"}
+{"type":"text","text":"of 65.6 and 186.5 seconds respectively. Both variants passed the same search and"}
+{"type":"text","text":"recovery suite. These are measurements for that hardware and corpus; the receipt"}
+{"type":"text","text":"preserves the opening-time cost and leaves promotion and defaults unchanged."}
+{"type":"break"}
+{"type":"text","text":"Start with the public reconstruction and installed consumer described in"}
+{"type":"text","text":"[Capsule baseline reproduction](capsule-release-reproduction.md). Keep the"}
+{"type":"text","text":"restoration directory, its successful `restoration.json`, and the installed"}
+{"type":"text","text":"runtime bundle containing `receipt.json`, the exact archive, and"}
+{"type":"text","text":"`consumer/node_modules`. The consumer uses the documented public `webgpu@0.4.0`"}
+{"type":"text","text":"lockfile. Install the repository dependencies with `npm ci` and the Playwright"}
+{"type":"text","text":"Chromium version selected by that lockfile. Use Node on Linux with the declared"}
+{"type":"text","text":"physical AMD Vulkan provider for this measured lane."}
+{"type":"break"}
+{"type":"text","text":"From a checkout containing the retained experiment inputs, run:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/reproduce-retention-experiment.js \\"}
+{"type":"code","text":"  /absolute/installed-runtime-bundle \\"}
+{"type":"code","text":"  /absolute/successful-public-restoration \\"}
+{"type":"code","text":"  /absolute/new-experiment-output"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The entrypoint binds paths in the committed reproduction configuration and"}
+{"type":"text","text":"invokes the existing tools in order. Each invocation retains its exact config,"}
+{"type":"text","text":"command and complete log. Every output directory is new; failed attempts remain"}
+{"type":"text","text":"available and are never overwritten."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"The existing candidate evaluator generates the unlimited and 128 MiB"}
+{"type":"text","text":"   candidates, binding each to the archive, Capsule, and selected TargetPlan."}
+{"type":"text","text":"   A fresh Node process measures every candidate/input/run. One warmup and three"}
+{"type":"text","text":"   timed runs use the declared balanced rotation and fixed seed."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Selection uses only the tuning input. The selected candidate is frozen before"}
+{"type":"text","text":"   the two held-out source-reference inputs run. Every run compares full token"}
+{"type":"text","text":"   IDs, yes/no logits, scores, probabilities and ranking against the unchanged"}
+{"type":"text","text":"   oracle. The declared opening and inference budgets must also pass."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Only a passing held-out improvement enables transfer to persistent browser"}
+{"type":"text","text":"   document search. The selected retention limit is copied into the application"}
+{"type":"text","text":"   build config. The application builder reuses retained signed Capsules and"}
+{"type":"text","text":"   checkpoints; no private signing key is required."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Both browser variants run the same separate six-document, six-query corpus,"}
+{"type":"text","text":"   including offline restart, cancellation, corruption, storage exhaustion and"}
+{"type":"text","text":"   device-loss recovery. The corpus was excluded from Node tuning."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"The browser comparison interleaves fresh offline process openings and checks"}
+{"type":"text","text":"   unchanged search acceptance. It retains sampled renderer RSS, opening cost,"}
+{"type":"text","text":"   verified artifact counters and all queries for both policies."}
+{"type":"break"}
+{"type":"text","text":"The Node metric is Linux fresh-process peak RSS; the browser metric is sampled"}
+{"type":"text","text":"renderer RSS during opening. They include shared mappings and have different"}
+{"type":"text","text":"measurement scopes. Compare each policy within its application rather than"}
+{"type":"text","text":"subtracting browser memory from Node memory. A memory improvement is not a"}
+{"type":"text","text":"latency improvement, general portability claim, or automatic release promotion."}
+{"type":"break"}
+{"type":"text","text":"The frozen references and configuration live in"}
+{"type":"text","text":"[the retained inputs](../reports/retention-experiment/20260907/inputs/reproduction-configs.json)."}
+{"type":"text","text":"The source-reference capture policies are retained beside them. Their upstream"}
+{"type":"text","text":"checkpoint and exact source-file hashes match the public reranker restoration."}
+{"type":"text","text":"A rerun that encounters changed inputs, denied release history, unsupported"}
+{"type":"text","text":"hardware, incorrect outputs or insufficient improvement fails visibly."}

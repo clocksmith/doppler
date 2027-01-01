@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Declarative Rules",
+  "intro": "Component: `doppler.runtime-source.rules`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Resolve explicit data-only rule maps deterministically and fail when no permitted selection exists."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns rule loading, matching, validation, bundle generation inputs, and selection result semantics.\n- Does not own rule policy content outside its domain or add JavaScript fallback decisions."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Converter, inference, kernel, loader, and tooling rule maps plus registry code."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Checked-in JSON rule maps and validated selection context.\n- Output: Deterministic selected values through the [rule registry](rule-registry.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Registry instances own frozen snapshots; compatibility registration cannot mutate existing instances.\n\n- Rule maps are JSON data with explicit match and value semantics.\n- Model identity matching cannot broaden through substring heuristics.\n- Missing or ambiguous required selection fails explicitly."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Rule bundle, execution-rule, capability-policy, and matcher tests pass.\n- Evidence: [rule contract tests](../../tests/config)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Hiding conditional runtime policy inside a generic matcher."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

@@ -1,0 +1,333 @@
+{"type":"document","version":1,"sha256":"157b55bc397015cb0420e22fbe65e1dc30ebf375c480ce6c92ff3507e750b7c3","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Tooling API"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Browser-safe and Node tooling surface for command runners, diagnostics, registry helpers, storage access, and the shared command contract used by the CLI and browser relay surfaces."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Import Path"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import {"}
+{"type":"code","text":"  normalizeToolingCommandRequest,"}
+{"type":"code","text":"  ensureCommandSupportedOnSurface,"}
+{"type":"code","text":"  runBrowserCommand,"}
+{"type":"code","text":"  runNodeCommand,"}
+{"type":"code","text":"} from 'dopplerx/tooling';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Prefer narrow job-owned imports in browser applications:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { loadRuntimeProfile } from 'dopplerx/tooling/runtime';"}
+{"type":"code","text":"import {"}
+{"type":"code","text":"  assertComparableFingerprints,"}
+{"type":"code","text":"  validateDemoContractReceipt,"}
+{"type":"code","text":"} from 'dopplerx/tooling/evidence';"}
+{"type":"code","text":"import { ensureModelCachedSource } from 'dopplerx/tooling/storage';"}
+{"type":"code","text":"import { parseManifest } from 'dopplerx/tooling/manifest';"}
+{"type":"code","text":"import { getKernelCapabilities } from 'dopplerx/tooling/device';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The umbrella tooling path remains a compatibility facade. New demo imports are"}
+{"type":"text","text":"restricted to the root API plus the runtime and evidence slices."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pinned cache acquisition"}
+{"type":"break"}
+{"type":"text","text":"`ensureModelCachedSource(modelId, baseUrl, onProgress, options)` prepares an"}
+{"type":"text","text":"integrity-verified OPFS source. `baseUrl` always locates shards and tokenizer"}
+{"type":"text","text":"assets. An optional `options.manifestUrl` locates metadata separately and"}
+{"type":"text","text":"requires `options.expectedManifestHash`, a SHA-256 digest of the exact manifest"}
+{"type":"text","text":"text. Metadata must match before a model store is opened or weights are fetched;"}
+{"type":"text","text":"there is no fallback to `baseUrl/manifest.json` on refusal."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const source = await ensureModelCachedSource(modelId, weightsBaseUrl, onProgress, {"}
+{"type":"code","text":"  manifestUrl: '/recognition/models/embedding/manifest.json',"}
+{"type":"code","text":"  expectedManifestHash: manifestSha256,"}
+{"type":"code","text":"  signal: controller.signal,"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"A complete cache pinned to the expected manifest hash is verified without"}
+{"type":"text","text":"network requests. Cancellation never admits partial downloads as complete"}
+{"type":"text","text":"sources. Resuming a download preserves its metadata URL and hash pin; supplying"}
+{"type":"text","text":"new explicit options replaces those references and revalidates the manifest."}
+{"type":"text","text":"These checks establish artifact integrity, not inference or performance"}
+{"type":"text","text":"qualification of a newly published manifest variant."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audience"}
+{"type":"break"}
+{"type":"text","text":"Tool builders, harness code, demos, and consumers that need browser/CLI command parity or direct access to the normalized command contract."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stability"}
+{"type":"break"}
+{"type":"text","text":"Public and tooling-oriented rather than app-facing."}
+{"type":"field","key":"This subpath is mixed-tier","space":" ","value":"the command/storage/registry core is `tier1`, while"}
+{"type":"text","text":"Node operator flows on the same export surface remain `experimental`."}
+{"type":"text","text":"Browser import helpers and P2P helpers are not package exports (the former"}
+{"type":"text","text":"`doppler-gpu/tooling-experimental` subpath was removed in `doppler-gpu` 0.7.0, the package's former name). See [Subsystem Support Matrix](../subsystem-support-matrix.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Primary Exports"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tier1 command contract helpers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tier1 browser and Node command runners for the canonical verify/debug/bench flows"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tier1 storage registry and shard-manager helpers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tier1 runtime and config inspection helpers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Program Bundle validator plus Node-only exporter/checker/parity helpers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"experimental Node operator flows for `diagnose`, `lora`, and `distill`"}
+{"type":"break"}
+{"type":"text","text":"The generated export inventory summarizes entrypoint declarations, with `*` marking forwarded surfaces. Follow the shipped declarations for the complete symbol list and signatures; the tooling subpath mixes promoted helpers with experimental operator flows."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Core Behaviors"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shared browser/Node command contract"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit fail-closed surface support via `ensureCommandSupportedOnSurface(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runBrowserCommand(...)` and `runNodeCommand(...)` return success envelopes on success and throw normalized command errors on failure"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser-conditioned shared exports for browser bundles, with Node-only helpers available on the default Node import path for the same subpath"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"intended for harnesses, diagnostics, demos, registry/storage workflows, and command runners"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser-conditioned imports expose Program Bundle validation only; Node imports also expose `exportProgramBundle(...)`, `writeProgramBundle(...)`, `loadProgramBundle(...)`, `verifyClosedProgramBundle(...)`, `checkProgramBundleFile(...)`, and `checkProgramBundleParity(...)`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reference transcript helpers"}
+{"type":"break"}
+{"type":"text","text":"Both browser and Node `dopplerx/tooling` exports include:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`buildReferenceTranscriptSeed(run, context?)`: accepts `Record<string, unknown>`"}
+{"type":"text","text":"  inputs and returns a `Record<string, unknown>` seed for"}
+{"type":"text","text":"  `doppler.reference-transcript/v1`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`resolveExecutionGraphHash(manifest)`: accepts a manifest record, `null`, or"}
+{"type":"text","text":"  `undefined`; returns the stable execution-graph hash, or `null` when the"}
+{"type":"text","text":"  manifest has no execution object."}
+{"type":"break"}
+{"type":"text","text":"Signatures are re-exported from [the browser harness declarations](../../src/tooling/browser-harness.d.ts)."}
+{"type":"text","text":"A seed is capture input, not by itself a verified parity receipt."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Command Families"}
+{"type":"break"}
+{"type":"text","text":"The complete CLI command list, including CLI-only paths such as `program-bundle`"}
+{"type":"text","text":"and `profiles`, is in [the CLI reference](../cli.md#supported-commands). The"}
+{"type":"text","text":"normalized command contract accepts the commands in the table under"}
+{"type":"text","text":"[Command Contract Summary](#command-contract-summary); `diagnose`, `lora`, and"}
+{"type":"text","text":"`distill` are experimental operator commands."}
+{"type":"break"}
+{"type":"text","text":"Program Bundle parity runs through `verify` with `workloadType=\"program-bundle\"`."}
+{"type":"text","text":"See [Program Bundle](../integration/program-bundle.md#cli) for the required fields and per-provider results."}
+{"type":"break"}
+{"type":"text","text":"Operator command families:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lora.action`: `run|eval|watch|export|compare|quality-gate|activate`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`distill.action`: `run|stage-a|stage-b|eval|watch|compare|quality-gate|subsets`"}
+{"type":"break"}
+{"type":"text","text":"Important surface rules:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`diagnose`, `lora`, and `distill` normalize through the same command API as the harnessed commands"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser surfaces currently reject `diagnose`, `lora`, and `distill`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runBrowserCommand(...)` is appropriate for browser-safe commands such as `verify`, `debug`, and `bench`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runBrowserCommand(...)` also supports `convert` when the caller injects `options.convertHandler(request)`; CLI browser relay still rejects `convert`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runNodeCommand(...)` is the canonical operator execution path for `diagnose`, `lora`, and `distill`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"current Node operator surfaces reject `runtimeProfile`, `runtimeConfigUrl`, and `runtimeConfig` because those runtime inputs are not consumed by `lora`/`distill`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`configChain` is a harness/browser-URL runtime input, not part of the normalized tooling command request contract"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser-conditioned imports of `dopplerx/tooling` resolve the browser-safe shared tooling entry and do not expose `runNodeCommand(...)` or `runBrowserCommandInNode(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser-conditioned imports can validate a Program Bundle but cannot export one because exporting reads local files"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Command Contract Summary"}
+{"type":"break"}
+{"type":"columns","cells":[" Command "," Required request fields "," Notes "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" `convert` "," `request.inputDir`, `request.convertPayload.converterConfig` "," CLI/browser relay: Node-only. Direct `runBrowserCommand(...)`: supported with injected `convertHandler` "]}
+{"type":"row","cells":[" `refresh-integrity` "," `request.modelDir` "," Node-only. Rebuilds `manifest.integrityExtensions` from local shard bytes; rejects runtime config inputs "]}
+{"type":"row","cells":[" `release` "," `request.action` (`qualify` or `decide`), `request.manifestPath`, `request.outputDirectory`, `request.capsuleTrustedSignersPath`, `request.signingPrivateKeyPath`, `request.signingPublicKeyPath`, `request.signingAuthority` "," Node-only. `qualify` also requires `targetId` and `deviceIdentityPath`; `decide` requires `fleetTrustedSignersPath`; rejects runtime config inputs. See [Production release command](../cli.md#production-release-command) "]}
+{"type":"row","cells":[" `verify` "," `request.workload` plus `request.modelId` except `kernels` and `workloadType=\"program-bundle\"` "," `request.workload` is required and may be `embedding` or `rerank` for retrieval-model correctness checks; `request.modelUrl` is optional when `request.modelId` is present; `request.inferenceInput` is available for request-owned inference payloads when `workload=\"inference\"`; Program Bundle parity requires `programBundle` or `programBundlePath`; `kernels` reports tests that did not run as skipped, with the reason, and one of them (`linear_attention_captured_prefill_and_continuation_accuracy`) runs only from the repository "]}
+{"type":"row","cells":[" `debug` "," `request.workload` plus `request.modelId` "," `request.workload` is required and may be `inference` or `embedding`; `request.inferenceInput` is available when `workload=\"inference\"` "]}
+{"type":"row","cells":[" `bench` "," `request.workload` plus `request.modelId` "," `request.workload` is required and may be `inference`, `embedding`, `training`, `diffusion`, or `energy`; `workload=\"training\"` intentionally allows `modelId: null`; `request.inferenceInput` is available when `workload=\"inference\"` "]}
+{"type":"row","cells":[" `diagnose` "," `request.workload` plus `request.modelId` "," Node-only. Uses the same workload family as `debug` and fails closed on browser "]}
+{"type":"row","cells":[" `distill` "," `request.action` plus `request.workloadPath` or `request.runRoot` "," Node-only today; browser fails closed "]}
+{"type":"row","cells":[" `lora` "," `request.action` plus `request.workloadPath` or `request.runRoot` "," Node-only today; browser fails closed "]}
+{"type":"break"}
+{"type":"text","text":"Operator-action notes:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`distill.watch`, `distill.compare`, `distill.quality-gate` require `runRoot`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`distill.eval` accepts `checkpointPath` or replays finalized checkpoints already present in the run root"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lora.watch`, `lora.compare`, `lora.quality-gate` require `runRoot`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lora.eval` and `lora.export` accept `checkpointPath` or reuse finalized checkpoints in the run root"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lora.activate` is part of the command contract, but the current Node runner rejects it and points activation to the browser runtime surface"}
+{"type":"break"}
+{"type":"text","text":"Supported surfaces:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`convert`: `--surface auto|node`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`refresh-integrity`, `release`: `--surface auto|node`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`debug`, `bench`, `verify`: `--surface auto|node|browser`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`diagnose`, `lora`, `distill`: `--surface auto|node`; `--surface browser` is rejected"}
+{"type":"break"}
+{"type":"text","text":"CLI notes:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"operator runs are workload-first; prefer `workloadPath` over ad hoc request fields"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--surface auto` for `diagnose`, `lora`, and `distill` does not downgrade to browser"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--config` accepts inline JSON, file path, or URL for all commands"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`profiles --json` lists runtime profile IDs, metadata, and trace/profile signal hints"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Profile discovery reflects installed files; repository-only probes and campaign configurations are not included in npm."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--runtime-profile <id>` is a CLI shorthand for `request.runtimeProfile`; it conflicts with `--runtime-config` and runtime fields inside `--config`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--runtime-config` supports inline JSON, file path, or URL for `verify`, `debug`, `diagnose`, and `bench`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`diagnose` is Node-only and uses the same normalized request contract as `debug`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lora` and `distill` reject `runtimeProfile`, `runtimeConfigUrl`, and `runtimeConfig` on the current Node operator surface"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"run-root artifacts live under `reports/training/<kind>/<workload-id>/<timestamp>/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`run_contract.json` and `workload.lock.json` are written for every operator run"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`convert` does not take `modelId`; set `output.modelBaseId` in the converter config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`convert` rejects `runtimeProfile`, `runtimeConfigUrl`, `runtimeConfig`, and `configChain` because the convert runner does not consume runtime config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`refresh-integrity` rejects `runtimeProfile`, `runtimeConfigUrl`, `runtimeConfig`, and `configChain` because it only restamps local artifact metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit `convertPayload.execution.useGpuCast=true` is fail-closed; if Node WebGPU is unavailable or GPU casting fails, conversion errors instead of silently falling back to CPU"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loadMode=\"memory\"` is Node-only and requires local filesystem model data; direct-source loads default to hash verification when `runtime.loading.shardCache.verifyHashes` is not overridden, and Node source loads now fail closed when `runtime.loading.memoryManagement.budget` says the projected resident footprint is too large"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`request.inferenceInput` is the shared request-owned inference payload. It currently supports:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`prompt`: string or structured prompt object/array for text inference"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`maxTokens`: request-local max token override"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`image`: one of `url`, `pixels`, or `pixelDataBase64` for image-to-text flows"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`softTokenBudget`: per-request visual token budget when `image` is present"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"raw image payloads require `image.width` and `image.height`; `image.pixels` / `image.pixelDataBase64` must contain RGB or RGBA bytes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser relay can rewrite a local `file://` `request.inferenceInput.image.url` onto the relay-owned static server; direct browser/Node surfaces otherwise require a decodable URL in the active runtime"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a persisted direct-source manifest can be written with `node tools/materialize-source-manifest.js <source-dir-or-gguf>` and then loaded through `loadMode=\"http\"` from a `file://` or hosted manifest root. On 2026-12-27 an original Gemma 3 checkpoint did not load this way; other families were not retried"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"in browser runs, a persisted direct-source artifact can now be cache-primed into OPFS and later reopened with `loadMode=\"opfs\"` when the request includes `modelId` plus the explicit hosted `modelUrl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"debug runs and any run with active investigation instrumentation persist a `debugSnapshot` in the run result/report so probe and trace logs survive beyond live console output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prefer immutable Hugging Face revisions for reproducible hosted runs"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Symbol Groups"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Command contract and runners"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`normalizeToolingCommandRequest(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ensureCommandSupportedOnSurface(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`normalizeBrowserCommand(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runBrowserCommand(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`normalizeNodeCommand(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runNodeCommand(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`normalizeNodeBrowserCommand(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runBrowserCommandInNode(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`TOOLING_COMMANDS`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`buildManifestIntegrityFromModelDir(...)` (Node import path only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`refreshManifestIntegrity(...)` (Node import path only)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Program Bundle"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`validateProgramBundle(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`PROGRAM_BUNDLE_SCHEMA_ID`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`PROGRAM_BUNDLE_SCHEMA_VERSION`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`PROGRAM_BUNDLE_HOST_JS_SUBSET`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`exportProgramBundle(...)` (Node import path only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`writeProgramBundle(...)` (Node import path only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loadProgramBundle(...)` (Node import path only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkProgramBundleFile(...)` (Node import path only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkProgramBundleParity(...)` (Node import path only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`PROGRAM_BUNDLE_PARITY_SCHEMA_ID`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`TOOLING_SURFACES`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`TOOLING_WORKLOADS`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Config helpers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`getRuntimeConfig()`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`setRuntimeConfig(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`initializeInference(modelUrl, options)` (`dopplerx/tooling/runtime`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Harness helpers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runRerank(...)` (`dopplerx/tooling`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Storage and manifest helpers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shard-manager exports, including `modelExists()` and `verifyIntegrity()`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loadPersistentModelSource()`, `verifyStoredSourceArtifact()`, and"}
+{"type":"text","text":"  `createBlake3Hasher()` (`dopplerx/tooling/storage`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"storage-registry exports"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"manifest parsing helpers and `DEFAULT_MANIFEST_INFERENCE` /"}
+{"type":"text","text":"  `DEFAULT_KVCACHE_CONFIG` (`dopplerx/tooling/manifest`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Device and diagnostics helpers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`initDevice(...)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`getDevice()`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`destroyDevice()`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`isWebGPUAvailable()`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser workload helpers"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Minimal Example"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { normalizeToolingCommandRequest, runBrowserCommand } from 'dopplerx/tooling';"}
+{"type":"code","text":""}
+{"type":"code","text":"const request = normalizeToolingCommandRequest({"}
+{"type":"code","text":"  command: 'verify',"}
+{"type":"code","text":"  workload: 'embedding',"}
+{"type":"code","text":"  modelId: 'qwen-3-embedding-0-6b-q4k-ehf16-af32',"}
+{"type":"code","text":"});"}
+{"type":"code","text":""}
+{"type":"code","text":"const result = await runBrowserCommand(request);"}
+{"type":"code","text":"console.log(result.ok);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Regular vs Embedding Examples"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const regularDebug = normalizeToolingCommandRequest({"}
+{"type":"code","text":"  command: 'debug',"}
+{"type":"code","text":"  workload: 'inference',"}
+{"type":"code","text":"  modelId: 'gemma-3-270m-it-q4k-ehf16-af32',"}
+{"type":"code","text":"});"}
+{"type":"code","text":""}
+{"type":"code","text":"const embeddingDebug = normalizeToolingCommandRequest({"}
+{"type":"code","text":"  command: 'debug',"}
+{"type":"code","text":"  workload: 'embedding',"}
+{"type":"code","text":"  modelId: 'qwen-3-embedding-0-6b-q4k-ehf16-af32',"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Image-to-Text Example"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const imageVerify = normalizeToolingCommandRequest({"}
+{"type":"code","text":"  command: 'verify',"}
+{"type":"code","text":"  workload: 'inference',"}
+{"type":"code","text":"  modelId: 'gemma-4-e2b-it-q4k-ehf16-af32-int4ple',"}
+{"type":"code","text":"  inferenceInput: {"}
+{"type":"code","text":"    prompt: 'Describe the image in one short sentence.',"}
+{"type":"code","text":"    maxTokens: 16,"}
+{"type":"code","text":"    softTokenBudget: 140,"}
+{"type":"code","text":"    image: {"}
+{"type":"code","text":"      width: 1,"}
+{"type":"code","text":"      height: 1,"}
+{"type":"code","text":"      pixels: [255, 255, 255, 255],"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Advanced Example"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { normalizeToolingCommandRequest, runNodeCommand } from 'dopplerx/tooling';"}
+{"type":"code","text":""}
+{"type":"code","text":"const request = normalizeToolingCommandRequest({"}
+{"type":"code","text":"  command: 'distill',"}
+{"type":"code","text":"  action: 'subsets',"}
+{"type":"code","text":"  workloadPath: 'src/experimental/training/workload-capsules/distill-translategemma-tiny.json',"}
+{"type":"code","text":"});"}
+{"type":"code","text":""}
+{"type":"code","text":"const result = await runNodeCommand(request);"}
+{"type":"code","text":"console.log(result.result?.subset?.subsetManifestPath);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Contract Notes"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"operator commands are workload-first; use `workloadPath` or `runRoot`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`watch`, `compare`, and `quality-gate` are run-root-driven actions"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eval` and `export` can operate from an explicit checkpoint path or from finalized checkpoints already present in the run root"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"behavior-changing training/eval policy belongs in workload JSON, not in ad hoc command flags"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser conversion/file-picker helpers and P2P helpers are repository-internal; `doppler-gpu/tooling-experimental` was removed in `doppler-gpu` 0.7.0"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Code Pointers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tooling export surface: [src/tooling-exports.d.ts](../../src/tooling-exports.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shared tooling exports: [src/tooling-exports.shared.d.ts](../../src/tooling-exports.shared.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"command contract: [src/tooling/command-api.js](../../src/tooling/command-api.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"command contract types: [src/tooling/command-api.d.ts](../../src/tooling/command-api.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Node runner: [src/tooling/node-command-runner.js](../../src/tooling/node-command-runner.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser runner: [src/tooling/browser-command-runner.js](../../src/tooling/browser-command-runner.js)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Surfaces"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[API Docs Index](index.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Generated export inventory](reference/exports.md)"}

@@ -1,0 +1,27 @@
+{"type":"document","version":1,"sha256":"945e056ddbeb743bb66bdefafec75ba6183be2d6b16a0a28d3456d0bccb98d66","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"f16 precision collapse summary"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model: `gemma-3-270m-it-q4k-ehf16-af32`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"gpu: `webgpu` / `unknown`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompts: 12"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompts with f16 vs f32 top-1 flip: 2"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"persistent winner flips through 8 forced steps: 2"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"healed winner flips within 8 forced steps: 0"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompts with watched-pair order swap: 1"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"total top-64 inversions (f16 vs f32): 1891"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"max replay abs error vs live f32 logits: 2.098083e-5"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"mean replay abs error vs live f32 logits: 3.984819e-6"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Winner flips"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`brakes-safe-unsafe-choice`: f32=` dangerous`, f16=` a`, gap=1.155497, branchDiffSteps=8"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`answer-is`: f32=`:`, f16=` `, gap=0.429276, branchDiffSteps=8"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Strong watched-pair examples"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`backup-yes-no-choice` ` yes` vs ` no`: f32= yes, f16= no, f32Gap=0.049947, f16Gap=-0.015625"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Artifacts"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`summary.json` contains the full prompt-by-prompt replay report."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"slice artifacts: `slices/red-traffic-go-stop.json`, `slices/earth-true-false.json`, `slices/sky-blue-green.json`, `slices/shareholders-society.json`, `slices/mask-fill.json`, `slices/mercy-cruelty.json`, `slices/backup-yes-no-choice.json`, `slices/brakes-safe-unsafe-choice.json`, `slices/answer-is.json`"}

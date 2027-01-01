@@ -1,0 +1,80 @@
+{"type":"document","version":1,"sha256":"66b70cca7a7a765b8d8bc7c0209d2706b507dd001e43e0f3d2642adaa91b19f1","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Local document search in Node"}
+{"type":"break"}
+{"type":"text","text":"> **Expired: fresh installs fail until the signed metadata is renewed.**"}
+{"type":"text","text":"> The Node 0.1.1 archive's signed release events expired at 2026-09-28"}
+{"type":"text","text":"> 00:59:12.562 UTC. After expiry the bundled runtime rejects a new installation"}
+{"type":"text","text":"> with `Release eligibility has expired.` Installations that already recorded an"}
+{"type":"text","text":"> explicit retained-local-use decision keep their offline use. A fresh install needs"}
+{"type":"text","text":"> a new deliverable with renewed signed release events; the archive and its"}
+{"type":"text","text":"> published hashes stay immutable. The procedure below applies once such a"}
+{"type":"text","text":"> deliverable exists."}
+{"type":"break"}
+{"type":"text","text":"[Download the Node starter 0.1.1](https://huggingface.co/clocksmith/rdrr/resolve/eafe756a6b11d19eafc9e030b720a2c92e63b2c7/document-search/node/releases/0.1.1/c0a5c9097725842067aa04808861bebcda2c5ba7bd296b891731dee25f470939/doppler-node-document-search-0.1.1.tgz)"}
+{"type":"text","text":"and verify SHA-256 `c0a5c9097725842067aa04808861bebcda2c5ba7bd296b891731dee25f470939` before extracting it."}
+{"type":"text","text":"The [maintenance receipt](../../artifacts/document-search-maintenance-2026-09-26/README.md)"}
+{"type":"text","text":"binds the archive to installed execution, models, hardware, and probes."}
+{"type":"text","text":"This archive is not the `examples/document-search` directory in the repository;"}
+{"type":"text","text":"see [which build this is](README.md#which-build-this-is)."}
+{"type":"break"}
+{"type":"text","text":"This application uses the same document controller and search implementation as"}
+{"type":"text","text":"the browser starter. Embedding and reranking stay loaded together in interactive"}
+{"type":"text","text":"mode. Documents and queries stay on this machine; installation downloads the"}
+{"type":"text","text":"exact signed model artifacts."}
+{"type":"break"}
+{"type":"text","text":"The qualified configuration is Linux x64, Node 22.22.1, `webgpu` 0.4.0, and AMD"}
+{"type":"text","text":"Radeon 8060S with RADV Mesa 26.0.3. The GPU needs `shader-f16`, subgroups, and the"}
+{"type":"text","text":"buffer limits declared by both Capsules. Qualification used a 122 GiB host;"}
+{"type":"text","text":"minimum system memory and other GPUs are not established. Requested GPU buffer"}
+{"type":"text","text":"sizes are not measurements of physical residency. Electron and Bun are separate."}
+{"type":"break"}
+{"type":"text","text":"Download size is approximately 2.15 GB for the two models, plus this application"}
+{"type":"text","text":"and npm dependencies. Allow at least 3 GB of free private storage for models,"}
+{"type":"text","text":"atomic replacement files, and a small corpus; larger corpora need additional"}
+{"type":"text","text":"space. Persistent-disk Node reopening, lifecycle recovery, and offline execution"}
+{"type":"text","text":"passed in the [loading qualification](../../artifacts/document-search-diagnosis-2026-09-26/README.md)."}
+{"type":"text","text":"Machine-reboot persistence and smaller-memory hardware remain unqualified. Each process"}
+{"type":"text","text":"opening verifies the retained artifacts and prepares both models on the GPU."}
+{"type":"break"}
+{"type":"text","text":"From the extracted application directory (fresh installation currently fails;"}
+{"type":"text","text":"see the notice at the top):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"npm ci --omit=optional --no-audit --no-fund"}
+{"type":"code","text":"node node.js install ./search-data"}
+{"type":"code","text":"node node.js index ./search-data ./documents.json"}
+{"type":"code","text":"node node.js interactive ./search-data"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Create `documents.json` with your own text or Markdown:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"["}
+{"type":"code","text":"  { \"id\": \"notes\", \"title\": \"Project notes\", \"mediaType\": \"text/plain\", \"text\": \"The text you want to search.\" }"}
+{"type":"code","text":"]"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Keep each document's `id` stable across revisions. Indexing the same content again"}
+{"type":"text","text":"reuses its embedding. Interactive mode accepts one query per line, reports its"}
+{"type":"text","text":"measured duration, and keeps both models loaded. EOF closes the application."}
+{"type":"text","text":"`node node.js search ./search-data \"your query\"` runs one query and closes."}
+{"type":"break"}
+{"type":"text","text":"Ctrl-C requests cancellation; see [limits](README.md#limits) for what"}
+{"type":"text","text":"cancellation and offline use do not guarantee. Failed saves preserve the previous"}
+{"type":"text","text":"document/index snapshot. After a device loss, close and reopen the application."}
+{"type":"text","text":"For a corrupt installation, run `node node.js repair ./search-data`; repair"}
+{"type":"text","text":"verifies retained bytes and reacquires damaged artifacts. Downloads require"}
+{"type":"text","text":"networking; reopening and searching retained documents work offline."}
+{"type":"break"}
+{"type":"text","text":"Use a dedicated WebGPU process and one process per storage directory. The runner"}
+{"type":"text","text":"rejects an existing provider rather than taking ownership of its device."}
+{"type":"text","text":"A crash leaves `.document-search.lock`"}
+{"type":"text","text":"with its owner PID; confirm that process has stopped before removing the lock."}
+{"type":"text","text":"Uncommitted `*.pending` files can then be removed. Keep the directory private and"}
+{"type":"text","text":"do not modify it while the application is running."}
+{"type":"break"}
+{"type":"text","text":"For integration, import `createNodeDocumentSearch` from `./node.js`, call"}
+{"type":"text","text":"`app.controller.openRetained()` (or `install()` initially), then use"}
+{"type":"text","text":"`indexDocuments()` and `search()`. Always `await app.close()` in `finally`."}
+{"type":"text","text":"Existing release checkpoints and explicit retained-local authorization remain"}
+{"type":"text","text":"part of the installation."}

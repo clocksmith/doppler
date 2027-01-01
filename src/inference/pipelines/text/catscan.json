@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Text Pipeline",
+  "intro": "Component: `doppler.runtime-source.inference.pipelines.text`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Pipeline Registry](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Execute manifest-declared transformer generation, embedding, reranking, and multimodal decoding."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns config resolution, loading coordination, prefill/decode, layers, sampling, and lifecycle.\n- Does not own artifact facts, application prompt policy, or undeclared modalities."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- State, generators, layers, attention, FFN, logits, and declared encoder bridges.\n- Partitions preserve model indices, precision, and cache policy; exclude peer transport/grants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Facade](../text.js), resolved session, weights, tokenizer, execution graph.\n- Output: Tokens, text, embeddings, rankings, caches, phase statistics."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Research channel-gain/rank-two rotation share isolated dense split-f32 SwiGLU state; reset clears requests. Frozen opaque handles own copied GPU buffers/immutable parameters. Rotation requires exact template-free complements. Base-cache attaches after base prefill; first logits stay base. Re-prefill transforms its entire prefill. Neither implies quality. Final-layer replay retains ordinary f32 post-attention/residual tensors, reruns standard final FFN/output head without attention/cache writes, requires attached capture/original model; reset/detach invalidates it. Reject sandwich norms, per-layer input, scaling, MoE, hyperconnections.\n\n- Explicit config precedence/attribution; resolve prefill/decode before adapters.\n- Release resources on load/reset/unload/abort/failure.\n- Allocate assigned caches only; reject unsupported partition dependencies before materialization. Local agreement never qualifies resident/distributed inference."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Evidence: [parity/dtype/attention/resource/workload tests](../../../../tests/inference).\n- Partitions: [physical comparison](../../../../tests/integration/partition-layers-physical.test.js), [retained diagnostic](../../../../reports/resident-partitions/20260927/README.md)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Exported methods imply no qualification."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

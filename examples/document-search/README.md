@@ -20,7 +20,7 @@ This is Doppler's reference copy-and-run local-search application. Its acceptanc
 requirements are in [search application acceptance](../../README.md#next-product-increment-copy-and-run-local-search):
 reusable sessions and indexes, application-owned cancellation/disposal, complete
 pinned setup, honest progress, and clean-environment physical acceptance. The
-[engineering build](ENGINEERING.md) is retained for reproduction; installed
+[engineering build](ENGINEERING.doc.jsonl) is retained for reproduction; installed
 application evidence and limitations are recorded below. Do not create a second
 search engine in the [one-shot capability example](../capsule-capabilities/README.md).
 
@@ -65,7 +65,7 @@ a different runtime archive, also named `doppler-gpu-0.6.2.tgz`, with SHA-256
 `c5be891b3451944f3ff8cf951e46ed6b7fe0f2180d117207bb0b1833669797af`. The
 [maintenance receipt](../../artifacts/document-search-maintenance-2026-09-26/README.md)
 and the measurements below cover 0.1.1, not this directory. Both use the same model
-Capsules. The Node starter is described in [NODE.md](NODE.md).
+Capsules. The Node starter is described in [NODE.doc.jsonl](NODE.doc.jsonl).
 
 ## Copy and run
 
@@ -172,7 +172,7 @@ Capsule. Node model execution, packaged Electron, and Bun are outside this brows
 release.
 
 Maintainers can reproduce installation and qualification using
-[ENGINEERING.md](ENGINEERING.md). Independent integration and a second revision
+[ENGINEERING.doc.jsonl](ENGINEERING.doc.jsonl). Independent integration and a second revision
 remain evidence to collect; this internally operated reference is not adoption.
 
 ## Signing key audit and two-version policy QA baseline

@@ -1,0 +1,85 @@
+{"type":"document","version":1,"sha256":"77867509cc03efdc7c65399150456036720f5e1bea62376f3e82e9812c0b3cd1","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Choice scoring"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Obtain a typed choice from a model without generating an explanation. Applications"}
+{"type":"text","text":"own questions, allowed actions and uncertainty policy. Doppler owns tokenization,"}
+{"type":"text","text":"model computation, scoring and continuation cleanup."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Import path"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { openCapsule, validateChoiceScoringResult } from 'dopplerx/host';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audience"}
+{"type":"break"}
+{"type":"text","text":"Applications that need bounded semantic judgments, including relevance checks."}
+{"type":"text","text":"This operation does not authorize tool execution, disclosure or side effects."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stability"}
+{"type":"break"}
+{"type":"text","text":"New source capability; publication and model qualification remain separate."}
+{"type":"text","text":"Signed opening requires an explicit `scoreChoices` qualification for the selected"}
+{"type":"text","text":"model, graph and host. Generation qualification does not qualify scoring. Current"}
+{"type":"text","text":"Rig support uses causal-transformer ModelIR v1; heterogeneous ModelIR v2 scoring"}
+{"type":"text","text":"has no implemented qualification path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Primary exports"}
+{"type":"break"}
+{"type":"text","text":"`CHOICE_SCORING_CONTRACT`, `snapshotChoiceScoringRequest` and"}
+{"type":"text","text":"`validateChoiceScoringResult` are pure public contracts. An opened model/session"}
+{"type":"text","text":"provides `scoreChoices(request, { signal })`."}
+{"type":"break"}
+{"type":"text","text":"Prompts must already contain the selected model's formatting. Each answer label"}
+{"type":"text","text":"must append exactly one distinct token **in that prompt's context**. Multi-token"}
+{"type":"text","text":"labels, changed prompt tokenization, token aliases and oversized prompts reject"}
+{"type":"text","text":"before inference. `maxSeqLen` is explicit. Results contain raw next-token logits,"}
+{"type":"text","text":"the highest-scoring choice and `calibration: null`; logits are not correctness"}
+{"type":"text","text":"probabilities. Ties select the first supplied choice."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Minimal example"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const session = await openCapsule(capsuleUrl, {"}
+{"type":"code","text":"  trustedSigners,"}
+{"type":"code","text":"  acceptedTargetPlanDigests,"}
+{"type":"code","text":"  requiredOperations: ['scoreChoices'],"}
+{"type":"code","text":"});"}
+{"type":"code","text":"try {"}
+{"type":"code","text":"  const request = {"}
+{"type":"code","text":"    prompt: formattedPrompt,"}
+{"type":"code","text":"    choices: [{ id: 'relevant', label: 'yes' }, { id: 'irrelevant', label: 'no' }],"}
+{"type":"code","text":"    maxSeqLen: 512,"}
+{"type":"code","text":"  };"}
+{"type":"code","text":"  const result = validateChoiceScoringResult(request,"}
+{"type":"code","text":"    await session.scoreChoices(request, { signal }));"}
+{"type":"code","text":"  console.log(result.selectedId, result.choices);"}
+{"type":"code","text":"} finally {"}
+{"type":"code","text":"  await session.close();"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"For receipt-backed delivery, use `session.executeOperation()` with operation"}
+{"type":"text","text":"`{ name: 'scoreChoices', version: 1 }`, input `{ prompt, choices }`, options"}
+{"type":"text","text":"`{ maxSeqLen }`, explicit assignment and byte/deadline limits. V1 and v2 return"}
+{"type":"text","text":"one completed output without partial scores. Scoring starts from a fresh"}
+{"type":"text","text":"sequence (state left by an earlier generation is cleared before the prefill)."}
+{"type":"text","text":"Cancellation settles submitted work before continuation reset; resident weights"}
+{"type":"text","text":"are retained for subsequent requests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Code pointers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Request/result contract](../../src/config/choice-scoring.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Numerical delegation](../../src/inference/choice-scoring.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Independent qualification contract](../../src/config/choice-scoring-reference.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Physical evidence and reproduction](../../reports/choice-scoring/README.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related surfaces"}
+{"type":"break"}
+{"type":"text","text":"[Target sequence scoring](target-sequence-scoring.md) scores a multi-token exact"}
+{"type":"text","text":"continuation by teacher-forced log-probability."}
+{"type":"text","text":"[Signed Run API](root.md), [Compatibility loading](compat.md),"}
+{"type":"text","text":"[Incremental receipts](../capsule-streaming.md). Compatibility manifest loading"}
+{"type":"text","text":"can screen a model; it does not establish signed-release qualification."}

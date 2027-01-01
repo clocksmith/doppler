@@ -1,0 +1,105 @@
+{"type":"document","version":1,"sha256":"60181010c59100f866d50aad97c5307b3b9a22b58c3f25e95866d937b8d57a8a","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 native-training architecture correction"}
+{"type":"break"}
+{"type":"text","text":"The Doppler-native Qwen training graph and its tiny parity fixture used the"}
+{"type":"text","text":"wrong decoder order and RoPE pairing. Those defects are corrected. A follow-on"}
+{"type":"text","text":"hypothesis that the same normalization defect affected the checked RDRR"}
+{"type":"text","text":"inference manifests was disproved by the manifest refresher and runtime audit;"}
+{"type":"text","text":"the attempted inference-config change is retracted."}
+{"type":"break"}
+{"type":"text","text":"This correction does not alter the frozen V12 AMD/ROCm experiment. V12 uses"}
+{"type":"text","text":"the pinned Transformers Qwen implementation for training and evaluation."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reference contract"}
+{"type":"break"}
+{"type":"text","text":"The authoritative reference is `transformers==5.13.1`"}
+{"type":"text","text":"`Qwen3_5DecoderLayer` for `Qwen/Qwen3.5-9B` revision"}
+{"type":"text","text":"`c202236235762e1c871ad0ccb60c8ee5ba337b9a`. The installed decoder source has"}
+{"type":"text","text":"SHA-256"}
+{"type":"text","text":"`cf085792cb59e5bdf9b88a3d20bd353892289d054662a9c2b662221b97caefba`."}
+{"type":"break"}
+{"type":"text","text":"The source implements this order:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"input norm -> token mixer -> attention residual"}
+{"type":"code","text":"-> post-attention RMSNorm -> MLP -> MLP residual"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"It also rotates split halves inside the partial rotary prefix. The checkpoint's"}
+{"type":"text","text":"`mrope_interleaved=true` controls multimodal frequency assignment; it does not"}
+{"type":"text","text":"select adjacent-pair RoPE."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Defects confirmed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"The native full- and linear-attention decoder modules normalized the"}
+{"type":"text","text":"   attention output before adding the residual. Their scalar references copied"}
+{"type":"text","text":"   the same error, so candidate/reference agreement could not detect it."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Qwen-specific native-training fixtures selected adjacent-pair RoPE. Their"}
+{"type":"text","text":"   original two-dimension rotary slice made adjacent and split-half pairing"}
+{"type":"text","text":"   identical, hiding the defect."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Inference hypothesis retracted"}
+{"type":"break"}
+{"type":"text","text":"The initial follow-on audit incorrectly treated"}
+{"type":"text","text":"`normalization.postAttentionNorm` as an algorithm selector. The manifest"}
+{"type":"text","text":"refresher rejected the proposed `false` value because all 32"}
+{"type":"text","text":"`post_attention_layernorm` tensors exist. Runtime inspection then established:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`postAttentionNorm=true` records tensor presence;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"sandwich normalization is selected only when `preFeedforwardNorm` or"}
+{"type":"text","text":"  `postFeedforwardNorm` is true;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qwen's existing `true/false/false` combination uses the standard path, which"}
+{"type":"text","text":"  computes the attention residual and then applies the loaded post-attention"}
+{"type":"text","text":"  RMSNorm before the MLP; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the v1 manifests resolve `ropeInterleaved` to false (split-half pairing),"}
+{"type":"text","text":"  while `mropeInterleaved=true` remains a separate frequency-layout contract."}
+{"type":"break"}
+{"type":"text","text":"Therefore, the v1 RDRR manifests were not invalidated by the two native-training"}
+{"type":"text","text":"defects. No v2 norm-order manifest is required, and the v1 weight-pack and"}
+{"type":"text","text":"manifest-variant identities remain unchanged."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Corrections"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler commit `d20f1446` fixes forward/backward ordering in both native"}
+{"type":"text","text":"  decoder variants, updates the independent scalar references, and makes the"}
+{"type":"text","text":"  Qwen fixtures exercise the production 0.25 partial-RoPE ratio with split-half"}
+{"type":"text","text":"  pairing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler commit `d61b76b0` pins the exact Transformers decoder source digest"}
+{"type":"text","text":"  in the cross-backend fixture."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Gamma commits `452e51e` and `6d21d7b` replace the hand-copied parity decoder"}
+{"type":"text","text":"  with the actual pinned Transformers `Qwen3_5DecoderLayer` and fail closed on"}
+{"type":"text","text":"  source-digest or architecture-contract drift."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler commits `99fa6c54` and `df3f7fed` record the rejected inference"}
+{"type":"text","text":"  hypothesis. The current correction restores `postAttentionNorm=true` and the"}
+{"type":"text","text":"  original `mv-exec-v1` identities."}
+{"type":"break"}
+{"type":"text","text":"Scalar finite-difference tests for the corrected native full and linear decoder"}
+{"type":"text","text":"references pass. Clean GPU requalification remains pending."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Evidence impact"}
+{"type":"break"}
+{"type":"columns","cells":[" Evidence "," Disposition "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" V12 Gamma SFT and compiler evaluation "," Unaffected; it executes the real Transformers model. "]}
+{"type":"row","cells":[" F16 projection-input-gradient, AdamW, accumulation-unit, and PEFT-format mechanics "," Architecturally independent; retain their narrow claims. "]}
+{"type":"row","cells":[" Native full-attention, full-decoder, linear-decoder, hybrid-decoder, and integrated SFT receipts before the correction "," Superseded; rerun against the corrected graph. "]}
+{"type":"row","cells":[" M3 v1 F16 output `` `f32` `` "," Retains its original one-prompt F16-control scope. "]}
+{"type":"row","cells":[" M3 v1 mixed-Q4 immediate EOS and F16/Q4 boundary comparison "," Retain their original base-inference diagnostic scope; the Q4 cause remains open beyond the layer-0 oracle. "]}
+{"type":"row","cells":[" Layer-0 Q4 Metal/scalar oracle "," Retains its kernel-local conclusion: the tested Q4 projection matched independent scalar dequantization for the supplied input. "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required requalification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Rerun every affected native GPU oracle from a clean corrected revision."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Seal the rank-32 Gamma/Doppler microstep comparison against the pinned"}
+{"type":"text","text":"   Transformers decoder."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Qualify matched-prefix accumulation, checkpoint/resume, and PEFT export."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Keep base inference, adapter inference, compiler capability, semantic kernel"}
+{"type":"text","text":"   correctness, and runtime performance as separate gates."}
+{"type":"break"}
+{"type":"text","text":"Until those gates pass, Doppler-native Qwen training is mechanics work, not a"}
+{"type":"text","text":"qualified production backend. This correction does not demote the separately"}
+{"type":"text","text":"verified 0.8B/2B inference artifacts or broaden the M3 9B receipts beyond their"}
+{"type":"text","text":"recorded prompts and artifact identities."}
+{"type":"break"}
+{"type":"text","text":"The machine-readable receipt is"}
+{"type":"text","text":"[qwen35-architecture-contract-correction-2026-07-13.json](qwen35-architecture-contract-correction-2026-07-13.json)."}

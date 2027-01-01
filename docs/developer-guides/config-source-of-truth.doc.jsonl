@@ -1,0 +1,253 @@
+{"type":"document","version":1,"sha256":"b30311d948f33bd011f8196ab5897a863a4f2720c5f4f5648a4a6f96eb4ff8cc","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Config Source Of Truth"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Keep conversion, runtime, harness, and kernel configuration from defining the"}
+{"type":"text","text":"same behavior in multiple places. This is the front door for answering:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"where does a behavior-changing setting live?"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"which file manages WGSL kernel identity?"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"which file manages supported and hosted models?"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"which checks prove generated mirrors are synchronized?"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Layer Map"}
+{"type":"break"}
+{"type":"columns","cells":[" Layer "," Owns "," Canonical Surface "," Generated / Checked Mirrors "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" command request "," user intent, workload, surface support "," `src/tooling/command-api.js`, `src/rules/tooling/command-runtime.rules.json` "," CLI/help/browser command checks "]}
+{"type":"row","cells":[" conversion policy "," model-owned inference behavior, quantization, execution graph "," `src/config/conversion/**` "," stamped `manifest.json` "]}
+{"type":"row","cells":[" runtime policy "," session, storage, debug, benchmark, capability policy "," `src/config/schema/**/*.schema.js`, `src/config/runtime/**` "," resolved runtime config "]}
+{"type":"row","cells":[" rule policy "," dtype, kernel, capability, and compatibility selection "," `src/rules/**/*.rules.json` "," `npm run config:single-source:check`, `npm run capability-policy:check` "]}
+{"type":"row","cells":[" kernel identity "," WGSL operation IDs, variant IDs, files, entry points, features, bindings, uniforms, metadata "," `src/config/kernels/registry.json` "," `src/config/kernels/kernel-ref-digests.js`, reachability reports "]}
+{"type":"row","cells":[" model registry "," supported model metadata, lifecycle, HF coordinates, artifact identity "," `models/catalog.json` "," quickstart registry, support matrix, support inventory, HF registry "]}
+{"type":"row","cells":[" benchmark evidence "," fairness contract, engine overlays, claim lanes, reports "," `benchmarks/vendors/*.json`, `tools/policies/*claim*.json` "," generated compare reports and SVG receipts "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pluggable Pieces"}
+{"type":"break"}
+{"type":"text","text":"Add new behavior by plugging into the existing layer that owns that concern:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new model behavior: conversion config and manifest fields"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new runtime tuning: runtime profile or runtime config payload"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new capability adaptation: rule-map entry or execution graph transform policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new WGSL implementation: kernel registry entry, reused/generated adapter or specialized wrapper, and tests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new hosted model: catalog entry plus verified artifact publication metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new benchmark lane: benchmark policy/profile plus committed evidence artifacts"}
+{"type":"break"}
+{"type":"text","text":"Do not add a second registry or helper map because a call site is inconvenient."}
+{"type":"text","text":"If an existing surface is hard to use, fix that surface and its checks."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Ownership Map"}
+{"type":"break"}
+{"type":"columns","cells":[" Concern "," Canonical Owner "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" model dimensions and layer count "," conversion config stamped into manifest "]}
+{"type":"row","cells":[" layer pattern and attention layout "," conversion config stamped into manifest "]}
+{"type":"row","cells":[" activation function and FFN shape "," conversion config stamped into manifest "]}
+{"type":"row","cells":[" quantized storage layout "," conversion config and converted shards "]}
+{"type":"row","cells":[" weight/shard identity "," manifest plus shard digests "]}
+{"type":"row","cells":[" WGSL file, entry point, and digest "," conversion `inference.execution` and manifest execution graph "]}
+{"type":"row","cells":[" runtime session dtype and decode-loop policy "," manifest session baseline plus `runtime.inference.session` "]}
+{"type":"row","cells":[" runtime capability adaptation "," execution graph transforms gated by `kernelPathPolicy` "]}
+{"type":"row","cells":[" kernel variant reachability "," `src/config/kernels/registry.json` and rule maps "]}
+{"type":"row","cells":[" runtime profile metadata "," `src/config/runtime/**` profile wrapper fields "]}
+{"type":"row","cells":[" benchmark fairness knobs "," benchmark shared config "]}
+{"type":"row","cells":[" engine-specific benchmark knobs "," benchmark engine overlay "]}
+{"type":"row","cells":[" command workload and intent "," command request and command API normalizers "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"WGSL Kernel Management"}
+{"type":"break"}
+{"type":"text","text":"Use `src/config/kernels/registry.json` as the single management point for kernel"}
+{"type":"text","text":"identity. It owns operation IDs, variant IDs, WGSL filenames, entry points,"}
+{"type":"text","text":"feature requirements, binding layout, uniforms, reachability metadata, and"}
+{"type":"text","text":"human-readable metadata."}
+{"type":"break"}
+{"type":"text","text":"Runtime execution graphs and manifests pin kernels by registry-backed filename,"}
+{"type":"text","text":"entry point, and digest. JS wrappers may dispatch only resolved variants from"}
+{"type":"text","text":"the registry or rule maps. WGSL files do compute only; they must not encode"}
+{"type":"text","text":"selection policy."}
+{"type":"break"}
+{"type":"text","text":"Derived kernel assets:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/kernels/kernel-ref-digests.js` is generated from the kernel"}
+{"type":"text","text":"  registry and WGSL contents."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/codegen/wgsl-variants.js` owns generated shader variants."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reachability metadata is synchronized by `tools/sync-kernel-reachability.js`."}
+{"type":"break"}
+{"type":"text","text":"Kernel management checks:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run kernels:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run kernels:supported-manifests:report`"}
+{"type":"break"}
+{"type":"text","text":"`kernels:check` compares every generated kernel file: shared shader sections,"}
+{"type":"text","text":"uniform interfaces, shader variants, the registry, the digest registry and the"}
+{"type":"text","text":"digests in all shipped conversion/source-package recipes. `npm run kernels:sync`"}
+{"type":"text","text":"writes them again in that order. `package:smoke` checks the recipes once more in"}
+{"type":"text","text":"the installed archive. Neither command reads or rewrites retained `models/local`"}
+{"type":"field","key":"manifests","space":" ","value":"a converted manifest keeps the digests it was made with. Check an existing installation without modifying it with"}
+{"type":"text","text":"`node tools/sync-conversion-kernel-digests.js --check --package-root <directory>`."}
+{"type":"text","text":"This checks registered kernel digests; it does not qualify pending kernels or"}
+{"type":"text","text":"models."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Model Registry Management"}
+{"type":"break"}
+{"type":"text","text":"Use `models/catalog.json` as the repo source of truth for supported model"}
+{"type":"field","key":"metadata","space":" ","value":"labels, aliases, lifecycle, artifact identity, quickstart/demo"}
+{"type":"text","text":"visibility, vendor benchmark mapping, benchmark evidence citations, and hosted"}
+{"type":"text","text":"Hugging Face coordinates."}
+{"type":"break"}
+{"type":"text","text":"Catalog entries may be unpromoted, but they still require a real conversion"}
+{"type":"text","text":"family. Do not add a new-family candidate to the catalog until a checked-in"}
+{"type":"text","text":"conversion config exists for that family in the same change or an earlier one."}
+{"type":"text","text":"Consumer priority lists can drive onboarding order; they must not become a"}
+{"type":"text","text":"second model registry."}
+{"type":"break"}
+{"type":"text","text":"`vendorBenchmark` is the comparable baseline mapping. `benchmarkEvidence` is the"}
+{"type":"text","text":"checked-in citation set for a benchmark-selected lane and must point at the"}
+{"type":"text","text":"runtime report, compare result, and SVG summary receipts."}
+{"type":"break"}
+{"type":"text","text":"Artifact bytes have a separate source of truth:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"external volume: complete local RDRR artifacts and shards"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/local/**`: developer-local artifact cache. Git may retain manifest,"}
+{"type":"text","text":"  origin, and tokenizer metadata snapshots as non-authoritative test fixtures;"}
+{"type":"text","text":"  ignored shards and the directory listing are never release, catalog, or"}
+{"type":"text","text":"  support authority. CI may exercise a tracked metadata snapshot but must not"}
+{"type":"text","text":"  require developer-local or ignored artifact bytes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hugging Face `clocksmith/rdrr`: published subset generated from approved"}
+{"type":"text","text":"  catalog entries"}
+{"type":"break"}
+{"type":"text","text":"Generated model mirrors:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/quickstart-registry.json` is a quickstart mirror generated from"}
+{"type":"text","text":"  `models/catalog.json`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/model-support-matrix.md` and `docs/model-support-inventory.md` are"}
+{"type":"text","text":"  generated status views."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"HF `registry/catalog.json` is rebuilt from approved hosted catalog entries."}
+{"type":"break"}
+{"type":"text","text":"Model registry checks:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run support:matrix:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run support:inventory:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run artifact:contract:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run registry:hf:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run ci:catalog:check`"}
+{"type":"break"}
+{"type":"text","text":"Hosted models are managed by the catalog `hf` block (`repoId`, `revision`,"}
+{"type":"text","text":"`path`) plus artifact identity fields. Do not maintain a separate hosted-model"}
+{"type":"text","text":"list in CLI, demo, benchmark, or quickstart code."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Capability-Based Adaptation"}
+{"type":"break"}
+{"type":"text","text":"Capability adaptation is explicit policy, not fallback behavior."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Primary execution identity belongs in the conversion config and manifest"}
+{"type":"text","text":"  execution graph."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hardware adaptation belongs in"}
+{"type":"text","text":"  `src/rules/inference/capability-transforms.rules.json`. Each row must declare"}
+{"type":"text","text":"  `kind`, `dtypeEffect`, `reason`, and `evidence`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profiles may request an experimental lane, but unsupported"}
+{"type":"text","text":"  capabilities must fail closed or apply a named transform that is visible in"}
+{"type":"text","text":"  resolved execution state."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JS may inspect device capabilities only to feed rule selection or validate a"}
+{"type":"text","text":"  resolved contract. It may not silently choose a different model behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hardware compatibility rules match missing device features only; they must"}
+{"type":"text","text":"  not match model or platform identity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Explicit f16 lanes are requested lanes, not fallbacks. Platform workarounds"}
+{"type":"text","text":"  require exact platform plus exact model/list and evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Validate capability policy with `npm run capability-policy:check`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion config is the source for model-owned inference behavior. Runtime"}
+{"type":"text","text":"  config may not rediscover or rewrite it."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profiles tune execution policy only. They must not carry string"}
+{"type":"text","text":"  `runtime.inference.kernelPath` registry IDs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime.inference.kernelPath` is either `null` or an inline object generated"}
+{"type":"text","text":"  from execution-v1. String registry IDs are legacy and must fail fast."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/kernels/registry.json` is the operation-kernel registry used by"}
+{"type":"text","text":"  kernel wrappers and reachability tooling. It is not a model kernel-path"}
+{"type":"text","text":"  registry."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Non-profile policy assets under `src/config/runtime/**` must declare their own"}
+{"type":"text","text":"  schema and be explicitly allowlisted by checks."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Mirrors are allowed only when generated or check-synced from the canonical"}
+{"type":"text","text":"  owner."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Documentation may describe generated mirrors, but must name the canonical"}
+{"type":"text","text":"  owner and the check command beside each mirror."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If a behavior choice cannot be traced to one row in the layer map, the change"}
+{"type":"text","text":"  is not ready to merge."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Forbidden Duplication"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No model metadata copied into benchmark scripts, demo registries, or CLI"}
+{"type":"text","text":"  aliases outside catalog-generated mirrors."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No WGSL filename suffix grammar outside `src/config/kernels/registry.json`"}
+{"type":"text","text":"  and its sync tooling."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No hidden dtype, kernel, session, or generation defaults in runtime JS."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No model-family substring matching in runtime code or rule maps."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No hosted HF registry edits that bypass `models/catalog.json` and the publish"}
+{"type":"text","text":"  tooling."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Program Bundle Export Implication"}
+{"type":"break"}
+{"type":"text","text":"The Doppler Program Bundle references the manifest execution graph, WGSL"}
+{"type":"text","text":"digests, runtime/capture profile, and artifact identities from these owners."}
+{"type":"text","text":"It must not invent a Doe-specific duplicate list of model behavior, kernels, or"}
+{"type":"text","text":"weight layout. See `docs/integration/program-bundle.md`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scoped registry construction and migration"}
+{"type":"break"}
+{"type":"text","text":"`createRuleRegistry()` and `createKernelRegistry()` are available through"}
+{"type":"text","text":"`dopplerx/tooling/runtime`. They construct immutable instances from the existing"}
+{"type":"text","text":"canonical metadata, without changing another instance. Rule extensions are"}
+{"type":"text","text":"`{ domain, group, rules }` entries. Kernel extensions are operation schemas keyed"}
+{"type":"text","text":"by operation, with explicitly supplied variants. All resolved metadata, including"}
+{"type":"text","text":"bindings, workgroups, overrides and variant metadata, is deeply frozen."}
+{"type":"break"}
+{"type":"text","text":"Validators belong to the companion `validators[operation][variant]` map as"}
+{"type":"text","text":"`{ id, validate }`, not JSON metadata. The ID must identify the trusted immutable"}
+{"type":"text","text":"validator implementation. Validators must not mutate captured policy or depend"}
+{"type":"text","text":"on mutable shared state; a JavaScript closure is not sandboxed by freezing a"}
+{"type":"text","text":"registry. Each validator receives a dispatch context containing the operation,"}
+{"type":"text","text":"variant, bindings, uniforms, workgroups, and constants. Wrappers call the captured"}
+{"type":"text","text":"registry's validator for every dispatch, including cached pipelines, before GPU"}
+{"type":"text","text":"work is recorded or submitted. The attention limit check adapts its numerical"}
+{"type":"text","text":"arguments from that context. Use `getKernelValidator()` instead of a"}
+{"type":"text","text":"`config.validate` property. Preflight feature indexes are cached by registry"}
+{"type":"text","text":"instance, and prewarm enumerates and filters the active captured registry."}
+{"type":"text","text":"Compatibility `registerRuleGroup()` and `setKernelValidator()` replace only the"}
+{"type":"text","text":"compatibility default for future construction. Open pipelines retain their"}
+{"type":"text","text":"original instances. Legacy validator registrations lack a portable implementation"}
+{"type":"text","text":"identity and cannot qualify a Capsule."}
+{"type":"break"}
+{"type":"text","text":"The model host resolves registries before constructing a numerical program."}
+{"type":"text","text":"`createDopplerRun({ registries, ...ports })` injects the immutable pair into its"}
+{"type":"text","text":"existing `programFactory`. A noncanonical pair must match the accepted TargetPlan's"}
+{"type":"text","text":"`initialExecutionIdentity.runtimeEngine.registries = { rules, kernels }` digests."}
+{"type":"text","text":"That optional field is covered by the existing engine and identity hashes and"}
+{"type":"text","text":"validated by the TargetPlan schema. Existing signed plans without extensions keep"}
+{"type":"text","text":"their identity; extensions require a newly prepared and qualified plan. Host"}
+{"type":"text","text":"observers, device and artifact storage remain separate ports, outside that policy"}
+{"type":"text","text":"identity. Input, cancellation, live program and device checks remain per operation."}
+{"type":"break"}
+{"type":"text","text":"Legacy execution still leases the existing serialized pipeline boundary, including"}
+{"type":"text","text":"stream return and shutdown. Immutable registries do not establish concurrent GPU"}
+{"type":"text","text":"safety. Kernel-path and pipeline caches include registry identity. Complete shader"}
+{"type":"text","text":"sources, execution graphs, and the Rig → Capsule → Run boundary remain unchanged."}
+{"type":"text","text":"Capability transformations remain in Rig behind the existing"}
+{"type":"text","text":"`config/transforms/execution-graph-transforms.js` compatibility export."}
+{"type":"break"}
+{"type":"text","text":"Reusable debug imports never install `globalThis.DOPPLER`. Applications may call"}
+{"type":"text","text":"`installDebugGlobal()` from `dopplerx/tooling` explicitly; its return value"}
+{"type":"text","text":"restores the previous property. The demo opts in during initialization. Separate"}
+{"type":"text","text":"pipeline observers use the existing `observe(event)` port, while JSON continues"}
+{"type":"text","text":"to select levels and categories. JavaScript observers own formatting, redaction,"}
+{"type":"text","text":"buffering and transport. Scoped log/trace events do not enter global log history."}
+{"type":"break"}
+{"type":"field","key":"Tests","space":" ","value":"registry-instance, pipeline-registry-isolation, initial-execution-identity,"}
+{"type":"text","text":"activation-executor-lifecycle, and installed `package:smoke` imports. Architecture"}
+{"type":"text","text":"policy prevents registry contracts from reaching execution or host machinery."}
+{"type":"break"}
+{"type":"field","key":"Retained implementation and validation evidence","space":" ","value":"[scoped execution dependencies](../../reports/architecture-consolidation/20260927/README.md)."}
+{"type":"text","text":"The [follow-up verification](../../reports/architecture-consolidation/20260927-followup/README.md)"}
+{"type":"text","text":"rechecks the installed package and closes the browser-control acceptance gap."}

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { documentPath } from './document-view.js';
+import { publishedText } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -14,7 +16,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const REGISTRY_PATH = path.join(REPO_ROOT, 'src/config/support-tiers/subsystems.json');
-const DEFAULT_OUTPUT_PATH = path.join(REPO_ROOT, 'docs/subsystem-support-matrix.md');
+const DEFAULT_OUTPUT_PATH = path.join(REPO_ROOT, 'docs/subsystem-support-matrix.doc.jsonl');
 const PACKAGE_JSON_PATH = path.join(REPO_ROOT, 'package.json');
 
 const TIER_ORDER = new Map(SUPPORT_TIERS.map((entry, index) => [entry, index]));
@@ -72,7 +74,7 @@ function markdownRelativePath(fromFile, targetFile) {
 async function assertPathExists(repoRelativePath, label) {
   const fullPath = path.join(REPO_ROOT, repoRelativePath);
   try {
-    await fs.access(fullPath);
+    await fs.access(documentPath(fullPath));
   } catch {
     throw new Error(`support tiers: ${label} path does not exist: ${repoRelativePath}`);
   }
@@ -203,7 +205,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const registry = validateSupportTierRegistry(await readJson(REGISTRY_PATH));
   await validateRegistryAgainstRepo(registry);
-  const rendered = renderSubsystemSupportMatrix(registry, args.outputPath);
+  const rendered = publishedText(args.outputPath, renderSubsystemSupportMatrix(registry, args.outputPath));
   if (args.check) {
     let existing;
     try {

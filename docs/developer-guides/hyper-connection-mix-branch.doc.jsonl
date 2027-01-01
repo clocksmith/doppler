@@ -1,0 +1,116 @@
+{"type":"document","version":1,"sha256":"5aaf3b6eb05a1490f1f14c1f4ae31555a6cde0c226fb8e7f64f4b8fa4747000e","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Opt-in refined HC mix and branch"}
+{"type":"break"}
+{"type":"text","text":"`hc_mix_branch` replaces the separate HC sigmoid and branch-reduction dispatches"}
+{"type":"text","text":"with one registered `hyper_connection_mix_branch/f32` operator. No checked-in"}
+{"type":"text","text":"model or runtime profile enables it. It does not change weights, representation,"}
+{"type":"text","text":"norms, low-rank projections, injection, attention, routing or expert arithmetic."}
+{"type":"break"}
+{"type":"text","text":"Add this step to the selected phase's actual layer steps (including each active"}
+{"type":"text","text":"layer override). The ordinary kernel-path merge and declaration types apply:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"op\": \"hc_mix_branch\","}
+{"type":"code","text":"  \"kernel\": \"hyper_connection_mix_branch.wgsl\","}
+{"type":"code","text":"  \"entry\": \"main\","}
+{"type":"code","text":"  \"digest\": \"sha256:c51798006b3d886c90f24cb76f70e6779f3a731cf23360571171cf18415382ab\""}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Absent declarations retain the separate operators. Duplicate declarations,"}
+{"type":"text","text":"unregistered shaders/entries, missing or incorrect compiled entry digests, and"}
+{"type":"text","text":"overrides of model geometry fail closed."}
+{"type":"text","text":"Selection uses the current phase and layer; the root mixer uses layer zero's"}
+{"type":"text","text":"phase declaration, as its projections do. A decode-only declaration leaves"}
+{"type":"text","text":"prefill unchanged. This adds no session flag or model-default policy."}
+{"type":"break"}
+{"type":"text","text":"The shader copies the existing refined exponential, reciprocal, division and"}
+{"type":"text","text":"sigmoid functions. For every stream, sigmoid outputs pass through workgroup"}
+{"type":"text","text":"memory to a different invocation before multiplication. Products pass through"}
+{"type":"text","text":"a second exchange before addition. The sum follows the existing stream order"}
+{"type":"text","text":"and refined final division. These two observable F32 materialization boundaries"}
+{"type":"text","text":"prevent contracting the product into accumulation or inlining sigmoid arithmetic"}
+{"type":"text","text":"through its former output-store boundary. Tail lanes participate in all three"}
+{"type":"text","text":"barriers and never read beyond the input."}
+{"type":"break"}
+{"type":"text","text":"For recorded single-token calls with an existing prepared decode workspace,"}
+{"type":"text","text":"only the fused branch output is borrowed from `hc:<layer>:<role>:branch`."}
+{"type":"text","text":"Attention, MLP and root roles have separate slots; other temporaries retain"}
+{"type":"text","text":"existing ownership. Queue order protects reuse by serial decode calls. The"}
+{"type":"text","text":"session owns the slot until all submitted work settles and the workspace is"}
+{"type":"text","text":"released. Immediate and multi-token calls use ordinary pooled outputs."}
+{"type":"break"}
+{"type":"text","text":"CPU checks:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-node-tests.js tests/kernels/hyper-connection-mix-branch-contract.test.js tests/inference/hyper-connection-mix-branch-wiring.test.js tests/inference/hyper-connection-layer-wiring.test.js tests/inference/hyper-connection-sequence.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"After acquiring a clean GPU window, run the short synthetic component test:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tests/kernels/hyper-connection-mix-branch-gpu.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"It rejects software adapters and checks exact output bits against the actual"}
+{"type":"text","text":"separate kernels, in immediate, recorded and repeated prepared-output modes,"}
+{"type":"text","text":"with irregular widths/stream counts and saturated logits. All observed GPUBuffer"}
+{"type":"text","text":"allocations have an 8 MiB cap; explicit retirement must reach zero before device"}
+{"type":"text","text":"destruction can clear allocation accounting. This is a component"}
+{"type":"text","text":"parity check, not model correctness, complete-request performance or physical"}
+{"type":"text","text":"multi-model retirement qualification. Freeze a new source/profile identity and"}
+{"type":"text","text":"rerun the required exact-token and complete-request gates before any promotion."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Q4_0 up projection candidate"}
+{"type":"break"}
+{"type":"text","text":"A separate opt-in single-token program also absorbs the up projection for the"}
+{"type":"text","text":"attention and MLP HC sites. Declare each intended role independently in its"}
+{"type":"text","text":"actual decode layer steps, alongside its existing `attn_hc_up` or `mlp_hc_up`"}
+{"type":"text","text":"step. For example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"op\": \"attn_hc_up_mix_branch\","}
+{"type":"code","text":"  \"kernel\": \"hyper_connection_up_mix_branch_q4_0.wgsl\","}
+{"type":"code","text":"  \"entry\": \"main\","}
+{"type":"code","text":"  \"digest\": \"sha256:8d5cfc4c6ac02fe00f8f1dd97feb07de7e713c4bf343cf0eabf46afa4b26273b\""}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use `mlp_hc_up_mix_branch` for the other site. The original up role must resolve"}
+{"type":"text","text":"to `matmul/q4_0_gemv` (`matmul_q4_0.wgsl`, entry `gemv`, workgroup 128,"}
+{"type":"text","text":"four rows, 32 lanes per row). Cooperative, pair, other dtype programs and"}
+{"type":"text","text":"prefill declarations are rejected. Original norm/down/SiLU and injection"}
+{"type":"text","text":"remain unchanged. The root mixer has BF16 source projections materialized for"}
+{"type":"text","text":"its declared F32 program and stays on that independently admitted path; it is"}
+{"type":"text","text":"never silently routed through this Q4_0 specialization."}
+{"type":"break"}
+{"type":"text","text":"The fused program groups four rows from the same output column across the"}
+{"type":"text","text":"four residual streams. Each row retains the original Q4_0 byte decoding,"}
+{"type":"text","text":"32-lane strided FMA sequence and shared reduction tree (16, 8, 4, 2, 1)."}
+{"type":"text","text":"Projection outputs, refined sigmoid results and products each cross an"}
+{"type":"text","text":"invocation boundary through workgroup memory before their next consumer."}
+{"type":"text","text":"Products sum in stream order and use the same refined division. No projection"}
+{"type":"text","text":"precision or representation changes. It removes the up-projection output and"}
+{"type":"text","text":"one dispatch compared with the prior fused-mix candidate. Performance remains"}
+{"type":"text","text":"unproved until a matched complete request passes."}
+{"type":"break"}
+{"type":"text","text":"CPU checks:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-node-tests.js tests/kernels/hyper-connection-up-contract.test.js tests/kernels/hyper-connection-up-boundary.test.js tests/inference/hyper-connection-mix-branch-wiring.test.js tests/inference/hyper-connection-layer-wiring.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"In a coordinated clean physical GPU window only:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tests/kernels/hyper-connection-up-gpu.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This bounded synthetic test requires exact output bits against both the original"}
+{"type":"text","text":"three-dispatch chain and `q4_0_gemv` plus the prior fused-mix kernel. Twelve cases"}
+{"type":"text","text":"cover immediate, recorded, prepared and repeated prepared output at ranks"}
+{"type":"text","text":"32/352/320 and widths 65/257/2560. It admits at most 8 MiB of observed GPUBuffer"}
+{"type":"text","text":"allocations and requires explicit zero-byte retirement before device destruction."}
+{"type":"text","text":"It is not learned-model parity or performance qualification."}

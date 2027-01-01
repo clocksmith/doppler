@@ -1,0 +1,66 @@
+{"type":"document","version":1,"sha256":"8f2d41a2fe8b42d798a409ae56d6b7f62d9d5f7b9fb1b66a21d60950c047cb42","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a New Pipeline Family or ModelType Ecosystem"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a fundamentally new pipeline family and expose it cleanly through Doppler's runtime and public surfaces."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The model does not fit an existing pipeline family."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You need a new `modelType`, pipeline implementation, API barrel, and possibly a new subpath export."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Full vertical slice"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest and schema fields that identify the new `modelType`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/<family>/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/registry.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Public API barrels such as `src/<family>/index.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`package.json` exports"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"API docs under `docs/api/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Command surface work if the family needs new command semantics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tests and API-doc synchronization"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Confirm the work cannot be expressed as [composite-model-family.md](composite-model-family.md)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Define the manifest and config contract, usually starting with [07-manifest-runtime-field.md](07-manifest-runtime-field.md)."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Implement the pipeline and register it through `registerPipeline(...)`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add the public subpath barrel and any required root or subpath exports."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Update `package.json` exports and API docs."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Add [11-wgsl-kernel.md](11-wgsl-kernel.md), [12-command-surface.md](12-command-surface.md), or [15-kvcache-layout.md](15-kvcache-layout.md) if the new family requires them."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Add tests, sync API docs, and verify end-to-end execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run api:docs:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:unit`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one end-to-end pipeline load and execution path"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If new commands are involved, verify browser and Node parity or explicit fail-closed behavior"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Registering the pipeline factory but forgetting the public API barrel or package export."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding a new public export without updating `.d.ts` and API docs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forcing the new pipeline onto the root surface without deciding whether it should live on a dedicated subpath."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Leaving `modelType` support half-implemented between manifest, registry, and runtime loading."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[12-command-surface.md](12-command-surface.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[15-kvcache-layout.md](15-kvcache-layout.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/registry.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`package.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../architecture.md](../architecture.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../api/index.md](../api/index.md)"}

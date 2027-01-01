@@ -1,0 +1,16 @@
+{"type":"document","version":1,"sha256":"7520706ee3f119f82fd8618b805cf9a72fe430fc6c036bd128c63efb812422f8","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Git Version Control Fundamentals"}
+{"type":"break"}
+{"type":"text","text":"Git is a distributed version control system designed to handle projects of any scale with speed and data integrity."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Core Concepts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Repository**: The complete history and object database storing blobs, trees, commits, and tags."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Commit**: An immutable snapshot of the repository state identified by a cryptographic SHA hash."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Branches**: Movable lightweight pointers to commits. The default branch is typically named `main`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Working Tree vs Staging Index**: The working tree contains files modified locally on disk. The staging area (`git add`) prepares changes into the next proposed snapshot."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Important Operations"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`git commit -m \"message\"`: Persists staged changes into an immutable new commit node."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`git merge`: Joins two development histories together, creating a merge commit when histories have diverged."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`git rebase`: Replays local commits on top of another base tip to maintain a linear project history."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`git checkout --detach`: Moves HEAD directly to a commit rather than following a branch name."}

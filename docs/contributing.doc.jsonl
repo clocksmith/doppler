@@ -1,0 +1,15 @@
+{"type":"document","version":1,"sha256":"2ec07cb8b71c4908b55453766600d60509e8838dccb2b9c99ee943ab1517932d","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Contributing"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Workflow and repository rules: [AGENTS.md](../AGENTS.md). Verified changes are"}
+{"type":"text","text":"  committed and pushed straight to `main`; there are no pull requests or"}
+{"type":"text","text":"  pre-merge reviews. `CLAUDE.md` and `GEMINI.md` are symlinks to `AGENTS.md`,"}
+{"type":"text","text":"  and `skills/` is the canonical skill registry."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Which checks to run, and what CI runs: [testing runbook](testing-runbook.md)"}
+{"type":"text","text":"  (the tier table in [AGENTS.md](../AGENTS.md#style-guides) is the short form)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run `npm run agents:verify` only when the conditions in"}
+{"type":"text","text":"  [AGENTS.md](../AGENTS.md#agent-instruction--skills-parity-required) apply"}
+{"type":"text","text":"  (symlinks, `skills/` entries, or listed AGENTS.md headings change)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmark and comparison claims: [benchmark methodology](benchmark-methodology.md)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Public priorities and where to pick work: [Project goals](../README.md#current-priorities)"}
+{"type":"text","text":"  and [GitHub issues](https://github.com/clocksmith/doppler/issues)."}

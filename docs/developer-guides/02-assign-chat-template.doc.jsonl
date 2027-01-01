@@ -1,0 +1,51 @@
+{"type":"document","version":1,"sha256":"0a003b7960da12e946b958eac822b0f8634b98185a997d92f12a5ac0eeb79908","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Assign an Existing Chat Template"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Set a conversion config to emit one of Doppler's built-in chat template types."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The model already fits one of the built-in template styles."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You do not need to implement a new formatter."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON only"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/<family>/<model>.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Re-converted artifacts if the template should appear in emitted manifests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Check the built-in keys in `src/inference/pipelines/text/generator/request/chat-format.js`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Set `inference.chatTemplate.type` and `inference.chatTemplate.enabled` in the conversion config."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Re-run conversion if you need existing artifacts to pick up the new manifest value."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Run a debug pass with multi-turn messages and inspect the resulting prompt formatting."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Confirm the config uses one of the built-in keys in `CHAT_FORMATTERS`: `gemma`, `gemma4`, `llama3`, `gpt-oss`, `chatml`, `qwen`, `glmocr`, or `translategemma`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run a chat-style debug pass and inspect the prompt in verbose output or the emitted manifest"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Using a template key that is not in `CHAT_FORMATTERS`. Unknown keys throw `Unrecognized chat template type`; only a missing (`null`) type uses plaintext formatting."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting `\"enabled\": true`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Updating the config but not re-converting an existing artifact that should carry the template in `manifest.json`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[03-model-family-config.md](03-model-family-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[08-chat-template-formatter.md](08-chat-template-formatter.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/request/chat-format.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/gemma3/gemma-3-1b-it-q4k-ehf16-af32.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/conversion-plan.js` (reads the conversion config's `inference` block into the manifest)"}

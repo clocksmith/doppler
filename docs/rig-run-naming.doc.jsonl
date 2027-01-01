@@ -1,0 +1,41 @@
+{"type":"document","version":1,"sha256":"3a407a2c33eac6f11df6d3dc585fbb946caf045ebe9702fbe43041f6fe652e59","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Rig and Doppler Run"}
+{"type":"break"}
+{"type":"text","text":"Doppler Rig prepares models. A Capsule binds the signed implementation. Doppler"}
+{"type":"text","text":"Run verifies and executes it. These names replace Forge and Runtime as component"}
+{"type":"text","text":"names; compiler, runtime, and host remain useful technical descriptions."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current interfaces"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preparation command: `npm run rig:capsule -- --config <path>` or"}
+{"type":"text","text":"  `node tools/rig-model-capsule.js --config <path>` from the repository."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preparation implementation: `rigModelCapsule()` and `buildRigOptions()` in"}
+{"type":"text","text":"  `src/tooling/model-capsule-rig.js`; compiler entry: `runRigPipeline()`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Execution import: `dopplerx`. The `/run` alias of the former `doppler-gpu`"}
+{"type":"text","text":"  package was removed in `doppler-gpu` 0.7.0; `dopplerx` does not export it."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Injected execution core: `createDopplerRun()` and `RUN_CORE_VERSION`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Execution types: `DopplerRun`, `DopplerRunSession`, and `RunPorts`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Applications can continue using `openCapsule()` through `dopplerx/host`."}
+{"type":"break"}
+{"type":"text","text":"Rig is repository preparation tooling. This rename does not add a Rig compiler"}
+{"type":"text","text":"or signing authority to the browser execution package."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Compatibility"}
+{"type":"break"}
+{"type":"text","text":"`dopplerx/runtime`, `createDopplerRuntime`, `RUNTIME_CORE_VERSION`, and their"}
+{"type":"text","text":"existing types remain aliases of the same implementation."}
+{"type":"text","text":"`tools/forge-model-capsule.js` and old preparation exports continue to forward"}
+{"type":"text","text":"to Rig. The `forge:*` npm script aliases were removed on 2026-10-29; use"}
+{"type":"text","text":"`rig:capsule` and `rig:release-receipt`. Per-model Rig recipes (for example"}
+{"type":"text","text":"`src/config/forge/semantic-lowering/glimmer-30b-text.json`) run by passing"}
+{"type":"text","text":"`--recipe` or `--policy` to the matching tool in `tools/`. The old and new entrypoints have identical execution semantics."}
+{"type":"text","text":"These aliases do not restore the former Pack APIs or schemas."}
+{"type":"break"}
+{"type":"text","text":"Serialized schema IDs, `forgeVersion`, `runtimeConfig`, execution identities,"}
+{"type":"text","text":"model IDs, and configuration paths retain their spelling. Existing module paths"}
+{"type":"text","text":"that appear in retained evidence remain usable. Ordinary runtime terminology,"}
+{"type":"text","text":"including Node runtime and runtime configuration, is not a component brand."}
+{"type":"break"}
+{"type":"text","text":"Signed Capsules, historical reports, and published browser/Node starter archives"}
+{"type":"text","text":"retain their exact bytes. New source names are not a new qualified application"}
+{"type":"text","text":"release; adopting rebuilt package bytes requires separate installed acceptance."}

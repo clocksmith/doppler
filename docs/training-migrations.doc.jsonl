@@ -1,0 +1,63 @@
+{"type":"document","version":1,"sha256":"3496a097298bde8cfbe2f3d5adcd7c6c66257a24122e5231e4b3d7fb78e3f8e9","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Training Migrations"}
+{"type":"break"}
+{"type":"text","text":"Schema versions and metrics fields that changed. Commands, workload capsules and"}
+{"type":"text","text":"current support are in the [training handbook](training-handbook.md); run roots"}
+{"type":"text","text":"and artifacts are in the [artifact policy](training-artifact-policy.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current Schema Baseline"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"training command schema version is pinned to `1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"workload-capsule schema version is pinned to `1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`trainingSchemaVersion` must be `1` for training flows"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Legacy Training Fields"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"legacy training-only fields are valid only for `verify` with"}
+{"type":"text","text":"  `\"workload\":\"training\"` and for `bench` with `\"workload\":\"training\"` and"}
+{"type":"text","text":"  `\"workloadType\":\"training\"`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`forceResumeReason`, `forceResumeSource`, and `checkpointOperator` still require"}
+{"type":"text","text":"  `forceResume=true` on those flows"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Metrics Schema Migration Highlights"}
+{"type":"break"}
+{"type":"text","text":"Objective-aware metrics schema includes explicit unions for"}
+{"type":"text","text":"(`OBJECTIVE_SET` in `src/config/schema/training/training-metrics.schema.js`):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`cross-entropy`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`causal-lm-cross-entropy`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ul-stage1-joint`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ul-stage2-base`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`kd`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`triplet`"}
+{"type":"break"}
+{"type":"text","text":"dopplerx 0.2.0 writes kebab-case values. The older snake_case spellings"}
+{"type":"text","text":"(`cross_entropy`, `causal_lm_cross_entropy`, `ul_stage1_joint`,"}
+{"type":"text","text":"`ul_stage2_base`) are still accepted in workload capsules: the workload loader"}
+{"type":"text","text":"(`src/experimental/training/workloads.js`) maps them to kebab-case through"}
+{"type":"text","text":"`src/config/legacy-enum-values.js` after reading the bytes."}
+{"type":"break"}
+{"type":"text","text":"Each objective requires its own field set and rejects incompatible stage and objective mixes."}
+{"type":"break"}
+{"type":"text","text":"Distill objective config fields are enforced as required payload fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"KD (`objective=\"kd\"`): `distill_temperature`, `distill_alpha_kd`, `distill_alpha_ce`, `distill_loss_total`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"triplet (`objective=\"triplet\"`): `distill_triplet_margin`, `distill_triplet_active_count`"}
+{"type":"break"}
+{"type":"text","text":"Core replay context fields remain part of the metrics contract:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lr` / `effective_lr`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`seed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model_id`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime_profile`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`kernel_path`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`environment_metadata`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`memory_stats`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`build_provenance`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Migration Guidance"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"producers: emit required workload, checkpoint, eval, and artifact fields explicitly"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"consumers: treat missing required fields as invalid payloads"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"preserve deterministic content-hash semantics when introducing new fields"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prefer workload-capsule updates over new runtime-only flags"}

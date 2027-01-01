@@ -1,0 +1,58 @@
+{"type":"document","version":1,"sha256":"7a414be2b460a0111aa114853bd486c078b66bf842e30963776b8d6678491d17","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Debug Investigation Template"}
+{"type":"break"}
+{"type":"text","text":"Use this template for model failures, incoherent output, or conversion-vs-runtime investigations that span more than one run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Failure"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model/artifact:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"command:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"surface:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"runtime profile/config:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"observed output:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"classification:"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Trusted reference"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source runtime:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exact prompt text:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"token IDs:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic sampling tuple:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"early activation slice:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"output/logits slice:"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Boundary diff"}
+{"type":"break"}
+{"type":"columns","cells":[" Boundary "," Reference "," Doppler "," Verdict "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" embeddings ","  ","  ","  "]}
+{"type":"row","cells":[" post input norm ","  ","  ","  "]}
+{"type":"row","cells":[" Q/K/V pre-RoPE ","  ","  ","  "]}
+{"type":"row","cells":[" Q/K post-RoPE ","  ","  ","  "]}
+{"type":"row","cells":[" attention output ","  ","  ","  "]}
+{"type":"row","cells":[" FFN output ","  ","  ","  "]}
+{"type":"row","cells":[" final logits ","  ","  ","  "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"First divergent boundary"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"boundary:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"likely owner:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"evidence:"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Binary split"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"next control experiment:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"expected branch A:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"expected branch B:"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Conversion status"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"process exit:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"manifest present:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"expected shard set present:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"conversion report present:"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Conclusion"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"current best diagnosis:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"next smallest permanent probe or fix:"}

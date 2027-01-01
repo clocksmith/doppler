@@ -1,0 +1,73 @@
+{"type":"document","version":1,"sha256":"4023384d44d716de5328f3f2acac62a3160ce683104f6ba4f9791350302bad19","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a Runtime Profile"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a named runtime profile that changes behavior through JSON only."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You want a reusable `runtimeProfile` for CI, production, low-memory, trace, or model-specific tuning."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You do not need new schema fields or runtime code."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON only"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/runtime/profiles/<id>.json` (profiles are flat under `src/config/runtime/profiles/`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optional docs if the profile becomes a canonical workflow"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Copy the closest existing profile under `src/config/runtime/profiles/`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Set `id`, `name`, `description`, `intent`, `compatibleIntents`, `stability`, `owner`, `createdAtUtc`, and `extends`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Keep the `runtime` block minimal. Only set fields that differ from defaults or the parent profile."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Confirm discovery lists the new ID with `node src/cli/doppler-cli.js profiles --json`."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Use the new ID through `request.runtimeProfile` in a CLI or harness run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one command with the new profile ID:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js debug --config '{"}
+{"type":"code","text":"  \"request\": {"}
+{"type":"code","text":"    \"modelId\": \"gemma-3-270m-it-q4k-ehf16-af32\","}
+{"type":"code","text":"    \"workload\": \"inference\","}
+{"type":"code","text":"    \"runtimeProfile\": \"profiles/your-profile\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"run\": { \"surface\": \"auto\" }"}
+{"type":"code","text":"}'"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Equivalent CLI shorthand:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js debug \\"}
+{"type":"code","text":"  --config '{\"request\":{\"modelId\":\"gemma-3-270m-it-q4k-ehf16-af32\",\"workload\":\"inference\"},\"run\":{\"surface\":\"auto\"}}' \\"}
+{"type":"code","text":"  --runtime-profile profiles/your-profile"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Copying `default.json` wholesale instead of keeping the profile as a small override."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Omitting `compatibleIntents` or selecting a profile whose compatibility metadata excludes the normalized `request.intent`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Authoring `runtime.shared.tooling.intent`. Active intent belongs only to the normalized command request."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Putting behavior defaults in JS instead of schema or checked-in config JSON."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding ad hoc URL/UI knobs when the setting belongs in runtime config."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[03-model-family-config.md](03-model-family-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../config.md](../config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/config-style-guide.md](../style/config-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/runtime/profiles/default.json` (canonical empty base profile)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/runtime/doppler.schema.js` (single owner of canonical runtime defaults)"}

@@ -1,0 +1,46 @@
+{"type":"document","version":1,"sha256":"93a024af0953dc858b24be1b7c29044ab11601ddaeb9c6e2afd2594489ae35a8","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Track 1: Doppler F16 Evidence"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"Track 1 owns Doppler-side f16 lanes and frozen reference capture for:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`gemma-4-31b-it-text-q4k-ehf16-af16`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qwen 3.6 27B f16 sibling, using the existing Qwen 3.6 Q4K weight capsule"}
+{"type":"break"}
+{"type":"text","text":"Existing f32 lanes remain guardrails:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`gemma-4-31b-it-text-q4k-ehf16-af32`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen-3-6-27b-q4k-ehaf16` with `variantTag=q4k-ef16-af32`"}
+{"type":"break"}
+{"type":"text","text":"Track 1 does not change Doe/CSL lowering or existing f32 receipts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Status"}
+{"type":"break"}
+{"type":"columns","cells":[" Item "," Status "," Notes "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Gemma 4 31B af16 manifest, profile and transform "," Done "," See [Gemma 4 31B F16 compute target](gemma-4-31b-f16-activations.md#runtime-contract). "]}
+{"type":"row","cells":[" Gemma 4 31B af16 frozen reference "," Done, unretained "," Browser/WebGPU and Node/WebGPU decodes of `blue` and Doe fixture `r3-1-31b-doppler-frozen-af16` validation (`q4k-ehf16-af16`) were reported, but no receipt is committed; see [Decode Evidence](gemma-4-31b-f16-activations.md#decode-evidence). "]}
+{"type":"row","cells":[" Qwen 3.6 af32 guardrail "," Done "," Existing `qwen-3-6-27b-q4k-ehaf16` is the f32 lane despite the legacy model id. "]}
+{"type":"row","cells":[" Qwen 3.6 af16 manifest sibling "," Done "," Added `models/local/qwen-3-6-27b-q4k-eaf16/manifest.json` as a `weightsRef` sibling with f16 compute/session policy. "]}
+{"type":"row","cells":[" Qwen 3.6 af16 runtime profile "," Done "," Added experimental profile `profiles/qwen3-6-27b-f16-activations-probe`. "]}
+{"type":"row","cells":[" Qwen 3.6 af16 transform "," Done "," Added `useQwen36F16Activations` and a capability rule that routes the f16 lane onto f16 kernels. "]}
+{"type":"row","cells":[" Reference-run `weightsRef` preflight "," Done "," `run-program-bundle-reference.js` checks shared weight-capsule files for manifest-only siblings instead of requiring local shard copies. "]}
+{"type":"row","cells":[" Fixture-capture command docs "," Done "," `docs/cerebras-tsir-fixture-capture.md` has f32 and f16 commands with explicit output/report paths and Qwen L=3 capture. "]}
+{"type":"row","cells":[" Qwen 3.6 af16 frozen reference "," Done, unretained "," Node/WebGPU decodes coherent text ending in `blue`; Doe fixture `r3-2-27b-doppler-frozen-af16` validates with `q4k-eaf16`. No receipt is committed. "]}
+{"type":"row","cells":[" Qwen 3.6 af16 browser coherence "," Follow-up "," Browser attempt did not produce a report before manual stop; Node/WebGPU fixture and validator are bound. "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Guardrails"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Existing af32 manifests, fixture paths, and receipts are not overwritten."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`variantTag` is display metadata; dtype truth comes from `quantizationInfo` and session dtype fields."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qwen af16 must share the existing Qwen weight capsule through `weightsRef`; it must not duplicate shards."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Any af32 drift investigation is a separate artifact-only track until a reproducible command and receipt exist."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Open Contract Item"}
+{"type":"break"}
+{"type":"text","text":"The current Qwen 3.6 af32 manifest does not declare `artifactIdentity.shardSetHash`."}
+{"type":"text","text":"The af16 sibling pins the legacy target `artifactIdentity.weightCapsuleHash` as the"}
+{"type":"text","text":"shared shard identity, and runtime `weightsRef` validation accepts that target"}
+{"type":"text","text":"identity when `shardSetHash` is absent. The af16 frozen reference now carries"}
+{"type":"text","text":"and validates its explicit dtype profile."}

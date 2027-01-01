@@ -27,8 +27,8 @@ assert.deepEqual(validatePolicy(policy, scripts), []);
 for (const name of policy.behavior) assert.ok(scripts[name], `${name} must be an npm script`);
 
 // Glob semantics: ** crosses directories, * does not.
-assert.ok(globToRegExp('**/CATSCAN.md').test('CATSCAN.md'));
-assert.ok(globToRegExp('**/CATSCAN.md').test('src/gpu/CATSCAN.md'));
+assert.ok(globToRegExp('**/catscan.json').test('catscan.json'));
+assert.ok(globToRegExp('**/catscan.json').test('src/gpu/catscan.json'));
 assert.ok(globToRegExp('src/*.d.ts').test('src/index.d.ts'));
 assert.equal(globToRegExp('src/*.d.ts').test('src/gpu/device.d.ts'), false);
 assert.equal(globToRegExp('src/rules/**').test('src/rulesx/a.json'), false);
@@ -78,7 +78,7 @@ assert.ok(releaseEntries.includes('tests/config/model-release-platform.test.js')
 assert.ok(releaseEntries.includes('tests/tooling/production-release.test.js'), 'nested production-release:check is expanded');
 
 // Selection follows declared globs.
-assert.ok(selected(['src/gpu/CATSCAN.md']).includes('catscan:check'));
+assert.ok(selected(['src/gpu/catscan.json']).includes('catscan:check'));
 assert.ok(selected(['src/rules/inference/capability-transforms.rules.json']).includes('rules:bundle:check'));
 assert.ok(selected(['src/rules/inference/capability-transforms.rules.json']).includes('capability-policy:check'));
 assert.equal(selected(['src/rules/inference/capability-transforms.rules.json']).includes('catscan:check'), false);

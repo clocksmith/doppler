@@ -71,7 +71,7 @@ snapshot; deployments needing that threat model require an external monotonic
 anchor. Unseen revocations remain unknowable offline, and expired managed v3
 eligibility still fails closed. The preparation helper also accepts an explicit
 `retainedLocalUse` decision for the separately scoped
-[recipient-controlled local-use policy](../../docs/capsule-identity-migration.md#recipient-controlled-retained-local-use).
+[recipient-controlled local-use policy](../../docs/capsule-identity-migration.doc.jsonl#recipient-controlled-retained-local-use).
 The application must retain and choose that decision; downloading a Capsule does
 not create it. It does not bypass the managed Electron release coordinator's
 activation or revocation-snapshot requirements, and does not authorize delegation.
@@ -155,7 +155,7 @@ consumer types using only public package imports. Neither command proves
 physical Electron inference, Qwen quality, external operation, or revenue.
 
 For `--retain` prerequisites and what the bundle preserves, see
-[retain an installed-package bundle](../document-search/ENGINEERING.md#retain-an-installed-package-bundle).
+[retain an installed-package bundle](../document-search/ENGINEERING.doc.jsonl#retain-an-installed-package-bundle).
 From the retained `consumer/` directory, rerun `node electron-smoke.js` without
 rebuilding Doppler. The consumer contains only a signed synthetic Capsule, not the
 Qwen model. Its type check records the repository's TypeScript invocation
@@ -196,7 +196,7 @@ The externally captured source reference (see the workflow; Doppler is
 JavaScript-only and does not ship the capture script) and the repository tools
 `qualify-reranker-electron.js` and `build-reranker-evaluation-capsule.js` retain
 separate source-reference, model-qualification, build, and Capsule-execution
-artifacts. See [the evaluation workflow](../../docs/integration/reranker-evaluation.md).
+artifacts. See [the evaluation workflow](../../docs/integration/reranker-evaluation.doc.jsonl).
 The source reference is evaluation input, not a runtime dependency.
 
 Rerank qualification binds the actual input tokens, yes/no logits, scoring

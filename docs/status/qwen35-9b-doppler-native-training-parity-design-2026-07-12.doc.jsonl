@@ -1,0 +1,262 @@
+{"type":"document","version":1,"sha256":"a56fe15aa3b54294a376a0a9f8e7b55bb246c7e1b395c5a174dc4b4ef57a878f","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 9B Doppler-Native Training Parity Design"}
+{"type":"break"}
+{"type":"text","text":"This is a separate post-V12 mechanics experiment. It does not change, restart,"}
+{"type":"text","text":"or expand the frozen V12 data-lane matrix."}
+{"type":"break"}
+{"type":"text","text":"The task is completion-only WGSL repair. The student is"}
+{"type":"text","text":"`Qwen/Qwen3.5-9B` at revision"}
+{"type":"text","text":"`c202236235762e1c871ad0ccb60c8ee5ba337b9a`. There is no live V12 teacher:"}
+{"type":"text","text":"training targets are stored, compiler-accepted repaired WGSL spans. Gamma's"}
+{"type":"text","text":"PyTorch/ROCm trainer is the qualified reference backend; Doppler's native"}
+{"type":"text","text":"WebGPU/Vulkan trainer is the candidate backend."}
+{"type":"break"}
+{"type":"field","key":"The experiment follows Gamma SAME-R","space":" ","value":"different inner backends, matched rims."}
+{"type":"text","text":"It is not a claim that SAME-R selection is automated."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Causal boundary"}
+{"type":"break"}
+{"type":"text","text":"The intervention is the training backend and its declared precision bundle."}
+{"type":"text","text":"The model revision, tokenizer, source rows, row order, initial LoRA tensors,"}
+{"type":"text","text":"completion mask, target modules, optimizer equations, microstep budget,"}
+{"type":"text","text":"evaluation prompts, and artifact checks remain fixed."}
+{"type":"break"}
+{"type":"text","text":"WebGPU has no standard BF16 arithmetic path. Therefore the first numerical"}
+{"type":"text","text":"oracle is not the BF16 V12 run. It is a matched F16-storage/F32-accumulation"}
+{"type":"text","text":"reference in Gamma compared with Doppler's F16 frozen weights and F32"}
+{"type":"text","text":"activations, gradients, LoRA parameters, and optimizer state. A later BF16"}
+{"type":"text","text":"Gamma versus F16/F32 Doppler comparison is a backend-plus-precision bundle and"}
+{"type":"text","text":"may establish behavioral equivalence, not tensor identity."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Staged gates"}
+{"type":"break"}
+{"type":"columns","cells":[" Gate "," Matched operation "," Required evidence "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" F16 projection dX "," Same F16 weight bytes and F32 upstream gradient "," Both storage orientations finite and max absolute error at most `2e-6`; a perturbed-weight negative control must exceed `1e-4`. "]}
+{"type":"row","cells":[" Full-attention block "," Same one-layer inputs, LoRA tensors, masks, and loss seed "," Forward loss, every adapter gradient, and every updated adapter tensor compared against the reference; no missing or non-finite tensors. "]}
+{"type":"row","cells":[" Linear-attention block "," Same Qwen gated-delta projections, convolution state, recurrence, and loss seed "," Forward and backward parity for `in_proj_qkv`, `in_proj_z`, `in_proj_a`, `in_proj_b`, short convolution, recurrent state, norm, and output projection. "]}
+{"type":"row","cells":[" One Qwen microstep "," One frozen training row and identical initialized rank-32 adapter "," All seven module families produce finite gradients; adapter update cosine at least `0.999` and relative L2 error at most `0.02`. "]}
+{"type":"row","cells":[" Matched prefix "," Same ordered training-row prefix and AdamW state "," Equal consumed-prefix hash, optimizer-step count, no non-finite values, every expected adapter tensor changed, and adapter update cosine at least `0.995`. "]}
+{"type":"row","cells":[" Export and inference "," Same adapter tensors through PEFT and Doppler packages "," Name/shape mapping complete, tensor checksum lineage complete, coherent activation, and matched held-out completions under one decoder contract. "]}
+{"type":"row","cells":[" Sustained candidate "," Frozen training and external compiler evaluator "," Only after all earlier gates; capability remains separate from mechanics and still requires semantic-kernel evaluation for promotion. "]}
+{"type":"break"}
+{"type":"text","text":"The full-attention and linear-attention gates are deliberately separate."}
+{"type":"text","text":"Qwen 3.5 9B has 24 `linear_attention` layers and eight `full_attention`"}
+{"type":"text","text":"layers. Treating all 32 layers as ordinary attention would be a different"}
+{"type":"text","text":"model, not a backend port."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Implemented first slice"}
+{"type":"break"}
+{"type":"text","text":"Doppler commit `4ee6406f` adds:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"packed F16 frozen-weight input gradients with F32 accumulation;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"orientation coverage for both `W[K,N]` and `W[N,K]` layouts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stopped-gradient propagation that avoids allocating frozen base-weight and"}
+{"type":"text","text":"  embedding gradients;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"preservation of frozen F16 matrix storage in the native LoRA fixture;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an independent scalar browser oracle with a perturbed-weight negative"}
+{"type":"text","text":"  control; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a generated kernel digest and explicit registry variant."}
+{"type":"break"}
+{"type":"text","text":"Static kernel, registry, autograd, and training tests pass. The numerical"}
+{"type":"text","text":"browser oracle is now sealed from clean Doppler revision `ca0544b3` on the AMD"}
+{"type":"text","text":"WebGPU/Vulkan backend. Both storage orientations have maximum absolute error"}
+{"type":"text","text":"`5.960464477539063e-8` against the independent scalar calculation, below the"}
+{"type":"text","text":"frozen `2e-6` threshold. The perturbed-weight negative control changes the"}
+{"type":"text","text":"output by `0.06321442127227783`, above the required `1e-4`. The local receipt"}
+{"type":"text","text":"is `reports/training/native-parity/f16-matmul-backward-oracle.json`, SHA-256"}
+{"type":"text","text":"`8ce1e1672e06ba6f70d015dedc210917756ce6b7826512298098a5e114a4f5ac`."}
+{"type":"break"}
+{"type":"text","text":"This closes only the F16 projection-input-gradient gate. It does not exercise"}
+{"type":"text","text":"a Qwen block, a LoRA update, AdamW, export, inference, compiler capability, or"}
+{"type":"text","text":"semantic kernel correctness."}
+{"type":"break"}
+{"type":"text","text":"Two additional clean-revision oracles were first sealed at `00af4712`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The split `gate_proj`/`up_proj` LoRA oracle first rejected the candidate and"}
+{"type":"text","text":"  localized a real layout defect: `LoraAdapter.forward()` let matmul use its"}
+{"type":"text","text":"  default transposed-weight contract even though both adapter tensors are"}
+{"type":"text","text":"  stored `[K,N]`. The explicit `transposeB: false` fix makes every forward"}
+{"type":"text","text":"  intermediate and all four nonzero adapter-gradient families match the"}
+{"type":"text","text":"  scalar reference with worst error `2.9802322387695312e-8`. Its receipt is"}
+{"type":"text","text":"  `reports/training/native-parity/split-gate-up-lora-oracle.json`, SHA-256"}
+{"type":"text","text":"  `be4e5887ed1b2e87e25b307d31c4e11713d56ff161c82f687df10bc4c2edefc7`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The linear-attention component oracle covers causal Conv1D+SiLU and gated"}
+{"type":"text","text":"  RMSNorm forward behavior, their frozen-weight input/gate gradients, and"}
+{"type":"text","text":"  full-history recurrent gradients for query, key, value, log-decay, beta, and"}
+{"type":"text","text":"  initial state. All comparisons are finite and match their scalar references"}
+{"type":"text","text":"  with worst error `5.960464477539063e-8`. The preparation and"}
+{"type":"text","text":"  checkpoint/recompute extensions"}
+{"type":"text","text":"  below supersedes that first component receipt at the same local report path."}
+{"type":"break"}
+{"type":"text","text":"Neither receipt is a complete Qwen layer or optimizer update."}
+{"type":"break"}
+{"type":"text","text":"The Qwen full-attention-specific receipt is now sealed at clean revision"}
+{"type":"text","text":"`85d1842c`. The per-head split of the doubled Q projection into query"}
+{"type":"text","text":"and output gate is exact in both directions. Sigmoid output gating matches the"}
+{"type":"text","text":"scalar forward and backward with worst error `1.4901161193847656e-8`; its"}
+{"type":"text","text":"perturbed-gate control changes output by `0.00843888521194458`. A native"}
+{"type":"text","text":"recomputed-softmax causal GQA reverse pass also matches scalar query, grouped"}
+{"type":"text","text":"key, and grouped value gradients with worst error"}
+{"type":"text","text":"`5.960464477539063e-8`. The previously full-width-only RoPE backward now also"}
+{"type":"text","text":"implements Qwen's partial interleaved contract; its forward/backward errors are"}
+{"type":"text","text":"`1.4901161193847656e-8` and `7.450580596923828e-9`. Non-rotary dimensions are"}
+{"type":"text","text":"copied through rather than left as pooled bytes."}
+{"type":"text","text":"The composed exact-head-width slice then runs frozen F16 Q/K/V/O projections,"}
+{"type":"text","text":"rank-two Q/K/V/O LoRA deltas, offset Q/K RMSNorm, partial interleaved RoPE,"}
+{"type":"text","text":"causal GQA, and sigmoid output gating as one module. Its forward error is"}
+{"type":"text","text":"`7.450580596923828e-9` and its hidden-state gradient error is"}
+{"type":"text","text":"`9.313225746154785e-10`. Every Q/K/V/O adapter A/B gradient is finite and"}
+{"type":"text","text":"nonzero; the worst adapter-gradient comparison error is"}
+{"type":"text","text":"`1.6880221664905548e-9`. A `q_proj` LoRA-B perturbation changes the composed"}
+{"type":"text","text":"module output by `4.777684807777405e-7`, so the adapter path is observable."}
+{"type":"text","text":"The local receipt is"}
+{"type":"text","text":"`reports/training/native-parity/qwen-full-attention-backward-oracle.json`,"}
+{"type":"text","text":"SHA-256"}
+{"type":"text","text":"`167f09af1dbbba2dcb2cb54ad83423e381089464015a7a474e4c8fb2da6bd905`."}
+{"type":"text","text":"This closes the tiny full-attention forward/hidden/adapter-gradient mechanics,"}
+{"type":"text","text":"not the staged gate's loss, optimizer update, residual, or production-shape"}
+{"type":"text","text":"performance requirements."}
+{"type":"break"}
+{"type":"text","text":"A full decoder-layer composition is sealed separately at clean revision"}
+{"type":"text","text":"`925de161`. It adds Qwen's offset input RMSNorm, post-attention RMSNorm,"}
+{"type":"text","text":"attention and MLP residual branches, frozen F16 `gate_proj`, `up_proj`, and"}
+{"type":"text","text":"`down_proj`, and GPU-resident gated-SiLU backward. All seven V12 adapter"}
+{"type":"text","text":"families (`q`, `k`, `v`, `o`, `gate`, `up`, and `down`) participate in one"}
+{"type":"text","text":"forward/backward graph. The forward and hidden-gradient errors are"}
+{"type":"text","text":"`9.5367431640625e-7` and `9.238719940185547e-7`; all fourteen adapter A/B"}
+{"type":"text","text":"gradient tensors are finite and nonzero, with worst comparison error"}
+{"type":"text","text":"`2.7120113372802734e-6`. A `down_proj` LoRA-B perturbation changes the layer"}
+{"type":"text","text":"output by `3.223121166229248e-5`. The clean receipt is"}
+{"type":"text","text":"`reports/training/native-parity/qwen-full-decoder-backward-oracle.json`,"}
+{"type":"text","text":"SHA-256"}
+{"type":"text","text":"`5bbc19a22c5dc8dcd08acf5a8314a3c4d6d6dbab6e710a9d33dea507e36ff9e5`."}
+{"type":"text","text":"It uses Qwen's exact head width and partial-rotary geometry with a tiny hidden"}
+{"type":"text","text":"width and head count. It does not establish production-shape memory or speed."}
+{"type":"break"}
+{"type":"text","text":"The first completion-masked loss/backward/update composition is sealed at"}
+{"type":"text","text":"clean revision `190511b7`. It runs frozen F16 token embedding, one full Qwen"}
+{"type":"text","text":"decoder layer, final offset RMSNorm, the frozen F16 LM head, softmax and"}
+{"type":"text","text":"completion-only cross entropy, all fourteen Q/K/V/O/gate/up/down rank-two LoRA"}
+{"type":"text","text":"gradients, and one decoupled AdamW update. All adapter gradients are finite and"}
+{"type":"text","text":"nonzero, every adapter parameter changes, and the GPU mean-loss error against"}
+{"type":"text","text":"the independent scalar calculation is `2.384185791015625e-7`. Recomputing the"}
+{"type":"text","text":"same loss without masking the prompt changes the mean by"}
+{"type":"text","text":"`0.031296690305074204`, so the completion mask is observable. The clean"}
+{"type":"text","text":"receipt is"}
+{"type":"text","text":"`reports/training/native-parity/qwen-hybrid-sft-microstep-oracle.json`,"}
+{"type":"text","text":"SHA-256"}
+{"type":"text","text":"`4792e9c80c17c1d0d8b19d22ff255b459919c0c8997aa42f1a8eb75a1fe419be`."}
+{"type":"text","text":"This is a tiny one-layer, rank-two integration receipt. The staged one-Qwen-"}
+{"type":"text","text":"microstep gate remains blocked until an identical initialized rank-32 adapter"}
+{"type":"text","text":"is compared tensor-by-tensor with the Gamma reference backend."}
+{"type":"break"}
+{"type":"text","text":"PEFT adapter ingestion is separately sealed at clean revision `e923117a`."}
+{"type":"text","text":"The oracle reads the completed seed-11 V12 anchor adapter, validates the exact"}
+{"type":"text","text":"24-linear/eight-full layer topology, transposes PEFT A/B storage into Doppler's"}
+{"type":"text","text":"live `[input,rank]`/`[rank,output]` contract, and round-trips the normalized"}
+{"type":"text","text":"tensors through Doppler safetensors. All 256 tensors, 128 pairs, and"}
+{"type":"text","text":"58,195,968 F32 values retain the canonical digest"}
+{"type":"text","text":"`d07dac6c88db1e05277ef6fd9f948e76638aa9dfff55227c776137474c7ac213`."}
+{"type":"text","text":"The receipt is"}
+{"type":"text","text":"`reports/training/native-parity/qwen35-9b-peft-adapter-import-oracle.json`,"}
+{"type":"text","text":"SHA-256"}
+{"type":"text","text":"`5ec789ab8f44da3216ee90d97a8934e5c1eb19206272fe83919afe392ef92dbd`."}
+{"type":"text","text":"This proves format, topology, and transpose fidelity for one completed adapter."}
+{"type":"text","text":"It does not substitute that trained adapter for a matched initialization, and"}
+{"type":"text","text":"it does not establish production-geometry GPU upload or inference."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Known blocking gaps"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Scalar reverse-mode references now cover the Qwen recurrent gated-delta"}
+{"type":"text","text":"  state transition, causal depthwise convolution plus SiLU, Q/K L2"}
+{"type":"text","text":"  normalization, the `a`/`b` parameter transforms, and gated RMSNorm."}
+{"type":"text","text":"  Central finite differences check every input, weight, and initial-state"}
+{"type":"text","text":"  gradient. Candidate WebGPU kernels now implement and numerically verify the"}
+{"type":"text","text":"  QKV split, Q/K L2 normalization and head repeat, value split, log-decay and"}
+{"type":"text","text":"  beta transforms, causal Conv1D+SiLU, gated RMSNorm, and their required"}
+{"type":"text","text":"  frozen-weight input gradients. A separate full-history recurrent candidate"}
+{"type":"text","text":"  implements query, key, value, log-decay, beta, and initial-state gradients"}
+{"type":"text","text":"  for the tiny oracle. It is intentionally not the production algorithm:"}
+{"type":"text","text":"  retaining every recurrent state is infeasible at Qwen 9B dimensions."}
+{"type":"text","text":"  A scalar checkpoint/recompute schedule now reproduces the full-history"}
+{"type":"text","text":"  forward state and every backward gradient exactly. For 640 tokens, 32 heads,"}
+{"type":"text","text":"  128 key/value dimensions, and interval 32, its active recurrence-state"}
+{"type":"text","text":"  footprint is 28,311,552 F32 elements versus 336,068,608 for full history."}
+{"type":"text","text":"  The combined GPU receipt is sealed at clean revision `04e139b1`. In addition"}
+{"type":"text","text":"  to the isolated checks, it composes projected QKV/Z/A/B through causal"}
+{"type":"text","text":"  Conv1D+SiLU, preparation, checkpointed recurrence, and gated RMSNorm, then"}
+{"type":"text","text":"  propagates one gradient through that entire chain. Forward output, final"}
+{"type":"text","text":"  state, and QKV/Z/A/B/initial-state gradients match the scalar composition"}
+{"type":"text","text":"  with worst error `3.5762786865234375e-7`. A second composed slice adds the"}
+{"type":"text","text":"  exact F16 `[out,in]` input and output projection contract and returns the"}
+{"type":"text","text":"  hidden-state gradient; its hidden-gradient error is"}
+{"type":"text","text":"  `6.984919309616089e-10`. The recurrent schedule includes state carry across"}
+{"type":"text","text":"  two blocks. Residuals, decoder pre-normalization, MLP, full attention, and"}
+{"type":"text","text":"  complete decoder-layer integration remain absent."}
+{"type":"text","text":"  The updated local component receipt is"}
+{"type":"text","text":"  `reports/training/native-parity/qwen-linear-attention-backward-oracle.json`,"}
+{"type":"text","text":"  SHA-256"}
+{"type":"text","text":"  `bed5e7f7adc48aaf71118964bc0c37fb308b4d5369798a193ab909bef9341e8a`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A linear-attention decoder-layer composition is sealed at clean revision"}
+{"type":"text","text":"  `925de161`. It adds the same input/post-attention offset RMSNorm, residual,"}
+{"type":"text","text":"  and shared MLP contract around checkpointed gated-delta recurrence. Forward,"}
+{"type":"text","text":"  final-state, hidden-gradient, and initial-state-gradient errors are at most"}
+{"type":"text","text":"  `1.7881393432617188e-7`. All six `gate`/`up`/`down` LoRA A/B gradients are"}
+{"type":"text","text":"  finite and nonzero. A `down_proj` LoRA-B perturbation changes layer output by"}
+{"type":"text","text":"  `1.8775463104248047e-5`. The receipt is"}
+{"type":"text","text":"  `reports/training/native-parity/qwen-linear-decoder-backward-oracle.json`,"}
+{"type":"text","text":"  SHA-256"}
+{"type":"text","text":"  `5871c629ba0293172796f73243a5312a09ac5ad37695427ed5023254cb6abbfd`."}
+{"type":"text","text":"  This is a tiny layer-mechanics receipt, not production geometry or a"}
+{"type":"text","text":"  multi-layer graph."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cross-layer routing and backward now pass for one complete pattern period:"}
+{"type":"text","text":"  `linear_attention`, `linear_attention`, `linear_attention`, then"}
+{"type":"text","text":"  `full_attention`. The clean `fb3738aa` receipt compares the composed GPU"}
+{"type":"text","text":"  graph against independent scalar layer composition. Hybrid forward error is"}
+{"type":"text","text":"  `7.152557373046875e-7`, input-hidden gradient error is"}
+{"type":"text","text":"  `2.384185791015625e-7`, and the worst comparison is the first linear layer's"}
+{"type":"text","text":"  recurrent initial-state gradient at `5.7220458984375e-6`, below the frozen"}
+{"type":"text","text":"  `5e-5` threshold. All layer-local V12 adapter gradients are finite and"}
+{"type":"text","text":"  nonzero. The receipt is"}
+{"type":"text","text":"  `reports/training/native-parity/qwen-hybrid-decoder-backward-oracle.json`,"}
+{"type":"text","text":"  SHA-256"}
+{"type":"text","text":"  `ddf39c9fd09c18094c7f3144525ee19ce3be576862c588e7414826e59888be80`."}
+{"type":"text","text":"  This validates one tiny four-layer period, not all 32 production-width"}
+{"type":"text","text":"  layers or cross-layer activation checkpointing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Native optimizer semantics now include actual decoupled AdamW. Before"}
+{"type":"text","text":"  `6f9b46c8`, `AdamOptimizer` executed Adam even when the workload declared"}
+{"type":"text","text":"  `type: adamw`; `weightDecay` never reached the kernel. The fixed two-step"}
+{"type":"text","text":"  oracle matches scalar parameters and both moment tensors with worst error"}
+{"type":"text","text":"  `2.9802322387695312e-8`. Its matched zero-decay control differs by"}
+{"type":"text","text":"  `1.6003847122192383e-4`, proving the configured decay is active. The clean"}
+{"type":"text","text":"  receipt is `reports/training/native-parity/adamw-optimizer-oracle.json`,"}
+{"type":"text","text":"  SHA-256"}
+{"type":"text","text":"  `ebceac348572640b1fae7fa4c8030b7aa6a22090201bf1adff1bf80504f5d577`."}
+{"type":"text","text":"  This closes two-step optimizer mechanics only; accumulation and resume still"}
+{"type":"text","text":"  need their own parity receipts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Separate `gate_proj` and `up_proj` LoRA plus gated-SiLU backward is sealed at"}
+{"type":"text","text":"  the block-mechanics boundary and is now also exercised inside the tiny"}
+{"type":"text","text":"  completion-masked microstep."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Full attention now has both its Q/K/V/O module oracle and a composed"}
+{"type":"text","text":"  attention/MLP/residual decoder-layer oracle covering every V12 LoRA family."}
+{"type":"text","text":"  A tiny matched scalar loss and optimizer update also passes. The staged gate"}
+{"type":"text","text":"  still needs the exact initialized rank-32 adapter and Gamma-backend"}
+{"type":"text","text":"  comparison."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Gradient checkpointing is not qualified for the Qwen hybrid graph."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cross-layer backward passes one tiny three-linear/one-full period. The full"}
+{"type":"text","text":"  32-layer production-width graph and cross-layer activation checkpointing are"}
+{"type":"text","text":"  not yet qualified."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exact PEFT ingestion and Doppler-format round trip pass for one completed"}
+{"type":"text","text":"  V12 adapter. The parity experiment still needs a matched initial rank-32"}
+{"type":"text","text":"  adapter generated before either backend's first update, production-geometry"}
+{"type":"text","text":"  GPU upload, and PEFT-compatible export parity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Sustained AdamW accumulation and resume have not run on Qwen 9B."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler-native inference for the trained adapter remains separate from base"}
+{"type":"text","text":"  F16 inference and from the mixed-Q4 artifact (rejected when this was written;"}
+{"type":"text","text":"coherent on the fixed prompt under Doppler 0.4.9, see the"}
+{"type":"text","text":"[canonical status](qwen35-9b-metal-status.md))."}
+{"type":"break"}
+{"type":"text","text":"Until those gaps close, `qwen-3-5-9b-hf-bf16` remains registered as requiring"}
+{"type":"text","text":"an external trainer. The machine-readable design is"}
+{"type":"text","text":"[qwen35-9b-doppler-native-training-parity-design-2026-07-12.json](qwen35-9b-doppler-native-training-parity-design-2026-07-12.json)."}

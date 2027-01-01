@@ -4,9 +4,9 @@ Task-specific protocol docs loaded by skills on demand. These are NOT loaded for
 
 | Document | Skills | Purpose |
 |----------|--------|---------|
-| [conversion-protocol.md](./conversion-protocol.md) | `doppler-convert` | Conversion triage + promotion gate |
-| [debug-protocol.md](./debug-protocol.md) | Reference | Inference debug ladder |
-| [benchmark-protocol.md](./benchmark-protocol.md) | `doppler-bench`, `doppler-perf` | Vendor benchmark registry |
-| [qwen3-debug-benchmark-protocol.md](./qwen3-debug-benchmark-protocol.md) | `doppler-bench`, `doppler-perf` | Qwen 3.5 artifact, correctness, and compare-lane guardrails |
-| [hardware-notes.md](./hardware-notes.md) | All inference skills | GPU memory assumptions |
-| [tooling-surface.md](./tooling-surface.md) | Reference | Public vs internal tooling boundary |
+| [conversion-protocol.doc.jsonl](./conversion-protocol.doc.jsonl) | `doppler-convert` | Conversion triage + promotion gate |
+| [debug-protocol.doc.jsonl](./debug-protocol.doc.jsonl) | Reference | Inference debug ladder |
+| [benchmark-protocol.doc.jsonl](./benchmark-protocol.doc.jsonl) | `doppler-bench`, `doppler-perf` | Vendor benchmark registry |
+| [qwen3-debug-benchmark-protocol.doc.jsonl](./qwen3-debug-benchmark-protocol.doc.jsonl) | `doppler-bench`, `doppler-perf` | Qwen 3.5 artifact, correctness, and compare-lane guardrails |
+| [hardware-notes.doc.jsonl](./hardware-notes.doc.jsonl) | All inference skills | GPU memory assumptions |
+| [tooling-surface.doc.jsonl](./tooling-surface.doc.jsonl) | Reference | Public vs internal tooling boundary |

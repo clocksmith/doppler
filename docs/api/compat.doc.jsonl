@@ -1,0 +1,133 @@
+{"type":"document","version":1,"sha256":"846792662c18b8b6ac1538a02a92798dca385806a746715e8bfda3966674a633","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Compatibility API"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"`dopplerx/compat` preserves the former manifest-loading application facade"}
+{"type":"text","text":"while supported production models migrate to signed Capsules. It exports `dr`,"}
+{"type":"text","text":"`doppler`, `load`, `open`, `generate`, `openCapsule`, and provider construction."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { dr } from 'dopplerx/compat';"}
+{"type":"code","text":""}
+{"type":"code","text":"const session = await dr.open('qwen3-0.8b');"}
+{"type":"code","text":"const result = await session.generate('Describe WebGPU briefly');"}
+{"type":"code","text":"await session.close();"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This route is explicit compatibility, not the default production authority."}
+{"type":"text","text":"New integrations should import `dopplerx` and execute signed Capsules. The"}
+{"type":"text","text":"compatibility `openCapsule()` still requires explicit signer trust and rejects"}
+{"type":"text","text":"behavior-changing `modelLoadOptions`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Enum spellings (0.2.0)"}
+{"type":"break"}
+{"type":"text","text":"Since 0.2.0 this facade, like every entry point, emits kebab-case enum values and"}
+{"type":"text","text":"still reads the 0.1.x snake_case spellings in manifests, runtime configs and"}
+{"type":"text","text":"provider policies. The changed values and how long each old spelling is read"}
+{"type":"text","text":"are in [Migrating to 0.2.0](migration-0.2.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Streaming inspection"}
+{"type":"break"}
+{"type":"text","text":"Models returned by `dr.load()` expose"}
+{"type":"text","text":"`model.inspect.generate(prompt, { policyId, generation, onEvent })`. While the"}
+{"type":"text","text":"promise is pending, `onEvent` receives ordered `{ type: 'token', tokenId, index }`"}
+{"type":"text","text":"events, including the first generated token and stop tokens. These observations"}
+{"type":"text","text":"preserve the selected decode batching and do not request extra GPU readbacks."}
+{"type":"text","text":"Policies that already capture selected-token probabilities add an optional `token`"}
+{"type":"text","text":"record to each live event; it is the same record retained by the completed receipt."}
+{"type":"break"}
+{"type":"text","text":"Buffer IDs and decode them together with `model.advanced.decodeTokenIds(ids)`;"}
+{"type":"text","text":"individual tokens can contain incomplete Unicode bytes or context-sensitive"}
+{"type":"text","text":"spacing. Doppler's [web page](../../observatory/public/workspace.js) shows each"}
+{"type":"text","text":"event's `token.text` record and redraws at most once per animation frame."}
+{"type":"break"}
+{"type":"text","text":"The promise returns the completed inspection receipt, also delivered as"}
+{"type":"text","text":"`{ type: 'inspection-complete', receipt }`. Its `outputText` is authoritative."}
+{"type":"text","text":"`receipt.inputTokenIds` holds the exact IDs prefilled before the first generated"}
+{"type":"text","text":"token, or `null` when a pipeline does not report them."}
+{"type":"break"}
+{"type":"text","text":"Inspection accepts text, a chat-message array, or `{ messages: [...] }` using the"}
+{"type":"text","text":"same chat formatter as generation. Structured history is snapshotted before"}
+{"type":"text","text":"execution. Its fingerprint uses the actual prefilled IDs when reported, otherwise"}
+{"type":"text","text":"the existing tokenizer/template helper with the resolved chat-template setting."}
+{"type":"text","text":"Plain-string fingerprints retain their earlier raw-text convention. A structured"}
+{"type":"text","text":"receipt's exact prefix can be replayed for a branch without re-tokenizing history."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Recording part of a run"}
+{"type":"break"}
+{"type":"text","text":"Policies that record model activity (`activationTrace.activityMaxBytes`) declare"}
+{"type":"text","text":"what they record in `activationTrace.activitySelection` and, per capture kind, in"}
+{"type":"text","text":"`activationTrace.activityRoleMaxBytes`. A request can record less with"}
+{"type":"text","text":"`model.inspect.generate(prompt, { policyId, capture })`:"}
+{"type":"break"}
+{"type":"columns","cells":[" `capture` field "," Meaning "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `roles` "," Capture kinds to keep, for example `['attention-query', 'kv-key']`. `[]` keeps none. The kinds are listed in [`activity-stages.json`](../../src/config/inspection/activity-stages.json). "]}
+{"type":"row","cells":[" `layers` "," Layer indexes to keep. Model-level captures such as `logits` have no layer and are unaffected. "]}
+{"type":"row","cells":[" `tokens` "," `{ from, to }` token positions to keep, counted from the first prompt token; `to` is exclusive and `null` means no end. "]}
+{"type":"row","cells":[" `maxBytes` "," A smaller budget for the whole activity recording. "]}
+{"type":"row","cells":[" `roleMaxBytes` "," A budget for one kind, for example `{ logits: 4194304 }`. "]}
+{"type":"break"}
+{"type":"text","text":"Omitted or `null` fields keep the policy's value. A request only narrows: a kind,"}
+{"type":"text","text":"layer, token range or budget outside the policy fails before the run starts, as"}
+{"type":"text","text":"does `capture` on a policy that records no activity. Layer outputs are recorded"}
+{"type":"text","text":"by every activity policy and are not part of this selection. Selection changes"}
+{"type":"text","text":"what is read back and kept, not how the model executes: the same prompt and"}
+{"type":"text","text":"sampling give the same tokens with any selection."}
+{"type":"break"}
+{"type":"text","text":"Two kinds of capture are not cut exactly as asked, because cutting them would make"}
+{"type":"text","text":"a view wrong rather than smaller:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keys and values (`kv-key`, `kv-value`) keep every token before a token range's"}
+{"type":"text","text":"  start. Attention at a later token reads all of them."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed per-layer parameters (`linear-a-log`, `linear-dt-bias`) are recorded once"}
+{"type":"text","text":"  per layer, whatever the token range, and marked `metadata.constant`."}
+{"type":"break"}
+{"type":"text","text":"The receipt's `activationTrace.activity` says what was left out. `selection` is"}
+{"type":"text","text":"the resolved selection. `coverage` has one entry per kind the run attempted:"}
+{"type":"text","text":"`captured` and `capturedBytes`; `dropped` and `firstDroppedToken` for captures"}
+{"type":"text","text":"that did not fit a budget (each dropped frame's `metadata.limit` names"}
+{"type":"text","text":"`activityMaxBytes` or `activityRoleMaxBytes`); `failed`; `reused` for repeats of"}
+{"type":"text","text":"a fixed value already recorded; and `notSelected` counts by the rule that left"}
+{"type":"text","text":"them out (`role`, `layer` or `token`). A capture left out by selection takes no"}
+{"type":"text","text":"frame and no budget."}
+{"type":"break"}
+{"type":"text","text":"To continue from an exact token boundary, pass `inputTokenIds` instead of relying"}
+{"type":"text","text":"on `prompt` tokenization: `model.inspect.generate(prompt, { inputTokenIds })`."}
+{"type":"text","text":"Every generation starts from cleared attention and recurrent state, so prefilling"}
+{"type":"text","text":"`receipt.inputTokenIds`, the generated IDs before a position and a replacement ID"}
+{"type":"text","text":"restores the state after that replacement and samples what follows; `prompt`"}
+{"type":"text","text":"remains the receipt label. The run fails if the pipeline did not prefill exactly"}
+{"type":"text","text":"those IDs, and the fingerprint's `promptTokenIds` records them. Never rebuild the"}
+{"type":"text","text":"prefix from displayed text, which may tokenize differently. Replay prefills the"}
+{"type":"text","text":"prefix in one pass rather than one token at a time, so numerics may differ"}
+{"type":"text","text":"slightly from the original decode."}
+{"type":"text","text":"Aborted and failed runs do not emit completion. Callbacks are synchronous; a"}
+{"type":"text","text":"callback exception rejects generation and uses its normal cleanup path. Pass"}
+{"type":"text","text":"an `AbortSignal` through `generation.signal` to cancel, and retain any partial"}
+{"type":"text","text":"display separately from completed evidence."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Projecting recorded layer outputs"}
+{"type":"break"}
+{"type":"text","text":"`model.inspect.projectLayerOutputs({ vectors, topK })` passes hidden-state"}
+{"type":"text","text":"vectors through the loaded model's own final normalization and output head and"}
+{"type":"text","text":"returns the `topK` candidates for each, with softmax probabilities over the"}
+{"type":"text","text":"whole vocabulary. Pass the `values` of recorded `layer-output` frames as"}
+{"type":"text","text":"`Float32Array`s of the model's hidden size, up to 64 per call, with `topK` from"}
+{"type":"text","text":"1 to 64."}
+{"type":"break"}
+{"type":"text","text":"The result has `schema: \"doppler.layer-projection/v1\"` and"}
+{"type":"text","text":"`projection.kind: \"projected\"`. A projection estimates what a vector leans"}
+{"type":"text","text":"toward; it is not a token the model produced at that layer, and earlier layers"}
+{"type":"text","text":"were not trained to be read this way. The last layer's vector at a position"}
+{"type":"text","text":"reproduces that step's logits. The call does not read or change sequence state"}
+{"type":"text","text":"and fails for hyper-connection models and paired-precision execution plans."}
+{"type":"field","key":"Physical evidence","space":" ","value":"`tests/inference/hidden-projection-gpu.test.js` on a"}
+{"type":"text","text":"synthetic head; no full-model qualification is claimed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Code pointers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Compatibility entrypoint](../../src/index.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Doppler Run API](root.md)"}

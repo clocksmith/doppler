@@ -1,0 +1,46 @@
+{"type":"document","version":1,"sha256":"2cb08fe8966bba1031cbd3d5add4d3d28e3c8b75d7611d4770636b6ff1e9e0d6","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Cleanup review"}
+{"type":"break"}
+{"type":"text","text":"The [April 2026 sweep log](archive/loop-sweep-2026-04.md) is retained"}
+{"type":"text","text":"as historical evidence. Its test counts, dirty-file observations, skip lists,"}
+{"type":"text","text":"and claims of unused code describe those runs, not the current checkout."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current review (2026-10-15)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Removed 283 TypeScript-confirmed unused import bindings from the CLI,"}
+{"type":"text","text":"  artifact identity, text generator, and generator text helpers. Function"}
+{"type":"text","text":"  bodies and exports are unchanged; declared device initialization is retained."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run source:unused:check` checks the implementations listed in"}
+{"type":"text","text":"  `tsconfig.source-unused.json`. Expand that list as modules are cleaned."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The kernel-path builder has no repository importer or package export, and"}
+{"type":"text","text":"  the declared computed-dependency policy names no loader for it. However,"}
+{"type":"text","text":"  `tools/policies/source-architecture-policy.json` explicitly retains"}
+{"type":"text","text":"  `tooling/kernel-path-builder/index.js` as an operator-loaded standalone"}
+{"type":"text","text":"  entrypoint. That capability is now documented in `docs/agents/tooling-surface.md` and exercised by"}
+{"type":"text","text":"  `tests/tooling/kernel-path-builder-entry.test.js`; it remains repository-only."}
+{"type":"text","text":"  The sibling `custom-runtime-facts.js` has an active test consumer; the demo"}
+{"type":"text","text":"  also retains generated builder JSON. A directory-wide deletion is unsafe."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The Gemma 4 E2B performance note now links to its exact post-fix receipt"}
+{"type":"text","text":"  in Git history rather than an absent working-tree file."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Remaining historical leads"}
+{"type":"break"}
+{"type":"text","text":"These are audit leads, not reproduced failures or authorization to delete."}
+{"type":"text","text":"The archive retains the original per-file findings and caveats."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Recheck generated WGSL patch freshness before removing entrypoints such as"}
+{"type":"text","text":"  `precompute_freqs`; repair source and generated variants together."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audit repeated dequantization helpers and Q4 constants with variant/rule"}
+{"type":"text","text":"  reachability, not filename searches or historical \"unused\" labels alone."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Recheck browser dependency closure where the old log reported Node imports."}
+{"type":"text","text":"  Current check output must establish whether a violation remains."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Review exported symbols together with declaration consumers, package APIs,"}
+{"type":"text","text":"  computed loading, and operator entrypoints. `typeof` references can require"}
+{"type":"text","text":"  a value export even with no JavaScript caller."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Audit the reported `matchesExactObject` behavior differences before merging"}
+{"type":"text","text":"  duplicate rule helpers; check callers before consolidating CLI/client helpers."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Check the dependency and peer-dependency graph before removing"}
+{"type":"text","text":"  `onnxruntime-web` or other apparently unused packages."}
+{"type":"break"}
+{"type":"text","text":"Past test-failure totals remain in the archive. Reproduce a named failure on"}
+{"type":"text","text":"current source before treating it as an open defect."}

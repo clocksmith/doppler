@@ -8,47 +8,19 @@ import { buildCatscanReport } from '../../tools/sync-catscan-index.js';
 const FREEDOM = 'Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence.';
 
 function charter({ component, parent, target }) {
-  return `# CATSCAN: Fixture
-
-Component: \`${component}\`
-
-Parent: ${parent}
-
-## Target
-
-${target}
-
-## Authority
-
-- Owns fixture behavior.
-- Does not own neighboring fixture behavior.
-
-## Scope
-
-- The fixture component.
-
-## Contracts
-
-- Input: [Fixture evidence](evidence.txt).
-- Output: A validated fixture.
-
-## Invariants
-
-- Fixture failures remain explicit.
-
-## Acceptance
-
-- The fixture validates.
-- Evidence: [Fixture evidence](evidence.txt).
-
-## Non-goals
-
-- Production behavior.
-
-## Freedom
-
-${FREEDOM}
-`;
+  const fields = {
+    Parent: parent, Target: target,
+    Authority: '- Owns fixture behavior.\n- Does not own neighboring fixture behavior.',
+    Scope: '- The fixture component.',
+    Contracts: '- Input: [Fixture evidence](evidence.txt).\n- Output: A validated fixture.',
+    Invariants: '- Fixture failures remain explicit.',
+    Acceptance: '- The fixture validates.\n- Evidence: [Fixture evidence](evidence.txt).',
+    'Non-goals': '- Production behavior.', Freedom: FREEDOM,
+  };
+  return JSON.stringify({
+    schema: 'deco.catscan/v1', title: 'Fixture', intro: 'Component: `' + component + '`',
+    sections: Object.entries(fields).map(([heading, body]) => ({heading, level: 2, body})),
+  });
 }
 
 const repositoryReport = await buildCatscanReport({ repoRoot: process.cwd() });
@@ -70,8 +42,8 @@ try {
     $schema: "../../src/config/schema/policy/catscan-policy.schema.json",
     schemaVersion: 1,
     source: 'doppler',
-    charterFilename: 'CATSCAN.md',
-    indexPath: 'docs/component-index.md',
+    charterFilename: 'catscan.json',
+    indexPath: 'docs/component-index.json',
     maxWords: 250,
     requiredMetadata: ['Component', 'Parent'],
     requiredSections: [
@@ -86,7 +58,7 @@ try {
     ],
     freedomText: FREEDOM,
     ignoredDirectories: ['node_modules', '.cache'],
-    requiredCharterPaths: ['CATSCAN.md', 'src/CATSCAN.md'],
+    requiredCharterPaths: ['catscan.json', 'src/catscan.json'],
   };
   const policyPath = path.join(fixtureRoot, 'tools', 'policies', 'catscan-policy.json');
   const rootSource = charter({
@@ -96,20 +68,20 @@ try {
   });
   const childSource = charter({
     component: 'doppler.child',
-    parent: '[Fixture](../CATSCAN.md)',
+    parent: '[Fixture](../catscan.json)',
     target: 'Validate the child fixture.',
   });
   await fs.writeFile(policyPath, `${JSON.stringify(policy, null, 2)}\n`, 'utf8');
-  await fs.writeFile(path.join(fixtureRoot, 'CATSCAN.md'), rootSource, 'utf8');
-  await fs.writeFile(path.join(fixtureRoot, 'src', 'CATSCAN.md'), childSource, 'utf8');
+  await fs.writeFile(path.join(fixtureRoot, 'catscan.json'), rootSource, 'utf8');
+  await fs.writeFile(path.join(fixtureRoot, 'src', 'catscan.json'), childSource, 'utf8');
 
   // Local source snapshots are not additional repository components.
   await fs.mkdir(path.join(fixtureRoot, '.cache', 'snapshot'), { recursive: true });
-  await fs.writeFile(path.join(fixtureRoot, '.cache', 'snapshot', 'CATSCAN.md'), rootSource, 'utf8');
+  await fs.writeFile(path.join(fixtureRoot, '.cache', 'snapshot', 'catscan.json'), rootSource, 'utf8');
 
   const stale = await buildCatscanReport({ repoRoot: fixtureRoot, policyPath });
   assert.equal(stale.ok, false);
-  assert.match(stale.errors.join('\n'), /component-index\.md is stale/);
+  assert.match(stale.errors.join('\n'), /component-index\.json is stale/);
 
   const valid = await buildCatscanReport({ repoRoot: fixtureRoot, policyPath, checkIndex: false });
   assert.equal(valid.ok, true, valid.errors.join('\n'));
@@ -118,7 +90,7 @@ try {
   assert.equal(current.ok, true, current.errors.join('\n'));
 
   await fs.writeFile(
-    path.join(fixtureRoot, 'src', 'CATSCAN.md'),
+    path.join(fixtureRoot, 'src', 'catscan.json'),
     childSource.replace('`doppler.child`', '`doppler`'),
     'utf8'
   );
@@ -126,23 +98,23 @@ try {
   assert.match(duplicate.errors.join('\n'), /duplicate Component ID doppler/);
 
   await fs.writeFile(
-    path.join(fixtureRoot, 'src', 'CATSCAN.md'),
-    childSource.replace('(../CATSCAN.md)', '(evidence.txt)'),
+    path.join(fixtureRoot, 'src', 'catscan.json'),
+    childSource.replace('(../catscan.json)', '(evidence.txt)'),
     'utf8'
   );
   const wrongParent = await buildCatscanReport({ repoRoot: fixtureRoot, policyPath, checkIndex: false });
-  assert.match(wrongParent.errors.join('\n'), /Parent must resolve to nearest ancestor CATSCAN\.md/);
+  assert.match(wrongParent.errors.join('\n'), /Parent must resolve to nearest ancestor catscan\.json/);
 
   await fs.writeFile(
-    path.join(fixtureRoot, 'src', 'CATSCAN.md'),
-    childSource.replace(/## Scope\n\n- The fixture component\.\n\n/, ''),
+    path.join(fixtureRoot, 'src', 'catscan.json'),
+    JSON.stringify({...JSON.parse(childSource), sections: JSON.parse(childSource).sections.filter(item => item.heading !== 'Scope')}),
     'utf8'
   );
   const missingSection = await buildCatscanReport({ repoRoot: fixtureRoot, policyPath, checkIndex: false });
   assert.match(missingSection.errors.join('\n'), /missing section "Scope"/);
 
   await fs.writeFile(
-    path.join(fixtureRoot, 'src', 'CATSCAN.md'),
+    path.join(fixtureRoot, 'src', 'catscan.json'),
     childSource.replaceAll('(evidence.txt)', '(missing.txt)'),
     'utf8'
   );
@@ -152,7 +124,7 @@ try {
   policy.maxWords = 100;
   await fs.writeFile(policyPath, `${JSON.stringify(policy, null, 2)}\n`, 'utf8');
   await fs.writeFile(
-    path.join(fixtureRoot, 'src', 'CATSCAN.md'),
+    path.join(fixtureRoot, 'src', 'catscan.json'),
     childSource.replace('Validate the child fixture.', `${'word '.repeat(120)}.`),
     'utf8'
   );
@@ -160,11 +132,11 @@ try {
   assert.match(oversized.errors.join('\n'), /words exceeds the 100-word limit/);
 
   policy.maxWords = 250;
-  policy.requiredCharterPaths.push('missing/CATSCAN.md');
+  policy.requiredCharterPaths.push('missing/catscan.json');
   await fs.writeFile(policyPath, `${JSON.stringify(policy, null, 2)}\n`, 'utf8');
-  await fs.writeFile(path.join(fixtureRoot, 'src', 'CATSCAN.md'), childSource, 'utf8');
+  await fs.writeFile(path.join(fixtureRoot, 'src', 'catscan.json'), childSource, 'utf8');
   const missingInventory = await buildCatscanReport({ repoRoot: fixtureRoot, policyPath, checkIndex: false });
-  assert.match(missingInventory.errors.join('\n'), /missing required charter: missing\/CATSCAN\.md/);
+  assert.match(missingInventory.errors.join('\n'), /missing required charter: missing\/catscan\.json/);
 } finally {
   await fs.rm(fixtureRoot, { recursive: true, force: true });
 }

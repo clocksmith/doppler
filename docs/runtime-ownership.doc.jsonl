@@ -1,0 +1,157 @@
+{"type":"document","version":1,"sha256":"53bffa84debe88f5c9b8762c09454d139ef10379a35e4849e651c7091837d916","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Runtime Ownership Decisions"}
+{"type":"break"}
+{"type":"text","text":"Doppler does not assume that it should own execution for every supported"}
+{"type":"text","text":"workload. A governed incumbent wrapper can own a workload when it provides"}
+{"type":"text","text":"equivalent correctness, usability, diagnosis, memory, performance, and artifact"}
+{"type":"text","text":"control."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Authority"}
+{"type":"break"}
+{"type":"text","text":"`benchmarks/vendors/runtime-ownership-decisions.json` is the status authority."}
+{"type":"text","text":"`npm run runtime:ownership:check` validates its decision records and regression"}
+{"type":"text","text":"tests. An empty decision registry is valid and explicitly incomplete."}
+{"type":"text","text":"An exact portfolio tuple may be registered earlier as a non-claimable candidate"}
+{"type":"text","text":"with intended controls, a frozen hypothesis, null results, and explicit"}
+{"type":"text","text":"blockers. That freezes what should be tested without turning old benchmark"}
+{"type":"text","text":"receipts into retrospective hypothesis evidence."}
+{"type":"break"}
+{"type":"text","text":"One decision compares three executions for an exact workload tuple:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"The authoritative source execution."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"The strongest relevant instrumented incumbent."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Doppler's exact resolved artifact and execution."}
+{"type":"break"}
+{"type":"text","text":"The incumbent must be selected for relevance, not because it is easy for"}
+{"type":"text","text":"Doppler to beat. Every decision retains correctness, task quality, usability,"}
+{"type":"text","text":"memory, end-to-end performance, diagnostic depth, distribution cost,"}
+{"type":"text","text":"integration burden, and provider-risk evidence."}
+{"type":"text","text":"Every retained evidence reference binds a repo-relative path and the canonical"}
+{"type":"text","text":"JSON SHA-256 of that receipt. Replacing bytes behind a path invalidates the"}
+{"type":"text","text":"decision even when the replacement remains valid JSON."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Material advantage"}
+{"type":"break"}
+{"type":"text","text":"Before evaluation, a decision declares at least one falsifiable hypothesis with"}
+{"type":"text","text":"a metric, control metric, acceptance threshold, and declaration timestamp. A"}
+{"type":"text","text":"numeric result is derived from a semantic hypothesis receipt and checked against"}
+{"type":"text","text":"its frozen threshold. That receipt also binds the exact source, incumbent, and"}
+{"type":"text","text":"Doppler executions, harness revision, environment fingerprint, control result,"}
+{"type":"text","text":"and end-to-end acceptance result. Operators cannot author the retained observed"}
+{"type":"text","text":"value or pass/fail result independently. Evaluation evidence cannot predate the"}
+{"type":"text","text":"hypothesis."}
+{"type":"break"}
+{"type":"text","text":"Recognized advantage axes are unsupported operation, end-to-end performance,"}
+{"type":"text","text":"memory, diagnostic depth, offline artifact control, and verified correction"}
+{"type":"text","text":"path. A `doppler` or `dual` disposition requires at least one passing material"}
+{"type":"text","text":"advantage. An `incumbent` disposition is invalid if such an advantage passed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product gate"}
+{"type":"break"}
+{"type":"text","text":"The initial gate requires current decisions for generation, embedding, and"}
+{"type":"text","text":"reranking. Every claimable decision binds logical model, named Doppler manifest"}
+{"type":"text","text":"variant, resolved Doppler manifest SHA-256, Doppler execution SHA-256, source"}
+{"type":"text","text":"provider/artifact/execution, incumbent"}
+{"type":"text","text":"provider/artifact/execution, correctness class, retained evidence,"}
+{"type":"text","text":"qualification date, and expiry."}
+{"type":"break"}
+{"type":"text","text":"The catalog `manifestVariantId` and runtime `resolvedArtifactVariantId` are not"}
+{"type":"text","text":"interchangeable. The former identifies the intended named artifact lane; the"}
+{"type":"text","text":"latter is the immutable `sha256:` manifest identity observed during execution."}
+{"type":"text","text":"The checker rejects catalog variant names in resolved artifact or execution"}
+{"type":"text","text":"digest fields, so a pre-execution candidate must leave those fields null rather"}
+{"type":"text","text":"than imply byte identity."}
+{"type":"break"}
+{"type":"text","text":"Source and incumbent executions use"}
+{"type":"text","text":"`doppler.runtime-ownership-execution-evidence/v1`, defined by"}
+{"type":"text","text":"`benchmarks/vendors/schema/runtime-ownership-execution-evidence.schema.json`."}
+{"type":"text","text":"The receipt binds provider, artifact revision, logical model, workload, runtime"}
+{"type":"text","text":"and backend versions, environment, invocation configuration, output, status,"}
+{"type":"text","text":"and timestamps. `sourceExecutionId` and `incumbentExecutionId` are the canonical"}
+{"type":"text","text":"JSON SHA-256 identities of those receipts. Generate an ID with `npm run"}
+{"type":"text","text":"runtime:ownership:evidence-id -- --receipt <receipt.json>`; the ownership checker"}
+{"type":"text","text":"recomputes it and rejects tampered evidence or mismatched provider, artifact,"}
+{"type":"text","text":"model, role, or workload fields."}
+{"type":"break"}
+{"type":"text","text":"Doppler does not substitute a receipt digest for its native execution identity."}
+{"type":"text","text":"Its `dopplerExecution` evidence must be a local"}
+{"type":"text","text":"`doppler-provider-receipt-v1` (pre-0.2.0 receipts may carry"}
+{"type":"text","text":"`doppler_provider_receipt_v1`) whose resolved manifest and execution SHA-256"}
+{"type":"text","text":"values exactly match the decision. Fallback, failed, unresolved, or environment-"}
+{"type":"text","text":"free receipts remain retained but non-claimable. Failed source receipts remain"}
+{"type":"text","text":"negative evidence. A failed incumbent receipt can support a claim only when a"}
+{"type":"text","text":"predeclared unsupported-operation hypothesis passes and the correctness receipt"}
+{"type":"text","text":"independently records acceptable source and Doppler behavior plus unacceptable"}
+{"type":"text","text":"incumbent behavior; otherwise the failure remains disqualifying."}
+{"type":"break"}
+{"type":"text","text":"The nine non-execution dimensions use"}
+{"type":"text","text":"`doppler.runtime-ownership-dimension-evidence/v1`, defined by"}
+{"type":"text","text":"`benchmarks/vendors/schema/runtime-ownership-dimension-evidence.schema.json`."}
+{"type":"text","text":"Each receipt names one evidence class, binds the same immutable execution"}
+{"type":"text","text":"identities, records a harness revision and environment fingerprint, and carries"}
+{"type":"field","key":"class-specific observations. The checker recomputes its result","space":" ","value":"quality binds a"}
+{"type":"text","text":"held-out set and acceptance score; memory and distribution cost use measured"}
+{"type":"text","text":"byte budgets; performance requires matched work, timing scope, and sufficient"}
+{"type":"text","text":"samples; integration uses bounded steps plus clean-install and API success; and"}
+{"type":"text","text":"provider risk requires standard WebGPU and the selected Node provider without"}
+{"type":"text","text":"an undeclared Doe dependency. A generic file or independently authored"}
+{"type":"text","text":"`passed` value cannot satisfy a dimension."}
+{"type":"break"}
+{"type":"text","text":"Every dimension and hypothesis in one decision must bind the same harness"}
+{"type":"text","text":"revision and environment fingerprint. Those identities are stored on the"}
+{"type":"text","text":"decision and checked across all semantic receipts, so results from unrelated"}
+{"type":"text","text":"evaluation runs cannot be composed into one disposition."}
+{"type":"break"}
+{"type":"text","text":"Material-advantage results use"}
+{"type":"text","text":"`doppler.runtime-ownership-hypothesis-evidence/v1`, defined by"}
+{"type":"text","text":"`benchmarks/vendors/schema/runtime-ownership-hypothesis-evidence.schema.json`."}
+{"type":"text","text":"The checker derives threshold success only when both the frozen control and the"}
+{"type":"text","text":"end-to-end acceptance gate pass. Failed receipts remain retained negative"}
+{"type":"text","text":"evidence; they do not become a material advantage."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recording an evaluation"}
+{"type":"break"}
+{"type":"text","text":"`npm run runtime:ownership:record -- --capture <capture.json> --out"}
+{"type":"text","text":"<candidate-policy.json>` joins the three execution receipts, every required"}
+{"type":"text","text":"decision-evidence path, and results for the already declared hypotheses. The"}
+{"type":"text","text":"capture contract is"}
+{"type":"text","text":"`benchmarks/vendors/schema/runtime-ownership-evaluation-capture.schema.json`."}
+{"type":"text","text":"It cannot provide execution IDs or change a hypothesis statement, metric,"}
+{"type":"text","text":"control, threshold, declaration time, observed value, pass/fail result, or"}
+{"type":"text","text":"evidence digest. The recorder reads paths, derives canonical digests and external"}
+{"type":"text","text":"receipt identities, reads Doppler's native identities, validates every semantic"}
+{"type":"text","text":"dimension, derives hypothesis results, and rejects missing axes, retrospective"}
+{"type":"text","text":"evidence, false result claims, reused evidence paths, and inconsistent"}
+{"type":"text","text":"disposition recommendations."}
+{"type":"break"}
+{"type":"text","text":"The default output is a separate policy for review. `--apply` is required to"}
+{"type":"text","text":"write the configured policy, and `--replace` is required when a candidate"}
+{"type":"text","text":"already contains evaluation state. A claimable decision cannot be replaced."}
+{"type":"text","text":"Every recorded evaluation remains `claimAllowed: false` with an explicit"}
+{"type":"text","text":"promotion blocker; failed executions remain additional blockers. Promotion is"}
+{"type":"text","text":"a separate human decision after reviewing the complete comparison. The recorder"}
+{"type":"text","text":"clears promotion evidence and cannot replace a promoted disposition."}
+{"type":"break"}
+{"type":"text","text":"`promotion` uses `doppler.runtime-ownership-promotion-evidence/v1`, defined by"}
+{"type":"text","text":"`benchmarks/vendors/schema/runtime-ownership-promotion-evidence.schema.json`."}
+{"type":"text","text":"A human reviewer binds the exact source, incumbent, Doppler, harness,"}
+{"type":"text","text":"environment, correctness-class, disposition, and qualification identities plus"}
+{"type":"text","text":"canonical digests of every comparison reference and the complete hypothesis"}
+{"type":"text","text":"set. The decision must be `promote-disposition`. Editing `claimAllowed`,"}
+{"type":"text","text":"blockers, or a disposition cannot publish a runtime-ownership claim without"}
+{"type":"text","text":"this receipt, and changing any bound evidence or hypothesis invalidates prior"}
+{"type":"text","text":"promotion."}
+{"type":"break"}
+{"type":"text","text":"Benchmark wins alone do not satisfy this contract. Missing memory, quality,"}
+{"type":"text","text":"usability, diagnostic, cost, burden, or provider-risk evidence keeps the"}
+{"type":"text","text":"decision non-claimable. Dispositions are `incumbent`, `doppler`, or `dual`; a"}
+{"type":"text","text":"decision never silently forces an owned runtime when the incumbent remains the"}
+{"type":"text","text":"better product choice."}
+{"type":"break"}
+{"type":"text","text":"The current candidates deliberately reuse the generation, embedding, and"}
+{"type":"text","text":"reranking portfolio selected by the integration and provider gates. Historical"}
+{"type":"text","text":"comparison receipts may guide execution planning, but they predate the frozen"}
+{"type":"text","text":"ownership hypotheses and do not cover the complete source/incumbent/Doppler"}
+{"type":"text","text":"decision contract. A failed material-advantage hypothesis is a valid result and"}
+{"type":"text","text":"should lead to an `incumbent` disposition when no other predeclared advantage"}
+{"type":"text","text":"passes."}

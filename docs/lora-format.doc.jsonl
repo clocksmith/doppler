@@ -1,0 +1,121 @@
+{"type":"document","version":1,"sha256":"a58391dc9d3daf7303873db894b703c9acfe278f5e73b6e8fc4c11388c9c01a0","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"RDRR LoRA Format"}
+{"type":"break"}
+{"type":"text","text":"Canonical specification for Doppler LoRA adapter manifests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Overview"}
+{"type":"break"}
+{"type":"text","text":"An RDRR-LoRA adapter is a JSON manifest with optional inline tensors."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"manifest: metadata + tensor list"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tensors: LoRA matrices `A` and `B`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"loader: maps tensor names to runtime modules"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required fields"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`id`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`name`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`baseModel`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`rank`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`alpha`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`targetModules`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Optional fields"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`version`, `description`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checksum`, `checksumAlgorithm`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`weightsFormat`, `weightsPath`, `weightsSize`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`weightsLayout`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tensors`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`metadata`"}
+{"type":"break"}
+{"type":"text","text":"Schema reference:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/experimental/adapters/adapter-manifest.js`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tensor naming"}
+{"type":"break"}
+{"type":"text","text":"Required naming pattern:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"layer.{L}.{module}.lora_{a|b}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Examples:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`layer.0.q_proj.lora_a`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`layer.12.o_proj.lora_b`"}
+{"type":"break"}
+{"type":"text","text":"Module alias mapping:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/lora-types.js`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Inline tensor entry"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"name\": \"layer.0.q_proj.lora_a\","}
+{"type":"code","text":"  \"shape\": [128, 16],"}
+{"type":"code","text":"  \"dtype\": \"f32\","}
+{"type":"code","text":"  \"base64\": \"...\""}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Doppler currently loads LoRA tensors as `f32`."}
+{"type":"break"}
+{"type":"text","text":"Matrix layout is explicit in [layout policy](../src/config/lora-layouts.json)."}
+{"type":"text","text":"Native `input-major` exports store A as `[input, rank]` and B as"}
+{"type":"text","text":"`[rank, output]`. Standard PEFT stores A as `[rank, input]` and B as"}
+{"type":"text","text":"`[output, rank]`; raw imports must declare `weightsLayout: \"peft\"` in the"}
+{"type":"text","text":"manifest or load options. Signed `peft-safetensors` requests (also read as `peft_safetensors`) select that layout"}
+{"type":"text","text":"from their format and reject a conflicting manifest. WGSL reads the original"}
+{"type":"text","text":"matrix orientation; JavaScript does not transpose tensor data during inference."}
+{"type":"text","text":"The loader retains the declared shapes, validates the rank axes, and binds"}
+{"type":"text","text":"PEFT layout into execution identity. Existing raw manifests without a layout"}
+{"type":"text","text":"retain the configured native layout and their prior execution identity."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Export path"}
+{"type":"break"}
+{"type":"text","text":"Use the training export helper, exported from `dopplerx/training`"}
+{"type":"text","text":"(implemented in `src/experimental/training/export.js`):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { exportLoRAAdapter } from 'dopplerx/training';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Runtime loader paths:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/experimental/adapters/lora-loader.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/experimental/adapters/adapter-manifest.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/experimental/training/export.js`"}
+{"type":"break"}
+{"type":"text","text":"Adapter IDs, source-weight SHA-256 identities, and resolved execution digests"}
+{"type":"text","text":"are checked against the bundled deny-only registry before activation. See"}
+{"type":"text","text":"[`revocation.md`](revocation.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Preparing host adapters without activation"}
+{"type":"break"}
+{"type":"text","text":"Manifest-backed model handles and scoped host sessions expose `prepareLoRA()` and"}
+{"type":"text","text":"`activatePreparedLoRA()`. Preparation uses the existing loader, base-model and"}
+{"type":"text","text":"target validation, and session ownership lock. It leaves the active adapter,"}
+{"type":"text","text":"sequence state, base weights and execution configuration unchanged."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const prepared = await session.prepareLoRA(adapterManifest, { signal });"}
+{"type":"code","text":"session.resetGenerationState();"}
+{"type":"code","text":"await session.activatePreparedLoRA(prepared);"}
+{"type":"code","text":"prepared.release();"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The opaque token binds the exact adapter identity to that model owner, manifest"}
+{"type":"text","text":"and resolved execution. Another owner, a forged or released token, a changed base"}
+{"type":"text","text":"execution, or a conflicting partition plan is rejected. Activation requires empty"}
+{"type":"text","text":"sequence state so it cannot reuse a cache from different adapter weights. It uses"}
+{"type":"text","text":"the already prepared adapter and does not reacquire adapter or base weights."}
+{"type":"text","text":"Releasing a token drops its preparation reference; an active adapter remains owned"}
+{"type":"text","text":"by the model until the usual unload or replacement. Close and cancellation drain"}
+{"type":"text","text":"in-flight preparation before cleanup."}
+{"type":"break"}
+{"type":"text","text":"This host API does not change Capsule request-bound adapter contracts, enable new"}
+{"type":"text","text":"partition adapter selections, train adapters, or qualify concurrent adapter"}
+{"type":"text","text":"execution. LoRA kernels and normal generation paths are unchanged."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Interop note"}
+{"type":"break"}
+{"type":"text","text":"GGUF conversion is external to this repo flow."}

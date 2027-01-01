@@ -1,0 +1,268 @@
+{"type":"document","version":1,"sha256":"456b67dbab0d55551ad47963f89de436373af09540fc8ce89c6c4de30ab78281","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Archived doppler-gpu release notes: 0.6.0 to 0.7.9"}
+{"type":"break"}
+{"type":"text","text":"> Archived history of the former package doppler-gpu; version numbers here are doppler-gpu versions, not dopplerx."}
+{"type":"break"}
+{"type":"text","text":"These entries were moved unchanged from the package `CHANGELOG.md`, so that historical"}
+{"type":"text","text":"release prose does not consume runtime-package budget. Older notes are in"}
+{"type":"text","text":"[package-changelog-through-0.6.1.md](package-changelog-through-0.6.1.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.9] - 2026-11-20 (never published)"}
+{"type":"break"}
+{"type":"text","text":"`doppler-gpu` 0.7.9 was prepared but not published; the registry's last `doppler-gpu` release is 0.7.8."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preserve explicit F16 transform selection for the reissued Qwen 0.8B and 2B model IDs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Validate model name suffixes during conversion and support manifest-only renaming."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.8] - 2026-11-19"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Performance"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Routed expert weights can be staged through mapped upload buffers (`qwen35Routed.uploadStaging: \"mapped\"`,"}
+{"type":"text","text":"  off by default), with first-time bytes read while worker lanes hash them and one upload's hashing spread"}
+{"type":"text","text":"  over idle lanes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen35Routed.uploadVerification: \"before-release\"` (off by default, mapped staging only) lets a partition"}
+{"type":"text","text":"  stage compute while hashes run and holds its output until every hash from that step has passed. The default"}
+{"type":"text","text":"  stays `\"before-upload\"`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Verified gather lanes start together, piece-directory identity checks run synchronously, and a resident"}
+{"type":"text","text":"  stage can run an optional warm prompt pass while it opens."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Correctness"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A piece served from the protected cache no longer marks the file's own piece as verified."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Q4_0 routed-expert kernels, the file-descriptor-bound piece state cache and tiered preload are included."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.7] - 2026-11-18"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Packaging"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Refresh the runtime inventory and exclude unused profiles and declarations from the package."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.6] - 2026-11-18"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Correctness"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Apply the caller’s logit mask before sampling each decode token, including on"}
+{"type":"text","text":"  linear-attention models used for constrained tool calls."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.5] - 2026-11-17"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Performance"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reduce CPU startup cost when expanding FP16 weights to FP32."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Add an experimental FP32 WideTile prefill profile for Qwen 3.5 2B on"}
+{"type":"text","text":"  Jetson AGX Orin. The profile is available for calibration."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.4] - 2026-11-14"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hardware-profile-based two-device partition proposals with explicit evidence,"}
+{"type":"text","text":"  budgets and canonical plan identities; estimates are not runtime optimality proof."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Explicit F32 execution with F16 partition transport, guarded conversion and"}
+{"type":"text","text":"  preserved plan identity. Existing transport precision defaults are unchanged."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Direct-source artifacts use canonical manifest-bound filenames in authenticated"}
+{"type":"text","text":"  piece storage. Original machine-local paths no longer prevent selective reads;"}
+{"type":"text","text":"  every returned piece remains verified and unrelated shards need not be fetched."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Include the partition finite-value guard in installed runtime packages."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Performance"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Includes the published reusable expert staging and opt-in Flash control GEMV"}
+{"type":"text","text":"  profile. Qualification is workload/device-specific, not a universal speed claim."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.3] - 2026-11-11"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The installed `doppler` and `doppler-serve` commands start when run through"}
+{"type":"text","text":"  npm's bin links. In 0.7.1 and 0.7.2 they exited 0 without output;"}
+{"type":"text","text":"  `doppler-gpu` and the library were unaffected."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.2] - 2026-11-11"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.inspect.projectLayerOutputs({ vectors, topK })` projects recorded"}
+{"type":"text","text":"  hidden states through the loaded model's final normalization and output head."}
+{"type":"text","text":"  It returns vocabulary-normalized probabilities explicitly labeled"}
+{"type":"text","text":"  `projected`. Intermediate projections are an inspection aid, not generated"}
+{"type":"text","text":"  tokens or evidence of causation. Hyper-connection and paired-precision plans"}
+{"type":"text","text":"  fail explicitly. Calls accept at most 64 vectors and 64 candidates per row."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Projection requests snapshot both vector values and row count before waiting"}
+{"type":"text","text":"  for execution. Mutating the caller's vector array cannot change an admitted"}
+{"type":"text","text":"  request's shape."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Limits"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Projection reads back a full vocabulary row for each input vector; recording"}
+{"type":"text","text":"  and projection costs are separate from uninstrumented inference performance."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Flash-Next's 2,187-token full-logit gate remains failing and unqualified."}
+{"type":"text","text":"  This release does not fix or relax that gate."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Comparison evidence"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The release report includes Qwen 3.5 0.8B and 2B on Apple M3 against"}
+{"type":"text","text":"  Transformers.js 4.3.2 / ONNX Runtime WebGPU and llama.cpp, plus Qwen3.8 27B"}
+{"type":"text","text":"  on Jupiter against direct ONNX Runtime WebGPU and llama.cpp Vulkan."}
+{"type":"text","text":"  It retains exact prompts, artifact identities, outputs, load times and"}
+{"type":"text","text":"  complete-request timings. Host variability and output mismatches prevent a"}
+{"type":"text","text":"  general speed or quality claim; native llama.cpp remains ahead on the"}
+{"type":"text","text":"  retained matched-output workloads. See"}
+{"type":"text","text":"  [the release evidence](https://github.com/clocksmith/doppler/tree/main/reports/package-release-0.7.2)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.1] - 2026-11-11"}
+{"type":"break"}
+{"type":"text","text":"Patch release. Published bytes for 0.7.0 are unchanged."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Gate activations agree across fused and unfused paths.** 0.7.0 removed"}
+{"type":"text","text":"  the +/-15 sigmoid input clamp from `silu.wgsl`, but"}
+{"type":"text","text":"  `sigmoid_gated_add_f32.wgsl` and the `moe_shared_slot_*` kernels kept it."}
+{"type":"text","text":"  For |gate| > 15 the separate and fused paths disagreed, and the Qwen"}
+{"type":"text","text":"  shared-expert gate differed from the logistic function: `sigmoid(-20)`"}
+{"type":"text","text":"  gave 3.06e-7 instead of 2.06e-9. All of them now use `silu.wgsl`'s"}
+{"type":"text","text":"  unclamped form; only the explicit `swigluLimit` output clamp remains. The"}
+{"type":"text","text":"  two Qwen 3.6 35B-A3B q4_0 runtime profiles carry the current kernel digests."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Repeated prompts no longer exhaust an explicit device memory budget.**"}
+{"type":"text","text":"  With `configureDeviceMemoryBudget`, idle pooled buffers count as live."}
+{"type":"text","text":"  Each new prompt length added buckets on top of earlier ones until a later"}
+{"type":"text","text":"  request was rejected. A new generation's first prefill now retires idle"}
+{"type":"text","text":"  pooled buffers after confirmed GPU completion, only when a budget is set."}
+{"type":"text","text":"  Owned buffers are never retired. Measured with Qwen 3.5 2B under a"}
+{"type":"text","text":"  6,442,450,944-byte budget: steady memory between requests stays at or"}
+{"type":"text","text":"  below 2.6 GB."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.inspect.generate(prompt, { capture })` narrows activity recording by"}
+{"type":"text","text":"  kind, layer, token range and budget (selective capture, `e56cf5d6`)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Known limits"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Budgeted hosts should also set"}
+{"type":"text","text":"  `inference.session.prefillChunkSubmitMode: \"sync\"` (or"}
+{"type":"text","text":"  `prefillMaxInFlightChunks: 1`) for models whose manifest declares async"}
+{"type":"text","text":"  prefill submits. With async submits, warm requests keep up to three layer"}
+{"type":"text","text":"  chunks of prompt-sized temporaries alive. Qwen 3.5 2B at 2,000 tokens"}
+{"type":"text","text":"  peaked at 4.40 GB with sync, against a failure under the same 6.44 GB"}
+{"type":"text","text":"  budget with async, at the same prefill time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Flash-Next (Qwen 3.8) is not qualified. Its 2,187-token prompt still fails"}
+{"type":"text","text":"  the full-logit gate against independent CPU references; see"}
+{"type":"text","text":"  `reports/flash-next-reference-controls-20261110/`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.7.0] - 2026-11-10"}
+{"type":"break"}
+{"type":"text","text":"First npm release since 0.6.1. It also carries the 0.6.27 and 0.6.2 candidate"}
+{"type":"text","text":"notes below, which were never published separately."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Removed"}
+{"type":"break"}
+{"type":"text","text":"Each removed subpath duplicated another export. Import from the replacement:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/run`: import from `doppler-gpu` (same module)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/capsule`: import from `doppler-gpu/host`, which now also exports"}
+{"type":"text","text":"  the Capsule identity, migration, signing and release-event helpers and types."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/electron`: import from `doppler-gpu/host/electron` (same module)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/choice-scoring-contract`: import `CHOICE_SCORING_CONTRACT`,"}
+{"type":"text","text":"  `snapshotChoiceScoringRequest` and `validateChoiceScoringResult` from"}
+{"type":"text","text":"  `doppler-gpu/host` or `doppler-gpu`."}
+{"type":"break"}
+{"type":"text","text":"No workspace application or reference example imported these subpaths:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/loaders`: load through `doppler-gpu` or `doppler-gpu/compat`;"}
+{"type":"text","text":"  manifest helpers are in `doppler-gpu/tooling/manifest` and OPFS storage in"}
+{"type":"text","text":"  `doppler-gpu/tooling/storage`. The explicit loader classes have no replacement."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/orchestration`: no replacement export; Node LoRA loading is"}
+{"type":"text","text":"  `loadLoRAFromManifest` in `doppler-gpu/training`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/serve` (Capsule HTTP adapter), `doppler-gpu/tooling-experimental`,"}
+{"type":"text","text":"  `doppler-gpu/diffusion`, `doppler-gpu/energy`: no replacement export."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/models/qwen3`, `models/gemma3`, `models/gemma4`,"}
+{"type":"text","text":"  `models/diffusiongemma` and `models/embeddinggemma`: removed with their"}
+{"type":"text","text":"  hand-maintained family lists; read model metadata from the shipped"}
+{"type":"text","text":"  `models/catalog.json`."}
+{"type":"break"}
+{"type":"text","text":"`doppler-gpu/runtime` remains an alias of `doppler-gpu`, and"}
+{"type":"text","text":"`createDopplerRuntime` remains an alias of `createDopplerRun`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"text","text":"Supported entry points for modules that applications imported by internal path:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/tooling/storage`: `modelExists`, `verifyIntegrity`,"}
+{"type":"text","text":"  `loadPersistentModelSource`, `verifyStoredSourceArtifact`, and"}
+{"type":"text","text":"  `createBlake3Hasher` (BLAKE3 `createHasher`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/tooling/device`: `destroyDevice`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/tooling/manifest`: `DEFAULT_KVCACHE_CONFIG`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/tooling/runtime`: `initializeInference`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/tooling`: `runRerank`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/generation`: `AbortError`, `isAbortError`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/training` (Node): `loadLoRAFromManifest`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"MoE softmax top-k for F32 router logits now uses `softmax_topk_ranked.wgsl`:"}
+{"type":"text","text":"  one invocation per expert ranks the probabilities in parallel. The maximum,"}
+{"type":"text","text":"  exponent sum and top-k renormalization keep the scalar kernel's arithmetic"}
+{"type":"text","text":"  order, so indices and weights are bitwise identical (ties order by lower"}
+{"type":"text","text":"  expert index)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The MoE router projection honors the kernel path's `moe_router` step for the"}
+{"type":"text","text":"  active phase; it previously ignored the kernel path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Native GGUF shared-slot MoE adds an opt-in `pair_f32` variant selected by the"}
+{"type":"text","text":"  kernel-path step: aligned two-block word loads, staged inputs, subgroup"}
+{"type":"text","text":"  reductions, a 2D (row group, route) dispatch and a fixed slot-order combine."}
+{"type":"text","text":"  Stored GGUF bytes are unchanged."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.6.27 candidate]"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Export resident request/result, tokenization and observation types through"}
+{"type":"text","text":"  `doppler-gpu/partitions`; descriptor readiness remains a runtime boolean."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Add `getRecoveryCapabilities()` with versioned, disabled input replay and"}
+{"type":"text","text":"  checkpoint export/import. Live continuation remains bound to resident state."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Validate required resident methods, descriptor version and recovery claims"}
+{"type":"text","text":"  during signed opening. Preserve model qualification and numerical references."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Installed-package and synthetic contract tests do not qualify physical"}
+{"type":"text","text":"  distributed inference or change historical acceptance failures."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Buffer retirement safety"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Retire only the buffers covered by a queue completion. Buffers retired later"}
+{"type":"text","text":"  receive their own completion boundary."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Confirmed device loss closes the pool without waiting on a destroyed queue."}
+{"type":"text","text":"  Unconfirmed completion or destruction failures retain ownership; calling"}
+{"type":"text","text":"  `destroy()` again retries cleanup. Deferred-cleanup statistics retain those"}
+{"type":"text","text":"  allocations until destruction succeeds."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.6.2 candidate]"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Add explicitly selected operation stream v2 with stable Unicode text additions,"}
+{"type":"text","text":"  incremental token and embedding events, hash chaining, final reconstruction"}
+{"type":"text","text":"  verification and public accumulators. Operation v1 remains available unchanged."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preserve shared device resources when another session binds the same physical"}
+{"type":"text","text":"  GPU; retain cleanup and device-generation regression coverage."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Test one installed archive through standalone capabilities and the reconciled"}
+{"type":"text","text":"  Reploid library provider, including cancellation and request-bound adapters."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Version 0.6.2 identifies new candidate bytes. Published 0.6.1 and earlier"}
+{"type":"text","text":"  unpublished 0.6.1 candidates remain distinct historical artifacts. This entry"}
+{"type":"text","text":"  is not publication or physical qualification evidence for the new archive."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Migration: explicitly send `doppler.capsule-operation-request/v2`, consume"}
+{"type":"text","text":"  additions with `createCapsuleStreamAccumulator()`, and require `finish()` before"}
+{"type":"text","text":"  accepting completion. Calling `snapshot()` after every event deliberately"}
+{"type":"text","text":"  recreates cumulative copying. Capsule/model identities do not change merely"}
+{"type":"text","text":"  because an application adopts a different transport format."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Capsule naming migration (0.6.0)"}
+{"type":"break"}
+{"type":"field","key":"Historical (0.6.0)","space":" ","value":"this note predates 0.7.0, which removed `doppler-gpu/capsule`; import the Capsule"}
+{"type":"text","text":"helpers from `dopplerx/host` instead."}
+{"type":"break"}
+{"type":"text","text":"Use `openCapsule()`, `doppler-gpu/capsule`, and `Capsule*` types. Former Pack names"}
+{"type":"text","text":"and schemas have no runtime aliases. Rebuild and sign migrated Capsules;"}
+{"type":"text","text":"editing signed documents is invalid. See `docs/capsule-naming-migration.md`."}

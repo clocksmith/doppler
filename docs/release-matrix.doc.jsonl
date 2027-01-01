@@ -1,0 +1,115 @@
+{"type":"document","version":1,"sha256":"da2ef59424f16914232dedf8fc727594f2f549c770f93672322b905bed2fd19b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Release Matrix"}
+{"type":"break"}
+{"type":"field","key":"Generated","space":" ","value":"2026-12-28T01:52:32.269Z"}
+{"type":"field","key":"Release","space":" ","value":"channel=main-snapshot, version=0.2.18, commit=04f9b11953461cda98c1aaa79d448214d3de6b06, dirty=yes"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Engine Matrix"}
+{"type":"break"}
+{"type":"columns","cells":[" Target "," Status "," Browser WebGPU "," Node WebGPU "," Headless Harness "," Cache Mode Control "," Bench Features "," Profile Features "]}
+{"type":"alignment","cells":["---","---","---","---","---","---","---:","---:"]}
+{"type":"row","cells":[" Doppler (`doppler`) "," active "," yes "," yes "," yes "," yes "," 19/21 "," 7/8 "]}
+{"type":"row","cells":[" Doppler (webgpu) (`doppler-simulatte`) "," active "," no "," yes "," no "," no "," 16/21 "," 7/8 "]}
+{"type":"row","cells":[" Doppler (webgpu npm) (`doppler-webgpu-npm`) "," active "," no "," yes "," no "," no "," 16/21 "," 7/8 "]}
+{"type":"row","cells":[" Doppler (Bun WebGPU) (`doppler-bun`) "," experimental "," no "," no "," no "," no "," 14/21 "," 0/8 "]}
+{"type":"row","cells":[" Doppler (Deno WebGPU) (`doppler-deno`) "," experimental "," no "," no "," no "," no "," 14/21 "," 0/8 "]}
+{"type":"row","cells":[" WebLLM (`webllm`) "," active "," yes "," no "," no "," no "," 5/21 "," 0/8 "]}
+{"type":"row","cells":[" Transformers.js (`transformersjs`) "," active "," yes "," no "," yes "," yes "," 17/21 "," 2/8 "]}
+{"type":"row","cells":[" Transformers.js v4 (webgpu) (`transformersjs-simulatte`) "," experimental "," no "," yes "," no "," no "," 14/21 "," 0/8 "]}
+{"type":"row","cells":[" Transformers.js v4 (webgpu npm) (`transformersjs-webgpu-npm`) "," experimental "," no "," yes "," no "," no "," 14/21 "," 0/8 "]}
+{"type":"row","cells":[" Transformers.js v4 (Bun WebGPU) (`transformersjs-bun`) "," experimental "," no "," no "," no "," no "," 14/21 "," 0/8 "]}
+{"type":"row","cells":[" Transformers.js v4 (Deno WebGPU) (`transformersjs-deno`) "," experimental "," no "," no "," no "," no "," 14/21 "," 0/8 "]}
+{"type":"row","cells":[" Ratchet (`ratchet`) "," experimental "," yes "," no "," no "," no "," 5/21 "," 0/8 "]}
+{"type":"row","cells":[" Candle (`candle`) "," experimental "," no "," no "," no "," no "," 4/21 "," 0/8 "]}
+{"type":"row","cells":[" Burn (`burn`) "," experimental "," no "," no "," no "," no "," 4/21 "," 0/8 "]}
+{"type":"row","cells":[" MediaPipe LLM Inference (`mediapipe-llm`) "," active "," yes "," no "," no "," no "," 5/21 "," 0/8 "]}
+{"type":"row","cells":[" llama.cpp Vulkan GGUF (`llamacpp-vulkan-gguf`) "," experimental "," no "," no "," no "," no "," 9/21 "," 0/8 "]}
+{"type":"row","cells":[" ONNX Runtime WebGPU Direct (`onnxruntime-webgpu-direct`) "," experimental "," unknown "," no "," unknown "," unknown "," 1/21 "," 0/8 "]}
+{"type":"row","cells":[" Wllama (`wllama`) "," active "," no "," no "," no "," no "," 4/21 "," 0/8 "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Model Coverage"}
+{"type":"break"}
+{"type":"columns","cells":[" Doppler Model "," In Catalog "," Catalog Modes "," TJS Mapping "," Surface "," Source "," Compare Lane "," Notes "]}
+{"type":"alignment","cells":["---","---","---","---","---","---","---","---"]}
+{"type":"row","cells":[" `amplify-120m-f16-af32` "," yes "," embedding ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `esm2-t12-35m-ur50d-f32-af32` "," yes "," embedding ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `esmc-300m-f32-af32` "," yes "," embedding ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `gemma-3-1b-it-q4k-ehf16-af32` "," yes "," run, translate "," `onnx-community/gemma-3-1b-it-ONNX-GQA` "," auto "," local "," performance-comparable ","  "]}
+{"type":"row","cells":[" `gemma-3-270m-it-f16-af32` "," yes "," run, translate "," `onnx-community/gemma-3-270m-it-ONNX` "," auto "," local "," performance-comparable ","  "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-ehf16-af32` "," yes "," run, translate "," `onnx-community/gemma-3-270m-it-ONNX` "," auto "," quickstart-registry "," performance-comparable ","  "]}
+{"type":"row","cells":[" `gemma-4-e2b-it-q4k-ehf16-af32-int4ple` "," yes "," run, translate "," `onnx-community/gemma-4-E2B-it-ONNX` "," browser "," local "," performance-comparable "," Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance-comparable as compute-throughput comparison is meaningful. "]}
+{"type":"row","cells":[" `google-embeddinggemma-300m-q4k-ehf16-af32` "," yes "," embedding "," `onnx-community/embeddinggemma-300m-ONNX` "," auto "," local "," capability-only "," Embedding models use a separate workload contract and are not part of the text-generation compare lane. "]}
+{"type":"row","cells":[" `lfm2-5-1-2b-instruct-q4k-ehf16-af32` "," yes "," run, translate "," `LiquidAI/LFM2.5-1.2B-Instruct-ONNX` "," auto "," local "," performance-comparable ","  "]}
+{"type":"row","cells":[" `minicpm4-0-5b-f16-af32` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `nucleotide-transformer-v2-50m-f32-af32` "," yes "," embedding ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-5-0-8b-q4k-ef16-af32-vf16` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-5-0-8b-q4k-ehaf16` "," yes "," run, translate "," `onnx-community/Qwen3.5-0.8B-ONNX-OPT` "," browser "," quickstart-registry "," performance-comparable ","  "]}
+{"type":"row","cells":[" `qwen-3-5-0-8b-text-q4k-af32` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-5-2b-q4k-ef16-af32` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-5-2b-q4k-ehaf16` "," yes "," run, translate "," `onnx-community/Qwen3.5-2B-ONNX-OPT` "," browser "," quickstart-registry "," performance-comparable ","  "]}
+{"type":"row","cells":[" `qwen-3-6-27b-q4k-eaf16` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-6-27b-q4k-ehaf16` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-embedding-0-6b-q4k-ehf16-af32` "," yes "," embedding ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-reranker-0-6b-f16-af32` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen-3-reranker-0-6b-q4k-ehf16-af32` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `qwen3-8-27b-text-f16-af32` "," yes "," run, translate ","  "," auto ","  ","  ","  "]}
+{"type":"row","cells":[" `translategemma-4b-1b-enes-q4k-ehf16-af32` "," yes "," run, translate ","  "," auto "," local "," capability-only "," No canonical Transformers.js mapping is configured for this bilingual TranslateGemma artifact. "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Workloads"}
+{"type":"break"}
+{"type":"columns","cells":[" Workload ID "," Model "," Prefill "," Decode "," Sampling "," Correctness "," Runtime (GPU/Backend/OS/Browser) "," Date "]}
+{"type":"alignment","cells":["---","---","---:","---:","---","---","---","---"]}
+{"type":"row","cells":[" [`p064-d064-t0-k1`](../benchmarks/vendors/fixtures/gemma-3-270m-it-q4k-rdrr-p064-d064-t0-k1-strix-halo-20260627.compare.json) "," Gemma 3 270M Instruct (Q4K/F32a) (399.1 MiB) "," 64 "," 64 "," greedy (t=0) "," exact "," amd 0x1586; vulkan; linux; chromium; doppler browser "," 2026-06-27 "]}
+{"type":"row","cells":[" `p064-d064-t1-k32` "," not captured "," 64 "," 64 "," t=1, k=32, p=1 "," not captured "," not captured "," not captured "]}
+{"type":"row","cells":[" `p256-d128-t0-k1` "," not captured "," 256 "," 128 "," greedy (t=0) "," not captured "," not captured "," not captured "]}
+{"type":"row","cells":[" `p512-d128-t0-k1` "," not captured "," 512 "," 128 "," greedy (t=0) "," not captured "," not captured "," not captured "]}
+{"type":"row","cells":[" `p256-d128-t1-k32` "," not captured "," 256 "," 128 "," t=1, k=32, p=1 "," not captured "," not captured "," not captured "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Local Claim Lanes"}
+{"type":"break"}
+{"type":"columns","cells":[" Lane "," Status "," Gate gaps "," Backend "," Surface "," Workload "," Decode tok/s (Doppler/TJS) "," Prompt tok/s (Doppler/TJS) "," Leaders "," Bottleneck "," Evidence "]}
+{"type":"alignment","cells":["---","---","---","---","---","---","---:","---:","---","---","---"]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," bun-webgpu "," bun "," p064-d064-t0-k1 "," 115.5 tok/s / 110.4 tok/s "," 968.4 tok/s / 832.5 tok/s "," decode Doppler; prompt Doppler "," command recording (command-recording) "," [compare](../benchmarks/vendors/results/compare_20260627T202736.json) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," bun-webgpu "," bun "," p256-d128-t0-k1 "," 108.4 tok/s / 109.9 tok/s "," 1969.8 tok/s / 992.2 tok/s "," decode TJS; prompt Doppler "," command recording (command-recording) "," [compare](../benchmarks/vendors/results/compare_20260627T203220.json) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," bun-webgpu "," bun "," p512-d128-t0-k1 "," 105.5 tok/s / 97.66 tok/s "," 2323.7 tok/s / 1004 tok/s "," decode Doppler; prompt Doppler "," command recording (command-recording) "," [compare](../benchmarks/vendors/results/compare_20260627T200603.json) / [svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-bun-p512-d128-t0-k1-strix-halo-20260627T200603.svg) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," chromium-webgpu "," browser "," p064-d064-t0-k1 "," 175.8 tok/s / 107.1 tok/s "," 1036.5 tok/s / 840.4 tok/s "," decode Doppler; prompt Doppler "," readback map wait (submit-readback-wait) "," [compare](../benchmarks/vendors/results/compare_20260627T202837.json) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," chromium-webgpu "," browser "," p256-d128-t0-k1 "," 164.2 tok/s / 113 tok/s "," 2071.2 tok/s / 1021.5 tok/s "," decode Doppler; prompt Doppler "," readback map wait (submit-readback-wait) "," [compare](../benchmarks/vendors/results/compare_20260627T203348.json) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," chromium-webgpu "," browser "," p512-d128-t0-k1 "," 156.5 tok/s / 96.08 tok/s "," 2426.6 tok/s / 1024 tok/s "," decode Doppler; prompt Doppler "," readback map wait (submit-readback-wait) "," [compare](../benchmarks/vendors/results/compare_20260627T200811.json) / [svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-browser-p512-d128-t0-k1-strix-halo-20260627T200811.svg) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," node-webgpu "," node "," p064-d064-t0-k1 "," 112.5 tok/s / 108.2 tok/s "," 1106 tok/s / 831.9 tok/s "," decode Doppler; prompt Doppler "," command recording (command-recording) "," [compare](../benchmarks/vendors/results/compare_20260627T202549.json) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," node-webgpu "," node "," p256-d128-t0-k1 "," 106 tok/s / 109.2 tok/s "," 2156.3 tok/s / 1008.4 tok/s "," decode TJS; prompt Doppler "," command recording (command-recording) "," [compare](../benchmarks/vendors/results/compare_20260627T203031.json) "]}
+{"type":"row","cells":[" `gemma-3-270m-it-q4k-rdrr (Gemma 3 270M Instruct (Q4K/F32a))` "," candidate "," status candidate "," node-webgpu "," node "," p512-d128-t0-k1 "," 103 tok/s / 97.15 tok/s "," 2453.3 tok/s / 1021.5 tok/s "," decode Doppler; prompt Doppler "," command recording (command-recording) "," [compare](../benchmarks/vendors/results/compare_20260627T200323.json) / [svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-node-p512-d128-t0-k1-strix-halo-20260627T200323.svg) "]}
+{"type":"row","cells":[" `gemma-4-e2b-it-int4ple-rdrr (Gemma 4 E2B Instruct (Q4K/F32a/INT4 PLE))` "," candidate "," status candidate; missing backends chromium-webgpu; missing workloads p256-d128-t0-k1, p512-d128-t0-k1; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 "," not captured "," browser "," p064-d064-t0-k1 "," 16.32 tok/s / 9.237 tok/s "," 125.1 tok/s / 299.5 tok/s "," decode Doppler; prompt TJS "," decode orchestration (orchestration) "," [compare](../benchmarks/vendors/results/compare_20260707T170557.json) "]}
+{"type":"row","cells":[" `qwen-3-5-0-8b-q4k-rdrr (Qwen 3.5 0.8B (Q4K))` "," candidate "," status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 "," not captured "," not captured "," not captured ","  ","  ","  ","  "," missing "]}
+{"type":"row","cells":[" `qwen-3-5-2b-q4k-rdrr (Qwen 3.5 2B (Q4K))` "," candidate "," status candidate; missing backends chromium-webgpu; missing workloads p064-d064-t0-k1, p256-d128-t0-k1, p512-d128-t0-k1; missing decode profiles parity, throughput; missing backend/workload chromium-webgpu:p064-d064-t0-k1, chromium-webgpu:p256-d128-t0-k1, chromium-webgpu:p512-d128-t0-k1 "," not captured "," not captured "," not captured ","  ","  ","  ","  "," missing "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Latest Bottlenecks"}
+{"type":"break"}
+{"type":"field","key":"Source","space":" ","value":"[gemma-3-270m-it-q4k-rdrr-p064-d064-t0-k1-strix-halo-20260627.compare.json](../benchmarks/vendors/fixtures/gemma-3-270m-it-q4k-rdrr-p064-d064-t0-k1-strix-halo-20260627.compare.json)"}
+{"type":"break"}
+{"type":"field","key":"Doppler internal","space":" ","value":"readback map wait 291.5 ms; 54.5% of decode; command recording 261.9 ms; 15120 ops / 189 passes"}
+{"type":"break"}
+{"type":"columns","cells":[" Metric "," Leader "," Gap "," Doppler "," Transformers.js "]}
+{"type":"alignment","cells":["---","---","---:","---:","---:"]}
+{"type":"row","cells":[" prompt tok/s to first token "," transformersjs "," 145.2% "," 616.6 tok/s "," 1511.9 tok/s "]}
+{"type":"row","cells":[" first token (TTFT) "," transformersjs "," 145.2% "," 103.8 ms "," 42.33 ms "]}
+{"type":"row","cells":[" first response (first token + load) "," transformersjs "," 50.76% "," 1237.4 ms "," 820.8 ms "]}
+{"type":"row","cells":[" model load "," transformersjs "," 45.62% "," 1133.6 ms "," 778.5 ms "]}
+{"type":"row","cells":[" total run ms "," transformersjs "," 1.078% "," 640.2 ms "," 633.4 ms "]}
+{"type":"row","cells":[" decode p50 ms/token "," transformersjs "," 0.18% "," 8.36 ms "," 8.345 ms "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Charts"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[compare_1b_multi-workload_favorable_phases.svg](../benchmarks/vendors/results/compare_1b_multi-workload_favorable_phases.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[compare_gemma4_e2b_warm_cold_phases.svg](../benchmarks/vendors/results/compare_gemma4_e2b_warm_cold_phases.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[doppler-backend-evidence-summary.svg](../benchmarks/vendors/results/doppler-backend-evidence-summary.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[doppler-vulkan-decode-grid-20260627.svg](../benchmarks/vendors/results/doppler-vulkan-decode-grid-20260627.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[doppler-vulkan-p512-surface-sweep-20260627.svg](../benchmarks/vendors/results/doppler-vulkan-p512-surface-sweep-20260627.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-browser-p512-d128-t0-k1-strix-halo-20260627T200811.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-browser-p512-d128-t0-k1-strix-halo-20260627T200811.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-bun-p512-d128-t0-k1-strix-halo-20260627.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-bun-p512-d128-t0-k1-strix-halo-20260627.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-bun-p512-d128-t0-k1-strix-halo-20260627T200603.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-bun-p512-d128-t0-k1-strix-halo-20260627T200603.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-local-p512-d128-t0-k1-strix-halo-20260627.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-local-p512-d128-t0-k1-strix-halo-20260627.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-node-p512-d128-t0-k1-strix-halo-20260627.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-node-p512-d128-t0-k1-strix-halo-20260627.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-node-p512-d128-t0-k1-strix-halo-20260627T200323.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-node-p512-d128-t0-k1-strix-halo-20260627T200323.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-p064-d064-t0-k1-strix-halo-20260626.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-p064-d064-t0-k1-strix-halo-20260626.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-p256-d128-t0-k1-strix-halo-20260626.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-p256-d128-t0-k1-strix-halo-20260626.svg)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[gemma-3-270m-it-q4k-rdrr-p512-d128-t0-k1-strix-halo-20260626.svg](../benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-p512-d128-t0-k1-strix-halo-20260626.svg)"}

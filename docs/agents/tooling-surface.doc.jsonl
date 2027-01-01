@@ -1,0 +1,56 @@
+{"type":"document","version":1,"sha256":"0708daa25a5f289092947366bdc254864078eb945ebfaf49677ada9db15fc7e2","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Tooling Surface: Public vs Internal"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Three Layers"}
+{"type":"break"}
+{"type":"columns","cells":[" Layer "," Location "," Ships in package? "," When agents need it "]}
+{"type":"alignment","cells":["-------","----------","-------------------","---------------------"]}
+{"type":"row","cells":[" **Public CLI** "," `src/cli/doppler-cli.js` "," Yes (bin entry) "," Using CLI commands "]}
+{"type":"row","cells":[" **Command infrastructure** "," `src/tooling/` "," Partial (`./tooling` export) "," Editing runtime/harness code "]}
+{"type":"row","cells":[" **Dev scripts** "," `tools/` "," No (except `tools/convert-safetensors-node.js`) "," Repo maintenance only "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Documented Package Surface"}
+{"type":"break"}
+{"type":"field","key":"Exports","space":" ","value":"see the generated [export inventory](../api/reference/exports.md) and"}
+{"type":"text","text":"[API Docs](../api/index.md). The root `dopplerx` export is the signed Capsule"}
+{"type":"text","text":"runtime (`src/capsule-runtime.js`); `dopplerx/compat` (`src/index.js`) is the"}
+{"type":"text","text":"legacy manifest-loading facade."}
+{"type":"break"}
+{"type":"text","text":"Binaries:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler` → `src/cli/doppler-cli.js` (tooling CLI)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerx` → `src/cli/doppler-quickstart.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu` → `src/cli/doppler-quickstart.js` (deprecated alias from the former package name, same quickstart)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-serve` → `src/cli/doppler-serve.js`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Internal Dev Tools (never shipped)"}
+{"type":"break"}
+{"type":"text","text":"Everything in `tools/` except `convert-safetensors-node.js`:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Test runners, coverage reporters"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmark comparison scripts (`compare-engines.js`, `bench-text-decode-paths.js`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model conversion helpers (`refresh-converted-manifest.js`, `onboarding-tooling.js`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Sync/check scripts (`sync-model-support-matrix.js`, `check-contract-artifacts.js`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Agent parity verification (`verify-agent-parity.js`)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tools/` scripts may import from `src/` directly (they run in the repo, not as a package consumer)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Published package consumers use only the documented exports."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"New docs should center signed Capsule execution from the root surface; legacy manifest loading belongs under `dopplerx/compat`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The command list is in [the CLI reference](../cli.md#supported-commands); the shared browser/Node command contract is in [Tooling API](../api/tooling.md#command-contract-summary). CLI-local commands such as `program-bundle` and `profiles` are outside that contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Agents should run `node src/cli/doppler-cli.js profiles --json` before guessing runtime profile names."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Skills should invoke CLI commands (`npm run debug`, `npm run bench`) rather than importing `src/tooling/` internals."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"New dev scripts go in `tools/`. New commands go in `src/tooling/command-api.js` + CLI."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Repository operator entrypoint: kernel-path builder"}
+{"type":"break"}
+{"type":"text","text":"`src/tooling/kernel-path-builder/index.js` is an intentionally retained, repository-only"}
+{"type":"text","text":"operator entrypoint. Import `buildKernelPathBuilderArtifacts` with explicit"}
+{"type":"text","text":"`configEntries`, `manifestEntries` and `registryEntries` to produce an execution"}
+{"type":"text","text":"index, proposals and a Markdown report. It does not install a runtime path or qualify"}
+{"type":"text","text":"a proposed kernel. It is not a package export; applications should not deep-import it."}
+{"type":"text","text":"`tests/tooling/kernel-path-builder-entry.test.js` checks the entrypoint contract."}
+{"type":"break"}
+{"type":"text","text":"The `reports/` ignore rules control admission of new files, not retention of existing"}
+{"type":"text","text":"tracked evidence. Tracked receipts may be referenced by contracts or historical claims."}
+{"type":"text","text":"Review those references and supersession before archiving; never delete a receipt solely"}
+{"type":"text","text":"because an ignore pattern would exclude a new file at the same path."}

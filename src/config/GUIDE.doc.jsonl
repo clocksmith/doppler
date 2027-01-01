@@ -1,0 +1,62 @@
+{"type":"document","version":1,"sha256":"7ccffacbe9b295754aaee1b07bee563a6ca9088c262a6c660a4c64c3befaca29","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"DOPPLER Config System"}
+{"type":"break"}
+{"type":"text","text":"Implementation notes for `src/config/*`."}
+{"type":"break"}
+{"type":"text","text":"Runtime-facing config behavior is canonical in"}
+{"type":"text","text":"[../../docs/config.md](../../docs/config.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"This directory owns:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"schema/default definitions"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"config loading and merge helpers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"execution graph transforms for capability adaptation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"config validation utilities"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Directory map"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"src/config/"}
+{"type":"code","text":"├── runtime.js                   # runtime get/set and resolved config access"}
+{"type":"code","text":"├── merge.js                     # canonical merge behavior"}
+{"type":"code","text":"├── kernel-path-loader.js        # kernel-path utility functions for inline paths"}
+{"type":"code","text":"├── conversion/                  # conversion configs"}
+{"type":"code","text":"├── diagnostics/                 # non-runtime diagnostic policy assets"}
+{"type":"code","text":"├── runtime/                     # runtime profiles only"}
+{"type":"code","text":"├── support-tiers/               # canonical subsystem support registry"}
+{"type":"code","text":"├── schema/                      # schemas + defaults"}
+{"type":"code","text":"├── transforms/                  # execution graph transforms for capability adaptation"}
+{"type":"code","text":"└── platforms/                   # platform config assets"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Maintainer rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep runtime behavior config-first; avoid hardcoded fallbacks in runtime paths."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capability adaptation uses composable transforms on the manifest execution graph."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep merge semantics centralized in config utilities (no ad-hoc deep merges in runners)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preserve `null` vs `undefined` semantics required by schema contracts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Internal workflows"}
+{"type":"break"}
+{"type":"text","text":"Validate config integrity:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run kernels:check"}
+{"type":"code","text":"npm run config:single-source:check"}
+{"type":"code","text":"npm run support:matrix:check"}
+{"type":"code","text":"npm run support:subsystems:check"}
+{"type":"code","text":"npm run onboarding:check:strict"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When adding a model family"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Add or update a conversion config in `src/config/conversion/`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Verify the execution graph works with existing transforms (`removeSubgroups`, `widenToF32Activations`)."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Add tests for merge/selection behavior and run validation commands."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../../docs/config.md](../../docs/config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../../docs/style/config-style-guide.md](../../docs/style/config-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../../docs/conversion-runtime-contract.md](../../docs/conversion-runtime-contract.md)"}

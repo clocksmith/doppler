@@ -1,0 +1,687 @@
+{"type":"document","version":1,"sha256":"60850ea641e430333d7fa4dea571532b6f7af855d8fbc74910a23e2145e933e9","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"MoM Layer Draft"}
+{"type":"break"}
+{"type":"text","text":"Doppler implementation-side draft for supporting the Mixture of MoEs (MoM)"}
+{"type":"text","text":"proposal."}
+{"type":"break"}
+{"type":"text","text":"The proposal defines the narrative and architecture. This document defines what"}
+{"type":"field","key":"Doppler would need to ship under that proposal","space":" ","value":"cross-family routing, substrate"}
+{"type":"text","text":"execution receipts, debate/adjudication records, recursion receipts, residency"}
+{"type":"text","text":"metadata, and distillation export hooks."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Status"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"spec status: implementation-side draft"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"implementation status: not shipped as a complete runtime surface"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"current substrate pieces:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"[`transcriptRoot`](execution-contract.md#transcriptroot-fields)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"[`peer identity`](execution-contract.md#peer-identity)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"[`p2p control plane`](execution-contract.md#control-plane-session)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"[`RDRR P2P execution plan`](execution-contract.md)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"repository-internal routers, pipeline pools, KV cache helpers, and logit"}
+{"type":"text","text":"    merge helpers under `src/inference/`; `dopplerx` exports no orchestration"}
+{"type":"text","text":"    subpath (the `doppler-gpu/orchestration` subpath of the former package"}
+{"type":"text","text":"    `doppler-gpu` was removed in `doppler-gpu` 0.7.0)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Non-goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not make this document the canonical MoM proposal."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not redefine internal MoE routing inside one model."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not replace distributed inference plans."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not mutate `artifactIdentity` with request-local state."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not perform runtime plan synthesis for distributed tensor placement."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not silently fall back to a different substrate when the selected substrate"}
+{"type":"text","text":"  cannot produce the required receipt."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Terms"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"MoM layer: Doppler's implementation surface for the MoM proposal."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cross Family Router (CFR): the router that selects substrate families and"}
+{"type":"text","text":"  execution roles for a request."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Debate-adjudicated Distillation (DaD): the feedback path that turns adjudicated"}
+{"type":"text","text":"  debate records into distillation candidates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Proposal, Trace, Adjudication (PTA): the minimum receipt shape for one MoM"}
+{"type":"text","text":"  decision."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"substrate: a runnable model family, adapter stack, pipeline pool, or nested MoM."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"substrate transcript root: the lower-layer `transcriptRoot` for one substrate"}
+{"type":"text","text":"  execution."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"MoM transcript root: the root binding CFR input, substrate transcript roots,"}
+{"type":"text","text":"  debate records, adjudication, and distillation export metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"receipt budget: the bounded resource that controls recursive MoM expansion."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Relationship to distributed inference"}
+{"type":"break"}
+{"type":"text","text":"Distributed inference answers:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"How does one canonical artifact run across peers while preserving parity?"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Doppler's MoM layer answers:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"Which substrate family should handle this request, which peers produced which"}
+{"type":"code","text":"proposals, which proposal won, and what receipt lets the route be replayed or"}
+{"type":"code","text":"distilled?"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The layering is:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"request"}
+{"type":"code","text":"  -> CFR route plan"}
+{"type":"code","text":"  -> substrate executions"}
+{"type":"code","text":"       -> distributed inference plans"}
+{"type":"code","text":"       -> substrate transcript roots"}
+{"type":"code","text":"  -> debate/adjudication"}
+{"type":"code","text":"  -> MoM transcript root"}
+{"type":"code","text":"  -> DaD export candidate"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The lower layer can prove that one selected substrate executed as declared. The"}
+{"type":"text","text":"MoM-layer receipts prove why that substrate was selected, what alternatives"}
+{"type":"text","text":"participated, what each one produced, how the winner was chosen, and what can be"}
+{"type":"text","text":"distilled."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"MoM route plan"}
+{"type":"break"}
+{"type":"text","text":"The route plan is authored before substrate execution. It must be replayable from"}
+{"type":"text","text":"declared inputs and checked policy. It must not depend on hidden runtime"}
+{"type":"text","text":"branching."}
+{"type":"break"}
+{"type":"text","text":"Shape:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"momVersion\": 0,"}
+{"type":"code","text":"  \"requestId\": \"req_...\","}
+{"type":"code","text":"  \"inputHash\": \"sha256:...\","}
+{"type":"code","text":"  \"mode\": \"escalated\","}
+{"type":"code","text":"  \"distillationMode\": \"none\","}
+{"type":"code","text":"  \"receiptBudget\": {"}
+{"type":"code","text":"    \"units\": 8,"}
+{"type":"code","text":"    \"spent\": 0,"}
+{"type":"code","text":"    \"policyHash\": \"sha256:...\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"cfr\": {"}
+{"type":"code","text":"    \"policyId\": \"cfr.default.v0\","}
+{"type":"code","text":"    \"policyHash\": \"sha256:...\","}
+{"type":"code","text":"    \"tiePolicy\": \"stable-choice\","}
+{"type":"code","text":"    \"topK\": 2,"}
+{"type":"code","text":"    \"candidateSetHash\": \"sha256:...\","}
+{"type":"code","text":"    \"selected\": ["}
+{"type":"code","text":"      {"}
+{"type":"code","text":"        \"substrateId\": \"gemma4-moe-local\","}
+{"type":"code","text":"        \"role\": \"proposer\","}
+{"type":"code","text":"        \"weight\": 0.58,"}
+{"type":"code","text":"        \"reasonCodes\": [\"resident\", \"tool-fit\", \"cost-fit\"]"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"    ]"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"substrates\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"substrateId\": \"gemma4-moe-local\","}
+{"type":"code","text":"      \"family\": \"gemma4\","}
+{"type":"code","text":"      \"artifactIdentityHash\": \"sha256:...\","}
+{"type":"code","text":"      \"manifestHash\": \"sha256:...\","}
+{"type":"code","text":"      \"adapterHash\": \"sha256:...\","}
+{"type":"code","text":"      \"prefixDigest\": \"sha256:...\","}
+{"type":"code","text":"      \"residency\": \"hot\","}
+{"type":"code","text":"      \"capabilitiesHash\": \"sha256:...\","}
+{"type":"code","text":"      \"distributedPlanId\": \"lan-4peer-tp\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"debate\": {"}
+{"type":"code","text":"    \"rounds\": [],"}
+{"type":"code","text":"    \"adjudicator\": {"}
+{"type":"code","text":"      \"substrateId\": \"judge-local\","}
+{"type":"code","text":"      \"policyHash\": \"sha256:...\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"recursion\": {"}
+{"type":"code","text":"    \"parentMomTranscriptRoot\": null,"}
+{"type":"code","text":"    \"childMomTranscriptRoots\": []"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Required invariants:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`momVersion` is explicit."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inputHash` binds the request payload after canonicalization."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`receiptBudget.policyHash` binds the recursion budget policy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`cfr.policyHash` binds the exact routing policy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`cfr.tiePolicy` is explicit."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every selected substrate has an `artifactIdentityHash`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every selected substrate declares residency."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every selected substrate either declares a distributed plan or explicitly runs"}
+{"type":"text","text":"  solo."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"missing selected-substrate receipts fail closed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`mode` is explicit: `\"route_only\"` is the CFR fast path (`cfr.topK = 1`, one"}
+{"type":"text","text":"  proposer, no critics) and carries no `debate` record; `\"escalated\"`"}
+{"type":"text","text":"  (`cfr.topK > 1`) requires `debate`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`debate` is required when `mode = \"escalated\"` or"}
+{"type":"text","text":"  `distillationMode = \"debate_adjudicated\"`; a `route_only` plan with"}
+{"type":"text","text":"  `distillationMode = \"debate_adjudicated\"` is invalid."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"JavaScript route-plan sketch"}
+{"type":"break"}
+{"type":"text","text":"This is the proposed host-orchestrator shape, not a shipped `dopplerx` API."}
+{"type":"field","key":"The important part is the contract","space":" ","value":"routing is data-driven, every route input is"}
+{"type":"text","text":"hashed, and missing receipts fail before execution continues."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const RESIDENCY_RANK = {"}
+{"type":"code","text":"  hot: 3,"}
+{"type":"code","text":"  warm: 2,"}
+{"type":"code","text":"  cold: 1,"}
+{"type":"code","text":"  remote: 0,"}
+{"type":"code","text":"};"}
+{"type":"code","text":""}
+{"type":"code","text":"function stableTieKey(candidate) {"}
+{"type":"code","text":"  return ["}
+{"type":"code","text":"    candidate.substrateId,"}
+{"type":"code","text":"    candidate.artifactIdentityHash,"}
+{"type":"code","text":"    candidate.manifestHash,"}
+{"type":"code","text":"    candidate.adapterHash ?? '',"}
+{"type":"code","text":"  ].join('\\0');"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"function requireDigest(value, field) {"}
+{"type":"code","text":"  if (typeof value !== 'string' || !value.startsWith('sha256:')) {"}
+{"type":"code","text":"    throw new Error(`MoM CFR candidate missing ${field}`);"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"function scoreCandidate(candidate, policy) {"}
+{"type":"code","text":"  requireDigest(candidate.artifactIdentityHash, 'artifactIdentityHash');"}
+{"type":"code","text":"  requireDigest(candidate.manifestHash, 'manifestHash');"}
+{"type":"code","text":"  requireDigest(candidate.capabilitiesHash, 'capabilitiesHash');"}
+{"type":"code","text":""}
+{"type":"code","text":"  const residency = RESIDENCY_RANK[candidate.residency];"}
+{"type":"code","text":"  if (residency == null) {"}
+{"type":"code","text":"    throw new Error(`Unsupported MoM residency class: ${candidate.residency}`);"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const weights = policy.weights;"}
+{"type":"code","text":"  const toolFit = candidate.toolFamilies?.includes(policy.requiredToolFamily) ? 1 : 0;"}
+{"type":"code","text":"  const contextFit = Math.min(candidate.maxContextTokens / policy.requiredContextTokens, 1);"}
+{"type":"code","text":""}
+{"type":"code","text":"  return ("}
+{"type":"code","text":"    residency * weights.residency +"}
+{"type":"code","text":"    toolFit * weights.toolFit +"}
+{"type":"code","text":"    contextFit * weights.contextFit -"}
+{"type":"code","text":"    candidate.estimatedCost * weights.cost"}
+{"type":"code","text":"  );"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"export function buildMomRoutePlan({ request, candidates, policy, receiptBudget }) {"}
+{"type":"code","text":"  if (!Array.isArray(candidates) || candidates.length === 0) {"}
+{"type":"code","text":"    throw new Error('MoM CFR requires at least one candidate substrate');"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  if (receiptBudget.units <= receiptBudget.spent) {"}
+{"type":"code","text":"    throw new Error('MoM receipt budget exhausted before routing');"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const ranked = candidates"}
+{"type":"code","text":"    .map((candidate) => ({"}
+{"type":"code","text":"      candidate,"}
+{"type":"code","text":"      score: scoreCandidate(candidate, policy),"}
+{"type":"code","text":"      tieKey: stableTieKey(candidate),"}
+{"type":"code","text":"    }))"}
+{"type":"code","text":"    .sort((a, b) => b.score - a.score || a.tieKey.localeCompare(b.tieKey));"}
+{"type":"code","text":""}
+{"type":"code","text":"  const mode = policy.topK > 1 ? 'escalated' : 'route_only';"}
+{"type":"code","text":"  const distillationMode = policy.distillationMode ?? 'none';"}
+{"type":"code","text":"  if (mode === 'route_only' && distillationMode === 'debate_adjudicated') {"}
+{"type":"code","text":"    throw new Error('MoM debate-adjudicated distillation requires an escalated route');"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const selected = ranked.slice(0, policy.topK).map(({ candidate, score }, index) => ({"}
+{"type":"code","text":"    substrateId: candidate.substrateId,"}
+{"type":"code","text":"    role: index === 0 ? 'proposer' : 'critic',"}
+{"type":"code","text":"    weight: score,"}
+{"type":"code","text":"    reasonCodes: ["}
+{"type":"code","text":"      candidate.residency,"}
+{"type":"code","text":"      candidate.toolFamilies?.includes(policy.requiredToolFamily) ? 'tool-fit' : 'tool-miss',"}
+{"type":"code","text":"    ],"}
+{"type":"code","text":"  }));"}
+{"type":"code","text":""}
+{"type":"code","text":"  return {"}
+{"type":"code","text":"    momVersion: 0,"}
+{"type":"code","text":"    requestId: request.requestId,"}
+{"type":"code","text":"    inputHash: request.inputHash,"}
+{"type":"code","text":"    mode,"}
+{"type":"code","text":"    distillationMode,"}
+{"type":"code","text":"    receiptBudget,"}
+{"type":"code","text":"    cfr: {"}
+{"type":"code","text":"      policyId: policy.policyId,"}
+{"type":"code","text":"      policyHash: policy.policyHash,"}
+{"type":"code","text":"      tiePolicy: 'stable-choice',"}
+{"type":"code","text":"      topK: policy.topK,"}
+{"type":"code","text":"      candidateSetHash: request.candidateSetHash,"}
+{"type":"code","text":"      selected,"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"    substrates: selected.map((entry) => {"}
+{"type":"code","text":"      const candidate = candidates.find((item) => item.substrateId === entry.substrateId);"}
+{"type":"code","text":"      return {"}
+{"type":"code","text":"        substrateId: candidate.substrateId,"}
+{"type":"code","text":"        family: candidate.family,"}
+{"type":"code","text":"        artifactIdentityHash: candidate.artifactIdentityHash,"}
+{"type":"code","text":"        manifestHash: candidate.manifestHash,"}
+{"type":"code","text":"        adapterHash: candidate.adapterHash ?? null,"}
+{"type":"code","text":"        prefixDigest: candidate.prefixDigest ?? null,"}
+{"type":"code","text":"        residency: candidate.residency,"}
+{"type":"code","text":"        capabilitiesHash: candidate.capabilitiesHash,"}
+{"type":"code","text":"        distributedPlanId: candidate.distributedPlanId ?? null,"}
+{"type":"code","text":"      };"}
+{"type":"code","text":"    }),"}
+{"type":"code","text":"    ...(mode === 'escalated' ? {"}
+{"type":"code","text":"      debate: {"}
+{"type":"code","text":"        rounds: [],"}
+{"type":"code","text":"        adjudicator: {"}
+{"type":"code","text":"          substrateId: policy.adjudicatorSubstrateId,"}
+{"type":"code","text":"          policyHash: policy.adjudicationPolicyHash,"}
+{"type":"code","text":"        },"}
+{"type":"code","text":"      },"}
+{"type":"code","text":"    } : {}),"}
+{"type":"code","text":"    recursion: {"}
+{"type":"code","text":"      parentMomTranscriptRoot: request.parentMomTranscriptRoot ?? null,"}
+{"type":"code","text":"      childMomTranscriptRoots: [],"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"  };"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"JavaScript debate sketch"}
+{"type":"break"}
+{"type":"text","text":"This sketch shows how proposal hashes, substrate transcript roots, and"}
+{"type":"text","text":"adjudication get bound into one MoM transcript. A real implementation must use"}
+{"type":"text","text":"Doppler's canonical JSON hasher instead of carrying its own local copy."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const textEncoder = new TextEncoder();"}
+{"type":"code","text":""}
+{"type":"code","text":"function canonicalJson(value) {"}
+{"type":"code","text":"  if (value == null || typeof value !== 'object') {"}
+{"type":"code","text":"    return JSON.stringify(value);"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  if (Array.isArray(value)) {"}
+{"type":"code","text":"    return `[${value.map(canonicalJson).join(',')}]`;"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  return `{${Object.keys(value)"}
+{"type":"code","text":"    .sort()"}
+{"type":"code","text":"    .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)"}
+{"type":"code","text":"    .join(',')}}`;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"async function sha256Json(value) {"}
+{"type":"code","text":"  const bytes = textEncoder.encode(canonicalJson(value));"}
+{"type":"code","text":"  const digest = await crypto.subtle.digest('SHA-256', bytes);"}
+{"type":"code","text":"  const hex = Array.from(new Uint8Array(digest), (byte) =>"}
+{"type":"code","text":"    byte.toString(16).padStart(2, '0')"}
+{"type":"code","text":"  ).join('');"}
+{"type":"code","text":"  return `sha256:${hex}`;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"export async function runMomDebate({"}
+{"type":"code","text":"  routePlan,"}
+{"type":"code","text":"  executeSubstrate,"}
+{"type":"code","text":"  critiqueProposals,"}
+{"type":"code","text":"  respondToCritiques,"}
+{"type":"code","text":"  adjudicate,"}
+{"type":"code","text":"}) {"}
+{"type":"code","text":"  const proposals = [];"}
+{"type":"code","text":""}
+{"type":"code","text":"  for (const selected of routePlan.cfr.selected) {"}
+{"type":"code","text":"    const result = await executeSubstrate(selected.substrateId, routePlan);"}
+{"type":"code","text":"    if (!result.substrateTranscriptRoot) {"}
+{"type":"code","text":"      throw new Error(`Missing substrate transcript root for ${selected.substrateId}`);"}
+{"type":"code","text":"    }"}
+{"type":"code","text":""}
+{"type":"code","text":"    proposals.push({"}
+{"type":"code","text":"      substrateId: selected.substrateId,"}
+{"type":"code","text":"      payloadType: result.payloadType,"}
+{"type":"code","text":"      proposalHash: await sha256Json(result.payload),"}
+{"type":"code","text":"      substrateTranscriptRoot: result.substrateTranscriptRoot,"}
+{"type":"code","text":"      confidence: result.confidence,"}
+{"type":"code","text":"    });"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const rawCritiques = await critiqueProposals({ routePlan, proposals });"}
+{"type":"code","text":"  if (!Array.isArray(rawCritiques) || rawCritiques.length === 0) {"}
+{"type":"code","text":"    throw new Error('MoM debate requires critique records');"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const critiques = [];"}
+{"type":"code","text":"  for (const critique of rawCritiques) {"}
+{"type":"code","text":"    critiques.push({"}
+{"type":"code","text":"      fromSubstrateId: critique.fromSubstrateId,"}
+{"type":"code","text":"      targetProposalHash: critique.targetProposalHash,"}
+{"type":"code","text":"      critiqueHash: critique.critiqueHash ?? await sha256Json(critique.payload),"}
+{"type":"code","text":"    });"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const proposalHashes = new Set(proposals.map((proposal) => proposal.proposalHash));"}
+{"type":"code","text":"  const critiquedProposalHashes = new Set("}
+{"type":"code","text":"    critiques.map((critique) => critique.targetProposalHash)"}
+{"type":"code","text":"  );"}
+{"type":"code","text":"  for (const proposalHash of proposalHashes) {"}
+{"type":"code","text":"    if (!critiquedProposalHashes.has(proposalHash)) {"}
+{"type":"code","text":"      throw new Error(`MoM debate proposal missing critique: ${proposalHash}`);"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const rawResponses = await respondToCritiques({ routePlan, proposals, critiques });"}
+{"type":"code","text":"  if (!Array.isArray(rawResponses) || rawResponses.length === 0) {"}
+{"type":"code","text":"    throw new Error('MoM debate requires response records');"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const responses = [];"}
+{"type":"code","text":"  for (const response of rawResponses) {"}
+{"type":"code","text":"    responses.push({"}
+{"type":"code","text":"      fromSubstrateId: response.fromSubstrateId,"}
+{"type":"code","text":"      targetCritiqueHash: response.targetCritiqueHash,"}
+{"type":"code","text":"      responseHash: response.responseHash ?? await sha256Json(response.payload),"}
+{"type":"code","text":"    });"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const respondedCritiqueHashes = new Set("}
+{"type":"code","text":"    responses.map((response) => response.targetCritiqueHash)"}
+{"type":"code","text":"  );"}
+{"type":"code","text":"  for (const critique of critiques) {"}
+{"type":"code","text":"    if (!respondedCritiqueHashes.has(critique.critiqueHash)) {"}
+{"type":"code","text":"      throw new Error(`MoM debate critique missing response: ${critique.critiqueHash}`);"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const round = {"}
+{"type":"code","text":"    round: 0,"}
+{"type":"code","text":"    participants: routePlan.cfr.selected.map((entry) => entry.substrateId),"}
+{"type":"code","text":"    proposals,"}
+{"type":"code","text":"    critiques,"}
+{"type":"code","text":"    responses,"}
+{"type":"code","text":"  };"}
+{"type":"code","text":""}
+{"type":"code","text":"  const adjudication = await adjudicate({ routePlan, round });"}
+{"type":"code","text":"  if (!Array.isArray(adjudication.distillationWeights)) {"}
+{"type":"code","text":"    throw new Error('MoM adjudication missing distillation weights');"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  const weightedProposalHashes = new Set("}
+{"type":"code","text":"    adjudication.distillationWeights.map((weight) => weight.proposalHash)"}
+{"type":"code","text":"  );"}
+{"type":"code","text":"  for (const proposalHash of proposalHashes) {"}
+{"type":"code","text":"    if (!weightedProposalHashes.has(proposalHash)) {"}
+{"type":"code","text":"      throw new Error(`MoM adjudication missing weight: ${proposalHash}`);"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  if (!adjudication.distillationWeightsHash) {"}
+{"type":"code","text":"    throw new Error('MoM adjudication missing distillation weights hash');"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  const transcript = {"}
+{"type":"code","text":"    momVersion: routePlan.momVersion,"}
+{"type":"code","text":"    routePlanHash: await sha256Json(routePlan),"}
+{"type":"code","text":"    cfrPolicyHash: routePlan.cfr.policyHash,"}
+{"type":"code","text":"    substrateTranscriptRoots: proposals.map((proposal) => proposal.substrateTranscriptRoot),"}
+{"type":"code","text":"    debateRoundHashes: [await sha256Json(round)],"}
+{"type":"code","text":"    adjudicationHash: await sha256Json(adjudication),"}
+{"type":"code","text":"    recursion: routePlan.recursion,"}
+{"type":"code","text":"    dadExportHash: null,"}
+{"type":"code","text":"  };"}
+{"type":"code","text":""}
+{"type":"code","text":"  return {"}
+{"type":"code","text":"    round,"}
+{"type":"code","text":"    adjudication,"}
+{"type":"code","text":"    momTranscriptRoot: await sha256Json(transcript),"}
+{"type":"code","text":"  };"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Cross Family Router"}
+{"type":"break"}
+{"type":"text","text":"CFR chooses substrate families, not individual MoE experts inside one model. It"}
+{"type":"text","text":"consumes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"request features"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model and adapter capabilities"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"declared residency"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"policy constraints"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"device and peer capability summaries"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"previous route receipts when available"}
+{"type":"break"}
+{"type":"text","text":"It emits:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"candidate set hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"selected substrates"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"role assignment"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"route weights"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reason codes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tie policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"policy hash"}
+{"type":"break"}
+{"type":"text","text":"CFR must not:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"keyword-route in code"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"rewrite substrate identity at runtime"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"select an undeclared fallback substrate"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"use load or residency as an unreceipted hidden input"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Residency contract"}
+{"type":"break"}
+{"type":"text","text":"The MoM layer needs manifest-based residency so hot and cold clusters are"}
+{"type":"text","text":"explicit."}
+{"type":"break"}
+{"type":"text","text":"Residency classes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`hot`: resident weights or adapters are already loaded and validated."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`warm`: artifact is locally addressable but needs activation, adapter swap, or"}
+{"type":"text","text":"  KV/prefix materialization."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`cold`: artifact is known but must be fetched or mounted before use."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`remote`: artifact runs on a declared peer or provider boundary."}
+{"type":"break"}
+{"type":"text","text":"CFR may prefer hot or warm substrates, but the route receipt must record the"}
+{"type":"text","text":"class used for selection. If a substrate changes class during a run, the run must"}
+{"type":"text","text":"record a new capability summary hash before CFR consumes it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Debate protocol"}
+{"type":"break"}
+{"type":"text","text":"Debate is an explicit exchange over substrate outputs, not an implicit output"}
+{"type":"text","text":"merge."}
+{"type":"break"}
+{"type":"text","text":"Each debate round records:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"round\": 0,"}
+{"type":"code","text":"  \"participants\": [\"gemma4-moe-local\", \"qwen-moe-remote\"],"}
+{"type":"code","text":"  \"proposals\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"substrateId\": \"gemma4-moe-local\","}
+{"type":"code","text":"      \"proposalHash\": \"sha256:...\","}
+{"type":"code","text":"      \"substrateTranscriptRoot\": \"sha256:...\","}
+{"type":"code","text":"      \"confidence\": 0.74"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"critiques\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"fromSubstrateId\": \"qwen-moe-remote\","}
+{"type":"code","text":"      \"targetProposalHash\": \"sha256:...\","}
+{"type":"code","text":"      \"critiqueHash\": \"sha256:...\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"responses\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"fromSubstrateId\": \"gemma4-moe-local\","}
+{"type":"code","text":"      \"targetCritiqueHash\": \"sha256:...\","}
+{"type":"code","text":"      \"responseHash\": \"sha256:...\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"A debate round must include `proposals`, `critiques`, and `responses`."}
+{"type":"text","text":"Critiques without responses, or responses without targeted critiques, fail"}
+{"type":"text","text":"the round. The round is invalid if any participant has a proposal but no"}
+{"type":"text","text":"corresponding critique or response in the same round."}
+{"type":"break"}
+{"type":"text","text":"The debate record must bind proposal bytes by hash. The proposal can be text,"}
+{"type":"text","text":"structured JSON, tool arguments, logits summary, or another typed payload, but"}
+{"type":"text","text":"the payload type must be declared by the caller-facing command contract."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Adjudication"}
+{"type":"break"}
+{"type":"text","text":"Adjudication records the winner, the distillation weights, and the reason the"}
+{"type":"text","text":"winner is accepted."}
+{"type":"break"}
+{"type":"text","text":"Shape:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"winnerProposalHash\": \"sha256:...\","}
+{"type":"code","text":"  \"winnerSubstrateId\": \"gemma4-moe-local\","}
+{"type":"code","text":"  \"adjudicatorSubstrateId\": \"judge-local\","}
+{"type":"code","text":"  \"policyHash\": \"sha256:...\","}
+{"type":"code","text":"  \"scoreVectorHash\": \"sha256:...\","}
+{"type":"code","text":"  \"distillationWeights\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"proposalHash\": \"sha256:...\","}
+{"type":"code","text":"      \"substrateId\": \"gemma4-moe-local\","}
+{"type":"code","text":"      \"weight\": 0.62"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"proposalHash\": \"sha256:...\","}
+{"type":"code","text":"      \"substrateId\": \"qwen-moe-remote\","}
+{"type":"code","text":"      \"weight\": 0.27"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"distillationWeightsHash\": \"sha256:...\","}
+{"type":"code","text":"  \"rejects\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"proposalHash\": \"sha256:...\","}
+{"type":"code","text":"      \"reasonCodes\": [\"policy-miss\", \"low-evidence\"]"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Adjudication must be deterministic under fixed inputs, policy, and declared"}
+{"type":"text","text":"tie policy. If the adjudicator is itself a model, its execution needs a substrate"}
+{"type":"text","text":"transcript root."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"MoM transcript root"}
+{"type":"break"}
+{"type":"text","text":"The MoM transcript root is the replay root for the whole orchestration. It is not"}
+{"type":"text","text":"the same as a lower-layer substrate `transcriptRoot`."}
+{"type":"break"}
+{"type":"text","text":"Minimum fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"route plan hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CFR policy hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"substrate transcript roots"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"debate round hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"adjudication hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"recursion parent and child roots"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"residency summary hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"DaD export hash or explicit `null`"}
+{"type":"break"}
+{"type":"text","text":"Replay claim:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`MoM transcript root + request payload + declared substrate artifacts -> exact"}
+{"type":"text","text":"  orchestration replay`"}
+{"type":"break"}
+{"type":"text","text":"The replay claim is invalid if any selected substrate lacks a transcript root."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recursion contract"}
+{"type":"break"}
+{"type":"text","text":"Doppler's MoM-layer recursion is controlled by receipt budget, not a hidden"}
+{"type":"text","text":"depth cap."}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A nested MoM consumes budget before it can launch."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A nested MoM has its own MoM transcript root."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The parent records each child root."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The child records its parent root."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exhausted budget fails closed before launching the child route."}
+{"type":"break"}
+{"type":"text","text":"The budget unit is policy-defined. A policy may charge per selected substrate,"}
+{"type":"text","text":"per debate round, per remote peer, per tool boundary, or per nested MoM."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Debate-adjudicated Distillation"}
+{"type":"break"}
+{"type":"text","text":"DaD exports adjudicated records as training candidates. It does not update a"}
+{"type":"text","text":"model during the request path."}
+{"type":"break"}
+{"type":"text","text":"Minimum export row:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"dadVersion\": 0,"}
+{"type":"code","text":"  \"momTranscriptRoot\": \"sha256:...\","}
+{"type":"code","text":"  \"winnerProposalHash\": \"sha256:...\","}
+{"type":"code","text":"  \"winnerSubstrateId\": \"gemma4-moe-local\","}
+{"type":"code","text":"  \"teacherSetHash\": \"sha256:...\","}
+{"type":"code","text":"  \"distillationWeightsHash\": \"sha256:...\","}
+{"type":"code","text":"  \"studentTarget\": {"}
+{"type":"code","text":"    \"family\": \"gemma4\","}
+{"type":"code","text":"    \"adapterId\": \"route-adapter-v0\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"scoreVectorHash\": \"sha256:...\","}
+{"type":"code","text":"  \"accepted\": true"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"DaD rows are candidates until the training pipeline validates them, records"}
+{"type":"text","text":"lineage, and promotes the resulting artifact through the normal model gates."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DaD validity invariant"}
+{"type":"break"}
+{"type":"text","text":"If `distillationMode = \"debate_adjudicated\"`, the run is invalid unless it"}
+{"type":"text","text":"contains all five of the following, bound to the same MoM transcript root:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"proposal (one per participating substrate, with `proposalHash` and"}
+{"type":"text","text":"   `substrateTranscriptRoot`)"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"critique (at least one targeting each proposal)"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"response or rebuttal (at least one per critique)"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"adjudication record (with `distillationWeights` covering every proposal)"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`distillationWeightsHash` matching the canonical hash of the"}
+{"type":"text","text":"   `distillationWeights` array"}
+{"type":"break"}
+{"type":"text","text":"Missing any component fails the export. No teacher row is written. The"}
+{"type":"text","text":"training pipeline must reject DaD rows whose `distillationWeightsHash` does not"}
+{"type":"text","text":"re-derive from the referenced adjudication record."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Promotion gates"}
+{"type":"break"}
+{"type":"text","text":"Doppler's MoM layer cannot be called shipped until these gates exist:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"route-plan schema validation"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"CFR deterministic replay fixtures"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"residency summary hash validation"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"debate record validation"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"adjudication replay validation"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"MoM transcript root verifier"}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"nested MoM receipt-budget rejection fixture"}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"DaD export validation"}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"substrate transcript-root coverage check"}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"command parity across browser and Node surfaces"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Implementation notes"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`MoERouter` remains the internal router for one MoE model."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CFR lives above `MoERouter`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"distributed `plans[]` and `transcriptRoot` remain lower-layer contracts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"signed peer envelopes belong to the peer identity layer; MoM records their"}
+{"type":"text","text":"  roots and participant identities."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Open questions"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exact canonical JSON shape for `momVersion: 0`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"whether CFR policy lives in RDRR metadata, runtime config, or a separate route"}
+{"type":"text","text":"  policy artifact"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"how much logit data a proposal receipt should carry"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"whether DaD exports live under the training artifact policy or a new replay"}
+{"type":"text","text":"  corpus namespace"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"whether remote provider substrates can satisfy the same transcript-root"}
+{"type":"text","text":"  standard or need a weaker declared receipt class"}

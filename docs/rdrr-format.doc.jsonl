@@ -1,0 +1,257 @@
+{"type":"document","version":1,"sha256":"6096cd449adbc588fe8f3717a3f11a00efb7fc140ac51ced76966e44f28c51af","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"RDRR Format"}
+{"type":"break"}
+{"type":"text","text":"Canonical specification for Doppler runtime model artifacts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"RDRR is the runtime contract consumed by Doppler loading and inference paths."}
+{"type":"break"}
+{"type":"text","text":"Related specs and contracts:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[lora-format.md](lora-format.md) for adapter manifests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[conversion-runtime-contract.md](conversion-runtime-contract.md) for conversion-vs-runtime ownership"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[library engineering workflows](developer-guides/library-engineering-workflows.md) for repository convert/verify commands"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[distribution/execution-contract.md](distribution/execution-contract.md) for additive distributed execution planning"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[distribution/collective-transport-contract.md](distribution/collective-transport-contract.md) for collective transport rules"}
+{"type":"break"}
+{"type":"text","text":"Non-RDRR note:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Materialized direct-source artifacts use `manifest.json` plus raw SafeTensors/GGUF/TFLite assets and declare `metadata.sourceRuntime.mode=\"direct-source\"`. They are not RDRR shards and use their own digest/path contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime artifact loading for both `rdrr` and persisted direct-source artifacts is unified in `src/storage/artifact-storage-context.js`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Direct-source runtime bundles are constructed through `src/tooling/source-artifact-adapter.js` and `src/tooling/source-runtime-bundle.js` as runtime-model contracts. `bundle.manifest` remains a compatibility alias for older callers, but `bundle.model` is the source of truth."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Supported raw-source inputs today are `safetensors`, `gguf`, `.tflite`, `.task`, and `.litertlm`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Direct-source inputs are currently an experimental subsystem tier. See [subsystem-support-matrix.md](subsystem-support-matrix.md) for the public support contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Promotion of `safetensors`/`gguf` into additional canonical proof lanes is"}
+{"type":"text","text":"  tracked separately in [direct-source-proof-lanes.md](direct-source-proof-lanes.md)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Direct-source manifests preserve source artifact storage facts. They do not accept converter-style quantization overrides; requantization requires a real convert step that emits a new RDRR artifact."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`.tflite` / raw-TFLite `.task` direct-source support requires sibling `config.json` model metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Profiled LiteRT-LM companion-tensor quantization is supported through package-specific direct-source adapters, for example the Gemma 4 E2B LiteRT profile."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unprofiled or graph-compiled LiteRT-LM INT4 layouts fail closed until a dedicated graph adapter exists. The Gemma 4 12B `.litertlm` desktop package uses the named `gemma4_unified_12b_split_int4` split-section adapter across `tf_lite_embedder` and `tf_lite_prefill_decode`; promote or publish it only with parity evidence because its fixed INT4 affine scale is part of the package profile contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`.task` inputs may be container archives or raw TFLite FlatBuffers. Runtime detection classifies the artifact explicitly and fails closed on unknown task packaging."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"LiteRT/TFLite external buffer `offset/size` tables are supported when the constant tensor contract is otherwise compatible."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Float TFLite constants are read directly."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Quantized TFLite constants currently support per-tensor affine `INT8`, `UINT8`, and `INT4` source weights, carried through the runtime model as explicit `tensor.sourceTransform` metadata and dequantized at load time to `F16`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Per-channel or otherwise unsupported LiteRT/TFLite quantization must still fail closed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Core structure"}
+{"type":"break"}
+{"type":"text","text":"An RDRR artifact set contains:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`shard_*.bin`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tokenizer assets where required"}
+{"type":"break"}
+{"type":"text","text":"Optional additive surfaces:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`manifest.integrityExtensions` for tensor-level block integrity metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"sibling `distributed.json` plans for topology-aware execution that still reference the canonical shards"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Q4K packing and logical layout"}
+{"type":"break"}
+{"type":"text","text":"Q4_K_M blocks encode 256 values in 144 bytes. Two-dimensional row matrices"}
+{"type":"text","text":"pad each row to a complete block; higher-rank tensors with explicit `layout:"}
+{"type":"text","text":"\"row\"` use the same row padding along the final dimension (including expert"}
+{"type":"text","text":"matrices). Two-dimensional column matrices transpose the storage shape before"}
+{"type":"text","text":"padding. Higher-rank tensors without a layout declaration, including depthwise"}
+{"type":"text","text":"convolution filters, use flat blocks over all declared elements. The converter's"}
+{"type":"text","text":"logical row-layout policy alone does not declare higher-rank row padding."}
+{"type":"text","text":"Materialization validates the packed byte count against this geometry before"}
+{"type":"text","text":"GPU dequantization; missing blocks must not silently become zero weights."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Artifact identity migration fields"}
+{"type":"break"}
+{"type":"text","text":"The manifest may include additive identity metadata while Doppler migrates away"}
+{"type":"text","text":"from `modelId` as the combined release/artifact/runtime identity."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifactIdentity` identifies source checkpoint bytes, converted weight capsule"}
+{"type":"text","text":"  identity, and manifest/runtime-policy variant identity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`weightsRef` identifies a shared or external weight capsule for a manifest"}
+{"type":"text","text":"  variant that does not own its local shards."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Legacy manifests may omit both fields during migration."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"When either field is present, its shape is validated by the RDRR parser."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The client model-source path consumes `weightsRef`"}
+{"type":"text","text":"  (`resolveManifestArtifactSource()` in `src/client/runtime/model-source.js`)."}
+{"type":"text","text":"  It resolves `weightsRef.artifactRoot` (relative roots against the model base"}
+{"type":"text","text":"  URL), fetches the target manifest, checks `manifestDigest` (SHA-256 of the"}
+{"type":"text","text":"  manifest text) when declared, and requires the target's"}
+{"type":"text","text":"  `artifactIdentity.weightCapsuleId`, and `shardSetHash` when declared, to match."}
+{"type":"text","text":"  Any mismatch fails. Quickstart registry entries require `weightsRefAllowed: false`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A manifest without `weightsRef` whose local shard set is incomplete must still fail."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Shard hash algorithms and legacy BLAKE3"}
+{"type":"break"}
+{"type":"text","text":"`hashAlgorithm: \"blake3\"` means standard unkeyed BLAKE3 with a 32-byte digest;"}
+{"type":"text","text":"`\"sha256\"` means SHA-256. The converter default is `sha256`"}
+{"type":"text","text":"(`src/config/schema/manifest/converter.schema.js`); a conversion config may"}
+{"type":"text","text":"select `blake3`. Manifest conversion postflight and retained source shards"}
+{"type":"text","text":"require `sha256`. Hashes are not interchangeable. Unknown algorithms"}
+{"type":"text","text":"must not select BLAKE3 implicitly. Verification does not retry a mismatch using"}
+{"type":"text","text":"the historical Doppler hash implementation."}
+{"type":"break"}
+{"type":"text","text":"The implementation through `bbcf7ffd` produced nonstandard values under the"}
+{"type":"field","key":"BLAKE3 name","space":" ","value":"its compression initialization XORed the counter, block length,"}
+{"type":"text","text":"and flags with IV words, and its root output omitted the final mixing. Both"}
+{"type":"text","text":"defects are corrected. The regression suite uses the"}
+{"type":"text","text":"[official vectors at a pinned revision](https://github.com/BLAKE3-team/BLAKE3/blob/f55849f89cd85083c1c9daa2c5de20766f309c00/test_vectors/test_vectors.json)"}
+{"type":"text","text":"and retains historical digests as rejection cases."}
+{"type":"break"}
+{"type":"text","text":"This correction does **not** migrate old model artifacts. A manifest containing"}
+{"type":"text","text":"the historical digest will fail standard BLAKE3 verification. Preserve its raw"}
+{"type":"text","text":"manifest, shards, signatures, and qualification receipts. An old frozen runtime"}
+{"type":"text","text":"may reproduce that historical digest, but does not establish standard BLAKE3"}
+{"type":"text","text":"integrity. Independently authenticated SHA-256 piece verification remains a"}
+{"type":"text","text":"separate evidence path; it does not make the manifest's BLAKE3 field correct."}
+{"type":"break"}
+{"type":"field","key":"Migration requires an explicitly produced new artifact identity","space":" ","value":"first verify"}
+{"type":"text","text":"the unchanged source bytes against an independent trusted inventory, calculate"}
+{"type":"text","text":"standard digests with an independent implementation, and create a new manifest"}
+{"type":"text","text":"in a separate destination. Record old/new manifest identities and the byte"}
+{"type":"text","text":"inventory; rebuild bound signatures, piece-index references, and release"}
+{"type":"text","text":"metadata before qualification. Never edit a signed manifest in place or reuse"}
+{"type":"text","text":"old release acceptance for the new identity. A mismatch alone is not authority"}
+{"type":"text","text":"to trust the bytes or replace their digest."}
+{"type":"break"}
+{"type":"text","text":"The internal `tools/migrate-rdrr-shard-hashes.js <options.json>` helper accepts"}
+{"type":"text","text":"`sourceDir`, `destinationDir`, `inventoryPath`, `inventoryHash`, and"}
+{"type":"text","text":"`inventoryPrefix`. Its input is an independently authenticated, SHA-256-pinned"}
+{"type":"text","text":"Git-LFS tree inventory, not the old manifest's hashes. It verifies every shard"}
+{"type":"text","text":"against inventory SHA-256, verifies manifest/tokenizer source bytes, rebuilds"}
+{"type":"text","text":"canonical artifact identities and tensor Merkle roots, and writes a new"}
+{"type":"text","text":"manifest plus migration receipt outside the source directory. Signed,"}
+{"type":"text","text":"referenced, whole-file/group-hashed, or separately indexed artifacts require an"}
+{"type":"text","text":"explicit metadata rebuild and are refused by this helper. The receipt records"}
+{"type":"text","text":"that qualification was not transferred; it does not authorize publication or"}
+{"type":"text","text":"establish numerical correctness."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Integrity extensions (Phase 0 additive contract)"}
+{"type":"break"}
+{"type":"text","text":"`integrityExtensions` is optional and does not change canonical artifact"}
+{"type":"text","text":"identity. It is a separate additive contract layer for verifiable partial reads."}
+{"type":"break"}
+{"type":"text","text":"Current supported shape:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"integrityExtensions\": {"}
+{"type":"code","text":"    \"contractVersion\": 1,"}
+{"type":"code","text":"    \"blockMerkle\": {"}
+{"type":"code","text":"      \"blockSize\": 1048576,"}
+{"type":"code","text":"      \"roots\": {"}
+{"type":"code","text":"        \"model.embed_tokens.weight\": \"sha256:...\","}
+{"type":"code","text":"        \"model.layers.0.self_attn.q_proj.weight\": \"sha256:...\""}
+{"type":"code","text":"      }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`integrityExtensions` is optional. Absence means the artifact predates Phase 0."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`contractVersion` is validated explicitly and unsupported versions fail closed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`blockMerkle` roots are per tensor, not per shard."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`blockMerkle` integrity is additive and must not silently rewrite"}
+{"type":"text","text":"  `artifactIdentity`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Distributed plans that depend on integrity metadata bind it separately through"}
+{"type":"text","text":"  `compatibility.integrityExtensionsHash`; they must not overload"}
+{"type":"text","text":"  `artifactIdentity`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic loading contract"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"auditable manifest-first execution policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit quantization and inference defaults"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required manifest fields (v1)"}
+{"type":"break"}
+{"type":"text","text":"`version` is 1. A manifest with another number is refused, so a later format cannot be misread by this one."}
+{"type":"break"}
+{"type":"text","text":"At minimum, manifests must include:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"architecture/modelType"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tensor map/shard entries"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"quantization metadata when quantized"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"inference defaults needed for runtime selection"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Attention window"}
+{"type":"break"}
+{"type":"text","text":"A model whose layers see only part of the context states it once, in `inference.attention.window`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`{ \"size\": 512, \"sides\": \"past\" }`: the last `size` tokens, ending with the token itself"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`{ \"size\": 257, \"sides\": \"both\" }`: every token less than `size` away, for a model that is not causal"}
+{"type":"break"}
+{"type":"text","text":"Both fields are required. A model without a window states `slidingWindow: null`, and `window: null` is refused."}
+{"type":"text","text":"Earlier manifests state the size as `slidingWindow`, with `slidingWindowSides`; they are still read, but a"}
+{"type":"text","text":"manifest with both spellings is refused. The tools that write manifests use `window`. DopplerX 0.2.18 refuses"}
+{"type":"text","text":"such a manifest (\"attention.slidingWindow must be explicitly set\"). That is intended: with the earlier"}
+{"type":"text","text":"spelling it computes prompts longer than the window wrongly, without an error, on every such file measured"}
+{"type":"field","key":"under it","space":" ","value":"Gemma 3 270M and 1B, and EmbeddingGemma."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Invariants"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest is validated before runtime dispatch."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unresolved execution choices fail closed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime behavior is derived from manifest + runtime config merge."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifests must include explicit `session` and `execution` (v1 execution graph):"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`session.compute.defaults.{activationDtype,mathDtype,accumDtype,outputDtype}`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`session.compute.kernelProfiles`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`session.kvcache` (nullable, but explicit)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`session.decodeLoop` (nullable, but explicit)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"pinned `kernelRef` for each non-cast execution step"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related implementation"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/formats/rdrr/parsing.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/formats/rdrr/validation.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/formats/rdrr/manifest.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/storage/artifact-storage-context.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/storage/shard-manager.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/storage/downloader.js`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel override note"}
+{"type":"break"}
+{"type":"text","text":"See [kernel compatibility and overrides](style/wgsl-style-guide.md#kernel-compatibility-and-overrides)."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Packed FP8 weight blocks"}
+{"type":"break"}
+{"type":"text","text":"The explicit `doppler.fp8/v1` policy admits SafeTensors `F8_E4M3` (E4M3FN)"}
+{"type":"text","text":"and `F8_E5M2` sources. Conversion produces new RDRR tensors with dtype"}
+{"type":"text","text":"`FP8_E4M3FN` or `FP8_E5M2`, role `matmul`, layout `row`, and logical shape"}
+{"type":"text","text":"`[N,K]`. FNUZ encodings and quantization from dense weights are unsupported."}
+{"type":"text","text":"Raw SafeTensors bytes are not this RDRR block layout and cannot be loaded as it."}
+{"type":"text","text":"Encoding follows the [SafeTensors dtype mapping](https://github.com/safetensors/safetensors/blob/main/bindings/python/py_src/safetensors/torch.py) and [OFP8 specification](https://www.opencompute.org/documents/ocp-8-bit-floating-point-specification-ofp8-revision-1-0-2023-06-20-pdf)."}
+{"type":"break"}
+{"type":"text","text":"`quantizationInfo.fp8` must declare every field of the"}
+{"type":"text","text":"[FP8 policy](../src/config/schema/manifest/fp8.schema.d.ts); an executable example is the"}
+{"type":"text","text":"[operator contract](../tests/fixtures/fp8-operator-contract.json)."}
+{"type":"text","text":"`quantizationInfo.weights` is `fp8e4` or `fp8e5`, compute is explicitly `f32`,"}
+{"type":"text","text":"and embedding/head storage remains explicitly dense F16/F32. This weight-storage"}
+{"type":"text","text":"contract does not introduce FP8 activations or native FP8 arithmetic."}
+{"type":"break"}
+{"type":"text","text":"The tensor's [storage descriptor](../src/formats/rdrr/fp8-storage.d.ts) declares"}
+{"type":"text","text":"`packing: \"fp8-block-v1\"`, `encoding`, `blockShape: [BN,BK]`, `blockBytes`,"}
+{"type":"text","text":"`scaleOffsetBytes: 0`, `dataOffsetBytes: 4`, and `scaleSemantics: \"multiply\"`."}
+{"type":"text","text":"Blocks form a row-major `[ceil(N/BN),ceil(K/BK)]` grid. Each block contains one"}
+{"type":"text","text":"little-endian F32 scale followed by `BN*BK` row-major code bytes, padded to four"}
+{"type":"text","text":"bytes. Thus `blockBytes = 4 + 4*ceil(BN*BK/4)`. Out-of-matrix tail cells and word"}
+{"type":"text","text":"padding contain zero codes. GPU storage binds these unchanged packed bytes as"}
+{"type":"text","text":"`u32` words; the fused kernel decodes and scales them while accumulating in F32."}
+{"type":"break"}
+{"type":"field","key":"Source scaling is explicit","space":" ","value":"`scaleMode: \"identity\"` requires `scaleSuffix: null`"}
+{"type":"text","text":"and cannot ignore a source `quantization_config`. `scaleMode: \"companion\"`"}
+{"type":"text","text":"requires an exact configured suffix appended to the primary tensor name and an"}
+{"type":"text","text":"F32 companion shaped `[ceil(N/BN),ceil(K/BK)]`. Those companion values multiply"}
+{"type":"text","text":"codes; names such as `_scale_inv` never select reciprocal semantics. Source block"}
+{"type":"text","text":"metadata must agree, and unsupported encoding/scaling metadata fails. Conversion"}
+{"type":"text","text":"consumes the companion and places its values in the new block payload."}
+{"type":"break"}
+{"type":"text","text":"The artifact codec preserves every FP8 code, signed zero, and format-defined"}
+{"type":"text","text":"NaN/infinity interpretation. GPU admission explicitly rejects E4M3FN codes"}
+{"type":"text","text":"`0x7f/0xff` and E5M2 exponent-31 codes, without remapping them. E4M3FN exponent-15"}
+{"type":"text","text":"finite values, including 448, remain valid. Scales must be positive normal F32;"}
+{"type":"text","text":"scaled weights must be finite normal or zero. GPU execution claims are limited"}
+{"type":"text","text":"to finite inputs under [WGSL F32 arithmetic](https://gpuweb.github.io/gpuweb/wgsl/#floating-point-evaluation), not portable IEEE NaN/Inf behavior."}
+{"type":"text","text":"The selected execution graph must pin an exact registered FP8 variant and encoding;"}
+{"type":"text","text":"a dense, unknown, CPU, or mismatched consumer cannot silently materialize it."}
+{"type":"text","text":"Explicit conversion to dense F16/F32 creates a separate artifact; runtime does"}
+{"type":"text","text":"not widen the packed matmul weights. See the"}
+{"type":"text","text":"[converter contracts](../tests/converter/fp8-source.test.js),"}
+{"type":"text","text":"[loader controls](../tests/loader/fp8-loader.test.js), and"}
+{"type":"text","text":"[physical operator test](../tests/inference/fp8-gpu.test.js)."}

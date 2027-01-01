@@ -1,0 +1,100 @@
+{"type":"document","version":1,"sha256":"a59964e130f5a1fc7c2485c6fde540199625f0cf229d35240c66d8b822e10031","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Opt-in Qwen 3.8 27B Orin profile"}
+{"type":"break"}
+{"type":"text","text":"`profiles/qwen3-8-27b-orin-prefill` is a calibration-only, experimental runtime"}
+{"type":"text","text":"profile for `qwen3-8-27b-text-q4k-ehaf16`. It is not a catalog default or public"}
+{"type":"text","text":"provider admission. Select it explicitly through `request.runtimeProfile` in a"}
+{"type":"text","text":"calibration command; other intents are deliberately excluded."}
+{"type":"break"}
+{"type":"text","text":"The profile keeps the original artifact identity and compressed Q4K weights."}
+{"type":"text","text":"On devices without shader-f16, it reads packed F16 embedding words through a"}
+{"type":"text","text":"split-storage GPU gather rather than expanding the entire embedding to F32."}
+{"type":"text","text":"It selects the existing F32 WideTile shader for seven prefill projections."}
+{"type":"text","text":"Decode selection, session policies and nonprojection operations are unchanged"}
+{"type":"text","text":"relative to the packed-embedding baseline. Other models keep their existing"}
+{"type":"text","text":"capability fallback."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Evidence and limits"}
+{"type":"break"}
+{"type":"text","text":"A bounded Jetson AGX Orin Node WebGPU experiment on November 18, 2026 used the"}
+{"type":"text","text":"same artifact, private package and prompts for a sequential baseline/candidate"}
+{"type":"text","text":"comparison. GPU-timestamped 22-token prefill fell from 24.390 s to 2.453 s."}
+{"type":"text","text":"An unprofiled counting request fell from 77.033 s to 48.205 s; its 70-token"}
+{"type":"text","text":"decode stayed approximately unchanged at 44.622 s versus 44.926 s."}
+{"type":"text","text":"Both Hello requests and the complete 1–20 counting output were exact. Seven"}
+{"type":"text","text":"WideTile numerical parity shapes passed, including a 5120-wide reduction."}
+{"type":"break"}
+{"type":"text","text":"These are short-prompt measurements from one machine, not a broad quality or"}
+{"type":"text","text":"throughput claim. Load times varied substantially and must not be attributed"}
+{"type":"text","text":"to this prefill-only change. Long prompts, concurrent requests, intermediate"}
+{"type":"text","text":"width coverage and additional hardware remain qualification work. The existing"}
+{"type":"text","text":"35B public provider was restored and separately verified after the experiment;"}
+{"type":"text","text":"this profile was not deployed as a public 27B provider."}
+{"type":"break"}
+{"type":"text","text":"The source-bound compiler fixture records the tested manifest identity"}
+{"type":"text","text":"`sha256:e29626a8d3c41c0af8c0dd945d028464dcebfef2413ba85e4f5e8695d5910d06`."}
+{"type":"text","text":"It contains the execution/architecture/quantization subset, not a loadable model"}
+{"type":"text","text":"or a new artifact identity. Compiler tests prove the explicit selection survives"}
+{"type":"text","text":"capability remapping and leave the stock fallback unchanged."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Local checks"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tests/config/qwen3-8-27b-orin-prefill.test.js"}
+{"type":"code","text":"node tests/gpu/gather-packed-f16.test.js"}
+{"type":"code","text":"node tests/loader/packed-f16-split-embedding.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The physical packed-gather test additionally requires a real GPU. A CPU unit"}
+{"type":"text","text":"pass is not a replacement for physical model qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Separate decode candidate"}
+{"type":"break"}
+{"type":"text","text":"`profiles/qwen3-8-27b-orin-decode` extends this profile, explicitly selecting the"}
+{"type":"text","text":"existing eight-lane subgroup fused Q4K gate/up kernel during decode only. It"}
+{"type":"text","text":"requires subgroups and remains calibration-only; it is not a serving default."}
+{"type":"break"}
+{"type":"text","text":"A same-build, sequential Orin comparison using the same Hello/count prompts"}
+{"type":"text","text":"passed exact outputs. Counting decode fell from 44.887 s to 40.746 s; complete"}
+{"type":"text","text":"request time fell from 48.165 s to 44.026 s. A fully covered 806-pass diagnostic"}
+{"type":"text","text":"decode step measured gate/up at 99.122 ms versus 160.540 ms, and total GPU time"}
+{"type":"text","text":"at 413.091 ms versus 472.092 ms. Fifteen numerical cases, including hidden width"}
+{"type":"text","text":"5120, preceded the run. A synthetic repeated-row full-shape probe supported the"}
+{"type":"text","text":"choice but is not a substitute for the model measurement."}
+{"type":"break"}
+{"type":"text","text":"This is one short-prompt comparison, not broad quality, concurrency, long-context"}
+{"type":"text","text":"or cross-device qualification. The original prefill-only profile and global"}
+{"type":"text","text":"fallback remain unchanged. The live 35B provider was restored separately; public"}
+{"type":"text","text":"27B admission remains closed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Separate projection candidate"}
+{"type":"break"}
+{"type":"text","text":"`profiles/qwen3-8-27b-orin-projections` extends the decode candidate with the"}
+{"type":"text","text":"existing subgroup8 Q4K kernel for decode q/k/v/o/down projections only. Runtime"}
+{"type":"text","text":"arrays replace rather than concatenate, so this profile explicitly repeats the"}
+{"type":"text","text":"inherited embedding/prefill patches; the regression protects their retention."}
+{"type":"text","text":"Fused gate/up and the LM head remain unchanged. It requires subgroups, remains"}
+{"type":"text","text":"calibration-only, and does not change public 27B admission or serving defaults."}
+{"type":"break"}
+{"type":"text","text":"A fresh sequential baseline/candidate run on Orin passed identical Hello/count"}
+{"type":"text","text":"outputs (70 generated tokens for counting). Count decode fell from 40.545 s to"}
+{"type":"text","text":"36.784 s; complete request time fell from 43.831 s to 40.068 s. Model opening"}
+{"type":"text","text":"was 40.001 s versus 40.345 s, not a loading improvement. The profiled decode"}
+{"type":"text","text":"step fell from 413.133 ms to 364.759 ms GPU time; fused gate/up remained about"}
+{"type":"text","text":"99 ms. The projection changes account for the measured reduction."}
+{"type":"break"}
+{"type":"text","text":"Before that run, 38 numerical cases passed against CPU and baseline results,"}
+{"type":"text","text":"including partial blocks and no-shader-f16 hardware. Six actual projection"}
+{"type":"text","text":"shapes with synthetic repeated rows passed full-output CPU parity below"}
+{"type":"text","text":"0.000067 absolute error. Eight interleaved measurements per arm (after two"}
+{"type":"text","text":"warmups) reduced median submission/readback wall time by 6.5–19.8%. These"}
+{"type":"text","text":"synthetic vectors are not captured model activations. Neither that probe nor"}
+{"type":"text","text":"the short sequential model run establishes broad quality, long-context,"}
+{"type":"text","text":"concurrency, cross-device or statistically robust superiority."}
+{"type":"break"}
+{"type":"text","text":"The public 35B provider is restored and checked independently after testing."}
+{"type":"text","text":"Run the configuration regression with:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tests/config/qwen3-8-27b-orin-projections.test.js"}
+{"type":"endCode","marker":"```"}

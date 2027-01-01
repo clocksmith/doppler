@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readDocument } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathExists } from './lib/evidence-io.js';
@@ -15,21 +16,21 @@ const TEXT_FILES = Object.freeze([
   "src/config/schema/execution/inference.schema.d.ts",
   'src/config/schema/index.d.ts',
   'src/config/kernel-path-loader.d.ts',
-  'src/config/GUIDE.md',
-  'docs/config.md',
-  'docs/cli.md',
-  'docs/style/general-style-guide.md',
-  'docs/style/benchmark-style-guide.md',
-  'docs/style/config-style-guide.md',
-  'docs/developer-guides/config-source-of-truth.md',
-  'docs/model-promotion-playbook.md',
-  'docs/developer-guides/06-kernel-path-config.md',
-  'docs/developer-guides/11-wgsl-kernel.md',
-  'docs/developer-guides/05-promote-model-artifact.md',
-  'docs/developer-guides/13-attention-variant.md',
-  'src/gpu/kernels/GUIDE.md',
-  'docs/registry-workflow.md',
-  'models/GUIDE.md',
+  'src/config/GUIDE.doc.jsonl',
+  'docs/config.doc.jsonl',
+  'docs/cli.doc.jsonl',
+  'docs/style/general-style-guide.doc.jsonl',
+  'docs/style/benchmark-style-guide.doc.jsonl',
+  'docs/style/config-style-guide.doc.jsonl',
+  'docs/developer-guides/config-source-of-truth.doc.jsonl',
+  'docs/model-promotion-playbook.doc.jsonl',
+  'docs/developer-guides/06-kernel-path-config.doc.jsonl',
+  'docs/developer-guides/11-wgsl-kernel.doc.jsonl',
+  'docs/developer-guides/05-promote-model-artifact.doc.jsonl',
+  'docs/developer-guides/13-attention-variant.doc.jsonl',
+  'src/gpu/kernels/GUIDE.doc.jsonl',
+  'docs/registry-workflow.doc.jsonl',
+  'models/GUIDE.doc.jsonl',
 ]);
 
 const RULE_JSON_FILES = Object.freeze([
@@ -501,7 +502,7 @@ async function checkTextFiles() {
       recordIssue(filePath, 'expected contract file is missing');
       continue;
     }
-    const text = await fs.readFile(filePath, 'utf8');
+    const text = readDocument(filePath);
     for (const rule of TEXT_RULES) {
       const matches = text.match(rule.pattern);
       if (matches?.length) {

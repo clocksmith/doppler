@@ -1,0 +1,76 @@
+{"type":"document","version":1,"sha256":"1217be475dbc6bf3ec283c24aff5fb7541ac22d487b52d2b09b1bc29aabf5ed9","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Harness Interface Style Guide"}
+{"type":"break"}
+{"type":"text","text":"<!-- style-rules: HARNESS-001 -->"}
+{"type":"field","key":"Mechanical coverage and review-only limits","space":" ","value":"[style rule registry](../../tools/policies/style-guide-rules.json)."}
+{"type":"text","text":"`check:fast` covers only file-format baselines here; run `npm run commands:surface:check` and the relay contract test when changing harness surfaces."}
+{"type":"text","text":"These checks do not replace the semantic requirements below."}
+{"type":"break"}
+{"type":"text","text":"Harness-specific rules for browser and Node execution surfaces."}
+{"type":"break"}
+{"type":"text","text":"Command semantics, intent mapping, and envelope contracts are canonical in"}
+{"type":"text","text":"[command-interface-design-guide.md](./command-interface-design-guide.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"Harness URL/runtime-config boundaries, browser relay and Node runner behavior,"}
+{"type":"text","text":"and harness-only constraints that are not command-level semantics."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Harness responsibilities"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Apply runtime config without changing command meaning."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preserve surface parity: no hidden defaults that change outcomes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fail fast on unsupported environment capabilities."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep runtime tuning config-driven."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Browser harness contract"}
+{"type":"break"}
+{"type":"text","text":"Browser harness URLs accept only `runtimeProfile`, `runtimeConfig`,"}
+{"type":"text","text":"`runtimeConfigUrl`, and `configChain`; no per-field URL tuning."}
+{"type":"break"}
+{"type":"field","key":"Browser runner entrypoint","space":" ","value":"`runBrowserCommand()`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Node harness contract"}
+{"type":"break"}
+{"type":"field","key":"Node runner entrypoint","space":" ","value":"`runNodeCommand()`. CLI entrypoint: `src/cli/doppler-cli.js`."}
+{"type":"break"}
+{"type":"text","text":"Node WebGPU provider resolution order:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_NODE_WEBGPU_MODULE` if set (fail-closed: when set, Doppler does not continue to later providers)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"otherwise pre-installed WebGPU when `navigator.gpu.requestAdapter` and the core GPU enums are present, and adapter probing succeeds"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"otherwise `webgpu`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"otherwise fail explicitly"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime input composition"}
+{"type":"break"}
+{"type":"text","text":"Apply, in order: `configChain` (when supported), `runtimeProfile`,"}
+{"type":"text","text":"`runtimeConfigUrl`, `runtimeConfig`. Do not short-circuit after the first"}
+{"type":"text","text":"provided input or silently ignore a supported field on one surface. Command"}
+{"type":"text","text":"metadata stays outside runtime config, in the explicit request/suite context."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Explicit Source Selection"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"When a caller provides an explicit `modelUrl` or source URL, manifest/source comparison failures must fail closed; never silently reuse cached artifacts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If explicit source selection cannot be honored, surface an actionable error at the load boundary."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Browser relay may rewrite an explicit local `file://` model directory onto a relay-owned same-origin static mount."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"When `run.browser.baseUrl` points at an external server, browser relay cannot honor a local `file://` `modelUrl` and must fail closed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Background Side Effects"}
+{"type":"break"}
+{"type":"text","text":"Background auto-tuning, prewarming, or other behavior-changing work requires"}
+{"type":"text","text":"explicit config opt-in; never start it just because a model loaded."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Diffusion Contract"}
+{"type":"break"}
+{"type":"text","text":"Diffusion verification uses `workload=\"diffusion\"` via `verify`; calibration"}
+{"type":"text","text":"uses `workload=\"diffusion\"` via `bench`. Harness metadata must include"}
+{"type":"text","text":"`workloadType=\"diffusion\"` and `suite=\"diffusion\"`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Logging"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run code uses `src/debug/*`; entrypoints may print status/progress."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep output deterministic for the same config + model + workload."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"See also"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[config-style-guide.md](./config-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[benchmark-style-guide.md](./benchmark-style-guide.md)"}

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { publishedText } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -17,7 +18,7 @@ const RERANK_COMPARE_CONFIG_PATH = path.join(REPO_ROOT, 'benchmarks', 'vendors',
 const EMBEDDING_RESULTS_DIR = path.join(REPO_ROOT, 'benchmarks', 'vendors', 'results');
 const RERANK_RESULTS_DIR = path.join(REPO_ROOT, 'benchmarks', 'vendors', 'results');
 const DEFAULT_JSON_OUTPUT_PATH = path.join(REPO_ROOT, 'benchmarks', 'vendors', 'model-competition-scoreboard.json');
-const DEFAULT_MARKDOWN_OUTPUT_PATH = path.join(REPO_ROOT, 'docs', 'model-competition-scoreboard.md');
+const DEFAULT_MARKDOWN_OUTPUT_PATH = path.join(REPO_ROOT, 'docs', 'model-competition-scoreboard.doc.jsonl');
 const PLATFORM_IDS = Object.freeze(['browser', 'node', 'bun']);
 const SOURCE_FILES = Object.freeze([
   'models/catalog.json',
@@ -121,7 +122,8 @@ function stableJson(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-async function writeOrCheck(filePath, content, check) {
+async function writeOrCheck(filePath, source, check) {
+  const content = publishedText(filePath, source);
   if (check) {
     let current = null;
     try {

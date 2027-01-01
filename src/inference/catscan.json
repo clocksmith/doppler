@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Inference Runtime",
+  "intro": "Component: `doppler.runtime-source.inference`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Turn validated model and runtime contracts into deterministic semantic plans, execution, and model outputs."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns inference orchestration, runtime model contracts, semantic plans, KV-cache coordination, sampling, and execution receipts.\n- Does not own artifact conversion, storage bytes, raw GPU math, or application intent."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Mainline inference mechanisms, pipeline registry, cache behavior, and execution adapters.\n- Catalog discovery, browser URL-driven test assembly and the browser test and benchmark harness belong to tooling; `test-harness.js` is a compatibility export only."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Runtime model contract](runtime-model.js), resolved configuration, loaded tensors, and normalized commands.\n- Output: Generated tokens, embeddings, rankings, model state transitions, and behavior receipts."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Command, session, semantic plan, bound plan, and executor remain distinct.\n- Adapter differences cannot introduce hidden numerical choices.\n- Resource ownership and first failure boundaries remain observable."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Inference boundaries, behavioral parity, lifecycle, and integration tests pass.\n- Evidence: [inference tests](../../tests/inference)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Application orchestration or silently broadening one model's evidence to a family."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

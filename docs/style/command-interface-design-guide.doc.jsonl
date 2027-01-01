@@ -1,0 +1,201 @@
+{"type":"document","version":1,"sha256":"cf5222fb8b40a827eed988f925bb2ed2b8f89f1ae2dba39ab3b9ab5dfb6ed893","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Command Interface Design Guide"}
+{"type":"break"}
+{"type":"text","text":"<!-- style-rules: COMMAND-001 -->"}
+{"type":"field","key":"Mechanical coverage and review-only limits","space":" ","value":"[style rule registry](../../tools/policies/style-guide-rules.json)."}
+{"type":"text","text":"`check:fast` covers only file-format baselines here; run `npm run commands:surface:check` when changing a command surface."}
+{"type":"text","text":"These checks do not replace the semantic requirements below."}
+{"type":"break"}
+{"type":"text","text":"Surface-independent design rules for the command interface, applying equally"}
+{"type":"text","text":"to browser clients and the Node CLI."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**One contract**: browser and CLI use the same command schema, with no browser-only or CLI-only command semantics."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Config-only control**: command behavior is encoded in runtime config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Shared fairness contract**: cross-engine benchmark axes are defined once and applied to all engines."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Explicit exits**: each command has a measurable completion condition."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Deterministic intent mapping**: command -> intent cluster is fixed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Explicit control-plane exception**: a command that requires local files,"}
+{"type":"text","text":"  signing keys, or durable operator state is Node-only and must fail closed on"}
+{"type":"text","text":"  browser surfaces without changing its semantics."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Deterministic Command Mapping"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The only supported mapping is:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`convert` → convert intent"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`refresh-integrity` → maintenance intent"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`release` → production-release eligibility (no harness intent)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`debug`, `diagnose` → investigate intent"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`bench` → calibrate intent"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`verify` → verify intent"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`lora`, `distill` → operator lifecycle (no harness intent)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Mapping lives in JSON-first runtime command metadata and `normalizeToolingCommandRequest()`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Any unknown command, unsupported surface combination, or missing required contract value must fail fast."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No command surface may substitute behavior when capabilities differ; failures must surface at surface boundary."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical Commands"}
+{"type":"break"}
+{"type":"text","text":"The nine commands above are canonical, defined in `src/tooling/command-api.js`."}
+{"type":"text","text":"All surfaces must normalize via `normalizeToolingCommandRequest()`."}
+{"type":"break"}
+{"type":"text","text":"Maintenance/export/discovery CLI paths such as `program-bundle` and `profiles`"}
+{"type":"text","text":"are intentionally outside this browser/Node command-runner contract when they"}
+{"type":"text","text":"only read local files and write deterministic artifacts; they must document that"}
+{"type":"text","text":"boundary and never be silently treated as harnessed browser commands."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Workload Contract"}
+{"type":"break"}
+{"type":"text","text":"Workload names describe the run family and are independent of command intent."}
+{"type":"break"}
+{"type":"field","key":"Canonical workloads","space":" ","value":"`inference`, `embedding`, `rerank`, `kernels`, `training`,"}
+{"type":"text","text":"`diffusion`, `energy`."}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`debug` and `diagnose` are valid for `inference` and `embedding`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`bench` is valid for `inference`, `embedding`, `training`, `diffusion`, and `energy`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`verify` is valid for `kernels`, `inference`, `embedding`, `rerank`, `training`, `diffusion`, and `energy`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`convert`, `refresh-integrity`, `release`, `lora`, and `distill` do not use workload-locked harness execution."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workloadType` is reserved for submodes inside a workload family, such as training stage selection or diffusion lane selection."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`request.inferenceInput` is reserved for request-owned inference payloads such as prompt overrides and multimodal image inputs. It is workload data, not runtime tuning; sampling, kernel, and cache policy still belong in runtime config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profile names must be orthogonal to command and workload names: no `profiles/debug`, `profiles/bench`, or `profiles/embedding` profile IDs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Intent Clusters"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Verification (Gatekeeper)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Intent** `verify`, **command** `verify`. **Exit**: pass/fail workload summary + diagnostics."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Investigation (Microscope)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Intent** `investigate`, **commands** `debug`, `diagnose`. **Exit**: trace/profile/log artifacts or interactive output."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Calibration (Yardstick)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Intent** `calibrate`, **command** `bench`. **Exit**: comparable scalar metrics."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Training calibration runs through `bench` with `workload=\"training\"`."}
+{"type":"text","text":"  Training payloads are schema-pinned (`trainingSchemaVersion=1`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Force-resume audit fields are explicit and fail-closed: `forceResumeReason`,"}
+{"type":"text","text":"  `forceResumeSource`, and `checkpointOperator` require `forceResume=true`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Maintenance"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Intent** none (unless a harnessed workload is executed), **commands** `convert`, `refresh-integrity`. **Exit**: materialized artifact + hashes."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Production release eligibility"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Intent** none (the signed production-release manifest and evidence are authoritative), **command** `release`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Exit**: an exact-device fleet receipt or a signed `eligible|blocked` decision bundle."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Phases**: `qualify|decide`; the CLI supplies `decide` for the unqualified"}
+{"type":"text","text":"  `doppler release` form, while command API callers must declare the phase."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`release` consumes only production-release, trust, signing, Capsule,"}
+{"type":"text","text":"  application, and fleet-evidence inputs. Runtime config, runtime profiles,"}
+{"type":"text","text":"  implicit fallback, deployment, activation, and self-promotion are forbidden."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qualify` requires exact target and device identity on a customer-operated"}
+{"type":"text","text":"  agent. `decide` requires trusted fleet signers and verifies one receipt per"}
+{"type":"text","text":"  declared target."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Training Operator Lifecycle"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Intent** none (workload-driven, not harness-driven), **commands** `lora`, `distill`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Exit**: workload-locked run root plus checkpoint/eval/scoreboard/compare/quality-gate artifacts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"These commands normalize through the same command API but do not rewrite runtime config with harness metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lora.action` is `run|eval|watch|export|compare|quality-gate|activate`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`distill.action` is `run|stage-a|stage-b|eval|watch|compare|quality-gate|subsets`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Operator commands are workload-first:"}
+{"type":"text","text":"  `workloadPath` or `runRoot` is required, and behavior-changing eval/subset/checkpoint policy must come from workload JSON or explicit artifact references."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime Contract"}
+{"type":"break"}
+{"type":"text","text":"For harnessed commands (`debug`, `diagnose`, `bench`, `verify`), runners must preserve"}
+{"type":"field","key":"explicit command context outside runtime config","space":" ","value":"`command`, `workload`,"}
+{"type":"text","text":"normalized command intent, and `modelId` (required except `kernels` and"}
+{"type":"text","text":"training-calibration flows where `bench + workload=\"training\"` allows `modelId: null`)."}
+{"type":"break"}
+{"type":"text","text":"Diffusion command contracts:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Verify path: `command=\"verify\"` and `workload=\"diffusion\"`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Calibrate path: `command=\"bench\"` and `workload=\"diffusion\"`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Diffusion harness metadata: `workloadType=\"diffusion\"` and `suite=\"diffusion\"`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime backend contract: `runtime.inference.diffusion.backend.pipeline=\"gpu\"` only."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Both paths must emit timing diagnostics and diffusion stage metrics as contract artifacts:"}
+{"type":"text","text":"  `metrics.performanceArtifact` with stage lanes `cpu.prefillMs`, `cpu.denoiseMs`,"}
+{"type":"text","text":"  `cpu.vaeMs`, and `cpu.totalMs`."}
+{"type":"break"}
+{"type":"text","text":"Runtime inputs must compose identically across Node, browser, CLI, and"}
+{"type":"text","text":"harnessed manifest flows, in exactly this order: `configChain` (when supported"}
+{"type":"text","text":"by the surface), `runtimeProfile`, `runtimeConfigUrl`, `runtimeConfig`."}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`configChain` support must not exist on one harness surface and silently disappear on another."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If a surface cannot support one of these fields, it must reject the request explicitly instead of dropping or rewriting it."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Command metadata must remain in the request/suite context; do not rewrite `runtime.shared.*` to carry command semantics."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CLI `--runtime-profile <id>` only sets `request.runtimeProfile` before normalization (it is not a per-field tuning flag) and must conflict with `--runtime-config`, `runtimeConfigUrl`, `runtimeConfig`, or an existing `runtimeProfile` in `--config`."}
+{"type":"break"}
+{"type":"field","key":"Cross-engine benchmarks keep a two-layer contract","space":" ","value":"a shared benchmark contract"}
+{"type":"text","text":"(prompt/workload/sampling/run policy), which is part of command semantics, and"}
+{"type":"text","text":"an engine overlay (engine-specific execution knobs) that must not mutate"}
+{"type":"text","text":"fairness axes."}
+{"type":"break"}
+{"type":"text","text":"Commands are rejected when:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"command is unknown"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"required workload/model fields are missing"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"workload/intent contract is violated"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`calibrate` enables investigation instrumentation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"benchmark shared-contract fields drift across compared engines"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"operator command action is unknown"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"operator command is missing `workloadPath`/`runRoot` or required checkpoint/subset references"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Surface Parity Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Every command must run through `ensureCommandSupportedOnSurface()`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CLI and browser-relay envelope shape is stable across surfaces:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Success: `{ ok: true, schemaVersion: 1, surface, request, result }`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Error: `{ ok: false, schemaVersion: 1, surface|null, request|null, error: { code, message, details, retryable } }`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Direct runner APIs (`runNodeCommand(...)`, `runBrowserCommand(...)`) throw normalized `ToolingCommandError` values on failure; they do not return error envelopes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"New command capability is valid only when:"}
+{"type":"item","indent":"  ","marker":"1.","space":" ","text":"Added to `src/tooling/command-api.js`"}
+{"type":"item","indent":"  ","marker":"2.","space":" ","text":"Implemented on every declared surface, or explicitly rejected on an"}
+{"type":"text","text":"     inapplicable surface when it is a local-file/signing control-plane command"}
+{"type":"item","indent":"  ","marker":"3.","space":" ","text":"Documented in this guide and harness guide"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"CLI Surface Selection"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CLI supports `--surface auto|node|browser`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--surface auto` is explicit transport resolution for harnessed commands: try Node first, then browser relay only when Node WebGPU is unavailable. Command intent and contract stay unchanged."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exception: training flows (`workload=\"training\"`, explicit training workload variants, `lora`, and `distill`) must not auto-downgrade from node to browser; this fail-closed transport rule preserves command semantics."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Node runner may bootstrap WebGPU from available runtime support before failing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Browser relay executes `runBrowserCommand()` in a browser via `src/tooling/command-runner.html`"}
+{"type":"text","text":"  (default headless, configured via `run.browser` fields in CLI `--config`), and can attach to an existing server with `run.browser.baseUrl`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Node-only in CLI (`--surface browser` is rejected): `convert`, `refresh-integrity`,"}
+{"type":"text","text":"  `release`, and `diagnose` (which also never auto-downgrades to browser relay)."}
+{"type":"text","text":"  `lora` and `distill` are Node-only and fail closed on browser surfaces until"}
+{"type":"text","text":"  equivalent runtime semantics exist there."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`profiles` is CLI-local read-only discovery of checked-in runtime profile IDs: outside `normalizeToolingCommandRequest()`, never executes a harnessed workload, and accepts neither `--surface` nor `--config`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`keepPipeline=true` is rejected on browser relay because pipeline objects are not serializable across process boundaries."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`convert` execution tuning belongs in `request.convertPayload.execution` and must not change command semantics."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`refresh-integrity` rebuilds manifest integrity metadata from local artifact bytes and must not consume runtime config inputs."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"CLI benchmark comparison evidence"}
+{"type":"break"}
+{"type":"text","text":"`--compare` requires successful benchmark artifacts with a retained"}
+{"type":"text","text":"`comparisonFingerprint` built by the canonical inspection fingerprint owner."}
+{"type":"text","text":"The CLI reconstructs that fingerprint from its identity before checking performance"}
+{"type":"text","text":"comparability; caller-supplied digest strings alone are not evidence. The artifact"}
+{"type":"text","text":"model, workload, environment, cache/load modes, warmup/timed run counts, prompt,"}
+{"type":"text","text":"max-token count, and explicit seed (including `null`) must agree. Missing baseline"}
+{"type":"text","text":"files, legacy artifacts without identity, failed runs, and mismatched contracts"}
+{"type":"text","text":"are errors, not empty successful comparisons. Cross-engine claim comparison remains"}
+{"type":"text","text":"in the fairness-managed vendor workflow; CLI comparison requires matching execution"}
+{"type":"text","text":"and environment identities. Thresholds come from resolved"}
+{"type":"text","text":"`shared.benchmark.comparison.regressionThresholdPercent`, not CLI literals."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/command-api.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/browser-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/node-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/node-browser-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/style/harness-style-guide.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/style/config-style-guide.md`"}

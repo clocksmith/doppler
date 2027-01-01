@@ -1,0 +1,103 @@
+{"type":"document","version":1,"sha256":"2d3fd6b905dc8e80ea765e2b494a95678ea669a7f19f6fb3d9a8b6ebef663b4e","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Target sequence scoring"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Measure how likely a model is to produce an exact target string after a prompt:"}
+{"type":"text","text":"the total natural-log probability `log P(target | prompt)` under teacher forcing."}
+{"type":"text","text":"Reverse-prompting games use it as a closeness score for prompts whose greedy output"}
+{"type":"text","text":"misses the target, and to break ties. Applications own the game rules; Doppler"}
+{"type":"text","text":"owns prompt formatting (for `messages`), tokenization, model computation and"}
+{"type":"text","text":"continuation cleanup."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Import path"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { load } from 'dopplerx/compat';"}
+{"type":"code","text":"import { validateTargetSequenceScoreResult } from 'dopplerx/host';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audience"}
+{"type":"break"}
+{"type":"text","text":"Applications that compare prompts against a fixed target on a pinned model and"}
+{"type":"text","text":"provider. The score describes the raw model distribution; it does not include"}
+{"type":"text","text":"repetition penalties, logit masks or other sampling transforms an application may"}
+{"type":"text","text":"apply while generating."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stability"}
+{"type":"break"}
+{"type":"text","text":"New source capability on the compatibility model handle (`model.scoreTargetSequence`)"}
+{"type":"text","text":"and on the scoped session returned by `runtime.open()` (`doppler.scoped-session/v1`),"}
+{"type":"text","text":"which reports it as `supports('targetScoring')` and passes the handle's result through"}
+{"type":"text","text":"unchanged."}
+{"type":"field","key":"Signed Capsule sessions do not expose it yet","space":" ","value":"like `scoreChoices`, it would need its"}
+{"type":"text","text":"own operation qualification. It runs on the WebGPU text pipeline for the same"}
+{"type":"text","text":"models that support `prefillWithTokenLogits`; models with hyper-connections or"}
+{"type":"text","text":"replay-prefill decode (`decodeStrategy: \"replay-prefill\"`) fail fast. Physical"}
+{"type":"field","key":"evidence so far","space":" ","value":"Gemma 3 270M (q4k) on Apple M3 / Metal through Node WebGPU."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Primary exports"}
+{"type":"break"}
+{"type":"text","text":"`TARGET_SEQUENCE_SCORING_CONTRACT`, `snapshotTargetSequenceScoringRequest` and"}
+{"type":"text","text":"`validateTargetSequenceScoreResult` are pure public contracts. A loaded model"}
+{"type":"text","text":"provides `scoreTargetSequence(request, { signal })`."}
+{"type":"break"}
+{"type":"text","text":"The request has exactly one of `prompt` (already formatted model text, used as is)"}
+{"type":"text","text":"or `messages` (`system`/`user` turns, formatted with the model's chat template in"}
+{"type":"text","text":"non-thinking mode and ending at the assistant turn), plus `target` and an explicit"}
+{"type":"text","text":"`maxSeqLen`. The target is scored exactly as given, never trimmed."}
+{"type":"break"}
+{"type":"text","text":"The target tokens are the canonical tokenization of `prompt + target` after the"}
+{"type":"text","text":"prompt's own tokens. If appending the target changes the prompt's tokens (for"}
+{"type":"text","text":"example a leading newline merging with the prompt's final newline) or adds no"}
+{"type":"text","text":"tokens, scoring rejects before inference. Targets longer than"}
+{"type":"text","text":"`maxTargetTokens` (32) or sequences longer than `maxSeqLen` reject too."}
+{"type":"break"}
+{"type":"text","text":"One prefill runs over the prompt plus every target token except the last; the LM"}
+{"type":"text","text":"head projects only the trailing rows that predict target tokens. Each"}
+{"type":"text","text":"`tokenLogProbs[i]` is the log-softmax of the target token over the complete"}
+{"type":"text","text":"vocabulary row (max-subtracted, float64 accumulation in index order)."}
+{"type":"text","text":"`totalLogProb` is their index-order sum, `meanLogProb` divides by `tokenCount`,"}
+{"type":"text","text":"and `roundedTotalLogProb` rounds the total to 0.01 (half toward +Infinity)."}
+{"type":"field","key":"Scoring always starts from a fresh sequence","space":" ","value":"KV, linear-attention recurrent and"}
+{"type":"text","text":"convolution state left by an earlier generation or score is cleared before the"}
+{"type":"text","text":"prefill, so a score never depends on what ran before it. Generation state is"}
+{"type":"text","text":"reset afterwards on success, failure and cancellation; resident weights stay"}
+{"type":"text","text":"loaded."}
+{"type":"break"}
+{"type":"text","text":"**Reproducibility.** Values are reproducible for the same request on the same"}
+{"type":"text","text":"Doppler version, model artifact, runtime profile and GPU/driver. They are not"}
+{"type":"text","text":"promised identical across GPUs, browsers or WebGPU providers: kernels, reduction"}
+{"type":"text","text":"order and f16 paths differ. Compare `roundedTotalLogProb` only between scores"}
+{"type":"text","text":"computed on one pinned provider. Teacher-forced prefill numerics are not"}
+{"type":"text","text":"bit-identical to token-by-token decode, so a score is not a proof that greedy"}
+{"type":"text","text":"decoding produces the target; check the generated text for exact wins."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Minimal example"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const model = await load({ url: modelUrl });"}
+{"type":"code","text":"const request = {"}
+{"type":"code","text":"  messages: ["}
+{"type":"code","text":"    { role: 'system', content: systemPrompt },"}
+{"type":"code","text":"    { role: 'user', content: playerPrompt },"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  target: 'Paris.',"}
+{"type":"code","text":"  maxSeqLen: 512,"}
+{"type":"code","text":"};"}
+{"type":"code","text":"const result = validateTargetSequenceScoreResult(request,"}
+{"type":"code","text":"  await model.scoreTargetSequence(request, { signal }));"}
+{"type":"code","text":"console.log(result.roundedTotalLogProb, result.tokenLogProbs);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Code pointers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Request/result contract](../../src/config/target-sequence-scoring.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Tokenization boundary and reset](../../src/inference/target-sequence-scoring.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Teacher-forced prefill](../../src/inference/pipelines/text/generator/adapters/target-scoring.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Log-softmax](../../src/inference/pipelines/text/logits/selected-log-softmax.js)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related surfaces"}
+{"type":"break"}
+{"type":"text","text":"[Choice scoring](choice-scoring.md) scores single-token labels from raw logits;"}
+{"type":"text","text":"[Compatibility loading](compat.md)."}

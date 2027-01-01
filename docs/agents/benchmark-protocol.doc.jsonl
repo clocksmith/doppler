@@ -1,0 +1,47 @@
+{"type":"document","version":1,"sha256":"66a2fc8dec8691d4d8511a72ba1880f531f84bfdded2deffbc3b1c357900f5e5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Benchmark Protocol"}
+{"type":"break"}
+{"type":"field","key":"Referenced by","space":" ","value":"`doppler-bench`, `doppler-perf`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Vendor Benchmark Registry"}
+{"type":"break"}
+{"type":"text","text":"Cross-product benchmark tracking lives under `benchmarks/vendors/`."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Registry: `benchmarks/vendors/registry.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Workloads: `benchmarks/vendors/workloads.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capability matrix: `benchmarks/vendors/capabilities.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Harness definitions: `benchmarks/vendors/harnesses/*.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Normalized outputs: `benchmarks/vendors/results/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CLI: `tools/vendor-bench.js`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Registry Commands"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/vendor-bench.js validate"}
+{"type":"code","text":"node tools/vendor-bench.js capabilities"}
+{"type":"code","text":"node tools/vendor-bench.js gap --base doppler --target transformersjs"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Update Checklist"}
+{"type":"break"}
+{"type":"text","text":"When harness/profiling behavior changes (Doppler or vendors), update:"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Harness definition in `benchmarks/vendors/harnesses/`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Capability matrix in `benchmarks/vendors/capabilities.json`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Docs in `benchmarks/vendors/README.md`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claimable Compare Checklist"}
+{"type":"break"}
+{"type":"text","text":"Claim requirements, fairness rules and the pre-promotion checklist are canonical in"}
+{"type":"text","text":"[Benchmark Methodology](../benchmark-methodology.md#claimable-compare-checklist)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Parity vs Throughput Lanes"}
+{"type":"break"}
+{"type":"text","text":"See [Benchmark Methodology](../benchmark-methodology.md#parity-vs-throughput-lanes)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Localize the Phase Before Patching"}
+{"type":"break"}
+{"type":"text","text":"For performance work:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prefill and decode are separate investigations"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"dump resolved prefill/decode kernel path and hot weight/materialization dtype separately"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"for decode, record `decodeMode`, `batchGuardReason`, `preparedDecodeWorkspace` (its `status` says whether the setting took effect), and whether the wall is in `decodeRecordMs` or submit/readback wait before changing kernels"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"classify the wall before any kernel edit: GPU compute versus submit/readback/orchestration; do not assume a math-kernel bug when timing shows orchestration dominating"}

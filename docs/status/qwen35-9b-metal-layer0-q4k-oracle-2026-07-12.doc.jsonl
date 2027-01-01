@@ -1,0 +1,103 @@
+{"type":"document","version":1,"sha256":"279ae7d8c44d7d4f2ff5edf2cf91398a5d4cdf44dd3dcc1f309c940587b5f6a6","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 9B M3 layer-0 Q4K projection oracle"}
+{"type":"break"}
+{"type":"text","text":"> Superseded by [qwen35-9b-metal-status.md](qwen35-9b-metal-status.md) (2026-07-14 reversal of the mixed-Q4 rejection)."}
+{"type":"break"}
+{"type":"text","text":"The independent scalar Q4_K dequantization and matrix multiplication agrees"}
+{"type":"text","text":"with Doppler's optimized Metal output for `layer.0.ffn.gate`. The first"}
+{"type":"text","text":"material F16-to-Q4 difference is therefore real quantization loss in the"}
+{"type":"text","text":"stored layer-0 gate weights, not a packed-layout, scale/min decode, or"}
+{"type":"text","text":"optimized-kernel error at this projection."}
+{"type":"break"}
+{"type":"text","text":"This result narrows the mixed-Q4 correctness failure but does not yet explain"}
+{"type":"text","text":"why the full model immediately selects `<|im_end|>`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fixed comparison"}
+{"type":"break"}
+{"type":"text","text":"The oracle uses prompt-token row 30 from the same deterministic 31-token"}
+{"type":"text","text":"prompt used by the accepted F16 control and failing mixed-Q4 candidate. It"}
+{"type":"text","text":"freezes all 4,096 values at `layer.0.ffn.in`, then computes the 12,288-output"}
+{"type":"text","text":"gate projection four ways:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Doppler's Q4 Metal kernel with the mixed-Q4 activation;"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"an independent scalar Q4_K decoder and matrix multiplication with that"}
+{"type":"text","text":"   identical activation;"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Doppler's F16 Metal projection with the F16 activation; and"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"a scalar F16 matrix multiplication using both the F16 activation and the"}
+{"type":"text","text":"   frozen Q4 activation."}
+{"type":"break"}
+{"type":"text","text":"The Q4 tensor is `model.language_model.layers.0.mlp.gate_proj.weight`, shape"}
+{"type":"text","text":"`[12288, 4096]`, dtype `Q4_K_M`, row layout. Its exact 28,311,552 packed bytes"}
+{"type":"text","text":"have SHA-256"}
+{"type":"text","text":"`f3f9c62827addc9c92d9af9ffa2b1e9e3252141ac5606b050a606ef8aa61bd10`."}
+{"type":"text","text":"The reference decoded 196,608 blocks, including 1,572,864 scales and minima."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Result"}
+{"type":"break"}
+{"type":"columns","cells":[" Comparison "," Maximum absolute difference "," RMSE "," Cosine similarity "]}
+{"type":"alignment","cells":[" --- "," ---: "," ---: "," ---: "]}
+{"type":"row","cells":[" Q4 Metal vs scalar Q4 reference "," `0.0000008344650268554688` "," `0.00000006354751818538317` "," `0.9999999999998528` "]}
+{"type":"row","cells":[" F16 Metal vs scalar F16 reference "," `0.0000025033950805664062` "," `0.00000013297147344603175` "," `0.9999999999994142` "]}
+{"type":"row","cells":[" Scalar Q4 vs scalar F16, same frozen input "," `0.05161425657570362` "," `0.007551034730242163` "," `0.9981637906100974` "]}
+{"type":"row","cells":[" Q4 Metal vs F16 Metal "," `0.05160520039498806` "," `0.007551061583841115` "," `0.9981637792457753` "]}
+{"type":"break"}
+{"type":"text","text":"The Q4 and F16 input activations differ by at most"}
+{"type":"text","text":"`0.000024825334548950195`. Recomputing the F16 projection with the frozen Q4"}
+{"type":"text","text":"input changes its output by at most `0.00003793835639953613`. That input drift"}
+{"type":"text","text":"is too small to account for the observed `0.0516` Q4-to-F16 gate difference."}
+{"type":"break"}
+{"type":"text","text":"The Q4 Metal output and scalar reference differ by less than one millionth at"}
+{"type":"text","text":"their worst element. The scalar Q4 and scalar F16 calculations reproduce the"}
+{"type":"text","text":"much larger GPU-to-GPU difference. This disproves the test hypothesis that"}
+{"type":"text","text":"Doppler's optimized layer-0 gate kernel materially disagrees with a trusted"}
+{"type":"text","text":"decode of the stored Q4 bytes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What is closed and what remains open"}
+{"type":"break"}
+{"type":"text","text":"Closed for this exact layer-0 gate projection:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Q4_K scale/min decoding mismatch;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"row-layout or packed-byte interpretation mismatch;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"optimized Q4 projection-kernel corruption; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"F16 projection-kernel corruption."}
+{"type":"break"}
+{"type":"text","text":"Still open:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"whether quantization error accumulates across later Q4 projections until it"}
+{"type":"text","text":"  changes the first-token ranking;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"whether one or more other quantized tensors have a separate conversion or"}
+{"type":"text","text":"  execution defect; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"which weights must remain F16 for the mixed artifact to recover coherent"}
+{"type":"text","text":"  base-token parity."}
+{"type":"break"}
+{"type":"text","text":"At this point the mixed-Q4 artifact remained rejected for base-model"}
+{"type":"text","text":"correctness; Doppler 0.4.9 later reversed that (see the"}
+{"type":"text","text":"[canonical status](qwen35-9b-metal-status.md)). Adapter"}
+{"type":"text","text":"activation and performance tuning remain gated. The V12 AMD/ROCm training"}
+{"type":"text","text":"matrix was not changed or rerun."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reproduction and evidence"}
+{"type":"break"}
+{"type":"text","text":"The machine-readable oracle is"}
+{"type":"text","text":"`reports/qwen-3-5-9b-metal/2026-07-12/layer0-ffn-gate-oracle.json`. Its SHA-256"}
+{"type":"text","text":"is `c2110ea9edd3b5c0e78e9b5423f4cec5a93777f18d2d1b75cbebf9ef78a08f6d`."}
+{"type":"text","text":"It records the host and Metal adapter, Doppler commit, source revision,"}
+{"type":"text","text":"manifest and artifact identities, runtime configuration, prompt and token"}
+{"type":"text","text":"IDs, exact command, comparisons, and hashes for every binary sidecar."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/q4k-projection-oracle.js \\"}
+{"type":"code","text":"  --q4-model-dir ../../rdrr/qwen-3-5-9b-q4k-ehaf16 \\"}
+{"type":"code","text":"  --f16-model-dir ../../rdrr/qwen-3-5-9b-f16-af32 \\"}
+{"type":"code","text":"  --q4-capture reports/qwen-3-5-9b-metal/2026-07-12/q4-layer0-ffn-gate-full.json \\"}
+{"type":"code","text":"  --f16-capture reports/qwen-3-5-9b-metal/2026-07-12/f16-layer0-ffn-gate-full.json \\"}
+{"type":"code","text":"  --tensor model.language_model.layers.0.mlp.gate_proj.weight \\"}
+{"type":"code","text":"  --input-op layer.0.ffn.in \\"}
+{"type":"code","text":"  --output-op layer.0.ffn.gate \\"}
+{"type":"code","text":"  --row 30 \\"}
+{"type":"code","text":"  --artifact-dir reports/qwen-3-5-9b-metal/2026-07-12/layer0-ffn-gate-oracle \\"}
+{"type":"code","text":"  --out reports/qwen-3-5-9b-metal/2026-07-12/layer0-ffn-gate-oracle.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The implementation is covered by a synthetic Q4_K encoder/decoder cross-check,"}
+{"type":"text","text":"scalar projection checks, and the complete Doppler unit/integration suite."}

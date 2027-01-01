@@ -1,0 +1,129 @@
+{"type":"document","version":1,"sha256":"67c8a1c2facfcf57058fe383117ed8f564289b9bf8b3c6ba75a437463485f436","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Benchmark Style Guide"}
+{"type":"break"}
+{"type":"text","text":"<!-- style-rules: BENCHMARK-001 -->"}
+{"type":"field","key":"Mechanical coverage and review-only limits","space":" ","value":"[style rule registry](../../tools/policies/style-guide-rules.json)."}
+{"type":"text","text":"`check:fast` covers only file-format baselines here; run `node tests/benchmarks/benchmark-schema-contract.test.js` when changing benchmark output."}
+{"type":"text","text":"These checks do not replace the semantic requirements below."}
+{"type":"break"}
+{"type":"text","text":"Claim policy is canonical in [../benchmark-methodology.md](../benchmark-methodology.md)."}
+{"type":"text","text":"Vendor registry/toolchain contract is canonical in"}
+{"type":"text","text":"[../../benchmarks/vendors/README.md](../../benchmarks/vendors/README.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"Output schema discipline, shared-contract vs engine-overlay separation, and"}
+{"type":"text","text":"hygiene for local and vendor benchmark runners."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Output schema requirements"}
+{"type":"break"}
+{"type":"text","text":"Benchmark output must validate against `benchmarks/benchmark-schema.json` and"}
+{"type":"text","text":"`benchmarks/vendors/schema/*.json`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Shared vs engine config"}
+{"type":"break"}
+{"type":"field","key":"Use two explicit objects","space":" ","value":"a shared contract (workload, sampling, run counts,"}
+{"type":"text","text":"cache/load policy) and an engine overlay (engine-specific execution knobs only)."}
+{"type":"text","text":"Never mix fairness axes and engine-specific knobs in one object."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required implementation rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Include canonical timing fields and units, environment metadata (host,"}
+{"type":"text","text":"  browser, gpu, backend), and seed and run-count metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep warm/cold behavior explicit."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fail closed when required normalization fields are missing."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Profiling and stats"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Label warmup vs timed runs; emit p50/p95/p99 where supported; keep"}
+{"type":"text","text":"  submit/readback counters explicit when available."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Resource utilization telemetry is explicit opt-in evidence. Host process-tree"}
+{"type":"text","text":"  RAM/CPU and system RAM summaries are comparable only when sampled by the same"}
+{"type":"text","text":"  parent harness. GPU utilization/memory from vendor tools such as `rocm-smi` is"}
+{"type":"text","text":"  device-global unless the source proves per-process residency."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Resource telemetry stays out of required claim gates, and derived efficiency"}
+{"type":"text","text":"  metrics stay in optional evidence blocks, until benchmark policy/schema"}
+{"type":"text","text":"  promotes them in the same change."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Maintainer checklist"}
+{"type":"break"}
+{"type":"text","text":"Before publishing a benchmark claim:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Validate registry/harness definitions."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Run compare or vendor bench with explicit workload id."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Save normalized artifact."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Ensure claim text references exact artifact path and command."}
+{"type":"break"}
+{"type":"text","text":"For inspectable operator-mechanism experiments, use"}
+{"type":"text","text":"[`benchmarks/compute/`](../../benchmarks/compute/README.md): workload and"}
+{"type":"text","text":"acceptance policy in its suite contract, operation semantics in the workload"}
+{"type":"text","text":"adapter, GPU ownership in the plan executor (no operation-specific branches),"}
+{"type":"text","text":"and statistics in the shared observation layer. Its acceptance and claim"}
+{"type":"text","text":"boundary is"}
+{"type":"text","text":"[`Operator-mechanism evidence`](../benchmark-methodology.md#operator-mechanism-evidence)."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Use `computeSampleStats(samples, { outlierPolicy: 'none' })` for latency"}
+{"type":"text","text":"  populations. Reject invalid timing samples before summarizing; retain stalls."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Attach confidence intervals to their actual estimator, not a median paired"}
+{"type":"text","text":"  with a mean's standard error."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capture source bytes before execution and execute that snapshot. Store raw"}
+{"type":"text","text":"  paired samples, inputs, representative outputs, exact plans, and failures."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Report observed API counters separately from analytically estimated traffic."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep timestamp-instrumented passes separate from primary timing samples."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Separate container parsing/loading from resident request execution before"}
+{"type":"text","text":"  attributing a bottleneck to an artifact format. Record effective tensor"}
+{"type":"text","text":"  packing and precisions rather than treating a filename quantization label"}
+{"type":"text","text":"  as proof of identical weights or arithmetic across engines."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Report readback/map waits as observed completion waits. They may include GPU"}
+{"type":"text","text":"  execution; do not equate them to transfer time without independent evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Perf-validated kernel-path promotion"}
+{"type":"break"}
+{"type":"text","text":"A performance-motivated kernel-path change (fusion, dispatch reduction, dtype"}
+{"type":"text","text":"change, etc.) follows two stages. Do not edit the conversion config or"}
+{"type":"text","text":"regenerate the artifact manifest until the runtime-override stage shows a real"}
+{"type":"text","text":"win on the target hardware."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Stage 1 — candidate graph"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Build the candidate as an execution-v1 graph or explicit execution graph"}
+{"type":"text","text":"   transform; no string kernel-path IDs or side registry."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Test it through a runtime config carrying an inline execution-v1-derived"}
+{"type":"text","text":"   `runtime.inference.kernelPath` object, or through the conversion config"}
+{"type":"text","text":"   before artifact promotion."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Correctness gate: a deterministic greedy probe (temperature=0, topK=1) and a"}
+{"type":"text","text":"   per-layer numerical compare against the unmodified path. Fail if generated"}
+{"type":"text","text":"   text differs on the model's reference prompt, or max abs logit delta exceeds"}
+{"type":"text","text":"   the divergence budget recorded in the promotion note (default `1e-3` for f16"}
+{"type":"text","text":"   paths)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Perf gate: run `bench` with the candidate on the target hardware. It must"}
+{"type":"text","text":"   beat the baseline on the same metric (decode tok/s, TTFT, or prefill tok/s)"}
+{"type":"text","text":"   by more than the run-to-run noise band."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Record both gates in the report directory under the artifact id."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Stage 2 — promote to conversion config"}
+{"type":"break"}
+{"type":"text","text":"Promote only after both gates pass, as a single change:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Update `src/config/conversion/<family>/<artifact>.json` so the candidate"}
+{"type":"text","text":"   kernel path is the default for the affected step(s)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Regenerate the artifact manifest via the converter so"}
+{"type":"text","text":"   `manifest.inference.execution` carries the new kernel digest(s) inline."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Re-run the correctness probe on the regenerated artifact (no runtime"}
+{"type":"text","text":"   override); confirm the same generated text and per-layer values as Stage 1."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"If the artifact is hosted, refresh the hosted copy in the same change so"}
+{"type":"text","text":"   manifest-level and hosted-artifact behavior do not drift."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Do not"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Promote based on synthetic or fixture-only timings; claimable-evidence rules"}
+{"type":"text","text":"  are in [Benchmark Methodology](../benchmark-methodology.md)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Edit the conversion config first and chase regressions afterwards."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reuse a baseline from a different host or driver revision for a"}
+{"type":"text","text":"  hardware-targeted change."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Skip the per-layer numerical compare for kernel fusions that change op"}
+{"type":"text","text":"  ordering, accumulator dtype, or write semantics."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"See also"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../developer-guides/06-kernel-path-config.md](../developer-guides/06-kernel-path-config.md)"}

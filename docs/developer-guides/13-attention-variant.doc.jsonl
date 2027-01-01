@@ -1,0 +1,94 @@
+{"type":"document","version":1,"sha256":"2d17f03897fca6371d32218707ec53dbf25c01762c4d9f232db28fc3ea422c29","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add an Attention Variant"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new attention mechanism within the existing transformer text pipeline."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The model still belongs to the transformer text pipeline."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Attention behavior changes, but you do not need a brand-new pipeline family."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Deep pipeline + kernels + tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/plan.js` for semantic decisions"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/interpreter.js` for the one concrete operation path"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/executor-immediate.js` and"}
+{"type":"text","text":"  `executor-recorded.js` only as submission adapters"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/projections.js` when QKV setup changes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/attention*.wgsl` and `src/gpu/kernels/attention.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/kv-cache/*` if layout interactions change"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"conversion config `inference.execution` and execution graph transforms"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optional new manifest/runtime fields and conversion-config updates"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel tests and end-to-end pipeline tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"If the variant needs new config fields, finish [07-manifest-runtime-field.md](07-manifest-runtime-field.md) first."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Implement decode and prefill kernels or explicitly fail closed for unsupported phases."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Add the variant decision to the immutable semantic attention plan."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Update KV-cache integration if read or write behavior changes."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Bind and execute it once in the interpreter; keep both submission adapters decision-free."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Add or update conversion execution graphs and any needed graph transforms."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Add semantic-plan parity, segment, resource-lifecycle, and end-to-end debug tests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu:browser`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run an end-to-end `debug` pass and compare output behavior against the reference stack you use for that model family"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implementing only decode or only prefill for a variant that actually needs both."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting browser verification. Attention path bugs commonly diverge across Node and browser WebGPU."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Ignoring KV-cache compatibility and silently reading the wrong layout."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hiding variant selection in JS conditionals instead of config and rule assets."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Duplicating a dtype, kernel, fusion, layout, gate, geometry, or output decision"}
+{"type":"text","text":"  between the immediate and recorded executors."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Putting GPU buffers, recorder objects, closures, or cleanup callbacks in the"}
+{"type":"text","text":"  semantic plan."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recurrent source-layout admission"}
+{"type":"break"}
+{"type":"text","text":"The GGUF retained-state prefill candidate uses the existing"}
+{"type":"text","text":"`useLinearAttentionRegisterPrefill` opt-in and the registered"}
+{"type":"text","text":"`gated_delta_recurrent/gguf_register_prefill` variant. It admits scalar F32"}
+{"type":"text","text":"input/output/state, one state component, SiLU norm gating, K=128, V<=128 and"}
+{"type":"text","text":"explicit consistent head geometry. Single-token tails retain the GGUF baseline;"}
+{"type":"text","text":"GGUF register/fused decode and two-component state are not admitted."}
+{"type":"break"}
+{"type":"text","text":"Preserve the source layout's arithmetic and head mapping when adding a variant:"}
+{"type":"text","text":"GGUF uses `head % NK` and epsilon inside the Q/K L2 root. HF register kernels"}
+{"type":"text","text":"use a different head mapping. Retain nonzero initial state, chunk/decode"}
+{"type":"text","text":"continuation, final state, packed-input addressing and norm/gate order in both"}
+{"type":"text","text":"submission adapters. A session flag cannot authorize a kernel outside the"}
+{"type":"text","text":"prepared program's pinned closure."}
+{"type":"break"}
+{"type":"text","text":"Operator fixtures and a faster recurrent pass do not qualify a model or a"}
+{"type":"text","text":"platform. Require full-model numerical/quality and phase-specific performance"}
+{"type":"text","text":"receipts before selecting this candidate in a production artifact/profile."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[15-kvcache-layout.md](15-kvcache-layout.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-model-family.md](composite-model-family.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/plan.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/interpreter.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/executor-immediate.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/attention/executor-recorded.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/resource-scope.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/attention.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/GUIDE.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../kernel-testing-design.md](../kernel-testing-design.md)"}

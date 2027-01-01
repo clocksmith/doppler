@@ -1,0 +1,707 @@
+{"type":"document","version":1,"sha256":"42c1ded880b5e80e49973a87fd2ed973dc0330bd32b07a2917518f8f497a1440","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Model Onboarding Playbook"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Depth and reusable support"}
+{"type":"break"}
+{"type":"text","text":"Keep an active qualification campaign focused on a small set of source-pinned"}
+{"type":"text","text":"models. Extend the existing converter, operator, tensor-layout and execution-plan"}
+{"type":"text","text":"owners when a source requires new semantics. A recipe can compose supported"}
+{"type":"text","text":"operations; an unfamiliar architecture may require a new operation and its"}
+{"type":"text","text":"reference tests before a recipe can execute it."}
+{"type":"break"}
+{"type":"text","text":"Track source assessment, conversion, physical materialization, numerical and"}
+{"type":"text","text":"task quality, performance, streaming, cancellation and recovery as separate"}
+{"type":"text","text":"acceptance results. A component test or a fast native-format run does not"}
+{"type":"text","text":"establish full-model qualification or equivalent weights across engines."}
+{"type":"break"}
+{"type":"text","text":"Before borrowing a runtime profile from another model, inspect the resolved"}
+{"type":"text","text":"geometry, packed projections and storage/compute/state precisions required by"}
+{"type":"text","text":"every selected kernel. For example, a fused recurrent decode kernel requiring"}
+{"type":"text","text":"equal key/value head counts does not admit grouped-value recurrent attention."}
+{"type":"text","text":"Retain an incompatible attempt and select another declared compatible path;"}
+{"type":"text","text":"never remove the guard to make a profile run."}
+{"type":"break"}
+{"type":"text","text":"The benchmark promotion contract remains in"}
+{"type":"text","text":"[benchmark style](../style/benchmark-style-guide.md#perf-validated-kernel-path-promotion)."}
+{"type":"text","text":"Artifact-container changes, tensor repacking, kernel arithmetic and delivery"}
+{"type":"text","text":"cadence are distinct experiments; attribute a gain to the path actually timed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Repeatable source-to-candidate preparation"}
+{"type":"break"}
+{"type":"text","text":"Automatic upstream discovery feeds this same coordinator:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/discover-model-revision.js \\"}
+{"type":"code","text":"  reports/model-revision-discovery/20260907/inputs/embedding-discovery.json \\"}
+{"type":"code","text":"  /var/tmp/doppler-embedding-discovery"}
+{"type":"code","text":"node tools/discover-model-revision.js \\"}
+{"type":"code","text":"  reports/model-revision-discovery/20260907/inputs/hybrid-discovery.json \\"}
+{"type":"code","text":"  /var/tmp/doppler-hybrid-discovery"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The strict `doppler.model-revision-discovery/v1` input pins an authored source"}
+{"type":"text","text":"specification and vocabulary through an onboarding input, names the upstream"}
+{"type":"text","text":"repository/ref and previous immutable revision, and declares the source files"}
+{"type":"text","text":"and response limits. The tool resolves the ref once, records both upstream file"}
+{"type":"text","text":"inventories, compares every Git blob, and acquires source JSON and bounded"}
+{"type":"text","text":"SafeTensors headers at the resolved revision. Ignored byte ranges, changed Git"}
+{"type":"text","text":"blobs, oversized responses, omitted checkpoint sources, and changed pinned"}
+{"type":"text","text":"inputs fail closed. Header acquisition verifies only header bytes; upstream LFS"}
+{"type":"text","text":"identity is recorded separately from full-weight verification."}
+{"type":"break"}
+{"type":"text","text":"Discovery copies unchanged semantic/reference inputs with their original hashes,"}
+{"type":"text","text":"then calls `runModelOnboarding()` for support assessment. It requires explicit"}
+{"type":"text","text":"`lineage: null`: a compatible assessment requests a recipe, while unsupported"}
+{"type":"text","text":"semantics produce the coordinator's source-bound implementation tasks. Static"}
+{"type":"text","text":"reference inputs do not become new numerical qualification. The retained example"}
+{"type":"text","text":"covers Qwen3 embedding and Qwen3.8 hybrid full/recurrent attention metadata;"}
+{"type":"text","text":"neither discovery nor source assessment establishes physical model execution."}
+{"type":"text","text":"Every attempt uses a new directory and retains its success or failure receipt."}
+{"type":"break"}
+{"type":"text","text":"The [retained discovery acceptance](../../reports/model-revision-discovery/20260907/acceptance.json)"}
+{"type":"text","text":"binds both live upstream acquisitions, their assessments, the physical operation"}
+{"type":"text","text":"reference, and the successful remote check to the committed implementation."}
+{"type":"text","text":"Its adjacent evidence archive contains the acquired metadata, bounded headers,"}
+{"type":"text","text":"complete assessments, reference inputs, and logs. Repeating discovery against"}
+{"type":"text","text":"`main` may observe a later revision; the retained receipts preserve the original"}
+{"type":"text","text":"immutable identities."}
+{"type":"break"}
+{"type":"text","text":"The hybrid route has an executable operation reference, separate from full-model"}
+{"type":"text","text":"qualification:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"TMPDIR=/var/tmp node \\"}
+{"type":"code","text":"  --import ./reports/model-revision-discovery/20260907/inputs/hybrid-reference-preload.js \\"}
+{"type":"code","text":"  tests/inference/linear-attention-core-gpu-regression.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The explicit provider config requires physical AMD Vulkan execution. The test"}
+{"type":"text","text":"compares full numerical outputs and recurrent state against its unchanged CPU"}
+{"type":"text","text":"reference, including f16 and packed QKVZ paths. A skipped test is not acceptance."}
+{"type":"text","text":"This verifies reusable computation used by the hybrid architecture, not inference"}
+{"type":"text","text":"of the complete 27B checkpoint. Missing-behavior tasks remain relative to their"}
+{"type":"text","text":"pinned vocabulary and must retain the exact source evidence and failed contract."}
+{"type":"break"}
+{"type":"text","text":"The existing source-truth Rig entrypoint accepts a pinned onboarding config:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/forge-source-truth-model-ir-v2.js \\"}
+{"type":"code","text":"  --config src/config/forge/onboarding/qwen3.8-27b.json \\"}
+{"type":"code","text":"  --out /tmp/doppler-qwen38-onboarding"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This repository-local command composes existing Rig components. It verifies"}
+{"type":"text","text":"the input file hashes and source revision, revalidates source facts, constructs"}
+{"type":"text","text":"ModelIR, audits the requested entrypoints against the pinned lowering vocabulary,"}
+{"type":"text","text":"and materializes the declared lineage recipe when its requirements pass. The"}
+{"type":"text","text":"schema is `src/config/forge/model-onboarding.schema.json`. Source paths resolve"}
+{"type":"text","text":"against the repository root, not the configuration file's location."}
+{"type":"break"}
+{"type":"text","text":"The example replays an existing model's authored specification and recipe; it"}
+{"type":"text","text":"does not discover or automatically implement an unfamiliar model. String-valued"}
+{"type":"text","text":"source references retain the legacy canonical-JSON identity check; descriptor"}
+{"type":"text","text":"references additionally verify exact JSON bytes or bounded SafeTensors headers."}
+{"type":"text","text":"The original `--spec ... --out receipt.json` interface remains available."}
+{"type":"break"}
+{"type":"text","text":"`support-assessment.json` retains rejected lowering reasons, source fact"}
+{"type":"text","text":"references, semantic requirements, and regression inputs for missing component,"}
+{"type":"text","text":"block, output, or persistent-state behavior. Compatibility is relative to the"}
+{"type":"text","text":"supplied vocabulary, not a claim that an operation is absent from every Doppler"}
+{"type":"text","text":"implementation. Unknown entrypoints and malformed evidence fail explicitly."}
+{"type":"break"}
+{"type":"text","text":"Rerunning the same configuration rechecks source and input identities and reuses"}
+{"type":"text","text":"identical retained files without replacing them. A run interrupted between stages"}
+{"type":"text","text":"can continue. Changed, partial, or corrupted retained files are rejected: preserve"}
+{"type":"text","text":"that directory and start a new one. Failed stages retain a content-addressed"}
+{"type":"text","text":"failure record, including earlier completed outputs. Changed recipes or acceptance"}
+{"type":"text","text":"inputs require a separate directory; old failures are never overwritten."}
+{"type":"break"}
+{"type":"text","text":"Without an execution plan, the result states `blocked`, `recipe-required`, or `candidate-materialized`."}
+{"type":"text","text":"The last means a conversion configuration was produced, **not** that weights"}
+{"type":"text","text":"were converted or inference qualified. Conversion, independent source-reference"}
+{"type":"text","text":"comparison, physical candidate evaluation, complete Capsule signing, and publication"}
+{"type":"text","text":"remain explicit subsequent operations. No runtime, catalog, application pin,"}
+{"type":"text","text":"reference tolerance, or hosted model is changed by this command."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Resumable embedding execution"}
+{"type":"break"}
+{"type":"text","text":"The same repository-local entrypoint can execute a prepared embedding candidate:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/forge-source-truth-model-ir-v2.js \\"}
+{"type":"code","text":"  --config /absolute/onboarding.json \\"}
+{"type":"code","text":"  --execution /absolute/embedding-execution.json \\"}
+{"type":"code","text":"  --out /absolute/retained-onboarding"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`runModelOnboarding()` accepts the execution plan and explicit `runStage` and"}
+{"type":"text","text":"`verifyStage` ports. The CLI supplies the bounded implementation in"}
+{"type":"text","text":"`tools/model-onboarding-embedding-driver.js`. This is local development"}
+{"type":"field","key":"orchestration","space":" ","value":"it uses local source files, a previously tested installed archive,"}
+{"type":"text","text":"Python source references, Chromium WebGPU, and local signing custody."}
+{"type":"break"}
+{"type":"text","text":"The plan follows `src/config/forge/model-onboarding-execution.schema.json` and"}
+{"type":"text","text":"pins the source policy, frozen reference, externally captured source reference"}
+{"type":"text","text":"(`sourceReferenceCapture`), qualification policy, Capsule policy,"}
+{"type":"text","text":"driver, installed archive and receipt, license, and application by byte SHA-256."}
+{"type":"text","text":"Its `sourceFiles` inventory pins the checkpoint files and download metadata."}
+{"type":"text","text":"The declared order is conversion, source-reference, model-qualification,"}
+{"type":"text","text":"capsule-construction, and capsule-qualification. Numerical policy stays in the"}
+{"type":"text","text":"configuration and frozen reference. The driver delegates conversion to the"}
+{"type":"text","text":"installed converter, comparison to the existing reference tools, and Capsule"}
+{"type":"text","text":"construction to Rig."}
+{"type":"break"}
+{"type":"text","text":"Each completed stage seals an inventory of its attempt directory. Resume verifies"}
+{"type":"text","text":"the pinned inputs, materialized conversion config, dependency checkpoints, every"}
+{"type":"text","text":"retained output, and the stage's semantic evidence before reuse. An incomplete"}
+{"type":"text","text":"stage gets a new attempt directory; its earlier failure remains available."}
+{"type":"text","text":"Changed completed outputs are rejected. Use one writer per output directory."}
+{"type":"text","text":"Retain the source worktree and execution dependencies alongside these receipts"}
+{"type":"text","text":"when reproducing repository tooling; an archive hash alone does not pin the"}
+{"type":"field","key":"repository tools. Doppler is JavaScript-only","space":" ","value":"the independent source reference"}
+{"type":"text","text":"is captured outside the repository with the pinned upstream framework (the"}
+{"type":"text","text":"retired capture script is at commit 3e485ca93,"}
+{"type":"text","text":"`tools/capture-embedding-source-reference.py`) and pinned by digest; the"}
+{"type":"text","text":"source-reference stage retains it and compares it in JavaScript."}
+{"type":"break"}
+{"type":"text","text":"Only passing independent source comparison and physical model and signed Capsule"}
+{"type":"text","text":"execution produce `doppler.model-onboarding-result/v2` with"}
+{"type":"text","text":"`status: \"capsule-qualified\"` and `qualified: true`. A synthetic execution port is"}
+{"type":"text","text":"test evidence only. `published` remains false. This process neither changes an"}
+{"type":"text","text":"application's accepted release nor resets its denials or rollback checkpoint."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new model in a way that is reproducible, debuggable, and honest about what"}
+{"type":"text","text":"is actually supported."}
+{"type":"break"}
+{"type":"text","text":"This guide is the end-to-end planning document for model onboarding work. Use it"}
+{"type":"text","text":"before you touch conversion configs, runtime code, benchmark lanes, or catalog"}
+{"type":"text","text":"metadata."}
+{"type":"break"}
+{"type":"text","text":"Read-only discovery and investigation require no customer or network approval."}
+{"type":"text","text":"A new directory under `src/config/conversion/` requires a maintainer-reviewed"}
+{"type":"text","text":"engineering scope at `tools/policies/model-family-authorizations/<family>.json`."}
+{"type":"text","text":"The [authorization schema](../../tools/policies/model-family-authorization.schema.json)"}
+{"type":"text","text":"uses `doppler.model-family-authorization/v2`: name the maintainer and purpose,"}
+{"type":"text","text":"pin the HTTPS source repository and Git revision, and bind the exact conversion"}
+{"type":"text","text":"configs, reference test, and licensing evidence by repository path and byte"}
+{"type":"text","text":"SHA-256 digest. `publicationAllowed` must be `false`."}
+{"type":"break"}
+{"type":"text","text":"`npm run model-family:intake:check` compares with the CI base revision and"}
+{"type":"text","text":"checks the exact file set and retained bytes. It does not require a customer,"}
+{"type":"text","text":"application release contract, CI authorization secret, completed adoption goal,"}
+{"type":"text","text":"or special network exception. Existing families are not retroactively labeled"}
+{"type":"text","text":"approved. Historical v1 customer records remain history and do not authorize"}
+{"type":"text","text":"new engineering scope; replace them with a reviewed v2 record when needed."}
+{"type":"break"}
+{"type":"text","text":"The record is reviewed source control, not proof of a human identity or a"}
+{"type":"text","text":"passing reference test. Run the frozen reference independently. Intake grants"}
+{"type":"field","key":"neither model support nor redistribution/publication rights","space":" ","value":"conversion,"}
+{"type":"text","text":"source parity, licensing, qualification, and explicit publication checks still"}
+{"type":"text","text":"apply. Discovery tools must never manufacture maintainer approval."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You are adding a brand-new model or model family."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You are extending an existing onboarding from text-only to multimodal."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You are unsure which settings belong in the conversion config versus runtime"}
+{"type":"text","text":"  profiles."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You need a disciplined plan for research, implementation, debugging,"}
+{"type":"text","text":"  verification, and benchmarking."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You want to avoid repeating the failure modes that showed up in recent Gemma 4,"}
+{"type":"text","text":"  Qwen 3.5, and LFM2 work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cross-cutting planning guide for conversion, runtime, debug, verify, bench,"}
+{"type":"text","text":"  and promotion work"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why This Exists"}
+{"type":"break"}
+{"type":"text","text":"Recent history showed the same pattern repeatedly:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The successful model additions got more explicit over time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The broken ones usually failed because a copied assumption landed in the"}
+{"type":"text","text":"  conversion config or manifest."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Performance tuning created noise when correctness had not been locked down yet."}
+{"type":"break"}
+{"type":"text","text":"Recent commits that shaped this guide:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`3f3b15eb`"}
+{"type":"text","text":"  Removed execution-v0 and converter auto-generation. Lesson: every new model"}
+{"type":"text","text":"  must land on explicit execution-v1 contracts, not hidden runtime synthesis."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`2894ae60`"}
+{"type":"text","text":"  Removed `decodeLoop` from LFM2 and Qwen conversion configs. Lesson: batching"}
+{"type":"text","text":"  cadence is a runtime/session concern, not a model contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`5db26e90`"}
+{"type":"text","text":"  Fixed Qwen 3.5 config assumptions (`rmsNormWeightOffset`, activation, compute"}
+{"type":"text","text":"  precision). Lesson: do not inherit settings from a nearby family just because"}
+{"type":"text","text":"  the shapes look familiar."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`0d37c7d4`"}
+{"type":"text","text":"  Fixed Qwen 3.5 Q4K execution graphs and manifests. Lesson: kernel entries must"}
+{"type":"text","text":"  match actual weight formats and runtime dtypes, not just pass schema checks."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`9a478b2c`"}
+{"type":"text","text":"  Refined Gemma 4 per-layer inputs and scale handling. Lesson: new architecture"}
+{"type":"text","text":"  fields must become manifest/runtime contract fields before performance work."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ceff96da`"}
+{"type":"text","text":"  Added Gemma 4 multimodal runtime support. Lesson: keep the text decoder green"}
+{"type":"text","text":"  first, then add modality-specific execution and tests one slice at a time."}
+{"type":"break"}
+{"type":"text","text":"Additional Gemma 3 / Qwen retros that matter:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`c2d49747`"}
+{"type":"text","text":"  Qwen 0.8B needed `chatml`, not the generic Qwen thinking-template flow."}
+{"type":"text","text":"  Lesson: chat-template drift can produce degenerate output even when the model"}
+{"type":"text","text":"  loads and the execution graph is fine."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`88e3f293`"}
+{"type":"text","text":"  F16 dequant output precision was compounding across Q4K layers and hurting"}
+{"type":"text","text":"  Qwen. Lesson: storage/materialization strategy is part of correctness, not"}
+{"type":"text","text":"  just performance, especially for recurrent or linear-attention families."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`e9f324ce`"}
+{"type":"text","text":"  Qwen configs were skipping `postAttentionNorm` despite the weights existing in"}
+{"type":"text","text":"  the checkpoint. Lesson: tensor headers beat assumptions copied from another"}
+{"type":"text","text":"  family."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`7ae2dee1`"}
+{"type":"text","text":"  Several configs were blocked by null or wrong data fields such as"}
+{"type":"text","text":"  `queryPreAttnScalar`, missing `layerTypes`, and mismatched activation dtypes."}
+{"type":"text","text":"  Lesson: manifest refresh failures are often config-data bugs, not runtime"}
+{"type":"text","text":"  bugs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`04ef183d`"}
+{"type":"text","text":"  The manifest patcher originally failed to sync some behavior blocks. Lesson:"}
+{"type":"text","text":"  if a refresh tool exists, verify that it updates all behavior-owning fields"}
+{"type":"text","text":"  before trusting the refreshed manifest."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`e087675b`"}
+{"type":"text","text":"  Qwen decode-loop tuning came after benchmarking and delivered a clear gain."}
+{"type":"text","text":"  Lesson: decode cadence tuning is a late-stage runtime optimization once the"}
+{"type":"text","text":"  model path is already correct."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`a1c0d7b0`"}
+{"type":"text","text":"  Gemma 3 and Qwen paths got more stable once the primary decode/prefill"}
+{"type":"text","text":"  kernels lived directly in conversion configs instead of model-ID or"}
+{"type":"text","text":"  vendor-specific capability transforms. Lesson: the manifest should describe"}
+{"type":"text","text":"  the intended path; capability transforms should only handle genuine hardware"}
+{"type":"text","text":"  degradation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`30781e5e`"}
+{"type":"text","text":"  Inline Q4K capability overrides caused garbled Qwen output and had to be"}
+{"type":"text","text":"  replaced with a rule-based mismatch policy. Lesson: do not bypass manifest or"}
+{"type":"text","text":"  rule-map ownership with ad hoc JS branches, even when the shortcut seems"}
+{"type":"text","text":"  “obvious.”"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ddae0fdf`"}
+{"type":"text","text":"  Gemma compare config and fixture hashes needed refresh after reconversion."}
+{"type":"text","text":"  Lesson: once an artifact changes, compare config, support matrix, and saved"}
+{"type":"text","text":"  evidence may all become stale at once."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`06498818`"}
+{"type":"text","text":"  Release policy and local-model fixture checks were tightened after Gemma"}
+{"type":"text","text":"  regressions. Lesson: claimable support and release visibility should be gated"}
+{"type":"text","text":"  by explicit evidence, not by “it worked once on my machine.”"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`0e028e31`"}
+{"type":"text","text":"  TranslateGemma got a focused regression integration test after a subtle Q4K"}
+{"type":"text","text":"  regression. Lesson: once a model family burns you, add the smallest durable"}
+{"type":"text","text":"  regression test that proves it cannot silently break again."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`9308b3ed`"}
+{"type":"text","text":"  EmbeddingGemma needed LM-head assumptions removed and explicit missing-head"}
+{"type":"text","text":"  handling. Lesson: verify the model’s output topology from the checkpoint"}
+{"type":"text","text":"  before inheriting causal-LM expectations from the surrounding code."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Historical Retrospectives"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"What Worked"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Verifying behavior directly from source checkpoint headers or framework config"}
+{"type":"text","text":"  instead of inheriting assumptions from a nearby model."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Converting one correct text path first, then layering multimodal support and"}
+{"type":"text","text":"  runtime tuning afterward."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Refreshing manifests from checked-in conversion configs instead of patching"}
+{"type":"text","text":"  runtime code around stale artifacts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Baking the intended primary execution graph into checked-in conversion config"}
+{"type":"text","text":"  rather than depending on model-ID-specific or vendor-specific transform"}
+{"type":"text","text":"  branches."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding narrow regression tests tied to the actual failure boundary"}
+{"type":"text","text":"  (template, post-attention norm, Q4K path, multimodal token handling)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating benchmark artifacts, compare fixtures, and catalog/support matrices"}
+{"type":"text","text":"  as evidence that must be refreshed whenever reconversion changes the artifact."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Verifying output topology early so embedding-style or modality-specific models"}
+{"type":"text","text":"  do not inherit causal-LM assumptions by accident."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"What Did Not Work"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Copying chat-template settings from a nominally similar family without proving"}
+{"type":"text","text":"  the target model emits or expects the same reasoning tags."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Copying normalization, activation, or RoPE settings from Gemma-like models"}
+{"type":"text","text":"  into Qwen-like models without checking source headers."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating `decodeLoop` and other runtime cadence knobs as artifact-owned"}
+{"type":"text","text":"  settings."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Letting runtime JS bypass the manifest or rule maps for dtype, kernel, or"}
+{"type":"text","text":"  materialization selection because the fast path looked “close enough.”"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Depending on model-ID or vendor transforms to choose the intended primary"}
+{"type":"text","text":"  execution graph instead of declaring that graph explicitly in the conversion"}
+{"type":"text","text":"  config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Assuming a manifest patch or refresh tool updated every behavior block without"}
+{"type":"text","text":"  validating the resulting manifest against the config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tuning decode throughput before locking down deterministic text correctness."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Trusting old compare fixtures or support-matrix rows after a reconversion"}
+{"type":"text","text":"  changed manifest behavior or execution graph defaults."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Assuming every text-family checkpoint exposes a normal LM head and output"}
+{"type":"text","text":"  stack."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Official source material for the model:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"model card / technical report / framework docs"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"released checkpoint config (`config.json` or equivalent)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"one trusted reference stack for comparison"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/<family>/<model>.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/conversion-runtime-contract.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/core.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/formats/rdrr/classification.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/runtime/profiles/` when runtime-only tuning is needed"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"targeted tests in `tests/config/`, `tests/converter/`, `tests/inference/`,"}
+{"type":"text","text":"  `tests/integration/`"}
+{"type":"break"}
+{"type":"text","text":"Only touch catalog/publication state after correctness is proven."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Consumer Priority Intake"}
+{"type":"break"}
+{"type":"text","text":"Consumer priority packets are demand signals, not support metadata. They can"}
+{"type":"text","text":"name workloads and candidates, but they must not duplicate lifecycle state,"}
+{"type":"text","text":"hosted coordinates, benchmark status, artifact sizes, or verification claims"}
+{"type":"text","text":"from `models/catalog.json`, `docs/model-support-inventory.md`, or"}
+{"type":"text","text":"`docs/model-support-matrix.md`."}
+{"type":"break"}
+{"type":"text","text":"Onboarding order is a maintainer decision informed by these packets; it is"}
+{"type":"text","text":"not recorded as repository metadata. MoE work starts as storage/runtime"}
+{"type":"text","text":"capability design, not as a support claim."}
+{"type":"break"}
+{"type":"text","text":"When a candidate belongs to an unrepresented family, keep it in the research"}
+{"type":"text","text":"packet until the family has a checked-in conversion config. Do not add a catalog"}
+{"type":"text","text":"row just because several consumers want the model."}
+{"type":"break"}
+{"type":"text","text":"For MoE storage research, the first clean target is expert paging:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"content-address expert shards against the canonical artifact identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"record router-selected expert IDs and expert shard hashes in receipts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"keep hot expert cache policy in config, not inline runtime heuristics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"defer remote expert serving until whole-model replicated P2P inference has"}
+{"type":"text","text":"  deterministic receipts"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Decide the support target before writing code."}
+{"type":"break"}
+{"type":"text","text":"   Write down the exact initial claim:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"existing pipeline or new pipeline"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"text-only or multimodal"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"dense / MoE / linear attention / hybrid attention / recurrent"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"supported quantization formats"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"supported surfaces (`node`, `browser`, or both)"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"correctness target first, performance target second"}
+{"type":"break"}
+{"type":"text","text":"   If you cannot state the target in one paragraph, the scope is still fuzzy."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Build a research packet from source material before editing."}
+{"type":"break"}
+{"type":"text","text":"   Start the machine-readable packet with:"}
+{"type":"break"}
+{"type":"startCode","indent":"   ","marker":"```","language":"bash"}
+{"type":"code","text":"   doppler onboard inspect --source <checkpoint-dir> --out <artifact-dir>"}
+{"type":"endCode","marker":"   ```"}
+{"type":"break"}
+{"type":"text","text":"   This is the pre-conversion `doppler.source-intake/v1` stage. It is distinct"}
+{"type":"text","text":"   from the post-conversion `doppler intake` manifest check. Resolve ambiguous"}
+{"type":"text","text":"   and unsupported facts before treating the generated skeleton as conversion"}
+{"type":"text","text":"   input. See [Model and Kernel Evidence Loop](../evidence-loop.md)."}
+{"type":"break"}
+{"type":"text","text":"   Collect and save, at minimum:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"official model card or technical report"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"released checkpoint config"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"exact attention layout"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"RoPE parameters"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"FFN activation and normalization behavior"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"multimodal token IDs and modality limits"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"storage dtypes and quantization constraints"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"one deterministic prompt plus expected behavior from a trusted reference"}
+{"type":"break"}
+{"type":"text","text":"   Then produce an architecture worksheet with these columns:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"source field"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"expected value"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Doppler contract owner"}
+{"type":"text","text":"     conversion/manifest, runtime/session, or not yet supported"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"implementation status"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"verification method"}
+{"type":"break"}
+{"type":"text","text":"   Do not start by copying an adjacent conversion config and editing blind."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Classify every setting by ownership before touching the conversion config."}
+{"type":"break"}
+{"type":"text","text":"   Treat the settings in three buckets:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Manifest-owned / conversion-owned:"}
+{"type":"text","text":"     activation, norms, RoPE, layer pattern, token IDs, storage dtypes,"}
+{"type":"text","text":"     execution graph, output topology, `textOnly`, modality metadata"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Runtime-owned / session-owned:"}
+{"type":"text","text":"     decode batching cadence, KV layout, KV quantization mode, tracing,"}
+{"type":"text","text":"     debug probes, runtime profiles, capability remap policy"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Evidence-owned:"}
+{"type":"text","text":"     benchmark workload, prompt, seed, sampling tuple, warm/cold/load mode,"}
+{"type":"text","text":"     compare lane"}
+{"type":"break"}
+{"type":"text","text":"   Rule: if changing the setting should require re-conversion, it belongs in the"}
+{"type":"text","text":"   conversion config or artifact contract. If it should vary per run, it belongs"}
+{"type":"text","text":"   in runtime config or benchmark config. If it changes claim semantics, it"}
+{"type":"text","text":"   belongs in the benchmark/evidence layer."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Choose the smallest correct implementation slice."}
+{"type":"break"}
+{"type":"text","text":"   Prefer this rollout order:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"stage 1: text-only load + manifest integrity"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"stage 2: deterministic text generation"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"stage 3: one modality at a time"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"stage 4: runtime tuning profiles"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"stage 5: claimable benchmark lanes"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"stage 6: promotion/catalog/publication"}
+{"type":"break"}
+{"type":"text","text":"   For a multimodal model, do not start with image, audio, and video together."}
+{"type":"text","text":"   Keep one green text path first so the debug ladder has a stable baseline."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Author the conversion config from the research packet, not from memory."}
+{"type":"break"}
+{"type":"text","text":"   Start from the closest existing config, but re-derive every model-owned field:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`quantization`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inference.attention`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inference.normalization`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inference.ffn`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inference.rope`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inference.output`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inference.layerPattern`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inference.chatTemplate`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`session` baseline only when it is truly artifact-owned"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"explicit `execution` graph"}
+{"type":"break"}
+{"type":"text","text":"   Rules:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Use explicit `null` for disabled nullable fields."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Do not leave required fields implicit."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Do not put runtime batching policy in the conversion config unless the"}
+{"type":"text","text":"     artifact genuinely owns it."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Do not hide a model assumption in a runtime profile to avoid adding the"}
+{"type":"text","text":"     proper manifest field."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Make execution-v1 explicit and boring."}
+{"type":"break"}
+{"type":"text","text":"   New model support should begin with the most conservative execution graph that"}
+{"type":"text","text":"   you believe is correct."}
+{"type":"break"}
+{"type":"text","text":"   Prefer:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"explicit kernels"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"explicit decode/prefill steps"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"explicit policies"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"explicit session defaults"}
+{"type":"break"}
+{"type":"text","text":"   Avoid:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"speculative fused paths as the first implementation"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"capability-specific shortcuts before baseline correctness exists"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"kernel aliases that obscure actual storage dtype or matmul family"}
+{"type":"break"}
+{"type":"text","text":"   If you are unsure between a fast path and a boring path, ship the boring path"}
+{"type":"text","text":"   first and prove the model is correct."}
+{"type":"break"}
+{"type":"text","text":"   Pointer from Gemma 3 / Qwen history:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"the primary path should be declared in the conversion config or rule asset"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"capability transforms should only remove unsupported GPU features or widen"}
+{"type":"text","text":"     precision for correctness"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"do not encode model identity or vendor preference in runtime transform code"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Refresh the manifest and prove artifact integrity before runtime debugging."}
+{"type":"break"}
+{"type":"text","text":"   After conversion:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"inspect `manifest.json`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"compare manifest fields back to the checked-in conversion config"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"inspect `quantizationInfo`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"verify tensor role classification"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"verify shard integrity and sampled values when conversion is suspect"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"run `npm run onboarding:check:strict`"}
+{"type":"break"}
+{"type":"text","text":"   Manifest/config disagreement is not a runtime bug. Re-refresh the artifact."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Establish a deterministic text correctness gate."}
+{"type":"break"}
+{"type":"text","text":"   Before any tuning work:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"run `verify` with a deterministic prompt"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"run `debug` when output is wrong, unstable, or suspicious"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"compare one trusted reference output or boundary slice"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"inspect actual emitted text, not just command success"}
+{"type":"break"}
+{"type":"text","text":"   Treat these as failures:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"empty or collapsed output"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"repeated token loops"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"obvious template drift"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"NaN-like or wildly unstable logits"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"output that is only “good enough” under one ad hoc runtime profile"}
+{"type":"break"}
+{"type":"text","text":"   Retro pointer:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Qwen and TranslateGemma both needed targeted regression coverage only after"}
+{"type":"text","text":"     subtle output mistakes were observed. Add that regression test as soon as"}
+{"type":"text","text":"     the failure boundary is known."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"Use the debug ladder in a fixed order."}
+{"type":"break"}
+{"type":"text","text":"   When output is wrong, do not jump straight into kernels. Follow the"}
+{"type":"text","text":"   [Inference Debug Protocol](../agents/debug-protocol.md) and stop at the first"}
+{"type":"text","text":"   divergent boundary."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"Add multimodal support as separate contracts, not as an afterthought."}
+{"type":"break"}
+{"type":"text","text":"   For image/audio/video capable models, answer these separately:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"are the tensors preserved in the artifact"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"does the manifest expose the modality token IDs and config"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"does the runtime have a real execution path for the modality"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"does the chat formatter produce the correct placeholders and history rules"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"does the modality have its own deterministic verify case"}
+{"type":"break"}
+{"type":"text","text":"   “Artifact contains tensors” is not the same thing as “runtime supports the"}
+{"type":"text","text":"   modality.”"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"11.","space":" ","text":"Only benchmark after correctness is already clean."}
+{"type":"break"}
+{"type":"text","text":"   Bench work starts after verify/debug passes."}
+{"type":"break"}
+{"type":"text","text":"   Keep two lanes:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"parity lane:"}
+{"type":"text","text":"     claimable when correctness is clean and fairness inputs are locked"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"throughput lane:"}
+{"type":"text","text":"     tuning evidence for engine-favorable decode cadence or phase-specific work"}
+{"type":"break"}
+{"type":"text","text":"   Required benchmark discipline:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"keep shared contract and engine overlay separate"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"record prompt, seed, token budgets, cache/load mode, and runtime profile"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"save normalized artifacts"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"treat debug or investigation profiles as non-claimable"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"measure prefill and decode separately"}
+{"type":"break"}
+{"type":"text","text":"   If a correctness-clean candidate is behind its reference engine, follow the"}
+{"type":"text","text":"   [correct-but-behind performance trigger](https://github.com/clocksmith/doppler/blob/4b28d7831f12884c53e3a4c6e3470ca0dea9775f/docs/model-failure-action-plan.md#correct-but-behind-performance-trigger)"}
+{"type":"text","text":"   and [kernel performance guide](16-kernel-performance-optimization.md). Close"}
+{"type":"text","text":"   near-parity results with interleaved paired evidence before changing another"}
+{"type":"text","text":"   kernel."}
+{"type":"break"}
+{"type":"text","text":"   Do not change kernels to chase a benchmark number if the model has not passed"}
+{"type":"text","text":"   deterministic text verification."}
+{"type":"break"}
+{"type":"text","text":"   Retro pointers:"}
+{"type":"break"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`e087675b` is the good example: decode-loop tuning happened after the path"}
+{"type":"text","text":"     was already benchmarkable."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`ddae0fdf` is the warning: reconversion can invalidate compare lanes and"}
+{"type":"text","text":"     fixture hashes, so refresh evidence whenever the artifact changes."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"12.","space":" ","text":"Promote only after the model is boring."}
+{"type":"break"}
+{"type":"text","text":"   The promotion gates and the post-gate steps (external volume, catalog,"}
+{"type":"text","text":"   support matrix, hosted publish) are canonical in the"}
+{"type":"text","text":"   [Model Promotion Playbook](../model-promotion-playbook.md#promotion-gate)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"text","text":"Minimum gate for a new model:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check:strict`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm test -- --help` is not a substitute; run targeted tests that prove the"}
+{"type":"text","text":"  new contract"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"one real `convert`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"one deterministic `verify`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"one `debug` pass if the model is new enough that you do not yet trust the"}
+{"type":"text","text":"  path"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"one Program Bundle export when the model is intended for Doe/Cerebras or"}
+{"type":"text","text":"  cross-runtime lowering"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser verification when kernels, attention, cache behavior, or multimodal"}
+{"type":"text","text":"  execution changed"}
+{"type":"break"}
+{"type":"text","text":"Command recipes for `convert`, a local `verify`, and `bench` are in"}
+{"type":"text","text":"[Library engineering workflows](library-engineering-workflows.md#path-b-convert-locally-then-verify);"}
+{"type":"text","text":"use the workload that matches the model (`inference`, `embedding`, ...)."}
+{"type":"text","text":"For a first `debug` pass on a local artifact, use the trace profile:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js debug --config '{"}
+{"type":"code","text":"  \"request\": {"}
+{"type":"code","text":"    \"workload\": \"inference\","}
+{"type":"code","text":"    \"modelId\": \"<model-id>\","}
+{"type":"code","text":"    \"modelUrl\": \"file://<artifact-dir>\","}
+{"type":"code","text":"    \"runtimeProfile\": \"profiles/verbose-trace\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"run\": { \"surface\": \"node\" }"}
+{"type":"code","text":"}' --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use browser verification as a separate gate when the runtime path materially"}
+{"type":"text","text":"depends on browser WebGPU behavior."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Copying a nearby model config and assuming norms, activation, or RoPE match."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating decode cadence, KV cache mode, or TurboQuant as model-owned settings."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Letting model-ID checks, vendor checks, or inline capability probes decide the"}
+{"type":"text","text":"  intended primary kernel path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tuning performance before proving deterministic text correctness."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Calling a multimodal model “supported” because tensors were converted, even"}
+{"type":"text","text":"  though only the text path runs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Shipping a runtime workaround for a stale manifest instead of refreshing the"}
+{"type":"text","text":"  artifact."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Trusting schema validity more than numeric or output validity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Assuming the output head or final projection exists because most neighboring"}
+{"type":"text","text":"  text models have one."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmarking with investigation profiles and then treating the result as a"}
+{"type":"text","text":"  release claim."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting to refresh compare fixtures, support matrices, or catalog metadata"}
+{"type":"text","text":"  after reconversion changes the manifest or execution graph defaults."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Promoting a model before a human has read the actual output."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-model-family.md](composite-model-family.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-pipeline-family.md](composite-pipeline-family.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[03-model-family-config.md](03-model-family-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[05-promote-model-artifact.md](05-promote-model-artifact.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[08-chat-template-formatter.md](08-chat-template-formatter.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[14-quantization-format.md](14-quantization-format.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[15-kvcache-layout.md](15-kvcache-layout.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[16-kernel-performance-optimization.md](16-kernel-performance-optimization.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[https://github.com/clocksmith/doppler/blob/4b28d7831f12884c53e3a4c6e3470ca0dea9775f/docs/model-failure-action-plan.md](https://github.com/clocksmith/doppler/blob/4b28d7831f12884c53e3a4c6e3470ca0dea9775f/docs/model-failure-action-plan.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../agents/conversion-protocol.md](../agents/conversion-protocol.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../agents/debug-protocol.md](../agents/debug-protocol.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../agents/benchmark-protocol.md](../agents/benchmark-protocol.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../conversion-runtime-contract.md](../conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../getting-started.md](../getting-started.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../onboarding-tooling.md](../onboarding-tooling.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/general-style-guide.md](../style/general-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/javascript-style-guide.md](../style/javascript-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/config-style-guide.md](../style/config-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/command-interface-design-guide.md](../style/command-interface-design-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/harness-style-guide.md](../style/harness-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/benchmark-style-guide.md](../style/benchmark-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`benchmarks/vendors/README.md`"}

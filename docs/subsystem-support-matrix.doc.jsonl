@@ -1,0 +1,70 @@
+{"type":"document","version":1,"sha256":"d9489b0520de117f854e316883c47e784ace844733c9c360752911836041175f","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Subsystem Support Matrix"}
+{"type":"break"}
+{"type":"text","text":"Auto-generated from `src/config/support-tiers/subsystems.json`."}
+{"type":"text","text":"Run `npm run support:subsystems:sync` after editing the subsystem-tier registry."}
+{"type":"break"}
+{"type":"field","key":"Updated at","space":" ","value":"2026-08-22"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Summary"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tier 1 subsystems: 8"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Experimental subsystems: 9"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Internal-only subsystems: 2"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tier Meanings"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tier1`: current public support contract and claimable mainline behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`experimental`: checked-in and sometimes exported, but not part of the canonical quickstart or demo-default proof path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`internal-only`: repo machinery that should not be treated as part of the public product contract."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"README-Facing Claims"}
+{"type":"break"}
+{"type":"columns","cells":[" Claim "," Visibility "," Tier "," Anchors "," Notes "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" Hosted browser demo workspace "," `primary` "," `tier1` "," [README.md](../README.md), [docs/getting-started.md](getting-started.md), [observatory/public/index.html](../observatory/public/index.html) "," Canonical hosted proof surface for browser-native local text inference. "]}
+{"type":"row","cells":[" OpenAI-compatible localhost server "," `primary` "," `tier1` "," [README.md](../README.md), [docs/cli.md](cli.md), [src/cli/doppler-serve.js](../src/cli/doppler-serve.js) "," Compatibility bridge for existing OpenAI-style apps and eval workflows. "]}
+{"type":"row","cells":[" Quickstart CLI "," `primary` "," `tier1` "," [README.md](../README.md), [docs/getting-started.md](getting-started.md), [src/cli/doppler-quickstart.js](../src/cli/doppler-quickstart.js) "," Canonical zero-install proof path for local text inference from the terminal. "]}
+{"type":"row","cells":[" Root app-facing facade "," `primary` "," `tier1` "," [README.md](../README.md), [docs/api/root.md](api/root.md), [src/capsule-runtime.js](../src/capsule-runtime.js) "," Preferred Capsule-native application surface with explicit trust and injected execution ports. "]}
+{"type":"row","cells":[" Text inference runtime "," `primary` "," `tier1` "," [README.md](../README.md), [docs/architecture.md](architecture.md), [docs/pipeline-contract.md](pipeline-contract.md) "," Mainline runtime contract for verified browser and Node text generation workloads. "]}
+{"type":"row","cells":[" Generation subpath "," `secondary` "," `tier1` "," [docs/api/generation.md](api/generation.md), [docs/api/advanced-root-exports.md](api/advanced-root-exports.md), [src/generation/index.js](../src/generation/index.js) "," Supported advanced surface for direct text-pipeline construction. "]}
+{"type":"row","cells":[" RDRR artifact runtime "," `secondary` "," `tier1` "," [docs/rdrr-format.md](rdrr-format.md), [docs/architecture.md](architecture.md), [src/formats/rdrr/manifest.js](../src/formats/rdrr/manifest.js) "," Primary artifact format for the verified quickstart and hosted model path. "]}
+{"type":"row","cells":[" Tooling subpath "," `secondary` "," `tier1` "," [docs/api/tooling.md](api/tooling.md), [docs/api/advanced-root-exports.md](api/advanced-root-exports.md), [src/tooling-exports.js](../src/tooling-exports.js) "," Supported advanced surface for the tier1 command contract, diagnostics, storage, and registry tooling. Some helper groups exported on the same subpath remain experimental and are classified separately below. "]}
+{"type":"row","cells":[" LoRA hot-swap "," `primary` "," `experimental` "," [README.md](../README.md), [docs/api/root.md](api/root.md), [src/experimental/adapters/lora-loader.js](../src/experimental/adapters/lora-loader.js) "," User-visible adapter swap capability that remains outside the canonical quickstart and demo-default proof path. "]}
+{"type":"row","cells":[" Bun WebGPU host runtime "," `secondary` "," `experimental` "," [README.md](../README.md), [docs/bun-product-qualification.md](bun-product-qualification.md), [docs/release-matrix.md](release-matrix.md) "," Bun can execute the Node command surface with native WebGPU, but it remains experimental until the three-workload qualification policy has current semantic receipts, explicit human promotion, and synchronized support and release projections. "]}
+{"type":"row","cells":[" Direct-source runtime inputs "," `secondary` "," `experimental` "," [docs/rdrr-format.md](rdrr-format.md), [docs/architecture.md](architecture.md), [src/tooling/source-artifact-adapter.js](../src/tooling/source-artifact-adapter.js) "," Available direct-source path for safetensors, gguf, .tflite, .task, and .litertlm inputs, but not part of the quickstart or canonical demo proof. "]}
+{"type":"row","cells":[" Legacy manifest-loading compatibility facade "," `secondary` "," `experimental` "," [docs/api/compat.md](api/compat.md), [src/index.js](../src/index.js), [src/client/doppler-api.js](../src/client/doppler-api.js) "," Explicit compatibility surface for legacy manifest loading and provider-oriented application APIs. "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tier 1 Surfaces"}
+{"type":"break"}
+{"type":"columns","cells":[" Subsystem "," Scope "," User-facing "," Demo default "," Exported "," Anchors "," Notes "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" Hosted browser demo workspace "," `demo` "," yes "," yes "," no "," [README.md](../README.md), [docs/getting-started.md](getting-started.md), [observatory/public/index.html](../observatory/public/index.html) "," Canonical hosted proof surface for browser-native local text inference. "]}
+{"type":"row","cells":[" OpenAI-compatible localhost server "," `cli` "," yes "," no "," no "," [README.md](../README.md), [docs/cli.md](cli.md), [src/cli/doppler-serve.js](../src/cli/doppler-serve.js) "," Compatibility bridge for existing OpenAI-style apps and eval workflows. "]}
+{"type":"row","cells":[" Quickstart CLI "," `cli` "," yes "," no "," no "," [README.md](../README.md), [docs/getting-started.md](getting-started.md), [src/cli/doppler-quickstart.js](../src/cli/doppler-quickstart.js) "," Canonical zero-install proof path for local text inference from the terminal. "]}
+{"type":"row","cells":[" Root app-facing facade "," `api` "," yes "," no "," yes "," [README.md](../README.md), [docs/api/root.md](api/root.md), [src/capsule-runtime.js](../src/capsule-runtime.js) "," Preferred Capsule-native application surface with explicit trust and injected execution ports. "]}
+{"type":"row","cells":[" Text inference runtime "," `runtime` "," yes "," yes "," no "," [README.md](../README.md), [docs/architecture.md](architecture.md), [docs/pipeline-contract.md](pipeline-contract.md) "," Mainline runtime contract for verified browser and Node text generation workloads. "]}
+{"type":"row","cells":[" Generation subpath "," `api` "," yes "," no "," yes "," [docs/api/generation.md](api/generation.md), [docs/api/advanced-root-exports.md](api/advanced-root-exports.md), [src/generation/index.js](../src/generation/index.js) "," Supported advanced surface for direct text-pipeline construction. "]}
+{"type":"row","cells":[" RDRR artifact runtime "," `format` "," yes "," yes "," no "," [docs/rdrr-format.md](rdrr-format.md), [docs/architecture.md](architecture.md), [src/formats/rdrr/manifest.js](../src/formats/rdrr/manifest.js) "," Primary artifact format for the verified quickstart and hosted model path. "]}
+{"type":"row","cells":[" Tooling subpath "," `api` "," yes "," no "," yes "," [docs/api/tooling.md](api/tooling.md), [docs/api/advanced-root-exports.md](api/advanced-root-exports.md), [src/tooling-exports.js](../src/tooling-exports.js) "," Supported advanced surface for the tier1 command contract, diagnostics, storage, and registry tooling. Some helper groups exported on the same subpath remain experimental and are classified separately below. "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Experimental Surfaces"}
+{"type":"break"}
+{"type":"columns","cells":[" Subsystem "," Scope "," User-facing "," Demo default "," Exported "," Anchors "," Notes "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" LoRA hot-swap "," `runtime` "," yes "," no "," no "," [README.md](../README.md), [docs/api/root.md](api/root.md), [src/experimental/adapters/lora-loader.js](../src/experimental/adapters/lora-loader.js) "," User-visible adapter swap capability that remains outside the canonical quickstart and demo-default proof path. "]}
+{"type":"row","cells":[" Bun WebGPU host runtime "," `runtime` "," yes "," no "," no "," [README.md](../README.md), [docs/bun-product-qualification.md](bun-product-qualification.md), [docs/release-matrix.md](release-matrix.md) "," Bun can execute the Node command surface with native WebGPU, but it remains experimental until the three-workload qualification policy has current semantic receipts, explicit human promotion, and synchronized support and release projections. "]}
+{"type":"row","cells":[" Direct-source runtime inputs "," `format` "," yes "," no "," no "," [docs/rdrr-format.md](rdrr-format.md), [docs/architecture.md](architecture.md), [src/tooling/source-artifact-adapter.js](../src/tooling/source-artifact-adapter.js) "," Available direct-source path for safetensors, gguf, .tflite, .task, and .litertlm inputs, but not part of the quickstart or canonical demo proof. "]}
+{"type":"row","cells":[" Legacy manifest-loading compatibility facade "," `api` "," yes "," no "," yes "," [docs/api/compat.md](api/compat.md), [src/index.js](../src/index.js), [src/client/doppler-api.js](../src/client/doppler-api.js) "," Explicit compatibility surface for legacy manifest loading and provider-oriented application APIs. "]}
+{"type":"row","cells":[" P2P and shard distribution runtime "," `runtime` "," no "," no "," no "," [docs/architecture.md](architecture.md), [src/experimental/distribution/shard-delivery.js](../src/experimental/distribution/shard-delivery.js), [src/experimental/distribution/p2p-control-plane.js](../src/experimental/distribution/p2p-control-plane.js) "," Strategic distribution lane that exists in the repo but is not part of the public tier1 runtime claim set. "]}
+{"type":"row","cells":[" Runtime hotswap bundle system "," `runtime` "," no "," no "," no "," [docs/architecture.md](architecture.md), [src/experimental/hotswap/runtime.js](../src/experimental/hotswap/runtime.js) "," Checked-in experimental runtime machinery, not part of the public package contract. "]}
+{"type":"row","cells":[" Tooling operator commands "," `api` "," yes "," no "," yes "," [docs/api/tooling.md](api/tooling.md), [src/tooling/node-command-runner.js](../src/tooling/node-command-runner.js), [src/experimental/training/index.js](../src/experimental/training/index.js) "," Node-only `diagnose`, `lora`, and `distill` operator flows share the tooling contract surface, but they are still experimental research/operator lanes rather than tier1 product behavior. "]}
+{"type":"row","cells":[" Training and distillation surfaces "," `runtime` "," yes "," no "," no "," [docs/training-handbook.md](training-handbook.md), [src/experimental/training/GUIDE.md](../src/experimental/training/GUIDE.md), [src/experimental/training/index.js](../src/experimental/training/index.js) "," Repo-supported research and operator lane, including distillation workflows that are not exported by the SFT/LoRA training subpath. "]}
+{"type":"row","cells":[" Training API subpath "," `api` "," yes "," no "," yes "," [docs/api/training.md](api/training.md), [docs/training-handbook.md](training-handbook.md), [src/training.js](../src/training.js) "," Public experimental SFT/LoRA library; native full-graph support is capability-gated and packed Q4K bases require an external trainer. "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Internal-only Surfaces"}
+{"type":"break"}
+{"type":"columns","cells":[" Subsystem "," Scope "," User-facing "," Demo default "," Exported "," Anchors "," Notes "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" Bridge and extension integration layer "," `integration` "," no "," no "," no "," [docs/architecture.md](architecture.md), [src/experimental/bridge/index.js](../src/experimental/bridge/index.js), [src/experimental/bridge/extension-client.js](../src/experimental/bridge/extension-client.js) "," Repo integration machinery, not part of the public package or hosted demo contract. "]}
+{"type":"row","cells":[" Browser import and conversion helpers "," `browser` "," no "," no "," no "," [docs/architecture.md](architecture.md), [src/experimental/browser/browser-converter.js](../src/experimental/browser/browser-converter.js), [src/experimental/browser/tensor-source-http.js](../src/experimental/browser/tensor-source-http.js) "," Repo-internal browser import plumbing that supports the demo and tooling flows. "]}

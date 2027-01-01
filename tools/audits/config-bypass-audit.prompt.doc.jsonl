@@ -1,0 +1,189 @@
+{"type":"document","version":1,"sha256":"7d53b98e505ff60be2d7dbec2e0771f996dacecd233768be1b1d6182bb3214b3","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Audit: Hardcoded Defaults and Config Bypass in Runtime Code"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Violation Class"}
+{"type":"break"}
+{"type":"text","text":"**Config-bypass via hardcoded literal** — JavaScript code that returns a hardcoded"}
+{"type":"text","text":"value for a behavior-changing tunable instead of reading from the resolved config"}
+{"type":"text","text":"chain (manifest → conversion config → schema default → rule asset)."}
+{"type":"break"}
+{"type":"text","text":"This audit covers the general case. Model-type guards that short-circuit the"}
+{"type":"text","text":"config/merge chain are the most common instance, but not the only one."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Normative Rules"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"1. No Runtime Defaults in Code"}
+{"type":"break"}
+{"type":"text","text":"`docs/style/general-style-guide.md` §\"No Runtime Defaults in Code\":"}
+{"type":"break"}
+{"type":"text","text":"> Runtime code should read resolved config values directly. Do not add literal"}
+{"type":"text","text":"> fallbacks for tunables in JS; put defaults in schemas and merge them in the"}
+{"type":"text","text":"> config layer."}
+{"type":"text","text":">"}
+{"type":"text","text":"> For all behavior-changing choices (kernel selection, precision mode, fallback"}
+{"type":"text","text":"> variants), the only fallback source is explicit config/rule assets. If policy"}
+{"type":"text","text":"> is not present, raise a typed configuration error instead of silently selecting"}
+{"type":"text","text":"> an alternate behavior."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"2. Manifest-First Contract"}
+{"type":"break"}
+{"type":"text","text":"`docs/style/javascript-style-guide.md` §\"Manifest-First Contract\":"}
+{"type":"break"}
+{"type":"text","text":"> Any new inference knob must be wired end-to-end:"}
+{"type":"text","text":"> - Add to `ManifestInferenceSchema` (and converter defaults if needed)"}
+{"type":"text","text":"> - Populate in converter mapping (conversion config + HF config)"}
+{"type":"text","text":"> - Merge in `src/config/merge.js` with `_sources`"}
+{"type":"text","text":">"}
+{"type":"text","text":"> Do not reintroduce runtime model detection or family-registry fallbacks."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"3. Config Merge Order"}
+{"type":"break"}
+{"type":"text","text":"`docs/style/general-style-guide.md` §\"Config Merge Order\":"}
+{"type":"break"}
+{"type":"text","text":"> `manifestInferenceConfig = merge(manifestDefaultConfig, converterConfig.inference, artifactDerivedConfig)`"}
+{"type":"break"}
+{"type":"text","text":"Model-specific values belong in explicit conversion configs (`src/config/conversion/**/*.json`)"}
+{"type":"text","text":"or schema defaults (`src/config/schema/`), not in JS functions."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"4. Explicit over Implicit"}
+{"type":"break"}
+{"type":"text","text":"`docs/style/general-style-guide.md` §\"Explicit over Implicit\":"}
+{"type":"break"}
+{"type":"text","text":"> No magic, document everything."}
+{"type":"break"}
+{"type":"text","text":"Hardcoded literals buried in conditional branches are implicit. Config values"}
+{"type":"text","text":"are explicit and auditable."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"5. Runtime Configuration (Performance Invariants)"}
+{"type":"break"}
+{"type":"text","text":"`docs/style/javascript-style-guide.md` §\"Runtime Configuration\":"}
+{"type":"break"}
+{"type":"text","text":"> Runtime code must respect dtype and performance invariants from config and"}
+{"type":"text","text":"> device capabilities."}
+{"type":"text","text":"> - Do not hardcode `f32` fallbacks when `shader-f16` is available."}
+{"type":"text","text":"> - If a `f32` path is required, require an explicit config flag and log once"}
+{"type":"text","text":">   per session."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What To Search For"}
+{"type":"break"}
+{"type":"text","text":"Scan all `.js` files under `src/` for code that:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Returns a hardcoded literal for a behavior-changing tunable** — `return true`,"}
+{"type":"text","text":"   `return false`, `return <number>`, `return '<string>'` for a value that should"}
+{"type":"text","text":"   come from config, a schema default, or a rule asset."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Gates on model identity instead of reading config** — Checks `model_type`,"}
+{"type":"text","text":"   `modelType`, `architectureHint`, or calls a helper like `isQwen*`, `isGemma*`,"}
+{"type":"text","text":"   `isLlama*`, `isLfm*`, etc. to decide a config value."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Provides a silent fallback instead of failing fast** — Falls back to a"}
+{"type":"text","text":"   literal when the config field is missing/undefined, instead of throwing a"}
+{"type":"text","text":"   configuration error."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Hardcodes dtype, precision, or kernel selection** — Inline `'f16'`, `'f32'`,"}
+{"type":"text","text":"   or kernel variant strings in conditional branches instead of reading from"}
+{"type":"text","text":"   config or rule assets."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Duplicates a value that exists in config or schema** — JS code that"}
+{"type":"text","text":"   returns the same literal a config asset already specifies. Even if not contradictory,"}
+{"type":"text","text":"   this is a maintenance hazard and style violation."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Concrete grep patterns"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"# Model-type identity checks that gate a hardcoded return"}
+{"type":"code","text":"rg -n 'if\\s*\\(is[A-Z][a-zA-Z]*Config\\(' src/ --glob '*.js'"}
+{"type":"code","text":"rg -n 'model_type.*===' src/ --glob '*.js'"}
+{"type":"code","text":"rg -n 'modelType\\s*===' src/ --glob '*.js'"}
+{"type":"code","text":"rg -n 'architectureHint\\s*===' src/ --glob '*.js'"}
+{"type":"code","text":""}
+{"type":"code","text":"# Literal returns inside detect/resolve/build functions"}
+{"type":"code","text":"rg -n -A5 'function detect|function resolve|function build' src/converter/ --glob '*.js'"}
+{"type":"code","text":""}
+{"type":"code","text":"# Hardcoded dtype literals in runtime code"}
+{"type":"code","text":"rg -n \"return 'f16'|return 'f32'|return 'bf16'\" src/ --glob '*.js' --glob '!*.test.js'"}
+{"type":"code","text":""}
+{"type":"code","text":"# Literal fallbacks for config tunables"}
+{"type":"code","text":"rg -n 'return true|return false' src/converter/ --glob '*.js'"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What Is NOT a Violation"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Normalizing/canonicalizing values** (e.g., `normalizeCustomLayerType` mapping"}
+{"type":"text","text":"  `'gated_delta'` → `'linear_attention'`). Type transformations are not config"}
+{"type":"text","text":"  overrides."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Reading source checkpoint fields** (e.g., `modelConfig.rms_norm_eps`). Passing"}
+{"type":"text","text":"  through HF config fields is artifact-derived config, a valid merge layer."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Detecting structural features from tensors** (e.g., `detectNormalizationFromTensors`"}
+{"type":"text","text":"  checking tensor name patterns). Artifact-derived inference is not model-type gating."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Fail-fast validation** (e.g., `throw new Error('unknown model type')`). Errors"}
+{"type":"text","text":"  are not silent overrides."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Constants that are not tunables** (e.g., `WORKGROUP_SIZE = 256`, mathematical"}
+{"type":"text","text":"  constants, format magic bytes). These are structural invariants, not config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Rule asset lookups** (e.g., `selectRuleValue('inference', 'dtype', ...)`)."}
+{"type":"text","text":"  Rule-based selection is the correct mechanism for conditional behavior."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audit Procedure"}
+{"type":"break"}
+{"type":"text","text":"For each finding:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Identify the function** — name, file, line range."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Identify the hardcoded value** — what literal is returned or assigned."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Identify the gate** — what condition triggers the hardcoded path (model-type"}
+{"type":"text","text":"   check, missing field, dtype comparison, etc.)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Check the config chain** — does a config asset, schema default, or rule asset"}
+{"type":"text","text":"   already specify this field? If yes, is the JS value consistent or contradictory?"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Classify severity:**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"**CRITICAL** — Hardcoded value contradicts what the config chain provides,"}
+{"type":"text","text":"     causing silent wrong behavior."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"**HIGH** — Hardcoded value fires before the config chain is consulted."}
+{"type":"text","text":"     Config chain may not specify the field, so the hardcoded value is the only"}
+{"type":"text","text":"     source — but it should be moved to a config asset or schema default."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"**MEDIUM** — Hardcoded value fires after the config chain as a fallback,"}
+{"type":"text","text":"     but the value should live in a config asset or schema default, not in JS."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"**LOW** — Hardcoded value is redundant with what the config chain already"}
+{"type":"text","text":"     provides (no behavioral difference, but violates the style rule)."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"**Propose fix** — move the value to a config/schema/rule asset, or remove"}
+{"type":"text","text":"   the guard if the config chain already has the correct value."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Resolved Seed Findings (historical)"}
+{"type":"break"}
+{"type":"text","text":"The two original seed findings, `detectRmsNormWeightOffset` (CRITICAL) and"}
+{"type":"text","text":"`detectAttentionOutputGate` (MEDIUM), were Qwen 3.5 model-type guards in"}
+{"type":"text","text":"`src/converter/manifest-inference.js`. That file was deleted in 0dc425df9"}
+{"type":"text","text":"(2026-03-20, \"Remove model preset system\"), the guards no longer exist, and the"}
+{"type":"text","text":"Qwen 3.5 conversion configs now set `\"rmsNormWeightOffset\": true` and"}
+{"type":"text","text":"`\"attentionOutputGate\": true` explicitly. Do not report them again."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Output Format"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"findings\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"id\": \"CBA-001\","}
+{"type":"code","text":"      \"function\": \"detectExampleField\","}
+{"type":"code","text":"      \"file\": \"src/converter/example.js\","}
+{"type":"code","text":"      \"lines\": [10, 14],"}
+{"type":"code","text":"      \"severity\": \"CRITICAL\","}
+{"type":"code","text":"      \"gate\": \"isExampleFamilyConfig (model-type identity)\","}
+{"type":"code","text":"      \"hardcodedValue\": true,"}
+{"type":"code","text":"      \"configField\": \"normalization.rmsNormWeightOffset\","}
+{"type":"code","text":"      \"configSource\": \"src/config/conversion/qwen3/qwen-3-5-0-8b-q4k-ehaf16.json\","}
+{"type":"code","text":"      \"configValue\": false,"}
+{"type":"code","text":"      \"contradiction\": true,"}
+{"type":"code","text":"      \"firesBeforeConfigCheck\": true,"}
+{"type":"code","text":"      \"fix\": \"Remove guard; conversion config already has correct value\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"filesScanned\": [],"}
+{"type":"code","text":"  \"totalFindings\": 0,"}
+{"type":"code","text":"  \"bySeverity\": { \"CRITICAL\": 0, \"HIGH\": 0, \"MEDIUM\": 0, \"LOW\": 0 }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Primary: `src/converter/*.js` (conversion plan, manifest builder and other detect/resolve functions)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Secondary: `src/inference/**/*.js`, `src/config/**/*.js`, `src/loader/**/*.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exclude: `tests/`, `tools/`, `benchmarks/`, `docs/`, `demo/`"}

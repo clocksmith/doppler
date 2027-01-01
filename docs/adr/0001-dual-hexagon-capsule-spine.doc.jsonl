@@ -1,0 +1,105 @@
+{"type":"document","version":1,"sha256":"6481ee5156057255da368a7eb94ef4ec957cbecb198f29c058ac9f54b1c6326f","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"ADR-0001: Dual-Hexagon Compiler Pipeline with an Immutable Capsule Spine"}
+{"type":"break"}
+{"type":"text","text":"**Status:** Accepted  "}
+{"type":"text","text":"**Date:** 2026-08-22  "}
+{"type":"text","text":"**Deciders:** Doppler Core Architecture  "}
+{"type":"text","text":"**Consulted:** Reploid Core, Tooling & Inference Teams  "}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Context"}
+{"type":"break"}
+{"type":"text","text":"Doppler began as a configurable research runtime for forward inference and prefill in WebGPU environments. In that model, runtime execution dynamically resolved device capabilities, remapped kernel paths, applied execution-v1 capability transforms, and progressively mutated shared state during model initialization."}
+{"type":"break"}
+{"type":"text","text":"Doppler's architectural direction is to take newly released open-weight models and compile them into small, explicit, verified, zero-daemon JavaScript/WGSL programs, rather than interpreting them through a generic runtime or a universal operator set."}
+{"type":"break"}
+{"type":"text","text":"The historical pattern of load-time state mutation contradicts the contract of closed, verifiable Program Bundles. "}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Decision"}
+{"type":"break"}
+{"type":"text","text":"We adopt a **dual-hexagon architecture connected by an immutable Capsule spine**:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"Source Model Checkpoint"}
+{"type":"code","text":"    ↓"}
+{"type":"code","text":"┌──────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                    DOPPLER RIG                               │"}
+{"type":"code","text":"│  Inspect → Normalize → Analyze → Lower → Specialize → Search │"}
+{"type":"code","text":"│  → Verify → Qualify → Package → Sign                         │"}
+{"type":"code","text":"└──────────────────────────────┬───────────────────────────────┘"}
+{"type":"code","text":"                               │"}
+{"type":"code","text":"                    Immutable Doppler Capsule"}
+{"type":"code","text":"                               │"}
+{"type":"code","text":"┌──────────────────────────────▼───────────────────────────────┐"}
+{"type":"code","text":"│                    DOPPLER RUN                               │"}
+{"type":"code","text":"│  Validate → Select qualified target → Bind resources         │"}
+{"type":"code","text":"│  → Execute declared commands → Observe                       │"}
+{"type":"code","text":"└──────────────────────────────┬───────────────────────────────┘"}
+{"type":"code","text":"                               ↓"}
+{"type":"code","text":"                   Browser / Electron / Node App"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"1. The Core Architectural Invariant"}
+{"type":"break"}
+{"type":"text","text":"> **The Doppler Invariant Law:**  "}
+{"type":"text","text":"> *After a Doppler Capsule has been qualified and signed, no Run code may change its semantic graph, kernel closure, dtype lane, fusion strategy, or memory model.*"}
+{"type":"break"}
+{"type":"text","text":"All graph-changing, kernel-changing, fusion-changing, layout-changing, and precision-changing work is performed ahead-of-time in **Doppler Rig**. **Doppler Run** is strictly an uncreative plan–bind–execute engine that selects among pre-qualified target plans."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"2. Three Hashable Representations"}
+{"type":"break"}
+{"type":"text","text":"To eliminate abstraction blurring across model semantics, device targets, and runtime sessions, Doppler defines three separately content-addressed representations:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**`ModelIR` (Semantic Computation):**"}
+{"type":"item","indent":"   ","marker":"*","space":" ","text":"Hardware-agnostic representation of the model's computation graph: tensor roles, layer topology, attention geometry, normalization, RoPE semantics, FFN/MoE/linear-attention semantics, output topology, and prefill/decode phase definitions."}
+{"type":"item","indent":"   ","marker":"*","space":" ","text":"Contains zero WGSL filenames, zero dispatch formulas, and zero hardware-specific tile configurations."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**`TargetPlan` (Concrete Hardware Specialization):**"}
+{"type":"item","indent":"   ","marker":"*","space":" ","text":"Complete implementation for a discrete hardware target class (e.g. `webgpu-f16-subgroups`, `webgpu-f16`, `webgpu-f32-safe`)."}
+{"type":"item","indent":"   ","marker":"*","space":" ","text":"Selected fusions, storage and compute dtypes, tensor layouts, memory slots and lifetimes, kernel IDs with cryptographic content digests (`sha256:...`), bindings, dispatch formulas, capability predicates, and phase command graphs."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**`SessionPlan` (Runtime Instance):**"}
+{"type":"item","indent":"   ","marker":"*","space":" ","text":"Instance of a `TargetPlan` bound to runtime parameters: actual prompt length, max generation length, sampling parameters, and concrete GPU buffer allocations within the Capsule's preflighted envelope."}
+{"type":"item","indent":"   ","marker":"*","space":" ","text":"Never alters the target graph or substitutes unqualified kernels."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"3. Ports & Adapters Isolation"}
+{"type":"break"}
+{"type":"text","text":"Ports and adapters are applied strictly at volatile boundaries:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Rig Ports:** `SourceReader`, `ReferenceExecutor`, `CandidateProposer`, `KernelCompiler`, `KernelOracle`, `DeviceLabRunner`, `ArtifactPublisher`, `Signer`, `EvidenceStore`."}
+{"type":"item","indent":"  ","marker":"*","space":" ","text":"*Adapters:* SafeTensors/GGUF readers, PyTorch reference runner, AI proposer, Chromium/Node WebGPU runners, Hugging Face/OPFS publishers."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Runtime Ports:** `CapsuleSource`, `ArtifactStore`, `GpuDevice`, `PersistentCache`, `WorkerScheduler`, `ObservationSink`."}
+{"type":"item","indent":"  ","marker":"*","space":" ","text":"*Adapters:* HTTP, OPFS, Node filesystem, Web Worker, Electron worker, browser `navigator.gpu`, Node WebGPU."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"4. Dependency Direction Law"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"runtime ───────▶ capsule"}
+{"type":"code","text":"forge ─────────▶ capsule"}
+{"type":"code","text":"cli ───────────▶ forge + runtime"}
+{"type":"code","text":""}
+{"type":"code","text":"runtime ───X───▶ forge"}
+{"type":"code","text":"runtime ───X───▶ internal lab"}
+{"type":"code","text":"runtime ───X───▶ model-family code"}
+{"type":"code","text":"runtime ───X───▶ cloud routing"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Consequences"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Positive"}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Deterministic Verification:** Eliminates nondeterministic load-time mutation bugs and precision regressions."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Zero Runtime Overhead:** Runtime becomes a lightweight (~small bundle) plan–bind–execute machine with zero generic interpreter bloat."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**AI-Assisted Rig Velocity:** AI proposes graphs, fusions, and kernels in Rig where deterministic test oracles (CPU oracles, metamorphic bounds) catch defects before capsule signing."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**First-Class Specialist Support:** Biological sequence models (ESM-2, ESMC, Nucleotide Transformer for Reploid) and Retrieval models enjoy identical AOT packaging guarantees."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Phased Migration"}
+{"type":"text","text":"Existing `execution-v1` and Program Bundle v1 infrastructure serves as the immediate foundation and is migrated progressively without disrupting existing verified model lanes."}

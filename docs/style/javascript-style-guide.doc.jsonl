@@ -1,0 +1,1002 @@
+{"type":"document","version":1,"sha256":"f8e03a80f613ed899f2ea537aa10e7aec64d4ed2192e639cc113a14e97bb04f8","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler JavaScript Style Guide"}
+{"type":"break"}
+{"type":"text","text":"<!-- style-rules: JS-001, SOURCE-002, JS-003 -->"}
+{"type":"field","key":"Mechanical coverage and review-only limits","space":" ","value":"[style rule registry](../../tools/policies/style-guide-rules.json)."}
+{"type":"text","text":"Run `npm run check:fast` while editing; `npm run style:guides:check` scans all files."}
+{"type":"text","text":"These checks do not replace the semantic requirements below."}
+{"type":"break"}
+{"type":"text","text":"JavaScript conventions for kernel wrappers and pipeline code. Shared naming,"}
+{"type":"text","text":"logging, testing, and anti-pattern policy, and the"}
+{"type":"text","text":"[JavaScript-first rationale](./general-style-guide.md#language-policy-javascript--declaration-files),"}
+{"type":"text","text":"are canonical in the [General Style Guide](./general-style-guide.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Invariants (Quick Reference)"}
+{"type":"break"}
+{"type":"text","text":"Rules that cause bugs when violated; each has a fuller section below."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Role Boundaries** — JSON owns policy; JS owns orchestration; WGSL owns math. See [Role Boundaries](#role-boundaries-json-js-wgsl)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**JSON Rule Maps** — any selection of kernel variants/dtype/op must use `selectRuleValue()` on a rule map. No inline ternaries. See [JSON Rule Maps](#json-rule-maps-required-for-selection-logic)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Manifest-First Contract** — new inference knobs must land in `ManifestInferenceSchema`, the converter, `src/config/merge.js` with `_sources`, `parseModelConfigFromManifest()`, and a narrow parse/merge test. No runtime family detection, no hidden fallbacks. See [Manifest-First Contract](#manifest-first-contract)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Nullable Required Fields** — `null` = explicitly disabled (valid); `undefined` = missing (validation error). Check `=== undefined` for nullable, `== null` otherwise. See [Nullable Required Fields](#nullable-required-fields)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Kernel Path Only** — kernel overrides use `kernelPath`. `kernelPlan` is removed and must not return. Overrides are config-only. See [Kernel Path Only](#kernel-path-only)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Runtime Performance Invariants** — no hardcoded `f32` fallbacks when `shader-f16` is available; if `f32` is required, gate on explicit config and log once. Dtype decisions live in rule maps, not conditionals. See [Runtime Configuration (Performance Invariants)](#runtime-configuration-performance-invariants)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Failure-Path Ownership** — every acquired resource has one owner and one deterministic cleanup path. `createBuffer()`, pooled acquires, `mapAsync()`, staging readback all release on every throw. Use `try/finally` or shared helpers. See [Runtime Failure-Path Invariants](#runtime-failure-path-invariants)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Harness Override Rules** — runtime tunables are config-only. Harness URLs accept only `runtimeProfile`, `runtimeConfig`, `runtimeConfigUrl`, `configChain`. See [Harness Override Rules](#harness-override-rules)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Command/Session/Observation Boundaries** — `request.intent` is the sole active command authority; resolved sessions are immutable numeric policy; observation context controls evidence only. See [Inference Contract Boundaries](#inference-contract-boundaries)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Semantic Plan Purity** — operation plans are deterministic, immutable, and JSON-safe; GPU objects enter only at binding. See [Inference Contract Boundaries](#inference-contract-boundaries)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Adapter Parity** — browser, Node, immediate, recorded, benchmark, and replay adapters consume one normalized semantic request or plan. See [Adapter Parity](#adapter-parity)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Unused imports and locals"}
+{"type":"break"}
+{"type":"text","text":"Remove unused bindings when editing a module. Preserve imports required for"}
+{"type":"text","text":"module initialization as explicit side-effect imports. Check re-exports,"}
+{"type":"text","text":"declaration consumers, computed loading, and declared standalone entrypoints"}
+{"type":"text","text":"before deleting an exported symbol or module."}
+{"type":"break"}
+{"type":"text","text":"`npm run source:unused:check` uses TypeScript's unused-local diagnostics on every"}
+{"type":"text","text":"JavaScript file in `src/`, `demo/`, `tools/`, `benchmarks/` and `tests/`. The gate"}
+{"type":"text","text":"also runs with `source:style:check`."}
+{"type":"text","text":"It does not establish general type correctness or check unused parameters;"}
+{"type":"text","text":"the existing strict-source and declaration checks remain separate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Core Principle: Config as Code"}
+{"type":"break"}
+{"type":"text","text":"Replace conditional logic with declarative configuration maps."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"Model Manifest → ModelConfig → PipelineSpec → KernelSpec → Execution"}
+{"type":"code","text":"     ↓              ↓              ↓              ↓              ↓"}
+{"type":"code","text":" manifest.json   .d.ts types    Op sequence   GPU params    Dispatch"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Inference Contract Boundaries"}
+{"type":"break"}
+{"type":"text","text":"These stable invariant IDs are normative:"}
+{"type":"break"}
+{"type":"columns","cells":[" ID "," Invariant "," Mechanical enforcement "]}
+{"type":"alignment","cells":["---","---","---"]}
+{"type":"row","cells":[" `INV-CMD-001` "," `request.intent` is the sole active-run intent authority. Profiles declare `compatibleIntents`; runtime config never authors or mirrors active intent. "," command-surface and runtime-profile schema tests "]}
+{"type":"row","cells":[" `INV-SESSION-002` "," Numeric inference consumes one immutable resolved runtime session constructed after manifest, execution-v1, capability, kernel-path, and dtype resolution. "," resolved-session tests "]}
+{"type":"row","cells":[" `INV-ATTN-003` "," Attention code must not read module-global runtime config. "," `npm run inference:boundaries:check` "]}
+{"type":"row","cells":[" `INV-PLAN-004` "," A semantic operation plan is immutable, deterministic, JSON-safe, and contains no GPU buffers, recorders, closures, or cleanup callbacks. "," attention-plan tests "]}
+{"type":"row","cells":[" `INV-PARITY-005` "," Browser, Node, immediate, recorded, benchmark, and replay adapters consume the same normalized semantic request or plan. Executors may differ only in transport, submission, retention, completion tasks, and evidence capture. "," plan parity tests + `npm run source:architecture:check` "]}
+{"type":"row","cells":[" `INV-RESOURCE-006` "," Every concrete resource has tagged ownership: `borrowed`, `scopeOwned`, `submitOwned`, `transferred`, or `retained`. Ownership changes use explicit scope operations. "," resource-scope failure and alias tests "]}
+{"type":"row","cells":[" `INV-RECEIPT-007` "," Structural refactors preserve canonical behavior receipts containing command, session, plan, operation order, dtype transitions, resource events, and first failure boundary. "," refactor-receipt tests "]}
+{"type":"row","cells":[" `INV-COMPUTE-008` "," During Capsule/Runtime model execution, JavaScript never performs tensor arithmetic or tensor-layout transforms; declared WGSL programs own those operations. Reviewed Rig construction, artifact codecs/materialization, host input preprocessing, scalar control, observation, and reference boundaries cannot act as runtime fallbacks. "," `npm run source:style:check` + kernel reference tests "]}
+{"type":"row","cells":[" `INV-GEOMETRY-009` "," Runtime-required tensor and spatial geometry is explicit in ModelIR, TargetPlan, manifest, or resolved session data and is never inferred from counts or identity heuristics. "," `npm run source:style:check` + manifest/pipeline contract tests "]}
+{"type":"break"}
+{"type":"text","text":"The contract layering is:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"CommandContext + ResolvedRuntimeSession + ObservationContext"}
+{"type":"code","text":"                         ↓"}
+{"type":"code","text":"               Semantic Operation Plan"}
+{"type":"code","text":"                         ↓ bind resources"}
+{"type":"code","text":"                 Bound Operation Plan"}
+{"type":"code","text":"                         ↓"}
+{"type":"code","text":"                      Executor"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Intent may govern permitted observation and evidence requirements. It must not"}
+{"type":"text","text":"change dtype, kernel, fusion, geometry, layout, or numeric inference behavior."}
+{"type":"text","text":"Run a listed enforcement check when a change touches that invariant."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Role Boundaries (JSON, JS, WGSL)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON owns policy and selection state (`manifest`, runtime profiles/config, rule maps)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JS owns orchestration: validation, pipeline setup, resource lifecycle, dispatch, and readback."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL owns only math and memory transforms."}
+{"type":"break"}
+{"type":"text","text":"JavaScript may compute scalar dispatch sizes, byte offsets, validation bounds,"}
+{"type":"text","text":"and host-side sampling explicitly assigned to the control plane. The other"}
+{"type":"text","text":"reviewed numeric roles (Rig construction, byte decoding/materialization, input"}
+{"type":"text","text":"preprocessing, observation, references, `src/experimental/` prototypes) and"}
+{"type":"text","text":"their limits are canonical in the"}
+{"type":"text","text":"[General Execution Plane Contract](./general-style-guide.md#execution-plane-contract)."}
+{"type":"text","text":"The source-compute policy inventories these roles by exact module and symbol;"}
+{"type":"text","text":"unreviewed or stale entries fail the style gate."}
+{"type":"break"}
+{"type":"text","text":"JavaScript may not read a tensor back to implement attention, normalization,"}
+{"type":"text","text":"activation, projection, pooling, rearrangement, scheduling, expert combination,"}
+{"type":"text","text":"or another tensor operation before uploading or returning the computed model"}
+{"type":"text","text":"result. Those operations require a registered WGSL program and a deterministic"}
+{"type":"text","text":"reference test."}
+{"type":"break"}
+{"type":"text","text":"Geometry is policy-bearing model semantics. Grid height, grid width, patch"}
+{"type":"text","text":"ordering, merge factors, head geometry, and layout strides must be explicit in"}
+{"type":"text","text":"the resolved contract. A pipeline must fail before allocation or dispatch when"}
+{"type":"text","text":"required geometry is absent or inconsistent; `Math.sqrt(elementCount)` and"}
+{"type":"text","text":"shape reconstruction from tensor names are prohibited."}
+{"type":"break"}
+{"type":"text","text":"For deterministic behavior, variant decisions come from `selectRuleValue()`"}
+{"type":"text","text":"([JSON Rule Maps](#json-rule-maps-required-for-selection-logic)); missing rules"}
+{"type":"text","text":"or required config throw a configuration error; compatibility aliases come only"}
+{"type":"text","text":"from explicit registry/JSON entries."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"JSON Rule Maps (Required for Selection Logic)"}
+{"type":"break"}
+{"type":"text","text":"Any selection of kernel variants, dtype strings, or op names must use JSON rule maps."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Store rules under `src/rules/<domain>/.../*.rules.json`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Use `selectRuleValue()` from `src/rules/rule-registry.js` (or `src/gpu/kernels/rule-registry.js` for kernel-only call sites)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Avoid inline ternaries/if-else for choosing variant strings or dtypes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep rule maps consistent and reusable: `match` + `value` keys only, no ad-hoc fields."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not duplicate the same rule-backed condition in multiple JS modules. Put"}
+{"type":"text","text":"  shared normalization/validation in one helper and keep the selection condition"}
+{"type":"text","text":"  in the JSON rule map."}
+{"type":"break"}
+{"type":"text","text":"Example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Good: rule map drives selection"}
+{"type":"code","text":"const variant = selectRuleValue('kernels', 'matmul', 'phase', { isDecode });"}
+{"type":"code","text":""}
+{"type":"code","text":"// Avoid: inline selection logic for variants/dtypes"}
+{"type":"code","text":"const variant = isDecode ? 'decode' : 'prefill';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Manifest-First Contract"}
+{"type":"break"}
+{"type":"text","text":"Any new inference knob or model behavior must be wired end-to-end:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Add to `ManifestInferenceSchema` (and converter defaults/fixtures if needed)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Populate in converter mapping (explicit conversion config + HF config)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Merge in `src/config/merge.js` with `_sources` tracking"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Validate in `parseModelConfigFromManifest()` (null vs undefined rules)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cover parse/merge behavior (manifest value, override precedence) with a narrow unit test; don't pin config literals"}
+{"type":"break"}
+{"type":"text","text":"Do not reintroduce runtime model detection or hidden family fallbacks."}
+{"type":"text","text":"If a field affects inference behavior, absence is a configuration error at the"}
+{"type":"text","text":"runtime boundary. Do not use `??` or destructuring defaults to fill manifest or"}
+{"type":"text","text":"runtime tunables in pipeline, cache, execution-plan, or kernel-dispatch code."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Nullable Required Fields"}
+{"type":"break"}
+{"type":"text","text":"Semantics (`null` = disabled, `undefined` = missing) are canonical in"}
+{"type":"text","text":"[General: Nullable Required Fields](./general-style-guide.md#nullable-required-fields)."}
+{"type":"text","text":"Validate nullable fields with `=== undefined` and non-nullable fields with `== null`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Path Only"}
+{"type":"break"}
+{"type":"text","text":"Kernel selection overrides must use `kernelPath`. `kernelPlan` is removed and must not be reintroduced."}
+{"type":"text","text":"Runtime `kernelPath` values must be inline execution-v1-derived objects or `null`; string registry IDs are removed."}
+{"type":"text","text":"Kernel path overrides are config-only; harness/UI surfaces must not set kernel selection via ad-hoc flags."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Harness Override Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime tunables come from runtime config only. Harness/UI controls must not override them (prompt selection, max tokens, sampling temperature/topK/topP, trace categories, log levels, warmup/timed runs)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Command intent and harness selection stay in explicit command/suite context, never in `runtime.shared.*`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Per-field URL overrides are forbidden; use `runtimeProfile`, `runtimeConfig`, `runtimeConfigUrl`, or `configChain`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"To tweak a tunable, create a runtime profile or pass a runtime config: on the CLI with `--runtime-config`, or as `runtimeConfig`/`runtimeConfigUrl` inside the `--config` request (one location, not both); in the browser harness with `runtimeConfigUrl`."}
+{"type":"text","text":"See `config-style-guide.md` for merge order and category rules."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Shared Contract + Engine Overlay (Bench Tools)"}
+{"type":"break"}
+{"type":"text","text":"Cross-engine benchmark tools must build and pass two explicit config objects:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Shared benchmark contract (prompt/template, sampling tuple, seed, token budgets, run counts, cache mode)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Engine overlay (engine-specific execution knobs)."}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Parse/validate shared workload values once, then reuse for all engines."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep Doppler-only knobs (`batchSize`, `readbackInterval`, `kernelPath`) and vendor backend/session flags out of the shared contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Build runtime payloads from `(sharedContract, engineOverlay)` helper functions instead of duplicating JSON assembly in each call site."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime Configuration (Performance Invariants)"}
+{"type":"break"}
+{"type":"text","text":"Run code must respect dtype and performance invariants from config and device capabilities."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not hardcode `f32` fallbacks when `shader-f16` is available."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If a `f32` path is required, require an explicit config flag and log once per session."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treat capability limits (no `shader-f16`) as constraints, not “optimizations.”"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Execution-v1 capability transforms must consume the classified JSON policy"}
+{"type":"text","text":"  row (`kind`, `dtypeEffect`, `evidence`) from the resolver. Do not add inline"}
+{"type":"text","text":"  dtype fallback branches in pipeline, cache, or kernel wrapper code."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Lane receipts must preserve declared lane, executed lane, applied transforms,"}
+{"type":"text","text":"  and the matched capability policy when capability transforms are resolved."}
+{"type":"break"}
+{"type":"text","text":"Dtype or kernel-variant switches belong in rule maps or schema-driven config, never ad-hoc conditionals."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime Failure-Path Invariants"}
+{"type":"break"}
+{"type":"text","text":"Runtime resource ownership must stay deterministic on both success and failure paths."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Any acquired runtime resource has one clear owner and one deterministic cleanup path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Any `createBuffer()`, pooled-buffer acquire, `mapAsync()`, staging readback allocation, or temporary recorder allocation must release, destroy, or unmap on every throw path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Prefer `try/finally` or a shared helper that owns the cleanup boundary; do not duplicate cleanup sequences inline across call sites."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"GPU readback uses shared helpers, not ad hoc `createBuffer() + copyBufferToBuffer() + mapAsync()` sequences. A documented exception states why the helper is insufficient and keeps its cleanup path local, explicit, and test-covered."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Types: .d.ts Files"}
+{"type":"break"}
+{"type":"text","text":"Canonical type definitions live in `.d.ts` files, which agents read directly for"}
+{"type":"text","text":"type context. JavaScript remains executable without compilation. Modules that"}
+{"type":"text","text":"`tools/policies/source-type-debt.json` does not list as unchecked may use JSDoc"}
+{"type":"text","text":"type imports and local annotations to check their implementation against those"}
+{"type":"text","text":"definitions; do not duplicate public interfaces in JavaScript."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// module.js - clean, no type annotations"}
+{"type":"code","text":"function writeUniforms(view, uniforms) {"}
+{"type":"code","text":"  view.setUint32(0, uniforms.seqLen, true);"}
+{"type":"code","text":"  view.setUint32(4, uniforms.startPos, true);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"typescript"}
+{"type":"code","text":"// module.d.ts - comprehensive type specs"}
+{"type":"code","text":"interface KernelUniforms {"}
+{"type":"code","text":"  seqLen: number;"}
+{"type":"code","text":"  startPos: number;"}
+{"type":"code","text":"  kvLen: number;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"declare function writeUniforms(view: DataView, uniforms: KernelUniforms): void;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Comments"}
+{"type":"break"}
+{"type":"text","text":"Descriptions and examples belong in `.d.ts` files. Implementation JSDoc is"}
+{"type":"text","text":"limited to type-checking annotations in the declared strict roots."}
+{"type":"break"}
+{"type":"text","text":"When a change touches declarations or strict-root annotations,"}
+{"type":"text","text":"`npm run source:style:check` verifies the governed `src/` and `demo/` trees. Use"}
+{"type":"text","text":"`npm run source:style:sync` only after sibling declaration coverage is complete."}
+{"type":"break"}
+{"type":"text","text":"**Inline comments are rare.** Code should be self-explanatory. If you need a comment, first consider renaming or refactoring."}
+{"type":"break"}
+{"type":"heading","level":4,"space":" ","title":"When to Comment"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// DO: Workaround for external bug"}
+{"type":"code","text":"// Chrome 119: readback fails without fence"}
+{"type":"code","text":"device.queue.onSubmittedWorkDone();"}
+{"type":"code","text":""}
+{"type":"code","text":"// DO: Why something counterintuitive is correct"}
+{"type":"code","text":"// Intentionally no await - fire and forget"}
+{"type":"code","text":"device.queue.submit([encoder.finish()]);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":4,"space":" ","title":"When NOT to Comment"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// DON'T: Describe what code does (it's obvious)"}
+{"type":"code","text":"// Increment the counter"}
+{"type":"code","text":"counter++;"}
+{"type":"code","text":""}
+{"type":"code","text":"// DON'T: Repeat the function name"}
+{"type":"code","text":"// This function writes uniforms"}
+{"type":"code","text":"function writeUniforms(view, u) { ... }"}
+{"type":"code","text":""}
+{"type":"code","text":"// DON'T: Explain language features"}
+{"type":"code","text":"// Use async/await for promises"}
+{"type":"code","text":"const result = await fetch(url);"}
+{"type":"code","text":""}
+{"type":"code","text":"// DON'T: Add JSDoc descriptions (use .d.ts)"}
+{"type":"code","text":"/**"}
+{"type":"code","text":" * Writes uniform values to a DataView.  <-- This belongs in .d.ts"}
+{"type":"code","text":" */"}
+{"type":"code","text":"function writeUniforms(view, u) { ... }"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":4,"space":" ","title":"Section Headers"}
+{"type":"break"}
+{"type":"text","text":"Use sparingly for long files. Keep them minimal:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// === Dispatch ==="}
+{"type":"code","text":""}
+{"type":"code","text":"// === Pipeline Cache ==="}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Wrapper Structure"}
+{"type":"break"}
+{"type":"text","text":"Registry kernels declare uniform layouts in `src/config/kernels/registry.json`"}
+{"type":"text","text":"and use generated writers (`npm run kernels:uniforms:sync`; see"}
+{"type":"text","text":"[Config Style Guide: Rules](./config-style-guide.md#rules)). The hand-written"}
+{"type":"text","text":"layout below shows the wrapper shape only."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// gpu/kernels/kernel-name.js"}
+{"type":"code","text":"// Types in kernel-name.d.ts"}
+{"type":"code","text":""}
+{"type":"code","text":"import { getDevice } from '../device.js';"}
+{"type":"code","text":"import { createPipeline } from './pipeline-cache.js';"}
+{"type":"code","text":"import { createUniformBufferWithView } from './uniform-utils.js';"}
+{"type":"code","text":""}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":"// UNIFORM BUFFER (must match WGSL struct)"}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":""}
+{"type":"code","text":"const UNIFORM_LAYOUT = {"}
+{"type":"code","text":"  seqLen: { offset: 0, size: 4 },"}
+{"type":"code","text":"  startPos: { offset: 4, size: 4 },"}
+{"type":"code","text":"  kvLen: { offset: 8, size: 4 },"}
+{"type":"code","text":"  _pad: { offset: 12, size: 4 },"}
+{"type":"code","text":"};"}
+{"type":"code","text":""}
+{"type":"code","text":"const UNIFORM_SIZE = 16;"}
+{"type":"code","text":""}
+{"type":"code","text":"function writeUniforms(view, u) {"}
+{"type":"code","text":"  view.setUint32(UNIFORM_LAYOUT.seqLen.offset, u.seqLen, true);"}
+{"type":"code","text":"  view.setUint32(UNIFORM_LAYOUT.startPos.offset, u.startPos, true);"}
+{"type":"code","text":"  view.setUint32(UNIFORM_LAYOUT.kvLen.offset, u.kvLen, true);"}
+{"type":"code","text":"  view.setUint32(UNIFORM_LAYOUT._pad.offset, 0, true);"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":"// PIPELINE CACHE"}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":""}
+{"type":"code","text":"const pipelineCache = new Map();"}
+{"type":"code","text":""}
+{"type":"code","text":"function getPipelineKey(c) {"}
+{"type":"code","text":"  return `kernel_${c.HIDDEN_SIZE}_${c.HEAD_DIM}_${c.NUM_HEADS}`;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"async function getPipeline(constants) {"}
+{"type":"code","text":"  const key = getPipelineKey(constants);"}
+{"type":"code","text":"  let pipeline = pipelineCache.get(key);"}
+{"type":"code","text":"  if (!pipeline) {"}
+{"type":"code","text":"    pipeline = await createPipeline('kernel_name', 'default', null, {"}
+{"type":"code","text":"      HIDDEN_SIZE: constants.HIDDEN_SIZE,"}
+{"type":"code","text":"      HEAD_DIM: constants.HEAD_DIM,"}
+{"type":"code","text":"      NUM_HEADS: constants.NUM_HEADS,"}
+{"type":"code","text":"      WORKGROUP_SIZE: constants.WORKGROUP_SIZE,"}
+{"type":"code","text":"    });"}
+{"type":"code","text":"    pipelineCache.set(key, pipeline);"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  return pipeline;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":"// DISPATCH"}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":""}
+{"type":"code","text":"export async function runKernel(input, weights, output, constants, uniforms) {"}
+{"type":"code","text":"  const device = getDevice();"}
+{"type":"code","text":"  const pipeline = await getPipeline(constants);"}
+{"type":"code","text":""}
+{"type":"code","text":"  const uniformBuffer = createUniformBufferWithView('kernel_name_uniforms', UNIFORM_SIZE, (view) => {"}
+{"type":"code","text":"    writeUniforms(view, uniforms);"}
+{"type":"code","text":"  });"}
+{"type":"code","text":""}
+{"type":"code","text":"  // Workgroups = ceil(seqLen * NUM_HEADS / WORKGROUP_SIZE)"}
+{"type":"code","text":"  const totalThreads = uniforms.seqLen * constants.NUM_HEADS;"}
+{"type":"code","text":"  const workgroups = Math.ceil(totalThreads / constants.WORKGROUP_SIZE);"}
+{"type":"code","text":""}
+{"type":"code","text":"  const encoder = device.createCommandEncoder();"}
+{"type":"code","text":"  const pass = encoder.beginComputePass();"}
+{"type":"code","text":"  pass.setPipeline(pipeline);"}
+{"type":"code","text":"  pass.setBindGroup(0, createBindGroup(pipeline, uniformBuffer, input, weights, output));"}
+{"type":"code","text":"  pass.dispatchWorkgroups(workgroups);"}
+{"type":"code","text":"  pass.end();"}
+{"type":"code","text":"  device.queue.submit([encoder.finish()]);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"typescript"}
+{"type":"code","text":"// gpu/kernels/kernel-name.d.ts"}
+{"type":"code","text":""}
+{"type":"code","text":"export interface KernelUniforms {"}
+{"type":"code","text":"  seqLen: number;"}
+{"type":"code","text":"  startPos: number;"}
+{"type":"code","text":"  kvLen: number;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"export interface KernelConstants {"}
+{"type":"code","text":"  HIDDEN_SIZE: number;"}
+{"type":"code","text":"  HEAD_DIM: number;"}
+{"type":"code","text":"  NUM_HEADS: number;"}
+{"type":"code","text":"  WORKGROUP_SIZE: number;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"export function runKernel("}
+{"type":"code","text":"  input: GPUBuffer,"}
+{"type":"code","text":"  weights: GPUBuffer,"}
+{"type":"code","text":"  output: GPUBuffer,"}
+{"type":"code","text":"  constants: KernelConstants,"}
+{"type":"code","text":"  uniforms: KernelUniforms"}
+{"type":"code","text":"): Promise<void>;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"run/record Function Parity"}
+{"type":"break"}
+{"type":"text","text":"Kernels that support both immediate (`run*`) and recorded (`record*`) execution"}
+{"type":"text","text":"must consume one semantic plan and one interpreter ([Adapter Parity](#adapter-parity))."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// DON'T: Divergent implementations"}
+{"type":"code","text":"export async function runGather(...args) {"}
+{"type":"code","text":"  const workgroups = Math.ceil(numElements / (WORKGROUP_SIZES.VEC4_THREADS * 4));"}
+{"type":"code","text":"}"}
+{"type":"code","text":"export async function recordGather(...args) {"}
+{"type":"code","text":"  const workgroups = Math.ceil(numElements / 256);  // Different constant!"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"// Transitional minimum: share the calculation"}
+{"type":"code","text":"const GATHER_ELEMENTS_PER_WG = WORKGROUP_SIZES.VEC4_THREADS * 4;  // 64 × 4 = 256"}
+{"type":"code","text":""}
+{"type":"code","text":"export async function runGather(...) {"}
+{"type":"code","text":"  const workgroups = Math.ceil(numElements / GATHER_ELEMENTS_PER_WG);"}
+{"type":"code","text":"}"}
+{"type":"code","text":"export async function recordGather(...) {"}
+{"type":"code","text":"  const workgroups = Math.ceil(numElements / GATHER_ELEMENTS_PER_WG);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Checklist when editing `run*` functions:**"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Does a corresponding `record*` function exist?"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Do both consume the same immutable semantic plan?"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Is every numeric/kernel/fusion/layout choice made before executor selection?"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Are ownership differences expressed by immediate/recorded resource scopes?"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Is any new semantic decision covered by the normalized-plan parity test?"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Adapter Parity"}
+{"type":"break"}
+{"type":"text","text":"The run/record rule applies to every execution adapter, not only kernels:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"normalize command, session, workload, and operation policy before selecting"}
+{"type":"text","text":"  browser, Node, immediate, recorded, benchmark, or replay execution;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"bind runtime resources only after the semantic request or plan is complete;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"adapters differ only in transport, submission, resource retention,"}
+{"type":"text","text":"  completion, readback scheduling, and evidence capture; no adapter-local"}
+{"type":"text","text":"  dtype, kernel, fusion, geometry, layout, fallback, or workload decisions;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"preserve the canonical behavior receipt across structural refactors"}
+{"type":"text","text":"  (resolved policy, operation order, ownership events, output identity, first"}
+{"type":"text","text":"  failure boundary)."}
+{"type":"break"}
+{"type":"text","text":"Semantic choices that differ between adapters belong in the resolved contract"}
+{"type":"text","text":"and stay visible in the receipt."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Config Maps Over If/Else"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Decision Trees"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// BAD - 70 lines of nested if/else, hard to audit"}
+{"type":"code","text":"function selectMatmulVariant(M, N, K, aDtype, bDtype, transposeB, caps) {"}
+{"type":"code","text":"  if (bDtype === 'q4k') {"}
+{"type":"code","text":"    if (M === 1) {"}
+{"type":"code","text":"      if (caps.hasSubgroups) {"}
+{"type":"code","text":"        if (N > 4096) {"}
+{"type":"code","text":"          return 'q4_fused_multicol';"}
+{"type":"code","text":"        }"}
+{"type":"code","text":"        return 'q4_fused';"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"      return 'q4_fused_batched';"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"    // ... 50 more lines"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  // ..."}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Avoid: Rule Arrays in JS"}
+{"type":"break"}
+{"type":"text","text":"Inline rule arrays are not allowed in production code (tests of the matcher"}
+{"type":"text","text":"itself excepted). Selection rules live in JSON and are evaluated via the rule"}
+{"type":"text","text":"registry; see [JSON Rule Maps](#json-rule-maps-required-for-selection-logic)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Rule Matcher Utility (Internal)"}
+{"type":"break"}
+{"type":"text","text":"`src/rules/rule-matcher.js` implements `matchesRule()` (exact values or"}
+{"type":"text","text":"operator objects such as `{ gt: 100, lt: 1000 }`) and `selectByRules()`, which"}
+{"type":"text","text":"throws when no rule matches. Read the source for the operator set. Do not call"}
+{"type":"text","text":"`matchesRule` or `selectByRules` directly in production code. Use"}
+{"type":"text","text":"`selectRuleValue()` so all selection passes through the rule registry."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Selection Architecture"}
+{"type":"break"}
+{"type":"text","text":"Which kernel a model step runs is pinned by the manifest execution graph; see"}
+{"type":"text","text":"[General: Kernel Selection](./general-style-guide.md#kernel-selection). This"}
+{"type":"text","text":"section covers how kernel wrapper modules in `src/gpu/kernels/*.js` organize"}
+{"type":"text","text":"variant selection helpers and pipeline caching. Config files provide data only;"}
+{"type":"text","text":"they do not execute selection."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Structure"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"src/gpu/kernels/"}
+{"type":"code","text":"  matmul.js              # Matmul selection + dispatch"}
+{"type":"code","text":"  attention.js           # Attention selection + dispatch"}
+{"type":"code","text":"  rmsnorm.js             # RMSNorm selection + dispatch"}
+{"type":"code","text":"  ..."}
+{"type":"code","text":"  pipeline-cache.js      # Shared pipeline caching (createPipeline)"}
+{"type":"code","text":"  kernel-configs.js      # KERNEL_CONFIGS, derived from the kernel registry"}
+{"type":"code","text":"  rule-registry.js       # selectRuleValue for kernel rule maps"}
+{"type":"code","text":"  uniform-utils.js       # Uniform buffer helpers"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`src/gpu/kernel-selector.js` is a re-export namespace for the browser kernel suite; source modules import the owning module directly."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Rule Registry"}
+{"type":"break"}
+{"type":"text","text":"All kernel variant selection uses `selectRuleValue()` ([JSON Rule Maps](#json-rule-maps-required-for-selection-logic))."}
+{"type":"text","text":"Keep rules as pure data and build the context object before matching."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Registry Derivation"}
+{"type":"break"}
+{"type":"text","text":"`src/gpu/kernels/kernel-configs.js` derives from `src/config/kernels/registry.json`. Do not add parallel kernel registries."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Selection Keys"}
+{"type":"break"}
+{"type":"text","text":"Each kernel selects variants based on context:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Dimensions**: M, N, K, seqLen, hiddenSize"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Dtypes**: weight dtype (f16, q4k, q6k), activation dtype"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Capabilities**: hasF16, hasSubgroups, device limits"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Platform**: vendor-specific tuning (Apple, AMD, NVIDIA)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pipeline Caching"}
+{"type":"break"}
+{"type":"text","text":"Pipelines are cached per variant/context combination in `pipeline-cache.js`; the"}
+{"type":"text","text":"cache key includes every variant-affecting param (variant, dimensions, dtypes)."}
+{"type":"text","text":"See `getPipeline()` in [Kernel Wrapper Structure](#kernel-wrapper-structure)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Threshold Wiring Pattern"}
+{"type":"break"}
+{"type":"text","text":"Pull thresholds into the context object before matching so rules stay data-only:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"import { getKernelThresholds } from '../../config/schema/index.js';"}
+{"type":"code","text":"import { selectRuleValue } from './rule-registry.js';"}
+{"type":"code","text":""}
+{"type":"code","text":"function selectSoftmaxVariant(innerSize) {"}
+{"type":"code","text":"  const { smallThreshold } = getKernelThresholds().softmax;"}
+{"type":"code","text":"  const ctx = { innerSize, isSmall: innerSize <= smallThreshold };"}
+{"type":"code","text":"  return selectRuleValue('softmax', 'variant', ctx);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Inline Selection at Call Sites"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// BAD - selection logic scattered across pipeline code"}
+{"type":"code","text":"if (weights.dtype === 'q4k' && seqLen === 1) {"}
+{"type":"code","text":"  await runQ4KFused(...);"}
+{"type":"code","text":"} else {"}
+{"type":"code","text":"  await runMatmulF32(...);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DO: Selection in Kernel Module"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// GOOD - selection encapsulated in kernel module"}
+{"type":"code","text":"import { runMatmul } from './kernels/matmul.js';"}
+{"type":"code","text":"await runMatmul(input, weights, output, { M, N, K, caps });"}
+{"type":"code","text":"// matmul.js handles variant selection internally"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Config Tables"}
+{"type":"break"}
+{"type":"text","text":"Centralize magic numbers into typed tables:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// gpu/kernels/config-tables.js"}
+{"type":"code","text":"// Types in config-tables.d.ts"}
+{"type":"code","text":""}
+{"type":"code","text":"/** Optimal workgroup sizes by vendor and kernel */"}
+{"type":"code","text":"export const WORKGROUP_SIZES = {"}
+{"type":"code","text":"  apple: { matmul: 128, attention: 32, ffn: 128, norm: 256, rope: 256 },"}
+{"type":"code","text":"  nvidia: { matmul: 256, attention: 64, ffn: 256, norm: 256, rope: 256 },"}
+{"type":"code","text":"  amd: { matmul: 64, attention: 64, ffn: 64, norm: 128, rope: 128 },"}
+{"type":"code","text":"  intel: { matmul: 128, attention: 32, ffn: 128, norm: 128, rope: 128 },"}
+{"type":"code","text":"  default: { matmul: 256, attention: 64, ffn: 256, norm: 256, rope: 256 },"}
+{"type":"code","text":"};"}
+{"type":"code","text":""}
+{"type":"code","text":"/** Tile sizes by operation and precision */"}
+{"type":"code","text":"export const TILE_SIZES = {"}
+{"type":"code","text":"  matmul: { f32: 16, f16: 16, q4k: 32 },"}
+{"type":"code","text":"  attention: { f32: 32, f16: 64 },"}
+{"type":"code","text":"  ffn: { f32: 16, f16: 16 },"}
+{"type":"code","text":"  norm: {},"}
+{"type":"code","text":"  rope: {},"}
+{"type":"code","text":"};"}
+{"type":"code","text":""}
+{"type":"code","text":"/** Fusion decision thresholds */"}
+{"type":"code","text":"export const FUSION_THRESHOLDS = {"}
+{"type":"code","text":"  matmul_rmsnorm: { maxM: 1, maxN: 8192 },"}
+{"type":"code","text":"  ffn_swiglu: { maxSeqLen: 1, maxIntermediate: 16384 },"}
+{"type":"code","text":"  attention_flash: { minSeqLen: 128 },"}
+{"type":"code","text":"};"}
+{"type":"code","text":""}
+{"type":"code","text":"/** Feature flag → kernel variant mapping */"}
+{"type":"code","text":"export const FEATURE_VARIANTS = {"}
+{"type":"code","text":"  attention: ["}
+{"type":"code","text":"    { features: ['gqa', 'causal'], variant: 'attention_gqa_causal' },"}
+{"type":"code","text":"    { features: ['gqa'], variant: 'attention_gqa' },"}
+{"type":"code","text":"    { features: ['causal'], variant: 'attention_causal' },"}
+{"type":"code","text":"    { features: [], variant: 'attention_standard' },"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  rope: ["}
+{"type":"code","text":"    { features: ['dualRoPE'], variant: 'rope_dual' },"}
+{"type":"code","text":"    { features: [], variant: 'rope_standard' },"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"};"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Vec4 Workgroup Pattern"}
+{"type":"break"}
+{"type":"text","text":"When a kernel processes 4 elements per thread (vec4), document the relationship:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// gpu/kernels/constants.js"}
+{"type":"code","text":"export const WORKGROUP_SIZES = {"}
+{"type":"code","text":"  DEFAULT: 256,           // Standard scalar kernels"}
+{"type":"code","text":"  VEC4_THREADS: 64,       // Vec4 kernels: 64 threads × 4 elements = 256 elements"}
+{"type":"code","text":"};"}
+{"type":"code","text":""}
+{"type":"code","text":"// DON'T: Bare literal in vec4 dispatch"}
+{"type":"code","text":"const workgroups = Math.ceil(numElements / 256);  // Where does 256 come from?"}
+{"type":"code","text":""}
+{"type":"code","text":"// DO: Express the relationship explicitly"}
+{"type":"code","text":"const ELEMENTS_PER_WG = WORKGROUP_SIZES.VEC4_THREADS * 4;  // 64 × 4 = 256"}
+{"type":"code","text":"const workgroups = Math.ceil(numElements / ELEMENTS_PER_WG);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"This pattern applies to","space":" ","value":"`gather.js`, `residual.js`, and any kernel using `vec4<f16>` or `vec4<f32>` loads."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Quantization Format Constants"}
+{"type":"break"}
+{"type":"text","text":"Quantization block sizes are **invariants** derived from the format spec, defined once in a single module and never redefined."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// src/config/schema/manifest/quantization.schema.js (re-exported by"}
+{"type":"code","text":"// src/config/schema/index.js; src/converter/quantizer.js re-exports QK_K and K_SCALE_SIZE)"}
+{"type":"code","text":"export const QK_K = 256;"}
+{"type":"code","text":"export const K_SCALE_SIZE = 12;"}
+{"type":"code","text":""}
+{"type":"code","text":"// Block byte sizes - derived from format spec, never hardcode elsewhere"}
+{"type":"code","text":"export const Q4K_BLOCK_BYTES = 144;   // Q4_K: 2 + 2 + K_SCALE_SIZE + QK_K/2"}
+{"type":"code","text":"export const Q6K_BLOCK_BYTES = 210;   // Q6_K: QK_K/2 + QK_K/4 + QK_K/16 + QK_K"}
+{"type":"code","text":"export const Q8_0_BLOCK_BYTES = 34;   // Q8_0: 2 + QK_K (scale + quants)"}
+{"type":"code","text":"export const Q8_0_BLOCK_SIZE = 32;    // Elements per Q8_0 block"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Redefine Format Constants"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// BAD - redefined in multiple files, easy to drift"}
+{"type":"code","text":"// doppler-loader.js:"}
+{"type":"code","text":"const Q4K_K = 256;"}
+{"type":"code","text":"const Q4K_BLOCK_BYTES = 144;"}
+{"type":"code","text":""}
+{"type":"code","text":"// dequant.js:"}
+{"type":"code","text":"const Q6K_BLOCK_BYTES = 210;  // Same constant, different file"}
+{"type":"code","text":""}
+{"type":"code","text":"// Bare magic number in calculation:"}
+{"type":"code","text":"const numBlocks = buffer.byteLength / 144;  // What is 144?"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - import from single source"}
+{"type":"code","text":"import { Q4K_BLOCK_BYTES, Q6K_BLOCK_BYTES } from '../config/schema/index.js';"}
+{"type":"code","text":"const numBlocks = buffer.byteLength / Q4K_BLOCK_BYTES;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Config Flow Layers"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 1: Manifest → ModelConfig"}
+{"type":"break"}
+{"type":"text","text":"The real parser is `parseModelConfigFromManifest()` in"}
+{"type":"text","text":"`src/inference/pipelines/text/config.js`. The manifest is complete, so the"}
+{"type":"text","text":"parser reads fields and fails on missing ones; it does not fill defaults with"}
+{"type":"text","text":"`??`. Illustrative shape:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"function requireField(source, key) {"}
+{"type":"code","text":"  const value = source[key];"}
+{"type":"code","text":"  if (value === undefined) {"}
+{"type":"code","text":"    throw new Error(`manifest is missing \"${key}\"; re-stamp it from the conversion config`);"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  return value;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"export function parseModelConfig(manifest, device) {"}
+{"type":"code","text":"  const numHeads = requireField(manifest, 'num_attention_heads');"}
+{"type":"code","text":"  const numKvHeads = requireField(manifest, 'num_key_value_heads');"}
+{"type":"code","text":""}
+{"type":"code","text":"  return {"}
+{"type":"code","text":"    hiddenSize: requireField(manifest, 'hidden_size'),"}
+{"type":"code","text":"    numHeads,"}
+{"type":"code","text":"    headDim: requireField(manifest, 'head_dim'),"}
+{"type":"code","text":"    numKvHeads,"}
+{"type":"code","text":"    intermediateSize: requireField(manifest, 'intermediate_size'),"}
+{"type":"code","text":"    vocabSize: requireField(manifest, 'vocab_size'),"}
+{"type":"code","text":"    numLayers: requireField(manifest, 'num_hidden_layers'),"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Derived from required fields only"}
+{"type":"code","text":"    isGQA: numKvHeads !== numHeads,"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Features: explicit manifest values, never presence heuristics"}
+{"type":"code","text":"    features: {"}
+{"type":"code","text":"      scaleEmbeddings: requireField(manifest, 'scale_embeddings'),"}
+{"type":"code","text":"      rmsNormWeightOffset: requireField(manifest, 'rms_norm_weight_offset'),"}
+{"type":"code","text":"    },"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Device: a missing vendor entry is a configuration error, not a default"}
+{"type":"code","text":"    workgroupSize: requireField(WORKGROUP_SIZES, device.vendor).matmul,"}
+{"type":"code","text":"  };"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 2: ModelConfig → KernelSpecs"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Illustrative pattern; there is no shared kernel-specs module."}
+{"type":"code","text":"// Each kernel wrapper owns its spec."}
+{"type":"code","text":""}
+{"type":"code","text":"/** Kernel spec factories - pure functions from model config */"}
+{"type":"code","text":"export const KERNEL_SPECS = {"}
+{"type":"code","text":"  attention: (model) => ({"}
+{"type":"code","text":"    pipelineKey: `attn_h${model.numHeads}_d${model.headDim}_kv${model.numKvHeads}`,"}
+{"type":"code","text":"    constants: {"}
+{"type":"code","text":"      NUM_HEADS: model.numHeads,"}
+{"type":"code","text":"      HEAD_DIM: model.headDim,"}
+{"type":"code","text":"      NUM_KV_HEADS: model.numKvHeads,"}
+{"type":"code","text":"      WORKGROUP_SIZE: model.workgroupSize,"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"    uniformSize: 16,"}
+{"type":"code","text":"    workgroups: (u) => [model.numHeads, Math.ceil(u.seqLen / 32), 1],"}
+{"type":"code","text":"  }),"}
+{"type":"code","text":""}
+{"type":"code","text":"  ffn: (model) => ({"}
+{"type":"code","text":"    pipelineKey: `ffn_h${model.hiddenSize}_i${model.intermediateSize}`,"}
+{"type":"code","text":"    constants: {"}
+{"type":"code","text":"      HIDDEN_SIZE: model.hiddenSize,"}
+{"type":"code","text":"      INTERMEDIATE_SIZE: model.intermediateSize,"}
+{"type":"code","text":"      WORKGROUP_SIZE: model.workgroupSize,"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"    uniformSize: 8,"}
+{"type":"code","text":"    workgroups: (u) => [Math.ceil(u.seqLen * model.intermediateSize / model.workgroupSize), 1, 1],"}
+{"type":"code","text":"  }),"}
+{"type":"code","text":""}
+{"type":"code","text":"  rmsnorm: (model) => ({"}
+{"type":"code","text":"    pipelineKey: `norm_h${model.hiddenSize}_o${model.features.rmsNormWeightOffset ? 1 : 0}`,"}
+{"type":"code","text":"    constants: {"}
+{"type":"code","text":"      HIDDEN_SIZE: model.hiddenSize,"}
+{"type":"code","text":"      WEIGHT_OFFSET: model.features.rmsNormWeightOffset ? 1 : 0,"}
+{"type":"code","text":"      WORKGROUP_SIZE: model.workgroupSize,"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"    uniformSize: 4,"}
+{"type":"code","text":"    workgroups: (u) => [u.seqLen, 1, 1],"}
+{"type":"code","text":"  }),"}
+{"type":"code","text":"};"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 3: KernelSpecs → Executor"}
+{"type":"break"}
+{"type":"text","text":"The executor precomputes every spec from model config once (a pure"}
+{"type":"text","text":"transformation), throws on an unknown kernel name, caches pipelines by"}
+{"type":"text","text":"`spec.pipelineKey`, and dispatches `spec.workgroups(uniforms)` with the same"}
+{"type":"text","text":"encoder sequence as [Kernel Wrapper Structure](#kernel-wrapper-structure)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Naming Conventions"}
+{"type":"break"}
+{"type":"text","text":"File (`kebab-case.js`, e.g. `matmul.js`, `fused-matmul-norm.js`), type,"}
+{"type":"text","text":"variable, and constant naming: [General: Naming Conventions](./general-style-guide.md#naming-conventions)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Anti-Patterns"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Create Pipelines Per-Dispatch"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// BAD - pipeline creation is expensive (~10ms)"}
+{"type":"code","text":"async function runKernel() {"}
+{"type":"code","text":"  const pipeline = await device.createComputePipelineAsync(...);  // Every call!"}
+{"type":"code","text":"  // ..."}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - cache and reuse"}
+{"type":"code","text":"const pipelineCache = new Map(); // key -> GPUComputePipeline"}
+{"type":"code","text":"async function runKernel() {"}
+{"type":"code","text":"  const pipeline = pipelineCache.get(key) ?? await createPipeline(...);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Hardcode Uniform Sizes"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// BAD - magic number, easy to mismatch with WGSL"}
+{"type":"code","text":"const uniformBuffer = device.createBuffer({ size: 32 });"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - derive from layout"}
+{"type":"code","text":"const UNIFORM_LAYOUT = {"}
+{"type":"code","text":"  seqLen: { offset: 0, size: 4 },"}
+{"type":"code","text":"  startPos: { offset: 4, size: 4 },"}
+{"type":"code","text":"  // ..."}
+{"type":"code","text":"};"}
+{"type":"code","text":"const UNIFORM_SIZE = Object.values(UNIFORM_LAYOUT).reduce((sum, f) => sum + f.size, 0);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"Scattered constants and mixed config layers","space":" ","value":"see [General: Anti-Patterns](./general-style-guide.md#anti-patterns)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Use Bare Fallback Literals"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// BAD - fallback hides the source of truth"}
+{"type":"code","text":"const wgSize = options.workgroupSize || 256;"}
+{"type":"code","text":"const maxSeq = config.maxSeqLen || 4096;"}
+{"type":"code","text":"const maxTokens = opts.maxTokens || 1024;"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - required values fail fast, not silently default"}
+{"type":"code","text":"const maxSeq = config.maxSeqLen;"}
+{"type":"code","text":"if (maxSeq === undefined) throw new Error('maxSeqLen is required');"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - read the resolved config; the schema default was merged once in the config layer"}
+{"type":"code","text":"const wgSize = resolvedKernelConfig.workgroupSize;"}
+{"type":"code","text":"const maxTokens = resolvedSession.decodeLoop.maxTokens;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Rule:** Defaults live in schemas and are merged once by the config layer;"}
+{"type":"text","text":"runtime code reads the resolved value and never re-applies a fallback with `||`"}
+{"type":"text","text":"or `??`. If a required value is absent, fail fast with a descriptive error. See"}
+{"type":"text","text":"[General: No Runtime Defaults in Code](./general-style-guide.md#no-runtime-defaults-in-code)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Debugging"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Config Source Tracking"}
+{"type":"break"}
+{"type":"text","text":"For merged configs, track where each value came from:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"typescript"}
+{"type":"code","text":"// config/merge.d.ts"}
+{"type":"code","text":"interface MergedConfig {"}
+{"type":"code","text":"  inference: InferenceConfig;"}
+{"type":"code","text":"  _sources: Map<string, 'manifest' | 'runtime'>;"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"// Debug output: \"slidingWindow: 4096 (manifest)\""}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"Source tracking answers the first debugging question","space":" ","value":"where did this value come from?"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Logging"}
+{"type":"break"}
+{"type":"text","text":"All library code MUST use the unified debug module (`debug/index.js`) instead of"}
+{"type":"text","text":"raw `console.*`; the allowed exceptions are listed in [General: Logging](./general-style-guide.md#logging)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Import"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"import { log, trace } from '../debug/index.js';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Log Levels"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"log.error('Module', 'Critical failure');        // Always shown (except silent)"}
+{"type":"code","text":"log.warn('Module', 'Recoverable issue');        // Shown at warn+ level"}
+{"type":"code","text":"log.info('Module', 'Normal operation');         // Shown at info+ level (default)"}
+{"type":"code","text":"log.verbose('Module', 'Detailed info');         // Shown at verbose+ level"}
+{"type":"code","text":"log.debug('Module', 'Implementation detail');   // Shown at debug level only"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Trace Categories"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"trace.loader('Shard 0 from OPFS');              // Model loading"}
+{"type":"code","text":"trace.kernels(`matmul M=${M} N=${N} K=${K}`);   // Kernel execution"}
+{"type":"code","text":"trace.embed('Gathered 12 tokens');              // Embedding lookup"}
+{"type":"code","text":"trace.attn(layerIdx, 'Using chunked decode');   // Attention (layer-aware)"}
+{"type":"code","text":"trace.ffn(layerIdx, 'SwiGLU activation');       // FFN (layer-aware)"}
+{"type":"code","text":"trace.logits('Top-5 tokens computed');          // Logit computation"}
+{"type":"code","text":"trace.sample('Greedy: selected token 42');      // Token sampling"}
+{"type":"code","text":"trace.kv(layerIdx, 'Cache updated');            // KV cache ops"}
+{"type":"code","text":"trace.buffers('Pool: 128MB allocated');         // Buffer stats (expensive!)"}
+{"type":"code","text":"trace.perf('Layer 0: 12.5ms');                  // Performance timing"}
+{"type":"code","text":"trace.energy('Prefill: 3.1 J');                 // Energy readings"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Raw Console Calls"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// BAD - bypasses log level control, no history, inconsistent format"}
+{"type":"code","text":"console.log('[Pipeline] Model loaded');"}
+{"type":"code","text":"console.warn('[Attention] Fallback to CPU');"}
+{"type":"code","text":"console.log(`[Matmul] M=${M}, N=${N}`);"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - respects log level, captured in history, consistent format"}
+{"type":"code","text":"log.info('Pipeline', 'Model loaded');"}
+{"type":"code","text":"log.warn('Attention', 'Fallback to CPU');"}
+{"type":"code","text":"trace.kernels(`Matmul M=${M}, N=${N}`);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Module Naming"}
+{"type":"break"}
+{"type":"text","text":"Use consistent module names matching the file/class:"}
+{"type":"break"}
+{"type":"columns","cells":[" File "," Module Name "]}
+{"type":"alignment","cells":["------","-------------"]}
+{"type":"row","cells":[" `gpu/kernels/matmul.js` "," `'Matmul'` "]}
+{"type":"row","cells":[" `gpu/kernels/attention.js` "," `'Attention'` "]}
+{"type":"row","cells":[" `inference/pipelines/text/execution/layer.js` "," `'Layer'` or `'Pipeline'` "]}
+{"type":"row","cells":[" `loader/doppler-loader.js` "," `'Loader'` "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Browser Console API"}
+{"type":"break"}
+{"type":"text","text":"Applications can install a `DOPPLER` console global for runtime debugging. See"}
+{"type":"text","text":"[Operations](../operations.md#browser-console-api)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tests"}
+{"type":"break"}
+{"type":"text","text":"Tests are JavaScript under the same rules as source (types in `.d.ts` if"}
+{"type":"field","key":"needed). Which tests to write and run","space":" ","value":"[General: Testing](./general-style-guide.md#testing)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"File Naming"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"tests/kernels/browser/"}
+{"type":"code","text":"  test-page.js               # Kernel harness"}
+{"type":"code","text":""}
+{"type":"code","text":"tests/benchmarks/"}
+{"type":"code","text":"  README.md                  # Benchmark entrypoint notes"}
+{"type":"code","text":""}
+{"type":"code","text":"tests/training/browser/"}
+{"type":"code","text":"  test-page.js               # Training harness"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"What to Test"}
+{"type":"break"}
+{"type":"columns","cells":[" Test Type "," Purpose "," Location "]}
+{"type":"alignment","cells":["-----------","---------","----------"]}
+{"type":"row","cells":[" **Kernel harness** "," GPU output matches CPU reference "," `tests/kernels/browser/test-page.js` "]}
+{"type":"row","cells":[" **Training harness** "," Training kernel validation "," `tests/training/browser/test-page.js` "]}
+{"type":"row","cells":[" **Benchmark** "," Performance regression detection "," `src/tooling/browser-harness.js` "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Reference Implementations"}
+{"type":"break"}
+{"type":"text","text":"Kernel tests compare GPU output against CPU reference implementations:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// tests/kernels/reference/matmul.js"}
+{"type":"code","text":"export function matmulReference(a, b, m, n, k) {"}
+{"type":"code","text":"  const c = new Float32Array(m * n);"}
+{"type":"code","text":"  for (let i = 0; i < m; i++) {"}
+{"type":"code","text":"    for (let j = 0; j < n; j++) {"}
+{"type":"code","text":"      let sum = 0;"}
+{"type":"code","text":"      for (let l = 0; l < k; l++) {"}
+{"type":"code","text":"        sum += a[i * k + l] * b[l * n + j];"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"      c[i * n + j] = sum;"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"  return c;"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"See Also"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[WGSL Style Guide](./wgsl-style-guide.md) - Shader conventions"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[General Style Guide](./general-style-guide.md) - General patterns"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Import hygiene"}
+{"type":"break"}
+{"type":"text","text":"Use one static import declaration per module specifier. Merge named bindings; when a namespace is required, access its exports through that namespace. A separate re-export may preserve a compatibility surface without duplicating its implementation."}

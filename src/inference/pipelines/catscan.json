@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Pipeline Registry",
+  "intro": "Component: `doppler.runtime-source.inference.pipelines`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Inference Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Bind declared model types to pipeline implementations without changing normalized command or session semantics."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns pipeline registration, construction, shared pipeline contexts, and pipeline-family boundaries.\n- Does not own model catalog support state, artifact parsing, or adapter-local numeric policy."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Pipeline registry, factories, shared contexts, and declared pipeline families."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Validated manifests, resolved runtime contexts, and registered pipeline modules.\n- Output: Initialized pipeline instances through the [pipeline registry](registry.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Registry and observer dependencies bind during preparation; legacy execution remains serialized through completion and cleanup.\n\n- Unknown model types fail explicitly.\n- Pipeline selection is declared before execution.\n- Shared command and session semantics survive pipeline-family dispatch.\n- Token constraints fail closed and execute for every sampled token. JSON syntax constraints remain distinct from application schema validation."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Pipeline registry, factory, context, and workload tests pass.\n- Evidence: [pipeline integration tests](../../../tests/integration)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Runtime model-name heuristics or a universal pipeline with hidden workload branches."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

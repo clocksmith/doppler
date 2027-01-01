@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Acceptance Tests",
+  "intro": "Component: `doppler.tests`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Doppler Repository](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Provide executable evidence that contracts hold on success, failure, lifecycle, parity, and regression paths."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns deterministic test fixtures, unit and integration assertions, browser harness tests, and regression coverage.\n- Does not own product claims beyond what a test actually exercises or replace retained production receipts."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Repository test suites, references, fixtures, and test-only helpers."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Source contracts, policy assets, frozen fixtures, and declared test environments.\n- Output: Pass/fail evidence and localized regression boundaries."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Tests state the contract they protect and include failure paths where relevant.\n- Mocked execution is never presented as hardware evidence.\n- Pending capability stays visibly pending rather than weakening an assertion."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- `npm run test:unit` and applicable focused suites pass deterministically.\n- Evidence: [integration test suite](integration)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Encoding mutable implementation details or converting one test pass into broad support."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

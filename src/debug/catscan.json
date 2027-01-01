@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Runtime Observation",
+  "intro": "Component: `doppler.runtime-source.debug`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Expose structured runtime observation without silently changing execution or evidence meaning."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns logging, tracing, probes, capture policy, diagnostic statistics, and observation signals.\n- Does not own runtime selection, benchmark acceptance, or user-interface presentation."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Shared runtime debug and inspection primitives."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Observation policy registry](../config/inspection/observation-policies.json) and emitted runtime events.\n- Output: Structured logs, traces, probes, statistics, and declared observation effects."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Reusable imports do not install console globals. Applications opt in explicitly; scoped observers cannot leak events into another instance.\n\n- Observation that changes execution is labeled and excluded from representative timing.\n- Runtime code uses the shared debug system rather than ad hoc logging.\n- Evidence records first failure boundaries without conflating them with causes."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Debug policy, receipt, and runtime observation tests pass.\n- Evidence: [debug-related inference tests](../../tests/inference)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Choosing execution policy or turning diagnostic output into a support claim."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{"type":"document","version":1,"sha256":"ad64ed82d828c6c557a0a5eecfc4062b46d9204b6213be581775520692a4eeb4","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3 Debug And Benchmark Protocol"}
+{"type":"break"}
+{"type":"field","key":"Referenced by","space":" ","value":"`doppler-bench`, `doppler-perf`"}
+{"type":"break"}
+{"type":"text","text":"Use this protocol for Qwen 3, Qwen 3.5, Qwen3 Embedding, and Qwen3 Reranker"}
+{"type":"text","text":"lanes. The goal is to keep artifact identity, semantic correctness, and"}
+{"type":"text","text":"performance evidence tied to checked-in config instead of ad hoc runtime fixes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"Small-model lanes currently under active support:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen-3-embedding-0-6b-q4k-ehf16-af32`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen-3-reranker-0-6b-f16-af32`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen-3-reranker-0-6b-q4k-ehf16-af32`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen-3-5-0-8b-q4k-ehaf16`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen-3-5-2b-q4k-ehaf16`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Invariants"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion config is the authored source of truth."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest identity is the runtime artifact identity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not patch runtime behavior to compensate for stale manifests."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not promote a model from load success alone."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not publish without explicit human confirmation after dry-run review."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Correctness Gate"}
+{"type":"break"}
+{"type":"text","text":"Before recording a benchmark as support evidence:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Run the registry-owned verify command for the catalog model ID."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Confirm manifest-owned runtime config supplies the workload payload."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Confirm semantic thresholds pass for the model mode."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Record the exact release-claim or verify report path."}
+{"type":"break"}
+{"type":"text","text":"Embedding lanes must pass the semantic fixture gate and report finite,"}
+{"type":"text","text":"unit-norm embeddings with the expected dimension. Reranker lanes must pass the"}
+{"type":"text","text":"semantic pair gate and preserve query/document scoring order. Text lanes must"}
+{"type":"text","text":"produce coherent greedy output with the manifest-owned execution path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Benchmark Gate"}
+{"type":"break"}
+{"type":"text","text":"Keep benchmark evidence mode-specific:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Embedding: use `tools/compare-embeddings.js` and"}
+{"type":"text","text":"  `benchmarks/vendors/embedding-compare.config.json`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Text generation: use `tools/compare-engines.js` and"}
+{"type":"text","text":"  `benchmarks/vendors/compare-engines.config.json`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reranking: use the catalog-owned rerank verification payload and record"}
+{"type":"text","text":"  rerank latency from the runtime report until a rerank-specific vendor compare"}
+{"type":"text","text":"  lane exists."}
+{"type":"break"}
+{"type":"text","text":"Record the artifact source (`local` or `quickstart-registry`) with each"}
+{"type":"text","text":"receipt; a local compare win is not a release claim until the hosted artifact is"}
+{"type":"text","text":"published and re-measured from the hosted source. Claim requirements are in"}
+{"type":"text","text":"[Benchmark Methodology](../benchmark-methodology.md#claim-requirements); the"}
+{"type":"text","text":"pre-claim checks are in [Benchmark Methodology](../benchmark-methodology.md#claimable-compare-checklist)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Q4K Failure Handling"}
+{"type":"break"}
+{"type":"text","text":"Run the [quantized failure control](debug-protocol.md#4-quantized-failure-control)"}
+{"type":"text","text":"first. When F16 passes and Q4K fails on a Qwen lane:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Keep F16 and Q4K as separate catalog/runtime claims."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"For embedding and reranker lanes, compare pooled embeddings or scores after"}
+{"type":"text","text":"   the boundary ladder's token-ID check."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Compare final norm, LM head, and scoring head materialization."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Check quantized dequant scales and row/group layout before changing model"}
+{"type":"text","text":"   semantics."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Leave the Q4K lane unpromoted until semantic accuracy is fixed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Receipts"}
+{"type":"break"}
+{"type":"text","text":"For each promoted Qwen lane, keep these surfaces aligned:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/catalog.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source conversion config under `src/config/conversion/qwen3/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"local or hosted `manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"release-claim or registry-verify report"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"benchmark or compare JSON receipt"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generated support inventory and support matrix"}
+{"type":"break"}
+{"type":"text","text":"If one surface is stale, refresh from the source of truth instead of editing a"}
+{"type":"text","text":"generated artifact by hand."}

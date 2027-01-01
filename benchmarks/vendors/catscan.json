@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Vendor Comparisons",
+  "intro": "Component: `doppler.benchmarks.vendors`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Benchmark System](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Compare Doppler and eligible incumbent runtimes under shared, identity-bound evidence contracts."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns vendor registries, shared workloads, fairness policy, normalized compare records, and claim matrices.\n- Does not own vendor implementations or permit format and output differences to remain hidden."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Cross-product harness definitions, capability declarations, results, and release-facing comparison state."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Shared workloads](workloads.json), [benchmark policy](benchmark-policy.json), and provider outputs.\n- Output: [Release matrix](release-matrix.json) and traceable comparison artifacts."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Shared workload fields remain separate from engine overlays.\n- Model, artifact, backend, output-policy, and timing identities remain explicit.\n- A blocked or mismatched lane remains non-claimable."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- `npm run bench:vendors:validate` accepts registries, schemas, and referenced evidence.\n- Evidence: [committed comparison fixtures](fixtures)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Manufacturing a runtime win by changing workload, format, cache, or correctness rules invisibly."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

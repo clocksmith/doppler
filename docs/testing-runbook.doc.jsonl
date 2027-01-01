@@ -1,0 +1,178 @@
+{"type":"document","version":1,"sha256":"e760667aa0f8994b3554fa2252da864011dca4475b1e6ac882fa3a052d2f3759","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Testing Runbook"}
+{"type":"break"}
+{"type":"text","text":"Canonical guide for running Doppler tests and for what CI runs. Changes are"}
+{"type":"text","text":"committed and pushed straight to `main` ([AGENTS.md](../AGENTS.md#style-guides));"}
+{"type":"text","text":"there is no pull-request or pre-merge gate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Quick reference"}
+{"type":"break"}
+{"type":"columns","cells":[" Action "," How "," When "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Focused test "," `node tools/run-node-tests.js <file>` "," while editing the loader, pipeline or kernel that file covers "]}
+{"type":"row","cells":[" Fast source checks "," `npm run check:fast` "," before every push (about 22 s, no GPU) "]}
+{"type":"row","cells":[" Contract tests and triggered checks "," the contract tests for the changed behavior ([AGENTS.md](../AGENTS.md#style-guides)) and `npm run check:changed` "," before pushing to `main` "]}
+{"type":"row","cells":[" Repository acceptance "," `npm run check:green` "," release, hardware work, or a change that justifies it "]}
+{"type":"row","cells":[" Behavior checks only "," `npm run check:behavior` "," includes the whole unit suite; opens no GPU device "]}
+{"type":"row","cells":[" Full check sweep "," `npm run check:all` "," release preparation or gate-policy changes "]}
+{"type":"row","cells":[" Node tests "," `npm run test:unit` "," all non-kernel test directories, less the tests that load a GPU package or start a browser; opens no GPU device "]}
+{"type":"row","cells":[" Node tests on a GPU "," `npm run test:unit:webgpu` "," hardware work and releases; opens a GPU device "]}
+{"type":"row","cells":[" Kernel correctness "," `tests/harness.html?workload=kernels` "," after kernel changes "]}
+{"type":"row","cells":[" Inference smoke "," `tests/harness.html?workload=inference` "," after pipeline changes "]}
+{"type":"row","cells":[" Training harness "," `tests/harness.html?workload=training` "," training work "]}
+{"type":"row","cells":[" Coverage report "," `npm run test:coverage` "," on demand; not run by CI "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Discover and target checks"}
+{"type":"break"}
+{"type":"text","text":"`npm run` lists the commands from `package.json`; `npm pkg get scripts` provides"}
+{"type":"text","text":"the machine-readable inventory. Named checks remain independently runnable."}
+{"type":"break"}
+{"type":"text","text":"Both Node runners use the `suites` in"}
+{"type":"text","text":"[`tools/policies/test-coverage-policy.json`](../tools/policies/test-coverage-policy.json):"}
+{"type":"text","text":"`unit` discovers every test directory except `tests/kernels` and the files listed"}
+{"type":"text","text":"in the `unit-webgpu` and `unit-browser` suites, which run separately through"}
+{"type":"text","text":"`npm run test:unit:webgpu` and `npm run test:unit:browser`. `gpu` selects"}
+{"type":"text","text":"`tests/kernels`, and `all` discovers the complete tree. `tools-peer` and"}
+{"type":"text","text":"`tools-privacy` hold the tests kept beside their tools; `npm run check:changed` runs"}
+{"type":"text","text":"them when those tools change. The gate refuses a test file that no suite runs, unless"}
+{"type":"text","text":"`outsideSuites` in the same policy says what does run it. These are selection groups,"}
+{"type":"text","text":"not hardware evidence classes. Hardware-conditional tests report their own skips."}
+{"type":"break"}
+{"type":"text","text":"`unit-webgpu` lists the test files outside `tests/kernels` that can load the optional"}
+{"type":"text","text":"`webgpu` or `doe-gpu` package, among them two beside the privacy tools and those that"}
+{"type":"text","text":"wait for a model folder or a variable. `unit-browser` lists the ones that start a"}
+{"type":"text","text":"browser. A suite that says `\"gpuPackages\": \"blocked\"` (`unit`, `ci-smoke`, `tools-peer`,"}
+{"type":"text","text":"`tools-privacy`) can neither load either package nor start a browser:"}
+{"type":"text","text":"`tools/run-node-tests.js` preloads `tools/lib/block-gpu-packages.js` into the test and"}
+{"type":"text","text":"the Node processes that inherit its environment, a load or a browser start ends the test"}
+{"type":"text","text":"with a message naming the list to add it to, and the suite refuses to start while"}
+{"type":"text","text":"`DOPPLER_NODE_WEBGPU_MODULE` names a provider."}
+{"type":"text","text":"`tests/tooling/unit-suite-gpu-block.test.js` also refuses a blocked test file that"}
+{"type":"text","text":"imports Playwright, the GPU probe helper or either package, which catches a device test"}
+{"type":"text","text":"that waits for a model folder. A file named without `--suite` is not blocked."}
+{"type":"text","text":"Coverage-specific exclusions and thresholds remain separate policy fields."}
+{"type":"break"}
+{"type":"text","text":"Use `node tools/run-node-tests.js --suite unit --list` to inspect the exact JSON"}
+{"type":"text","text":"file list without executing it. Pass a file or directory to run a focused check."}
+{"type":"text","text":"Overlapping roots run each file once. `.pending.test.js` files are omitted from"}
+{"type":"text","text":"directory discovery unless `--include-pending` is supplied; explicitly naming a"}
+{"type":"text","text":"pending file still runs it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification schedule (pre-push vs. CI vs. hardware)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Required pre-push (no GPU):** Run focused test files (`node tools/run-node-tests.js <file>`), `npm run check:fast`, `npm run check:changed`, and the contract tests for the behavior you changed (`npm run typecheck:source` when declarations or exports change)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Automatic CI (`Smoke` in `.github/workflows/check-green.yml`, no GPU):** Runs on every push to `main` without optional GPU packages, browsers, or model downloads—covering contract tests, declaration types, `check:fast`, style guides, and the installed-package smoke."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Full-suite and hardware qualification (manual / release):** `npm run check:green`, `npm run check:behavior` and `npm run test:unit` run the whole unit suite without a GPU; `test:unit:webgpu`, `test:gpu` and the browser harnesses open a GPU device (or require hardware). All are reserved for releases, hardware work, or changes that justify them—not every routine push."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Repository gate"}
+{"type":"break"}
+{"type":"text","text":"[`tools/policies/check-gate-policy.json`](../tools/policies/check-gate-policy.json)"}
+{"type":"text","text":"lists every check and every generated file. `tools/run-check-gate.js` runs two"}
+{"type":"text","text":"sets of read-only checks:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`behavior`: unit tests (including GPU-capable suites), declaration types, the browser import graph, package"}
+{"type":"text","text":"  export parity, and the command surface contract. These run whenever `check:green` or `check:behavior` is invoked (releases, hardware work, or changes that justify a full-suite run), not on every routine push."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`triggered`: mirror, drift, freshness and policy checks. Each runs only when"}
+{"type":"text","text":"  a changed file matches its inputs: the declared globs, repository paths named"}
+{"type":"text","text":"  inside its `referencedBy` JSON files, or the local import closure of the tools"}
+{"type":"text","text":"  and tests its npm script runs."}
+{"type":"break"}
+{"type":"text","text":"Two more lists keep the policy complete. `derived` names the generators, each"}
+{"type":"text","text":"after the ones whose output it reads, with the check that compares their files."}
+{"type":"text","text":"`outside` names each check that the gate does not run and says why: it needs a"}
+{"type":"text","text":"GPU, a browser, the network or files a checkout does not hold, or CI already runs"}
+{"type":"text","text":"it. A script named as a check or generator that is on no list fails the gate, so"}
+{"type":"text","text":"a check cannot go stale unseen."}
+{"type":"break"}
+{"type":"text","text":"Changed files are the commits since the merge base with `origin/main` plus"}
+{"type":"text","text":"staged, unstaged and untracked files. Pass `--base <ref>` to compare against"}
+{"type":"text","text":"another ref; an unknown ref fails instead of selecting nothing."}
+{"type":"break"}
+{"type":"columns","cells":[" Command "," Runs "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `npm run check:green` "," behavior checks plus the triggered checks for the current change "]}
+{"type":"row","cells":[" `npm run check:behavior` "," behavior checks only "]}
+{"type":"row","cells":[" `npm run check:changed` "," triggered checks for the current change only "]}
+{"type":"row","cells":[" `npm run check:all` "," every behavior and triggered check "]}
+{"type":"row","cells":[" `npm run sync:changed` "," writes the generated files that the current change affects, in dependency order "]}
+{"type":"break"}
+{"type":"text","text":"Add `--list` to `node tools/run-check-gate.js` to print the selection and the"}
+{"type":"text","text":"matching file for each triggered check without running anything. Editing the"}
+{"type":"text","text":"gate policy or `tools/run-check-gate.js` selects every triggered check. A new"}
+{"type":"text","text":"check belongs in the policy with inputs that cover every file it reads."}
+{"type":"text","text":"`check:green` before this split ran every check; that sweep is now `check:all`."}
+{"type":"break"}
+{"type":"text","text":"The gate expands its read-only npm check chain through the existing Node"}
+{"type":"text","text":"runner's `--scripts` mode. Successful overlapping tests run once within that"}
+{"type":"text","text":"invocation's consecutive test batches, each in a separate process. Intervening"}
+{"type":"text","text":"commands invalidate test success; a failed prerequisite stops the chain. There"}
+{"type":"text","text":"is no cross-invocation success cache. Stateful shell programs and npm lifecycle"}
+{"type":"text","text":"hooks retain npm execution. Generate source before running the read-only chain."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Evidence identity and custody"}
+{"type":"break"}
+{"type":"text","text":"Historical reports and vendor samples are evidence, not duplicate implementations."}
+{"type":"text","text":"Keep rejected observations and their original hashes. Tests replaying historical"}
+{"type":"text","text":"observations must use their recorded inputs, not require today's filesystem to"}
+{"type":"text","text":"remain unchanged. Local-only artifacts need explicit custody and reproduction"}
+{"type":"text","text":"instructions; an absent archive is not independent reproduction."}
+{"type":"break"}
+{"type":"text","text":"The runtime's `src/formats/canonical-hash.js` and repository evidence's"}
+{"type":"text","text":"`tools/lib/canonical-json.js` have distinct established serialization contracts:"}
+{"type":"text","text":"locale-based versus UTF-16 key ordering, and different undefined-value handling."}
+{"type":"text","text":"They must not be interchanged to remove apparent duplication. Golden byte/hash"}
+{"type":"text","text":"fixtures in `tests/tooling/evidence-json-contracts.test.js` preserve both; changing"}
+{"type":"text","text":"either requires an explicit identity migration, not a generic helper refactor."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Browser harness"}
+{"type":"break"}
+{"type":"text","text":"Use the [test harness guide](../tests/GUIDE.md) for command context, runtime"}
+{"type":"text","text":"configuration, and browser relay examples. Command workload and mode are not"}
+{"type":"text","text":"runtime configuration fields."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"CI notes"}
+{"type":"break"}
+{"type":"text","text":"The automatic CI workflow is `Smoke`"}
+{"type":"text","text":"([check-green.yml](../.github/workflows/check-green.yml)). It runs on every push"}
+{"type":"text","text":"to `main` (and on pull requests and manual dispatch) on Node 22, with no browser,"}
+{"type":"text","text":"GPU provider, or model download. Its `smoke` job runs, in order:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`npm ci --ignore-scripts --omit=optional --no-audit --no-fund`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"five contract tests: `tests/inference/execution-backend-contract.test.js`,"}
+{"type":"text","text":"   `tests/config/runtime-transform-ownership.test.js`,"}
+{"type":"text","text":"   `tests/config/error-taxonomy.test.js`, `tests/config/public-error-contract.test.js`,"}
+{"type":"text","text":"   `tests/config/revocation-policy.test.js`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`npm run typecheck:source`"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"the Capsule tests through `node tools/run-node-tests.js` (`tests/capsule/capsule-v2.test.js`,"}
+{"type":"text","text":"   `capsule-v3.test.js`, `capsule-retained-local-use.test.js`,"}
+{"type":"text","text":"   `tests/runtime/capsule-artifact-source.test.js`, `capsule-load-options.test.js`)"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`tests/integration/execution-graph-transforms.test.js`"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"`npm run check:fast`, `npm run style:guides:check`, `npm run style:guides:test`"}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"`npm run package:smoke`: packs and installs the library offline, checks public"}
+{"type":"text","text":"   imports and declarations, and exercises synthetic consumer contracts."}
+{"type":"break"}
+{"type":"text","text":"Separate jobs run `bundle-assets` (`npm ci --ignore-scripts --no-audit --no-fund` and `npm run package:bundle-assets:check`) and `privacy-protocol-experiment` (`npm ci --prefix tools/privacy-demo --ignore-scripts --no-audit --no-fund` and `npm test --prefix tools/privacy-demo`)."}
+{"type":"text","text":"Reproduce a step locally after the same `npm ci` command; because CI installs"}
+{"type":"text","text":"with `--omit=optional`, no Node test there can open a GPU device."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CI does not run `check:green`, the whole unit suite, or coverage. A green"}
+{"type":"text","text":"  `Smoke` run does not mean every test passed or qualify numerical correctness."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No workflow has a `schedule:` trigger; there is no nightly tier."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Manual runtime validation](../.github/workflows/manual-runtime-validation.yml)"}
+{"type":"text","text":"  and [installed consumers](../.github/workflows/installed-consumers.yml) run on"}
+{"type":"text","text":"  demand; [doppler-release.yml](../.github/workflows/doppler-release.yml) is the"}
+{"type":"text","text":"  reusable release-eligibility workflow. Physical GPU and model-artifact"}
+{"type":"text","text":"  qualification require their declared hardware and inputs; hosted software"}
+{"type":"text","text":"  rendering is not physical GPU evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Node coverage policy is defined in `tools/policies/test-coverage-policy.json`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Debug workflow and boundary-diff protocol: [debug-playbook.md](debug-playbook.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Debug report template: [debug-investigation-template.md](debug-investigation-template.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Test harness details: [../tests/GUIDE.md](../tests/GUIDE.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel coverage details: [../tests/kernels/GUIDE.md](../tests/kernels/GUIDE.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel benchmark baselines: [../tests/kernels/benchmarks.md](../tests/kernels/benchmarks.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel test design guidance: [kernel-testing-design.md](kernel-testing-design.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Inference matrix strategy: [inference-test-matrix.md](inference-test-matrix.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel override policy (canonical): [WGSL style guide](style/wgsl-style-guide.md#kernel-compatibility-and-overrides)"}

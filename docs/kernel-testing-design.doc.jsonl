@@ -1,0 +1,88 @@
+{"type":"document","version":1,"sha256":"bb4b76e2e5c71f4883f6729afc589ed044fa5e412f6f12fc442547e47b5fe526","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Kernel Testing Design"}
+{"type":"break"}
+{"type":"text","text":"Design guidance for WGSL kernel correctness and composition tests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"catch kernel regressions early"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"validate individual kernels and representative kernel sequences"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"keep results interpretable across GPU/browser variants"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Core concepts"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Kernel unit test"}
+{"type":"break"}
+{"type":"text","text":"Run one WGSL entry point with known inputs and compare to deterministic CPU reference."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pipeline segment test"}
+{"type":"break"}
+{"type":"text","text":"Run a short real sequence, for example:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RMSNorm -> QKV -> RoPE -> attention -> residual"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"FFN dense path"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"MoE routing + combine path"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Reference implementation"}
+{"type":"break"}
+{"type":"text","text":"Reference checks must be deterministic and explicit about tolerance."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required coverage"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"dequantization paths (Q4_K, MXFP4 where applicable)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"matmul variants (f16/f32/mixed)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RMSNorm, RoPE, attention, softmax"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"activations, gather/residual, topk/softmax-topk"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"MoE gather/scatter kernels"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Data strategy"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"fixed seeds and explicit arrays"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"small and medium tensor shapes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"edge numeric cases (zero/large/small values)"}
+{"type":"break"}
+{"type":"text","text":"Default tolerance guidance:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"f32: `atol=1e-4`, `rtol=1e-4`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"f16: `atol=5e-3`, `rtol=5e-3`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reduction and tail invariants"}
+{"type":"break"}
+{"type":"text","text":"Correctness properties that can fail at runtime belong in executable GPU tests,"}
+{"type":"text","text":"not only in kernel comments or performance notes."}
+{"type":"break"}
+{"type":"text","text":"For any one-phase or two-phase argmax kernel, test all of the following:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"duplicate maximum values placed in different workgroups select the lower"}
+{"type":"text","text":"  vocabulary index"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"both phases use the same `(value, index)` comparison rule"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the reduction identity is `(-inf, UINT_MAX)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a vocabulary length shaped as `tile * N + 3` cannot select a padded lane"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"padded values are `-inf`, not zero"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an unsupported subgroup width rejects the specialized variant instead of"}
+{"type":"text","text":"  silently changing its row packing"}
+{"type":"break"}
+{"type":"text","text":"For a 16-lane subgroup row reduction, add a source or execution-contract check"}
+{"type":"text","text":"that the reduction uses only shuffle offsets `1`, `2`, `4`, and `8`. Also keep a"}
+{"type":"text","text":"CPU-reference numeric test with f32 accumulation and an exact 128-token greedy"}
+{"type":"text","text":"golden-parity run at the model/profile level."}
+{"type":"break"}
+{"type":"text","text":"Rejected experimental kernels do not need to remain in the registry, but these"}
+{"type":"text","text":"tests are required before the same reduction design can be promoted later."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Debug payload for failures"}
+{"type":"break"}
+{"type":"text","text":"Capture:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"kernel/entrypoint"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"device capability flags"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"max absolute error and index"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"input/output snippets"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Implementation map"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"kernel harness: `tests/kernels/harness/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser tests: `tests/kernels/browser/test-page.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"references: `tests/kernels/reference/`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runbook: [testing-runbook.md](testing-runbook.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel tests: [../tests/kernels/GUIDE.md](../tests/kernels/GUIDE.md)"}

@@ -1,0 +1,223 @@
+{"type":"document","version":1,"sha256":"49e64b37ecc4315777d2d1a3d8e01c1fa4dbad5e9dbbd44b4032fa27403d34b8","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Routing-aware acceptance for routed-MoE models"}
+{"type":"break"}
+{"type":"field","key":"Policy","space":" ","value":"[`doppler.routing-aware-acceptance/v1`](../tools/policies/routing-aware-acceptance.json)"}
+{"type":"text","text":"([schema](../src/config/schema/runtime/routing-aware-acceptance.schema.json))."}
+{"type":"field","key":"Evaluator","space":" ","value":"[`tools/evaluate-routing-aware-acceptance.js`](../tools/evaluate-routing-aware-acceptance.js)."}
+{"type":"field","key":"Tests","space":" ","value":"[`tests/tooling/routing-aware-acceptance.test.js`](../tests/tooling/routing-aware-acceptance.test.js)."}
+{"type":"break"}
+{"type":"text","text":"**Status: proposed.** Every limit is marked `proposed` until the owner approves"}
+{"type":"text","text":"it. A proposed policy can never produce `pass`. Flash-Next stays **BLOCKED**"}
+{"type":"text","text":"until a fresh unforced run passes the approved policy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why a separate gate"}
+{"type":"break"}
+{"type":"text","text":"On the 2,187-token `inventory` prompt, the unforced Flash-Next run fails"}
+{"type":"text","text":"`doppler.boundary-tolerance/quantized-v1` (30,664 violations). When the"}
+{"type":"text","text":"CPU-reference expert sets are forced, it passes with 0 violations"}
+{"type":"text","text":"([forced-routing control](../reports/flash-next-forced-routing-20261112/README.md))."}
+{"type":"text","text":"The failure comes from discrete expert-selection flips. A simple margin gate,"}
+{"type":"text","text":"\"every flip is a near-tie\", cannot work: 9,754 token-layer expert sets differ,"}
+{"type":"text","text":"but only 326 CPU rows have a rank-10/11 gap below 1e-4. Most differences are a"}
+{"type":"text","text":"downstream cascade from one earlier flip. This gate attributes that cascade to"}
+{"type":"text","text":"its root and leaves quantized-v1 unchanged."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Rules"}
+{"type":"break"}
+{"type":"text","text":"All rules must hold. Any missing, unreadable or hash-mismatched input fails the"}
+{"type":"text","text":"gate."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Identity and freshness.**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"The policy must be approved."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Every artifact (unforced run, forced control, same-input checks and"}
+{"type":"text","text":"     task-quality results) carries the same tuple: model ID, artifact manifest"}
+{"type":"text","text":"     hash, precision (runtime profile, weights, activations, KV cache and router"}
+{"type":"text","text":"     logits), backend (surface, API and binding) and device (vendor and"}
+{"type":"text","text":"     architecture, plus the exact adapter string)."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"The tuple must be one of the policy's `qualificationTuples`. A pass"}
+{"type":"text","text":"     qualifies only that tuple, recorded in `qualifiedTuple`. It does not"}
+{"type":"text","text":"     transfer to other tuples."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"The evidence binds the canonical policy hash and the pinned prompt-set"}
+{"type":"text","text":"     hash. It starts after `approval.approvedAtUtc`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Routing attribution, for each pinned case.**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Inputs: the executed GPU expert indices, read back after top-k (not inferred"}
+{"type":"text","text":"     from logits), and the CPU reference's own router logits and expert sets."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"A divergence is a token-layer whose executed expert set differs from the"}
+{"type":"text","text":"     CPU set. Slot order is ignored."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Causal cone: divergence (L, t) is downstream of (L0, t0) when L > L0 and"}
+{"type":"text","text":"     t >= t0."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"A root is a divergence that is not downstream of any other divergence."}
+{"type":"text","text":"     Every other divergence is a cascade."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"At most `maxIndependentRootsPerCase` roots are allowed (proposed: 1)."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Every root must be a near-tie."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"**Near-tie margin.** Take the CPU reference's router logits for that"}
+{"type":"text","text":"     token-layer. Dropped experts are those the CPU selected but the GPU did not"}
+{"type":"text","text":"     execute. Added experts are those the GPU executed outside the CPU set."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"`flipDisplacement = max cpuLogit[dropped] - min cpuLogit[added]`"}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"It is a near-tie when"}
+{"type":"text","text":"       `flipDisplacement <= min(absoluteCeiling, envelopeMultiplier * envelope[L])`."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"`envelope[L]` is the largest GPU-vs-CPU router-logit difference at layer L"}
+{"type":"text","text":"       in the forced-indices control, on the same case and tuple. That is the"}
+{"type":"text","text":"       GPU's rounding drift on the CPU routing path."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"Proposed values: multiplier 2, because two logits each moved by at most the"}
+{"type":"text","text":"       envelope can only swap within twice it; ceiling 1e-3."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"The rank-k/k+1 margin is also reported."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Required controls, for each case.**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Forced-indices control: 0 executed selection differences and 0 quantized-v1"}
+{"type":"text","text":"     violations on the final logits. Every GPU own-choice difference recorded"}
+{"type":"text","text":"     under forcing is itself a near-tie."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Observation neutrality: the instrumented unforced prefill logits are"}
+{"type":"text","text":"     byte-identical to an uninstrumented run."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Same-input operator checks under quantized-v1 have 0 violations. Embedding,"}
+{"type":"text","text":"     final norm and LM head are checked at model level. Hyper-connection,"}
+{"type":"text","text":"     routed-MoE and shared-expert checks cover every layer. The gated-delta and"}
+{"type":"text","text":"     full-attention checks together cover every layer."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Task quality.** These limits are fixed in the policy before testing and"}
+{"type":"text","text":"   hashed into receipts. All values are **PROPOSED** for owner approval."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"The pinned [prompt set](../tools/data/flash-next-routing-acceptance-prompts-v1.json)"}
+{"type":"text","text":"     has 22 fresh raw-text cases: 12 arithmetic, 4 copy and 6 long-context"}
+{"type":"text","text":"     retrieval cases of about 1,500 to 4,096 tokens. The long cases place the"}
+{"type":"text","text":"     queried bin at depths from 8% to 92%. None was used in earlier Flash-Next"}
+{"type":"text","text":"     work."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Distribution metrics use teacher-forced prefill, CPU F32 reference versus"}
+{"type":"text","text":"     GPU, at positions 63, 127, … and the last position:"}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"Top-1 agreement must be 100% where the CPU top-1 lead is at least 1 logit."}
+{"type":"text","text":"       The retained failure moved no logit more than 0.467."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"Top-1 agreement must be at least 97% overall."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"Mean KL(cpu‖gpu) must be at most 0.001 nats, and p99 at most 0.01 nats."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Exact-answer metrics use greedy decoding for at most 8 new tokens. The"}
+{"type":"text","text":"     answer is the first whitespace token with trailing punctuation removed."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"The GPU may miss at most 1 item that the CPU answers correctly."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"The net item loss may be at most 1."}
+{"type":"item","indent":"     ","marker":"-","space":" ","text":"At least 90% of items must have token-identical CPU and GPU continuations."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"These metrics compare the GPU with the CPU reference on the same artifact."}
+{"type":"text","text":"     They do not set an absolute quality bar."}
+{"type":"break"}
+{"type":"text","text":"The evaluator recomputes every aggregate from per-row and per-item records and"}
+{"type":"text","text":"does not trust supplied totals."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Evidence shape"}
+{"type":"break"}
+{"type":"text","text":"`doppler.routing-aware-acceptance-evidence/v1`, with paths relative to the"}
+{"type":"text","text":"evidence file:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"schema\": \"doppler.routing-aware-acceptance-evidence/v1\","}
+{"type":"code","text":"  \"policySha256\": \"sha256:…\", \"promptSetSha256\": \"sha256:…\", \"runStartedAtUtc\": \"…\","}
+{"type":"code","text":"  \"tuple\": { \"modelId\": \"…\", \"artifactManifestSha256\": \"…\", \"precision\": {…}, \"backend\": {…},"}
+{"type":"code","text":"             \"device\": { \"vendor\": \"amd\", \"architecture\": \"rdna3\", \"adapter\": \"…\" } },"}
+{"type":"code","text":"  \"cases\": [{"}
+{"type":"code","text":"    \"caseId\": \"ledger-00\", \"numLayers\": 48, \"numTokens\": 2301, \"numExperts\": 512, \"topK\": 10,"}
+{"type":"code","text":"    \"cpu\": { \"fixture\": \"cpu/ledger-00/fixture.json\" },"}
+{"type":"code","text":"    \"unforced\": { \"mode\": \"observe\", \"selectionSource\": \"gpu-executed-readback\", \"tuple\": {…},"}
+{"type":"code","text":"                  \"prefillLogitsSha256\": \"…\", \"uninstrumentedPrefillLogitsSha256\": \"…\","}
+{"type":"code","text":"                  \"layers\": [{ \"layer\": 0, \"experts\": { \"file\": \"…/gpu-experts-0.u32\", \"sha256\": \"…\" } }] },"}
+{"type":"code","text":"    \"forcedIndices\": { \"mode\": \"indices\", \"completed\": true, \"tuple\": {…},"}
+{"type":"code","text":"                       \"executedSelectionDifferingTokenLayers\": 0,"}
+{"type":"code","text":"                       \"logits\": { \"policyId\": \"doppler.boundary-tolerance/quantized-v1\", \"count\": 248320, \"outsidePolicy\": 0 },"}
+{"type":"code","text":"                       \"layers\": [{ \"layer\": 0, \"routerLogitsMaxAbsDiffVsReference\": 2.7e-5,"}
+{"type":"code","text":"                                    \"ownSelectionDifferences\": [{ \"token\": 5, \"experts\": [ … ] }] }] }"}
+{"type":"code","text":"  }],"}
+{"type":"code","text":"  \"sameInputOperators\": { \"tuple\": {…}, \"policyId\": \"doppler.boundary-tolerance/quantized-v1\","}
+{"type":"code","text":"                          \"checks\": [{ \"family\": \"routed-moe\", \"caseId\": \"ledger-00\", \"layers\": [0, 1, …], \"count\": 0, \"outsidePolicy\": 0 }] },"}
+{"type":"code","text":"  \"taskQuality\": { \"file\": \"task-quality.json\", \"sha256\": \"…\" }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The CPU fixture is the existing `doppler.flash-next-routing-selection-fixture/v1`"}
+{"type":"text","text":"format. Use the tie-aware converter,"}
+{"type":"text","text":"[prepare-routing-fixture-tie-aware.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/run-20261112/prepare-routing-fixture-tie-aware.py)."}
+{"type":"text","text":"The earlier"}
+{"type":"text","text":"[prepare-routing-fixture.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-forced-routing-20261112/prepare-routing-fixture.py)"}
+{"type":"text","text":"compares the CPU expert indices with one stable argsort and wrongly rejects rows"}
+{"type":"text","text":"with an exact float32 tie between rank 10 and rank 11; the tie-aware version"}
+{"type":"text","text":"checks values instead (no unselected logit may exceed the smallest selected"}
+{"type":"text","text":"logit) and leaves experts, scores, logits and margins byte-identical. See"}
+{"type":"text","text":"[RESUME.md, deviation 4](../reports/flash-next-routing-aware-fresh-20261112/RESUME.md#deviations-from-run-freshsh)."}
+{"type":"break"}
+{"type":"text","text":"**Historical Python steps.** The CPU-side helpers named below"}
+{"type":"text","text":"(`prepare-routing-fixture-tie-aware.py`, `compare-forced-routing.py`,"}
+{"type":"text","text":"`audit-same-input-all-layers.py`, `cpu-reference.py`, `build-evidence.py`)"}
+{"type":"text","text":"are Python scripts that Doppler no longer ships, because the repository is"}
+{"type":"text","text":"JavaScript-only. The scripts are kept at commit `3e485ca93`;"}
+{"type":"text","text":"run them from a checkout of that commit. No JavaScript replacement exists yet."}
+{"type":"break"}
+{"type":"text","text":"Task-quality results use `doppler.routing-aware-task-quality/v1`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`caseTokenCounts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`distributionRows`: `{caseId, position, cpuTop1, gpuTop1, cpuTop1MarginLogits, klCpuGpuNats}`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`answers`: `{caseId, cpuTokens, gpuTokens, cpuText, gpuText}`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fresh-test procedure (after owner approval only)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Approve.** The owner edits the policy:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Set `approval.status`, `nearTie.status` and `taskQuality.status` to"}
+{"type":"text","text":"     `approved`, and fill in `approvedBy` and `approvedAtUtc`."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Adjust any limits."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Commit the policy. Record the output of"}
+{"type":"text","text":"     `node tools/evaluate-routing-aware-acceptance.js --policy-hash` as the"}
+{"type":"text","text":"     run's `policySha256`."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Changing any limit after this point changes the hash and invalidates"}
+{"type":"text","text":"     runs."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Freeze inputs.** Tokenize the pinned prompt set with the artifact"}
+{"type":"text","text":"   tokenizer, without special tokens. Write the input receipt before any CPU or"}
+{"type":"text","text":"   GPU execution. Check each case's token bounds."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**CPU reference.** Use the pinned producer"}
+{"type":"text","text":"   (`cpuReference.producerSha256`). For every case, write:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"all-position router rows, converted to fixtures with the tie-aware"}
+{"type":"text","text":"     converter above;"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"logits at the sampled positions;"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"greedy continuations."}
+{"type":"break"}
+{"type":"text","text":"   It never reads GPU output. The retained run used"}
+{"type":"text","text":"   [cpu-reference.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/cpu-reference.py)"}
+{"type":"text","text":"   (historical; kept at commit `3e485ca93`)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Unforced GPU run.** Run each case on the tuple's runtime profile, with"}
+{"type":"text","text":"   `tools/run-flash-next-forced-routing.js`, `mode: \"observe\"` and"}
+{"type":"text","text":"   `recordSelections: true`. This writes `selections/gpu-experts-<L>.u32`."}
+{"type":"text","text":"   Also run each case once without instrumentation, to check observation"}
+{"type":"text","text":"   neutrality."}
+{"type":"text","text":"   [run-routing-controls.js](../reports/flash-next-routing-aware-fresh-20261112/run-routing-controls.js)"}
+{"type":"text","text":"   runs the observe and forced-indices modes for many cases in one model load."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Forced-indices control.** Run each case with `mode: \"indices\"`. Score the"}
+{"type":"text","text":"   final logits with"}
+{"type":"text","text":"   [compare-forced-routing.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-forced-routing-20261112/compare-forced-routing.py)"}
+{"type":"text","text":"   (historical; kept at commit `3e485ca93`) under unchanged quantized-v1. Take the router-logit envelope and"}
+{"type":"text","text":"   `ownSelectionDifferences` from `control.json`."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"**Same-input operator checks.** On one pinned long case, capture a complete"}
+{"type":"text","text":"   unforced prefill with"}
+{"type":"text","text":"   [flash-next-same-input-capture-physical.test.js](../tests/integration/flash-next-same-input-capture-physical.test.js),"}
+{"type":"text","text":"   then replay every operator on the pinned CPU source with"}
+{"type":"text","text":"   [audit-same-input-all-layers.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/audit-same-input-all-layers.py)"}
+{"type":"text","text":"   (historical; kept at commit `3e485ca93`). It covers all 48 layers, the root"}
+{"type":"text","text":"   hyper-connection mixer (Flash-Next's final-norm position) and the LM head."}
+{"type":"text","text":"   Record quantized-v1 violation counts for each family. The earlier"}
+{"type":"text","text":"   [same-input audit](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-new-prompts-20261110/audit-same-input-operators.py)"}
+{"type":"text","text":"   covered Layers 0 to 24 only."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"**Task quality.** Run teacher-forced prefill at the sampled positions and"}
+{"type":"text","text":"   greedy decoding on the GPU with"}
+{"type":"text","text":"   [flash-next-task-quality-physical.test.js](../tests/integration/flash-next-task-quality-physical.test.js)."}
+{"type":"text","text":"   Compare with the CPU reference, and write the task-quality file"}
+{"type":"text","text":"   ([build-evidence.py](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/reports/flash-next-routing-aware-fresh-20261112/build-evidence.py),"}
+{"type":"text","text":"   historical; kept at commit `3e485ca93`)."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"**Evaluate.** Run"}
+{"type":"text","text":"   `node tools/evaluate-routing-aware-acceptance.js --evidence EVIDENCE.json --out VERDICT.json`."}
+{"type":"text","text":"   Exit code 0 means `pass` for the recorded tuple only."}
+{"type":"break"}
+{"type":"text","text":"Only step 8 decides. Do not tune between steps. A failed run stays failed. A"}
+{"type":"text","text":"new attempt needs a new policy version or a new approved prompt set."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Status of the fresh run"}
+{"type":"break"}
+{"type":"text","text":"Commit `210719b7` added the all-layer same-input capture and audit (step 6) and"}
+{"type":"text","text":"the GPU task-quality capture (step 7); see the"}
+{"type":"text","text":"[fresh-test README](../reports/flash-next-routing-aware-fresh-20261112/README.md)."}
+{"type":"text","text":"The [paused run](../reports/flash-next-routing-aware-fresh-20261112/RESUME.md)"}
+{"type":"text","text":"completed, for all 22 pinned cases, the frozen inputs, GPU task quality, CPU"}
+{"type":"text","text":"reference round 0 and greedy round 1, the tie-aware routing fixtures, the"}
+{"type":"text","text":"uninstrumented GPU run, and the observe and forced-indices routing controls, plus the same-input GPU capture on"}
+{"type":"text","text":"`ledger-05`. Still missing: the forced-indices comparisons under quantized-v1,"}
+{"type":"text","text":"CPU greedy rounds 2 to 7, the same-input audit, evidence assembly, and the"}
+{"type":"text","text":"evaluator. No result has been scored against the policy, and the policy is still"}
+{"type":"text","text":"proposed."}

@@ -1,0 +1,133 @@
+{"type":"document","version":1,"sha256":"27dfcb8ca7c09b135db81a07fcd72ab87cef7af7be38c8bc7a8d511c5fac3da6","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"GPU Kernel Benchmark Baselines"}
+{"type":"break"}
+{"type":"text","text":"This document describes the benchmark configurations and expected baseline performance for the Doppler GPU kernels."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Test Configurations"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Model Sizes"}
+{"type":"break"}
+{"type":"columns","cells":[" Config "," Hidden "," Intermediate "," Heads "," KV Heads "," Head Dim "," Experts "," Top-K "]}
+{"type":"alignment","cells":["--------","--------","--------------","-------","----------","----------","---------","-------"]}
+{"type":"row","cells":[" Small "," 512 "," 1408 "," 8 "," 8 "," 64 "," 4 "," 2 "]}
+{"type":"row","cells":[" 7B "," 4096 "," 11008 "," 32 "," 32 "," 128 "," 8 "," 2 "]}
+{"type":"row","cells":[" Mixtral "," 4096 "," 14336 "," 32 "," 8 "," 128 "," 8 "," 2 "]}
+{"type":"row","cells":[" 13B "," 5120 "," 13824 "," 40 "," 40 "," 128 "," 8 "," 2 "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Sequence Lengths"}
+{"type":"break"}
+{"type":"columns","cells":[" Name "," Length "," Use Case "]}
+{"type":"alignment","cells":["------","--------","----------"]}
+{"type":"row","cells":[" Single "," 1 "," Decode (autoregressive) "]}
+{"type":"row","cells":[" Short "," 32 "," Short prompt "]}
+{"type":"row","cells":[" Medium "," 128 "," Typical prompt "]}
+{"type":"row","cells":[" Long "," 512 "," Long context "]}
+{"type":"row","cells":[" Very Long "," 2048 "," Extended context "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Benchmark Results"}
+{"type":"break"}
+{"type":"text","text":"> **Note**: Run benchmarks in the browser harness to collect numbers on your hardware."}
+{"type":"text","text":"> Results vary significantly by GPU vendor and driver version."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Expected Ranges (Apple M1/M2/M3)"}
+{"type":"break"}
+{"type":"heading","level":4,"space":" ","title":"Matmul (GEMM)"}
+{"type":"break"}
+{"type":"columns","cells":[" Configuration "," Expected Time "," Notes "]}
+{"type":"alignment","cells":["--------------","---------------","-------"]}
+{"type":"row","cells":[" Matvec 1x4096x4096 "," 0.5-2ms "," Single token decode "]}
+{"type":"row","cells":[" 32x4096x4096 "," 2-5ms "," Short prompt "]}
+{"type":"row","cells":[" 128x4096x4096 "," 5-15ms "," Medium prompt "]}
+{"type":"row","cells":[" 4096x4096x4096 "," 50-150ms "," Large square "]}
+{"type":"break"}
+{"type":"heading","level":4,"space":" ","title":"Top-K Selection (MoE Routing)"}
+{"type":"break"}
+{"type":"columns","cells":[" Tokens "," Experts "," Top-K "," Expected Time "]}
+{"type":"alignment","cells":["--------","---------","-------","---------------"]}
+{"type":"row","cells":[" 1 "," 8 "," 2 "," <0.5ms "]}
+{"type":"row","cells":[" 32 "," 8 "," 2 "," <1ms "]}
+{"type":"row","cells":[" 128 "," 8 "," 2 "," 1-3ms "]}
+{"type":"row","cells":[" 128 "," 16 "," 4 "," 2-5ms "]}
+{"type":"break"}
+{"type":"heading","level":4,"space":" ","title":"Scatter-Add (MoE Combine)"}
+{"type":"break"}
+{"type":"columns","cells":[" Tokens "," Hidden "," Experts "," Expected Time "]}
+{"type":"alignment","cells":["--------","--------","---------","---------------"]}
+{"type":"row","cells":[" 1 "," 4096 "," 8 "," <0.5ms "]}
+{"type":"row","cells":[" 32 "," 4096 "," 8 "," 1-2ms "]}
+{"type":"row","cells":[" 128 "," 4096 "," 8 "," 2-5ms "]}
+{"type":"break"}
+{"type":"heading","level":4,"space":" ","title":"MoE Full Pipeline (TopK + Scatter)"}
+{"type":"break"}
+{"type":"columns","cells":[" Configuration "," Expected Time "," Tokens/sec "]}
+{"type":"alignment","cells":["--------------","---------------","------------"]}
+{"type":"row","cells":[" Decode (1 token) "," 1-3ms "," 300-1000 "]}
+{"type":"row","cells":[" Short (32 tokens) "," 5-10ms "," 3000-6000 "]}
+{"type":"row","cells":[" Medium (128 tokens) "," 10-25ms "," 5000-12000 "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Performance Guidelines"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Memory Bandwidth Bound**: Most kernels are memory-bound, not compute-bound"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Batch Size**: Larger batches amortize kernel launch overhead"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**FP16 vs FP32**: FP16 can be 2x faster with half memory bandwidth"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Workgroup Size**: Optimal sizes vary by hardware (64-256 typical)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Running Benchmarks"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/serve-static.js --port 8080"}
+{"type":"code","text":"# Open http://localhost:8080/tests/harness.html?runtimeConfig=..."}
+{"type":"code","text":"# Then invoke benchmark helpers from the console (window.testHarness)."}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"For extra output, use `runtime.shared.debug.logLevel` or trace categories in the runtime config."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Interpreting Results"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Key Metrics"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Median Time**: Most stable metric, use for comparisons"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**GFLOP/s**: For matmul, indicates compute efficiency"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Tokens/sec**: End-to-end throughput for inference"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Common Issues"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**High Variance**: GPU thermal throttling, background processes"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**First Run Slow**: Shader compilation, warmup needed"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Memory Pressure**: Large allocations may cause swapping"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hardware Notes"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Apple Silicon (M1/M2/M3)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Use Metal backend (default)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Good FP32 performance, FP16 via shader conversion"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Limited subgroup operations"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Windows/Linux (Vulkan)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Enable `--enable-features=Vulkan`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"NVIDIA has best performance"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"AMD may need latest drivers"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"SwiftShader (CI)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Software rendering, ~100x slower"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Good for correctness testing"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Not representative of real performance"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Adding New Benchmarks"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Add a benchmark helper in `tests/kernels/browser/test-page.js`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Use `KernelBenchmark` for warmup/iteration counts"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Report median time and derived metrics in the console"}
+{"type":"break"}
+{"type":"text","text":"Example:"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const stats = await benchmark.runBenchmark("}
+{"type":"code","text":"  async () => { /* kernel call */ },"}
+{"type":"code","text":"  { warmupRuns: 5, timedRuns: 20, label: 'my_kernel' }"}
+{"type":"code","text":");"}
+{"type":"code","text":"console.log(`Median: ${stats.medianMs}ms`);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"<!-- DOPPLER_KERNEL_OVERRIDES -->"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Overrides & Compatibility"}
+{"type":"text","text":"See [Kernel Compatibility and Overrides](../../docs/style/wgsl-style-guide.md#kernel-compatibility-and-overrides) for runtime kernel modes and the OPFS purge helper."}

@@ -110,7 +110,7 @@ were repaired without weakening their corruption and cache-integrity assertions.
 | Qwen3-Reranker-0.6B reranking | Pass: two-document completion | Pass: two-document completion |
 
 Reproduce the installed checks using the pinned revisions, archive and commands
-in [the streaming guide](../../docs/capsule-streaming.md#reproduce-the-focused-evidence).
+in [the streaming guide](../../docs/capsule-streaming.doc.jsonl#reproduce-the-focused-evidence).
 The physical runner accepts the explicit `config` retained inside each physical
 receipt; restore the identified model artifacts and replace local paths for the
 new environment. These runs use the recorded retained-local release policy.

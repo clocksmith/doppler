@@ -1,0 +1,54 @@
+{"type":"document","version":1,"sha256":"c4c117efc34fcf71f3ba65656c09a19f11e8eb916666a5b0fb54ce9dfa569af7","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Developer Guide Template"}
+{"type":"break"}
+{"type":"text","text":"Use this template for files in `docs/developer-guides/`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"One sentence describing the extension point."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Scope boundaries"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"What this guide does not cover"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON only / schema + runtime / WGSL + runtime / cross-surface / full vertical slice"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Config/schema files"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime/pipeline files"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tooling/docs files"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Touch the source-of-truth files first."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Wire runtime or API consumers next."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Add or update tests before verification."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Sync docs or generated artifacts last if required."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Required commands"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Browser vs Node checks when relevant"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Human-review steps when relevant"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Known failure patterns"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Generated artifacts or docs that must be synced"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Surface-parity or browser-only gotchas"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Atomic guides this depends on"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Composite guides that include this work"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Style guides"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime/config contracts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Source files that act as the registry or source of truth"}

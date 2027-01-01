@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { publishedText } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -9,7 +10,7 @@ import { validateSupportTierRegistry } from "../src/config/schema/policy/support
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGE_PATH = path.join(REPO_ROOT, 'package.json');
-const OUTPUT_PATH = path.join(REPO_ROOT, 'docs', 'api', 'reference', 'exports.md');
+const OUTPUT_PATH = path.join(REPO_ROOT, 'docs', 'api', 'reference', 'exports.doc.jsonl');
 const SUPPORT_TIER_REGISTRY_PATH = path.join(REPO_ROOT, 'src', 'config', 'support-tiers', 'subsystems.json');
 
 const EXPORT_META = {
@@ -240,7 +241,7 @@ function parseArgs(argv) {
 
 async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
-  const nextContent = await buildReferenceMarkdown();
+  const nextContent = publishedText(OUTPUT_PATH, await buildReferenceMarkdown());
   const current = await readFileIfExists(OUTPUT_PATH);
   const changed = current !== nextContent;
 

@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Rig and Artifact Conversion",
+  "intro": "Component: `doppler.runtime-source.converter`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Compile source facts into ModelIR, qualified TargetPlans, and immutable Capsules; materialize reproducible artifacts without inventing runtime policy later."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns source interpretation, semantic lowering, candidate evaluation, qualification construction, Capsule construction, tensor transformation, and artifact materialization.\n- Does not own runtime overrides, model support claims, or post-conversion mutation of artifact facts."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- [Rig stages](forge-stages.js), source-fact validation, candidate evaluation, quantizers, tokenizer copying, and shard packing.\n- Preparation applies shared [pure execution-graph transforms](../config/transforms/execution-graph-transforms.js) selected by the [capability rules](../rules/capability-transform-resolver.js). Historical converter imports remain compatibility exports. Development loading can invoke these passes; a signed execution cannot acquire permission to rewrite its selected program through this API.\n- [Command orchestration](../tooling/model-capsule-rig.js) supplies file and signing inputs; compiler algorithms remain here."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Source checkpoints and [conversion/runtime ownership contract](../../docs/conversion-runtime-contract.doc.jsonl).\n- Output: ModelIR, TargetPlans, Capsules, evaluation receipts, and [RDRR artifacts](../formats/rdrr/catscan.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Conversion-owned facts are explicit and reproducible.\n- Quantization layout matches its declared format exactly.\n- Unsupported source layouts fail before emitting a misleading artifact.\n- Candidate evaluation retains adverse observations and cannot substitute for qualification or application acceptance."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Converter, quantizer, and manifest contract tests pass.\n- Evidence: [converter tests](../../tests/converter)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Runtime family detection or declaring a converted artifact product-supported."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readDocument } from './document-view.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -34,11 +35,11 @@ export function validateStyleRegistry(registry, root = ROOT) {
     if (!ids.has(id)) errors.push(`Unregistered detector rule ${id}`);
   }
   const guideDirectory = path.join(root, 'docs/style');
-  for (const file of fs.readdirSync(guideDirectory).filter(file => file.endsWith('.md') && file !== 'README.md')) {
+  for (const file of fs.readdirSync(guideDirectory).filter(file => file.endsWith('.doc.jsonl'))) {
     if (!registry.guides.includes(`docs/style/${file}`)) errors.push(`Unregistered guide ${file}`);
   }
   for (const guide of registry.guides) {
-    const source = fs.readFileSync(path.join(root, guide), 'utf8');
+    const source = readDocument(path.join(root, guide));
     const expected = registry.rules.filter(rule => rule.guide === guide).map(rule => rule.id);
     if (!expected.length) errors.push(`${guide}: no rule coverage registered`);
     const marker = `<!-- style-rules: ${expected.join(', ')} -->`;

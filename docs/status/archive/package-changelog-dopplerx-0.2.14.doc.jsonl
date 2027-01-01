@@ -1,0 +1,15 @@
+{"type":"document","version":1,"sha256":"3061d2fc63678dc7ae0445c690a431daa9a0e537bd56423f728a428bc8f3c3cd","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"DopplerX 0.2.14 changelog"}
+{"type":"break"}
+{"type":"text","text":"Moved out of the runtime archive. Current notes are in the root `CHANGELOG.md`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"DopplerX 0.2.14 (2026-12-09)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qwen4-35B-A3B decode: subgroup dual-nibble Q4 MoE route, structural"}
+{"type":"text","text":"  bind-group cache and HC PreparedDecodeWorkspace reuse, F16 HC decode"}
+{"type":"text","text":"  projections, and layer-ahead submit (Jupiter quiet host: 10.31 to 17.69"}
+{"type":"text","text":"  decode tok/s, exact 32-token greedy parity)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Node WebGPU defaults enable `vulkan_enable_f16_on_nvidia`, so Dawn exposes"}
+{"type":"text","text":"  `shader-f16` on NVIDIA Vulkan drivers older than 615.71 (Jetson Orin 540.4)"}
+{"type":"text","text":"  instead of widening every f16 path to f32. `probeShaderF16` still disables"}
+{"type":"text","text":"  f16 when a compile fails."}

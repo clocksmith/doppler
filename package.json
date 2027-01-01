@@ -306,7 +306,8 @@
   "files": [
     "assets/doppler.svg",
     "src",
-    "!src/**/CATSCAN.md",
+    "!src/**/catscan.json",
+    "!src/**/*.doc.jsonl",
     "models/catalog.json",
     "tests/kernels/browser/kernel-suite.js",
     "tests/kernels/browser/test-page.js",
@@ -317,7 +318,7 @@
     "tests/kernels/harness/tolerance.js",
     "tests/kernels/reference",
     "README.md",
-    "CHANGELOG.md",
+    "CHANGELOG.doc.jsonl",
     "LICENSE",
     "NOTICE",
     "tools/convert-safetensors-node.js"

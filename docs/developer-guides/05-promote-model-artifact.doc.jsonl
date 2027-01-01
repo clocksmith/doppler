@@ -1,0 +1,68 @@
+{"type":"document","version":1,"sha256":"0cfc3a0c40f0535073476e06ddd497e97ee675286184f0791128a8eb5b5311b8","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Promote a Verified Runtime Artifact"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Move a verified runtime artifact into catalog metadata, external-volume storage, and hosted publication workflows."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The artifact already converts, loads, and produces coherent output."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You are ready to treat the result as reusable and externally visible."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Metadata + publication workflow"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"External-volume artifact directory (`$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id>/`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/catalog.json` (repo model registry metadata — no weights)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/model-support-matrix.md` via sync tooling"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Artifact identity inventory via sync/check tooling"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest `artifactIdentity` and catalog identity fields:"}
+{"type":"text","text":"  `sourceCheckpointId`, `weightCapsuleId`, `manifestVariantId`,"}
+{"type":"text","text":"  `artifactCompleteness`, `runtimePromotionState`, `weightsRefAllowed`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Checklist"}
+{"type":"break"}
+{"type":"text","text":"The gate and the step order are canonical in the"}
+{"type":"text","text":"[Model Promotion Playbook](../model-promotion-playbook.md#promotion-workflow);"}
+{"type":"text","text":"registry tool mechanics are in [registry-workflow.md](../registry-workflow.md)."}
+{"type":"text","text":"Before starting, confirm:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"local convert, verify, and debug work is finished and a human reviewed the deterministic output"}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"raw SafeTensors/GGUF release candidates have a persisted direct-source manifest (`node tools/materialize-source-manifest.js <source-path>`)"}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"manifest-only updates declare a valid `weightsRef` whose weight capsule is already hosted and checker-verified; otherwise every manifest-declared file is published"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run ci:catalog:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run support:matrix:sync` if catalog changed"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run support:inventory:sync` if catalog, compare profiles, claim lanes,"}
+{"type":"text","text":"  release claims, or benchmark policy changed"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run artifact-identity:check` if external-volume tracking changed"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Re-run a verify or debug pass against the repo-local or hosted artifact if publication changed the delivery path"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Updating `models/catalog.json` before the output has been coherence-reviewed by a human."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Editing catalog.json without verifying the external-volume artifact matches."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Publishing a different artifact than the one that was actually tested."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Publishing a manifest-only update without a valid hosted `weightsRef`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Publishing a direct-source manifest with absolute source paths instead of artifact-relative paths."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Marking `runtimePromotionState=\"manifest-owned\"` before the promoted behavior is actually encoded in the manifest."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting to sync derived docs and indexes after catalog changes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating load success as a publication gate without checking actual model output."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-model-family.md](composite-model-family.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../model-promotion-playbook.md](../model-promotion-playbook.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../registry-workflow.md](../registry-workflow.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/catalog.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`package.json`"}

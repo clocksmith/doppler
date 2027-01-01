@@ -39,7 +39,7 @@ verified exact upstream files, Rust and NTT source checksums, and the complete
 source/binary identities. It rejects mismatches before key disclosure; there is
 no automatic substitution or downgrade. Each new model build repeats native byte
 comparisons first. The original stock-library Qwen profile remains explicit.
-Full-model execution and its results are documented in [FULL-QWEN.md](../FULL-QWEN.md).
+Full-model execution and its results are documented in [FULL-QWEN.md](../FULL-QWEN.doc.jsonl).
 
 This experiment is not independent cryptographic review and does not establish
 malicious security, side-channel safety, memory erasure, a qualified network

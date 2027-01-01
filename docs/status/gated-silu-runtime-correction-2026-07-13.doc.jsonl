@@ -1,0 +1,32 @@
+{"type":"document","version":1,"sha256":"d3b2303cd1740ae9daa1ee75ef36a68ad94f54529fa705fe901ff49d6f442984","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Gated SiLU Runtime Correction"}
+{"type":"break"}
+{"type":"text","text":"> **Historical (2026-07-13).** The fix shipped in `doppler-gpu` 0.4.9 (the"}
+{"type":"text","text":"> package's former name) on 2026-07-14; the npm and publishing statements below"}
+{"type":"text","text":"> describe 2026-07-13. See the"}
+{"type":"text","text":"> [0.4.9 entry](archive/package-changelog-through-0.4.15.md#049---2026-07-14)."}
+{"type":"break"}
+{"type":"text","text":"Doppler's split gated SiLU path was incorrect. It computed"}
+{"type":"text","text":"`SiLU(gate) * SiLU(up)` instead of the SwiGLU operation"}
+{"type":"text","text":"`SiLU(gate) * up`. The first confirmed affected model is the Qwen 3.5 9B"}
+{"type":"text","text":"F16 artifact used for V12 adapter portability."}
+{"type":"break"}
+{"type":"text","text":"Commit `358653e7` fixes dense and MoE split callers and makes the wrapper fail"}
+{"type":"text","text":"closed when a gated caller omits the input-branch activation contract. The"}
+{"type":"text","text":"committed-code V12 rerun now passes the unchanged gate for the base and seeds"}
+{"type":"text","text":"11, 29, and 47, with exact completions and logit cosines above `0.9997`."}
+{"type":"break"}
+{"type":"text","text":"The latest npm package is still `doppler-gpu@0.4.8`. Its published tarball was"}
+{"type":"text","text":"inspected directly and contains the faulty default and caller. A `0.4.9` patch"}
+{"type":"text","text":"release and downstream browser-bundle redeploy are required. Model weights,"}
+{"type":"text","text":"RDRR artifacts, tokenizers, and LoRA adapters do not require republishing."}
+{"type":"break"}
+{"type":"text","text":"The confirmed scope is the Qwen 3.5 9B F16 split dense path. Split SiLU MoE"}
+{"type":"text","text":"callers shared the defect and are corrected in source. Fused FFN, GeGLU,"}
+{"type":"text","text":"ungated SiLU, and current Q4K quickstart claims require path-specific"}
+{"type":"text","text":"qualification before being labeled affected or unaffected."}
+{"type":"break"}
+{"type":"text","text":"The full 433-file unit suite, clean release gate, export parity, public package"}
+{"type":"text","text":"boundary, and packed-package smoke pass. Publishing and deployment have not"}
+{"type":"text","text":"occurred. The machine-readable receipt is"}
+{"type":"text","text":"`gated-silu-runtime-correction-2026-07-13.json`."}

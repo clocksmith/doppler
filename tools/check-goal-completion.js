@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { documentPath } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -176,7 +177,7 @@ async function validateRepoPath(repoRoot, relativePath, label, errors) {
     return;
   }
   try {
-    await fs.stat(path.join(repoRoot, normalized));
+    await fs.stat(documentPath(path.join(repoRoot, normalized)));
   } catch {
     errors.push(`${label}: path does not exist (${normalized})`);
   }

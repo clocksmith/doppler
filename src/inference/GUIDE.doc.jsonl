@@ -1,0 +1,262 @@
+{"type":"document","version":1,"sha256":"78ccc127565970dd8a60e099332cac8265302417e8e67311a2dc57d3d9775f05","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Inference Module"}
+{"type":"break"}
+{"type":"field","key":"Purpose","space":" ","value":"End-to-end inference pipeline orchestration and helpers."}
+{"type":"break"}
+{"type":"text","text":"Boundary note:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Contract boundaries are canonical in `docs/pipeline-contract.md`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"This file is implementation-level reference for inference internals."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Pipeline orchestration, tokenization, KV cache, MoE routing, sampling."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Modular pipeline helpers and refactor checklist context."}
+{"type":"break"}
+{"type":"text","text":"This directory contains DOPPLER's inference pipeline and its main building blocks:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pipelines/text.js`: end-to-end text orchestration (prefill, decode loop, sampling, debug)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pipelines/diffusion/`: image diffusion pipeline modules"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pipelines/energy/`: energy-model pipeline modules"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tokenizer.js` and `tokenizers/`: tokenizer backends and manifest-driven selection"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`kv-cache/`: KV cache layouts and policies (base, sliding-window, tiered, quantized, paged)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`moe-router.js`: MoE routing and expert execution planning"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`speculative.js`: speculative decoding scaffolding"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pipelines/text/`: modular text helpers"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`config.js`, `init.js`, `state.js`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`generator/generator.js` (generation loop), `generator/generator-steps.js`,"}
+{"type":"text","text":"    `generator/prefill/`, `generator/decode/`, `generator/sampling/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`embedding/embed.js`, `execution/layer.js`, `logits/`, `attention/`, `ffn/`, `moe/`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Pipeline Steps (Overview)](#pipeline-steps-overview) below for the module that owns each step"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/architecture.md` for system terminology and runtime dataflow context"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`gpu/kernel-selector.js` for the WGSL wrapper API (`run*` and `record*`)"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"The Full Inference Graph (Conceptual)"}
+{"type":"break"}
+{"type":"text","text":"This is the high-level execution graph for text generation. It is a dataflow graph with state (KV cache) plus a decode loop."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"dot"}
+{"type":"code","text":"digraph DopplerInference {"}
+{"type":"code","text":"  rankdir=LR;"}
+{"type":"code","text":"  compound=true;"}
+{"type":"code","text":"  node [shape=box, fontsize=10];"}
+{"type":"code","text":""}
+{"type":"code","text":"  subgraph cluster_cpu {"}
+{"type":"code","text":"    label=\"CPU (JS orchestration)\";"}
+{"type":"code","text":"    style=rounded;"}
+{"type":"code","text":""}
+{"type":"code","text":"    prompt [label=\"prompt (string)\"];"}
+{"type":"code","text":"    tokenize [label=\"Tokenizer.encode()\"];"}
+{"type":"code","text":"    opts [label=\"generation options\\n(temperature/topK/topP/stop)\"];"}
+{"type":"code","text":"    sample [label=\"sampling decision\\n(topK/topP/temperature)\\n(or greedy)\"];"}
+{"type":"code","text":"    detok [label=\"Tokenizer.decode(token)\"];"}
+{"type":"code","text":"    stop [label=\"stop checks\\n(stopTokens/stopSequences/maxTokens)\"];"}
+{"type":"code","text":"    stream [label=\"emit token text\"];"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  subgraph cluster_storage {"}
+{"type":"code","text":"    label=\"Storage (weights + assets)\";"}
+{"type":"code","text":"    style=rounded;"}
+{"type":"code","text":""}
+{"type":"code","text":"    manifest [label=\"manifest.json\\n(RDRR)\"];"}
+{"type":"code","text":"    shards [label=\"shard_*.bin\\n(RDRR)\"];"}
+{"type":"code","text":"    opfs [label=\"OPFS cache\"];"}
+{"type":"code","text":"    bridge [label=\"Native Bridge\\n(optional)\"];"}
+{"type":"code","text":"    http [label=\"HTTP fetch\\n(optional)\"];"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  subgraph cluster_gpu {"}
+{"type":"code","text":"    label=\"GPU (WebGPU / WGSL kernels)\";"}
+{"type":"code","text":"    style=rounded;"}
+{"type":"code","text":""}
+{"type":"code","text":"    embed [label=\"runGather\\n(embedding)\"];"}
+{"type":"code","text":"    layerloop [label=\"for each layer l:\\nattention + ffn\"];"}
+{"type":"code","text":"    lmhead [label=\"runMatmul\\n(LM head -> logits)\"];"}
+{"type":"code","text":"    kv [label=\"KV cache (GPU buffers)\\nstateful\"];"}
+{"type":"code","text":"  }"}
+{"type":"code","text":""}
+{"type":"code","text":"  prompt -> tokenize;"}
+{"type":"code","text":"  opts -> tokenize;"}
+{"type":"code","text":""}
+{"type":"code","text":"  manifest -> tokenize [style=dashed, label=\"tokenizer config\"];"}
+{"type":"code","text":"  manifest -> layerloop [style=dashed, label=\"architecture/config\"];"}
+{"type":"code","text":"  manifest -> shards [style=dashed];"}
+{"type":"code","text":""}
+{"type":"code","text":"  shards -> opfs [label=\"store\"];"}
+{"type":"code","text":"  http -> shards [label=\"download\"];"}
+{"type":"code","text":"  bridge -> shards [label=\"read local\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  tokenize -> embed [label=\"tokenIds\"];"}
+{"type":"code","text":"  embed -> layerloop;"}
+{"type":"code","text":""}
+{"type":"code","text":"  layerloop -> kv [label=\"write K/V\"];"}
+{"type":"code","text":"  kv -> layerloop [label=\"read K/V\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  layerloop -> lmhead;"}
+{"type":"code","text":"  lmhead -> sample [label=\"logits readback\\n(sync point)\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  sample -> detok;"}
+{"type":"code","text":"  detok -> stream;"}
+{"type":"code","text":"  stream -> stop;"}
+{"type":"code","text":"  stop -> layerloop [label=\"decode loop\\n(next token)\"];"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"CPU and GPU boundary notes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`device.queue.submit()` schedules GPU work and returns immediately."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`readBuffer(...)` for logits (or any GPU readback) creates a synchronization point."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The KV cache is GPU-resident state that persists across decode steps."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"One Transformer Layer Graph (Kernel Names)"}
+{"type":"break"}
+{"type":"text","text":"The per-layer graph below uses the kernel wrapper names from `gpu/kernel-selector.js`. The actual WGSL variant selected depends on device features (`shader-f16`, `subgroups`) and runtime choices (attention tier, batching)."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"dot"}
+{"type":"code","text":"digraph DopplerLayer {"}
+{"type":"code","text":"  rankdir=LR;"}
+{"type":"code","text":"  node [shape=box, fontsize=10];"}
+{"type":"code","text":""}
+{"type":"code","text":"  x_in [label=\"hidden states X\\n(GPUBuffer)\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  norm1 [label=\"runRMSNorm\"];"}
+{"type":"code","text":"  q [label=\"runMatmul (Q)\"];"}
+{"type":"code","text":"  k [label=\"runMatmul (K)\"];"}
+{"type":"code","text":"  v [label=\"runMatmul (V)\"];"}
+{"type":"code","text":"  qnorm [label=\"runRMSNorm (Q)\\n(optional)\"];"}
+{"type":"code","text":"  knorm [label=\"runRMSNorm (K)\\n(optional)\"];"}
+{"type":"code","text":"  rope_q [label=\"runRoPE (Q)\"];"}
+{"type":"code","text":"  rope_k [label=\"runRoPE (K)\"];"}
+{"type":"code","text":"  kv_write [label=\"KV cache update\\n(+ castF32ToF16 if enabled)\"];"}
+{"type":"code","text":"  attn [label=\"runAttention\\n(tiled_large/tiled_small/streaming,\\n_prefill or _decode variant)\"];"}
+{"type":"code","text":"  o [label=\"runMatmul (O)\"];"}
+{"type":"code","text":"  res1 [label=\"runResidualAdd\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  norm2 [label=\"runRMSNorm\\n(model-dependent)\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  ffn_dense [label=\"Dense FFN path:\\nrunMatmul -> runSiLU/runGeLU\\n(or runSwiGLURowsplitBias)\\n-> runMatmul\"];"}
+{"type":"code","text":"  ffn_moe [label=\"MoE FFN path:\\ncomputeRouterLogitsGPU (uses runMatmul)\\n-> runSoftmaxTopK\\n-> runMoEGather\\n-> expert matmuls (+ dequantizeMXFP4Expert)\\n-> runScatterAddDynamic\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  res2 [label=\"runResidualAdd\"];"}
+{"type":"code","text":"  x_out [label=\"hidden states X'\\n(GPUBuffer)\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  x_in -> norm1 -> q;"}
+{"type":"code","text":"  norm1 -> k;"}
+{"type":"code","text":"  norm1 -> v;"}
+{"type":"code","text":""}
+{"type":"code","text":"  q -> qnorm [style=dashed, label=\"if qkNorm\"];"}
+{"type":"code","text":"  k -> knorm [style=dashed, label=\"if qkNorm\"];"}
+{"type":"code","text":"  qnorm -> rope_q;"}
+{"type":"code","text":"  knorm -> rope_k;"}
+{"type":"code","text":"  q -> rope_q [style=dashed, label=\"else\"];"}
+{"type":"code","text":"  k -> rope_k [style=dashed, label=\"else\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  rope_k -> kv_write;"}
+{"type":"code","text":"  v -> kv_write;"}
+{"type":"code","text":""}
+{"type":"code","text":"  rope_q -> attn;"}
+{"type":"code","text":"  kv_write -> attn;"}
+{"type":"code","text":""}
+{"type":"code","text":"  attn -> o -> res1;"}
+{"type":"code","text":"  x_in -> res1 [style=dashed, label=\"skip\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  res1 -> norm2;"}
+{"type":"code","text":"  norm2 -> ffn_dense;"}
+{"type":"code","text":"  norm2 -> ffn_moe;"}
+{"type":"code","text":""}
+{"type":"code","text":"  ffn_dense -> res2;"}
+{"type":"code","text":"  ffn_moe -> res2;"}
+{"type":"code","text":"  res1 -> res2 [style=dashed, label=\"skip\"];"}
+{"type":"code","text":""}
+{"type":"code","text":"  res2 -> x_out;"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Prefill and decode share the same graph, but use different attention behavior:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Prefill writes many KV entries and can use a different attention kernel path."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Decode appends one KV entry per step and reads the full cache for attention."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Many kernels have both `run*` and `record*` forms:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`run*` submits immediately"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`record*` records into a shared command buffer for batching"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Where WGSL Lives"}
+{"type":"break"}
+{"type":"text","text":"WGSL kernels are in `gpu/kernels/`. The wrappers in `gpu/kernel-selector.js` compile and dispatch them, selecting variants based on device capabilities and the operation's dtype."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pipeline Steps (Overview)"}
+{"type":"break"}
+{"type":"text","text":"The order below is the text path. Each step names the module that owns it;"}
+{"type":"text","text":"the [inference pipeline section](../../docs/architecture.md#2-inference-pipeline-inference)"}
+{"type":"text","text":"of the architecture guide has the detailed dataflow."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Device**: `initDevice()` and `getKernelCapabilities()` in"}
+{"type":"text","text":"   `src/gpu/device.js` (adapter, `shader-f16`, `subgroups`, limits)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Manifest and config**: the RDRR manifest is parsed by"}
+{"type":"text","text":"   `src/formats/rdrr/`; model parameters come from the manifest through"}
+{"type":"text","text":"   `parseModelConfigFromManifest()` in `pipelines/text/config.js`. There is no"}
+{"type":"text","text":"   runtime model-family detection."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Weights**: `src/loader/doppler-loader.js` loads embeddings, layers and"}
+{"type":"text","text":"   final weights (`embedding-loader.js`, `layer-loader.js`,"}
+{"type":"text","text":"   `final-weights-loader.js`) through the pipeline's storage context."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**KV cache**: `kv-cache/` (base, sliding-window, tiered, quantized and"}
+{"type":"text","text":"   paged layouts)."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Tokenizer**: `tokenizer.js` with backends in `tokenizers/`."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"**Prefill**: `pipelines/text/generator/prefill/` runs every prompt token"}
+{"type":"text","text":"   through the per-layer path in `pipelines/text/execution/layer.js`"}
+{"type":"text","text":"   (`attention/`, `ffn/`, `moe/`), writing K/V into the cache."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"**Logits**: `pipelines/text/logits/` projects the final hidden state and"}
+{"type":"text","text":"   reads back what sampling needs."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"**Sampling**: `pipelines/text/generator/sampling/` (temperature, top-k,"}
+{"type":"text","text":"   top-p, stop checks); `token-sampling.js` owns the seeded per-token draw."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"**Decode loop**: `pipelines/text/generator/decode/` appends one token per"}
+{"type":"text","text":"   step until a stop condition or `maxTokens`; the loop is driven by"}
+{"type":"text","text":"   `pipelines/text/generator/generator.js`."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Key Architecture Differences"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Sandwich Norm (Gemma 3) vs Standard (LLaMA/Mistral)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│ STANDARD (LLaMA, Mistral, Mixtral)                                  │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│ x = x + attn(input_norm(x))           ← residual wraps attention    │"}
+{"type":"code","text":"│ x = x + ffn(post_attn_norm(x))        ← residual wraps FFN          │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────────┘"}
+{"type":"code","text":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│ SANDWICH (Gemma 3)                                                  │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│ h = attn(input_norm(x))                                             │"}
+{"type":"code","text":"│ h = post_attention_norm(h)            ← norm ON attention output    │"}
+{"type":"code","text":"│ x = x + h                             ← then residual add           │"}
+{"type":"code","text":"│ h = ffn(pre_feedforward_norm(x))                                    │"}
+{"type":"code","text":"│ h = post_feedforward_norm(h)          ← norm ON FFN output          │"}
+{"type":"code","text":"│ x = x + h                             ← then residual add           │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Files Reference"}
+{"type":"break"}
+{"type":"text","text":"See the [architecture file map](../../docs/architecture.md#key-files) and"}
+{"type":"text","text":"[pipeline submodules](../../docs/architecture.md#pipeline-submodules-inferencepipelines)"}
+{"type":"text","text":"for maintained source entrypoints."}
+{"type":"break"}
+{"type":"text","text":"<!-- DOPPLER_KERNEL_OVERRIDES -->"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Overrides & Compatibility"}
+{"type":"text","text":"See [Kernel Compatibility and Overrides](../../docs/style/wgsl-style-guide.md#kernel-compatibility-and-overrides) (canonical section)."}

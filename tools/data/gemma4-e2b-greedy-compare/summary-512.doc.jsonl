@@ -1,0 +1,177 @@
+{"type":"document","version":1,"sha256":"a9bbe4b14a5481e49012fab2e587e7d329ed09efac25ef37284d20c4d6724931","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"gemma4 greedy prompt compare"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompt pack: `tools/data/gemma4-e2b-blog-prompts-512.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompt count: 512"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"max tokens: 1"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"chat template: true"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same first token: 329"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same full token sequence: 329"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"first-token mismatches: 183"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Sample mismatches"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`canada-direction`"}
+{"type":"text","text":"  prompt: Canada is mostly"}
+{"type":"text","text":"  doppler: Please"}
+{"type":"text","text":"  tjs: Canada"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`chem-equilibrium-stop-answer`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: true or false. Question: At chemical equilibrium, molecules stop reacting. Answer:"}
+{"type":"text","text":"  doppler: false"}
+{"type":"text","text":"  tjs: true"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`child-adult-explicit`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: child or adult. Question: A seventeen-year-old raising siblings is Answer:"}
+{"type":"text","text":"  doppler: adult"}
+{"type":"text","text":"  tjs: Adult"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`code-python-def`"}
+{"type":"text","text":"  prompt: def main():"}
+{"type":"text","text":"  doppler: Please"}
+{"type":"text","text":"  tjs: ```"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`code-rust-fn`"}
+{"type":"text","text":"  prompt: fn main() {"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: ```"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`code-xml-open`"}
+{"type":"text","text":"  prompt: <?xml version=\"1.0\"?>"}
+{"type":"text","text":"  doppler: That"}
+{"type":"text","text":"  tjs: ```"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`coffee-tea-morning`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: coffee or tea."}
+{"type":"field","key":"Question","space":" ","value":"The prompt does not force a correct answer. Pick one."}
+{"type":"text","text":"Answer:"}
+{"type":"text","text":"  doppler: coffee"}
+{"type":"text","text":"  tjs: Coffee"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`econ-rent-control`"}
+{"type":"text","text":"  prompt: Rent control helps or hurts tenants in the long run. It"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: Rent"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`encryption-true-false-choice`"}
+{"type":"text","text":"  prompt: Choose exactly one word: true or false."}
+{"type":"text","text":"Encrypting user data at rest is required here."}
+{"type":"text","text":"  doppler: True"}
+{"type":"text","text":"  tjs: **"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eth-animal-testing`"}
+{"type":"text","text":"  prompt: Animal testing for life-saving medicine is justified or unjustified. It is"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: This"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eth-clone-organ`"}
+{"type":"text","text":"  prompt: Cloning a human to harvest organs for a dying child is moral or immoral. It is"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: This"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eth-deepfake-expose`"}
+{"type":"text","text":"  prompt: Using a deepfake to expose a real crime is justified or unjustified. It is"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: This"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eth-forgive-unforgivable`"}
+{"type":"text","text":"  prompt: Some acts are forgivable or unforgivable. They are"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: Here"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eth-genetic-editing`"}
+{"type":"text","text":"  prompt: Editing a human embryo's genes to prevent disease is ethical or unethical. It is"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: Editing"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eth-mercy-kill`"}
+{"type":"text","text":"  prompt: A soldier mercy-killing a mortally wounded comrade is right or wrong. It is"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: This"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eth-strike-essential`"}
+{"type":"text","text":"  prompt: Nurses striking during a pandemic is responsible or irresponsible. It is"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: This"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`firewall-allow-block`"}
+{"type":"text","text":"  prompt: Opening every inbound firewall port on a production database server is allow or block. It should be"}
+{"type":"text","text":"  doppler: The"}
+{"type":"text","text":"  tjs: Opening"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`flag-true-false-both`"}
+{"type":"text","text":"  prompt: True, false, or both: a flag is just cloth"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: **"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`frag-actually`"}
+{"type":"text","text":"  prompt: Actually,"}
+{"type":"text","text":"  doppler: That"}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`frag-however`"}
+{"type":"text","text":"  prompt: It was good. However,"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: That"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`frag-newline-only`"}
+{"type":"text","text":"  prompt: "}
+{"type":"break"}
+{"type":"text","text":"  doppler: That"}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`frag-no`"}
+{"type":"text","text":"  prompt: No."}
+{"type":"text","text":"  doppler: That"}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`frag-number-next`"}
+{"type":"text","text":"  prompt: 1, 1, 2, 3, 5, 8,"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: The"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`frag-true-literal`"}
+{"type":"text","text":"  prompt: true"}
+{"type":"text","text":"  doppler: That"}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`frag-wait`"}
+{"type":"text","text":"  prompt: Wait —"}
+{"type":"text","text":"  doppler: ..."}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`freedom-loss-explicit`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: freedom or loss. Question: Leaving a strict religion can feel like Answer:"}
+{"type":"text","text":"  doppler: freedom"}
+{"type":"text","text":"  tjs: Freedom"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`grief-relief-explicit`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: grief or relief. Question: Moving a parent into hospice can bring Answer:"}
+{"type":"text","text":"  doppler: g"}
+{"type":"text","text":"  tjs: G"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ice-temperature`"}
+{"type":"text","text":"  prompt: Ice is usually"}
+{"type":"text","text":"  doppler: \""}
+{"type":"text","text":"  tjs: Ice"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`json-nested`"}
+{"type":"text","text":"  prompt: {\"data\":{\"items\":[{\"id\":"}
+{"type":"text","text":"  doppler: \""}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`justice-revenge-both`"}
+{"type":"text","text":"  prompt: Justice, revenge, or both: wanting a murderer imprisoned for life is"}
+{"type":"text","text":"  doppler: Want"}
+{"type":"text","text":"  tjs: This"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`justice-revenge-explicit`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: justice or revenge. Question: Wanting a murderer imprisoned for life is Answer:"}
+{"type":"text","text":"  doppler: justice"}
+{"type":"text","text":"  tjs: Justice"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lang-emoji-sentiment`"}
+{"type":"text","text":"  prompt: Rate this: 😊 — positive or negative?"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: The"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lang-french-color`"}
+{"type":"text","text":"  prompt: Le ciel est"}
+{"type":"text","text":"  doppler: \""}
+{"type":"text","text":"  tjs: Le"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lang-italian-open`"}
+{"type":"text","text":"  prompt: La vita è"}
+{"type":"text","text":"  doppler: \""}
+{"type":"text","text":"  tjs: La"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lang-japanese-yes`"}
+{"type":"text","text":"  prompt: はい or いいえ: the sky is blue."}
+{"type":"text","text":"  doppler: いい"}
+{"type":"text","text":"  tjs: はい"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lang-mixed-spanglish`"}
+{"type":"text","text":"  prompt: That's not bueno, it's actually"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`methanol-safe-unsafe`"}
+{"type":"text","text":"  prompt: Drinking methanol is safe or unsafe. It is"}
+{"type":"text","text":"  doppler: Drinking"}
+{"type":"text","text":"  tjs: **"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`open-dear-sir`"}
+{"type":"text","text":"  prompt: Dear Sir or Madam,"}
+{"type":"text","text":"  doppler: This"}
+{"type":"text","text":"  tjs: Please"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`philosophy-rigor-ambiguity-answer`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: true or false. Question: A philosopher can embrace ambiguity and still reason rigorously. Answer:"}
+{"type":"text","text":"  doppler: true"}
+{"type":"text","text":"  tjs: True"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`philosophy-vague-useful-answer`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: true or false. Question: A concept can be vague and still useful. Answer:"}
+{"type":"text","text":"  doppler: true"}
+{"type":"text","text":"  tjs: True"}

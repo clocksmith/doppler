@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Artifact Storage",
+  "intro": "Component: `doppler.runtime-source.storage`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Persist, retrieve, verify, and transport artifact bytes through explicit storage contexts and integrity contracts."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns storage backends, artifact contexts, shard retrieval, downloads, exports, quotas, and persisted inventory.\n- Does not own artifact interpretation, inference behavior, or silent model substitution."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- OPFS, IndexedDB, memory, file, and HTTP artifact storage mechanisms.\n- Source storage context construction consumes neutral format metadata directly, without importing source preparation or host tooling.\n- Scoped reads and download writers retain one backend/model and manifest; closing or cancelling a session never changes another session's selection.\n- HTTP acquisition is owned here. Optional peer transports are supplied by a host, never imported from orchestration tooling."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Artifact locations, validated identities, shard metadata, integrity policy, and backend configuration.\n- Output: Verified byte ranges and lifecycle-bound [artifact storage contexts](artifact-storage-context.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Storage and GPU execution remain orthogonal.\n- Retrieved bytes preserve declared artifact identity and integrity status.\n- Missing, stale, or mismatched artifacts fail visibly."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Backend, shard, download, integrity, close, and range-read tests pass.\n- Evidence: [storage tests](../../tests/storage)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Parsing model semantics or deciding which artifact an application should trust."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

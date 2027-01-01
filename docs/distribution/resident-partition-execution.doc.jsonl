@@ -1,0 +1,423 @@
+{"type":"document","version":1,"sha256":"feed3f32991f8ad4b3c99584395f9c208067e1028368951d8b518956d5a1a2ea","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Resident partition execution"}
+{"type":"break"}
+{"type":"text","text":"Doppler executes assigned transformer layers through the same loader and declared"}
+{"type":"text","text":"GPU kernels used for unsplit inference. The public `dopplerx/partitions` source"}
+{"type":"text","text":"entry exposes resident factories, layer-plan contracts, verified piece storage,"}
+{"type":"text","text":"and device allocation observations. This guide describes implemented behavior;"}
+{"type":"text","text":"implementation alone does not establish distributed release qualification."}
+{"type":"text","text":"The published `dopplerx@0.1.7` archive exposes this entry (`./partitions` in its"}
+{"type":"text","text":"`package.json` exports). Under the former package name, the `doppler-gpu` 0.6.1"}
+{"type":"text","text":"archive did not."}
+{"type":"break"}
+{"type":"text","text":"Doppler owns numerical execution, resident weights, and attempt execution state."}
+{"type":"text","text":"Reploid owns discovery, grants, placement, transfer, readiness, conversations,"}
+{"type":"text","text":"and retries; see the [consumer acceptance contract](https://github.com/clocksmith/reploid/blob/main/docs/chat-mvp.md#resident-integration-contract)."}
+{"type":"text","text":"The [September 27 local diagnostic](../../reports/resident-partitions/20260927/README.md)"}
+{"type":"text","text":"and [session checkpoint](../../reports/resident-partitions/20260927-session-checkpoint/README.md)"}
+{"type":"text","text":"retain their historical source and incomplete acceptance boundaries. Their former"}
+{"type":"text","text":"next-action lists are not current implementation status."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Implemented public session boundary"}
+{"type":"break"}
+{"type":"text","text":"`createResidentPartitionFactory({ openCapsule, capsuleOptions })` delegates to the"}
+{"type":"text","text":"normal verified Capsule opener with explicit host trust. Opening supplies model"}
+{"type":"text","text":"and executable identity, partition plan/hash/index, participant identity,"}
+{"type":"text","text":"generation settings, allocation limits, and an abort signal. The returned"}
+{"type":"text","text":"session exposes `getDescriptor()`, `tokenize()`, `executeGroup0()`,"}
+{"type":"text","text":"`executeGroup1()`, `getRecoveryCapabilities()`, `closeAttempt()`, and `close()`."}
+{"type":"break"}
+{"type":"text","text":"Consumers import resident descriptors, identities, limits, step requests/results,"}
+{"type":"text","text":"tokenization requests/results and metrics as types from `dopplerx/partitions`."}
+{"type":"text","text":"These are the computation contract; applications retain their own grant,"}
+{"type":"text","text":"reservation and transport-envelope types. `getDescriptor()` includes the accepted"}
+{"type":"text","text":"`generationDigest` and a live `ready: boolean`. Narrowing readiness to `true`"}
+{"type":"text","text":"requires validating the descriptor against the accepted model, plan, index,"}
+{"type":"text","text":"layer range and generation configuration. Package version, exported API,"}
+{"type":"text","text":"resident readiness and signed model qualification are separate checks."}
+{"type":"break"}
+{"type":"text","text":"Opening creates the stage's GPU compute pipelines before it reports ready, so a"}
+{"type":"text","text":"provider compile failure or crash happens at opening instead of during an answer."}
+{"type":"text","text":"For the paired program the set comes from the resolved execution plan, kernel"}
+{"type":"text","text":"path, rules and loaded weight encodings. It covers the embedding gather, every"}
+{"type":"text","text":"assigned layer's prefill chunks and decode, and the output head. Q/K head norms"}
+{"type":"text","text":"use the programs the graph's `q_norm` and `k_norm` steps declare, through the"}
+{"type":"text","text":"resolver their dispatch calls. Graphs without those steps use the interim program"}
+{"type":"text","text":"in the [conversion contract](../conversion-runtime-contract.md#paired-qk-head-normalization-steps)."}
+{"type":"text","text":"Pipelines are created one at a time on the stage device, within the host's"}
+{"type":"text","text":"required `limits.maxPreparationMs`. Nothing in Doppler supplies that bound."}
+{"type":"break"}
+{"type":"text","text":"While preparation runs, the opener's `onLoadProgress` port receives"}
+{"type":"text","text":"`{ phase: 'pipelines', status, prepared, total, key, elapsedMs, startedAt,"}
+{"type":"text","text":"maxDurationMs, outstanding, complete }`. Signed openings pass it in the Capsule"}
+{"type":"text","text":"options; the manifest lane takes it as a factory option. `status` is"}
+{"type":"text","text":"`preparing`, `cancelling`, `cancelled`, `timed-out`, `failed` or `prepared`."}
+{"type":"break"}
+{"type":"text","text":"A started provider creation cannot be interrupted. Abort, or exceeding the"}
+{"type":"text","text":"bound, starts no further creation and is reported at once (`cancelling`, or"}
+{"type":"text","text":"`timed-out` with an `error`), with `outstanding: true`. The opening keeps"}
+{"type":"text","text":"ownership and settles only after that creation settles. Abort then rejects with"}
+{"type":"text","text":"its reason. The bound rejects with `DOPPLER_RESIDENT_PREPARATION_TIMEOUT`, naming"}
+{"type":"text","text":"the pipeline in progress. A failed creation rejects with an error naming the"}
+{"type":"text","text":"pipeline. None of these report ready."}
+{"type":"break"}
+{"type":"text","text":"`getDescriptor().pipelinePreparation` (`doppler.resident-pipeline-preparation/v1`)"}
+{"type":"text","text":"reports `count`, `durationMs`, the shader, entry point, constants and program"}
+{"type":"text","text":"roles of each pipeline, and any `lazy` scope. Scalar resident programs, and"}
+{"type":"text","text":"paired stages outside the declared structure, are reported in `lazy` with"}
+{"type":"text","text":"`complete: false`. Their pipelines are still created on first use. Preparation"}
+{"type":"text","text":"does not qualify compile time or numerics on any provider."}
+{"type":"break"}
+{"type":"text","text":"Each full attempt identity owns independent KV and recurrent state, continuation,"}
+{"type":"text","text":"sequence position, generation context, and decoder. Calls validate identity,"}
+{"type":"text","text":"step ordering, context bounds, activation shape/dtype, and generation settings."}
+{"type":"text","text":"Group 0 embeds token IDs and returns activation bytes; group 1 computes logits,"}
+{"type":"text","text":"samples with the bound settings and authorized token context, and returns token,"}
+{"type":"text","text":"decoded delta, completion reason, continuation, and observations. Final stopping"}
+{"type":"text","text":"flushes the incremental decoder. A failed attempt is retired; restart it from"}
+{"type":"text","text":"its prompt rather than inventing a missing recurrent prefix."}
+{"type":"break"}
+{"type":"text","text":"Paired intermediate execution has a distinct boundary identity. A version-two"}
+{"type":"text","text":"layer plan declares `activationPrecision: 'two-f32'`, `activationComponents: 2`,"}
+{"type":"text","text":"and `activationElementStrideBytes: 8`, with `activationDtype: 'f32'`. Its tensor"}
+{"type":"text","text":"contracts and version-two activation frames declare `precision: 'two-f32'`,"}
+{"type":"text","text":"`components: 2`, and `elementStrideBytes: 8`. Shape remains logical"}
+{"type":"text","text":"`[batchSize, seqLen, hiddenSize]`; the contiguous payload stores each high F32"}
+{"type":"text","text":"word immediately followed by its low F32 word. No JavaScript tensor conversion"}
+{"type":"text","text":"occurs. The immutable resolved session must explicitly select matching"}
+{"type":"text","text":"`intermediatePrecision`; the bound execution plan must independently declare"}
+{"type":"text","text":"matching paired precision, component count, and stride. A requested session alone"}
+{"type":"text","text":"cannot enable paired execution with scalar kernels. Signed plan digests, byte allowances, and program-load"}
+{"type":"text","text":"identities therefore distinguish this path. Public logits remain F32."}
+{"type":"break"}
+{"type":"text","text":"Existing version-one F32/F16 plan hashes and frames are unchanged. A paired frame"}
+{"type":"text","text":"cannot be downgraded to version one or accepted with missing/mismatched precision,"}
+{"type":"text","text":"component count, stride, or byte length. Partition chunking preserves all words;"}
+{"type":"text","text":"its input/output allowance counts eight bytes per logical paired element."}
+{"type":"text","text":"These contract and ownership checks do not qualify the new arithmetic, a model,"}
+{"type":"text","text":"a signed artifact, or either physical distributed placement."}
+{"type":"break"}
+{"type":"text","text":"Closing an attempt settles pending work before releasing its state while retaining"}
+{"type":"text","text":"resident weights. Session close settles attempts and closes the owned program."}
+{"type":"text","text":"Submitted GPU commands are not interrupted by cancellation; a cancelled operation"}
+{"type":"text","text":"suppresses successful completion and retains resources until settlement."}
+{"type":"text","text":"These source mechanisms need exact-package lifecycle evidence on each claimed host."}
+{"type":"break"}
+{"type":"text","text":"`createManifestResidentPartitionFactory({ manifest, manifestIdentity,"}
+{"type":"text","text":"runtimeConfig, createStorage })` is an explicit development lane. It requires a"}
+{"type":"text","text":"pinned manifest, exact digest, explicit runtime configuration, and injected"}
+{"type":"text","text":"verified artifact storage. It preserves numerical and allocation checks but does"}
+{"type":"text","text":"not claim signed Capsule or partition qualification. See the"}
+{"type":"text","text":"[public declarations](../../src/client/resident-partitions.d.ts) and"}
+{"type":"text","text":"[session contract](../../src/inference/pipelines/text/partitions/resident-partition-contract.d.ts)."}
+{"type":"break"}
+{"type":"text","text":"Resident Capsule opening requires a signed TargetPlan v2 qualification record"}
+{"type":"text","text":"for each assigned group on the observed surface. The record's"}
+{"type":"text","text":"`operation: \"residentPartition\"`, `partitionPlanHash`, `partitionIndex`,"}
+{"type":"text","text":"`comparedSteps`, `transcriptHash`, and evidence artifact bind that exact split"}
+{"type":"text","text":"to the signed plan. Whole-model `generate` evidence cannot authorize either"}
+{"type":"text","text":"group. The Capsule root checks this record before constructing a program; the"}
+{"type":"text","text":"model host supplies the pure manifest-bound allocation validator through a"}
+{"type":"text","text":"port, keeping the root independent of the inference executor."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Ordered N-stage plan contract"}
+{"type":"break"}
+{"type":"text","text":"For JSON-controlled cuts, use"}
+{"type":"text","text":"`createOrderedLayerPartitionPlanFromManifest(manifest, request)` from"}
+{"type":"text","text":"`dopplerx/partitions`. The request declares only `splitLayers`,"}
+{"type":"text","text":"`activationDtype`, `activationPrecision`, and optional `adapterIdentities`."}
+{"type":"text","text":"Model dimensions come from the manifest; overrides and unknown request fields"}
+{"type":"text","text":"are rejected. The repository's offline preparation tool writes the complete"}
+{"type":"text","text":"plan, plan hash and exact manifest identity without loading a GPU:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/compile-layer-partition-plan.js --manifest /models/model/manifest.json \\"}
+{"type":"code","text":"  --config examples/partitions/flash-next-three-stage.json --out /tmp/plan.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The [example requests](../../examples/partitions/) cover 27B with two stages,"}
+{"type":"text","text":"35B with four, and Flash-Next with three. Cuts remain fixed within an attempt;"}
+{"type":"text","text":"hosts may place or replicate those stages independently. Preparing a different"}
+{"type":"text","text":"cut creates a different plan identity, not permission to migrate active state."}
+{"type":"break"}
+{"type":"text","text":"Flash-Next derives `residualStreams` from `inference.hyperConnections`. Its"}
+{"type":"text","text":"model width remains 2,560, while each boundary carries four streams (10,240 F32"}
+{"type":"text","text":"values per position). Each attempt owns only its assigned QSA, PLE, KV and"}
+{"type":"text","text":"recurrent state. The final stage alone applies the root mixer and output head."}
+{"type":"text","text":"Scalar F32 MoE stages use the original expert identities and routing; paired"}
+{"type":"text","text":"MoE and Flash-Next adapter/speculative combinations remain rejected."}
+{"type":"break"}
+{"type":"text","text":"Partition runtime configuration must set whole-model"}
+{"type":"text","text":"`shared.kernelWarmup.warmGeneration` to `null`. A configured whole-model warm-up"}
+{"type":"text","text":"is rejected before weight materialization rather than trying to execute absent"}
+{"type":"text","text":"layers. Resident pipeline preparation remains a separate stage-local mechanism."}
+{"type":"break"}
+{"type":"text","text":"The [physical control](../../tests/integration/ordered-split-physical.test.js)"}
+{"type":"text","text":"compares the whole program with serialized ordered boundaries under identical"}
+{"type":"text","text":"weights and configuration. Its retained results are in"}
+{"type":"text","text":"[ordered Qwen evidence](../../reports/ordered-qwen-partitions-20261109/README.md)."}
+{"type":"text","text":"Same-device agreement does not establish independent accuracy, cross-device"}
+{"type":"text","text":"numerics, signed opening, or public availability."}
+{"type":"break"}
+{"type":"text","text":"`createOrderedLayerPartitionPlan({ modelId, numLayers, hiddenSize, vocabSize,"}
+{"type":"text","text":"splitLayers, activationDtype, activationPrecision })` creates the opt-in"}
+{"type":"text","text":"`doppler.layer-partition-contract/v3` geometry contract. `splitLayers` explicitly"}
+{"type":"text","text":"lists strictly increasing interior layer boundaries. `stageCount` and ordered"}
+{"type":"text","text":"`partitions` cover every original layer exactly once. Only the first stage owns"}
+{"type":"text","text":"embedding and only the last owns the LM head; intermediate stages consume and"}
+{"type":"text","text":"produce the same activation layout. Scalar and paired layouts remain distinct."}
+{"type":"break"}
+{"type":"text","text":"`validateOrderedLayerPartitionPlan(manifest, plan)` reconstructs the complete"}
+{"type":"text","text":"canonical shape against the model and rejects gaps, overlaps, reordered stages,"}
+{"type":"text","text":"changed roles/layouts and unknown fields. `hashLayerPartitionPlan()` validates"}
+{"type":"text","text":"v3 before hashing it. Existing v1/v2 constructors, hashes and activation frame"}
+{"type":"text","text":"schemas remain unchanged. Plans contain model geometry, not participant IDs,"}
+{"type":"text","text":"replica selection, transport authority, or a throughput claim."}
+{"type":"break"}
+{"type":"text","text":"The pinned-manifest resident lane accepts validated v3 allocations and exposes"}
+{"type":"text","text":"`executeStage(request)`. Entry consumes `inputTokenIds`; intermediate/final"}
+{"type":"text","text":"stages also consume a decoded `activation` tensor. Requests bind `partitionIndex`,"}
+{"type":"text","text":"`step`, `tokenPosition`, `inputTokenCount`, `generation`, `generationDigest`,"}
+{"type":"text","text":"`maxTokens`, `continuation`, and `signal`. Use the public"}
+{"type":"text","text":"`hashPartitionGeneration(generation)` to compute the exact canonical resolved"}
+{"type":"text","text":"generation digest; application fingerprints are not interchangeable with it."}
+{"type":"break"}
+{"type":"text","text":"The library-owned `doppler.resident-partition-attempt/v2` identity binds model,"}
+{"type":"text","text":"plan, thread, attempt, requester, placement generation and ordered stage rows"}
+{"type":"text","text":"`{ index, participantId, transportId, residentId, executionId }`. These fields"}
+{"type":"text","text":"bind continuity; applications separately authenticate transport and grants."}
+{"type":"text","text":"The host maps its route identity explicitly at this boundary. Descriptors use"}
+{"type":"text","text":"`doppler.resident-partition/v2` and include `stageCount`. Nonfinal calls return"}
+{"type":"text","text":"activation bytes and a private continuation; only the final stage samples and"}
+{"type":"text","text":"decodes. Results echo identity/index/step/position. Attempt state and cancellation"}
+{"type":"text","text":"remain private. Legacy `executeGroup0/1` reject ordered allocations."}
+{"type":"break"}
+{"type":"text","text":"The existing numerical layer/cache owners are reused. CPU tests cover actual"}
+{"type":"text","text":"admission, resident sequencing/sampling/decoding and loader selection for 2, 3,"}
+{"type":"text","text":"4 and 7 stages; numerical layers/readback are injected in those CPU controls."}
+{"type":"text","text":"They do not prove physical GPU or remote transport operation. Legacy (v1) signed"}
+{"type":"text","text":"TargetPlan qualification records restrict resident indices to 0/1. Ordered plans"}
+{"type":"text","text":"use the v2 records in [Ordered signed qualification](#ordered-signed-qualification);"}
+{"type":"text","text":"that admission is structural, and N-stage signed opening still needs genuine"}
+{"type":"text","text":"exact-plan physical evidence."}
+{"type":"text","text":"Canonical target/cursor commits and speculative proposals reject v3 allocations"}
+{"type":"text","text":"until their ordered commit contract is implemented. Replica scheduling, throughput,"}
+{"type":"text","text":"physical concurrency, recovery and all provider combinations remain separate"}
+{"type":"text","text":"acceptance boundaries."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Signed selective acquisition"}
+{"type":"break"}
+{"type":"text","text":"An explicitly prepared Capsule may set `program.pieceIndexArtifactId` to an"}
+{"type":"text","text":"artifact with role `piece-index`. Its bytes use the existing"}
+{"type":"text","text":"`doppler.verified-pieces/v1` format and bind the exact signed manifest digest."}
+{"type":"text","text":"The Capsule signature covers this reference and artifact identity. The existing"}
+{"type":"text","text":"`tools/build-verified-piece-index.js` producer checks complete source shard hashes"}
+{"type":"text","text":"before producing piece hashes; a host cannot supply an unsigned replacement index."}
+{"type":"break"}
+{"type":"text","text":"Only resident opening with matching signed partition qualification enables this"}
+{"type":"text","text":"path. The host supplies `artifactStore.readArtifactRange(artifact, offset, length,"}
+{"type":"text","text":"options)` for complete requested pieces. Doppler snapshots and hashes each piece"}
+{"type":"text","text":"before returning any range, checks coverage and signed shard identities, and"}
+{"type":"text","text":"limits piece size by the host's acquisition policy. No unrelated shard-tail probe"}
+{"type":"text","text":"or whole-shard acquisition is required. An absent index, and every ordinary"}
+{"type":"text","text":"nonresident opening, preserve complete artifact verification."}
+{"type":"break"}
+{"type":"text","text":"`session.verification.artifactVerificationScope` is `resident-pieces` on this"}
+{"type":"text","text":"path. `artifactReceipts` contains only completely hashed metadata artifacts;"}
+{"type":"text","text":"`pieceVerification` identifies the signed index and authenticated piece ranges"}
+{"type":"text","text":"actually acquired during preparation (`observation: 'resident-opening'`). This"}
+{"type":"text","text":"frozen opening snapshot is not a live execution counter. Every later read still"}
+{"type":"text","text":"authenticates its pieces. These receipts do not claim full weight-shard hashing."}
+{"type":"text","text":"Incomplete verification is never written to the whole-closure verification cache."}
+{"type":"text","text":"Storage closure aborts owned reads and settles their wrappers, including when a"}
+{"type":"text","text":"host source ignores cancellation. It does not wait for an uncooperative source."}
+{"type":"break"}
+{"type":"text","text":"This is an additive schema field and artifact role, shared by Capsule v2/v3."}
+{"type":"text","text":"Older consumers reject new records rather than silently ignoring the integrity"}
+{"type":"text","text":"mode. Existing records remain compatible. New signed records are not generated,"}
+{"type":"text","text":"qualified, selected, or published automatically. The"}
+{"type":"text","text":"[synthetic opening controls](../../tests/runtime/resident-piece-acquisition.test.js)"}
+{"type":"text","text":"prove acquisition and rejection contracts; they do not establish physical model"}
+{"type":"text","text":"qualification or release acceptance."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recovery capability contract"}
+{"type":"break"}
+{"type":"text","text":"`getRecoveryCapabilities()` returns an immutable `ResidentRecoveryCapabilities`"}
+{"type":"text","text":"through `dopplerx/partitions`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  schema: 'doppler.resident-recovery/v1',"}
+{"type":"code","text":"  inputReplay: false,"}
+{"type":"code","text":"  checkpointExport: false,"}
+{"type":"code","text":"  checkpointImport: false,"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"These are capability facts, not configurable switches or grants. This initial"}
+{"type":"text","text":"implementation supports none of the declared recovery operations. Capsule"}
+{"type":"text","text":"opening rejects missing resident methods, unsupported descriptor/recovery"}
+{"type":"text","text":"versions, missing capability fields and enabled recovery claims. Upgrading the"}
+{"type":"text","text":"consumer requires the matching archive; an older resident without this method"}
+{"type":"text","text":"does not satisfy the new interface. The resident descriptor retains its existing"}
+{"type":"text","text":"schema, generation digest and live boolean readiness."}
+{"type":"break"}
+{"type":"text","text":"A continuation's nonce, step and position bind in-memory state in its original"}
+{"type":"text","text":"attempt. Process loss cannot export that state; a lost device or closed session"}
+{"type":"text","text":"rejects execution. A replacement resident rejects a foreign continuation even"}
+{"type":"text","text":"when its position is rewritten to the initial step. Restart means a new attempt"}
+{"type":"text","text":"from approved inputs, not appending to the prior partial output invisibly."}
+{"type":"break"}
+{"type":"columns","cells":[" Operation "," Owner and current boundary "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Artifact resume "," Existing acquisition/storage path resumes verified model bytes. "]}
+{"type":"row","cells":[" Outcome replay "," Reploid may redeliver committed job outputs under current authorization. "]}
+{"type":"row","cells":[" Restart "," Reploid creates a new assignment/attempt; Doppler executes fresh state. "]}
+{"type":"row","cells":[" Input replay "," Unsupported reconstruction from committed inputs/tokens. "]}
+{"type":"row","cells":[" Checkpoint restore "," Unsupported import of serialized inference state. "]}
+{"type":"break"}
+{"type":"text","text":"Reploid owns attempt history, recovery authorization and placement changes."}
+{"type":"text","text":"Transport interruption never establishes computation completion or resource"}
+{"type":"text","text":"settlement. Portable checkpoints and expansion beyond the existing partitions"}
+{"type":"text","text":"remain separate capabilities. Contract tests use synthetic execution and cannot"}
+{"type":"text","text":"replace physical numerical or lifecycle qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current numerical boundary"}
+{"type":"break"}
+{"type":"text","text":"`createPipeline(manifest, { partition: { plan, index }, ...contexts })` uses the"}
+{"type":"text","text":"existing partial weight loader and allocates only its assigned KV layers. Cache"}
+{"type":"text","text":"layout is resolved against the complete model before allocation is narrowed."}
+{"type":"text","text":"Original layer indices remain authoritative for weights, attention, and RoPE."}
+{"type":"text","text":"Mixed geometry, shared KV and non-contiguous resolved cache layouts currently"}
+{"type":"text","text":"fail closed for partition allocation."}
+{"type":"break"}
+{"type":"text","text":"`partition-execution.js` runs under the existing `runPipelineOperation` lease."}
+{"type":"text","text":"Group A embeds token IDs and returns owned activation bytes. Group B uploads"}
+{"type":"text","text":"those bytes, executes its layers, and returns owned GPU logits. Existing"}
+{"type":"text","text":"embedding, layer, normalization and logits kernels perform the computation."}
+{"type":"text","text":"No model names, CPU tensor fallback, whole-model fallback, or production tuning"}
+{"type":"text","text":"switch chooses the split. Precision must match the resolved plan."}
+{"type":"break"}
+{"type":"text","text":"The caller owns the sequence position, cache and returned logits buffer. It must"}
+{"type":"text","text":"release the logits and retire the attempt after execution failure: recording may"}
+{"type":"text","text":"already have advanced cache metadata. This low-level API is not a security or"}
+{"type":"text","text":"concurrency boundary and must not be passed directly to Reploid as a resident."}
+{"type":"text","text":"Legacy GPU execution stays serialized. The executor checks cancellation before"}
+{"type":"text","text":"dispatch, between layers, after completion and after readback; submitted work"}
+{"type":"text","text":"settles before its temporary resources are released."}
+{"type":"break"}
+{"type":"text","text":"Admission allows token-only causal incremental full, sliding, and linear attention."}
+{"type":"text","text":"Linear attention requires its recurrent state to exist and match the sequence"}
+{"type":"text","text":"position before dispatch. MoE, shared KV, per-layer inputs, adapters, multimodal"}
+{"type":"text","text":"inputs, cross-layer normalization fusion, and finiteness fallback transitions"}
+{"type":"text","text":"are rejected. Token-only use of a model with additional modality capabilities is"}
+{"type":"text","text":"not the same as qualifying its multimodal inputs."}
+{"type":"text","text":"The retained numerical evidence covers only the exact artifact and precision"}
+{"type":"text","text":"specified in its report."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Physical evidence and remaining acceptance"}
+{"type":"break"}
+{"type":"text","text":"The [2026-10-09 recovery investigation](../../artifacts/recovery-20261009/README.md)"}
+{"type":"text","text":"(source candidate `d8a17066`, `doppler-gpu` 0.6.19, the package's former name)"}
+{"type":"text","text":"retains operator captures, independent calculations, exact archive identities,"}
+{"type":"text","text":"and two-physical-GPU comparisons. Retained package comparisons still exceed the"}
+{"type":"text","text":"frozen 0.001 tolerance; the owning report records exact candidates and failure"}
+{"type":"text","text":"outcomes. Bounded operator agreement is diagnostic evidence, not package"}
+{"type":"text","text":"promotion. Do not infer acceptance from selected-token agreement alone or from"}
+{"type":"text","text":"an earlier candidate's outcome."}
+{"type":"break"}
+{"type":"text","text":"Remaining integration acceptance must bind one ordinary package pair to both"}
+{"type":"text","text":"physical placements, unchanged model/input/precision/reference requirements,"}
+{"type":"text","text":"and the declared memory ceiling. Exercise failed opening, denial, successful"}
+{"type":"text","text":"reuse, concurrent attempts, isolated cancellation, contributor loss and restart,"}
+{"type":"text","text":"retained weights, and normal application completion. Reploid's requester must"}
+{"type":"text","text":"acquire no weights for this integration. Verify selective acquisition separately"}
+{"type":"text","text":"from partial GPU materialization. Compare task quality separately against unsplit"}
+{"type":"text","text":"execution with identical bytes and settings. No numerical threshold is changed"}
+{"type":"text","text":"by a documentation update."}
+{"type":"break"}
+{"type":"text","text":"Partial materialization does not establish selective acquisition. Verification"}
+{"type":"text","text":"can read an entire shared shard. Tied embeddings can be required by both"}
+{"type":"text","text":"partitions. Allocation totals are runtime-owned bytes, not physical VRAM."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Device allocation budgets and observations"}
+{"type":"break"}
+{"type":"text","text":"The public partitions entry exposes `configureDeviceMemoryBudget({maxBytes})`"}
+{"type":"text","text":"and `inspectDeviceMemory()`. Configure the host's positive byte ceiling before"}
+{"type":"text","text":"opening a model (`null` explicitly disables the ceiling). Every GPUBuffer on"}
+{"type":"text","text":"that Doppler device counts, including direct weight/cache allocations, pooled"}
+{"type":"text","text":"buffers, uniforms, staging and loading temporaries. Allocation fails before the"}
+{"type":"text","text":"native call when it would exceed the ceiling. Changing an active finite ceiling"}
+{"type":"text","text":"requires releasing the existing allocations. This is a GPUBuffer allocation"}
+{"type":"text","text":"budget, not physical VRAM, process RSS, driver, shader or JavaScript heap accounting."}
+{"type":"break"}
+{"type":"text","text":"Snapshots retain live and peak bytes, denied allocations, and labeled current"}
+{"type":"text","text":"allocations. Resident preparation identifies loaded weight buffers; attention and"}
+{"type":"text","text":"recurrent state labels remain separately visible. Other allocations include RoPE,"}
+{"type":"text","text":"fused weights and reusable temporaries; the detailed labels distinguish them."}
+{"type":"text","text":"Resident sessions release the unused opening KV cache; every attempt still owns"}
+{"type":"text","text":"its independent cache and recurrent state."}
+{"type":"break"}
+{"type":"text","text":"Partition steps report wall durations for encoding, submission/wait, upload,"}
+{"type":"text","text":"activation/logit readback and sampling. Encoding includes upload; GPU kernel"}
+{"type":"text","text":"measurements are a subset of execution, never an additive latency bucket."}
+{"type":"text","text":"`runtime.shared.debug.profiler.enabled` enables timestamp observations when the"}
+{"type":"text","text":"device supports them. Absent GPU timestamps stay null. Peer waiting and transport"}
+{"type":"text","text":"remain the application's responsibility. Performance observations do not change"}
+{"type":"text","text":"precision, token selection, context limits or continuation rules."}
+{"type":"break"}
+{"type":"text","text":"Paired operator wrappers preserve explicit Tensor representation (`precision: \"two-f32\"`, `components: 2`, `elementStrideBytes: 8`). Residual/scale/SiLU entry points do not infer this representation from a global session. Their paired paths reject mixed representations and unsupported clipping or row-split execution before dispatch. Full-shape scale/SiLU outputs preserve the input logical shape; an explicitly shorter prefix has shape `[count]`. Recorded failed outputs remain recorder-owned until cleanup. Operator qualification does not grant partition-plan or whole-model acceptance."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Explicit canonical ordinary transitions"}
+{"type":"break"}
+{"type":"text","text":"A source resident can opt in with allocation `canonicalGeneration: { policy,"}
+{"type":"text","text":"executionIdentity }`. The policy is the existing `doppler.generation-policy/v3`"}
+{"type":"text","text":"contract; its generation identity binds both fields. Omission preserves legacy"}
+{"type":"text","text":"execution. `getCanonicalGeneration()` returns the resolved immutable policy or"}
+{"type":"text","text":"null, and the descriptor carries `canonicalGenerationId` only for the explicit"}
+{"type":"text","text":"allocation. Mode mismatches reject before dispatch. Execution identity here is"}
+{"type":"text","text":"an admitted caller binding, not independently authenticated device evidence."}
+{"type":"break"}
+{"type":"text","text":"`admitCanonicalPrompt()` validates the effective token IDs and generation ID on"}
+{"type":"text","text":"each stage. Its admission-only result for zero output or a full accepted context"}
+{"type":"text","text":"has no cursor, model dispatch, or attempt cache. Executing attempts use"}
+{"type":"text","text":"`executeCanonicalGroup0()` / `executeCanonicalGroup1()` with an exact"}
+{"type":"text","text":"`generationId`, `baseCursorId`, existing continuation, input count and position."}
+{"type":"text","text":"The final stage delegates sampling, accepted decoding and cursor advancement to"}
+{"type":"text","text":"the existing canonical target-state owner. The input stage cannot execute its"}
+{"type":"text","text":"next step until `commitCanonicalTransition()` validates the selected token and logical successor against its own settled input"}
+{"type":"text","text":"and accepted history. Only B creates or advances output decoders. A preserves the"}
+{"type":"text","text":"target delta/output digest; the host must authenticate B’s commitment before this call."}
+{"type":"text","text":"That call runs no model work and does not manufacture transport authentication."}
+{"type":"text","text":"An altered decision interrupts the already-mutated attempt; it cannot be retried"}
+{"type":"text","text":"as an unmodified parent."}
+{"type":"break"}
+{"type":"text","text":"Both signed and manifest factories preserve this opt-in. The signed facade checks"}
+{"type":"text","text":"its returned capability, generation identity and descriptor, and retains the same"}
+{"type":"text","text":"current-execution/release checks around canonical methods. These contracts have"}
+{"type":"text","text":"CPU tests with simulated numerical ports; they do not establish physical"}
+{"type":"text","text":"canonical execution, authenticated stage acknowledgments or durable conversation"}
+{"type":"text","text":"publication. Those must be composed and qualified separately on exact bytes."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Ordered signed qualification"}
+{"type":"break"}
+{"type":"text","text":"An ordered plan requires `doppler.resident-partition-qualification/v2` reports"}
+{"type":"text","text":"and a frozen `doppler.resident-qualification-contract/v2`. The contract contains"}
+{"type":"text","text":"the exact v3 `partitionPlan`, its hash, manifest and graph identities, independent"}
+{"type":"text","text":"reference/evaluator identities, tolerance/step count, and ordered"}
+{"type":"text","text":"`stages: [{index, surface, providerIdentityHash}]`. Each report retains its observed"}
+{"type":"text","text":"`providerIdentity`; its canonical digest must match that stage's frozen provider."}
+{"type":"text","text":"The existing report validator checks the complete plan against the manifest,"}
+{"type":"text","text":"including ranges and activation layout, before comparing report bindings."}
+{"type":"break"}
+{"type":"text","text":"Rig retains the contract as `orderedContract` and the provider digest in each"}
+{"type":"text","text":"TargetPlan qualification record. Signing and TargetPlan validation require every"}
+{"type":"text","text":"stage exactly once for each contract. Runtime resident admission requires the"}
+{"type":"text","text":"exact plan and manifest; legacy v1 reports cannot authorize an ordered plan."}
+{"type":"text","text":"Existing two-stage report bytes and independently scoped qualification remain"}
+{"type":"text","text":"unchanged. This structural admission does not independently evaluate logits or"}
+{"type":"text","text":"qualify unobserved hardware. The retained two-stage physical producer is still"}
+{"type":"text","text":"v1 and cannot manufacture N-stage evidence from its old captures. N-stage"}
+{"type":"text","text":"physical capture, genuine report production, and signed host integration remain"}
+{"type":"text","text":"separate acceptance work. Canonical speculative execution remains unsupported"}
+{"type":"text","text":"for ordered resident plans."}

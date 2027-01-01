@@ -1,3 +1,5 @@
+import { readDocument } from '../../tools/document-view.js';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { WgslScanner } from 'wgsl_reflect/wgsl_reflect.module.js';
@@ -96,7 +98,7 @@ try {
     await echo(originalStruct(source, reflected.structName), reflected.structName, updates, expressions, `${config.operation}/${config.variant}`);
     fields += reflected.fields.length;
   }
-  const guide = await fs.readFile(new URL('../../docs/style/wgsl-style-guide.md', import.meta.url), 'utf8');
+  const guide = readDocument(fileURLToPath(new URL('../../docs/style/wgsl-style-guide.doc.jsonl', import.meta.url)));
   const exampleMatch = guide.match(/```wgsl\r?\n\/\/ uniform-layout-example\r?\n([\s\S]*?)```/);
   assert.ok(exampleMatch, 'WGSL style guide uniform-layout-example block');
   const example = exampleMatch[1];

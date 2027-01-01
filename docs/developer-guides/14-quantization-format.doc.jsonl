@@ -1,0 +1,63 @@
+{"type":"document","version":1,"sha256":"f57e05b7ee2d24ac655a61230d22c1d1f23803afc5f0316df6e03404128705b1","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a Quantization Format"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new weight quantization format from conversion through runtime execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Existing manifest quantization values and loader paths cannot represent the new format."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The work spans converter output, manifest metadata, loader logic, and runtime kernels."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Converter + loader + kernels + tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/manifest/converter.schema.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/manifest/manifest.schema.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/quantization-info.js`, `src/converter/conversion-plan.js`, and quantizer code under `src/converter/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Loader code under `src/loader/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Dequant or fused runtime kernels under `src/gpu/kernels/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel-path configs and any conversion configs that should use the new format"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Converter, kernel, and end-to-end tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Define the manifest and converter vocabulary for the new format."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Implement converter-side quantization info and emitted bytes."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Implement loader-side interpretation and runtime kernel support."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add or update conversion execution graphs and configs."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Add reference tests for conversion and dequant behavior."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Run one real convert plus debug or verify pass with a model that uses the new format."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:unit`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one convert plus debug or verify flow and confirm the converted model produces coherent output"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding the manifest string without teaching the loader and runtime how to consume it."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Emitting incomplete `quantizationInfo` metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reusing an existing execution graph whose assumptions do not match the new format."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Verifying byte layout only, without checking actual model output."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting browser verification when the runtime path depends on WebGPU kernels."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-model-family.md](composite-model-family.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../conversion-runtime-contract.md](../conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/manifest/converter.schema.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/manifest/manifest.schema.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/quantization-info.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/converter/quantizer.test.js`"}

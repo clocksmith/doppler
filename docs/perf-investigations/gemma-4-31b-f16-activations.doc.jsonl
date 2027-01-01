@@ -1,0 +1,116 @@
+{"type":"document","version":1,"sha256":"52e5d5d9d8b2d4a355f3e619c92d62b94bd0f84f80f0f0b8d60be8fa2cebf6f0","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Gemma 4 31B F16 Compute Target"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"This note tracks the experimental all-f16 compute target for"}
+{"type":"text","text":"`gemma-4-31b-it-text-q4k-ehf16-af16`."}
+{"type":"break"}
+{"type":"text","text":"The lane keeps the existing"}
+{"type":"text","text":"`gemma-4-31b-it-text-q4k-ehf16-af32` Q4K weight capsule and adds a sibling"}
+{"type":"text","text":"manifest variant for Doppler/WebGPU f16 activations. It does not mutate the"}
+{"type":"text","text":"af32 evidence lane, Qwen 3.6 receipts, or Doe/Cerebras claims."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime Contract"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profile:"}
+{"type":"text","text":"  `src/config/runtime/profiles/gemma4-31b-f16-activations-probe.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest variant:"}
+{"type":"text","text":"  `models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Weight capsule source:"}
+{"type":"text","text":"  `models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capability rule:"}
+{"type":"text","text":"  `src/rules/inference/capability-transforms.rules.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Transform:"}
+{"type":"text","text":"  `src/config/transforms/execution-graph-transforms.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Variant graph source:"}
+{"type":"text","text":"  `src/config/conversion/gemma4/gemma-4-31b-it-text-q4k-ehf16-af16.json`"}
+{"type":"break"}
+{"type":"text","text":"The transform applies only when the runtime requests f16 activation, math,"}
+{"type":"text","text":"accumulation, output, and KV cache dtypes, and the adapter reports both"}
+{"type":"text","text":"`shader-f16` and subgroups."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Routing"}
+{"type":"break"}
+{"type":"text","text":"Expected f16 routing:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Decode Q4 projections:"}
+{"type":"text","text":"  `fused_matmul_q4_multicol_f16a.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Prefill Q4 projections:"}
+{"type":"text","text":"  `fused_matmul_q4_widetile_f16a.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Decode attention:"}
+{"type":"text","text":"  `attention_decode_online_f16.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Sliding prefill attention:"}
+{"type":"text","text":"  `attention_small_f16.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Full-attention prefill:"}
+{"type":"text","text":"  `attention_head512_f16.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Final norm, lm_head, sampling:"}
+{"type":"text","text":"  f16 utility kernels"}
+{"type":"break"}
+{"type":"text","text":"`*_f16kv` attention kernels are not f16 activation kernels. They mean f32"}
+{"type":"text","text":"activations with f16 KV and should not appear in the resolved f16 lane."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Remaining Shader Work"}
+{"type":"break"}
+{"type":"text","text":"The selected Gemma 4 31B f16 route keeps f16 activation storage across the model"}
+{"type":"text","text":"path, with f16 internal arithmetic in prefill Q4K and utility kernels and f32"}
+{"type":"text","text":"internal accumulation in decode Q4K GEMV and attention kernels:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Q4K prefill projection reductions (f16 internal arithmetic):"}
+{"type":"text","text":"  `fused_matmul_q4_widetile_f16a.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Utility math:"}
+{"type":"text","text":"  `rmsnorm_f16.wgsl`, `rope_f16.wgsl`, `gelu_f16.wgsl`,"}
+{"type":"text","text":"  `residual_f16.wgsl`, `matmul_f16_tiled.wgsl`,"}
+{"type":"text","text":"  `matmul_gemv_subgroup_f16a.wgsl`, `sample_f16.wgsl`"}
+{"type":"break"}
+{"type":"text","text":"`fused_matmul_q4_multicol_f16a.wgsl` takes and gives f16 and accumulates in f32,"}
+{"type":"text","text":"matching the attention kernels `attention_decode_online_f16.wgsl`,"}
+{"type":"text","text":"`attention_small_f16.wgsl` and `attention_head512_f16.wgsl` (which also take and"}
+{"type":"text","text":"give f16 while computing scores and sums in f32). Until 0.2.18 the attention"}
+{"type":"text","text":"kernels summed in f16, where every weight below 2^-11 of the sum is lost: the"}
+{"type":"text","text":"output was off by several per cent at 1,000 tokens and the error grew with the"}
+{"type":"text","text":"context."}
+{"type":"break"}
+{"type":"text","text":"Uniform ABI fields and packed-weight decode helpers still carry f32-compatible"}
+{"type":"text","text":"host encodings where the surrounding API requires it; aside from"}
+{"type":"text","text":"`fused_matmul_q4_multicol_f16a.wgsl` (which keeps unpacked scales, mins, and"}
+{"type":"text","text":"accumulation in f32) and the f32-accumulating attention kernels above, the"}
+{"type":"text","text":"selected f16 shader entrypoints cast those values into the f16 lane before"}
+{"type":"text","text":"arithmetic."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Decode Evidence"}
+{"type":"break"}
+{"type":"text","text":"On the AMD RADV WebGPU surface used for this branch, the f16 decode path now"}
+{"type":"text","text":"passes the probe profile's `maxTokens=8` cap and a 16-token override that stops"}
+{"type":"text","text":"after nine generated tokens. The 16-token browser/WebGPU debug sample generated"}
+{"type":"text","text":"`The sky is a clear, bright blue.` with `activationDtype=f16`, `kvDtype=f16`,"}
+{"type":"text","text":"`batchSize=3`, and `readbackInterval=1`."}
+{"type":"break"}
+{"type":"text","text":"This debug sample is not retained as a committed receipt. Future committed"}
+{"type":"text","text":"reports for this lane belong under"}
+{"type":"text","text":"`reports/gemma-4-31b-it-text-q4k-ehf16-af16/` so they cannot be confused with"}
+{"type":"text","text":"the af32 or Qwen 3.6 evidence namespaces; none exists yet. The"}
+{"type":"text","text":"[Track 1 tracker](f16-lane-track-1-tracker.md) records the frozen-reference"}
+{"type":"text","text":"status on the same basis."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claim Boundary"}
+{"type":"break"}
+{"type":"text","text":"This branch makes the Doppler/WebGPU execution plan compile and route to f16"}
+{"type":"text","text":"kernels under an all-f16 session contract, with the probe profile capped to the"}
+{"type":"text","text":"passing decode batch geometry. The f16 manifest variant shares the af32 weight"}
+{"type":"text","text":"capsule through `weightsRef`, but it owns a distinct `manifestVariantId` and"}
+{"type":"text","text":"evidence namespace."}
+{"type":"break"}
+{"type":"text","text":"Doe/Cerebras stays pinned to"}
+{"type":"text","text":"`gemma-4-31b-it-text-q4k-ehf16-af32`. A Doppler bundle with"}
+{"type":"text","text":"`activationDtype=f16` must continue to fail closed in Doe until f16 CSL lowering"}
+{"type":"text","text":"is implemented."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Probe Command"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js debug \\"}
+{"type":"code","text":"  --config '{\"request\":{\"workload\":\"inference\",\"modelId\":\"gemma-4-31b-it-text-q4k-ehf16-af16\"},\"run\":{\"surface\":\"browser\",\"browser\":{\"channel\":\"chrome\",\"headless\":true,\"console\":true}}}' \\"}
+{"type":"code","text":"  --runtime-profile profiles/gemma4-31b-f16-activations-probe \\"}
+{"type":"code","text":"  --json"}
+{"type":"endCode","marker":"```"}

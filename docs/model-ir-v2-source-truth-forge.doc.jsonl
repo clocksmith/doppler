@@ -1,0 +1,283 @@
+{"type":"document","version":1,"sha256":"a17939a8314478b31522c96dc72e497bed6b236e71112e296247e0aacecf3792","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Heterogeneous ModelIR v2 and Source-Truth Rig"}
+{"type":"break"}
+{"type":"text","text":"This document defines the semantic and provenance contract for bringing an"}
+{"type":"text","text":"unfamiliar checkpoint into Doppler. It extends the immutable Capsule architecture"}
+{"type":"text","text":"in [ADR-0001](adr/0001-dual-hexagon-capsule-spine.md); it does not create a second"}
+{"type":"text","text":"runtime architecture."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Objective"}
+{"type":"break"}
+{"type":"text","text":"Rig must derive a faithful, compositional representation from pinned"}
+{"type":"text","text":"checkpoint truth. Run must consume only a signed implementation contract."}
+{"type":"text","text":"Neither side may use a model name as a substitute for semantics."}
+{"type":"break"}
+{"type":"text","text":"The governing plane boundary is:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON declares semantic truth, implementation policy, qualification scope,"}
+{"type":"text","text":"  and permitted session values."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JavaScript validates, binds, allocates, schedules, dispatches, and observes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL performs only the declared tensor computation over explicit bindings."}
+{"type":"break"}
+{"type":"text","text":"Every reachable shader is a content-addressed member of one TargetPlan kernel"}
+{"type":"text","text":"closure. A shader-byte or entry-point change therefore changes the TargetPlan"}
+{"type":"text","text":"and Capsule identity."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"ModelIR v2 shape"}
+{"type":"break"}
+{"type":"text","text":"ModelIR v2 is a component and block graph rather than a flat decoder"}
+{"type":"text","text":"configuration:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"ModelIR"}
+{"type":"code","text":"├── source identity and provenance"}
+{"type":"code","text":"├── components"}
+{"type":"code","text":"│   ├── text decoder"}
+{"type":"code","text":"│   ├── perception encoder"}
+{"type":"code","text":"│   ├── connector"}
+{"type":"code","text":"│   └── speculative drafter"}
+{"type":"code","text":"├── block classes"}
+{"type":"code","text":"│   ├── full attention"}
+{"type":"code","text":"│   ├── local attention"}
+{"type":"code","text":"│   ├── linear or recurrent attention"}
+{"type":"code","text":"│   └── dense or MoE FFN"}
+{"type":"code","text":"├── block schedules"}
+{"type":"code","text":"├── state spaces"}
+{"type":"code","text":"│   ├── KV state"}
+{"type":"code","text":"│   ├── recurrent state"}
+{"type":"code","text":"│   └── convolutional state"}
+{"type":"code","text":"├── tensor-role bindings"}
+{"type":"code","text":"├── entry points"}
+{"type":"code","text":"└── output heads"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Each block class owns its geometry, normalization, positional semantics,"}
+{"type":"text","text":"persistent state, tensor roles, and legal phases. A block schedule references"}
+{"type":"text","text":"classes; it does not copy one global attention contract across heterogeneous"}
+{"type":"text","text":"layers."}
+{"type":"break"}
+{"type":"text","text":"`stateSpaces` is always explicit. A stateless encoder declares `[]`; it must not"}
+{"type":"text","text":"invent KV or recurrent state to satisfy the schema. Missing, null, malformed, and"}
+{"type":"text","text":"unproven state descriptions remain invalid. This representation does not supply"}
+{"type":"text","text":"a lowering or qualify an executable implementation."}
+{"type":"break"}
+{"type":"text","text":"The implementation is validated by `src/config/model-ir-v2.js` and"}
+{"type":"text","text":"`src/config/schema/capsule/model-ir-v2.schema.json`. ModelIR v1 remains valid only for"}
+{"type":"text","text":"its homogeneous scope."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Provenance law"}
+{"type":"break"}
+{"type":"text","text":"Every semantic fact records:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an immutable source artifact;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a JSON pointer, source pointer, or tensor-header observation;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an attributable author;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a confidence class;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic validation status; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a disposition."}
+{"type":"break"}
+{"type":"text","text":"Only direct or deterministically derived facts whose validation passed and"}
+{"type":"text","text":"whose disposition is `accepted` may enter a signed ModelIR. Family inference,"}
+{"type":"text","text":"ambiguity, unsupported structure, and rejected proposals remain evidence, but"}
+{"type":"text","text":"they cannot be promoted as semantic truth."}
+{"type":"break"}
+{"type":"text","text":"`src/converter/source-truth-forge.js` applies this rule during intake."}
+{"type":"text","text":"`src/converter/lineage-lowering-forge.js` applies the same rule when a proven"}
+{"type":"text","text":"lineage template is reused. Template reuse is permitted only after explicit"}
+{"type":"text","text":"compatibility assertions pass against current source facts."}
+{"type":"break"}
+{"type":"text","text":"The source receipt retains the upstream semantic model identity. A lineage"}
+{"type":"text","text":"receipt derives a Capsule-bound ModelIR copy whose `modelId` identifies the"}
+{"type":"text","text":"materialized artifact while `sourceIdentity` and every semantic fact remain"}
+{"type":"text","text":"unchanged. Rig packages that receipt as `source-truth-evidence`, binds its"}
+{"type":"text","text":"artifact ID into the Capsule program, and verifies its bytes with the rest of the"}
+{"type":"text","text":"artifact closure."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Complete source topology and partial Capsule scope"}
+{"type":"break"}
+{"type":"text","text":"Rig preserves everything the source checkpoint contains. Product support is"}
+{"type":"text","text":"represented separately:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`components` and `blockSchedules` describe complete source topology."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`entryPoints[].status` states which paths have a valid lowering."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"TargetPlan qualification states the exact executable capability and target"}
+{"type":"text","text":"   envelope."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Capsule support scope publishes only those qualified entry points."}
+{"type":"break"}
+{"type":"text","text":"A text-only Capsule may therefore represent perception and drafter components"}
+{"type":"text","text":"while leaving their entry points unlowered. It may claim `text.generate`; it"}
+{"type":"text","text":"may not claim complete multimodal or speculative support."}
+{"type":"break"}
+{"type":"text","text":"Rig promotes `qualifiedEntryPoints` only after a Program Bundle carries a"}
+{"type":"text","text":"passed, exact source-token receipt on an explicit physical WebGPU surface. The"}
+{"type":"text","text":"promotion requires exactly one lowered generation entry point, so evidence for"}
+{"type":"text","text":"one path cannot silently qualify another."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Lowering and promotion"}
+{"type":"break"}
+{"type":"text","text":"Rig lowers semantics through reusable block capabilities. A lowering owns"}
+{"type":"text","text":"phase programs and supported state kinds; it cannot be selected because a"}
+{"type":"text","text":"checkpoint has a familiar name. Candidate proposals must be attributable."}
+{"type":"text","text":"Invalid candidates and losing valid candidates remain in the search receipt."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Candidate evaluation and ownership"}
+{"type":"break"}
+{"type":"text","text":"`src/converter/execution-candidate-forge.js` owns semantic candidate generation."}
+{"type":"text","text":"Its v2 search receipt retains every eligible candidate. `acceptedCandidate`"}
+{"type":"text","text":"without evaluation is a compatibility preview ordered by proposal score, not"}
+{"type":"text","text":"correctness qualification or measured optimization; `selectedCandidates` stays"}
+{"type":"text","text":"empty in that mode."}
+{"type":"break"}
+{"type":"text","text":"`src/converter/forge-candidate-evaluation.js` owns replayable evaluation and"}
+{"type":"text","text":"selection. The explicit contract follows"}
+{"type":"text","text":"`src/config/schema/runtime/forge-candidate-evaluation.schema.json`. It freezes candidate"}
+{"type":"text","text":"hashes, ModelIR, source/oracle reference, inputs, runtime/environment scope,"}
+{"type":"text","text":"cache/load policy, warmup/timed counts, rotation seed, complete output checks,"}
+{"type":"text","text":"metric units, directions, and nullable limits. Retain the bytes behind every"}
+{"type":"text","text":"digest, including source and oracle implementation, hardware/driver/provider"}
+{"type":"text","text":"record, and exact runtime package. A digest alone proves none of those facts."}
+{"type":"break"}
+{"type":"text","text":"Use `createForgeEvaluationSchedule()` to obtain the ordered attempts."}
+{"type":"text","text":"`runForgeCandidateEvaluation()` invokes a host-owned `runAttempt` adapter and"}
+{"type":"text","text":"retains raw observations through an awaited `onObservation` callback. The adapter"}
+{"type":"text","text":"owns execution, cache preparation, work counts, timing boundaries, cancellation,"}
+{"type":"text","text":"and cleanup; it must report observed scope and candidate identity, not simply"}
+{"type":"text","text":"copy requested identities. Failed attempts do not retry silently. Cancellation"}
+{"type":"text","text":"leaves unexecuted attempts visibly missing. Evidence-storage failure stops the"}
+{"type":"text","text":"runner. No observer may change the frozen contract or source reference."}
+{"type":"break"}
+{"type":"text","text":"`evaluateForgeCandidates()` replays retained observations without a GPU."}
+{"type":"text","text":"Incorrect outputs, incomplete arrays, scope drift, missing attempts, and breached"}
+{"type":"text","text":"limits exclude a candidate. Warmup outputs are checked but never timed. Order"}
+{"type":"text","text":"changes, duplicates, and unknown attempts fail the evaluation. No successful"}
+{"type":"text","text":"subset can replace the frozen population."}
+{"type":"break"}
+{"type":"text","text":"Selection is a conservative observed-range Pareto filter, per input case and"}
+{"type":"field","key":"metric","space":" ","value":"one candidate dominates another only when its worst observed value is"}
+{"type":"text","text":"no worse than the other's best everywhere and strictly better somewhere."}
+{"type":"text","text":"Overlapping ranges, ties, and latency/memory trade-offs retain alternatives."}
+{"type":"text","text":"These ranges are not confidence intervals or proof of general superiority."}
+{"type":"text","text":"Every receipt sets `claimAllowed` and `promotionAllowed` to false. Existing"}
+{"type":"text","text":"benchmark statistical controls, physical qualification, and human promotion"}
+{"type":"text","text":"remain separate; this filter does not replace them."}
+{"type":"break"}
+{"type":"text","text":"Pass the replay inputs as `evaluation` to semantic search or as"}
+{"type":"text","text":"`candidateEvaluation` to `runForgePipeline()`. The latter binds exactly the"}
+{"type":"text","text":"specialized TargetPlan hashes, preserves the selection receipt, and refuses"}
+{"type":"text","text":"signing if none survive. Existing execution-identity and qualification gates"}
+{"type":"text","text":"still run. Omitting evaluation keeps the existing closed-source-plan build"}
+{"type":"text","text":"without granting optimization credit."}
+{"type":"break"}
+{"type":"text","text":"The existing file-based Rig command accepts `--candidate-evaluation <path>`"}
+{"type":"text","text":"or `candidateEvaluationPath` in its JSON config. That JSON contains `contract`,"}
+{"type":"text","text":"`reference`, and ordered `observations`. The command returns the replayed"}
+{"type":"text","text":"`searchReceipt` and the input-file identity with its ordinary build receipt."}
+{"type":"text","text":"Keep the input and receipt together; neither is automatic public promotion."}
+{"type":"break"}
+{"type":"text","text":"Repository/host I/O remains in `src/tooling/model-capsule-rig.js`; compilation,"}
+{"type":"text","text":"semantic decisions, and this selection algorithm remain under `src/converter/`."}
+{"type":"text","text":"The architecture gate prevents the Rig algorithm from importing model-host"}
+{"type":"text","text":"composition or Capsule execution. This split is intentional, not two Rig engines."}
+{"type":"break"}
+{"type":"text","text":"Promotion requires:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a valid ModelIR v2 hash;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a closed semantic execution graph;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"content-addressed WGSL and artifact closure;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit dtype, layout, fusion, state, and memory policy;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic boundary and token evidence;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a named hardware/surface qualification envelope; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an observed initial execution identity v2 whose signed `programLoadPolicy`"}
+{"type":"text","text":"  uses policy schema v2 to recreate the qualified runtime session, compute"}
+{"type":"text","text":"  policy, and multi-token decode setting, then matches the TargetPlan before"}
+{"type":"text","text":"  first prefill dispatch."}
+{"type":"break"}
+{"type":"text","text":"`tools/run-program-bundle-reference.js --expected-transcript <path>` is the"}
+{"type":"text","text":"promotion gate from an upstream reference to a Program Bundle. It records the"}
+{"type":"text","text":"raw prompt-token comparison, the complete generated-token comparison, and the"}
+{"type":"text","text":"first mismatch. A mismatch report is retained, but no Program Bundle is"}
+{"type":"text","text":"emitted."}
+{"type":"break"}
+{"type":"text","text":"The Capsule compiler accepts these promoted inputs explicitly:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/rig-model-capsule.js \\"}
+{"type":"code","text":"  --program-bundle <program-bundle.json> \\"}
+{"type":"code","text":"  --model-ir-receipt <model-ir-receipt.json> \\"}
+{"type":"code","text":"  --initial-identity <physical-qualification-report.json> \\"}
+{"type":"code","text":"  --qualification-report <physical-qualification-report.json> \\"}
+{"type":"code","text":"  --release-manifest <capsule-release-v1.json> \\"}
+{"type":"code","text":"  --out <model.capsule.json>"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"For ModelIR v2, Rig refuses specialization unless identity v2 was observed"}
+{"type":"text","text":"before dispatch. Program Bundle reachability includes both phase-dispatched"}
+{"type":"text","text":"kernels and `execution.mechanismKernels`; recurrent and convolutional"}
+{"type":"text","text":"mechanisms therefore cannot execute outside the signed WGSL closure."}
+{"type":"break"}
+{"type":"text","text":"The observed identity binds the resolved graph, semantic-block mechanism"}
+{"type":"text","text":"kernels, dtype lane, fusion set, KV layout, memory policy, execution plan, and"}
+{"type":"text","text":"canonical resolved runtime-session digest. A later transition is still an"}
+{"type":"text","text":"error; initial equality and subsequent immutability are separate gates."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Campaigns"}
+{"type":"break"}
+{"type":"text","text":"Qwen3.8 is the lineage-acceleration campaign. It may reuse established Qwen"}
+{"type":"text","text":"semantics only where current checkpoint evidence confirms them. Changed block"}
+{"type":"text","text":"classes, recurrent state, geometry, and tensor roles must be independently"}
+{"type":"text","text":"derived."}
+{"type":"break"}
+{"type":"text","text":"Glimmer is the generalization campaign. Its complete source intake must pass"}
+{"type":"text","text":"through the same pipeline before execution work begins. Glimmer execution may"}
+{"type":"text","text":"add reusable component, block, state, or lowering vocabulary; it may not add a"}
+{"type":"text","text":"Glimmer-named Runtime branch. Glimmer tests whether the representation and"}
+{"type":"text","text":"lowering contracts describe architecture rather than one lineage."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Release evidence"}
+{"type":"break"}
+{"type":"text","text":"Each campaign retains:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source-intake and ModelIR receipts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generated, rejected, and accepted candidate counts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"unresolved facts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"human interventions;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"accepted code identity;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reference and Doppler transcripts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"first-divergence boundary captures when parity fails;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"qualification and signed-Capsule identity; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"elapsed publication-to-qualified-JavaScript measurement."}
+{"type":"break"}
+{"type":"text","text":"The north-star measures are publication-to-first-correct-signed-Capsule elapsed"}
+{"type":"text","text":"time and the number of human-authored semantic decisions required for the new"}
+{"type":"text","text":"architecture. A generated candidate count without retained rejection evidence"}
+{"type":"text","text":"does not measure Rig quality."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current evidence boundaries"}
+{"type":"break"}
+{"type":"text","text":"The permanent Gemma Capsule Runtime v0 golden slice is frozen by tag"}
+{"type":"text","text":"`pack-runtime-v0-gemma3-270m-golden` (tagged 2026-08-22, before Packs were"}
+{"type":"text","text":"renamed to Capsules; no `capsule-runtime-…` tag exists). Qwen3.8 `text.generate` now has a"}
+{"type":"field","key":"development-signed Capsule on physical Node WebGPU","space":" ","value":"the AMD/RADV receipt records"}
+{"type":"text","text":"128/128 exact greedy tokens, 824/824 verified artifacts, initial execution"}
+{"type":"text","text":"identity equality before prefill, and an unchanged TargetPlan digest. The"}
+{"type":"text","text":"Release-to-JavaScript receipt under `reports/model-ir-v2/` binds its candidate"}
+{"type":"text","text":"population, accepted code, unresolved source-publication time, explicit"}
+{"type":"text","text":"development signer, and evidence bytes. It does not establish browser, Apple,"}
+{"type":"text","text":"production-signing, multimodal, speculative, application, or Doe support."}
+{"type":"break"}
+{"type":"text","text":"Glimmer's deterministic lowerability audit now admits `text.generate`: the"}
+{"type":"text","text":"local- and full-attention block classes resolve to generic v2 lowerings, all"}
+{"type":"text","text":"required state kinds are implemented, and the semantic manifest lowering"}
+{"type":"text","text":"receipt binds the source facts, session policy, execution graph, and kernel"}
+{"type":"text","text":"digests without a Glimmer-named Runtime branch. The source ModelIR still records"}
+{"type":"text","text":"the original entry point as `unlowered`; the Capsule-bound ModelIR copy and"}
+{"type":"text","text":"lowering receipt are the separate evidence that an execution candidate exists."}
+{"type":"break"}
+{"type":"text","text":"Physical Node WebGPU candidate reports now exercise that lowering on AMD/RADV."}
+{"type":"text","text":"They are investigation evidence, not qualification: no retained candidate"}
+{"type":"text","text":"passes source-token parity. The BF16-storage candidate restores exact source"}
+{"type":"text","text":"tokens through generation index 6 and first diverges at index 7; the committed"}
+{"type":"text","text":"boundary comparisons remain diagnostic and `promotionEligible=false`."}
+{"type":"text","text":"`vision.encode` remains unlowered, and there is no qualified or signed Glimmer"}
+{"type":"text","text":"Capsule, browser evidence, application evidence, multimodal evidence, speculative"}
+{"type":"text","text":"evidence, or Doe evidence."}

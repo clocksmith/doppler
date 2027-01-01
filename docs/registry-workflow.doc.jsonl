@@ -1,0 +1,255 @@
+{"type":"document","version":1,"sha256":"543df3d369f1eaa316b5ac1fdb311dc36f4f1dfc15ea36c03e79dede2dee4233","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Registry Workflow"}
+{"type":"break"}
+{"type":"text","text":"This page covers Hugging Face registry validation, publication, and derived catalog checks."}
+{"type":"break"}
+{"type":"text","text":"For the end-to-end promotion workflow across repo metadata, external-volume RDRR storage, and Hugging Face hosting, use [model-promotion-playbook.md](model-promotion-playbook.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Architecture"}
+{"type":"break"}
+{"type":"text","text":"Three surfaces, one direction:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**External volume** (`$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/`) — source of truth for RDRR artifact bytes and local complete artifact directories."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**`models/catalog.json`** (repo) — source of truth for repo-visible model registry metadata: labels, aliases, lifecycle, artifact identity, benchmark mapping, benchmark evidence citations, quickstart/demo visibility, and HF coordinates."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**HF `clocksmith/rdrr`** — published subset generated from approved catalog entries and verified artifact directories."}
+{"type":"break"}
+{"type":"text","text":"`src/config/revocation-registry.json` is a deny-only overlay on these surfaces."}
+{"type":"text","text":"It can make a previously available identity unusable, but it cannot rewrite the"}
+{"type":"text","text":"artifact facts owned by the external volume or catalog."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"External volume scan → artifact-identity inventory (what's physically on disk)"}
+{"type":"code","text":""}
+{"type":"code","text":"models/catalog.json (repo model registry)"}
+{"type":"code","text":"  ↓ cross-validated against artifact identity"}
+{"type":"code","text":"  ↓ filtered + published to"}
+{"type":"code","text":"HF registry/catalog.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"For the full layer map, use"}
+{"type":"text","text":"[`developer-guides/config-source-of-truth.md`](developer-guides/config-source-of-truth.md#model-registry-management)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validate catalog and hosted registry"}
+{"type":"break"}
+{"type":"text","text":"Run the full catalog check before release, before demo deploy, and after any hosted catalog change:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run ci:catalog:check"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This runs:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run support:matrix:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run support:inventory:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run registry:hf:check`"}
+{"type":"break"}
+{"type":"text","text":"Run `npm run revocations:check` in the same release workflow. A matching"}
+{"type":"text","text":"revocation requires the catalog runtime lifecycle to be `revoked`, disables"}
+{"type":"text","text":"quickstart and demo visibility, and withdraws claimable downstream rows. See"}
+{"type":"text","text":"[Model and Artifact Revocation](revocation.md)."}
+{"type":"break"}
+{"type":"text","text":"Model IDs and aliases are arguments to the single registry-driven command:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run verify -- qwen3-0.8b"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"To run only the hosted registry validation:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run registry:hf:check"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"To probe live hosted manifests and sidecars as well:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run registry:hf:probe"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Validation guarantees:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every approved hosted entry has `hf.repoId`, `hf.revision`, and `hf.path`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every approved hosted entry carries artifact identity metadata:"}
+{"type":"text","text":"  `sourceCheckpointId`, `weightCapsuleId`, `manifestVariantId`,"}
+{"type":"text","text":"  `artifactCompleteness`, `runtimePromotionState`, and `weightsRefAllowed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the remote registry does not contain extra models outside the approved canonical hosted set"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"remote registry metadata matches the approved canonical hosted set"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"documented remote-only registry drift must be listed in `tools/policies/hf-registry-remote-drift-allowlist.json`"}
+{"type":"break"}
+{"type":"text","text":"`npm run registry:hf:probe` additionally verifies:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the remote manifest resolves"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the remote manifest artifact identity matches the approved catalog entry"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"each manifest declares shard filenames, positive sizes, and digests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"required sidecars such as tokenizer and tensor metadata resolve"}
+{"type":"break"}
+{"type":"text","text":"Before a release, and after publishing a manifest or adding a required field, also run:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run registry:by-name:published"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"It downloads the published manifest of every model that `load()` offers by name, or that the"}
+{"type":"text","text":"catalog calls verified, and sends it through the real load path as far as the tokenizer, without a"}
+{"type":"text","text":"GPU or weights. It fails when one is refused, or when its weight digests differ from the SHA-256"}
+{"type":"text","text":"that the hub lists. Digests that cannot be compared fail a model offered by name, unless the"}
+{"type":"text","text":"script names that exact manifest as an exception; for the others they are listed. It does not show"}
+{"type":"text","text":"that a model answers well. It needs the network, so CI does not run it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audit external volume artifact identity"}
+{"type":"break"}
+{"type":"text","text":"After adding or removing models on the external volume:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run artifact-identity:inventory -- --root $DOPPLER_EXTERNAL_MODELS_ROOT/rdrr --json --pretty"}
+{"type":"code","text":"npm run artifact-identity:check -- --root $DOPPLER_EXTERNAL_MODELS_ROOT/rdrr"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This scans manifests, shards, `weightsRef` links, catalog entries, and identity"}
+{"type":"text","text":"metadata without creating another registry file."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Publish a hosted model to Hugging Face"}
+{"type":"break"}
+{"type":"text","text":"The catalog fields the tool requires before it uploads anything are the"}
+{"type":"text","text":"promotion gate in"}
+{"type":"text","text":"[Model Promotion Playbook](model-promotion-playbook.md#7-verify-the-publish-tool-gate-before-publishing)."}
+{"type":"break"}
+{"type":"text","text":"Publish a canonically approved artifact directory and rebuild the remote `clocksmith/rdrr` registry from the approved hosted set in one workflow:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run registry:publish:hf -- \\"}
+{"type":"code","text":"  --model-id translategemma-4b-it-q4k-ehf16-af32 \\"}
+{"type":"code","text":"  --local-dir \"$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/translategemma-4b-it-q4k-ehf16-af32\""}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The publish workflow:"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"reads the model entry from `models/catalog.json` and checks the promotion gate"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"stages `manifest.json` and `origin.json` from the manifest directory, and"}
+{"type":"text","text":"   links every other file (shards, tokenizer, tensor metadata) from the shard"}
+{"type":"text","text":"   directory"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"uploads the staged artifact and captures the artifact commit SHA"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"rebuilds `registry/catalog.json` from the approved catalog subset, pinning the just-published revision"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"verifies the published manifest resolve URL"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"writes the new `hf.revision` back to `models/catalog.json`"}
+{"type":"break"}
+{"type":"text","text":"Source directories (`buildArtifactUploadPlan()` in `tools/publish-hf-registry-model.js`):"}
+{"type":"break"}
+{"type":"columns","cells":[" Source "," Flag "," Default "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Manifest directory (`manifest.json`, `origin.json`) "," `--local-dir <dir>` or `--local-root <root>` (`<root>/<model-id>`) "," `models/local/<model-id>` (repo-local cache) "]}
+{"type":"row","cells":[" Shard directory (all other files) "," `--shard-dir <dir>` or `--shard-root <root>` (`<root>/<model-id>`) "," `$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id>` "]}
+{"type":"break"}
+{"type":"text","text":"`models/local/` is a non-authoritative developer cache (see"}
+{"type":"text","text":"[models/GUIDE.md](../models/GUIDE.md)). For release publishing, pass"}
+{"type":"text","text":"`--local-dir` pointing at the external-volume artifact so the manifest and the"}
+{"type":"text","text":"shards come from the same canonical directory."}
+{"type":"break"}
+{"type":"text","text":"Dry run:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run registry:publish:hf -- \\"}
+{"type":"code","text":"  --model-id translategemma-4b-it-q4k-ehf16-af32 \\"}
+{"type":"code","text":"  --local-dir \"$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/translategemma-4b-it-q4k-ehf16-af32\" \\"}
+{"type":"code","text":"  --dry-run"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Dry-run validates the local manifest and all manifest-declared artifact files before it prints the upload plan."}
+{"type":"text","text":"In a manifest-only dry run, `shardDir` is `null` in the output because shard"}
+{"type":"text","text":"staging is skipped; a real manifest-only publish still fails unless"}
+{"type":"text","text":"`manifest.weightsRef` is present and resolves."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"First publish (bootstrap)"}
+{"type":"break"}
+{"type":"text","text":"Pass `--bootstrap` for an entry that has never been uploaded (`hf` has no"}
+{"type":"text","text":"`revision` and `lifecycle.availability.hf` is `false`). The flag rejects any"}
+{"type":"text","text":"entry whose `availability.hf` is not `false`, so it cannot be used for"}
+{"type":"text","text":"republishes. On success the tool writes the new `hf.revision` into"}
+{"type":"text","text":"`models/catalog.json` and sets `availability.hf` to `true`; later publishes"}
+{"type":"text","text":"are normal republishes without the flag."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Manifest-only `weightsRef` republish"}
+{"type":"break"}
+{"type":"text","text":"When a kernel-ref swap or routing change regenerates only `manifest.json`, the"}
+{"type":"text","text":"manifest must declare `weightsRef` to the already-hosted weight capsule and the"}
+{"type":"text","text":"catalog entry must set `weightsRefAllowed: true`. Pass `--manifest-only`; the"}
+{"type":"text","text":"tool uploads only manifest metadata, verifies the referenced weight-capsule"}
+{"type":"text","text":"manifest digest and required artifact files before upload, rebuilds the hosted"}
+{"type":"text","text":"registry, probes the published manifest, and verifies the referenced files again"}
+{"type":"text","text":"at the published revision."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Lane variants and weights-ref siblings"}
+{"type":"break"}
+{"type":"text","text":"A single Q4K weight capsule can back multiple manifest variants — for example,"}
+{"type":"text","text":"the f32-activation lane and a sibling f16-activation lane that reuses the"}
+{"type":"text","text":"same shards. Two shapes are valid:"}
+{"type":"break"}
+{"type":"columns","cells":[" Shape "," `artifactCompleteness` "," `weightsRefAllowed` "," Manifest carries `weightsRef` "," Publish flag "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" Primary lane "," `complete` "," `false` "," no "," (default) "]}
+{"type":"row","cells":[" Manifest-only sibling "," `weights-ref` "," `true` "," yes "," `--manifest-only` "]}
+{"type":"break"}
+{"type":"text","text":"Rules enforced across the catalog, the HF registry validator, and the"}
+{"type":"text","text":"publish tool:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Primary lanes publish shards alongside the manifest. Self-contained — a"}
+{"type":"text","text":"  fresh client can fetch one URL and run."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest-only siblings publish `manifest.json` (and `origin.json` if"}
+{"type":"text","text":"  present) only. Their `weightsRef` block points at a primary lane that"}
+{"type":"text","text":"  must already be published in the same payload (matched by"}
+{"type":"text","text":"  `weightCapsuleId`). Without the primary, the sibling is rejected at"}
+{"type":"text","text":"  validation time and at publish time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The shapes are exclusive: `artifactCompleteness=complete` requires"}
+{"type":"text","text":"  `weightsRefAllowed=false`, and `artifactCompleteness=weights-ref`"}
+{"type":"text","text":"  requires `weightsRefAllowed=true`."}
+{"type":"break"}
+{"type":"text","text":"Publish a manifest-only sibling explicitly with `--manifest-only`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run registry:publish:hf -- \\"}
+{"type":"code","text":"  --model-id gemma-4-31b-it-text-q4k-ehf16-af16 \\"}
+{"type":"code","text":"  --manifest-only"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"The demo surface follows the same rule","space":" ","value":"a weights-ref sibling is shown"}
+{"type":"text","text":"only when its primary lane is itself demo-eligible in the same catalog"}
+{"type":"text","text":"view (matched by `weightCapsuleId`). Removing the manifest-only sibling"}
+{"type":"text","text":"from OPFS does not remove the shared weights — the demo copy reflects"}
+{"type":"text","text":"this."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Repair all approved hosted entries"}
+{"type":"break"}
+{"type":"text","text":"If `clocksmith/rdrr` drifted behind the local catalog or manifest contract, first validate the exact repair set without uploading:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run registry:publish:hf:all -- \\"}
+{"type":"code","text":"  --local-root \"$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr\" \\"}
+{"type":"code","text":"  --shard-root \"$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr\" \\"}
+{"type":"code","text":"  --dry-run"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"After `hf auth login`, run the same command without `--dry-run` to republish every approved hosted artifact and rebuild `registry/catalog.json` after each successful upload."}
+{"type":"break"}
+{"type":"text","text":"`--all-approved` (what `registry:publish:hf:all` passes) accepts only"}
+{"type":"text","text":"`--local-root` and `--shard-root`. Without `--local-root` it reads manifests"}
+{"type":"text","text":"from `models/local/`, which is not a release source; do not publish from it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"After publishing"}
+{"type":"break"}
+{"type":"text","text":"The publish tool writes the published commit SHA back to `hf.revision` in `models/catalog.json`."}
+{"type":"text","text":"After publishing, regenerate the derived support matrix:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run support:matrix:sync"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Then rerun:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run ci:catalog:check"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Demo surface rule"}
+{"type":"break"}
+{"type":"text","text":"The live demo should only surface models that are actually fetchable from their published remote location."}
+{"type":"break"}
+{"type":"text","text":"Do not rely on implicit local or curated path fallback for hosted entries. If an entry is intended for the demo:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the remote registry entry must resolve to a real hosted base URL"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the manifest must exist"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every shard referenced by the manifest must exist"}

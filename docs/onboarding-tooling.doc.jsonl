@@ -1,0 +1,76 @@
+{"type":"document","version":1,"sha256":"c77455724aa19ea82547e0b534af256393f200f7084fd24620bfade814ded20e","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Onboarding Tooling"}
+{"type":"break"}
+{"type":"text","text":"This page is for onboarding automation (`inspect` + `check` + `scaffold`)."}
+{"type":"break"}
+{"type":"text","text":"For first-run convert/verify/bench workflow, use [library engineering workflows](developer-guides/library-engineering-workflows.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why this exists"}
+{"type":"break"}
+{"type":"text","text":"New model and config onboarding should be:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"scriptable"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"fail-fast on cross-file drift"}
+{"type":"break"}
+{"type":"text","text":"Implemented by `tools/onboarding-tooling.js`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"source inspect mode"}
+{"type":"break"}
+{"type":"text","text":"Before conversion, inspect the source checkpoint:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"doppler onboard inspect --source <checkpoint-dir> --out <artifact-dir>"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This produces a provenance-bearing `doppler.source-intake/v1` report, a"}
+{"type":"text","text":"conservative conversion-config skeleton, and a focused contract-test plan."}
+{"type":"text","text":"Unknown, ambiguous, unsupported, and family-inferred values remain unresolved."}
+{"type":"text","text":"See [evidence-loop.md](evidence-loop.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"check mode"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/onboarding-tooling.js check [--root <repo-root>] [--strict] [--json]"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Validates:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"checked-in config asset shape and references"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"runtime profile shape and extends-chain integrity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"conversion config references and output fields"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"execution graph/kernel digest integrity and kernel existence"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"compare harness coverage and metric contract mapping"}
+{"type":"break"}
+{"type":"text","text":"Exit behavior:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"errors => exit 1"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--strict` treats warnings as failures"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"scaffold mode"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/onboarding-tooling.js scaffold --kind <conversion|kernel|behavior> --id <id> [flags]"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Shared flags:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--id <id>` (required)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--output <path>`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--force`"}
+{"type":"break"}
+{"type":"text","text":"Kinds:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`conversion`: create conversion config stub"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`kernel`: scaffold execution graph transform/config work"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`behavior`: create runtime profile stub"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical operational sequence"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Run `doppler onboard inspect` against source material."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Resolve the intake report's ambiguous and unsupported facts."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Run `check`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Scaffold missing assets."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Run `check` again in `--strict` mode."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Execute workflow from [library engineering workflows](developer-guides/library-engineering-workflows.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion config details: [../src/config/conversion/GUIDE.md](../src/config/conversion/GUIDE.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Support matrix generation: [model-support-matrix.md](model-support-matrix.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hosted publish and registry checks: [registry-workflow.md](registry-workflow.md)"}

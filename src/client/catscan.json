@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Client API",
+  "intro": "Component: `doppler.runtime-source.client`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Invoke qualified models while preserving execution identity."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns public validation, source coordination, model handles, and observations.\n- Does not own inference, artifact facts, or silent provider/precision substitution."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Client facades, providers, receipts, and runtime coordination."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Model catalog](../../models/catscan.json), public requests, artifact contracts, and runtime configuration.\n- Output: Loaded model handles, generated or embedded results, and inspection receipts."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Requests honor artifact/execution identities, pins, and authorized alternatives.\n- Declared hosts preserve facade parity. Exports use Capsule names; former Pack names/subpaths are not aliases.\n- `createDopplerRun` retains the runtime names as aliases; `dopplerx/runtime` aliases the root.\n- Execution consumes verified bytes, never unverified refetches, and reports selected-plan/artifact-closure evidence.\n- V3 receipts distinguish managed eligibility from retained use. Verified denials advance durable checkpoints; unauthenticated histories cannot.\n- `dopplerx/host` composes existing ports without choosing trust, upgrades, or bypassing checks.\n- Existing observers emit throttled bytes and immediate acquisition/hash/verification/preparation transitions; verified completion requires size/digest success, reuse is honest.\n- Progress preserves private ownership, host-task yielding, cancellation, and verification; it never authorizes execution."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Client contract, provider, and root-facade tests pass.\n- [Standalone adoption acceptance](../../README.md#standalone-adoption-acceptance) requires corruption, reuse, cancellation, and responsive-task tests; requirements are not completion claims.\n- Evidence: [client tests](../../tests/client)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- GPU math, conversion, application trust, parsing, search/index policy, and application controllers."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

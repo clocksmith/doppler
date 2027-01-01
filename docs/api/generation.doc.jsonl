@@ -1,0 +1,179 @@
+{"type":"document","version":1,"sha256":"acd26fdc93c22239d9590b8b3e36760f411334e7ed5485de61ff1cc6e579fdc0","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Generation API"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Lower-level text pipeline construction and utilities for consumers who need direct pipeline access instead of signed Capsule execution through the `dopplerx` root (or the `doppler` facade in [`dopplerx/compat`](compat.md))."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Import Path"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { createPipeline, InferencePipeline } from 'dopplerx/generation';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audience"}
+{"type":"break"}
+{"type":"text","text":"Advanced runtime consumers and experiments that need direct pipeline objects."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reusing a conversation prefix"}
+{"type":"break"}
+{"type":"text","text":"The compatible scoped session exposes `supports('generationContext')` and"}
+{"type":"text","text":"`createGenerationContext({ maxBytes })`. Pass the resulting opaque handle as"}
+{"type":"text","text":"`generationContext` to `stream()` or `generate()`, together with the complete"}
+{"type":"text","text":"conversation on every request. The runtime validates the exact token prefix"}
+{"type":"text","text":"and execution configuration; a mismatch rebuilds it. Applications own requester"}
+{"type":"text","text":"isolation, retention limits, expiry and eviction."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const context = session.supports('generationContext')"}
+{"type":"code","text":"  ? session.createGenerationContext({ maxBytes: 256 * 1024 * 1024 }) : undefined;"}
+{"type":"code","text":"try {"}
+{"type":"code","text":"  for await (const messages of conversationTurns) {"}
+{"type":"code","text":"    for await (const event of session.stream(messages, { maxTokens: 64, generationContext: context })) {"}
+{"type":"code","text":"      if (event.type === 'text-delta') show(event.text);"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"    console.log(context?.getStats());"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"} finally {"}
+{"type":"code","text":"  // Conversation finished; evict after execution/iterator cleanup has settled."}
+{"type":"code","text":"  context?.close();"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This path retains a stable **prompt** checkpoint, including hybrid recurrent and"}
+{"type":"text","text":"convolution state. It does not retain chat history or cache whole answers."}
+{"type":"text","text":"Generation-only template suffixes and the preceding answer are processed again"}
+{"type":"text","text":"when necessary. `stats.reusedPrefixTokens` and `stats.prefillComputedTokens`"}
+{"type":"text","text":"describe actual work; `prefillTokens` continues to report the full prompt length."}
+{"type":"text","text":"Cancellation, failed execution and over-budget snapshots are not retained."}
+{"type":"text","text":"Model unload closes remaining contexts. Working memory and checkpoint-copy"}
+{"type":"text","text":"temporaries are additional to the retained-context limit. The API currently"}
+{"type":"text","text":"supports whole-model GPU decoders with ordinary contiguous KV storage; other"}
+{"type":"text","text":"cache layouts, independent convolution decoders, hyper-connections, multimodal"}
+{"type":"text","text":"embedding overrides and activation recording retain fresh-generation behavior"}
+{"type":"text","text":"when the application omits a context. No multi-request decode batching is added."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stability"}
+{"type":"break"}
+{"type":"text","text":"Public, but advanced. Prefer signed Capsules through the `dopplerx` root unless you need direct pipeline control."}
+{"type":"field","key":"Current support tier","space":" ","value":"`tier1` advanced surface. See [Subsystem Support Matrix](../subsystem-support-matrix.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Primary Exports"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`createPipeline(manifest, contexts?)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`InferencePipeline`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`EmbeddingPipeline`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"core text-pipeline option/result/types from the shipped `.d.ts`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Core Behaviors"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit manifest + context driven pipeline construction"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"direct access to text inference pipeline objects"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"lower-level than the root Capsule runtime and the `doppler` facade in `dopplerx/compat`"}
+{"type":"break"}
+{"type":"text","text":"Without an explicit `generationContext`, `generate()`, `generateTokens()`, and"}
+{"type":"text","text":"`generateTokenIds()` start a new prompt context while retaining loaded model"}
+{"type":"text","text":"weights. Prior calls cannot implicitly supply KV or recurrent state. Explicit"}
+{"type":"text","text":"prefix-KV and manual decode APIs remain available for continuation, with their"}
+{"type":"text","text":"existing lifecycle contracts."}
+{"type":"break"}
+{"type":"text","text":"Seeded generation advances a separate deterministic draw sequence for each"}
+{"type":"text","text":"request or resident attempt. Generated-token index zero uses the original seed"}
+{"type":"text","text":"and preserves the existing first draw. Later indices use"}
+{"type":"text","text":"`((seed % 4294967296) + (index % 4294967296)) % 4294967296` with the existing"}
+{"type":"text","text":"scalar sampler. This defines wrapping and advancement for all accepted finite"}
+{"type":"text","text":"non-negative seeds, including fractional and large seeds. Negative and null"}
+{"type":"text","text":"public seeds are invalid; an omitted seed remains unseeded where supported."}
+{"type":"text","text":"A token selected from a one-candidate distribution still advances the output"}
+{"type":"text","text":"index. Retrying the same index repeats its draw; a new attempt starts at zero."}
+{"type":"text","text":"The immutable generation settings and their digest retain the original seed."}
+{"type":"break"}
+{"type":"text","text":"CPU and GPU selection receive the same effective step seed. Low-level sampling"}
+{"type":"text","text":"primitives still describe a single draw; owners of manual token loops must"}
+{"type":"text","text":"advance their draw input explicitly. Equal numeric seeds do not promise token"}
+{"type":"text","text":"sequence equality with another runtime's PRNG, such as PyTorch. Greedy"}
+{"type":"text","text":"generation does not depend on the draw sequence. Older seeded multi-token"}
+{"type":"text","text":"results used a repeated draw and must not be represented as evidence for this"}
+{"type":"text","text":"corrected sequence behavior."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Opt-in prompt lookup decoding"}
+{"type":"break"}
+{"type":"text","text":"A whole-model pipeline can propose tokens copied from earlier matching token"}
+{"type":"text","text":"sequences, then verify the block with the target model. This is prompt lookup,"}
+{"type":"text","text":"not a smaller draft model. It changes scheduling and state management, not the"}
+{"type":"text","text":"selected checkpoint or adapter. Enable explicitly per request:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const text = await pipeline.generateText(prompt, {"}
+{"type":"code","text":"  temperature: 0,"}
+{"type":"code","text":"  speculation: {"}
+{"type":"code","text":"    mode: 'lookup', tokens: 3, minMatchTokens: 3, maxMatchTokens: 4,"}
+{"type":"code","text":"    maxRejectedBlocks: 1,"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The same policy can be supplied through `runtimeConfig.inference.session.speculation`."}
+{"type":"text","text":"Per-call values override the resolved session; `speculation: null` disables it."}
+{"type":"text","text":"The resolved policy is frozen into generation request evidence. Greedy target"}
+{"type":"text","text":"verification and rollback are required; approximate acceptance is rejected."}
+{"type":"text","text":"After `maxRejectedBlocks` partially rejected blocks, the request resumes ordinary"}
+{"type":"text","text":"decoding. Statistics expose proposed and accepted draft token counts."}
+{"type":"break"}
+{"type":"text","text":"This path requires contiguous KV state, whole-model execution, and no shared KV,"}
+{"type":"text","text":"MoE, independent convolution, or custom logit mask. Recurrent attention snapshots"}
+{"type":"text","text":"stay on the GPU; rejection restores them and replays only accepted inputs."}
+{"type":"text","text":"Sampling, stop conditions, output limits and cancellation remain enforced."}
+{"type":"break"}
+{"type":"text","text":"[Scoped physical evidence](../../reports/speculative-lookup/20261016/README.md)"}
+{"type":"text","text":"covers Qwen 0.8B with LoRA on Mac and Qwen 27B Q4K on AMD. Equal output in those"}
+{"type":"text","text":"cases does not establish universal numerical equivalence or a general speedup."}
+{"type":"text","text":"Lookup and rollback can cost more than ordinary decoding; it is off by default."}
+{"type":"text","text":"`self` remains serial target-model bursts. Separate draft-model (`draft`) and"}
+{"type":"text","text":"multi-head (`medusa`) generation are not wired into this pipeline."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Symbol Notes"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Construction"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`createPipeline(...)`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pipeline classes and advanced types"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`InferencePipeline`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`EmbeddingPipeline`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`GenerateOptions`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`GenerationResult`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`PipelineContexts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`KVCacheSnapshot`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Minimal Example"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { createPipeline } from 'dopplerx/generation';"}
+{"type":"code","text":""}
+{"type":"code","text":"const pipeline = await createPipeline(manifest, contexts);"}
+{"type":"code","text":"let text = '';"}
+{"type":"code","text":"for await (const piece of pipeline.generate('Hello')) text += piece;"}
+{"type":"code","text":"console.log(text);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Code Pointers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generation export surface: [src/generation/index.js](../../src/generation/index.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generation types: [src/generation/index.d.ts](../../src/generation/index.d.ts)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"text pipeline implementation: [src/inference/pipelines/text.js](../../src/inference/pipelines/text.js)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Surfaces"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Root API](root.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Generated export inventory](reference/exports.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Generation evidence migration"}
+{"type":"break"}
+{"type":"text","text":"`generateWithEvidence()` records the resolved `presencePenalty` alongside the"}
+{"type":"text","text":"other sampling controls in `generationConfig`. Its configuration hash includes"}
+{"type":"text","text":"that value even when two runs happen to return identical tokens. Older receipts"}
+{"type":"text","text":"without this field do not establish the executed presence penalty and must be"}
+{"type":"text","text":"requalified before comparison with the current contract. The source defaults and"}
+{"type":"text","text":"validation remain owned by the generation contract."}

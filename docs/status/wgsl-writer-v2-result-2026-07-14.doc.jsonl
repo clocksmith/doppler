@@ -1,0 +1,109 @@
+{"type":"document","version":1,"sha256":"75d05ff0a85aca04867ba81df7f4fedce0794f7d2a67a79e208f881adf533a7b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"WGSL writer v2 result (2026-07-14)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Decision"}
+{"type":"break"}
+{"type":"text","text":"Doppler now has seed-confirmed development evidence for one narrow complete-"}
+{"type":"field","key":"shader capability","space":" ","value":"writing a 1-D elementwise f32 WGSL compute shader from a"}
+{"type":"text","text":"natural-language operation specification and an explicit interface contract."}
+{"type":"text","text":"Selected seed 47 also has exact completion parity between Transformers/PEFT and"}
+{"type":"text","text":"Doppler's F16 Qwen runtime."}
+{"type":"break"}
+{"type":"text","text":"This is not external promotion, a general WGSL-writer result, or authorization"}
+{"type":"text","text":"for a writer product or CLI. The populations are constructed and family-"}
+{"type":"text","text":"disjoint, but the externally custodied one-use promotion population remains"}
+{"type":"text","text":"unmaterialized."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Training"}
+{"type":"break"}
+{"type":"text","text":"All three base-initialized Qwen 3.5 9B rank-32 LoRA runs consumed all 720 rows"}
+{"type":"text","text":"exactly once under the frozen recipe."}
+{"type":"break"}
+{"type":"columns","cells":[" Seed "," Distinct rows "," Final loss "," Mean loss "," PEFT tree SHA-256 "]}
+{"type":"alignment","cells":["---:","---:","---:","---:","---"]}
+{"type":"row","cells":[" 11 "," 720/720 "," 0.000007883 "," 0.0167738 "," `fc8ff4a3bb25773024f673d4729b242fd70ee78ac9f399b9403cafce3675b986` "]}
+{"type":"row","cells":[" 29 "," 720/720 "," 0.000044650 "," 0.0181288 "," `d40e7f2f85fb8ea88387e7beb6fd1ae2fb83245cafb5e9e303527b81e5fbcb9c` "]}
+{"type":"row","cells":[" 47 "," 720/720 "," 0.000027080 "," 0.0176386 "," `aa8ad92a5e57c04d359fa2a7095f40eda6f85728f4e1ef90f4a9e8e5633d200d` "]}
+{"type":"break"}
+{"type":"text","text":"Loss and export completion were admission evidence only. They did not select a"}
+{"type":"text","text":"seed or establish capability."}
+{"type":"break"}
+{"type":"text","text":"The first seed-11 launch under Transformers 4.57.6 failed its Qwen 3.5 version"}
+{"type":"text","text":"preflight before training and remains preserved as a blocked, non-capability"}
+{"type":"text","text":"attempt. The admitted runs used the isolated Transformers 5.13.1 executor with"}
+{"type":"text","text":"PyTorch 2.12.1+rocm7.2; the blocked dependency lineage was not resumed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Disjoint semantic gates"}
+{"type":"break"}
+{"type":"text","text":"Every candidate received one greedy submission per role. Chromium WebGPU"}
+{"type":"text","text":"compilation, dispatch, CPU-oracle agreement, bounds canaries, workgroup/shape"}
+{"type":"text","text":"variation, input permutations, and the response envelope were blocking."}
+{"type":"break"}
+{"type":"columns","cells":[" Role "," Seed 11 "," Seed 29 "," Seed 47 "," Authority "]}
+{"type":"alignment","cells":["---","---:","---:","---:","---"]}
+{"type":"row","cells":[" Calibration "," 16/16 "," 14/16 "," 15/16 "," none "]}
+{"type":"row","cells":[" Checkpoint selection "," 9/16 "," 10/16 "," 11/16 "," selected seed 47 "]}
+{"type":"row","cells":[" Seed confirmation "," 16/16 "," 15/16 "," 15/16 "," confirmation "]}
+{"type":"break"}
+{"type":"text","text":"All three seeds cleared the frozen 50% per-seed confirmation floor. The mean"}
+{"type":"text","text":"confirmation semantic pass rate was 95.83%, above the frozen 75% requirement,"}
+{"type":"text","text":"and the selected seed confirmed at 93.75%. All confirmation shaders compiled"}
+{"type":"text","text":"and obeyed the response contract."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Doppler parity"}
+{"type":"break"}
+{"type":"text","text":"The pre-selection parity policy bound calibration row 0, the exact Qwen source"}
+{"type":"text","text":"revision, the Doppler F16 RDRR manifest, and the selected seed-47 export."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Prompt token IDs: exact, 650/650."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adapter completion token IDs and text: exact, 247/247."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adapter first-token logit cosine similarity: 0.9996032."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adapter top-10 token overlap: 10/10."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adapter-delta cosine similarity: 0.9983933."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Source, tokenizer, RDRR, PEFT weights, Doppler manifest/weights, and adapter"}
+{"type":"text","text":"  activation identity checks: all passed."}
+{"type":"break"}
+{"type":"text","text":"Base completions diverged after token 68, which is permitted by the frozen base"}
+{"type":"text","text":"thresholds; base first-token identity, prompt tokens, top-k overlap, and logit"}
+{"type":"text","text":"similarity passed. The selected adapter's full completion was exact."}
+{"type":"break"}
+{"type":"text","text":"Canonical lightweight evidence:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Terminal result JSON: SHA-256"}
+{"type":"text","text":"  `3455906a879e5b4fec9e31f3f42185f3a0cd4df32d141380cd7a52880ef009a6`;"}
+{"type":"text","text":"  internal receipt hash"}
+{"type":"text","text":"  `63e39007971d75835bace7608fbe92079b2a696bec25bf4c5844f126714835bc`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Seed-selection receipt: SHA-256"}
+{"type":"text","text":"  `09df9c7444025ef749718c75afc8fbad877608f88289a6999f3544621f649cee`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Seed-confirmation receipt: SHA-256"}
+{"type":"text","text":"  `91f2387db1535d6d75705749a659e2288619bba2236ce5d10054ff4249693e11`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Selected-adapter parity receipt: SHA-256"}
+{"type":"text","text":"  `bb1c9e0463b86c21a11a71fd6cb5642a3f63691f2044f5bb5a76253c4e750cba`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Preserved mechanics defect"}
+{"type":"break"}
+{"type":"text","text":"The first checkpoint-selection receipts were rejected by the frozen ranker."}
+{"type":"text","text":"Failed semantic outputs could produce an infinite relative error; the hashing"}
+{"type":"text","text":"layer encoded that value explicitly, while raw JSON serialization silently"}
+{"type":"text","text":"stored `null`. The three candidate receipt hashes therefore did not reproduce."}
+{"type":"break"}
+{"type":"text","text":"The invalid receipts remain under"}
+{"type":"text","text":"`reports/training/wgsl-writer/doppler-wgsl-writer-v2/attempts/checkpoint-selection-nonfinite-json-invalid`."}
+{"type":"text","text":"Canonical non-finite serialization and a regression test were added. The exact"}
+{"type":"text","text":"PEFT completion receipt was reused, Chromium semantic verification was rerun,"}
+{"type":"text","text":"and every candidate summary was byte-for-byte equivalent as structured data."}
+{"type":"text","text":"No model output was regenerated and the ranking outcome did not change."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Artifact and claim boundary"}
+{"type":"break"}
+{"type":"text","text":"The three PEFT adapters and Doppler exports are hash-bound and present on this"}
+{"type":"text","text":"machine. The adapter binaries are not stored in Git and have no immutable"}
+{"type":"text","text":"external URLs, so they must be preserved before this machine is retired."}
+{"type":"break"}
+{"type":"text","text":"The result covers 1-D elementwise f32 shaders under explicit bindings, uniform"}
+{"type":"text","text":"layout, dispatch, bounds, and arithmetic requirements. It does not cover"}
+{"type":"text","text":"arbitrary algorithms, binding design from prose alone, textures, atomics,"}
+{"type":"text","text":"subgroups, multi-pass pipelines, naturally occurring specifications, or broad"}
+{"type":"text","text":"WGSL authorship. External promotion requires an independently custodied,"}
+{"type":"text","text":"one-use population and the exact Doppler artifact. Productization remains"}
+{"type":"text","text":"blocked until that gate passes."}

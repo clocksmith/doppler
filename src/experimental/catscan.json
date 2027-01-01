@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Experimental Lanes",
+  "intro": "Component: `doppler.runtime-source.experimental`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Contain non-core capabilities so they can evolve without being mistaken for product-supported runtime behavior."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns quarantined adapters, training, distribution, hotswap, diffusion, energy, browser conversion, bridge, and orchestration implementations.\n- Does not own Tier 1 claims or bypass the same artifact, identity, and evidence contracts as mainline code."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- All code under `src/experimental/` unless promoted through an explicit boundary change."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Subsystem support registry](../config/support-tiers/subsystems.json) and experiment-specific contracts.\n- Output: Explicit experimental capabilities, candidates, and retained positive or negative evidence."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Directory presence and exports do not imply support.\n- Promotion changes support policy and acceptance evidence in the same change.\n- Experimental failures remain explicit and reproducible."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Subsystem support and relevant lane-specific contract checks pass.\n- Evidence: [generated subsystem matrix](../../docs/subsystem-support-matrix.doc.jsonl)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- A permanent dumping ground or a shortcut around product qualification."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

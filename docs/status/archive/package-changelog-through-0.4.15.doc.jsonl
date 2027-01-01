@@ -1,0 +1,615 @@
+{"type":"document","version":1,"sha256":"3b89a5d0501f6920b27774c2df809ad4a2ac4d29e5f34c580a38a1a235ef7242","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Archived Doppler package changelog through 0.4.15"}
+{"type":"break"}
+{"type":"text","text":"> Archived history of the former package doppler-gpu; version numbers here are doppler-gpu versions, not dopplerx."}
+{"type":"break"}
+{"type":"text","text":"All notable changes to `doppler-gpu` are documented in this file."}
+{"type":"break"}
+{"type":"text","text":"This changelog is package-facing and release-oriented. Entries before `0.1.7`"}
+{"type":"text","text":"were retrofitted from package version history, release commits, and release"}
+{"type":"text","text":"docs so the `0.1.x` line has one conventional npm-visible history surface."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[Unreleased]"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added strict Doe provider-v1 acquisition with explicit ordered providers,"}
+{"type":"text","text":"  typed failures, complete attempt receipts, and restorable global lifecycle."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added closed Program Bundles that package hash-verified WGSL and constrained"}
+{"type":"text","text":"  host-JS source bytes, plus a generated JSON Schema consumed byte-for-byte by"}
+{"type":"text","text":"  Doe."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Program Bundle parity now requires explicit mode and providers and reports"}
+{"type":"text","text":"  schema validity, provider availability, execution, and transcript matching"}
+{"type":"text","text":"  as independent facts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler's Node WebGPU integration delegates to `doe-gpu/node-webgpu` instead"}
+{"type":"text","text":"  of maintaining a second provider-signature resolver."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"This contract slice requires the next Doe and Doppler package releases to be"}
+{"type":"text","text":"  minor releases; package versions remain unchanged until publish preflight is"}
+{"type":"text","text":"  complete."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.15] - 2026-07-24"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added `generateWithEvidence()` to loaded model handles. The browser-safe"}
+{"type":"text","text":"  result binds generated token IDs, transcript, resolved generation config,"}
+{"type":"text","text":"  runtime profile, WebGPU backend identity, and execution-plan identity with"}
+{"type":"text","text":"  canonical SHA-256 hashes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.14] - 2026-07-19"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added native browser, Node, and Bun LoRA training for the final Qwen 3.5"}
+{"type":"text","text":"  0.8B `down_proj` over frozen row-wise Q4K base weights. The bounded native"}
+{"type":"text","text":"  path uses completion-masked causal-LM loss, AdamW, deterministic"}
+{"type":"text","text":"  checkpoint/resume, and runtime-loadable safetensors/RDRR export."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added Q4K frozen-weight input gradients for the native LoRA suffix and a"}
+{"type":"text","text":"  production inference capture contract for the final feed-forward activation."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Replaced the Qwen capability gate that incorrectly treated frozen Q4K base"}
+{"type":"text","text":"  weights as preventing native LoRA optimization. Other Qwen targets remain"}
+{"type":"text","text":"  unavailable on the native backend until their full backward graphs exist."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added explicit provider teardown to the validated Bun operator sequence;"}
+{"type":"text","text":"  model unload alone does not release Dawn's host-owned callback pump."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Release status"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`0.4.13` was tagged but never published. Its tarball is an invalid release"}
+{"type":"text","text":"  candidate because it rejects the supported native Qwen target. `0.4.14`"}
+{"type":"text","text":"  supersedes it; npm `latest` must not be updated with the `0.4.13` tarball."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.13] - 2026-07-19"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added the public `doppler-gpu/training` npm entry point for capability-gated"}
+{"type":"text","text":"  SFT/LoRA workloads, WebGPU autograd and optimization primitives, checkpoint"}
+{"type":"text","text":"  evaluation, and runtime-compatible safetensors adapter export."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added explicit `webgpu_native` and `external` training-backend selection."}
+{"type":"text","text":"  Packed Q4K Gemma and Qwen workloads fail closed on the native backend and"}
+{"type":"text","text":"  require an injected or workload-declared external trainer."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added installed-package import, type, and capability smokes for the training"}
+{"type":"text","text":"  entry point so repository-only deep imports cannot masquerade as npm support."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.12] - 2026-07-19"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added LoRA activation for Qwen 3.5 linear-attention projections, including"}
+{"type":"text","text":"  `in_proj_a`, `in_proj_b`, `in_proj_qkv`, `in_proj_z`, and `out_proj` PEFT"}
+{"type":"text","text":"  targets, with deterministic intermediate-buffer cleanup."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added immutable adapter-custody catalog validation for preserved WGSL Repair"}
+{"type":"text","text":"  artifacts and their exact base-model, tokenizer, conversion, and source"}
+{"type":"text","text":"  lineage."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Corrected the Qwen 3.5 0.8B chat contract to use the Qwen template with"}
+{"type":"text","text":"  thinking disabled, and published the refreshed complete RDRR artifact at an"}
+{"type":"text","text":"  immutable hosted revision."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reconciled WGSL Writer V3 campaign records with explicit generation budgets"}
+{"type":"text","text":"  and finite confirmation metrics; this does not promote general shader"}
+{"type":"text","text":"  authorship."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.11] - 2026-07-19"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added manifest-first conversion and WebGPU inference support for four"}
+{"type":"text","text":"  biological sequence encoders: ESM-2 35M, Nucleotide Transformer v2 50M,"}
+{"type":"text","text":"  AMPLIFY 120M, and ESMC 300M."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Published hosted RDRR registry lanes and Node/WebGPU qualification evidence"}
+{"type":"text","text":"  for tokenizer identity, finite outputs, reference parity, and synthetic LoRA"}
+{"type":"text","text":"  activation/unload behavior. This evidence does not claim downstream"}
+{"type":"text","text":"  biological-task quality or trained-adapter quality."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added source tokenizer and tensor-mapping contracts for importing sequence"}
+{"type":"text","text":"  checkpoints without runtime family detection."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added a model taxonomy for domain, task, architecture role, inputs, and"}
+{"type":"text","text":"  outputs, and exposed that classification through the quickstart registry."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added the `tinker_peft_browser_adapter` trainer-artifact bridge profile with"}
+{"type":"text","text":"  explicit Gamma selection authority and browser-parity requirements."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Extended the text pipeline and loader contracts for bidirectional sequence"}
+{"type":"text","text":"  encoders, including model-declared normalization and logits bias, QK"}
+{"type":"text","text":"  normalization shape, token-level outputs, and sequence embedding results."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Expanded WGSL Writer V3 corpus, semantic-oracle, training, and evaluation"}
+{"type":"text","text":"  contracts after the four reference packages passed AMD/Vulkan Chromium"}
+{"type":"text","text":"  execution qualification. General shader authorship remains unproven."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Rebuilt kernel reachability metadata for the current 301 registered"}
+{"type":"text","text":"  variants."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Required WGSL Writer V3 evaluation receipts to disclose output-generation"}
+{"type":"text","text":"  budgets so compared lanes cannot hide unequal generation work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.10] - 2026-07-18"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unified duplicate runtime module instances behind one authoritative WebGPU"}
+{"type":"text","text":"  device state and one in-flight initialization, preventing concurrent model"}
+{"type":"text","text":"  handles from creating incompatible devices."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Rejected tracked cross-device GPU buffers before native bind-group creation"}
+{"type":"text","text":"  and prevented stale device-loss callbacks from clearing a replacement device."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Included the WGSL Writer V3 package and campaign schemas in the generated npm"}
+{"type":"text","text":"  source closure."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Retained the experimental"}
+{"type":"text","text":"  `translategemma-4b-1b-enes-q4k-ehf16-af32` NativeKD2 EN/ES candidate first"}
+{"type":"text","text":"  shipped in `0.4.8`, without changing its weights, evidence boundary, or"}
+{"type":"text","text":"  promotion status. Version `0.4.10` makes no new translation-model claim."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.9] - 2026-07-14"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Corrected split gated SiLU/SwiGLU inference so dense and MoE FFNs compute"}
+{"type":"text","text":"  `SiLU(gate) * up` instead of applying SiLU to the up branch a second time."}
+{"type":"text","text":"  Gated callers now fail closed unless the input-branch activation is explicit."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Restored Qwen 3.5 9B F16 base and PEFT adapter parity with Transformers on the"}
+{"type":"text","text":"  frozen WGSL-repair probe without changing model, tokenizer, or adapter bytes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.8] - 2026-07-11"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Advanced model-handle APIs for deterministic downstream scoring and prefix"}
+{"type":"text","text":"  reuse: `tokenizeText()`, `prefillWithTokenLogits()`,"}
+{"type":"text","text":"  `prefillWithTokenLogitsFromKV()`, and stateful `resetToSeqLen()` truncation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"NativeKD2 English/Spanish translation-student evidence, including the"}
+{"type":"text","text":"  converted Q4K artifact, WMT13 quality receipts, translation benchmark"}
+{"type":"text","text":"  tooling, and an experimental Radeon/RDNA3 throughput profile."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Experimental-tier catalog, hosted-artifact, and demo compare promotion for"}
+{"type":"text","text":"  the 1B EN/ES translation student, with frozen Q4K metrics and explicit"}
+{"type":"text","text":"  language, platform, and cross-runtime evidence boundaries, plus a pinned"}
+{"type":"text","text":"  hosted browser/WebGPU benchmark receipt."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Machine-qualified host teacher selection for Doppler JavaScript and WGSL,"}
+{"type":"text","text":"  including disjoint qualification/label/student-holdout tasks, disposable"}
+{"type":"text","text":"  pinned source snapshots, exact repair replay, command and path audits, and"}
+{"type":"text","text":"  receipt-linked training-row export for accepted labels."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Claim-grade, release-claimable Apple M3 Metal evidence for the current Tier 1"}
+{"type":"text","text":"  Qwen text-generation, embedding, and reranking lanes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Claim-grade, release-claimable Radeon 8060S Vulkan evidence for the current"}
+{"type":"text","text":"  Tier 1 Qwen lanes, including fresh 15-run embedding and reranking receipts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Local-comparable Radeon 8060S Vulkan evidence for the Tier 2 Qwen 3.5 2B and"}
+{"type":"text","text":"  Gemma 4 E2B INT4-PLE generation lanes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A receipt-linked README comparison chart for the promoted Metal and Vulkan"}
+{"type":"text","text":"  results."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Consolidated GitHub Actions on the deterministic CPU contract; browser,"}
+{"type":"text","text":"  model-download, and GPU validation remain explicit hardware workflows."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kept the receipt-linked README evidence chart in GitHub without duplicating"}
+{"type":"text","text":"  that documentation asset in the npm tarball."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Renamed nested repository guides so npm no longer force-includes them,"}
+{"type":"text","text":"  preserving the 1,349-file package boundary without removing runtime code."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Refreshed the competition scoreboard, model support inventory, local GPU"}
+{"type":"text","text":"  challenger matrix, and model roadmap from the promoted receipts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added Metal runtime profiles and optimized WebGPU paths for Qwen 3.5 text,"}
+{"type":"text","text":"  embedding, and reranking, including fixed `head_dim=128` f16-KV prefill"}
+{"type":"text","text":"  attention for the reranker lane."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reduced the npm package from 1,733 files to the enforced 1,349-file runtime,"}
+{"type":"text","text":"  declaration, and resource closure."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reframed the README around the verifiable optimization loop, measured"}
+{"type":"text","text":"  performance mechanisms, and one runnable entry point."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preserved loaded-manifest provenance through `manifestHash` and reset"}
+{"type":"text","text":"  embedding state after both successful and failed calls so repeated model"}
+{"type":"text","text":"  sessions remain deterministic."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Regenerated kernel reachability metadata after the new runtime profiles and"}
+{"type":"text","text":"  kernel paths changed the selectable registry surface."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Replaced the stale Vulkan reranker loss with the current 15-run,"}
+{"type":"text","text":"  release-claimable Doppler throughput win while preserving the TJS model-load"}
+{"type":"text","text":"  advantage in the evidence ledger."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Published the browser runtime capability rules, model-source resolver,"}
+{"type":"text","text":"  execution-v1 runtime, and schema updates required by downstream static"}
+{"type":"text","text":"  consumers such as Simulatte without patching installed package files."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added an installed-tarball smoke for every public export, all three CLIs,"}
+{"type":"text","text":"  browser-runner assets, optional-dependency omission, and strict TypeScript"}
+{"type":"text","text":"  declaration resolution; repaired the declaration defects it exposed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Restamped the Linux/Vulkan Qwen 3.5 2B fixture after a Darwin-only profile"}
+{"type":"text","text":"  addition and updated the harness contract test for the renamed testing guide."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.4] - 2026-06-30"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Product-readiness contract stack:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run goals:check` validates the top-level goal matrix."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run goals:report` renders the goal matrix as markdown or JSON."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run product:readiness:report` combines goal, claim, command,"}
+{"type":"text","text":"    model-artifact, policy-schema, and subsystem-support status."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run artifact:contract:check` verifies the quickstart registry is a"}
+{"type":"text","text":"    checked mirror of verified catalog artifacts."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run commands:surface:check` verifies browser/node command support"}
+{"type":"text","text":"    policy against the command API and CLI usage text."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run claims:evidence:check` verifies release-claim and benchmark"}
+{"type":"text","text":"    evidence wiring."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run support:subsystems:check` verifies support-tier subsystem docs,"}
+{"type":"text","text":"    entrypoints, package exports, package bins, tiers, and claim visibility."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run policy:schemas:check` verifies policy files advertise their"}
+{"type":"text","text":"    registered JSON Schemas."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/goals.md` — canonical top-three Doppler goals, completion matrix"}
+{"type":"text","text":"  contract, and machine-reporting workflow."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/goal-completion-matrix.json` — machine-readable goal status for"}
+{"type":"text","text":"  local WebGPU product surface, model artifact/runtime contract, and"}
+{"type":"text","text":"  evidence-backed correctness/performance claims."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON policy/schema pairs for product-readiness contracts:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"command surface contract"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"model artifact contract"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"claim evidence contract"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"subsystem support contract"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"policy schema registry"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run check:green` — documented PR-gate chain that runs"}
+{"type":"text","text":"  `agents:verify`, `public:boundaries:check`, `api:docs:check`,"}
+{"type":"text","text":"  `imports:check:browser`, `pending:check`, and `exports:parity:check`"}
+{"type":"text","text":"  end-to-end. Passes at `HEAD`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run pending:check` — new check that enforces the"}
+{"type":"text","text":"  `*.pending.test.js` policy: every pending-feature test must have a"}
+{"type":"text","text":"  registered entry in `tools/policies/pending-tests-policy.json` with"}
+{"type":"text","text":"  an owner and either an expiry date or a tracking issue. Expired or"}
+{"type":"text","text":"  orphaned entries fail."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tools/policies/exports-parity-allowlist.json` — allowlist schema"}
+{"type":"text","text":"  for `exports:parity:check` with required owner + expires/issue. The"}
+{"type":"text","text":"  repo now ships with zero allowlist entries; the drift tail was"}
+{"type":"text","text":"  fully fixed rather than quarantined."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/style/emoji.md` — moved from the repo root, indexed in"}
+{"type":"text","text":"  `docs/style/README.md`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/style/README.md` — new \"Read-First Matrix\" keyed by change"}
+{"type":"text","text":"  area so contributors and agents can pick guides without chasing"}
+{"type":"text","text":"  cross-references."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/cleanup/` — committed before/after cleanup artifacts"}
+{"type":"text","text":"  (baseline, parity drift classification, style-docs inventory,"}
+{"type":"text","text":"  developer-guides inventory, npm-scripts audit, parity-tail buckets,"}
+{"type":"text","text":"  final-state snapshot)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/style/javascript-style-guide.md` and"}
+{"type":"text","text":"  `docs/style/general-style-guide.md` now lead with an \"Invariants"}
+{"type":"text","text":"  (Quick Reference)\" section linked to the detailed sections below."}
+{"type":"text","text":"  The two former standalone `*-invariants.md` files were folded in and"}
+{"type":"text","text":"  deleted."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"\"Inventory Before Edit\" invariant in the General Style Guide:"}
+{"type":"text","text":"  before fixing a repeated class of failures, run the broadest"}
+{"type":"text","text":"  inventory check first. One-off repairs for recurring drift should"}
+{"type":"text","text":"  graduate to checkable tooling with a `--check` mode."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/integration/doppler-public-logits-api-contract.test.js` and"}
+{"type":"text","text":"  `tests/integration/demo-import-surface.test.js` renamed to"}
+{"type":"text","text":"  `*.pending.test.js` and registered in the pending-tests policy."}
+{"type":"text","text":"  They assert on runtime surfaces that do not yet exist"}
+{"type":"text","text":"  (advanced.prefillWithLogits / advanced.decodeStepLogits, and the"}
+{"type":"text","text":"  `@simulatte/doppler` import specifier on demo/examples) and were"}
+{"type":"text","text":"  polluting the regression test lane."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tools/run-node-tests.js` excludes `*.pending.test.js` from the"}
+{"type":"text","text":"  default lane; `--include-pending` opts in."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Default test lane dropped from 113 to 111 files."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tools/check-exports-parity.js` grouped-export regex now strips"}
+{"type":"text","text":"  `//` and `/* */` comments before splitting by comma. Previously a"}
+{"type":"text","text":"  name that followed an inline comment in a grouped re-export was"}
+{"type":"text","text":"  silently dropped on one side, producing false-positive \"only in"}
+{"type":"text","text":"  .dts\" drift (notably `src/inference/kv-cache.js`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Same checker now recognizes `export async function*` generator"}
+{"type":"text","text":"  syntax. Earlier it missed every `async function*` export and"}
+{"type":"text","text":"  produced false-positive drift for `streamShardRange`,"}
+{"type":"text","text":"  `streamTensorData`, `createQ4KChunkStream`, and"}
+{"type":"text","text":"  `createF16ChunkStream`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator.d.ts` no longer declares"}
+{"type":"text","text":"  `shouldDisableBatchDecodeAfterShortBatch` — the runtime imports it"}
+{"type":"text","text":"  from `./generator-prefill-helpers.js` and does not re-export it."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/embed.d.ts` no longer declares"}
+{"type":"text","text":"  `recordScale` or `scaleGPUBuffer` — those come from"}
+{"type":"text","text":"  `gpu/kernels/scale.js` (scaleGPUBuffer had zero references"}
+{"type":"text","text":"  anywhere in the repo)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`.js` / `.d.ts` export parity across `src/**` is now 100% aligned"}
+{"type":"text","text":"  (40 files and 151 symbols of drift cleared, 0 allowlist entries"}
+{"type":"text","text":"  needed). Over 25 `.d.ts` files updated to match what runtime"}
+{"type":"text","text":"  already exported: added declarations, type-only re-exports in the"}
+{"type":"text","text":"  debug barrel, missing re-export blocks in the config schema"}
+{"type":"text","text":"  barrel, and snake_case aliases in the gpu/kernels backward index."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Removed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"22 unreferenced `npm` scripts: `ci:lean:execution-contract`,"}
+{"type":"text","text":"  `ci:diffusion:contract:list`, `ci:training:contract:list`,"}
+{"type":"text","text":"  `contracts:summary`, `contracts:summary:lean`,"}
+{"type":"text","text":"  `reports:convert:summary`, `bench:chart`, `bench:chart:readme`,"}
+{"type":"text","text":"  `bench:architecture:chart`, `bench:vendors:list`,"}
+{"type":"text","text":"  `lean:execution-contract`, `lean:execution-contract:sweep`,"}
+{"type":"text","text":"  `lean:execution-contract:configs`, `contracts:check:lean`,"}
+{"type":"text","text":"  `bench:tjs:stage`, `distill:studio:mvp`, `distill:quality-gate`,"}
+{"type":"text","text":"  `p2p:observability`, `p2p:drill`, `execution-graph:patch`,"}
+{"type":"text","text":"  `onboarding:scaffold`, `bench:vendors:matrix`. Each was verified"}
+{"type":"text","text":"  with grep + `git log -S` to have zero callers outside"}
+{"type":"text","text":"  `package.json`. Underlying tools remain reachable via direct"}
+{"type":"text","text":"  `node tools/...` invocation. Net script count: 110 → 90."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/style/general-invariants.md` and"}
+{"type":"text","text":"  `docs/style/javascript-invariants.md` — folded into their full-"}
+{"type":"text","text":"  guide companions as \"Invariants (Quick Reference)\" sections."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Root `EMOJI.md` — moved to `docs/style/emoji.md`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.4.3] - 2026-04-18"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`\"sideEffects\"` entry in `package.json` restricts module-load side effects"}
+{"type":"text","text":"  to WGSL files and `src/gpu/device.js`. Bundlers can now tree-shake unused"}
+{"type":"text","text":"  exports from every other module."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Narrow tree-shakable subpath exports split the `doppler-gpu/tooling`"}
+{"type":"text","text":"  mega-barrel:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler-gpu/tooling/device` — GPU init, capability probing, shader"}
+{"type":"text","text":"    preseed helpers."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler-gpu/tooling/storage` — OPFS shard manager, registry, inventory,"}
+{"type":"text","text":"    quota, cache."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler-gpu/tooling/manifest` — RDRR manifest parsing + schema"}
+{"type":"text","text":"    defaults."}
+{"type":"text","text":"  The existing `doppler-gpu/tooling` barrel stays for back-compat."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/structured` subpath export for JSON grammar-mask and"}
+{"type":"text","text":"  structured-generation helpers (`createJsonGrammarMask`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/client/model-manager` subpath for the runtime model manager"}
+{"type":"text","text":"  (`initDoppler`, `loadModel`, `getPipeline`, `getCurrentModelId`,"}
+{"type":"text","text":"  `unloadModel`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/provider` now re-exports `wrapPipelineAsHandle` alongside"}
+{"type":"text","text":"  `createDopplerProvider` so consumers reach both via one import."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Per-family static metadata modules:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler-gpu/models/qwen3`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler-gpu/models/gemma3`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler-gpu/models/gemma4`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`doppler-gpu/models/embeddinggemma`"}
+{"type":"text","text":"  Each exports `FAMILY_ID`, `HF_REPO_ID`, `KNOWN_MODELS` (frozen list of"}
+{"type":"text","text":"  `{modelId, label, sourceModel, hfPath, defaultRuntimeProfile, modes}`),"}
+{"type":"text","text":"  plus `resolveModel(modelId)` and `resolveHfBaseUrl(modelId, revision)`."}
+{"type":"text","text":"  Kilobyte-scale, tree-shakable, no runtime weight."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`registerShaderSources(map)` and `hasPreseededShaderSource(name)` on"}
+{"type":"text","text":"  `doppler-gpu/tooling/device`. Consumers that bundle WGSL via"}
+{"type":"text","text":"  `import.meta.glob('.../kernels/*.wgsl', { as: 'raw', eager: true })`"}
+{"type":"text","text":"  preseed the shader cache to bypass the runtime HTTP-fetch path entirely."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/library-consumers.md` — migration + usage guide for applications"}
+{"type":"text","text":"  embedding `doppler-gpu` as an npm dependency."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ensureModelCached` exposed through the tooling surface"}
+{"type":"text","text":"  (`doppler-gpu/tooling` and `doppler-gpu/tooling/storage`)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Removed top-level `await` from `src/rules/rule-registry.js`. The 46 rule"}
+{"type":"text","text":"  JSON files are now imported statically with `with { type: 'json' }` import"}
+{"type":"text","text":"  attributes, which is synchronous at module load. This unblocks iife worker"}
+{"type":"text","text":"  bundles (e.g., Vite/Rollup classic-format workers) that previously failed"}
+{"type":"text","text":"  to bundle `doppler-gpu`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Swapped Qwen 3.5 0.8B Q4K kernel refs for the 6 full-attention layers"}
+{"type":"text","text":"  (indices 3/7/11/15/19/23): `attn_stream` → `attn_head256`, and"}
+{"type":"text","text":"  `q4_prefill` `multicol_shared` → `q4_widetile` (register-tiled). Manifest"}
+{"type":"text","text":"  and `src/config/conversion/qwen3/qwen-3-5-0-8b-q4k-ehaf16.json` regenerated."}
+{"type":"text","text":"  Strix Halo / RDNA-3 warm-cache 3-run means showed prefill@80 +57.5%"}
+{"type":"text","text":"  (σ≈3.8), prefill@15 +16.6%, decode flat (σ≈1.3); `doppler verify` match"}
+{"type":"text","text":"  with the expected Qwen `<think>` wrapper. Receipts live on the Strix"}
+{"type":"text","text":"  Halo workspace; `models/catalog.json` carries the canonical summary."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Retuned `profiles/qwen-3-5-0-8b-throughput` for AMD Strix Halo / RADV Mesa 26."}
+{"type":"text","text":"  Switched from `batchSize=8 readbackInterval=8` to `batchSize=4"}
+{"type":"text","text":"  readbackInterval=2` with batch-level stop-check. On Strix Halo this raises"}
+{"type":"text","text":"  Qwen 3.5 0.8B Q4K decode from ~32.0 to ~34.2 tok/s (+7%), drops TTFT from"}
+{"type":"text","text":"  ~390 ms to ~155 ms (-60%), and lifts prefill from ~41 to ~104 tok/s (+150%)."}
+{"type":"text","text":"  Cross-checked against `gemma-3-1b` to confirm the win is Qwen-specific"}
+{"type":"text","text":"  (linear-attention + larger vocab) and doesn't belong in the global default"}
+{"type":"text","text":"  profile. Receipts under `reports/qwen-3-5-0-8b-q4k-ehaf16/`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--manifest-only` and `--bootstrap` flags on"}
+{"type":"text","text":"  `tools/publish-hf-registry-model.js`. `--manifest-only` skips shard"}
+{"type":"text","text":"  staging for republish of an existing model when only the manifest"}
+{"type":"text","text":"  changed (e.g., kernel-ref swap). `--bootstrap` is required for the"}
+{"type":"text","text":"  first publish of a new model (entry with `lifecycle.availability.hf:"}
+{"type":"text","text":"  false`, `hf.{repoId,path}` set, `hf.revision` absent) and flips"}
+{"type":"text","text":"  `availability.hf` to `true` in the local catalog after a successful"}
+{"type":"text","text":"  upload. Both paths now write the newly minted `hf.revision` back into"}
+{"type":"text","text":"  `models/catalog.json` so the local catalog is not drifted from the"}
+{"type":"text","text":"  hosted `registry/catalog.json`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Documented the perf-validated kernel-path promotion workflow in"}
+{"type":"text","text":"  `docs/style/benchmark-style-guide.md`. Two-stage flow: runtime override +"}
+{"type":"text","text":"  correctness/perf gates first; promotion to the conversion config and"}
+{"type":"text","text":"  manifest regeneration only after both gates pass on the target hardware."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tools/probes/qwen-decode-sweep.sh` for repeating the Strix Halo sweep when"}
+{"type":"text","text":"  re-tuning the model-scoped profile."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.2.2] - 2026-04-13"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Switched the README benchmark image to an absolute GitHub raw URL so the npm"}
+{"type":"text","text":"  package page renders the current published chart instead of relying on an"}
+{"type":"text","text":"  unpublished local asset path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.2.1] - 2026-04-13"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Bumped the package version past the already-published `0.2.0` release."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Pointed the README demo CTA at the canonical public demo URL:"}
+{"type":"text","text":"  `https://d4da.com/doppler`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Clarified the README benchmark image scope so the hero chart stays tied to the"}
+{"type":"text","text":"  published MacBook Air M3 warm-cache lanes instead of implying whole-catalog"}
+{"type":"text","text":"  coverage."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Expanded the README verified-model note to include Gemma 4 E2B alongside the"}
+{"type":"text","text":"  other verified local-artifact models outside the quickstart registry."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Refreshed release-facing metadata so the release matrix now surfaces the"}
+{"type":"text","text":"  Gemma 4 E2B compare lane and current package version."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Synced the public quickstart registry revisions with the canonical catalog for"}
+{"type":"text","text":"  `gemma-3-1b-it-q4k-ehf16-af32` and `qwen-3-5-0-8b-q4k-ehaf16`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.8] - 2026-03-18"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Simplified demo to show only verified Q4K models (Gemma 3 270M, Gemma 3 1B)."}
+{"type":"text","text":"  Hidden Translate, Diffusion, and Embedding tabs until models are ready."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Split demo monolith (6,680 lines) into focused modules: core, generation,"}
+{"type":"text","text":"  storage, translate, diagnostics, routing, utils."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Trimmed hosted HF registry and quickstart registry to the two verified models."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Aligned catalog, HF registry, and quickstart registry to the canonical"}
+{"type":"text","text":"  external support registry as single source of truth for HF revisions."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Renamed all `.mjs` tool scripts to `.js` to match `\"type\": \"module\"` convention."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Switched WebGPU optional dependency to `webgpu@^0.4.0`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Pruned unused `verify:*` npm scripts for models no longer in the active set."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Updated release-claim policy with newly verified models (LFM2, Qwen 3.5,"}
+{"type":"text","text":"  TranslateGemma variants)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed Qwen 3.5 conversion configs using the wrong family identifier (`qwen3`"}
+{"type":"text","text":"  instead of `qwen3_5`), which caused support matrix check failures."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed Qwen mRoPE conflation: `ropeInterleaved` was incorrectly set from"}
+{"type":"text","text":"  `mropeInterleaved`, forcing adjacent-pair RoPE rotation on Qwen models."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed catalog lifecycle metadata inconsistencies: corrected `local`, `hf`,"}
+{"type":"text","text":"  `curated`, and `demo` fields to match actual artifact availability."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed GPU-dependent unit tests failing in non-GPU environments by adding"}
+{"type":"text","text":"  proper GPU readiness probes with clear skip reasons."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed kernel-ref digest registry drift (222 vs 224 entries)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed stale vendor benchmark fixture hashes after compare-engines config update."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Removed failing and unverified models from demo visibility (TranslateGemma 4B,"}
+{"type":"text","text":"  EmbeddingGemma 300M with broken HF manifest, Qwen 3.5 0.8B/2B, F16 variant)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.7] - 2026-03-10"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added a conventional npm-facing changelog and included it in the published"}
+{"type":"text","text":"  package file list."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added stronger release-claim, quickstart-registry, local-model-integrity,"}
+{"type":"text","text":"  and browser diagnostics regression coverage."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added browser OPFS registry smoke workflows for text and embedding model"}
+{"type":"text","text":"  validation."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tightened release-facing model claims around the verified quickstart/catalog"}
+{"type":"text","text":"  set and regenerated the support and release matrices from current metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Synced the public quickstart registry from canonical catalog metadata instead"}
+{"type":"text","text":"  of maintaining it by hand."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed a tensor-loader buffer ownership bug that corrupted returned weight"}
+{"type":"text","text":"  buffers and broke Gemma 3 1B generation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed quickstart Hugging Face revision drift for registry-backed model IDs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed multiple CI contract drifts across onboarding, release metadata,"}
+{"type":"text","text":"  support matrices, and generated benchmark fixtures."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.6] - 2026-03-07"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added stricter config and contract tests around runtime overrides, kernel-path"}
+{"type":"text","text":"  semantics, and release-support metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added distillation helper extraction coverage for training suite refactors."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Continued the execution-v0 and training orchestration refactor work so public"}
+{"type":"text","text":"  entrypoints read more like facades and less like inline policy code."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Refreshed package exports, repository metadata, and release-facing support"}
+{"type":"text","text":"  surfaces for the npm package."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preserved explicit `null` semantics for `runtime.inference.kernelPath` through"}
+{"type":"text","text":"  schema, runtime config, and harness paths."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed CI drift around onboarding, registry verification aliases, release"}
+{"type":"text","text":"  matrix metadata, and kernel-path config naming."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.5] - 2026-03-06"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added diffusion kernel and contract work, plus additional Lean execution"}
+{"type":"text","text":"  contract sweep tooling."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added public API reference inventory and stronger registry workflow tooling."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Expanded documentation around public APIs, registry workflow, hosted model"}
+{"type":"text","text":"  visibility, and release metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tightened package exports and release checks for the public package surface."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed hosted TranslateGemma visibility and registry metadata alignment across"}
+{"type":"text","text":"  docs, demos, and package surfaces."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Removed incorrect self-dependency metadata from the published package."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.4] - 2026-03-05"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added Lean execution contract scripts and related package commands."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added translation prompt validation and quickstart/demo polish."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Fixed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed external resolution issues in conversion publication paths."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fixed quickstart-facing package and demo issues ahead of publication."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.3] - 2026-03-05"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Intermediate package metadata and dependency layout refresh during early npm"}
+{"type":"text","text":"  packaging work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.2] - 2026-03-05"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Aligned build scripts, tests, docs, and package conventions with the active"}
+{"type":"text","text":"  workspace and release process."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Refined README messaging and compatibility notes before npm publication."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.1] - 2026-03-05"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Added benchmark vendor comparison docs, runtime patch documentation, and"}
+{"type":"text","text":"  refreshed evidence/chart surfaces for the package release."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Moved vendor benchmark dependencies to development dependencies and kept the"}
+{"type":"text","text":"  runtime package dependency surface leaner."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Refreshed package metadata, exports, and README/API positioning for the first"}
+{"type":"text","text":"  public npm publishing cycle."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"[0.1.0] - 2025-12-23"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Added"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Initial npm package release for Doppler."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Browser and Node command surfaces, CLI entrypoint, loader/storage pipeline,"}
+{"type":"text","text":"  RDRR manifest handling, config schemas/assets, WebGPU kernel registry, text"}
+{"type":"text","text":"  inference pipeline, conversion tooling, benchmark tooling, tests, and demo"}
+{"type":"text","text":"  infrastructure."}

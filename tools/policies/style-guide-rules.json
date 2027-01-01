@@ -2,20 +2,20 @@
   "schemaVersion": 1,
   "description": "Executable baseline coverage for every tracked or nonignored new JS/MJS, JSON and WGSL file. Scoped existing checks and review obligations are separate; baseline file coverage is not full semantic-rule coverage.",
   "guides": [
-    "docs/style/general-style-guide.md",
-    "docs/style/javascript-style-guide.md",
-    "docs/style/config-style-guide.md",
-    "docs/style/wgsl-style-guide.md",
-    "docs/style/command-interface-design-guide.md",
-    "docs/style/harness-style-guide.md",
-    "docs/style/benchmark-style-guide.md",
-    "docs/style/emoji.md",
-    "docs/style/model-naming.md"
+    "docs/style/general-style-guide.doc.jsonl",
+    "docs/style/javascript-style-guide.doc.jsonl",
+    "docs/style/config-style-guide.doc.jsonl",
+    "docs/style/wgsl-style-guide.doc.jsonl",
+    "docs/style/command-interface-design-guide.doc.jsonl",
+    "docs/style/harness-style-guide.doc.jsonl",
+    "docs/style/benchmark-style-guide.doc.jsonl",
+    "docs/style/emoji.doc.jsonl",
+    "docs/style/model-naming.doc.jsonl"
   ],
   "rules": [
     {
       "id": "JS-001",
-      "guide": "docs/style/javascript-style-guide.md",
+      "guide": "docs/style/javascript-style-guide.doc.jsonl",
       "rule": "JavaScript parser syntax",
       "coverage": "baseline",
       "checker": "tools/check-javascript-style.js",
@@ -24,7 +24,7 @@
     },
     {
       "id": "JS-002",
-      "guide": "docs/style/general-style-guide.md",
+      "guide": "docs/style/general-style-guide.doc.jsonl",
       "rule": "Use .js, not new .mjs",
       "coverage": "baseline",
       "checker": "tools/check-javascript-style.js",
@@ -33,7 +33,7 @@
     },
     {
       "id": "JSON-001",
-      "guide": "docs/style/config-style-guide.md",
+      "guide": "docs/style/config-style-guide.doc.jsonl",
       "rule": "Strict JSON syntax",
       "coverage": "baseline",
       "checker": "tools/check-json-style.js",
@@ -42,7 +42,7 @@
     },
     {
       "id": "JSON-002",
-      "guide": "docs/style/config-style-guide.md",
+      "guide": "docs/style/config-style-guide.doc.jsonl",
       "rule": "No duplicate object member names",
       "coverage": "baseline",
       "checker": "tools/check-json-style.js",
@@ -51,7 +51,7 @@
     },
     {
       "id": "JSON-003",
-      "guide": "docs/style/config-style-guide.md",
+      "guide": "docs/style/config-style-guide.doc.jsonl",
       "rule": "Finite numeric values",
       "coverage": "baseline",
       "checker": "tools/check-json-style.js",
@@ -60,7 +60,7 @@
     },
     {
       "id": "SOURCE-001",
-      "guide": "docs/style/general-style-guide.md",
+      "guide": "docs/style/general-style-guide.doc.jsonl",
       "rule": "Declarations, logging, geometry and compute boundary",
       "coverage": "scoped",
       "checker": "tools/check-source-style.js",
@@ -69,7 +69,7 @@
     },
     {
       "id": "SOURCE-002",
-      "guide": "docs/style/javascript-style-guide.md",
+      "guide": "docs/style/javascript-style-guide.doc.jsonl",
       "rule": "Unused implementation bindings",
       "coverage": "scoped",
       "checker": "tools/check-unused-locals.js",
@@ -78,7 +78,7 @@
     },
     {
       "id": "SOURCE-003",
-      "guide": "docs/style/general-style-guide.md",
+      "guide": "docs/style/general-style-guide.doc.jsonl",
       "rule": "Ownership, dependencies and bounded modules",
       "coverage": "scoped",
       "checker": "tools/check-source-architecture.js",
@@ -87,7 +87,7 @@
     },
     {
       "id": "COMMAND-001",
-      "guide": "docs/style/command-interface-design-guide.md",
+      "guide": "docs/style/command-interface-design-guide.doc.jsonl",
       "rule": "Shared command contract and parity",
       "coverage": "scoped",
       "checker": "tools/check-command-surface-contract.js",
@@ -96,7 +96,7 @@
     },
     {
       "id": "HARNESS-001",
-      "guide": "docs/style/harness-style-guide.md",
+      "guide": "docs/style/harness-style-guide.doc.jsonl",
       "rule": "Harness command boundary",
       "coverage": "scoped",
       "checker": "tools/check-command-surface-contract.js",
@@ -105,7 +105,7 @@
     },
     {
       "id": "BENCHMARK-001",
-      "guide": "docs/style/benchmark-style-guide.md",
+      "guide": "docs/style/benchmark-style-guide.doc.jsonl",
       "rule": "Benchmark schema contract",
       "coverage": "scoped",
       "checker": "tests/benchmarks/benchmark-schema-contract.test.js",
@@ -114,7 +114,7 @@
     },
     {
       "id": "EMOJI-001",
-      "guide": "docs/style/emoji.md",
+      "guide": "docs/style/emoji.doc.jsonl",
       "rule": "Approved symbols in authored output",
       "coverage": "review",
       "checker": null,
@@ -123,7 +123,7 @@
     },
     {
       "id": "SEMANTIC-001",
-      "guide": "docs/style/general-style-guide.md",
+      "guide": "docs/style/general-style-guide.doc.jsonl",
       "rule": "Ownership, DRY and lifecycle semantics",
       "coverage": "review",
       "checker": null,
@@ -132,7 +132,7 @@
     },
     {
       "id": "wgsl-comments",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "Balanced nested block comments",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -141,7 +141,7 @@
     },
     {
       "id": "wgsl-override-name",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "UPPER_SNAKE_CASE override names",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -150,7 +150,7 @@
     },
     {
       "id": "wgsl-function-name",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "snake_case function names",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -159,7 +159,7 @@
     },
     {
       "id": "wgsl-padding-access",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "Padding is not runtime state",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -168,7 +168,7 @@
     },
     {
       "id": "wgsl-f16-enable",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "f16 source declares enable f16",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -177,7 +177,7 @@
     },
     {
       "id": "wgsl-binding-unique",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "Unique literal group/binding pairs",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -186,7 +186,7 @@
     },
     {
       "id": "wgsl-buffer-vec3",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "No vec3 in a uniform or storage buffer",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -195,7 +195,7 @@
     },
     {
       "id": "wgsl-loop-variable-value",
-      "guide": "docs/style/wgsl-style-guide.md",
+      "guide": "docs/style/wgsl-style-guide.doc.jsonl",
       "rule": "A variable declared in a loop is given a value",
       "coverage": "baseline",
       "checker": "tools/check-wgsl-style.js",
@@ -204,7 +204,7 @@
     },
     {
       "id": "JS-003",
-      "guide": "docs/style/javascript-style-guide.md",
+      "guide": "docs/style/javascript-style-guide.doc.jsonl",
       "rule": "One static import declaration per module specifier",
       "coverage": "scoped",
       "checker": "tools/check-javascript-style.js",
@@ -213,7 +213,7 @@
     },
     {
       "id": "MODEL-001",
-      "guide": "docs/style/model-naming.md",
+      "guide": "docs/style/model-naming.doc.jsonl",
       "rule": "Model ID characters",
       "coverage": "scoped",
       "checker": "src/converter/conversion-plan.js",
@@ -222,7 +222,7 @@
     },
     {
       "id": "MODEL-002",
-      "guide": "docs/style/model-naming.md",
+      "guide": "docs/style/model-naming.doc.jsonl",
       "rule": "A suffix that describes the manifest",
       "coverage": "scoped",
       "checker": "src/converter/conversion-plan.js",

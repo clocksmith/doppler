@@ -1,0 +1,217 @@
+{"type":"document","version":1,"sha256":"c0fa92ac2ebc3b9522828f6016a9ccf911cfa7198743d96546a4553ba9d16d24","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Receipt supersession index and errata"}
+{"type":"break"}
+{"type":"text","text":"Receipts under `artifacts/` and `reports/` are frozen: their file inventories"}
+{"type":"text","text":"are hash-checked, so a later correction or closure never edits the earlier"}
+{"type":"text","text":"receipt. This index records where each correction lives. Read a receipt"}
+{"type":"text","text":"together with the entries that name it."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"\"X is superseded by Y\" means Y corrects, closes or replaces a conclusion that"}
+{"type":"text","text":"  X states. X stays valid as a record of what was observed at the time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The [errata](#errata) list receipt summaries that contradict their own"}
+{"type":"text","text":"  retained data. The data files are authoritative."}
+{"type":"break"}
+{"type":"text","text":"Paths are repository-relative. Each entry was checked against the named files"}
+{"type":"text","text":"on 2026-11-26."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Flash-Next numerics"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[flash-next-qualification-20261105](../../reports/flash-next-qualification-20261105/README.md)"}
+{"type":"text","text":"  is superseded by"}
+{"type":"text","text":"  [flash-next-qualification-20261106](../../reports/flash-next-qualification-20261106/README.md),"}
+{"type":"text","text":"  then [20261107](../../reports/flash-next-qualification-20261107/README.md) and"}
+{"type":"text","text":"  [20261109](../../reports/flash-next-qualification-20261109/README.md): each"}
+{"type":"text","text":"  continues the same failing long-input gate (HC product rounding, then a"}
+{"type":"text","text":"  separate F32-KV candidate, then source-order controls). None qualifies the"}
+{"type":"text","text":"  model."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[flash-next-qualification-20261109](../../reports/flash-next-qualification-20261109/README.md)"}
+{"type":"text","text":"  is superseded by"}
+{"type":"text","text":"  [flash-next-origin-20261109](../../reports/flash-next-origin-20261109/README.md):"}
+{"type":"text","text":"  the GDN softplus repair cuts the 2,304-token F32-KV check from 13 violations"}
+{"type":"text","text":"  to 1."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[flash-next-origin-20261109](../../reports/flash-next-origin-20261109/README.md)"}
+{"type":"text","text":"  is superseded by"}
+{"type":"text","text":"  [flash-next-route-products-20261110](../../reports/flash-next-route-products-20261110/README.md):"}
+{"type":"text","text":"  separately rounded MoE route products take the same check from 1 violation to"}
+{"type":"text","text":"  0 under the unchanged `quantized-v1` policy (one long-prefill check on AMD"}
+{"type":"text","text":"  Node/WebGPU, not model qualification)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[numerical-discontinuity-20261109](../../reports/numerical-discontinuity-20261109/README.md)"}
+{"type":"text","text":"  is superseded by the origin and route-products reports above. Its"}
+{"type":"text","text":"  `OPERATOR-FOLLOWUP.md` (line 89) and `LAYER25-PREROUTER-WITNESS.md` (lines 16"}
+{"type":"text","text":"  and 165) say the final 13 violations remain open; they were closed for that"}
+{"type":"text","text":"  check by the softplus and route-product repairs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[flash-next-reference-controls-20261110](../../reports/flash-next-reference-controls-20261110/README.md)"}
+{"type":"text","text":"  is superseded by"}
+{"type":"text","text":"  [flash-next-forced-routing-20261112](../../reports/flash-next-forced-routing-20261112/README.md):"}
+{"type":"text","text":"  reference controls ruled out CPU-reference noise for the 2,187-token"}
+{"type":"text","text":"  `inventory` failure; forcing the CPU expert selection makes the GPU pass,"}
+{"type":"text","text":"  attributing the failure to routing flips."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[flash-next-routing-aware-fresh-20261112 README](../../reports/flash-next-routing-aware-fresh-20261112/README.md)"}
+{"type":"text","text":"  (\"INCOMPLETE, GPU steps on hold\") is superseded by its"}
+{"type":"text","text":"  [RESUME.md](../../reports/flash-next-routing-aware-fresh-20261112/RESUME.md):"}
+{"type":"text","text":"  the GPU steps finished; the forced-indices comparisons, CPU greedy rounds 2"}
+{"type":"text","text":"  to 7, the same-input audit and the evaluator remain. Both files record policy"}
+{"type":"text","text":"  hash `sha256:7a63c40c…`. Since commit `ef4137a46` (2026-11-15) changed"}
+{"type":"text","text":"  `tools/policies/routing-aware-acceptance.json`, the policy on main hashes to"}
+{"type":"text","text":"  `sha256:ac3efb02605531dfc99a801ba00bf965b61babe180cb42de6b0f137f46eec679`"}
+{"type":"text","text":"  (`node tools/evaluate-routing-aware-acceptance.js --policy-hash`), so the"}
+{"type":"text","text":"  frozen run is bound to the earlier policy bytes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Qwen 2026-10-17 chain"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[qwen-competition-20261017](../../reports/qwen-competition-20261017/README.md)"}
+{"type":"text","text":"  and"}
+{"type":"text","text":"  [qwen-service-qualification-20261017](../../reports/qwen-service-qualification-20261017/README.md)"}
+{"type":"text","text":"  (\"Transformers.js had lower warm first-token latency in every lane\") are"}
+{"type":"text","text":"  superseded by"}
+{"type":"text","text":"  [qwen-sampling-correction-20261017](../../reports/qwen-sampling-correction-20261017/README.md):"}
+{"type":"text","text":"  its [comparison table](../../reports/qwen-sampling-correction-20261017/comparison-table.md)"}
+{"type":"text","text":"  has Doppler ahead on Vulkan 2B TTFT (for example warm 64-token input,"}
+{"type":"text","text":"  156.9 ms vs 241.0 ms). It is a later candidate, so it reports a new"}
+{"type":"text","text":"  measurement rather than restating the old one."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[qwen-prepared-execution-followup-20261017](../../reports/qwen-prepared-execution-followup-20261017/README.md)"}
+{"type":"text","text":"  (AMD 0.8B loss under the default profile) is superseded by"}
+{"type":"text","text":"  [qwen-profile-correction-20261017](../../reports/qwen-profile-correction-20261017/README.md):"}
+{"type":"text","text":"  the Linux comparison lane now selects the existing Qwen decode fusions, and"}
+{"type":"text","text":"  Doppler wins decode and complete-generation latency in all eight rows. The"}
+{"type":"text","text":"  default-profile loss itself stays valid."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[weight-representation-20261017](../../reports/weight-representation-20261017/README.md)"}
+{"type":"text","text":"  (hosted CI gate open, standard-BLAKE3 discrepancy not repaired) is superseded"}
+{"type":"text","text":"  by"}
+{"type":"text","text":"  [weight-representation-closure-20261017](../../reports/weight-representation-closure-20261017/README.md):"}
+{"type":"text","text":"  hosted run 39085130244 passed at `bbcf7ffd` and BLAKE3 was corrected. Only the"}
+{"type":"text","text":"  M3 27B lane remains open."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[qwen-lm-head-optimization-20261019](../../reports/qwen-lm-head-optimization-20261019/README.md)"}
+{"type":"text","text":"  (M3 control request -42.3%, acceptance evidence listed) is superseded by"}
+{"type":"text","text":"  [qwen-lm-head-closure-20261021](../../reports/qwen-lm-head-closure-20261021/README.md):"}
+{"type":"text","text":"  the AMD half fails promotion with no complete-request gain, and the kernel"}
+{"type":"text","text":"  change was removed from the shared default (kept as `candidate.patch`)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Qwen 3.6 35B and 27B"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[qwen36-35b-startup-20261101](../../reports/qwen36-35b-startup-20261101/README.md)"}
+{"type":"text","text":"  prefill comparison is superseded by"}
+{"type":"text","text":"  [qwen36-35b-prefill-tile16-20261102](../../reports/qwen36-35b-prefill-tile16-20261102/README.md):"}
+{"type":"text","text":"  the native adapter's prefill counter covers 27 vs 28 (or 2286 vs 2287) input"}
+{"type":"text","text":"  tokens and a different logit boundary, so earlier native-vs-Doppler prefill"}
+{"type":"text","text":"  latencies from that adapter are not directly comparable."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[qwen36-35b-native-moe-registers-20261101](../../reports/qwen36-35b-native-moe-registers-20261101/README.md)"}
+{"type":"text","text":"  and [qwen36-35b-prefill-20261101](../../reports/qwen36-35b-prefill-20261101/README.md)"}
+{"type":"text","text":"  (256-token prefill chunks in the candidate profile) are superseded by the"}
+{"type":"text","text":"  tile16 report: `profiles/qwen3-6-35b-a3b-q4_0-candidate` now uses 2048-token"}
+{"type":"text","text":"  chunks with the sixteen-query tile."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The [qwen-shared-performance diagnostic](../../reports/qwen-shared-performance-20261102/diagnostic-20261103/README.md)"}
+{"type":"text","text":"  (\"Native MTP for 35B MoE is not implemented\") is superseded by"}
+{"type":"text","text":"  [native-mtp-20261103](../../reports/qwen-shared-performance-20261102/native-mtp-20261103/README.md):"}
+{"type":"text","text":"  draft chains, batched verification and recurrent recovery now execute in a"}
+{"type":"text","text":"  frozen experiment (not a serving release or speed claim)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Choice scoring"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[choice-scoring](../../reports/choice-scoring/README.md) (archive 0.6.4) is"}
+{"type":"text","text":"  superseded by"}
+{"type":"text","text":"  [choice-scoring-successor-20261022](../../reports/choice-scoring-successor-20261022/README.md)"}
+{"type":"text","text":"  (via the superseded"}
+{"type":"text","text":"  [20261021 candidate](../../reports/choice-scoring-successor-20261021/README.md))."}
+{"type":"text","text":"  Its CPU reference step runs `tests/integration/choice-scoring-reference.py`,"}
+{"type":"text","text":"  which is no longer in the tree (scripts kept at commit 3e485ca93)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Packages"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[package-release-20261111/HANDOFF.md](../../reports/package-release-20261111/HANDOFF.md)"}
+{"type":"text","text":"  (instructions for `doppler-gpu` 0.7.1, the package's former name) is"}
+{"type":"text","text":"  superseded by"}
+{"type":"text","text":"  [package-release-0.7.2](../../reports/package-release-0.7.2/README.md)"}
+{"type":"text","text":"  (`doppler-gpu` 0.7.2). Its"}
+{"type":"text","text":"  `release-status.json` records a `knownDefect`: installed `doppler` and"}
+{"type":"text","text":"  `doppler-serve` exit 0 without output through npm bin links, fixed in 0.7.3"}
+{"type":"text","text":"  ([release-status.json](../../reports/package-release-0.7.3/release-status.json)"}
+{"type":"text","text":"  records the bin-link install check)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[dopplerx-0.1.5-qualification](../../reports/dopplerx-0.1.5-qualification/README.md)"}
+{"type":"text","text":"  is bound to the PR #15 tarball `ecb2a13e0823ea46…`, which was never"}
+{"type":"text","text":"  published: npm lists only `dopplerx` 0.0.0-stage and 0.1.7. It does not"}
+{"type":"text","text":"  qualify npm `dopplerx@0.1.7` or the 0.2.0 candidate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Artifacts"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[reference-target-compatibility-20261011](../../artifacts/reference-target-compatibility-20261011/README.md)"}
+{"type":"text","text":"  (\"reference decision is pending explicit approval\") is superseded by"}
+{"type":"text","text":"  [whole-model-f64-complete-20261011](../../artifacts/whole-model-f64-complete-20261011/README.md):"}
+{"type":"text","text":"  the independent F64 contract was approved on 2026-10-11 (`approval.json`,"}
+{"type":"text","text":"  commit `0796f6eff`). Approval grants no candidate a pass."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[address-redaction-20261013](../../artifacts/address-redaction-20261013/README.md)"}
+{"type":"text","text":"  is superseded by the `address-redaction-20261014` follow-up, which covered"}
+{"type":"text","text":"  `user@host` login forms the first pass missed. That folder moved to the"}
+{"type":"text","text":"  maintainers' store on 2026-10-29; see"}
+{"type":"text","text":"  [external-evidence-index.json](external-evidence-index.json). The later"}
+{"type":"text","text":"  [private-detail sanitization](../../artifacts/private-detail-sanitization-20261030/README.md)"}
+{"type":"text","text":"  widened the scope again."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The Qwen 0.8B Capsule chain in `artifacts/qwen35-08b-capsule-intake-20261012/`:"}
+{"type":"text","text":"  [signed-candidate](../../artifacts/qwen35-08b-capsule-intake-20261012/signed-candidate/README.md)"}
+{"type":"text","text":"  (archive `102fd0c4…`) is superseded by"}
+{"type":"text","text":"  [signed-0fad-candidate](../../artifacts/qwen35-08b-capsule-intake-20261012/signed-0fad-candidate/README.md)"}
+{"type":"text","text":"  (archive `0fadac51…`), which is superseded by"}
+{"type":"text","text":"  [signed-closure-candidate](../../artifacts/qwen35-08b-capsule-intake-20261012/signed-closure-candidate/README.md)"}
+{"type":"text","text":"  (corrected manifest `709894a7`, same 0fad archive)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[model-repairs-20261109/gemma-repeatability](../../artifacts/model-repairs-20261109/gemma-repeatability/README.md)"}
+{"type":"text","text":"  is superseded in scope by"}
+{"type":"text","text":"  [qwen-softmax-reduction](../../artifacts/model-repairs-20261109/qwen-softmax-reduction/README.md):"}
+{"type":"text","text":"  the earlier packet's snapshot never regenerated `rule-bundle.json`, so it"}
+{"type":"text","text":"  observed only the unfused path; the follow-up retests the fused path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[ordered-partitions-20261013/three-stage-delivery-preparation](../../artifacts/ordered-partitions-20261013/three-stage-delivery-preparation/README.md)"}
+{"type":"text","text":"  (\"the prepared await-device.lost harness is a separate unrun diagnostic\") is"}
+{"type":"text","text":"  superseded by"}
+{"type":"text","text":"  [intel-host-paired-control/await-lost-replay](../../artifacts/ordered-partitions-20261013/intel-host-paired-control/await-lost-replay/README.md),"}
+{"type":"text","text":"  where the four installed paired-cast controls passed on intel-host."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Errata"}
+{"type":"break"}
+{"type":"text","text":"Each entry names the summary line and the data it contradicts."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifacts/document-search-diagnosis-2026-09-26/README.md:86-87` says"}
+{"type":"text","text":"  identifier queries \"rank correctly\". In"}
+{"type":"text","text":"  [component-matrix.json](../../artifacts/document-search-diagnosis-2026-09-26/component-matrix.json)"}
+{"type":"text","text":"  both pairs with the MiniLM reranker rank 4/5 identifier queries correctly:"}
+{"type":"text","text":"  `version` is an identifier query, and the same README reports it wrong."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifacts/selective-materialization-20261012/README.md:29` reports 22/51 for"}
+{"type":"text","text":"  \"Retain source recurrent RMS epsilon with ordinary mapped stores\"."}
+{"type":"text","text":"  [interaction-result-summary.json](../../artifacts/selective-materialization-20261012/interaction-result-summary.json)"}
+{"type":"text","text":"  (`retain-recurrent-rms-epsilon-only`) has 18 of 51 prefixes over tolerance;"}
+{"type":"text","text":"  the maximum `0.003513270518` matches."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifacts/qwen38-flash-next-20261013/README.md:91-95` says norm vectors are"}
+{"type":"text","text":"  exact and projection classes have 0.01% to 0.05% inexact values, with \"a few"}
+{"type":"text","text":"  hundred\" flushed per class. In"}
+{"type":"text","text":"  [storage-precision-scan.json](../../artifacts/qwen38-flash-next-20261013/storage-precision-scan.json)"}
+{"type":"text","text":"  the attention and MLP `hc_norm` vectors have 7 and 4 inexact values, the"}
+{"type":"text","text":"  inexact share reaches 0.247% (`ple.conv1d.weight`), and up to 1,737 values"}
+{"type":"text","text":"  flush to zero (`embed_tokens.weight`). The 91-value example is correct."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifacts/buffer-retirement-2026-10-05/manifest.json:13,15` give digests"}
+{"type":"text","text":"  `3a791df1…` and `ebccd9c7…` for `corrected-generation-reopen.log` and"}
+{"type":"text","text":"  `corrected-generation.log`. The retained `.log.gz` files (whose own digests"}
+{"type":"text","text":"  match) decompress to `4e4d437a4e5924bd7151b43e5ccc0939a7e4318f0e71be6b00c48457c9e88d7b`"}
+{"type":"text","text":"  and `a76834a48a41e88a0799e94c0bb97a617b21461cd95372dc39a3888eea72e2d8`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reports/numerical-discontinuity-20261109/LAYER25-PREROUTER-WITNESS.md:105-109`"}
+{"type":"text","text":"  (section 3.2) uses `diffRms` 2.411e-6 / 2.589e-6 and z = -1.547 / -0.643 for"}
+{"type":"text","text":"  positions 1717 / 2271."}
+{"type":"text","text":"  [layer0-to-24-drift-trace-receipt.json](../../reports/numerical-discontinuity-20261109/layer0-to-24-drift-trace-receipt.json)"}
+{"type":"text","text":"  records 1.860e-6 / 1.998e-6, expected dot σ 2.103e-6 / 2.379e-6 and"}
+{"type":"text","text":"  z = -2.005 / -0.832; section 3.1 of the same file uses the JSON values."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reports/flash-next-qualification-20261107/README.md:123` says nine focused"}
+{"type":"text","text":"  JS tests pass;"}
+{"type":"text","text":"  [development-tests.log](../../reports/flash-next-qualification-20261107/development-tests.log)"}
+{"type":"text","text":"  reports `# tests 7`, `# pass 7`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reports/package-release-0.7.2/README.md:25` says projection calls took"}
+{"type":"text","text":"  204–861 ms. The 36 `stackProjectionMs` samples in"}
+{"type":"text","text":"  [browser-projection.json](../../reports/package-release-0.7.2/browser-projection.json)"}
+{"type":"text","text":"  range from 192.1 to 987.7 ms."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reports/demo-live-default-20261108/README.md:13-16` says the physical run"}
+{"type":"text","text":"  validates the activation-change stream."}
+{"type":"text","text":"  [physical-16-token.json](../../reports/demo-live-default-20261108/physical-16-token.json)"}
+{"type":"text","text":"  records `activationChanges: 0` and an empty `lastActivation`; the 71"}
+{"type":"text","text":"  visible changes are `colorChanges`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reports/dopplerx-0.1.5-qualification/README.md:38` says temperature"}
+{"type":"text","text":"  calibration \"reduced held-out log-loss and ECE to 0\". In"}
+{"type":"text","text":"  [mars-metal-js-capabilities.json](../../reports/dopplerx-0.1.5-qualification/mars-metal-js-capabilities.json)"}
+{"type":"text","text":"  the temperature (0.101957) was fitted on 6 cases that were all already"}
+{"type":"text","text":"  correct, which drives calibrated probabilities to 1/0. Zero loss on 6"}
+{"type":"text","text":"  separable held-out cases shows a degenerate fit, not a calibration gain."}

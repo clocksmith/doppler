@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "GPU Kernels",
+  "intro": "Component: `doppler.runtime-source.gpu.kernels`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[WebGPU Compute](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Implement registered deterministic tensor operations whose numeric behavior and dispatch identity can be verified."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns WGSL math, kernel wrappers, bind layouts, pipeline construction, and interpretation of resolved kernel specs.\n- Does not own model-family detection, runtime fallback policy, or benchmark promotion."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Registered kernel JavaScript, WGSL sources, generated shader assets, and kernel-local execution helpers."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Kernel registry](../../config/kernels/registry.json), resolved specs, and typed buffers.\n- Output: Deterministic operator results and kernel execution identity."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Resolved registry configurations are deeply immutable; companion validators and cache identity remain scoped to the prepared program.\n\n- Registry IDs, files, entrypoints, bindings, and digests remain aligned.\n- Immediate and recorded adapters consume the same semantic plan.\n- Numerical changes pass operator and continuation evidence appropriate to the change."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Kernel registry, digest, browser, and reference parity checks pass.\n- Evidence: [kernel test suite](../../../tests/kernels)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Selecting workloads, authoring runtime defaults, or claiming end-to-end model quality."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

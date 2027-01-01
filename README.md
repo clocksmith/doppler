@@ -5,7 +5,7 @@ browsers and Node. Its JavaScript and WGSL runtime has no required npm
 dependencies. Use Doppler directly, choose Doe as a Node WebGPU provider
 through `doe-gpu`, or run models for Reploid through `@reploid/engine-doppler`.
 
-[Try the token inspector](https://d4da.com/doppler/demo/index.html) · [Intent](INTENT.md) · [Goals](#project-goals) · [Release notes](CHANGELOG.md)
+[Try the token inspector](https://d4da.com/doppler/demo/index.html) · [Intent](intent.json) · [Goals](#project-goals) · [Release notes](CHANGELOG.doc.jsonl)
 
 <a href="assets/readme/doppler-demo-hero.mp4"><img src="assets/readme/doppler-demo-hero.gif" width="100%" alt="Recorded Qwen generation. Selecting a token reveals the alternatives and their probabilities." /></a>
 
@@ -44,7 +44,7 @@ export async function embed(release, text) {
 Use `createDopplerRun` from `dopplerx` to supply your own ports.
 The `dr` interface in `dopplerx/compat` supports migration from older loaders.
 
-[Getting started](docs/getting-started.md) · [Signed Run API](docs/api/root.md) · [Run source](src/capsule-runtime.js) · [Migration guide](docs/api/migration-0.2.md)
+[Getting started](docs/getting-started.doc.jsonl) · [Signed Run API](docs/api/root.doc.jsonl) · [Run source](src/capsule-runtime.js) · [Migration guide](docs/api/migration-0.2.doc.jsonl)
 
 ## Architecture: Rig → Capsule → Run
 
@@ -76,7 +76,7 @@ flowchart TB
     K --> B["Browser or Node provider<br/>Optional doe-gpu in Node"]
 ```
 
-[Architecture](docs/architecture.md) · [Conversion contract](docs/conversion-runtime-contract.md) · [Pipeline contract](docs/pipeline-contract.md) · [RDRR format](docs/rdrr-format.md)
+[Architecture](docs/architecture.doc.jsonl) · [Conversion contract](docs/conversion-runtime-contract.doc.jsonl) · [Pipeline contract](docs/pipeline-contract.doc.jsonl) · [RDRR format](docs/rdrr-format.doc.jsonl)
 
 [Converter](src/converter/) · [Rig](tools/rig-model-capsule.js) · [Forge](tools/forge-model-capsule.js) · [Composition root](src/client/runtime/composition-root.js) · [Pipelines](src/inference/pipelines/) · [Kernels](src/gpu/)
 
@@ -85,7 +85,7 @@ flowchart TB
 <!-- model-type-clusters:start -->
 
 **Model catalog:** text generators, multimodal generators, diffusion language models, translation specialists, language embedders, rerankers, protein encoders, nucleotide encoders.
-The [support matrix](docs/model-support-matrix.md) separates catalog entries
+The [support matrix](docs/model-support-matrix.doc.jsonl) separates catalog entries
 from verified execution and links the lifecycle evidence for each model.
 
 <!-- model-type-clusters:end -->
@@ -100,7 +100,7 @@ inspection. KV cache reuse depends on the model.
 `dopplerx/training` and W8A8 quantization. Hardware results cover only the tested
 release, device and host.
 
-[Compatibility API](docs/api/compat.md) · [Choices](docs/api/choice-scoring.md) · [Sequences](docs/api/target-sequence-scoring.md) · [Release policy](docs/model-release-platform.md)
+[Compatibility API](docs/api/compat.doc.jsonl) · [Choices](docs/api/choice-scoring.doc.jsonl) · [Sequences](docs/api/target-sequence-scoring.doc.jsonl) · [Release policy](docs/model-release-platform.doc.jsonl)
 
 ## Workbench and Documentation
 
@@ -108,7 +108,7 @@ Select a token in the recorded answer to inspect alternatives, then run
 your own prompt locally. Use the benchmark suite to compare runs and the
 Lean specifications to check execution assumptions.
 
-[Demo source](demo/index.html) · [Observatory](observatory/) · [Lean specifications](lean/README.md) · [API index](docs/api/index.md) · [Generated exports](docs/api/reference/exports.md) · [Contributing](AGENTS.md) · [MIT license](LICENSE) · [Notice](NOTICE)
+[Demo source](demo/index.html) · [Observatory](observatory/) · [Lean specifications](lean/README.md) · [API index](docs/api/index.doc.jsonl) · [Generated exports](docs/api/reference/exports.doc.jsonl) · [Contributing](AGENTS.md) · [MIT license](LICENSE) · [Notice](NOTICE)
 
 ## Project goals
 
@@ -178,7 +178,7 @@ Doppler is one independently useful JavaScript model-execution library. Prioriti
 useful outputs, straightforward installation, large local model capability and
 efficiency, fast opening, bounded memory, reusable sessions, cancellation, and
 recovery. Generation, embeddings, reranking,
-[typed choice scoring](docs/api/choice-scoring.md), and supported partition
+[typed choice scoring](docs/api/choice-scoring.doc.jsonl), and supported partition
 execution interfaces use the same maintained implementation; applications own
 placement and transport. Scoring uses contextual single-token labels and raw
 logits; calibration and task quality require separate evidence.
@@ -246,13 +246,13 @@ resource advantage. Internal reference integrations have separate evidence.
 Neither payment nor external adoption is permission to release a technically
 qualified configuration.
 
-- [Root API](docs/api/root.md) and [getting started](docs/getting-started.md) own ordinary use.
-- [Product integration qualification](docs/product-integration-qualification.md) owns
+- [Root API](docs/api/root.doc.jsonl) and [getting started](docs/getting-started.doc.jsonl) own ordinary use.
+- [Product integration qualification](docs/product-integration-qualification.doc.jsonl) owns
   application, workload, provider, lifecycle, and numerical identity.
-- [Release contract](docs/model-release-platform.md) owns Capsule release closure
+- [Release contract](docs/model-release-platform.doc.jsonl) owns Capsule release closure
   and the non-promoting release command; the application retains activation and
   rollback authority.
-- [Resident partitions](docs/distribution/resident-partition-execution.md) owns the
+- [Resident partitions](docs/distribution/resident-partition-execution.doc.jsonl) owns the
   public distributed execution boundary. Reploid owns placement and transport.
 
 <a id="next-product-increment-copy-and-run-local-search"></a>
@@ -264,7 +264,7 @@ sequence. Its original signed first-install window expired; installed receipts r
 scoped to their recorded bytes and environment, and fresh distribution requires new
 metadata and its own acceptance. The retained integration requirements live in the
 [example](examples/document-search/README.md),
-[controller contract](examples/document-search/ENGINEERING.md), and
+[controller contract](examples/document-search/ENGINEERING.doc.jsonl), and
 [retained maintenance receipt](artifacts/document-search-maintenance-2026-09-26/README.md).
 They do not authorize another search, model, or provider campaign.
 
@@ -276,12 +276,12 @@ implementations; applications own policy, trust, activation, and side effects.
 
 | Subject | Contract owner |
 | --- | --- |
-| Artifact and catalog identity | [RDRR format](docs/rdrr-format.md), [model promotion](docs/model-promotion-playbook.md) |
-| Source semantics and lowering | [ModelIR](docs/model-ir-v2-source-truth-forge.md), [conversion/runtime contract](docs/conversion-runtime-contract.md) |
-| Signed releases and upgrades | [Capsule release contract](docs/model-release-platform.md#capsule-release-closure), [identity migration](docs/capsule-identity-migration.md) |
-| Config and execution | [Config](docs/config.md), [pipeline contract](docs/pipeline-contract.md), [session lifecycle](docs/api/root.md) |
-| Providers and hosts | [Provider conformance](docs/provider-conformance.md), [runtime ownership](docs/runtime-ownership.md), [Bun qualification](docs/bun-product-qualification.md) |
-| Public command surfaces | [CLI](docs/cli.md), [tooling API](docs/api/tooling.md) |
+| Artifact and catalog identity | [RDRR format](docs/rdrr-format.doc.jsonl), [model promotion](docs/model-promotion-playbook.doc.jsonl) |
+| Source semantics and lowering | [ModelIR](docs/model-ir-v2-source-truth-forge.doc.jsonl), [conversion/runtime contract](docs/conversion-runtime-contract.doc.jsonl) |
+| Signed releases and upgrades | [Capsule release contract](docs/model-release-platform.doc.jsonl#capsule-release-closure), [identity migration](docs/capsule-identity-migration.doc.jsonl) |
+| Config and execution | [Config](docs/config.doc.jsonl), [pipeline contract](docs/pipeline-contract.doc.jsonl), [session lifecycle](docs/api/root.doc.jsonl) |
+| Providers and hosts | [Provider conformance](docs/provider-conformance.doc.jsonl), [runtime ownership](docs/runtime-ownership.doc.jsonl), [Bun qualification](docs/bun-product-qualification.doc.jsonl) |
+| Public command surfaces | [CLI](docs/cli.doc.jsonl), [tooling API](docs/api/tooling.doc.jsonl) |
 
 Unsupported behavior fails explicitly. Run never silently replaces model bytes,
 precision, shaders, graph meaning, or a signed TargetPlan. A simpler public API
@@ -303,7 +303,7 @@ Publish wins, parity, losses and unsupported comparisons by model, device and
 workload; one fast decode result cannot establish overall leadership. Standalone
 engine comparisons remain separate from Reploid's distributed-service overhead.
 
-[Benchmark methodology](docs/benchmark-methodology.md),
+[Benchmark methodology](docs/benchmark-methodology.doc.jsonl),
 [claim policy](tools/policies/release-claim-policy.json), and the machine-owned support/claim registries
 own promotion criteria. Freeze the correctness class, inputs, precision,
 tolerance, timing boundary, controls, and regression bounds before execution.
@@ -318,7 +318,7 @@ limits; a fast but incorrect or unreliable result does not qualify.
 #### Bounded recursive improvement
 
 [Optimization contracts](src/config/schema/policy/optimization-contract.schema.json) and
-[training artifact policy](docs/training-artifact-policy.md) own candidate, evaluator,
+[training artifact policy](docs/training-artifact-policy.doc.jsonl) own candidate, evaluator,
 lineage, budget, and promotion boundaries. Applications retain activation
 control. Training remains separately scoped; available code is not support.
 
@@ -356,9 +356,13 @@ requirements belong to the owners linked above.
 ---
 
 Links:
-- Strategic intent links to local invariants in [INTENT.md](INTENT.md).
-- Technical boundaries and owned authority are chartered in [CATSCAN.md](CATSCAN.md).
+- Strategic intent links to local invariants in [intent.json](intent.json).
+- Technical boundaries and owned authority are chartered in [catscan.json](catscan.json).
 
 <!-- project-goals:end -->
 
 </details>
+
+## Document records
+
+Run `node tools/documents.js decode FILE.doc.jsonl` to read a guide or recover original evidence bytes. Use `node tools/documents.js encode EDITED_FILE` to regenerate a record. Historical links retain their original names. Run `node tools/document-view.js restore NEW_DIRECTORY` to reproduce those paths outside this checkout. See the [skill loader instructions](skills/README.md).

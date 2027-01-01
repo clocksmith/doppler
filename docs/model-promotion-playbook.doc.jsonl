@@ -1,0 +1,306 @@
+{"type":"document","version":1,"sha256":"02b6ea047833356b198226a2864d73b8d1eb9aa495662a5199ab62bf370d8477","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Model Promotion Playbook"}
+{"type":"break"}
+{"type":"text","text":"Canonical workflow for taking a model that actually works in Doppler and syncing it to:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"repo-visible `models/` metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"external-volume RDRR storage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hugging Face hosted RDRR"}
+{"type":"break"}
+{"type":"text","text":"Use this playbook when a model has been converted, repaired, or re-verified and needs to become a maintained artifact instead of an ad hoc local experiment."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"This playbook covers text and embedding RDRR artifacts promoted through the current Doppler workflow."}
+{"type":"break"}
+{"type":"text","text":"It does not replace:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[getting-started.md](getting-started.md) for first-run conversion and verify"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[conversion-runtime-contract.md](conversion-runtime-contract.md) for conversion-static vs runtime-overridable ownership"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[registry-workflow.md](registry-workflow.md) for hosted registry validation and publication mechanics"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical Storage Order"}
+{"type":"break"}
+{"type":"text","text":"Treat these locations as separate roles, not interchangeable copies."}
+{"type":"text","text":"`$DOPPLER_EXTERNAL_MODELS_ROOT` is the external-volume root; Doppler tools"}
+{"type":"text","text":"auto-detect `/Volumes/models`, `/Volumes/models2` or `/media/$USER/models` when"}
+{"type":"text","text":"it is unset, but the shell commands below need it set."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Source checkpoint on external volume"}
+{"type":"text","text":"   Example: `$DOPPLER_EXTERNAL_MODELS_ROOT/huggingface_cache/hub/.../snapshots/<revision>`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Temporary rebuild / repair directory"}
+{"type":"text","text":"   Example: `/tmp/<model-id>-rebuild`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"External-volume canonical RDRR artifact (source of truth for weights)"}
+{"type":"text","text":"   Example: `$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id>`"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Hugging Face hosted artifact (verified subset)"}
+{"type":"text","text":"   Example: `clocksmith/rdrr`"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Repo metadata (catalog only, no weights)"}
+{"type":"text","text":"   Example: `models/catalog.json`"}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not publish from a scratch rebuild directory."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not treat stale repo-local manifests as authoritative over a fresh verified rebuild."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Publish to Hugging Face from the external-volume canonical RDRR directory."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If repo metadata and external-volume artifact disagree, fix the artifact and metadata before publication."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical ID Discipline"}
+{"type":"break"}
+{"type":"text","text":"Before converting or promoting, settle the canonical model ID. The ID must agree across four places:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`output.modelBaseId` in the conversion config (`src/config/conversion/<family>/<model>.json`)"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"External-volume artifact directory: `$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<canonical-id>/`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`models/catalog.json` entry `modelId`"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"HF path: `models/<canonical-id>` under `clocksmith/rdrr`"}
+{"type":"break"}
+{"type":"text","text":"By default the publish tool (`tools/publish-hf-registry-model.js`) takes `manifest.json` and `origin.json` from the repo-local cache `models/local/<model-id>/` and the shards and other files from `$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id>/`. Always pass `--local-dir $DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id>` so the manifest also comes from the external-volume canonical artifact. See [Registry Workflow](registry-workflow.md#publish-a-hosted-model-to-hugging-face)."}
+{"type":"break"}
+{"type":"text","text":"Naming schemes differ between old artifacts (e.g. `wq4k-ef16-hf16` suffix) and canonical conversion configs (e.g. `q4k-ehf16-af32` suffix). The canonical scheme is written down in [Model Naming](style/model-naming.md). Do not promote a non-canonical artifact by renaming it. Re-convert with the canonical config so the artifact and the ID agree from the start."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Promotion Gate"}
+{"type":"break"}
+{"type":"text","text":"This section is the canonical promotion gate. A model is promotion-ready only if"}
+{"type":"text","text":"all of the following are true:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Source-of-truth checkpoint is identified on the external volume."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Conversion config is reproducible and lives under `src/config/conversion/`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Manifest contract is valid and the manifest matches the config."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Shard bytes match manifest hashes."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"A deterministic inference or embedding check passes on a real runtime surface."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"The semantic boundary comparison gate passes"}
+{"type":"text","text":"   ([Evidence Loop](evidence-loop.md#2-compare-semantic-boundaries)): the"}
+{"type":"text","text":"   `doppler boundary compare` receipt has `promotionGate.passed: true`, which"}
+{"type":"text","text":"   requires compatible boundaries, exact deterministic token parity for at"}
+{"type":"text","text":"   least 128 generated tokens, and, for quantized artifacts, a passing F16 or"}
+{"type":"text","text":"   source-precision control receipt (`--source-control`)."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"When the model needs cross-runtime portability (for example Doe/Cerebras"}
+{"type":"text","text":"   lowering), Program Bundle export succeeds with a browser/WebGPU reference"}
+{"type":"text","text":"   transcript (`npm run program-bundle:reference`, `npm run program-bundle:check`)."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Any benchmark claim points to one saved artifact and one reproducible command."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"The observed output has been reviewed by a human before hosted publication."}
+{"type":"break"}
+{"type":"text","text":"After the gate passes, follow the [Promotion Workflow](#promotion-workflow)"}
+{"type":"text","text":"below. If a checked-in Program Bundle example changed, also run"}
+{"type":"text","text":"`npm run program-bundle:check`."}
+{"type":"break"}
+{"type":"text","text":"For text models, \"passes\" means more than \"process did not crash\". The run must produce non-empty, non-collapsed, non-garbage output on a deterministic prompt."}
+{"type":"break"}
+{"type":"text","text":"When promotion includes a performance claim, a correctness-clean candidate that"}
+{"type":"text","text":"trails its reference engine must follow the"}
+{"type":"text","text":"[correct-but-behind performance trigger](https://github.com/clocksmith/doppler/blob/4b28d7831f12884c53e3a4c6e3470ca0dea9775f/docs/model-failure-action-plan.md#correct-but-behind-performance-trigger)."}
+{"type":"text","text":"Near-parity claims require the paired stopping rule in"}
+{"type":"text","text":"[Benchmark Methodology](benchmark-methodology.md#near-parity-statistical-protocol),"}
+{"type":"text","text":"and the published score must come from a saved receipt rather than a hand-edited"}
+{"type":"text","text":"scoreboard row."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Working Definition"}
+{"type":"break"}
+{"type":"text","text":"Use these buckets consistently:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`working`: deterministic verification passed and output is coherent enough for intended use"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime-pass`: model loads and runs, but output quality is still suspect"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`broken`: contract failure, load failure, crash, NaN/finiteness loop, or clearly unusable output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`unverified`: artifact exists, but current Doppler runtime has not re-verified it"}
+{"type":"break"}
+{"type":"text","text":"Do not promote `runtime-pass` as `working`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Promotion Workflow"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"1. Start from the external source checkpoint"}
+{"type":"break"}
+{"type":"text","text":"Use the checkpoint stored on the external volume, not a random local copy."}
+{"type":"break"}
+{"type":"text","text":"Example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"SOURCE_DIR=$DOPPLER_EXTERNAL_MODELS_ROOT/huggingface_cache/hub/models--google--gemma-3-270m-it/snapshots/<revision>"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"2. Rebuild into a temporary directory"}
+{"type":"break"}
+{"type":"text","text":"Convert or repair into `/tmp` first."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/convert-safetensors-node.js \"$SOURCE_DIR\" \\"}
+{"type":"code","text":"  --config src/config/conversion/<family>/<model>.json \\"}
+{"type":"code","text":"  --output-dir /tmp/<model-id>-rebuild"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Why:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"avoids mutating canonical copies before verification"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"makes byte-for-byte diffing easy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"preserves a clean failure boundary"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"3. Verify the rebuilt artifact"}
+{"type":"break"}
+{"type":"text","text":"Minimum checks:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"test -f /tmp/<model-id>-rebuild/manifest.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js debug \\"}
+{"type":"code","text":"  --config '{\"request\":{\"modelId\":\"<model-id>\",\"modelUrl\":\"file:///tmp/<model-id>-rebuild\",\"loadMode\":\"http\",\"captureOutput\":true},\"run\":{\"surface\":\"node\"}}' \\"}
+{"type":"code","text":"  --runtime-config '{\"shared\":{\"tooling\":{\"diagnostics\":\"always\"}},\"inference\":{\"prompt\":\"What color is the sky on a clear day? Answer in one word.\",\"batching\":{\"maxTokens\":4},\"sampling\":{\"temperature\":0,\"topP\":1,\"topK\":1,\"repetitionPenalty\":1,\"greedyThreshold\":0}}}' \\"}
+{"type":"code","text":"  --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use the Node surface for this local rebuild verification path. Browser relay"}
+{"type":"text","text":"does not share the same local-filesystem contract for `file://` artifact roots."}
+{"type":"break"}
+{"type":"text","text":"Required review points:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`result.output`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`result.metrics.tokensGenerated`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`result.reportInfo.path`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"manifest hash fields vs actual shard bytes"}
+{"type":"break"}
+{"type":"text","text":"If the artifact only \"loads\" but output is incoherent, stop here."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"4. Human review before promotion"}
+{"type":"break"}
+{"type":"text","text":"Before publishing or updating catalog-visible metadata, capture:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exact deterministic prompt used"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exact observed output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"whether the result is `working`, `runtime-pass`, or `broken`"}
+{"type":"break"}
+{"type":"text","text":"Do not silently upgrade a model to hosted/demo-visible status based only on successful execution."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"5. Sync repo metadata"}
+{"type":"break"}
+{"type":"text","text":"Update `models/catalog.json` to match the verified artifact. Do not copy weight shards into the repo tree — the external volume is the source of truth for weights."}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/catalog.json` must point to the current HF revision after publication, not the previous one"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"if a model is not correctness-clean, reflect that in human-facing status notes rather than implying full health"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/catalog.json` is the source of truth for editorial + lifecycle metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the external volume is the source of truth for RDRR artifacts (manifests, shards, origin metadata)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"6. Sync the external-volume canonical artifact"}
+{"type":"break"}
+{"type":"text","text":"Copy the verified rebuild into the canonical RDRR path on the external volume."}
+{"type":"break"}
+{"type":"text","text":"Example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"cp -a /tmp/<model-id>-rebuild/. $DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id>/"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"After copy:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"compare canonical external manifest against the repo-local manifest"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"verify the external-volume directory is the exact artifact to be hosted"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"7. Verify the publish tool gate before publishing"}
+{"type":"break"}
+{"type":"text","text":"`tools/publish-hf-registry-model.js` reads the catalog entry, then calls"}
+{"type":"text","text":"`assertPromotionReady()` before uploading anything. Publication requires:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`hf.repoId` and `hf.path`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sourceCheckpointId`, `weightCapsuleId`, and `manifestVariantId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtimePromotionState === \"manifest-owned\"`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifactCompleteness === \"complete\"` with `weightsRefAllowed === false`, or,"}
+{"type":"text","text":"  for `--manifest-only`, `artifactCompleteness === \"weights-ref\"` with"}
+{"type":"text","text":"  `weightsRefAllowed === true`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lifecycle.availability.hf === true` (republish), or `false` with"}
+{"type":"text","text":"  `--bootstrap` (first publish only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lifecycle.status.runtime === \"active\"`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lifecycle.status.tested === \"verified\"`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lifecycle.tested.contracts.executionContractOk === true`"}
+{"type":"break"}
+{"type":"field","key":"A brand-new model is in the bootstrap state","space":" ","value":"`hf: { repoId, path }` with no"}
+{"type":"text","text":"`revision` key yet and `lifecycle.availability.hf: false`, with the other"}
+{"type":"text","text":"lifecycle fields above already set."}
+{"type":"break"}
+{"type":"text","text":"Bootstrap, manifest-only `weightsRef` republish, and dry-run mechanics are in"}
+{"type":"text","text":"[Registry Workflow](registry-workflow.md#publish-a-hosted-model-to-hugging-face)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"7a. Publish to Hugging Face from the external-volume canonical path"}
+{"type":"break"}
+{"type":"text","text":"Dry run first, then publish without `--dry-run`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/publish-hf-registry-model.js \\"}
+{"type":"code","text":"  --model-id <model-id> \\"}
+{"type":"code","text":"  --local-dir $DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id> \\"}
+{"type":"code","text":"  --dry-run"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Passing `--local-dir` makes the uploaded manifest the one stored with the"}
+{"type":"text","text":"external-volume source of truth."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"7b. Verify the remote artifact identity after publishing"}
+{"type":"break"}
+{"type":"text","text":"After the upload succeeds, fetch the remote manifest and confirm identity against the local artifact. Checking shard count or file sizes alone is not sufficient — verify the manifest `modelId` and at least the first shard hash against the local manifest."}
+{"type":"break"}
+{"type":"text","text":"If they differ, do not proceed with catalog or support-matrix updates."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"8. Update external trackers"}
+{"type":"break"}
+{"type":"text","text":"Each model directory on the external volume must have an `origin.json` file or"}
+{"type":"text","text":"equivalent manifest provenance metadata. `npm run artifact-identity:check`"}
+{"type":"text","text":"fails if provenance or artifact identity is incomplete."}
+{"type":"break"}
+{"type":"text","text":"Required fields in `origin.json`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"sourceModel\": \"<base-model-name>\","}
+{"type":"code","text":"  \"sourceRepo\": \"<hf-org>/<repo>\","}
+{"type":"code","text":"  \"sourceFormat\": \"safetensors\","}
+{"type":"code","text":"  \"sourceRevision\": \"<snapshot-sha>\","}
+{"type":"code","text":"  \"variant\": \"<artifact-variant-suffix>\","}
+{"type":"code","text":"  \"convertedAt\": \"<iso-timestamp>\""}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"After all `origin.json` files are present, audit the artifact identity"}
+{"type":"text","text":"inventory; see"}
+{"type":"text","text":"[Registry Workflow](registry-workflow.md#audit-external-volume-artifact-identity)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"9. Re-pin repo metadata to the published HF revision"}
+{"type":"break"}
+{"type":"text","text":"The publish tool writes the published commit SHA to `hf.revision` in"}
+{"type":"text","text":"`models/catalog.json`. Confirm it, then run the follow-up sync and checks in"}
+{"type":"text","text":"[Registry Workflow](registry-workflow.md#after-publishing)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Ghost Model Discipline"}
+{"type":"break"}
+{"type":"text","text":"A ghost model is a model ID referenced in config assets, tests, or fixtures that has no corresponding local artifact. Ghost models produce misleading failures — debug runs complete with `ok: true` but emit garbage tokens because the manifest contract validation fails silently."}
+{"type":"break"}
+{"type":"text","text":"Before promoting a new model ID, search for in-tree references to the old or non-canonical ID:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/runtime/` — verify profiles"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/` — regression and contract tests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`benchmarks/vendors/fixtures/` — compare-engine fixtures"}
+{"type":"break"}
+{"type":"text","text":"If references exist for a non-canonical or non-converted variant, either:"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Convert that variant to make it real, or"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Update the references to the canonical ID before promotion."}
+{"type":"break"}
+{"type":"text","text":"Do not leave ghost model IDs in place and route around them."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Do Not Do This"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not publish with the default `models/local/<model-id>` manifest if the external-volume canonical copy differs; pass `--local-dir`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not trust a manifest whose shard hashes do not match the actual shard bytes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not call a model \"working\" because `ok: true` came back from `debug`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not update Hugging Face first and repair repo/external metadata later."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not leave external-volume trackers stale after a promotion."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Short Checklist"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Rebuild from external source checkpoint."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Verify deterministic output on browser/WebGPU or the intended production surface."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Human-review the observed output."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Copy verified artifact to external volume."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Update `models/catalog.json` with lifecycle metadata + HF pointers."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Publish from the external-volume artifact."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Confirm `hf.revision` in `models/catalog.json` is the published commit SHA."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run `npm run artifact-identity:check -- --root $DOPPLER_EXTERNAL_MODELS_ROOT/rdrr` to"}
+{"type":"text","text":"  verify external-volume identity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run `npm run ci:catalog:check` for hosted/catalog validation."}

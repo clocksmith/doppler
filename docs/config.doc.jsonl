@@ -1,0 +1,841 @@
+{"type":"document","version":1,"sha256":"e5b184b406b695b36ac374b3bd2a4600c3b4f7d478ac75b03c35d4efabd0a63e","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Config"}
+{"type":"break"}
+{"type":"text","text":"Runtime-facing config contract for inference and command execution."}
+{"type":"break"}
+{"type":"text","text":"Implementation internals for the config subsystem live in"}
+{"type":"text","text":"[../src/config/GUIDE.md](../src/config/GUIDE.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical ownership"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion vs runtime field ownership:"}
+{"type":"text","text":"  [conversion-runtime-contract.md](conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Command/surface behavior contract:"}
+{"type":"text","text":"  [style/command-interface-design-guide.md](style/command-interface-design-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Merge and schema conventions:"}
+{"type":"text","text":"  [style/config-style-guide.md](style/config-style-guide.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime config model"}
+{"type":"break"}
+{"type":"text","text":"`manifest.inference.output.reasoningOutput` is an optional, model-owned output"}
+{"type":"text","text":"contract. Absent or `null` preserves ordinary decoding. The explicit"}
+{"type":"text","text":"`doppler.reasoning-output/v1` value contains `openingToken` and `closingToken`,"}
+{"type":"text","text":"each with an integer `id` and literal `text`. Conversion validates its shape;"}
+{"type":"text","text":"opening checks both markers against the actual tokenizer and rejects overlap"}
+{"type":"text","text":"with stop tokens. Runtime overrides cannot change this signed model fact."}
+{"type":"break"}
+{"type":"text","text":"With this contract, text generation, model handles, Capsule operations and"}
+{"type":"text","text":"resident partitions expose final-answer text after the naturally generated"}
+{"type":"text","text":"closing marker. Raw token APIs and receipts still retain every generated token."}
+{"type":"text","text":"Resident character allocations count the full raw decoded UTF-16 stream,"}
+{"type":"text","text":"including hidden reasoning and special tokens; per-step `metrics.outputUsage`"}
+{"type":"text","text":"reports raw and final counts. Stop sequences apply to final text."}
+{"type":"text","text":"Natural EOS before the required boundary or an empty final answer is a typed"}
+{"type":"text","text":"`DOPPLER_GENERATION_OUTPUT_INVALID` failure. Token-budget and stop-sequence"}
+{"type":"text","text":"exhaustion retain their actual stop reason and a `truncated` output state;"}
+{"type":"text","text":"cancellation discards decoder state without manufacturing a malformed-output"}
+{"type":"text","text":"failure. Truncation is not a complete answer or task-quality acceptance."}
+{"type":"text","text":"No currently pinned model or standard archive enables this optional contract."}
+{"type":"break"}
+{"type":"text","text":"Doppler resolves runtime behavior from explicit runtime inputs composed in order"}
+{"type":"text","text":"(each later input overrides the previous):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Runtime profile** — named profile via `request.runtimeProfile` (e.g. `profiles/production`)"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Runtime config URL** — remote/local JSON via `request.runtimeConfigUrl`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Explicit runtime override** — inline object via `request.runtimeConfig`"}
+{"type":"break"}
+{"type":"text","text":"`configChain` is an ordered list of runtime config refs that composes ahead of"}
+{"type":"text","text":"the three inputs above on surfaces that support it."}
+{"type":"break"}
+{"type":"text","text":"Command metadata is not a runtime-config layer. `command`, `workload`,"}
+{"type":"text","text":"`modelId`, and command intent stay in the explicit command/suite request and"}
+{"type":"text","text":"must not be injected into `runtime.shared.*` by the runners."}
+{"type":"break"}
+{"type":"text","text":"The CLI flags for these inputs (`--config`, `--runtime-profile`,"}
+{"type":"text","text":"`--runtime-config`), the rules for combining them, and example commands are in"}
+{"type":"text","text":"[cli.md](cli.md)."}
+{"type":"break"}
+{"type":"text","text":"See `src/tooling/command-runtime-execution.js:applyRuntimeInputs()` for the"}
+{"type":"text","text":"merge implementation."}
+{"type":"break"}
+{"type":"text","text":"Behavior-changing execution choices must be present in the manifest or explicit"}
+{"type":"text","text":"runtime config before execution. No hidden runtime fallbacks or command-owned"}
+{"type":"text","text":"runtime rewrites are allowed."}
+{"type":"break"}
+{"type":"text","text":"This config boundary is the enforcement layer for Doppler's second main goal:"}
+{"type":"text","text":"owning the model artifact and runtime contract. Manifest/config/schema/rule"}
+{"type":"text","text":"assets may provide defaults. Run code must not invent behavior from model"}
+{"type":"text","text":"names, missing fields, surface identity, or local cache state."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"GPU buffer pool"}
+{"type":"break"}
+{"type":"text","text":"`runtime.shared.bufferPool.limits.maxIdleBytes` limits the bytes of released"}
+{"type":"text","text":"buffers that the pool keeps for reuse. The default, `null`, is half the device's"}
+{"type":"text","text":"`maxBufferSize`, but at least 1 GiB and at most 2 GiB. A number is used exactly as"}
+{"type":"text","text":"given, and zero keeps nothing. Buffers in use and buffers waiting for the GPU queue"}
+{"type":"text","text":"before they are destroyed are not part of this limit."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Node WebGPU polling throttle"}
+{"type":"break"}
+{"type":"text","text":"`runtime.shared.tooling.nodeWebGpuPollIntervalMs` (default `null`, otherwise `0` or up to `5` ms) limits how often Dawn's `webgpu` provider checks for finished GPU work in Node. This avoids most long garbage-collection pauses. One CPU core still stays busy during GPU waits."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Use `0.2` when decoding several tokens per batch. Leave it off for `batchSize: 1`, where the first token can arrive slightly later."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Set it before the first load. It applies to the whole process until `releaseNodeWebGPU()`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`null` means no preference, `0` asks for off. A value that differs from the active one fails with `DOPPLER_CONFIG_INVALID`. So does a positive value in a browser, with a host-supplied `navigator.gpu`, with another provider, or when `setImmediate` is not writable."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"MoE expert preparation"}
+{"type":"break"}
+{"type":"text","text":"`runtime.loading.expertPreparation.mode` controls when expert banks are materialized:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{ \"loading\": { \"expertPreparation\": { \"mode\": \"eager-resident\" } } }"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The schema default, `on-demand`, preserves deferred loading. Its loader timing"}
+{"type":"text","text":"receipt reports `expertPreparation.status: \"deferred\"`; successful opening does"}
+{"type":"text","text":"not claim that every expert is resident. `eager-resident` prepares Qwen3.5-style"}
+{"type":"text","text":"and Gemma4 packed banks for every assigned decoder layer before the loader emits"}
+{"type":"text","text":"`complete` or the text pipeline becomes loaded. Each bank is acquired once,"}
+{"type":"text","text":"without selecting or changing any learned experts. Other expert formats reject"}
+{"type":"text","text":"this mode before materialization rather than silently degrading to lazy loading."}
+{"type":"break"}
+{"type":"text","text":"`loader.getLoadTiming()` records the selected mode, status, assigned layer count,"}
+{"type":"text","text":"prepared bank count and `phasesMs.expertPreparation`. Dense models report no expert"}
+{"type":"text","text":"preparation. Pipeline construction accepts `contexts.signal`; direct loader calls"}
+{"type":"text","text":"accept `LoadOptions.signal`. Resident preparation waits for queued GPU uploads"}
+{"type":"text","text":"before readiness. Cancellation waits for the current awaited operation and queued"}
+{"type":"text","text":"uploads to settle before cleanup, prevents readiness, and preserves the failed timing"}
+{"type":"text","text":"receipt for inspection. It does not promise interruption of submitted GPU work."}
+{"type":"break"}
+{"type":"text","text":"Eager preparation moves acquisition into opening; it does not establish faster"}
+{"type":"text","text":"compute, sub-second first-token latency, bounded packed-bank eviction or a physical"}
+{"type":"text","text":"GPU-memory limit. Those need separate policies and evidence. Loading configuration"}
+{"type":"text","text":"does not change model weights, quantization or kernel selection."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Selected Qwen expert ranges"}
+{"type":"break"}
+{"type":"text","text":"`profiles/flash-next-routed-qualification` enables"}
+{"type":"text","text":"`loading.expertCache.qwen35Routed` instead of the whole-bank pager. It requires"}
+{"type":"text","text":"on-demand, immediate `topk-route` execution and untransformed row-major Q4K"}
+{"type":"text","text":"expert tensors. Incompatible execution or a storage backend without bounded"}
+{"type":"text","text":"range reads fails explicitly. This profile changes loading, not inference"}
+{"type":"text","text":"precision or model qualification policy."}
+{"type":"break"}
+{"type":"text","text":"`cacheBytes` bounds an LRU cache of individual learned experts. A reusable"}
+{"type":"text","text":"logical bank preserves global expert offsets for the existing kernels; its"}
+{"type":"text","text":"allocation is additional to the cache. `gpuBudgetBytes` covers this owner's"}
+{"type":"text","text":"buffers plus the device buffer pool, leaving `reserveBytes` for activation/KV"}
+{"type":"text","text":"growth. It is a process accounting limit, not a system-wide GPU-memory cap."}
+{"type":"text","text":"Eviction waits for submitted GPU work, and cancellation drains owned reads and"}
+{"type":"text","text":"cleanup before releasing the operation."}
+{"type":"break"}
+{"type":"text","text":"`storageMode: \"payload-copy\"` is the unchanged default. The opt-in"}
+{"type":"text","text":"`\"compact-decode\"` mode keeps native packed expert slots in per-layer GPU banks"}
+{"type":"text","text":"and remaps source expert IDs with WGSL, so resident decode hits need no upload or"}
+{"type":"text","text":"working-bank copy. It currently requires `hostCacheBytes: 0`, `evictionPolicy: \"lru\"`, and explicit"}
+{"type":"text","text":"prefill/decode phases. `compactLayerBytes: null` gives each layer an equal byte share of `cacheBytes`,"}
+{"type":"text","text":"including its source-ID map; slots also respect device binding limits. A decode"}
+{"type":"text","text":"selection that cannot fit its layer's slots fails before dispatch. LFU remains"}
+{"type":"text","text":"available with `payload-copy`; combining LFU with compact decode is rejected"}
+{"type":"text","text":"rather than silently running LRU."}
+{"type":"break"}
+{"type":"text","text":"Three opt-in controls preserve the loading work across prefill and decode."}
+{"type":"text","text":"`sourceReadMode: \"plane-serial\"` keeps the existing generic read order;"}
+{"type":"text","text":"`\"expert-parallel\"` reads each expert's unchanged planes into disjoint views of"}
+{"type":"text","text":"one bounded scratch payload, settling every read before reuse. It requires a"}
+{"type":"text","text":"direct range-into reader, compact decode and no host payload cache. A worker"}
+{"type":"text","text":"`rangeLease` port owns its own bounded scheduling. `\"plane-serial\"` retains"}
+{"type":"text","text":"per-expert plane ordering. The explicit `\"lease-parallel\"` mode schedules compact"}
+{"type":"text","text":"decode misses as expert-plane tasks through the existing admitted lanes. Even"}
+{"type":"text","text":"one missing expert can use multiple lanes; neither worker count nor staging"}
+{"type":"text","text":"reservation increases. It requires compact decode, no host payload cache and"}
+{"type":"text","text":"owned leases for unchanged single-span planes. Missing ports and unsupported"}
+{"type":"text","text":"source layouts fail before allocation. Partial plane chunks remain sequential"}
+{"type":"text","text":"within each task, and no expert slot or source map publishes until all its"}
+{"type":"text","text":"sibling work settles. Generic `\"expert-parallel\"` cannot be combined with a lease"}
+{"type":"text","text":"port. Prefill scheduling and resident-GPU seeding retain their existing behavior."}
+{"type":"text","text":"The explicit `\"expert-lease-batch\"` mode acquires all unchanged expert planes in"}
+{"type":"text","text":"one owned `rangeLease.readMany` result. It requires that capability and a single"}
+{"type":"text","text":"admitted output large enough for the entire expert; no generic fallback is"}
+{"type":"text","text":"selected. Up to three single-span planes share the existing aggregate staging"}
+{"type":"text","text":"budget. Every plane authenticates before any upload, and the one lease remains"}
+{"type":"text","text":"owned until all uploads finish. Prefill scheduling and hot resident reuse remain"}
+{"type":"text","text":"unchanged. This reduces worker request/response traffic; it does not remove SHA"}
+{"type":"text","text":"verification, GPU upload copies, or establish a speed qualification."}
+{"type":"break"}
+{"type":"text","text":"`prefillUploadMode: \"direct-bank\"` writes authenticated ranges directly at their"}
+{"type":"text","text":"original logical expert offsets, avoiding temporary expert GPU buffers and their"}
+{"type":"text","text":"subsequent bank copies. The default remains `\"expert-copy\"`. Direct-bank mode"}
+{"type":"text","text":"requires compact decode, no host payload cache, unchanged source planes and a"}
+{"type":"text","text":"lease port or direct range-into reader. Worker leases are released after each"}
+{"type":"text","text":"synchronous upload copy; a failure drains queued writes before retry."}
+{"type":"break"}
+{"type":"text","text":"`prefillCompactAdmission: \"selected-frequency-first\"` seeds the first successful"}
+{"type":"text","text":"prefill selection for a layer into compact GPU slots from its authenticated"}
+{"type":"text","text":"working bank. It ranks the supplied selected IDs by observed frequency and then"}
+{"type":"text","text":"last occurrence, limited by the declared compact capacity. It never substitutes"}
+{"type":"text","text":"experts during execution or changes routing. It requires a positive"}
+{"type":"text","text":"`compactPrefillBytes` reservation; the default is `\"none\"`. Existing resident"}
+{"type":"text","text":"layers retain their decode LRU order. `prefillSeedBytes` and"}
+{"type":"text","text":"`prefillSeedSubmissions` expose the additional GPU copies. Worker buffers and"}
+{"type":"text","text":"retained generic scratch share `stagingBytes`; phase transitions release generic"}
+{"type":"text","text":"scratch before the other cache can retain its own. These controls are component"}
+{"type":"text","text":"support, not model or performance qualification."}
+{"type":"break"}
+{"type":"text","text":"An explicit `compactLayerBytes` object maps every assigned routed layer's original"}
+{"type":"text","text":"index to a positive 4-byte-aligned quota (including its source map). Its sum must"}
+{"type":"text","text":"not exceed `cacheBytes`; missing assigned layers fail before allocation. This"}
+{"type":"text","text":"opt-in policy does not change kernels, packed precision or LRU eviction. Freeze"}
+{"type":"text","text":"quotas using separate calibration requests before verification; do not tune on"}
+{"type":"text","text":"verification results. Compare equal and explicit quotas at the same total budget,"}
+{"type":"text","text":"record actual allocated bytes (slot rounding and binding limits can reduce them),"}
+{"type":"text","text":"output correctness, prefill/decode wall times and physical disk reads. The"}
+{"type":"text","text":"`compactLayers` statistics report per-layer capacity, hits, misses, evictions,"}
+{"type":"text","text":"logical source/upload bytes and source-read/upload-enqueue durations. Logical"}
+{"type":"text","text":"reads are not physical disk reads; summed concurrent read durations are not wall"}
+{"type":"text","text":"time or GPU upload-completion time. No speed improvement is established by these"}
+{"type":"text","text":"counters or by fewer cache misses alone."}
+{"type":"break"}
+{"type":"text","text":"Owned worker leases also carry bounded per-job timing metadata in their existing"}
+{"type":"text","text":"reply. `sourceTimingJobs` counts successfully measured jobs; `sourceUntimedJobs`"}
+{"type":"text","text":"counts successful generic or legacy acquisitions without that capability. A zero"}
+{"type":"text","text":"timing sum with no measured jobs does not establish zero acquisition cost."}
+{"type":"text","text":"`sourceJobWallMs`, `sourceJobReadWaitMs`, `sourceJobVerificationMs`,"}
+{"type":"text","text":"`sourceJobCopyMs` and `sourceJobRoundTripMs` accumulate into the existing phase"}
+{"type":"text","text":"profiles. Read waits include callback scheduling and can overlap hashing; sums"}
+{"type":"text","text":"across workers are not a disjoint wall-time breakdown. Round trips cover the"}
+{"type":"text","text":"owning lane's post through reply, including worker execution and message"}
+{"type":"text","text":"scheduling. `prepareWallMs` remains the elapsed preparation measure."}
+{"type":"break"}
+{"type":"text","text":"`compactPrefillBytes: 0` keeps the original phase transition behavior: drain and"}
+{"type":"text","text":"retire the outgoing strategy before allocating the incoming one. A positive"}
+{"type":"text","text":"aligned reservation opts into persistent compact pools. This reservation is"}
+{"type":"text","text":"subtracted from `cacheBytes` before equal slot quotas are assigned (explicit"}
+{"type":"text","text":"`compactLayerBytes` must also fit the remainder), not added to the memory budget."}
+{"type":"text","text":"It must hold a full transient working bank plus one payload per concurrent reader."}
+{"type":"text","text":"Prefill uses only that reserved transient space; decode drains and retires those"}
+{"type":"text","text":"transient buffers while retaining immutable compact expert slots. Both owners"}
+{"type":"text","text":"are released on unload, and failed prefill never authorizes reuse of incomplete"}
+{"type":"text","text":"transient payloads. No KV or model-state continuation is implied."}
+{"type":"break"}
+{"type":"text","text":"Prefill still uses payload-copy with unchanged token chunking. The zero default"}
+{"type":"text","text":"loses cache warmth across phases; fewer copies do not imply fewer source reads."}
+{"type":"text","text":"This is an opt-in mechanism to measure, not a default or cross-device speed claim."}
+{"type":"break"}
+{"type":"text","text":"`stagingBytes` bounds source payload plus assembled ranges across"}
+{"type":"text","text":"`readConcurrency` readers; backend/driver caches are separate. Prefill deduplicates"}
+{"type":"text","text":"actual selections in `routeChunkTokens` chunks and retains already populated"}
+{"type":"text","text":"working-bank slots within a layer. Reads/uploads for the next chunk can overlap"}
+{"type":"text","text":"previously submitted computation; there is no predicted-expert prefetch. Working"}
+{"type":"text","text":"banks retain same-role allocation capacity across packed-format changes when the"}
+{"type":"text","text":"current GPU budget still accommodates the actual allocation plus concurrent"}
+{"type":"text","text":"reader payloads and the activation/KV reserve. Otherwise oversized banks shrink"}
+{"type":"text","text":"to the required extent. Accounting uses allocated capacity; tensor shapes, copy"}
+{"type":"text","text":"offsets and typed views always use the current plan. Signature changes preserve"}
+{"type":"text","text":"the existing completion fence and invalidate populated slots."}
+{"type":"break"}
+{"type":"text","text":"`hostCacheBytes` optionally bounds a separate CPU cache of assembled, unchanged"}
+{"type":"text","text":"expert payloads; zero disables it. `hostCacheAdmission: \"all\"` retains first-use"}
+{"type":"text","text":"payloads, while `\"repeat-read\"` retains an expert only after it needs another"}
+{"type":"text","text":"source read. The latter avoids retaining one-use prefill experts. The bound"}
+{"type":"text","text":"includes retained payloads and concurrent admission reservations, excludes"}
+{"type":"text","text":"backend/driver caches and metadata, and is separate from GPU accounting."}
+{"type":"text","text":"Cancellation discards partial payloads; unload drains readers and clears the"}
+{"type":"text","text":"cache. Cache hits still upload the original packed bytes to the GPU."}
+{"type":"text","text":"`hostCacheAdmissionPhase: \"all\"` preserves phase-independent admission. Set it to"}
+{"type":"text","text":"`\"decode\"` to allow prefill hits while preventing prefill misses from admitting"}
+{"type":"text","text":"host entries, evicting retained decode payloads, or seeding repeat-read history."}
+{"type":"text","text":"This composes with either admission policy and requires the actual runtime phase,"}
+{"type":"text","text":"including for one-token prefill. Hits still refresh recency. GPU LRU and byte"}
+{"type":"text","text":"budgets are unchanged; skipped host admission does not remove transient read or"}
+{"type":"text","text":"upload allocations. Phase admission/skip counters distinguish retention changes"}
+{"type":"text","text":"from measured throughput improvements."}
+{"type":"break"}
+{"type":"text","text":"`profiles/flash-next-node-host-cache-qualification` explicitly requests a 16 GiB"}
+{"type":"text","text":"host cache with repeat-read admission and the existing F32-KV profile. It is a"}
+{"type":"text","text":"Node investigation profile, not a new default or a model qualification claim."}
+{"type":"break"}
+{"type":"text","text":"Node direct-source readers expose an explicit `readInto` capability: the tensor"}
+{"type":"text","text":"reader owns its final output and the file reader fills only the supplied byte"}
+{"type":"text","text":"view. This avoids an intermediate source allocation and assembly copy for"}
+{"type":"text","text":"untransformed expert ranges, including multi-shard spans. Generic sources without"}
+{"type":"text","text":"the capability retain read-and-copy behavior, so borrowed source buffers cannot"}
+{"type":"text","text":"alias retained host cache payloads. Source verification, exact-length checks,"}
+{"type":"text","text":"cancellation, staging budgets, and quantized bytes are unchanged."}
+{"type":"break"}
+{"type":"text","text":"With `runtime.shared.debug.profiler.enabled: true`, routed expert statistics also"}
+{"type":"text","text":"include `phaseProfiles` for prefill, decode, and unspecified callers. Each bucket"}
+{"type":"text","text":"reports preparation wall time, host lookup time, existing queue-fence wait time,"}
+{"type":"text","text":"counter deltas (source reads, uploads, hits, evictions, submissions), and observed"}
+{"type":"text","text":"GPU/host/staging peaks. Concurrent read and synchronization durations overlap:"}
+{"type":"text","text":"these operation sums are **not** an additive wall-time decomposition or GPU"}
+{"type":"text","text":"execution timings. No extra fence is inserted. Disabled profiling creates no"}
+{"type":"text","text":"phase snapshots or new timing calls; existing counters remain available. Measure"}
+{"type":"text","text":"the whole profiler toggle's overhead separately because it also enables existing"}
+{"type":"text","text":"runtime profiling outside the cache."}
+{"type":"break"}
+{"type":"text","text":"`loader.getRoutedExpertCacheStats()` exposes source/upload bytes, cache and"}
+{"type":"text","text":"working-bank hits, evictions, owned GPU bytes and staging high-water marks."}
+{"type":"text","text":"Host hits, misses, admission skips, evictions, retained/reserved bytes and their"}
+{"type":"text","text":"combined high-water mark are reported separately."}
+{"type":"text","text":"`ioWaitMs` and `sourceReadWaitMs` sum reader durations, so they are not request"}
+{"type":"text","text":"latency. `uploadEnqueueMs` measures CPU enqueue time, not completed transfer."}
+{"type":"text","text":"`initialQueueIdleForWeightsMs` counts only the first proven idle gap per"}
+{"type":"text","text":"preparation on this client queue; it is a lower bound, not global GPU idle time."}
+{"type":"text","text":"Physical disk I/O and end-to-end latency require separate host measurements."}
+{"type":"break"}
+{"type":"text","text":"With `shared.debug.profiler.enabled` set to `true`, an ordinary generation on"}
+{"type":"text","text":"a routed model emits one provider-side `[Perf] Routed prefill` record after"}
+{"type":"text","text":"prompt processing succeeds. `inputMs` covers tokenization or input resolution;"}
+{"type":"text","text":"`prefillMs` runs from resolved input through final logits, including any prefix"}
+{"type":"text","text":"checkpoint and finiteness retry. The record gives prompt, computed and reused"}
+{"type":"text","text":"token counts, configured token and route chunk limits, expert preparations,"}
+{"type":"text","text":"selection readbacks, cache activity, logical source reads and uploads. These"}
+{"type":"text","text":"are differences across that request's prefill, before decoding. An unchanged"}
+{"type":"text","text":"cache hit counter is meaningful only for the selected cache policy."}
+{"type":"text","text":"`prepareWallMs`, `routeReadbackWallMs` and `sourceReadWaitMs` can overlap,"}
+{"type":"text","text":"particularly when the next selection is already in flight. The separate"}
+{"type":"text","text":"`selectionAwaitMs` and `preparationAwaitMs` count time the caller actually"}
+{"type":"text","text":"waited at these two sequential points, excluding preparation already hidden"}
+{"type":"text","text":"by chunk input copies or selection already hidden by preparation. Readback may wait"}
+{"type":"text","text":"for prior GPU work. Do not subtract these sums from prefill to infer kernel time."}
+{"type":"text","text":"For a latency comparison, use identical prompts, model, and cache conditions;"}
+{"type":"text","text":"measure first nonempty output at the requester and keep a profiler-off control."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Multimodal config contract"}
+{"type":"break"}
+{"type":"text","text":"Multimodal encoder behavior is config-owned, not runtime-inferred."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`config.vision_config.vision_architecture` is required for image/video-capable models."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`config.audio_config.audio_architecture` is required for audio-capable models."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Vision preprocessing fields such as normalization, pixel limits, patch sizing,"}
+{"type":"text","text":"  and merge sizing must be present explicitly in config or explicit runtime"}
+{"type":"text","text":"  model overrides."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime does not infer multimodal architecture from `model_type`, mirrored"}
+{"type":"text","text":"  top-level manifest fields, or missing tunables."}
+{"type":"break"}
+{"type":"text","text":"If a multimodal manifest is missing those fields, the runtime must fail fast and"}
+{"type":"text","text":"the converter/config must be fixed instead of patching around the artifact."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Immediate kernel completion"}
+{"type":"break"}
+{"type":"text","text":"Kernel registry variants may declare `immediateCompletion: \"settled\"`. The"}
+{"type":"text","text":"immediate executor then awaits GPU completion before returning, retaining its"}
+{"type":"text","text":"uniforms through success or rejection. Abort observed during submission is"}
+{"type":"text","text":"reported after settlement. `\"submitted\"` preserves the submission-only return"}
+{"type":"text","text":"boundary; legacy variants that omit the field resolve to that value in the"}
+{"type":"text","text":"registry schema. Other values, including null, reject during registry creation."}
+{"type":"text","text":"This field participates in immutable registry/execution identity."}
+{"type":"break"}
+{"type":"text","text":"Paired numerical variants explicitly settle immediate dispatches to bound"}
+{"type":"text","text":"accumulated queued work. Recorded execution retains its recorder-owned"}
+{"type":"text","text":"submission and settlement lifecycle. The policy changes neither shader math"}
+{"type":"text","text":"nor reference tolerances; changed packages require their own physical"}
+{"type":"text","text":"qualification. A single oversized dispatch still requires its own bound."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prefill submission bounds"}
+{"type":"break"}
+{"type":"text","text":"`runtime.inference.session.prefillChunkLayers` (default 4) is the most layers that one"}
+{"type":"text","text":"prefill submission holds. With `prefillChunkSubmitMode: \"sync\"` and a prompt of more"}
+{"type":"field","key":"than 64 tokens it can hold fewer","space":" ","value":"only as many as should take 0.5 s together, going by"}
+{"type":"text","text":"the latest time of each kind of layer in this prefill. A kind that has no time yet is"}
+{"type":"text","text":"submitted by itself. Bits do not depend on it. Windows resets a GPU that does not yield"}
+{"type":"text","text":"for 2 s, and a long prompt on a slow GPU came past that with four layers. A clock that"}
+{"type":"text","text":"gives no usable time means one layer. `chunkLayers` of a prefill scheduling policy is"}
+{"type":"text","text":"limited in the same way. This makes submissions shorter and bounds neither their time,"}
+{"type":"text","text":"since one layer can take longer by itself, nor the memory a prompt needs."}
+{"type":"break"}
+{"type":"field","key":"Not covered","space":" ","value":"async, which does not wait and keeps the caller's number; one layer that"}
+{"type":"text","text":"takes too long by itself, since a layer holds the whole prompt or token chunk; the"}
+{"type":"text","text":"output head, which runs by itself after the layers; prompts split by"}
+{"type":"text","text":"`prefillTokenChunkSize`, whose parts are submitted kernel by kernel without waiting;"}
+{"type":"text","text":"decode; fixed-loop models, which submit all layers as one; and layer partitions, which"}
+{"type":"text","text":"use `prefillChunkLayers` as given."}
+{"type":"break"}
+{"type":"text","text":"In `prefillChunkSubmitMode: \"async\"`, the runtime-only"}
+{"type":"text","text":"`prefillMaxInFlightChunks` limits outstanding chunks, including the chunk being"}
+{"type":"text","text":"recorded. The schema default is `2`; a positive safe integer is required."}
+{"type":"text","text":"Before recording beyond this limit, Run waits for the oldest submitted chunk"}
+{"type":"text","text":"and its deferred cleanup. A value of `1` waits at every boundary. Profiling and"}
+{"type":"text","text":"`\"sync\"` submission retain their existing per-chunk waits."}
+{"type":"break"}
+{"type":"text","text":"This bounds queued intermediate-buffer lifetimes without changing shader math,"}
+{"type":"text","text":"token chunking, or model facts. It does not bound one chunk's allocation, resident"}
+{"type":"text","text":"weights, the buffer pool, or total device/process memory. Failure and cancellation"}
+{"type":"text","text":"still settle submitted work before releasing its resources. The resolved runtime"}
+{"type":"text","text":"config records the selected limit; manifests do not own this scheduling field."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Warm generation at load"}
+{"type":"break"}
+{"type":"text","text":"`runtime.shared.kernelWarmup.warmGeneration` (`null` by default) is"}
+{"type":"text","text":"`{ prompt, maxTokens }`: after a text pipeline loads its weights, it runs one"}
+{"type":"text","text":"greedy generation of the raw prompt (no chat template) and then resets sequence"}
+{"type":"text","text":"state. The first request then finds the pipelines of the model's own plan"}
+{"type":"text","text":"compiled and, with `decodeLoop.wholeTokenProgram`, a built program that its"}
+{"type":"text","text":"first decode step verifies before replaying. The time is load time (phase"}
+{"type":"text","text":"`warmGeneration`); `pipelineLoadTiming.details.warmGeneration` records the"}
+{"type":"text","text":"tokens generated, the stop reason and whether a program is ready. A stop token"}
+{"type":"text","text":"before `maxTokens` is reported, not an error; an invalid policy or a failed"}
+{"type":"text","text":"generation fails the load."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fixed-loop rollback"}
+{"type":"break"}
+{"type":"text","text":"Every prefill or decode step of a fixed-loop model (Inkling 2) runs as a"}
+{"type":"field","key":"sequence transaction","space":" ","value":"if the step throws or is aborted, its KV rings, full"}
+{"type":"text","text":"caches, convolution history and counters return to their state before the step."}
+{"type":"text","text":"`session.decodeLoop.rollback` chooses how that state is saved:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`\"delta\"` (default) copies only the rows the step's positions can overwrite,"}
+{"type":"text","text":"  plus the convolution history, into buffers the session keeps, with no wait. A"}
+{"type":"text","text":"  write outside the declared positions fails before it is recorded."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`\"full\"` copies every KV ring and the convolution history into new buffers"}
+{"type":"text","text":"  before each step and waits for the copy. It is the reference delta is tested"}
+{"type":"text","text":"  against."}
+{"type":"break"}
+{"type":"text","text":"Both restore the same bytes (`tests/inference/loop-delta-rollback-physical.test.js`)."}
+{"type":"text","text":"On the full Inkling 2 Mini checkpoint both match the same greedy tokens through"}
+{"type":"text","text":"injected failures, and delta cuts the per-step copy from 171.6 MB to 4.0 MB"}
+{"type":"text","text":"([receipts](../reports/inkling-rollback-20261206/README.md)). On one AMD RDNA 3"}
+{"type":"field","key":"host that saved about 2 ms per decode step","space":" ","value":"about 2% of a short, decode-heavy"}
+{"type":"text","text":"request, and within noise for long prefills and 1,000-token contexts"}
+{"type":"text","text":"([audit](../reports/inkling-rollback-audit-20261206/README.md))."}
+{"type":"text","text":"The setting is a runtime hint outside execution identity; when it is absent,"}
+{"type":"text","text":"Node reads `DOPPLER_LOOP_ROLLBACK=full`. Stats report `loopRollbackMode`,"}
+{"type":"text","text":"`loopSnapshotBytes`, `loopSnapshotMs`, `loopRollbackCount` and"}
+{"type":"text","text":"`loopRollbackRestoreMs`."}
+{"type":"break"}
+{"type":"text","text":"`loopSnapshotMs` accumulates elapsed host time spent capturing rollback state."}
+{"type":"text","text":"Full mode waits for the GPU queue to finish the KV and convolution copies."}
+{"type":"text","text":"Delta mode stops the timer after submitting the row journal and convolution"}
+{"type":"text","text":"shadow copies. To compare user-visible latency, use completed request wall time"}
+{"type":"text","text":"and inter-token intervals. The [timing receipt](../reports/inkling-rollback-20261206/README.md)"}
+{"type":"text","text":"records the same host metric as `snapshotHostMs`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Whole-token replay windows"}
+{"type":"break"}
+{"type":"text","text":"With `session.decodeLoop.wholeTokenProgram: true`, `batchSize > 1` and"}
+{"type":"text","text":"`generation.disableMultiTokenDecode: false`, the prepared program can queue"}
+{"type":"text","text":"consecutive greedy steps using GPU token feedback. `batchSize` is a ceiling:"}
+{"type":"text","text":"ordinary token delivery starts the answer, then the window grows with completed"}
+{"type":"text","text":"decode steps, bounded by the configured cap and declared program positions."}
+{"type":"break"}
+{"type":"text","text":"This transport requires contiguous whole-model state, no independent convolution"}
+{"type":"text","text":"or active finiteness fallback policy, `stopCheckMode: \"batch\"`,"}
+{"type":"text","text":"`readbackMode: \"sequential\"` and `readbackInterval: 1`. Each step starts its own"}
+{"type":"text","text":"readback after submission. Tokens stream in order while later queued steps run;"}
+{"type":"text","text":"the arithmetic and declared pipelines remain unchanged."}
+{"type":"break"}
+{"type":"text","text":"The window retains a recurrent/convolution checkpoint. EOS, stop sequences,"}
+{"type":"text","text":"abort, consumer return and delivery errors drain queued work, then restore and"}
+{"type":"text","text":"replay the published prefix when needed. Extra tentative tokens are never"}
+{"type":"text","text":"published. Checkpoint, readback and recovery costs belong to request wall time."}
+{"type":"text","text":"Cancellation waits for already queued GPU work; the configured window bounds it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Speed settings"}
+{"type":"break"}
+{"type":"text","text":"These `runtime.inference.session` fields say how fast to run, not what the model is:"}
+{"type":"text","text":"`prefillChunkSubmitMode`, `prefillTokenChunkSize`, `prefillChunkWork`, `speculation`, `useWideTileQ4KPrefill`,"}
+{"type":"text","text":"`retainQ4KMaterialization`, `skipEmbeddingKVCacheWrites`, `usePreparedDecodeWorkspace`,"}
+{"type":"text","text":"`useLinearAttentionRegisterPrefill`."}
+{"type":"break"}
+{"type":"text","text":"The caller's value stands. The default `null` (for `speculation`, a null `mode`) means that"}
+{"type":"text","text":"nobody chose; then Doppler's rule of the same name in"}
+{"type":"text","text":"[execution.rules.json](../src/rules/inference/execution.rules.json) decides, by model and GPU. That is"}
+{"type":"text","text":"the same for a load without a configuration, with an empty one, with `setRuntimeConfig()` and"}
+{"type":"text","text":"through a command. A model's manifest may name these fields, but they are not followed: a load"}
+{"type":"text","text":"logs each one that runs differently. A rule's `basis` says what its value rests on."}
+{"type":"break"}
+{"type":"text","text":"`prefillChunkSubmitMode` is `\"sync\"` for every model and GPU. A caller may choose `\"async\"`, with care"}
+{"type":"field","key":"for long prompts","space":" ","value":"it records the next prefill chunk while the GPU still computes the one before, so the"}
+{"type":"text","text":"temporary buffers of two chunks are alive at once. Without a `prefillTokenChunkSize` a chunk is a few"}
+{"type":"text","text":"layers over the whole prompt, so that memory grows with the prompt. Qwen 3.5 0.8B, peak of all GPU"}
+{"type":"text","text":"buffers above the loaded model, sync / async, in MiB:"}
+{"type":"break"}
+{"type":"columns","cells":[" Prompt tokens "," AMD laptop GPU, D3D12 "," Apple laptop GPU, Metal "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" 232 "," 169 / 288 "," "]}
+{"type":"row","cells":[" 796 "," 459 / 867 "," "]}
+{"type":"row","cells":[" 1,400 "," 769 / 1,484 "," "]}
+{"type":"row","cells":[" 2,000 "," 1,077 / 2,097 "," 1,096 / 2,117 "]}
+{"type":"row","cells":[" 3,000 "," 2,108 / 4,155 "," 1,610 / 3,142 "]}
+{"type":"row","cells":[" 4,000 "," "," 2,123 / 4,164 "]}
+{"type":"break"}
+{"type":"text","text":"Each cell is a process of its own that had read one short prompt before: 32 tokens on the AMD GPU, 80 on the"}
+{"type":"text","text":"Apple one. A process that has read longer ones can hold up to about 1 GiB more, because the pool keeps their"}
+{"type":"text","text":"buffers. Async takes 1.7 to 2 times as much at every length. Why the AMD figure doubles from 2,000 to 3,000"}
+{"type":"text","text":"tokens, and the Apple one does not, is not known."}
+{"type":"break"}
+{"type":"text","text":"What async gains on that AMD GPU was measured without controlling Node's garbage collections, so no figure is"}
+{"type":"text","text":"given. At 3,000 tokens a request stayed without an answer in 4 of 5 processes, and no error was raised. The"}
+{"type":"text","text":"same holds for whoever picks the `throughput` prefill scheduling policy, which submits async, or a named"}
+{"type":"text","text":"runtime profile that sets it."}
+{"type":"break"}
+{"type":"text","text":"Sync does not make long prompts safe there either. It answered 12 of 12 requests at 3,000 tokens, in 11.6 to"}
+{"type":"text","text":"12.4 s. At 4,000 the first request answered in 20.1 s and the second lost the GPU device. These model files"}
+{"type":"text","text":"allow 8,192 tokens. The cause is not known. The program waited up to 1.4 s for one chunk at 2,000 tokens, 1.8 to"}
+{"type":"text","text":"2.1 s at 3,000 and 3.0 to 3.4 s at 4,000, of which up to about 0.4 s can be Node's garbage collection. Windows by"}
+{"type":"text","text":"default resets a GPU that does not yield for 2 s. Those are times of a whole prompt in one piece, measured on"}
+{"type":"text","text":"2026-12-27. `prefillChunkWork` now splits it."}
+{"type":"break"}
+{"type":"text","text":"`prefillChunkWork` splits a long prompt into token chunks, so that no single layer holds the GPU for long."}
+{"type":"text","text":"In a full-attention layer a token reads every key up to its own, so a chunk reads chunk × (tokens before it +"}
+{"type":"text","text":"chunk / 2) keys. That product is the budget, and chunks get shorter along the prompt. The split follows from"}
+{"type":"text","text":"the position alone, never from a clock, so one machine splits a prompt alike on every run. No chunk has fewer"}
+{"type":"text","text":"than 32 rows unless the whole prompt does, because fewer rows run other kernels, which round differently. Some"}
+{"type":"text","text":"models also use kernels that switch at higher row counts or output sizes, so there a chunk and a whole prompt"}
+{"type":"text","text":"can still run different shaders."}
+{"type":"break"}
+{"type":"text","text":"The rule sets a budget in two places, both for the two Qwen 3.5 0.8B files under Windows. On an AMD `rdna-3`"}
+{"type":"text","text":"GPU, where a long prompt lost the GPU device, it is 2,000,000. There 4,000 tokens are read in pieces of 2,000,"}
+{"type":"text","text":"828, 635, 505 and 32, and the longest layer takes 0.54 s by calculation instead of 1.8. Prompts of up to 2,000"}
+{"type":"text","text":"tokens stay one piece. What a longer one costs against one piece is not known, because one piece is not safe to"}
+{"type":"text","text":"run there. Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers, and the"}
+{"type":"text","text":"longest submission took 0.58 s by the GPU's timestamps."}
+{"type":"break"}
+{"type":"text","text":"On the AMD laptop the text file's split of 3,000 tokens alone keeps 1,304 MiB idle. Under the limit of 1,024"}
+{"type":"text","text":"MiB the same request repeated makes about 0.8 to 0.9 GiB of buffers anew, and its first token comes 4 to 6%"}
+{"type":"text","text":"later. That limit is `shared.bufferPool.limits.maxIdleBytes`."}
+{"type":"break"}
+{"type":"text","text":"On an Intel `xe-2lpg` GPU it is 4,500,000, because one layer would take 1.8 s near 4,600 tokens there, which is"}
+{"type":"text","text":"where the AMD one lost the device. 4,000 tokens are read as 3,000 + 1,000. Both files answered them three times"}
+{"type":"text","text":"each with equal answers, and the longest submission took up to 0.91 s measured. Prompts of up to 3,000 tokens"}
+{"type":"text","text":"stay one piece. What a longer one costs against one piece is not known; with a budget of 2,000,000 the first"}
+{"type":"text","text":"token at 3,000 tokens came about 10 to 18% later, most of it GPU time, for a reason not known."}
+{"type":"break"}
+{"type":"text","text":"**Every other GPU still reads a prompt in one piece, and that is not safe everywhere.** Windows by default"}
+{"type":"text","text":"resets a GPU that does not yield for 2 s. From layer times measured on shorter prompts, one layer of these files"}
+{"type":"text","text":"passes 2 s above about 1,300 tokens on an Intel `gen-12lp` desktop GPU. Nobody has provoked a reset there. A"}
+{"type":"text","text":"caller can set a budget:"}
+{"type":"break"}
+{"type":"columns","cells":[" Budget "," First chunk "," Longest layer on `xe-2lpg` "," on `gen-12lp` "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" 4,500,000 "," 3,000 tokens "," 0.84 s "," 8.5 s "]}
+{"type":"row","cells":[" 2,000,000 "," 2,000 tokens "," 0.42 s "," 4.0 s "]}
+{"type":"row","cells":[" 350,000 "," 836 tokens "," 0.11 s "," 0.90 s "]}
+{"type":"break"}
+{"type":"text","text":"A small budget costs time. On an Apple M6, where nothing needs one, 350,000 brings the first token 4% later at"}
+{"type":"text","text":"1,000 tokens, 10% at 2,000 and 18 to 21% at 4,000; when the same split repeats it is 9% at 2,000 and 18% at"}
+{"type":"text","text":"4,000. On the Intel laptop it costs more. Without 16-bit floats another attention shader runs, which reads the"}
+{"type":"text","text":"keys of the whole chunk for every token, so a layer can take up to twice as long as the table says."}
+{"type":"break"}
+{"type":"text","text":"A caller's number wins over the rule; `null` is no choice and takes the rule's. To read every prompt of these"}
+{"type":"text","text":"files in one piece, set 1,000,000,000. That turns the protection off: on the AMD GPU above, a prompt of 4,000"}
+{"type":"text","text":"tokens lost the device that way."}
+{"type":"break"}
+{"type":"text","text":"The table holds up to the 8,192 tokens that both files allow by default (`session.kvcache.maxSeqLen`). Beyond"}
+{"type":"text","text":"about 10,900 tokens, the 32 rows that a chunk has at least are more work than 350,000. With 2,000,000 on the"}
+{"type":"text","text":"AMD laptop GPU the longest layer is 0.75 s at 65,536 tokens, by calculation."}
+{"type":"break"}
+{"type":"text","text":"On an Apple M6 the logits, the K/V cache and the recurrent state of both files kept every bit in 156 splits"}
+{"type":"text","text":"of 700 to 8,000 tokens, 132 of them random: of a prompt, of one after a cached prefix and of a kept context."}
+{"type":"text","text":"They also did with subgroups, 16-bit floats or both hidden from the library, which runs other shaders."}
+{"type":"text","text":"With 2,000,000 the first token at 4,000 tokens comes 2 to 6% later, where two runs without a budget differ by"}
+{"type":"text","text":"2 to 3%, and prompts that fit the budget take the same time. The peak of all GPU buffers above the loaded"}
+{"type":"text","text":"model, a process of its own each, is about the same at 4,000 tokens with and without the split (2,109 and"}
+{"type":"text","text":"2,123 MiB); at 8,000 it is 2,174 instead of 3,917. A kept context reads the last prompt token in a pass of"}
+{"type":"text","text":"its own. It keeps every bit against the same prompt split at that token, but against a prompt read in one"}
+{"type":"text","text":"pass the logits were up to 0.012 apart on the 0.8B files, whose prefill kernels use 16-bit products while"}
+{"type":"text","text":"single-token passes use 32-bit products (measured 2026-12-30)."}
+{"type":"break"}
+{"type":"text","text":"A prompt with an image is still read whole, because its embeddings are placed by their offset in the whole"}
+{"type":"text","text":"prompt; so is the text of `prefillWithEmbedding`, which returns a row for every token. A"}
+{"type":"text","text":"`prefillTokenChunkSize` or a scheduling policy's `tokenChunkSize` stands instead of the budget. The"}
+{"type":"text","text":"bit-for-bit check covers only the two Qwen 3.5 0.8B files on an Apple M6; on other models a chunk and a whole"}
+{"type":"text","text":"prompt can run different shaders, so scores can differ slightly and two nearly tied tokens can swap. On the"}
+{"type":"text","text":"one other model measured, Qwen 3.5 2B, scores differed by up to 1.6e-3 (one 700-token prompt on Apple Metal,"}
+{"type":"text","text":"kept context, 8 random splits) and the top token stayed the same. That is an observation, not a limit."}
+{"type":"break"}
+{"type":"text","text":"`prefillTokenChunkSize: null` is no choice either; to read a prompt whole where the rule names"}
+{"type":"text","text":"a size, set a number at least as large as the prompt. `speculation: null` switches it off."}
+{"type":"break"}
+{"type":"text","text":"`useLinearAttentionRegisterPrefill` keeps the state of a linear-attention layer in registers while"}
+{"type":"text","text":"it reads a prompt, instead of going through a buffer for every token. It is on for the two Qwen 3.5"}
+{"type":"text","text":"0.8B files where it was measured faster, under Windows on AMD `rdna-3` and Intel `xe-2lpg`, and where a"}
+{"type":"text","text":"GPU has subgroups of exactly 32 lanes. On an Intel `gen-12lp` GPU under Linux it is slower. A profile"}
+{"type":"text","text":"names the shader that ran in the pipeline's label."}
+{"type":"break"}
+{"type":"text","text":"That rule reads the architecture that the adapter reports and `navigator.platform`. Where one of them is"}
+{"type":"text","text":"missing or unknown, as a browser may choose, the setting stays at its default. Node has"}
+{"type":"text","text":"`navigator.platform` from version 21.2 on."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prepared decode workspace"}
+{"type":"break"}
+{"type":"text","text":"`session.usePreparedDecodeWorkspace` keeps the decode steps' buffers and bind groups for reuse."}
+{"type":"text","text":"It is one of the [speed settings](#speed-settings). Results report what a run did as"}
+{"type":"text","text":"`preparedDecodeWorkspace`; a step that cannot reuse the workspace decodes the ordinary way and"}
+{"type":"text","text":"is counted there with its reason."}
+{"type":"break"}
+{"type":"text","text":"Measured on 2026-12-27 with the two Qwen 3.5 0.8B files:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Apple M6, Metal, webgpu 0.4.0, `qwen-3-5-0-8b-q4k-ehaf16`: the whole request is 3 to 8% shorter for"}
+{"type":"text","text":"  answers of 8 to 256 tokens; decode alone is 7 to 9% faster. The time to the first token does not grow."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"An AMD laptop GPU, D3D12, both files, in Node with a collection forced before each request: decode is 4 to"}
+{"type":"text","text":"  6% faster for answers of 16 tokens and 8 to 11% for 64, in every pair. The whole request is 2.5 to 3.6% and"}
+{"type":"text","text":"  6.4 to 8.7% shorter. Two runs without the workspace differ by 0.4% at most, the gain is the same with the"}
+{"type":"text","text":"  loading order reversed, and the workspace served every step. The first token is not shown to move."}
+{"type":"break"}
+{"type":"text","text":"For answers of 256 tokens on that AMD GPU no figure is given. With one file the two loading orders disagree;"}
+{"type":"text","text":"with the other the gain is above the noise in both orders, but two runs without the workspace already differ"}
+{"type":"text","text":"by 2.3% and the pairs are few."}
+{"type":"break"}
+{"type":"text","text":"The rule leaves Gemma 3 270M off. On that AMD GPU it decoded 2.5 to 2.7% faster with the setting for answers"}
+{"type":"text","text":"of 16 tokens, where two runs without it do not differ, and nothing is shown for 64 or 256. That is little for"}
+{"type":"text","text":"the memory the setting takes."}
+{"type":"break"}
+{"type":"text","text":"On Apple GPUs the rule's other file, `qwen-3-5-0-8b-text-q4k-af32`, has only the decode pairs of"}
+{"type":"text","text":"commit 954871305 (+8.3%)."}
+{"type":"break"}
+{"type":"text","text":"Correction, 2026-12-27: the messages of commits 954871305 (+24.6%) and b36bdd3d2 (18%) give larger"}
+{"type":"text","text":"decode gains for that AMD GPU. Both figures are withdrawn. Windows had throttled the measuring"}
+{"type":"text","text":"process as a background program. With the throttling on, the same source gave +66% and +24% (three"}
+{"type":"text","text":"pairs per file); with it off, +5.9% and +6.2% (six pairs per file, 64 tokens each), probably because"}
+{"type":"text","text":"the slowed processor lengthened the recording time that the workspace saves. Commit 9a4e07dd2"}
+{"type":"text","text":"(Gemma 3 270M, decode in groups) is not affected: with the throttling off the gain is 78% greedy"}
+{"type":"text","text":"and 39% sampled (three pairs); its size was measured without controlling Node's garbage collections. The 22% that b36bdd3d2 gives for an Apple M3 has not been repeated."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Measured decode batching"}
+{"type":"break"}
+{"type":"text","text":"`src/config/runtime/model-sessions.json` can replace the decode-loop values that"}
+{"type":"text","text":"a model was published with, when others were measured to be better. `run` applies"}
+{"type":"text","text":"only while the manifest declares exactly the values under `manifest`, so new"}
+{"type":"text","text":"values in a republished manifest win. The caller's runtime config always wins."}
+{"type":"break"}
+{"type":"text","text":"A group of `batchSize` x `readbackInterval` tokens is computed and delivered"}
+{"type":"text","text":"together. An answer that ends inside a group discards the rest of it, so larger"}
+{"type":"text","text":"groups make long answers faster and very short ones slower."}
+{"type":"break"}
+{"type":"text","text":"Optional `inference.session.decodeLoop.tokensPerSubmit` (positive integer or"}
+{"type":"text","text":"`null`; absent or `null` defaults to `batchSize`) controls how many tokens go"}
+{"type":"text","text":"into each GPU submission inside a multi-token group. Setting a smaller value"}
+{"type":"text","text":"(such as `1` with `batchSize: 4`) submits completed tokens earlier so GPU"}
+{"type":"text","text":"execution overlaps host command recording of later tokens in the group, without"}
+{"type":"text","text":"changing `batchSize`, `readbackInterval`, or single-token delivery when"}
+{"type":"text","text":"`batchSize: 1`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Matmul workgroup geometry"}
+{"type":"break"}
+{"type":"text","text":"Opt-in matmul variants may declare `variantMetadata.workgroupConstants` as"}
+{"type":"text","text":"three constant names or `null` axes. A named axis uses the final resolved"}
+{"type":"text","text":"pipeline constant; `null` retains that static registry workgroup axis. For"}
+{"type":"text","text":"example, `[\"TILE_SIZE\", \"TILE_SIZE\", null]` derives both tiled dimensions from"}
+{"type":"text","text":"the same shader constant. Registry `wgslOverrides` retain precedence over"}
+{"type":"text","text":"conflicting caller or kernel-path constants. Changing a registry override"}
+{"type":"text","text":"therefore changes both the compiled workgroup and its dispatch calculation."}
+{"type":"break"}
+{"type":"text","text":"These variants also declare `workgroupStorageBytesPerInvocation`. Capacity"}
+{"type":"text","text":"checks add that dynamic storage to the resolved static `sharedMemory` bytes."}
+{"type":"text","text":"Missing or invalid geometry/storage declarations reject before dispatch."}
+{"type":"text","text":"Current device axis, invocation and workgroup-storage limits are checked even"}
+{"type":"text","text":"when the immutable geometry plan is cached. Variants without this metadata"}
+{"type":"text","text":"retain their existing specialization behavior."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel path contract"}
+{"type":"break"}
+{"type":"text","text":"Kernel paths are explicit execution plans materialized as inline objects from"}
+{"type":"text","text":"the manifest execution graph. String registry IDs were removed; runtime config"}
+{"type":"text","text":"must not select a kernel path by ID."}
+{"type":"break"}
+{"type":"text","text":"Canonical execution identity:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"conversion config `inference.execution`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stamped manifest `inference.execution`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"execution-v1 compile output `runtime.inference.kernelPath`"}
+{"type":"break"}
+{"type":"text","text":"Kernel-path resolution precedence is canonical in"}
+{"type":"text","text":"[`conversion-runtime-contract.md`](conversion-runtime-contract.md)."}
+{"type":"text","text":"This file only relies on that contract:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`kernelPath` remains the only supported inline kernel-selection override surface"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"internal runner-owned per-run context may still apply the highest-precedence"}
+{"type":"text","text":"  override after manifest and runtime config resolution"}
+{"type":"break"}
+{"type":"text","text":"`kernelPath` is the only supported kernel-selection override surface, but it"}
+{"type":"text","text":"must be an inline object or `null`. Do not use legacy `kernelPlan` or removed"}
+{"type":"text","text":"string registry IDs."}
+{"type":"break"}
+{"type":"text","text":"Kernel-path dtype contract:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"inline paths must match the resolved canonical"}
+{"type":"text","text":"  `inference.session.compute.defaults.activationDtype`, output dtype, and"}
+{"type":"text","text":"  `inference.session.kvcache.kvDtype`; shader identity never selects runtime dtype"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"canonical activation declarations are validated and projected through the"}
+{"type":"text","text":"  session runtime builder into `inference.compute.activationDtype` for legacy"}
+{"type":"text","text":"  execution consumers; legacy-only declarations remain compatible"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"contradictory canonical/legacy declarations and explicit runtime overrides"}
+{"type":"text","text":"  fail closed, including when the resolved path would otherwise match; the"}
+{"type":"text","text":"  projection does not mutate the caller or rewrite dtype to fit a shader"}
+{"type":"break"}
+{"type":"text","text":"KV-cache length contract:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inference.session.kvcache.maxSeqLen` has no code default. A runtime profile"}
+{"type":"text","text":"  or override wins; otherwise the manifest session value (stamped from the"}
+{"type":"text","text":"  conversion config) applies. The model context (`modelConfig.maxSeqLen`) caps"}
+{"type":"text","text":"  the result."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Published manifests that predate the declaration (Gemma 3/4, TranslateGemma,"}
+{"type":"text","text":"  EmbeddingGemma, LFM2, DiffusionGemma) take their value from"}
+{"type":"text","text":"  `src/config/runtime/model-sessions.json`, keyed by exact `modelId`, without"}
+{"type":"text","text":"  changing manifest bytes. Each entry records the manifest context it was"}
+{"type":"text","text":"  computed from and the length the model ran with before the code default was"}
+{"type":"text","text":"  removed, `min(4096, contextLength)`; a manifest with a different"}
+{"type":"text","text":"  `architecture.maxSeqLen` fails at load instead of taking a stale length. A"}
+{"type":"text","text":"  manifest that declares its own value is used instead of the entry."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"When none of these declares it, KV allocation and RoPE setup fail fast with"}
+{"type":"text","text":"  an error naming each place; a run never falls back to a hidden length."}
+{"type":"text","text":"  `tests/config/model-kv-declaration-contract.test.js` checks that every tracked"}
+{"type":"text","text":"  manifest, catalog entry and quickstart model resolves a length."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime boundaries"}
+{"type":"break"}
+{"type":"text","text":"Runtime config may tune execution policy (for example batching, sampling,"}
+{"type":"text","text":"intent, diagnostics), but may not rewrite conversion-owned storage facts"}
+{"type":"text","text":"(quantization layout, emitted tensor set, shard hashing policy)."}
+{"type":"break"}
+{"type":"text","text":"If a change requires different storage artifacts, reconvert the model."}
+{"type":"break"}
+{"type":"text","text":"Runtime overlays are allowed only for runtime-owned policy. A field that changes"}
+{"type":"text","text":"artifact bytes, shard identity, tokenizer identity, quantization layout, or"}
+{"type":"text","text":"emitted tensor shape belongs to conversion, catalog migration, or manifest"}
+{"type":"text","text":"migration rather than a per-run override."}
+{"type":"break"}
+{"type":"text","text":"For investigate/verify text-generation runs, `runtime.shared.tooling.diagnostics=\"always\"`"}
+{"type":"text","text":"enables operator-timeline capture without switching the harness mode to"}
+{"type":"text","text":"`diagnose`. The automatic policy is intended for compare-like debug lanes: it"}
+{"type":"text","text":"emits low-overhead operator records while preserving the resolved execution"}
+{"type":"text","text":"plan and batching behavior unless the caller explicitly requests a heavier"}
+{"type":"text","text":"diagnostics payload."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Command/runtime boundary"}
+{"type":"break"}
+{"type":"text","text":"Harnessed command runs (`verify`, `debug`, `bench`) must preserve explicit"}
+{"type":"text","text":"command context:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`command`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workload`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`modelId` when the workload requires one"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"normalized command intent"}
+{"type":"break"}
+{"type":"text","text":"That context belongs to the command request / suite options, not to the runtime"}
+{"type":"text","text":"config merge chain. Workload-specific model ID enforcement lives in"}
+{"type":"text","text":"`src/tooling/command-api-family-normalizers.js`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"RDRR source verification buffers"}
+{"type":"break"}
+{"type":"text","text":"`loading.shardCache.verificationBufferBytes` defaults to `0`, retaining"}
+{"type":"text","text":"incremental source verification. A positive safe integer admits complete source"}
+{"type":"text","text":"buffers up to that size for RDRR HTTP range loading through the shared command"}
+{"type":"text","text":"harness. Larger shards still verify incrementally. Buffered verifications are"}
+{"type":"text","text":"serialized within each storage context; failed checks release the queue and"}
+{"type":"text","text":"remain retryable. Complete-byte SHA-256 uses WebCrypto where available, with"}
+{"type":"text","text":"the same declared hash algorithm and expected digest."}
+{"type":"break"}
+{"type":"text","text":"`loading.shardCache.retainedVerifiedBytes` (default 256 MiB, `0` keeps nothing)"}
+{"type":"text","text":"lets an RDRR load by URL, or from a copy saved with `cache: 'opfs'`, serve its"}
+{"type":"text","text":"range reads from shards it has already read and checked, instead of reading"}
+{"type":"text","text":"them again. A saved shard is checked when it is first read, not before the load. Shards are dropped"}
+{"type":"text","text":"once fully read, and all of them when the load ends or fails."}
+{"type":"break"}
+{"type":"text","text":"The internal `createArtifactStorageContext` and"}
+{"type":"text","text":"`createHttpArtifactStorageContext` constructors accept the same"}
+{"type":"text","text":"`verificationBufferBytes` option explicitly. Direct-source containers reject a"}
+{"type":"text","text":"positive budget because their large-file verification remains incremental. This is loading policy,"}
+{"type":"text","text":"not a manifest inference field, precision change, or permission to skip checks."}
+{"type":"text","text":"The budget bounds the verifier's source buffer; native crypto may copy its"}
+{"type":"text","text":"input. Full-shard consumers already require a full buffer and verify that exact"}
+{"type":"text","text":"returned buffer regardless of this optional range-verification budget."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Change checklist"}
+{"type":"break"}
+{"type":"text","text":"When adding new runtime-visible behavior:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"update schema/validation (`src/config/schema/*`)"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"update merge/loader wiring"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"update rule assets or registry data when selection behavior changes"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"add regression coverage under `tests/config` and/or integration tests"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"update this file and the relevant style guide section"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[conversion-runtime-contract.md](conversion-runtime-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[rdrr-format.md](rdrr-format.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[operations.md](operations.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[testing-runbook.md](testing-runbook.md)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Hashed n-gram table storage"}
+{"type":"break"}
+{"type":"text","text":"`inference.ngramEmbedding.tableDtype` declares retained `bf16` or `q4_0` rows."}
+{"type":"text","text":"Q4_0 uses 32 values per 18-byte block; `headDim` must be divisible by 32."}
+{"type":"text","text":"For example, a 160-value row occupies 90 bytes, not 320. Row caches and bounded"}
+{"type":"text","text":"range reads account for stored bytes. Tensor dtype, shape and physical byte"}
+{"type":"text","text":"length must agree with the declared storage format before binding. The source"}
+{"type":"text","text":"converter may supply `ngram_table_dtype` independently of the model's other"}
+{"type":"text","text":"weight precisions. This does not qualify a mixed-precision model end to end."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Measured two-device partition proposals"}
+{"type":"break"}
+{"type":"text","text":"`dopplerx/partitions` exports `proposeHardwarePartitionPlan(manifest, request)`."}
+{"type":"text","text":"It proposes geometry before opening a session; it does not change an active"}
+{"type":"text","text":"allocation, rank existing routes, or qualify a device/model combination."}
+{"type":"break"}
+{"type":"text","text":"Supply exactly two ordered hardware profiles for the same manifest digest and"}
+{"type":"text","text":"workload identity, fresh source receipts, explicit memory budgets/reserves,"}
+{"type":"text","text":"per-layer resident bytes (including retained KV/state), reusable scratch peaks,"}
+{"type":"text","text":"and per-layer elapsed time for the entire declared workload. Fixed costs include"}
+{"type":"text","text":"embedding/head and runtime reserves on their respective devices. Scratch uses a"}
+{"type":"text","text":"maximum only when those allocations are reusable; simultaneous retained scratch"}
+{"type":"text","text":"belongs in resident/fixed bytes. Supply transfer time for every interior boundary."}
+{"type":"text","text":"The workload identity must bind prompt/output limits, activation/quantization,"}
+{"type":"text","text":"adapters, execution settings and measurement conditions. The helper checks"}
+{"type":"text","text":"matching identities and freshness, not the truth or authenticity of receipts."}
+{"type":"break"}
+{"type":"text","text":"The bounded linear scan minimizes the supplied additive single-request latency"}
+{"type":"text","text":"estimate over feasible contiguous two-device cuts. Ties choose the earliest cut."}
+{"type":"text","text":"It returns the existing canonical v3 plan plus cost/evidence metadata, preserving"}
+{"type":"text","text":"manifest hyperconnection geometry. Missing/stale profiles, unsafe aggregates or"}
+{"type":"text","text":"infeasible memory fail instead of inventing priors or falling back to half-splits."}
+{"type":"text","text":"This is not a global optimum, throughput model or measured speedup. Before use,"}
+{"type":"text","text":"qualify the proposed allocation through the existing admission/output checks;"}
+{"type":"text","text":"compare predicted and observed costs. Multi-device optimization, overlapping"}
+{"type":"text","text":"execution, cache contention and thermal prediction are outside this helper."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Explicit partition wire precision"}
+{"type":"break"}
+{"type":"text","text":"An ordered partition request may explicitly pair `activationDtype: \"f16\"` and"}
+{"type":"text","text":"`activationPrecision: \"f16\"` with `executionPrecision: \"f32\"`. This optional,"}
+{"type":"text","text":"digest-bound contract keeps model layers in f32 and uses existing GPU casts only"}
+{"type":"text","text":"at stage boundaries. It requires `shader-f16`; there is no automatic fallback."}
+{"type":"text","text":"Omitting the field preserves existing plan identities and strict precision matching."}
+{"type":"break"}
+{"type":"text","text":"The outgoing GPU guard rejects nonfinite values and magnitudes above 65504 before"}
+{"type":"text","text":"returning wire bytes. Incoming half values are checked before each chunk dispatch."}
+{"type":"text","text":"Wire bytes govern transfer limits and token-chunk slicing; f32 execution bytes"}
+{"type":"text","text":"still govern intermediate GPU storage and its device budget. This is lossy"}
+{"type":"text","text":"transport, not a lossless encoding or a change to model weights. Qualification is"}
+{"type":"text","text":"per model, hardware and workload; one exact-answer fixture does not establish"}
+{"type":"text","text":"general quality equivalence or a throughput advantage."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Routed expert GPU eviction policy"}
+{"type":"break"}
+{"type":"text","text":"`loading.expertCache.qwen35Routed.evictionPolicy` defaults to `\"lru\"`."}
+{"type":"text","text":"Opt-in `\"lfu\"` retains causal expert-use counts until unload, evicting the least"}
+{"type":"text","text":"frequently used unpinned payload with recency as the tie-breaker. Working-bank"}
+{"type":"text","text":"hits count as use. Source tensors, GPU budgets, staging, host admission, fences"}
+{"type":"text","text":"and model arithmetic are unchanged. Changing policy requires cache recreation."}
+{"type":"break"}
+{"type":"text","text":"History is bounded by declared layers times experts. The indexed resident heap"}
+{"type":"text","text":"has no stale-entry growth and updates in O(log resident experts); pinned heads"}
+{"type":"text","text":"are temporarily skipped during eviction. Counts do not age, so formerly hot"}
+{"type":"text","text":"experts can persist after workload changes. Host eviction remains LRU. Stats"}
+{"type":"text","text":"expose the selected policy and history/resident cardinalities."}
+{"type":"break"}
+{"type":"field","key":"Qualification","space":" ","value":"fixed four-task A/B/C/A native Flash, 12 GiB GPU payload cache,"}
+{"type":"text","text":"host cache disabled. All 16 alternating-run outputs had identical token IDs."}
+{"type":"text","text":"Source reads fell 150.094 to 122.767 GB with unchanged peak accounted GPU memory"}
+{"type":"text","text":"(18.44 GB). Mean sequence wall time fell 10.6%, decode 9.2%; return-to-A decode"}
+{"type":"text","text":"fell 11.6% with near-zero physical disk reads. First-use A was about 0.5% slower;"}
+{"type":"text","text":"B/C physical reads varied. These are workload-specific results, not an isolated"}
+{"type":"text","text":"compute gain or default-policy promotion."}
+{"type":"break"}
+{"type":"text","text":"The experimental `profiles/flash-next-gguf-hc-inject-gemv` profile replaces only"}
+{"type":"text","text":"`attn_hc_inject` and `mlp_hc_inject` in decode with the registered F32 subgroup"}
+{"type":"text","text":"GEMV. It requires subgroups and WGSL `subgroup_id`. The execution patch preserves"}
+{"type":"text","text":"prefill, other operations, tensor representations, cache policy and sampling."}
+{"type":"text","text":"Select it explicitly through `request.runtimeProfile`; it is separate from the"}
+{"type":"text","text":"seven-role `profiles/flash-next-gguf-control-gemv` experiment. It is not a portable"}
+{"type":"text","text":"performance default or evidence of a complete-request win on another model or"}
+{"type":"text","text":"backend. An explicit inline kernel path must independently declare the intended"}
+{"type":"text","text":"kernel choices; this profile does not rewrite that separate configuration."}

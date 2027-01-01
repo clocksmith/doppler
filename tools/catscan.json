@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Repository Tooling",
+  "intro": "Component: `doppler.repository-tooling`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Doppler Repository](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Automate repository governance, generation, qualification, and operator workflows without entering the shipped runtime."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns development checks, generated-file synchronization, policy validation, qualification scripts, and repository reports.\n- Does not own shipped command semantics except by validating their declared contracts."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Internal scripts and policies under `tools/`, excluding the explicitly packaged converter entrypoint."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Source files, policy JSON, schemas, registries, fixtures, and retained evidence.\n- Output: Deterministic checks, generated mirrors, qualification artifacts, and actionable failures."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Recurring drift classes gain check mode and a single policy source.\n- Generated files are reproducible and stale state fails clearly.\n- Tools do not silently mutate production behavior while checking it.\n- New model-family engineering requires maintainer-reviewed source, config,\n  reference-test, and licensing scope, not a customer or network dependency.\n  Intake cannot authorize publication or establish model support."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Repository policy, generation, and default check chains pass.\n- Evidence: [CATSCAN validator](sync-catscan-index.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Shipping repository automation as runtime product code or replacing semantic review."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

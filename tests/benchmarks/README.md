@@ -6,7 +6,7 @@ benchmark runner lives in `src/tooling/browser-harness.js`.
 
 Recommended paths:
 - CLI: `npm run bench -- --config '{"request":{"modelId":"..."},"run":{"surface":"auto"}}'`
-  (see [tests/GUIDE.md](../GUIDE.md))
+  (see [tests/GUIDE.doc.jsonl](../GUIDE.doc.jsonl))
 - Harness console (page served with `node tools/serve-static.js --port 8080`):
   `const { runBrowserSuite } = await import('/src/tooling/browser-harness.js');`
   then `runBrowserSuite({ suite: 'bench', modelId })`

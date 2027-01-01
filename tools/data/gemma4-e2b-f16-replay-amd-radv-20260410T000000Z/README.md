@@ -13,7 +13,7 @@ surface.
 Tracked contents:
 
 - `summary.json`: full prompt-by-prompt replay summary from the local AMD run
-- `summary.md`: human-readable replay summary
+- `summary.doc.jsonl`: human-readable replay summary
 - `slices/`: selected local slices that are especially interesting because they
   either flipped on this AMD/RADV host while the Apple/M3 replay stayed stable,
   or they show a materially different flip boundary on this host

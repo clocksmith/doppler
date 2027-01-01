@@ -1,0 +1,110 @@
+{"type":"document","version":1,"sha256":"3409503ec763ad34e97093469299ee5f22d3fb032a976397e1f98c9cc12c96e5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Inference Test Matrix Strategy"}
+{"type":"break"}
+{"type":"text","text":"How Doppler tests the combinatorial space of model families, quantization formats, attention modes, batch sizes, and decode paths without maintaining a full cross-product."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Problem"}
+{"type":"break"}
+{"type":"text","text":"The full Cartesian product of inference dimensions is intractable:"}
+{"type":"break"}
+{"type":"columns","cells":[" Dimension "," Cardinalities "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Model family "," Gemma, Qwen, LFM2, TranslateGemma, ... "]}
+{"type":"row","cells":[" Quantization "," F16, Q4K, Q6K, ... "]}
+{"type":"row","cells":[" Attention mode "," full, sliding window, hybrid, linear, gated delta net "]}
+{"type":"row","cells":[" KV cache layout "," standard, bdpa-paged "]}
+{"type":"row","cells":[" Batch size "," 1, N (multi-token) "]}
+{"type":"row","cells":[" Decode surface "," generate (streaming text), generateTokens (streaming ids), generateTokenIds (batch ids), decodeStepLogits (manual) "]}
+{"type":"row","cells":[" Readback interval "," 1, N, null "]}
+{"type":"row","cells":[" Kernel path "," default, fused, experimental "]}
+{"type":"row","cells":[" Activation dtype "," f16, f32 "]}
+{"type":"row","cells":[" Finiteness guard "," enabled, disabled "]}
+{"type":"break"}
+{"type":"text","text":"Even with 2-3 values per dimension, the cross-product exceeds 10,000 combinations. Testing all of them is neither practical nor necessary."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Strategy: layered coverage + representative slicing"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 1: Contract and config tests (fast, no GPU)"}
+{"type":"break"}
+{"type":"text","text":"Test that invalid combinations fail fast before reaching the GPU. These are cheap and exhaustive within their domain; run them while editing and before pushing. CI runs a subset of them."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest schema validation: required fields, nullable-required semantics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Config merge order: profile/config precedence, override semantics, execution compile"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel path resolution: registry lookup, alias chains, dtype contract"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tensor-config consistency: norm flags match tensor presence"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Execution plan compilation: step validation, kernel ref pinning"}
+{"type":"break"}
+{"type":"text","text":"**Location:** `tests/config/`, `tests/inference/execution-*.test.js`, `tests/converter/`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 2: Kernel and primitive tests (per-kernel correctness)"}
+{"type":"break"}
+{"type":"text","text":"Test individual GPU kernels against CPU references. Each kernel is tested in isolation with synthetic inputs. Dimensions tested: dtype variants, workgroup sizes, edge-case shapes."}
+{"type":"break"}
+{"type":"text","text":"These are per-kernel, not per-model. A matmul Q4K test covers Q4K for all models."}
+{"type":"break"}
+{"type":"text","text":"**Location:** `tests/kernels/`, `tests/gpu/`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 3: Integration tests (representative model slicing)"}
+{"type":"break"}
+{"type":"text","text":"Use one canonical model per architectural feature. Do not duplicate across quant formats unless quant is the feature under test."}
+{"type":"break"}
+{"type":"columns","cells":[" Feature "," Representative model "," Why "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Hybrid sliding/global attention "," Gemma3-1B Q4K "," sliding window + global layers "]}
+{"type":"row","cells":[" Linear attention / gated delta net "," Qwen3.5-0.8B "," conv layers + recurrent state "]}
+{"type":"row","cells":[" Conv layer state "," LFM2 "," conv kernel init, state management "]}
+{"type":"row","cells":[" Translation chat template "," TranslateGemma-4B "," structured message handling "]}
+{"type":"row","cells":[" Small F16 baseline "," Gemma3-270M F16 "," dtype/layout coverage "]}
+{"type":"row","cells":[" Q4K fused kernels "," Gemma3-1B Q4K "," kernel path + quantization "]}
+{"type":"break"}
+{"type":"text","text":"**Location:** `tests/integration/`, runtime verify profiles in `src/config/runtime/experiments/verify/`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 4: Decode surface parity (structural + behavioral)"}
+{"type":"break"}
+{"type":"text","text":"Test that all generation surfaces honor the same contract obligations without running the full GPU pipeline."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Structural parity test:** `tests/inference/generate-token-ids-contract.test.js` verifies that `generateTokenIds()`, `_runDecodeLoop()`, and `_generateTokensInternal()` all include the same contract checks (abort, EOS, stop sequences, finiteness handling, stats, cleanup)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Behavioral parity benchmark:** `tools/bench-text-decode-paths.js --teacher-forced` runs both the token-return and logits-return paths on the same teacher sequence and fails if outputs diverge."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layer 5: Performance benchmarks (on demand)"}
+{"type":"break"}
+{"type":"text","text":"Cross-engine and cross-configuration benchmarks. Not part of CI."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Vendor benchmark registry: `benchmarks/vendors/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Workload definitions: `benchmarks/vendors/workloads.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Decode path comparison: `tools/bench-text-decode-paths.js`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pairwise slicing for integration"}
+{"type":"break"}
+{"type":"text","text":"When a change touches a cross-cutting concern (e.g., KV cache layout), test the affected dimension against one representative from each other dimension, not the full product."}
+{"type":"break"}
+{"type":"field","key":"Example","space":" ","value":"KV cache layout change"}
+{"type":"break"}
+{"type":"columns","cells":[" KV layout "," Attention mode "," Quant "," Batch "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" standard "," full (Gemma3) "," Q4K "," 1 "]}
+{"type":"row","cells":[" standard "," linear (Qwen3.5) "," Q4K "," 1 "]}
+{"type":"row","cells":[" bdpa-paged "," full (Gemma3) "," Q4K "," N "]}
+{"type":"break"}
+{"type":"text","text":"This covers the risk surface (layout × attention mode, layout × batch size) without multiplying by every quant format and model family."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Where each layer runs"}
+{"type":"break"}
+{"type":"text","text":"Test tiers and what CI runs are defined in the"}
+{"type":"text","text":"[testing runbook](testing-runbook.md#ci-notes). For this matrix: CI runs a"}
+{"type":"text","text":"subset of Layer 1 contract tests; Layer 2 runs locally or through the"}
+{"type":"text","text":"`Manual Runtime Validation` workflow; Layer 3 uses `npm run verify:model` on"}
+{"type":"text","text":"model changes; Layers 4 and 5 run on demand (`tools/bench-text-decode-paths.js`,"}
+{"type":"text","text":"`tools/vendor-bench.js`, `tools/compare-engines.js`)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Adding a new dimension"}
+{"type":"break"}
+{"type":"text","text":"When a new inference dimension is introduced (e.g., a new attention variant):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Add contract/config tests (Layer 1) for the new config field"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Add kernel tests (Layer 2) if new shaders are involved"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Pick or create one representative model (Layer 3)"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add a verify profile in `src/config/runtime/experiments/verify/`"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Update this doc with the new representative model entry"}
+{"type":"break"}
+{"type":"text","text":"Do not create a new test for every existing model × new dimension combination."}

@@ -1,0 +1,158 @@
+{"type":"document","version":1,"sha256":"bb97c4e1d97e1c3e7beead73929a7450d4c902bfa95022d9f328c7a14c7112f3","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Executable Capsule identity and release events"}
+{"type":"break"}
+{"type":"text","text":"Capsule v2 remains readable. Its timestamp and release fields remain in its"}
+{"type":"text","text":"historical semantic root. Never rewrite or re-sign a historical v2 document in"}
+{"type":"text","text":"place. Capsule v3 contains only the executable ModelIR, TargetPlans, WGSL modules,"}
+{"type":"text","text":"artifact inventory, program, model ID, root, and signature. Release promotion"}
+{"type":"text","text":"does not change that executable root; re-signing changes the envelope digest."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Migration and public API"}
+{"type":"break"}
+{"type":"text","text":"The source API is exported from `dopplerx/host`. It is not a claim that a"}
+{"type":"text","text":"published package, customer release, or peer network already consumes v3."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { migrateCapsuleV2, getCapsuleIdentity, signCapsuleReleaseEvent } from 'dopplerx/host';"}
+{"type":"code","text":""}
+{"type":"code","text":"const migrated = await migrateCapsuleV2(oldCapsule, { trustedSigners, signer });"}
+{"type":"code","text":"const { schema, semanticRoot, envelopeDigest } = getCapsuleIdentity(migrated.capsule);"}
+{"type":"code","text":"const event = await signCapsuleReleaseEvent({"}
+{"type":"code","text":"  capsule: { schema, semanticRoot, envelopeDigest },"}
+{"type":"code","text":"  sequence: 1,"}
+{"type":"code","text":"  previousEventDigest: null,"}
+{"type":"code","text":"  issuedAtUtc,"}
+{"type":"code","text":"  expiresAtUtc,"}
+{"type":"code","text":"  action: 'eligible',"}
+{"type":"code","text":"  release: migrated.release,"}
+{"type":"code","text":"  migratedFrom: migrated.migratedFrom,"}
+{"type":"code","text":"  nextSigner: null,"}
+{"type":"code","text":"}, releaseSigner);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Migration verifies the old signature and signs the unchanged executable closure."}
+{"type":"text","text":"It does not manufacture source truth, byte verification, new qualification,"}
+{"type":"text","text":"application acceptance, or production release authority. Eligibility is a"}
+{"type":"text","text":"separately authorized act. The old envelope digest is retained as provenance."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Opening and trust"}
+{"type":"break"}
+{"type":"text","text":"`dopplerx` and `dopplerx/runtime` retain explicit device, artifact-store,"}
+{"type":"text","text":"signer, and program-factory ports. `dopplerx/host` and `dopplerx/compat` expose the application"}
+{"type":"text","text":"`openCapsule` facade with the built-in program adapter. Both use the same verifier."}
+{"type":"text","text":"An artifact source must implement `readArtifact(descriptor)` returning bytes."}
+{"type":"text","text":"Runtime recomputes each SHA-256 and size and supplies copies from verified storage"}
+{"type":"text","text":"to execution. A lying hash callback or manifest reference outside the signed"}
+{"type":"text","text":"inventory cannot admit different bytes. Discovery and source assignment remain"}
+{"type":"text","text":"Reploid's responsibility; this interface does not implement a swarm or seeder."}
+{"type":"break"}
+{"type":"text","text":"For v3, pass `releaseEvents`, `releaseTrustedSigners`, `releasePolicy`, and"}
+{"type":"text","text":"`persistReleaseCheckpoint`. The low-level root API receives these inside"}
+{"type":"text","text":"`session`; the application facade receives them directly. Policy requires:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const releasePolicy = {"}
+{"type":"code","text":"  now: verificationTimeUtc,"}
+{"type":"code","text":"  minimumSequence: requiredSequence,"}
+{"type":"code","text":"  checkpoint: persistedCheckpoint, // { sequence: 0, digest: null } only on first use"}
+{"type":"code","text":"};"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The application owns the trust anchor, reliable time, authorized release stream,"}
+{"type":"text","text":"and durable monotonic checkpoint. Persist it atomically before execution; compare"}
+{"type":"text","text":"and reject older or conflicting writes when multiple opens share that store."}
+{"type":"text","text":"Do not reset the checkpoint to bypass stale history. The verifier requires the"}
+{"type":"text","text":"complete contiguous signed history starting at sequence 1, including rotations"}
+{"type":"text","text":"authorized by the previous key. It rejects gaps, forks against the checkpoint,"}
+{"type":"text","text":"old sequences, expired managed eligibility, and an event for another envelope. A later"}
+{"type":"text","text":"signed rollback event can authorize an older executable; replaying an old event"}
+{"type":"text","text":"cannot. A revoked executable root cannot be reactivated by a later event."}
+{"type":"text","text":"Offline verification cannot discover events it was never supplied: freshness,"}
+{"type":"text","text":"minimum sequence, expiry, and distribution of revocations remain host duties."}
+{"type":"break"}
+{"type":"text","text":"The runtime also persists the verified checkpoint when an authenticated history"}
+{"type":"text","text":"denies opening (including revocation, quarantine, expiry, or a different exact"}
+{"type":"text","text":"envelope). A failed checkpoint write keeps execution denied and preserves both"}
+{"type":"text","text":"errors. Invalid signatures, gaps, and checkpoint conflicts never advance state."}
+{"type":"text","text":"Consumers calling `verifyCapsule()` directly must likewise retain the checkpoint"}
+{"type":"text","text":"on `CapsuleReleaseStateError`; verification alone does not own storage."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Recipient-controlled retained local use"}
+{"type":"break"}
+{"type":"text","text":"Managed deployment remains the default. An application may separately retain an"}
+{"type":"text","text":"explicit local-use decision while a release is eligible. Store it with the"}
+{"type":"text","text":"already persisted release checkpoint and exact Capsule bytes:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const retainedLocalUse = {"}
+{"type":"code","text":"  schema: 'doppler.capsule-retained-local-use/v1',"}
+{"type":"code","text":"  capsule: { schema, semanticRoot, envelopeDigest },"}
+{"type":"code","text":"  releaseEventDigest: acceptedEvent.digest,"}
+{"type":"code","text":"  applicationDigest, // canonical SHA-256 of acceptedEvent.release.application"}
+{"type":"code","text":"  acceptedAtUtc, // within this event's eligibility window"}
+{"type":"code","text":"  acknowledgeUnseenRevocations: true,"}
+{"type":"code","text":"};"}
+{"type":"code","text":"// A later local open, explicitly chosen by the application:"}
+{"type":"code","text":"const retainedPolicy = { ...releasePolicy, retainedLocalUse };"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This is a recipient decision, not a publisher signature, trusted timestamp, or"}
+{"type":"text","text":"proof of outside adoption. Doppler does not create it automatically, infer it"}
+{"type":"text","text":"from cached bytes, or select a signer for the recipient. The caller supplies a"}
+{"type":"text","text":"reliable verification time and the actual durable checkpoint on every open."}
+{"type":"break"}
+{"type":"text","text":"The verifier still requires the complete signed history, exact accepted event,"}
+{"type":"text","text":"Capsule envelope, application contract, artifact closure, qualified TargetPlan,"}
+{"type":"text","text":"and successful checkpoint persistence. Known blocked, quarantined, revoked, or"}
+{"type":"text","text":"superseded states deny execution even after expiry. A new event requires a new"}
+{"type":"text","text":"explicit acceptance; a revoked root cannot be revived. Resetting durable state"}
+{"type":"text","text":"or hiding newly received history is not supported rollback behavior."}
+{"type":"break"}
+{"type":"text","text":"`session.verification.lifecycle.authorization` records the mode, verification"}
+{"type":"text","text":"time, whether managed eligibility expired, and the retained decision. Capsule v3"}
+{"type":"text","text":"operation receipts carry that same `releaseAuthorization` in their digest."}
+{"type":"text","text":"Generation's direct streaming interface retains its token contract; inspect"}
+{"type":"text","text":"the session or use `executeOperation()` for its bound receipt. These are"}
+{"type":"text","text":"opening-time observations, not a live revocation watcher or hardware attestation."}
+{"type":"break"}
+{"type":"text","text":"Retained mode refuses declared delegated assignments, including operation jobs,"}
+{"type":"text","text":"sequence assignments, and forecast assignment hashes. It does not authorize"}
+{"type":"text","text":"redistribution, resource contribution, or relaxed input acceptance. The signed"}
+{"type":"text","text":"managed `release.revocation` policy is preserved, not rewritten: an expired"}
+{"type":"text","text":"event remains expired. An external evaluator must inspect `releaseAuthorization`"}
+{"type":"text","text":"rather than mistaking a local-use receipt for current managed eligibility."}
+{"type":"text","text":"No offline implementation can discover an unseen revocation. Applications that"}
+{"type":"text","text":"require that assurance must keep managed fail-closed opening and fresh history."}
+{"type":"text","text":"This option requires v3; it is rejected on v2 rather than silently ignored."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Execution evidence and limits"}
+{"type":"break"}
+{"type":"text","text":"Capsule opening filters by device capability, host qualification, optional"}
+{"type":"text","text":"`acceptedTargetPlanDigests`, and every operation in optional `requiredOperations`"}
+{"type":"text","text":"before selecting a plan. An omitted digest allowlist accepts any otherwise"}
+{"type":"text","text":"qualified plan; an empty list accepts none. `preferredTargetPlanDigests` orders"}
+{"type":"text","text":"eligible plans only and never grants authorization. Signed Capsule order breaks"}
+{"type":"text","text":"ties and remains the default when no preference is supplied. None of these"}
+{"type":"text","text":"options rewrites a plan or switches an already-open session."}
+{"type":"break"}
+{"type":"text","text":"For example, `openCapsule(capsule, { requiredOperations: ['rerank'],"}
+{"type":"field","key":"acceptedTargetPlanDigests","space":" ","value":"[approvedDigest] })` on the host API selects an"}
+{"type":"text","text":"approved reranking plan even when a generation-only plan appears first. The"}
+{"type":"text","text":"injected root API places the same policy under `options.session`. The Electron"}
+{"type":"text","text":"reranking adapter adds `rerank` without discarding caller-required operations."}
+{"type":"text","text":"Selection policy is copied before asynchronous opening, and no eligible plan"}
+{"type":"text","text":"means no program loading. Per-operation qualification still applies at execution."}
+{"type":"break"}
+{"type":"text","text":"`encodeSequence` returns a `doppler.capsule-execution-receipt/v1`"}
+{"type":"text","text":"bound to the exact Capsule, selected TargetPlan, full artifact receipts, release"}
+{"type":"text","text":"event, assignment, input options, and semantic output. Timings are observations,"}
+{"type":"text","text":"not semantic output identity. The operation supports cancellation and rejects"}
+{"type":"text","text":"closed sessions. A receipt is an execution declaration, not hardware attestation."}
+{"type":"break"}
+{"type":"text","text":"Generation and reranking retain their existing contracts. This migration does"}
+{"type":"text","text":"not claim new host support, throughput, ESM qualification, origin-independent"}
+{"type":"text","text":"delivery, or completion of generic embedding/API convergence. Tests with injected"}
+{"type":"text","text":"programs prove contracts; real application and device qualification remain"}
+{"type":"text","text":"separate. Run `npm run capsule:check` for v2/v3 regression coverage and"}
+{"type":"text","text":"`node tools/run-node-tests.js tests/capsule/capsule-retained-local-use.test.js` for"}
+{"type":"text","text":"retained-use, denied-assignment, and durable-denial regressions."}

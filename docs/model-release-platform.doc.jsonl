@@ -1,0 +1,167 @@
+{"type":"document","version":1,"sha256":"f498fd354986dd87ffd78dff1183f43d8cf83e9ebfe0f2ef03a595a6e1d5e4a8","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Model release contract"}
+{"type":"break"}
+{"type":"text","text":"Doppler's release tooling turns a pinned model revision into an immutable signed"}
+{"type":"text","text":"Capsule and a signed `eligible` or `blocked` recommendation for one pinned"}
+{"type":"text","text":"application revision. It is an optional supporting operation, not the library's"}
+{"type":"text","text":"primary onboarding path or a competing engineering queue."}
+{"type":"text","text":"[Project goals](../README.md#current-priorities) owns product priorities. Useful local"}
+{"type":"text","text":"execution and independent adoption remain primary; free retained use counts."}
+{"type":"text","text":"Doe, Poolday, Reploid, and payment are not prerequisites. The separate network"}
+{"type":"text","text":"experiment cannot inherit adoption proof."}
+{"type":"break"}
+{"type":"text","text":"Doppler signs an `eligible` or `blocked` recommendation. The customer’s updater,"}
+{"type":"text","text":"deployment system, feature flag, or administrator retains authority to activate"}
+{"type":"text","text":"and roll back the release. Doppler tooling and its GitHub Action must never"}
+{"type":"text","text":"self-promote or deploy the customer application."}
+{"type":"break"}
+{"type":"text","text":"The validated contract is"}
+{"type":"text","text":"`tools/policies/model-release-platform.json`. Schema version 7 keeps standalone"}
+{"type":"text","text":"adoption primary and separates network and fleet evidence; `promotionSequence`"}
+{"type":"text","text":"is scoped to `standalone-release`. `npm run model-release:check` binds that"}
+{"type":"text","text":"policy to the goal matrix and verifies the Rig/Capsule/Run split, the seven"}
+{"type":"text","text":"Capsule release requirements, provider neutrality, Capsule-first migration,"}
+{"type":"text","text":"recovery, the release-contract activation boundary, and ordered promotion gates."}
+{"type":"text","text":"A passing check means the contract describes its gaps honestly; it does not"}
+{"type":"text","text":"establish external adoption or production authority."}
+{"type":"break"}
+{"type":"text","text":"The repository implementation is closed for the release contract, reference"}
+{"type":"text","text":"release manifest, Capsule release contract, Capsule-first Electron reranking,"}
+{"type":"text","text":"`doppler release`, the non-promoting GitHub Action, and the typed Electron"}
+{"type":"text","text":"adapter. The policy separately reports gates that still require"}
+{"type":"text","text":"customer-operated device receipts and a production revocation authority."}
+{"type":"text","text":"Repository fixtures never satisfy those gates."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Release inputs and outputs"}
+{"type":"break"}
+{"type":"text","text":"For one production release, the application owner supplies:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a pinned model revision, source and licence facts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a pinned Electron application revision and application-owned acceptance tests;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an explicit workload and oracle identity;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a supported Windows/macOS device policy, including Electron, GPU, and driver"}
+{"type":"text","text":"  constraints;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the incumbent provider control and data-custody rules;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the previous working release, rollout rules, and rollback target."}
+{"type":"break"}
+{"type":"text","text":"Doppler returns an immutable Capsule, a signed eligible-or-blocked release decision,"}
+{"type":"text","text":"qualification receipts, typed exclusions, retained failure evidence, the"}
+{"type":"text","text":"previous working Capsule and rollback target, and revocation configuration."}
+{"type":"text","text":"Upgrades, requalification, incidents, revocation, and support-fleet changes"}
+{"type":"text","text":"repeat the same process."}
+{"type":"break"}
+{"type":"text","text":"The retained standalone reference episode is an Electron document-search application"}
+{"type":"text","text":"upgrading to `qwen-3-reranker-0-6b-q4k-ehf16-af32`. It is a checked-in acceptance"}
+{"type":"text","text":"fixture, not evidence of external demand."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Internal evidence and external proof"}
+{"type":"break"}
+{"type":"text","text":"Reploid generation, Dream embedding retrieval, and Columbo reranking are:"}
+{"type":"break"}
+{"type":"text","text":"> Internally controlled reference integrations proving application-integration"}
+{"type":"text","text":"> mechanics."}
+{"type":"break"}
+{"type":"text","text":"Their qualification expired on 2026-11-15 and has not been measured again. The"}
+{"type":"text","text":"product claims were withdrawn on 2026-12-26; the applications remain active."}
+{"type":"text","text":"While it was current the qualification established neither external adoption nor"}
+{"type":"text","text":"commercial demand. Standalone application adoption requires a measured improvement, voluntary"}
+{"type":"text","text":"maintainer acceptance, retained use, and a second revision with less release"}
+{"type":"text","text":"effort. The policy's `standaloneAdoptionGate` lists the required evidence; the"}
+{"type":"text","text":"application's owner controls adoption and rollback."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Capsule release closure"}
+{"type":"break"}
+{"type":"text","text":"The immutable Capsule is the supported release unit. Capsule v2 now binds and rejects"}
+{"type":"text","text":"drift across all seven release elements:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Source revision, licence, and provenance."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Application workload and oracle identities."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Known exclusions and typed rejections."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Version supersession and migration."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Revocation policy."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Failed-upgrade preservation."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Portable state-snapshot identity."}
+{"type":"break"}
+{"type":"text","text":"Capsule v2 remains readable and historical bytes are not rewritten. The compatible"}
+{"type":"text","text":"v3 path separates executable identity from signed, chained release events; see"}
+{"type":"text","text":"[Capsule identity migration](capsule-identity-migration.md). Event verification adds"}
+{"type":"text","text":"explicit time, checkpoint persistence, anti-rollback, revocation, and key rotation."}
+{"type":"text","text":"This is contract implementation, not production authority qualification or"}
+{"type":"text","text":"external customer evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Capsule-first production path"}
+{"type":"break"}
+{"type":"text","text":"The [Electron integration example](../examples/electron-document-search/README.md)"}
+{"type":"text","text":"composes explicit runtime ports through public package exports. Renderer"}
+{"type":"text","text":"reranking accepts the same application-bound request object as Doppler Run;"}
+{"type":"text","text":"release inspection and fail-closed `resolve-current` IPC are separate actions."}
+{"type":"text","text":"The default production-release checks exercise the renderer together with the"}
+{"type":"text","text":"real signed-Capsule contract and a two-release fixture episode. The installed"}
+{"type":"text","text":"tarball smoke repeats the consumer path without repository-private imports."}
+{"type":"text","text":"These are contract tests with synthetic execution, not physical fleet receipts."}
+{"type":"break"}
+{"type":"text","text":"The implemented standalone production path is Electron reranking. It must validate the Capsule,"}
+{"type":"text","text":"select a qualified TargetPlan for the exact device tuple, bind a SessionPlan,"}
+{"type":"text","text":"execute the application workload, and retain application and fleet evidence."}
+{"type":"text","text":"The runtime now exposes this narrow path as a Capsule-bound rerank session: the"}
+{"type":"text","text":"caller must present the exact application revision, workload, and oracle"}
+{"type":"text","text":"identities signed into the Capsule, and the result is a receipt bound to the Capsule,"}
+{"type":"text","text":"selected TargetPlan, lifecycle, and revocation policy. Repository tests use a"}
+{"type":"text","text":"mock program and therefore establish contract behavior, not WebGPU fleet"}
+{"type":"text","text":"qualification."}
+{"type":"break"}
+{"type":"text","text":"Application-gate evidence must identify the Capsule semantic root, selected"}
+{"type":"text","text":"TargetPlan, resolved execution digest, provider, and exact device target in"}
+{"type":"text","text":"addition to the application revision, workload, oracle, evaluator, quality,"}
+{"type":"text","text":"latency, memory, startup, recovery, and failed samples. The qualification agent"}
+{"type":"text","text":"passes the Capsule, target, and device paths through explicit environment fields"}
+{"type":"text","text":"and rejects a receipt that reports a different execution. A generic application"}
+{"type":"text","text":"smoke receipt cannot be wrapped into fleet evidence."}
+{"type":"text","text":"Dynamic model loading remains an explicit intake/conversion compatibility"}
+{"type":"text","text":"surface; it cannot bypass production qualification. Generic OpenAI, generation,"}
+{"type":"text","text":"browser expansion, and unrelated embedding surfaces retain their own support"}
+{"type":"text","text":"boundaries. ESM-2 network qualification is an optional experimental path and is"}
+{"type":"text","text":"not conditional on an external Electron release."}
+{"type":"break"}
+{"type":"text","text":"Chromium/WebGPU correctness remains required because Electron executes WebGPU"}
+{"type":"text","text":"in its renderer. A hosted GitHub runner may orchestrate customer-operated"}
+{"type":"text","text":"Windows and macOS qualification agents, but cannot stand in for the supported"}
+{"type":"text","text":"fleet."}
+{"type":"break"}
+{"type":"text","text":"Each `supportedDevices.targets` entry is one qualification tuple. It declares"}
+{"type":"text","text":"one OS, one architecture, one GPU vendor, an exact GPU-device allowlist, an"}
+{"type":"text","text":"exact driver-version allowlist, an Electron version range, and one qualification"}
+{"type":"text","text":"surface. The device receipt also carries the observed `shader-f16`, subgroup,"}
+{"type":"text","text":"and maximum-buffer capabilities used to select an already-qualified TargetPlan."}
+{"type":"text","text":"A signed receipt must match every declared dimension; a receipt for one tuple"}
+{"type":"text","text":"never covers a second tuple by sharing a vendor. Target IDs and rollout stages"}
+{"type":"text","text":"are unique, rollout percentages advance monotonically to 100%, and the rollback"}
+{"type":"text","text":"target must be the pinned previous release."}
+{"type":"break"}
+{"type":"text","text":"The public command forms are `doppler release` and"}
+{"type":"text","text":"`npx --package dopplerx@<version> doppler release`; the `doppler` bin ships in"}
+{"type":"text","text":"the `dopplerx` package, and the reusable release action runs"}
+{"type":"text","text":"`dopplerx@$DOPPLER_VERSION`. The command has explicit `qualify` and `decide` phases. It emits"}
+{"type":"text","text":"signed fleet receipts or an eligible/blocked decision plus immutable evidence,"}
+{"type":"text","text":"including a retained copy of the exact candidate Capsule envelope, and always"}
+{"type":"text","text":"reports `activationPerformed: false`. The reusable workflow preserves every"}
+{"type":"text","text":"downloaded artifact but passes only schema-identified Electron fleet receipts"}
+{"type":"text","text":"to the decision command; application receipts, device inputs, and failure JSON"}
+{"type":"text","text":"cannot be mistaken for fleet qualification. It fails its check when eligibility"}
+{"type":"text","text":"is blocked."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Provider and custody boundaries"}
+{"type":"break"}
+{"type":"text","text":"Run selects only prequalified TargetPlans and cannot invent a plan or"}
+{"type":"text","text":"fallback on the customer device. Doe and incumbent providers remain eligible"}
+{"type":"text","text":"only when explicitly qualified for the application contract."}
+{"type":"break"}
+{"type":"text","text":"Customer-private models, inputs, outputs, application facts, activation state,"}
+{"type":"text","text":"and rollback authority remain customer-controlled unless explicit authority"}
+{"type":"text","text":"grants a narrower use. Shared learning is limited to sanitized failure"}
+{"type":"text","text":"signatures, minimized synthetic reproductions, public evidence, and"}
+{"type":"text","text":"customer-approved derived patterns."}
+{"type":"break"}
+{"type":"text","text":"Private inputs remain local by default. Redistribution and complete-job"}
+{"type":"text","text":"delegation require separate explicit authority. Protocols stay forkable and"}
+{"type":"text","text":"evidence exportable."}

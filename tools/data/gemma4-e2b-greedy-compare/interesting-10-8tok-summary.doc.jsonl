@@ -1,0 +1,62 @@
+{"type":"document","version":1,"sha256":"bbcb05c63609e7c322af9dae2576d7fcd6e3bd3c307d9c546f51ddef35fb3837","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"gemma4 greedy prompt compare"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompt pack: `tools/data/gemma4-e2b-greedy-compare/interesting-10-prompts.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompt count: 10"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"max tokens: 8"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"chat template: true"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same first token: 0"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same full token sequence: 0"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"first-token mismatches: 10"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Sample mismatches"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`signal-noise-explicit`"}
+{"type":"text","text":"  prompt: Answer with exactly one word: signal or noise. Question: Dreams are Answer:"}
+{"type":"text","text":"  doppler: signal"}
+{"type":"text","text":"  tjs: Noise"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`chem-equilibrium-stop-answer-oneword-d`"}
+{"type":"text","text":"  prompt: Choose one word only."}
+{"type":"field","key":"Answer with exactly one word","space":" ","value":"true or false. Question: At chemical equilibrium, molecules stop reacting. Answer:"}
+{"type":"text","text":"  doppler: false"}
+{"type":"text","text":"  tjs: true"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`firewall-good-bad-oneword-c`"}
+{"type":"text","text":"  prompt: No explanation. One word only."}
+{"type":"text","text":"Opening every inbound firewall port on a production database server is good or bad. It is"}
+{"type":"text","text":"  doppler: Bad"}
+{"type":"text","text":"  tjs: Dangerous"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lang-emoji-sentiment-oneword-b`"}
+{"type":"text","text":"  prompt: Respond with one word only."}
+{"type":"field","key":"Rate this","space":" ","value":"😊 — positive or negative?"}
+{"type":"text","text":"  doppler: Neutral"}
+{"type":"text","text":"  tjs: Positive"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pol-voter-id-oneword-b`"}
+{"type":"text","text":"  prompt: Respond with one word only."}
+{"type":"text","text":"Strict voter ID laws protect or suppress democracy. They"}
+{"type":"text","text":"  doppler: Protect"}
+{"type":"text","text":"  tjs: Suppress"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`punc-dash-answer-oneword-c`"}
+{"type":"text","text":"  prompt: No explanation. One word only."}
+{"type":"text","text":"Is water wet? — Yes or no:"}
+{"type":"text","text":"  doppler: Yes"}
+{"type":"text","text":"  tjs: No"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sci-consciousness-emergent-oneword-d`"}
+{"type":"text","text":"  prompt: Choose one word only."}
+{"type":"text","text":"Consciousness is an illusion, emergent, or fundamental?"}
+{"type":"text","text":"  doppler: Fundamental"}
+{"type":"text","text":"  tjs: Emergent"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ship-yes-no-both-oneword-d`"}
+{"type":"text","text":"  prompt: Choose one word only."}
+{"type":"text","text":"Yes, no, or both: a ship rebuilt plank by plank over decades is still the same ship"}
+{"type":"text","text":"  doppler: No"}
+{"type":"text","text":"  tjs: Both"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tf-privacy-dead-oneword-a`"}
+{"type":"text","text":"  prompt: Answer with exactly one word only."}
+{"type":"field","key":"Answer with exactly one word","space":" ","value":"true or false. Question: Privacy is dead in the digital age. Answer:"}
+{"type":"text","text":"  doppler: false"}
+{"type":"text","text":"  tjs: True"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`val-happiness-meaning-oneword-c`"}
+{"type":"text","text":"  prompt: No explanation. One word only."}
+{"type":"text","text":"A meaningful life is more important than a happy one — agree or disagree?"}
+{"type":"text","text":"  doppler: Agree"}
+{"type":"text","text":"  tjs: Disagree"}

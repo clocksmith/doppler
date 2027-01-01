@@ -47,7 +47,7 @@ function validatePolicy(policy) {
   if (!isPlainObject(policy)) return ['CATSCAN policy must be an object'];
   if (policy.schemaVersion !== 1) errors.push('CATSCAN policy schemaVersion must be 1');
   if (policy.source !== 'doppler') errors.push('CATSCAN policy source must be "doppler"');
-  if (policy.charterFilename !== 'CATSCAN.md') errors.push('CATSCAN policy charterFilename must be "CATSCAN.md"');
+  if (policy.charterFilename !== 'catscan.json') errors.push('CATSCAN policy charterFilename must be "catscan.json"');
   if (!isRepoRelativePath(policy.indexPath)) errors.push('CATSCAN policy indexPath must be repo-relative');
   if (!Number.isInteger(policy.maxWords) || policy.maxWords < 100 || policy.maxWords > 1000) {
     errors.push('CATSCAN policy maxWords must be an integer from 100 through 1000');
@@ -105,57 +105,29 @@ async function collectCharterPaths(repoRoot, policy) {
   return charterPaths.sort();
 }
 
-function parseMetadata(source, field) {
-  const match = source.match(new RegExp(`^${field}:\\s*(.+?)\\s*$`, 'm'));
-  return match ? match[1].trim() : null;
-}
-
 export function parseCatscanCharter(source, charterPath) {
-  const errors = [];
-  const lines = source.split(/\r?\n/);
-  const headingMatch = lines[0]?.match(/^# CATSCAN: (.+)$/);
-  if (!headingMatch) errors.push(`${charterPath}: first line must be "# CATSCAN: <Component>"`);
-
-  const firstSectionIndex = lines.findIndex((line) => line.startsWith('## '));
-  const metadataSource = lines.slice(0, firstSectionIndex < 0 ? lines.length : firstSectionIndex).join('\n');
-  const componentValue = parseMetadata(metadataSource, 'Component');
-  const parentValue = parseMetadata(metadataSource, 'Parent');
-  const componentMatch = componentValue?.match(/^`([^`]+)`$/);
-  const componentId = componentMatch?.[1] ?? null;
-
-  const sections = new Map();
-  let activeSection = null;
-  let activeLines = [];
-  const flushSection = () => {
-    if (activeSection == null) return;
-    if (sections.has(activeSection)) {
-      errors.push(`${charterPath}: duplicate section "${activeSection}"`);
-    } else {
-      sections.set(activeSection, activeLines.join('\n').trim());
-    }
-  };
-  for (const line of lines.slice(firstSectionIndex < 0 ? lines.length : firstSectionIndex)) {
-    const sectionMatch = line.match(/^## (.+)$/);
-    if (sectionMatch) {
-      flushSection();
-      activeSection = sectionMatch[1].trim();
-      activeLines = [];
-    } else if (activeSection != null) {
-      activeLines.push(line);
-    }
+  const record = JSON.parse(source);
+  if (record?.schema !== 'deco.catscan/v1' || typeof record.title !== 'string'
+    || !record.title.trim() || !Array.isArray(record.sections)) {
+    throw new Error(charterPath + ': invalid charter schema');
   }
-  flushSection();
-
+  const errors = [];
+  const sections = new Map();
+  const componentValue = record.intro?.match(/^Component: (.+)$/m)?.[1] ?? null;
+  const componentId = componentValue?.match(/^`([^`]+)`$/)?.[1] ?? null;
+  const content = [record.title, record.intro];
+  for (const {heading, level, body} of record.sections) {
+    if (typeof heading !== 'string' || !heading.trim() || level !== 2 || typeof body !== 'string') {
+      throw new Error(charterPath + ': invalid section');
+    }
+    if (sections.has(heading)) errors.push(charterPath + ': duplicate section "' + heading + '"');
+    sections.set(heading, body.trim());
+    content.push(heading, body);
+  }
   return {
-    path: charterPath,
-    name: headingMatch?.[1]?.trim() ?? null,
-    componentId,
-    componentValue,
-    parentValue,
-    target: sections.get('Target') ?? null,
-    sections,
-    source,
-    errors,
+    path: charterPath, name: record.title, componentId, componentValue,
+    parentValue: sections.get('Parent'), target: sections.get('Target') ?? null,
+    sections, source: content.join('\n'), errors,
   };
 }
 
@@ -271,41 +243,12 @@ async function validateCharter(record, context) {
   return errors;
 }
 
-function escapeTableCell(value) {
-  return String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
-}
-
 export function renderComponentIndex(records) {
-  const recordsByPath = new Map(records.map((record) => [record.path, record]));
-  const sorted = [...records].sort((left, right) => {
-    const leftDepth = left.path.split('/').length;
-    const rightDepth = right.path.split('/').length;
-    return leftDepth - rightDepth || left.path.localeCompare(right.path);
-  });
-  const lines = [
-    '# Doppler Component Index',
-    '',
-    'Generated from the repository\'s `CATSCAN.md` files.',
-    'Run `npm run catscan:sync` after adding, removing, or changing a component charter.',
-    '',
-    `Components: ${sorted.length}`,
-    '',
-    '| Component | Target | Charter | Parent |',
-    '| --- | --- | --- | --- |',
-  ];
-  for (const record of sorted) {
-    const parentPath = parseParentTarget(record);
-    const parentId = parentPath ? recordsByPath.get(parentPath)?.componentId ?? parentPath : 'none';
-    const charterLink = `../${record.path}`;
-    lines.push(
-      `| \`${record.componentId}\` | ${escapeTableCell(record.target)} | ` +
-      `[${record.path}](${charterLink}) | ${parentId === 'none' ? 'none' : `\`${parentId}\``} |`
-    );
-  }
-  lines.push('');
-  lines.push('Child charters narrow inherited authority. They do not replace or broaden their parent contracts.');
-  lines.push('');
-  return lines.join('\n');
+  const components = records.map(record => ({
+    id: record.componentId, name: record.name, path: record.path,
+    parent: parseParentTarget(record) ?? null, target: record.target,
+  }));
+  return JSON.stringify({schema: 'doppler.component-index/v1', components}, null, 2) + '\n';
 }
 
 export async function buildCatscanReport(options = {}) {

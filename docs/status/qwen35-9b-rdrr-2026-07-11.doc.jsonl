@@ -1,0 +1,60 @@
+{"type":"document","version":1,"sha256":"9efd96e3351fe85034862d0bb50ac67348159c06c7fdd5dfb0b605d1a4247b76","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 9B RDRR Receipt"}
+{"type":"break"}
+{"type":"text","text":"> Superseded by [qwen35-9b-metal-status.md](qwen35-9b-metal-status.md) (2026-07-14 reversal of the mixed-Q4 rejection)."}
+{"type":"break"}
+{"type":"text","text":"The accepted local artifact is `qwen-3-5-9b-f16-af32`. It is published at"}
+{"type":"text","text":"`$HOME/rdrr/qwen-3-5-9b-f16-af32` and is byte-identical to the independently"}
+{"type":"text","text":"verified staging directory."}
+{"type":"break"}
+{"type":"text","text":"The source is `Qwen/Qwen3.5-9B` at exact revision"}
+{"type":"text","text":"`c202236235762e1c871ad0ccb60c8ee5ba337b9a`. All four source SafeTensors files"}
+{"type":"text","text":"matched their upstream SHA-256 identities. The converted text-only artifact has"}
+{"type":"text","text":"427 F16 tensors, 267 RDRR shards, and 17,907,606,528 shard bytes. Every shard"}
+{"type":"text","text":"matched its manifest BLAKE3 hash. The canonical directory also includes a"}
+{"type":"text","text":"pinned `origin.json` receipt for the source revision and conversion timestamp."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Acceptance result"}
+{"type":"break"}
+{"type":"text","text":"Unconstrained greedy WebGPU inference used this prompt:"}
+{"type":"break"}
+{"type":"text","text":"> Answer with exactly the WGSL scalar type name for a 32-bit floating-point value."}
+{"type":"break"}
+{"type":"text","text":"The default manifest returned exactly `` `f32` `` followed by Qwen's"}
+{"type":"text","text":"`<|im_end|>` token. No stop-token suppression or minimum-token override was"}
+{"type":"text","text":"used. The execution plan retained batch size 12 and disabled command-buffer"}
+{"type":"text","text":"batching, which avoids a reproducible RADV `VK_ERROR_DEVICE_LOST` while keeping"}
+{"type":"text","text":"the larger decode batch."}
+{"type":"break"}
+{"type":"columns","cells":[" Field "," Value "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Manifest, origin, shard-set and weight-pack identities "," See [canonical status](qwen35-9b-metal-status.md#fixed-identities) "]}
+{"type":"row","cells":[" Generated token IDs "," `63, 69, 18, 17, 63, 248046` "]}
+{"type":"row","cells":[" Inference receipt "," `reports/qwen-3-5-9b-f16-af32/2026-07-12T02-21-24.974Z.json` (not retained; its SHA-256 is in the JSON receipt) "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Rejected precision lanes"}
+{"type":"break"}
+{"type":"text","text":"Under the runtime of that date, three Q4_K candidates loaded and executed but"}
+{"type":"text","text":"selected `<|im_end|>` as the first unconstrained token. None is published."}
+{"type":"text","text":"The middle lane is the mixed-Q4 artifact that became coherent under Doppler"}
+{"type":"text","text":"0.4.9; see the [canonical status](qwen35-9b-metal-status.md)."}
+{"type":"break"}
+{"type":"columns","cells":[" Lane "," Shards "," Stored bytes "," Result "]}
+{"type":"alignment","cells":[" --- "," ---: "," ---: "," --- "]}
+{"type":"row","cells":[" All large weights Q4_K "," 97 "," 6,509,199,872 "," immediate stop "]}
+{"type":"row","cells":[" F16 recurrent projections, remaining large weights Q4_K "," 132 "," 8,824,455,680 "," immediate stop "]}
+{"type":"row","cells":[" F16 recurrent projections and LM head, remaining large weights Q4_K "," 154 "," 10,286,563,840 "," immediate stop "]}
+{"type":"break"}
+{"type":"text","text":"Suppressing the first stop token in the middle lane produced `` `f32` ``. That"}
+{"type":"text","text":"diagnostic shows the answer remained reachable, but it does not make the"}
+{"type":"text","text":"default decode acceptable. Full F16 changed the ranking and passed without the"}
+{"type":"text","text":"suppression."}
+{"type":"break"}
+{"type":"field","key":"The conversion also exposed and fixed three runtime contracts","space":" ","value":"the F16 artifact"}
+{"type":"text","text":"now uses F16 execution kernels, the hybrid linear-attention guard reads the"}
+{"type":"text","text":"stored weight dtype before applying Q4-only isolation, and GPU-assisted"}
+{"type":"text","text":"conversion tears down its WebGPU device and buffer pool."}
+{"type":"break"}
+{"type":"text","text":"This is an artifact-integrity and deterministic-inference receipt. It is not a"}
+{"type":"text","text":"WGSL repair capability result. The machine-readable evidence is"}
+{"type":"text","text":"[qwen35-9b-rdrr-2026-07-11.json](qwen35-9b-rdrr-2026-07-11.json)."}

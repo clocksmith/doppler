@@ -1,0 +1,83 @@
+{"type":"document","version":1,"sha256":"3e839268d3b39c30ab5d265f6b607ef55397d06b47e41039559d5b2f7f1c5d9b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Pipeline Contract and Implementation Boundaries"}
+{"type":"break"}
+{"type":"text","text":"Contract-first view of Doppler runtime boundaries."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"mermaid"}
+{"type":"code","text":"flowchart TD"}
+{"type":"code","text":"  subgraph Entry[\"1) Command and Contract Boundary\"]"}
+{"type":"code","text":"    A[\"External caller\"]"}
+{"type":"code","text":"    B[\"src/tooling/command-api.js\\nrequest parse + validation\"]"}
+{"type":"code","text":"    A --> B"}
+{"type":"code","text":"  end"}
+{"type":"code","text":""}
+{"type":"code","text":"  subgraph Dispatch[\"2) Surface Dispatch\"]"}
+{"type":"code","text":"    C[\"src/cli/doppler-cli.js\\n--config + --surface routing\"]"}
+{"type":"code","text":"    D[\"src/tooling/node-command-runner.js\"]"}
+{"type":"code","text":"    E[\"src/tooling/node-browser-command-runner.js\"]"}
+{"type":"code","text":"    F[\"src/tooling/browser-command-runner.js\"]"}
+{"type":"code","text":"    B --> C --> D"}
+{"type":"code","text":"    C --> E --> F"}
+{"type":"code","text":"  end"}
+{"type":"code","text":""}
+{"type":"code","text":"  subgraph Conversion[\"3) Conversion Command\"]"}
+{"type":"code","text":"    CVT[\"doppler convert\"]"}
+{"type":"code","text":"    G[\"src/tooling/node-command-runner.js\\nconvert -> src/tooling/node-converter.js\"]"}
+{"type":"code","text":"    H[\"src/tooling/browser-command-runner.js\\nconvert requires options.convertHandler(request)\"]"}
+{"type":"code","text":"    I[\"caller-provided handler (often src/experimental/browser/browser-converter.js)\"]"}
+{"type":"code","text":"    RA[\"RDRR artifacts\"]"}
+{"type":"code","text":"    C -->|if convert| CVT"}
+{"type":"code","text":"    CVT --> G --> RA"}
+{"type":"code","text":"    CVT --> H --> I --> RA"}
+{"type":"code","text":"  end"}
+{"type":"code","text":""}
+{"type":"code","text":"  subgraph Runtime[\"4) Runtime Inference Path\"]"}
+{"type":"code","text":"    RT0[\"doppler debug/bench/verify\"]"}
+{"type":"code","text":"    RT1[\"artifact resolution\"]"}
+{"type":"code","text":"    RT2[\"manifest preflight + schema validation\"]"}
+{"type":"code","text":"    RT3[\"config assembly\"]"}
+{"type":"code","text":"    RT4[\"loader init + tensor binding\"]"}
+{"type":"code","text":"    RT5[\"token pipeline + prompt shaping\"]"}
+{"type":"code","text":"    RT6[\"prefill\"]"}
+{"type":"code","text":"    RT7[\"decode loop + KV cache\"]"}
+{"type":"code","text":"    RT8[\"sampling + stopping\"]"}
+{"type":"code","text":"    RT9[\"result materialization\"]"}
+{"type":"code","text":"    C -->|if debug/bench/verify| RT0"}
+{"type":"code","text":"    RT0 --> RT1 --> RT2 --> RT3 --> RT4 --> RT5 --> RT6 --> RT7 --> RT8 --> RT9"}
+{"type":"code","text":"  end"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`src/cli/doppler-cli.js` executes `convert` through the Node path. The browser branch applies"}
+{"type":"text","text":"to direct `runBrowserCommand()` usage where `options.convertHandler` is injected by the caller."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Boundary map"}
+{"type":"break"}
+{"type":"columns","cells":[" # "," Boundary "," Input "," Implementation "," Output "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" 1 "," Command normalization "," raw CLI/web call "," `src/cli/doppler-cli.js`, `src/tooling/command-api.js` "," canonical request + intent "]}
+{"type":"row","cells":[" 2 "," Surface dispatch "," request + mode "," node/browser runners "," surface-specific execution "]}
+{"type":"row","cells":[" 3 "," Conversion path "," source path + conversion config "," Node: `src/tooling/node-converter.js`; Browser: injected `options.convertHandler` (typically wraps `src/experimental/browser/browser-converter.js`) "," RDRR artifacts "]}
+{"type":"row","cells":[" 4 "," Artifact resolution "," `modelId`/`modelUrl` "," storage tooling "," manifest URI + shard source "]}
+{"type":"row","cells":[" 5 "," Config merge "," manifest + runtime override "," `src/config/**` "," resolved config "]}
+{"type":"row","cells":[" 6 "," Model loading "," resolved manifest/config "," `src/loader/**` "," GPU-ready tensors + cache state "]}
+{"type":"row","cells":[" 7 "," Prompt shaping "," prompt + tokenizer config "," `src/inference/**` "," token ids + generation options "]}
+{"type":"row","cells":[" 8 "," Prefill "," prompt tokens + empty KV "," text pipeline steps "," seeded KV + first logits "]}
+{"type":"row","cells":[" 9 "," Decode step "," current state + step options "," text pipeline loop "," next token + updated state "]}
+{"type":"row","cells":[" 10 "," Output materialization "," stream + traces "," command handlers "," response + metadata "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Plane interpretation"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON plane: contract and policy (`manifest`, config assets, rule assets)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JS plane: orchestration and validation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL plane: deterministic arithmetic only"}
+{"type":"break"}
+{"type":"text","text":"This is a pipeline-local summary. The normative execution-plane contract lives"}
+{"type":"text","text":"in [`style/general-style-guide.md`](style/general-style-guide.md)."}
+{"type":"break"}
+{"type":"text","text":"Any unresolved selection path is a contract error before dispatch."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"System model: [architecture.md](architecture.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Inference implementation details: [../src/inference/GUIDE.md](../src/inference/GUIDE.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Format contracts: [rdrr-format.md](rdrr-format.md)"}

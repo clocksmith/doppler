@@ -1,0 +1,13 @@
+{"type":"document","version":1,"sha256":"0e296cc65065305eb7b21244a0dbbf2db7c48f101e364f7ce1d7c1b4e7ff2c96","eol":"\n"}
+{"type":"text","text":"Sampled process-tree RSS includes shared mappings and is not dedicated GPU memory. M3 is a separate instrumented pass; AMD uses primary receipts. Peaks can be missed between 500 ms samples."}
+{"type":"break"}
+{"type":"columns","cells":[" GPU "," Model "," Order "," Peak aggregate RSS GiB D / T "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," ---: "]}
+{"type":"row","cells":[" metal "," qwen-3-5-0-8b-q4k-ehaf16 "," doppler-first "," 3.36 / 4.09 "]}
+{"type":"row","cells":[" metal "," qwen-3-5-0-8b-q4k-ehaf16 "," transformersjs-first "," 3.35 / 3.97 "]}
+{"type":"row","cells":[" metal "," qwen-3-5-2b-q4k-ehaf16 "," doppler-first "," 2.95 / 5.13 "]}
+{"type":"row","cells":[" metal "," qwen-3-5-2b-q4k-ehaf16 "," transformersjs-first "," 3.67 / 5.55 "]}
+{"type":"row","cells":[" vulkan "," qwen-3-5-0-8b-q4k-ehaf16 "," doppler-first "," 2.35 / 3.21 "]}
+{"type":"row","cells":[" vulkan "," qwen-3-5-0-8b-q4k-ehaf16 "," transformersjs-first "," 2.27 / 3.07 "]}
+{"type":"row","cells":[" vulkan "," qwen-3-5-2b-q4k-ehaf16 "," doppler-first "," 2.84 / 5.47 "]}
+{"type":"row","cells":[" vulkan "," qwen-3-5-2b-q4k-ehaf16 "," transformersjs-first "," 2.76 / 6.16 "]}

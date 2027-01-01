@@ -1,0 +1,212 @@
+{"type":"document","version":1,"sha256":"b1505ab607c423833cb9559818687e80241f8ff45f65d23fd0f0f74aa9e3465a","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Library engineering workflows"}
+{"type":"break"}
+{"type":"text","text":"Repository-oriented conversion, verification, and benchmarking. These are not"}
+{"type":"text","text":"prerequisites for installing Doppler in an application. For the published package"}
+{"type":"text","text":"entry path, use [Getting Started](../getting-started.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"text","text":"Use this guide for:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"first successful `verify`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"optional local conversion"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"first benchmark artifact"}
+{"type":"break"}
+{"type":"text","text":"For hardware sizing and expected performance, see [performance-sizing.md](../performance-sizing.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prerequisites"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Node 22 (what CI and qualified runs use)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"repo dependencies installed"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WebGPU-capable runtime for `verify`, `debug`, and `bench`"}
+{"type":"break"}
+{"type":"text","text":"Node execution uses Doppler's own provider-selection adapter. Its checked-in"}
+{"type":"text","text":"`src/tooling/node-webgpu-provider.v1.json` declares pre-installed WebGPU followed"}
+{"type":"text","text":"by the optional `webgpu` package (Dawn). Doe is not required. If optional"}
+{"type":"text","text":"dependencies were omitted, install `webgpu` explicitly or supply an existing"}
+{"type":"text","text":"WebGPU environment. A selected provider failure is recorded; only the declared"}
+{"type":"text","text":"ordered providers may be tried, never an unrequested engine."}
+{"type":"break"}
+{"type":"text","text":"The `doe.webgpu-provider/v1` wire name remains readable for compatibility, not"}
+{"type":"text","text":"as a claim that Doe executed the workload. Doppler-owned receipts identify"}
+{"type":"text","text":"`implementation: \"doppler\"` and the selected provider separately. An explicit"}
+{"type":"text","text":"`providerContractModule` can still select an external adapter. Release devices"}
+{"type":"text","text":"before closing the provider session; closing restores only owned globals and"}
+{"type":"text","text":"does not destroy a caller's pre-installed GPU."}
+{"type":"break"}
+{"type":"text","text":"CLI entrypoint:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`--config` is the one required input flag and accepts:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"inline JSON payload"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"local file path"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"HTTP/HTTPS URL"}
+{"type":"break"}
+{"type":"text","text":"All examples below use inline JSON for readability."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Setup"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Browser requirements"}
+{"type":"break"}
+{"type":"text","text":"Check WebGPU availability on the intended host. Chrome/Edge, Safari with WebGPU,"}
+{"type":"text","text":"and experimental Firefox configurations still need their own model, device,"}
+{"type":"text","text":"and lifecycle qualification; browser availability is not a support receipt."}
+{"type":"break"}
+{"type":"text","text":"Check WebGPU availability:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const adapter = await navigator.gpu.requestAdapter();"}
+{"type":"code","text":"console.log(Boolean(adapter));"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Browser harness and demo"}
+{"type":"break"}
+{"type":"text","text":"Serve the repo root when you need the browser harness or demo:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/serve-static.js --port 8080"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Useful URLs:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`http://localhost:8080/tests/harness.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`http://localhost:8080/demo/`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Path A: Run a prebuilt RDRR model"}
+{"type":"break"}
+{"type":"text","text":"Use this when a model is already in the hosted registry. Take `HF_REVISION`"}
+{"type":"text","text":"from the model's `hf.revision` in `models/catalog.json`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"HF_REVISION=ea7b211b72c4d43687fa72802dee7aba74eca293"}
+{"type":"code","text":"MODEL_ID=qwen-3-5-0-8b-q4k-ehaf16"}
+{"type":"code","text":"MODEL_URL=\"https://huggingface.co/clocksmith/rdrr/resolve/${HF_REVISION}/models/qwen-3-5-0-8b-q4k-ehaf16\""}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Verify"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js verify --config \"{"}
+{"type":"code","text":"  \\\"request\\\": {"}
+{"type":"code","text":"    \\\"workload\\\": \\\"inference\\\","}
+{"type":"code","text":"    \\\"modelId\\\": \\\"${MODEL_ID}\\\","}
+{"type":"code","text":"    \\\"modelUrl\\\": \\\"${MODEL_URL}\\\","}
+{"type":"code","text":"    \\\"loadMode\\\": \\\"http\\\","}
+{"type":"code","text":"    \\\"cacheMode\\\": \\\"warm\\\","}
+{"type":"code","text":"    \\\"runtimeProfile\\\": \\\"profiles/production\\\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \\\"run\\\": { \\\"surface\\\": \\\"auto\\\" }"}
+{"type":"code","text":"}\" --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Embedding verify uses the explicit embedding workload:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js verify --config \"{"}
+{"type":"code","text":"  \\\"request\\\": {"}
+{"type":"code","text":"    \\\"workload\\\": \\\"embedding\\\","}
+{"type":"code","text":"    \\\"modelId\\\": \\\"qwen-3-embedding-0-6b-q4k-ehf16-af32\\\","}
+{"type":"code","text":"    \\\"runtimeProfile\\\": \\\"profiles/production\\\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \\\"run\\\": { \\\"surface\\\": \\\"auto\\\" }"}
+{"type":"code","text":"}\" --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Benchmark"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js bench --config \"{"}
+{"type":"code","text":"  \\\"request\\\": {"}
+{"type":"code","text":"    \\\"workload\\\": \\\"inference\\\","}
+{"type":"code","text":"    \\\"modelId\\\": \\\"${MODEL_ID}\\\","}
+{"type":"code","text":"    \\\"modelUrl\\\": \\\"${MODEL_URL}\\\","}
+{"type":"code","text":"    \\\"loadMode\\\": \\\"http\\\","}
+{"type":"code","text":"    \\\"cacheMode\\\": \\\"warm\\\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \\\"run\\\": {"}
+{"type":"code","text":"    \\\"surface\\\": \\\"auto\\\","}
+{"type":"code","text":"    \\\"bench\\\": {"}
+{"type":"code","text":"      \\\"save\\\": true,"}
+{"type":"code","text":"      \\\"saveDir\\\": \\\"benchmarks/vendors/results\\\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}\" --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Embedding benchmark can now be requested explicitly while still using the benchmark command:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js bench --config \"{"}
+{"type":"code","text":"  \\\"request\\\": {"}
+{"type":"code","text":"    \\\"workload\\\": \\\"embedding\\\","}
+{"type":"code","text":"    \\\"modelId\\\": \\\"qwen-3-embedding-0-6b-q4k-ehf16-af32\\\","}
+{"type":"code","text":"    \\\"runtimeProfile\\\": \\\"profiles/low-memory\\\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \\\"run\\\": { \\\"surface\\\": \\\"auto\\\" }"}
+{"type":"code","text":"}\" --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Path B: Convert locally, then verify"}
+{"type":"break"}
+{"type":"text","text":"Use this when no prebuilt RDRR artifact exists."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"INPUT_PATH=/path/to/source/model"}
+{"type":"code","text":"CONVERSION_CONFIG=src/config/conversion/embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Convert"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node src/cli/doppler-cli.js convert --config \"{"}
+{"type":"code","text":"  \\\"request\\\": {"}
+{"type":"code","text":"    \\\"inputDir\\\": \\\"${INPUT_PATH}\\\","}
+{"type":"code","text":"    \\\"convertPayload\\\": {"}
+{"type":"code","text":"      \\\"converterConfig\\\": $(cat \\\"${CONVERSION_CONFIG}\\\")"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}\""}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Verify converted model"}
+{"type":"break"}
+{"type":"text","text":"Conversion writes artifacts to a filesystem output directory, not into the"}
+{"type":"text","text":"browser shard-manager store. To verify a local conversion, run on the Node"}
+{"type":"text","text":"surface so the command can load the `file://` artifact path directly. Use the"}
+{"type":"field","key":"workload that matches the model","space":" ","value":"`embedding` for this EmbeddingGemma config,"}
+{"type":"text","text":"`inference` for a text-generation model."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"MODEL_ID=$(node -e \"const fs=require('fs');const j=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));console.log(j.output.modelBaseId);\" \"${CONVERSION_CONFIG}\")"}
+{"type":"code","text":"# Same rule as the converter: output.dir, else output.baseDir/<modelBaseId>."}
+{"type":"code","text":"OUTPUT_DIR=$(node -e \"const fs=require('fs');const path=require('path');const o=JSON.parse(fs.readFileSync(process.argv[1],'utf8')).output;console.log(o.dir ? path.resolve(o.dir) : path.resolve(o.baseDir, o.modelBaseId));\" \"${CONVERSION_CONFIG}\")"}
+{"type":"code","text":""}
+{"type":"code","text":"node src/cli/doppler-cli.js verify --config \"{"}
+{"type":"code","text":"  \\\"request\\\": {"}
+{"type":"code","text":"    \\\"workload\\\": \\\"embedding\\\","}
+{"type":"code","text":"    \\\"modelId\\\": \\\"${MODEL_ID}\\\","}
+{"type":"code","text":"    \\\"modelUrl\\\": \\\"file://${OUTPUT_DIR}\\\","}
+{"type":"code","text":"    \\\"loadMode\\\": \\\"http\\\","}
+{"type":"code","text":"    \\\"cacheMode\\\": \\\"warm\\\","}
+{"type":"code","text":"    \\\"runtimeProfile\\\": \\\"profiles/production\\\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \\\"run\\\": { \\\"surface\\\": \\\"node\\\" }"}
+{"type":"code","text":"}\" --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"Note","space":" ","value":"`surface: \"node\"` is the correct local-filesystem path here. The Node"}
+{"type":"text","text":"runner installs the `file://` fetch shim used by the verify/debug harnesses,"}
+{"type":"text","text":"while the browser relay does not share the same local filesystem contract."}
+{"type":"text","text":"If you omit `modelUrl`/`loadMode`, the verify harness will look in persistent"}
+{"type":"text","text":"storage instead of the newly converted output directory."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Next docs"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Command contract and tooling surface: [api/tooling.md](../api/tooling.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Onboarding consistency checks and scaffolders: [onboarding-tooling.md](../onboarding-tooling.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmark policy and claims: [benchmark-methodology.md](../benchmark-methodology.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Troubleshooting and validation workflows: [operations.md](../operations.md)"}

@@ -1,0 +1,144 @@
+{"type":"document","version":1,"sha256":"a14d2fd728147450054879ccf19ec2c0158eb3e2eb453bcb55a16387a3b7a9c7","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"First-normalization witness and current Flash-Next router inputs"}
+{"type":"break"}
+{"type":"text","text":"This extends the frozen diagnostic in `08c12ad6`, without modifying its files."}
+{"type":"text","text":"It incorporates the current F32-KV routing capture used by the layer-25–47"}
+{"type":"text","text":"bisection retained in `03521e0d`. **Neither model is newly qualified.**"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Historical 0.8B: the earliest captured normalization difference is explained"}
+{"type":"break"}
+{"type":"text","text":"The original Qwen 3.5 0.8B plain/proxy captures have identical embeddings."}
+{"type":"text","text":"An offline F32 evaluation of the archived `rmsnorm.wgsl` main entry reproduces"}
+{"type":"text","text":"**188,416 of 188,416 physical GPU outputs**, across 184 positions, exactly."}
+{"type":"text","text":"Its maximum difference from an independent high-precision formula is"}
+{"type":"text","text":"`5.032750927114193e-7`. That formula and the retained paired proxy differ by at"}
+{"type":"text","text":"most `1.9539925233402755e-14`."}
+{"type":"break"}
+{"type":"text","text":"The witness reproduces the shader's four values per thread, 256-thread tree"}
+{"type":"text","text":"reduction, epsilon addition, inverse-root refinement, and `(1 + weight)` scaling."}
+{"type":"text","text":"The inverse-root estimates are constrained before comparing outputs by WGSL's"}
+{"type":"text","text":"[2-ULP accuracy allowance](https://www.w3.org/TR/2026/CRD-WGSL-20261106/#floating-point-accuracy)."}
+{"type":"text","text":"Integer inequalities enclose the mathematical inverse root; exact integer FMA"}
+{"type":"text","text":"and nearest-even F32 rounding avoid relying on host arithmetic for that step."}
+{"type":"text","text":"Every complete row must match one common permitted estimate. Estimates are"}
+{"type":"text","text":"never selected independently for each element."}
+{"type":"break"}
+{"type":"text","text":"Eight arithmetic models were declared before analysis. All four models with"}
+{"type":"text","text":"left-associated output multiplication explain every row; none of the four"}
+{"type":"text","text":"right-associated models explains a complete row. The result does not distinguish"}
+{"type":"text","text":"the fused-versus-separate refinement choices. It establishes a fixed admissible"}
+{"type":"text","text":"evaluation for this operator, not compiler conformance or correctness of its"}
+{"type":"text","text":"downstream consumers. JSON inputs containing zero are rejected because they"}
+{"type":"text","text":"cannot preserve negative-zero identity."}
+{"type":"break"}
+{"type":"text","text":"Each model rejects a changed output and a wrong weight-offset operation on all"}
+{"type":"text","text":"184 rows. These controls detect those faults; they do not demonstrate rejection"}
+{"type":"text","text":"of every possible bug. The previous packet's deliberately altered values inside"}
+{"type":"text","text":"a loose dot-product envelope remain an explicit warning against using interval"}
+{"type":"text","text":"membership as acceptance."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"New physical Metal control"}
+{"type":"break"}
+{"type":"text","text":"A frozen seed generated 32 new rows of 1,024 F16-valued inputs, over 16 magnitude"}
+{"type":"text","text":"scales, before GPU execution. Chrome `157.0.8103.38` ran the archived shader on"}
+{"type":"text","text":"Apple M3 / Metal. The same fixed arithmetic models reproduce **32,768 of 32,768"}
+{"type":"text","text":"outputs**. Maximum error against the independent formula is `3.2338851019275694e-7`."}
+{"type":"text","text":"All 32 corrupted-output and all 32 wrong-offset controls are rejected. There"}
+{"type":"text","text":"were no shader compilation or WebGPU errors."}
+{"type":"break"}
+{"type":"text","text":"These are new synthetic **operator inputs**, not held-out prompts or a complete"}
+{"type":"text","text":"model run. The existing replay harness calls every fixture “captured”; here its"}
+{"type":"text","text":"`matchesCaptured: false` compares the physical result to a rounded-F64 synthetic"}
+{"type":"text","text":"baseline. It does not mean this control failed. The original receipt and values"}
+{"type":"text","text":"are preserved in [heldout-metal.json.gz](heldout-metal.json.gz); the labeled"}
+{"type":"text","text":"[summary](heldout-metal-summary.json) explains that inherited field."}
+{"type":"break"}
+{"type":"text","text":"The final analyzer adds fail-closed checks for unsupported contracts, nonfinite"}
+{"type":"text","text":"values and ambiguous zero encoding. These are validation changes after the"}
+{"type":"text","text":"first run, not changes to the frozen arithmetic models or an output tolerance."}
+{"type":"text","text":"Both datasets were reanalyzed with the final tool and retain identical counts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current Flash-Next: both first routing changes persist with exact dots"}
+{"type":"break"}
+{"type":"text","text":"The CPU-only analysis on Jupiter verifies the manifest, observation, reference"}
+{"type":"text","text":"receipt, NPZ bytes, captured F32 bytes and F16 routing weights before arithmetic."}
+{"type":"text","text":"It evaluates all 512 experts at positions 1717, 2271 and 2303 in layer 25 using"}
+{"type":"text","text":"exact integer dyadic sums, reported rounded to F64. This checks **raw-logit"}
+{"type":"text","text":"ordering**, not a new physical softmax/top-k execution."}
+{"type":"break"}
+{"type":"text","text":"Margins below are source-selected expert minus GPU-selected expert:"}
+{"type":"break"}
+{"type":"columns","cells":[" Position / pair "," Exact dot on source input "," Exact dot on GPU input "," Change caused by different input "]}
+{"type":"alignment","cells":[" --- "," ---: "," ---: "," ---: "]}
+{"type":"row","cells":[" 1717: 493 minus 330 "," +1.514252473e-6 "," −2.701793814e-6 "," −4.216046287e-6 "]}
+{"type":"row","cells":[" 2271: 311 minus 411 "," +1.133673765e-6 "," −8.463160519e-7 "," −1.979989817e-6 "]}
+{"type":"break"}
+{"type":"text","text":"At both positions, each side's exact-dot top-10 set matches its stored-logit"}
+{"type":"text","text":"top-10 set. Position 2303 keeps the same set on both sides and both evaluations."}
+{"type":"text","text":"The 1717 observation independently reproduces the existing November 7 boundary"}
+{"type":"text","text":"report; 2271 is the extension. These were known failing positions, not a holdout."}
+{"type":"break"}
+{"type":"text","text":"Thus improving router accumulation alone cannot reconcile these two decisions"}
+{"type":"text","text":"while preserving their actual inputs. Earlier arithmetic supplies enough input"}
+{"type":"text","text":"drift to reverse both choices. **This does not establish that the input drift is"}
+{"type":"text","text":"permitted rounding error.** An independent bound or constructive witness for"}
+{"type":"text","text":"that upstream computation remains missing. Local dot envelopes admit all sampled"}
+{"type":"text","text":"outputs but are deliberately not used as acceptance."}
+{"type":"break"}
+{"type":"text","text":"The new bisection's intermediate-head and grafted-state projections localize"}
+{"type":"text","text":"propagation. They are counterfactual diagnostics, not full-model qualification"}
+{"type":"text","text":"at each intermediate layer. The final 13 violations remain failures."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reproduction and integrity"}
+{"type":"break"}
+{"type":"text","text":"Nine focused arithmetic tests pass. Both normalization and router analyzers"}
+{"type":"text","text":"reject an incorrect input SHA before creating output. The original packet and"}
+{"type":"text","text":"five comparator/reference files retain their previous hashes. No runtime,"}
+{"type":"text","text":"tolerance, reference implementation, production service or deployment changed."}
+{"type":"text","text":"One new GPU invocation ran the 32-row operator fixture; Jupiter analysis was"}
+{"type":"text","text":"CPU-only. The existing harness closes its browser and destroys its GPU resources."}
+{"type":"break"}
+{"type":"text","text":"Raw normalization evidence, shader, fixture and input bundles are retained under"}
+{"type":"text","text":"`.cache/numerical-discontinuity-20261109/` on the analysis Mac and Jupiter. The"}
+{"type":"text","text":"extension receipt lists their hashes. These include model-weight slices and are"}
+{"type":"text","text":"operator-local dependencies, not silently assumed public data."}
+{"type":"break"}
+{"type":"text","text":"From the Doppler checkout, with those retained dependencies:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node --test tools/numerical-discontinuity-core.test.js tools/dyadic-diagnostic.test.js"}
+{"type":"code","text":"node tools/analyze-input-normalization.js \\"}
+{"type":"code","text":"  reports/numerical-discontinuity-20261109/input-normalization-protocol.json \\"}
+{"type":"code","text":"  .cache/numerical-discontinuity-20261109/inputs.json.gz \\"}
+{"type":"code","text":"  .cache/numerical-discontinuity-20261109/input-norm-evidence.json /tmp/norm-result.json"}
+{"type":"code","text":"node tools/prepare-normalization-control.js fixture \\"}
+{"type":"code","text":"  .cache/numerical-discontinuity-20261109/input-norm-evidence.json \\"}
+{"type":"code","text":"  reports/numerical-discontinuity-20261109/input-normalization-heldout-protocol.json \\"}
+{"type":"code","text":"  /tmp/norm-fixture.json"}
+{"type":"code","text":"node tests/integration/rmsnorm-captured-replay.js /tmp/norm-fixture.json \\"}
+{"type":"code","text":"  .cache/numerical-discontinuity-20261109/frozen-rmsnorm.wgsl /tmp/norm-metal.json"}
+{"type":"code","text":"node tools/prepare-normalization-control.js bundle \\"}
+{"type":"code","text":"  reports/numerical-discontinuity-20261109/input-normalization-heldout-protocol.json \\"}
+{"type":"code","text":"  /tmp/norm-fixture.json /tmp/norm-metal.json \\"}
+{"type":"code","text":"  reports/numerical-discontinuity-20261109/input-normalization-protocol.json \\"}
+{"type":"code","text":"  /tmp/norm-inputs.json.gz /tmp/norm-analysis.json"}
+{"type":"code","text":"node tools/analyze-input-normalization.js /tmp/norm-analysis.json \\"}
+{"type":"code","text":"  /tmp/norm-inputs.json.gz .cache/numerical-discontinuity-20261109/input-norm-evidence.json \\"}
+{"type":"code","text":"  /tmp/norm-heldout-result.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The fixture generator checks byte identity against the frozen fixture before"}
+{"type":"text","text":"writing. The router tool takes the frozen protocol, artifact directory,"}
+{"type":"text","text":"qualification directory, source-trace directory and output path; exact paths"}
+{"type":"text","text":"and identities are in `operator-receipt.json`. No model execution is performed"}
+{"type":"text","text":"by either analyzer."}
+{"type":"break"}
+{"type":"field","key":"Remaining work","space":" ","value":"justify the upstream Flash-Next input differences and the"}
+{"type":"text","text":"0.8B computation from normalization to cache storage; then evaluate unseen"}
+{"type":"text","text":"prompts and stronger fault controls. This packet does not propose a relaxed"}
+{"type":"text","text":"correctness contract or claim an available speedup."}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"`doppler.repository-tooling`. Intent: preserved. Acceptance evidence:"}
+{"type":"text","text":"frozen operator witnesses, physical Metal control, arithmetic tests and identity"}
+{"type":"field","key":"negative controls. Boundary effects","space":" ","value":"reads historical Reploid and Flash-Next"}
+{"type":"text","text":"evidence; no runtime or qualification change."}

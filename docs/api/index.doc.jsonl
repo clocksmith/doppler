@@ -1,0 +1,72 @@
+{"type":"document","version":1,"sha256":"ac62d563701dba1970cedfda0ec0e4b79fed35139480d3e0475198a98e3230da","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"API Docs"}
+{"type":"break"}
+{"type":"text","text":"Canonical public API documentation for `dopplerx`."}
+{"type":"break"}
+{"type":"text","text":"Use this section for package surfaces that are intentionally exported and meant to be consumed directly."}
+{"type":"text","text":"The generated export inventory lives under [reference/exports.md](reference/exports.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Surface Classes"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Primary app-facing surface"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Doppler Run API](root.md) - start with `dopplerx/host`; use `dopplerx`"}
+{"type":"text","text":"  when supplying explicit execution ports"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Compatibility API](compat.md) - `dopplerx/compat`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Migrating to 0.2.0](migration-0.2.md) - the kebab-case enum rename and the old spellings still read"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Choice scoring](choice-scoring.md) - typed, contextual answer scores and operation qualification"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Target sequence scoring](target-sequence-scoring.md) - teacher-forced log-probability of an exact target continuation"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Exported advanced surfaces"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Advanced Export Map](advanced-root-exports.md) - which subpath to import, bundling and shader preseeding, and the map from the old broad root surface"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Generation API](generation.md) - `dopplerx/generation`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Training API](training.md) - `dopplerx/training`, experimental SFT/LoRA orchestration and training primitives"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Tooling API](tooling.md) - `dopplerx/tooling`, with a tier1 command/storage core plus experimental operator flows"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Documentation Form"}
+{"type":"break"}
+{"type":"text","text":"Each manual API page follows the same structure:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Purpose"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Import path"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Audience"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Stability"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Primary exports"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Minimal example"}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Code pointers"}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Related surfaces"}
+{"type":"break"}
+{"type":"text","text":"Generated reference pages provide:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"export inventory by subpath"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source `.d.ts` and `.js` pointers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"machine-derived symbol lists from shipped declaration files"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Source Of Truth"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"package export map: [package.json](../../package.json)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shipped type surfaces under `src/**/*.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"manual behavior docs in this directory"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current Classification"}
+{"type":"break"}
+{"type":"text","text":"Deprecated subpaths are listed with their removal release in the"}
+{"type":"text","text":"[changelog](../../CHANGELOG.md) and the [export inventory](reference/exports.md)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Stable and preferred"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerx/host` composes existing host ports; model/host qualification is separate"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerx`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerx/runtime` (compatibility alias of `dopplerx`; `createDopplerRuntime` aliases `createDopplerRun`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Tier1 advanced"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerx/generation`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tier1 portions of `dopplerx/tooling`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Exported but experimental"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerx/compat`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerx/training`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"experimental operator portions of `dopplerx/tooling`"}

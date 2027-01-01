@@ -1,0 +1,25 @@
+{"type":"document","version":1,"sha256":"e5b9bbfad43efca8c06f8bed11677dcb65e6a0616142d74e5cc6e9a158115374","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"DopplerX 0.2.10 and 0.2.11 changelog"}
+{"type":"break"}
+{"type":"text","text":"Moved out of the runtime archive. Current notes are in the root `CHANGELOG.md`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"DopplerX 0.2.11 (2026-12-07)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Accept per-request thinking controls, advertise supported thinking capabilities,"}
+{"type":"text","text":"  and report the applied setting as `thinkingApplied`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reject TurboQuant production mode until the observed first-token divergence"}
+{"type":"text","text":"  is fixed. The default ordinary KV path is unchanged."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Finish the rename from `doppler-gpu`. The Node quickstart cache moves to"}
+{"type":"text","text":"  `~/.cache/dopplerx/models`; a complete model under `~/.cache/doppler-gpu/models`"}
+{"type":"text","text":"  is moved there on first use instead of downloaded again. `doppler-serve`"}
+{"type":"text","text":"  receipts report `runtime: 'dopplerx'` and `runtimePath: 'dopplerx.chatText'`"}
+{"type":"text","text":"  (receipts recorded before the rename still validate). The `doppler-gpu` command"}
+{"type":"text","text":"  remains as a deprecated alias."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Add `packages/doppler-gpu`, the 0.8.0 forwarding release of the former package"}
+{"type":"text","text":"  name: it depends on `dopplerx`, re-exports every subpath, and warns on import"}
+{"type":"text","text":"  and from its command. Every `doppler-gpu` version is deprecated on npm."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"DopplerX 0.2.10"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unify thinking prompt behavior and enforce the Inkling text prefill setting"}
+{"type":"text","text":"  when thinking is off."}

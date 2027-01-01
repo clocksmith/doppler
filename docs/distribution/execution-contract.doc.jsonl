@@ -1,0 +1,304 @@
+{"type":"document","version":1,"sha256":"f73b39f458e274bafefe1008c408cb21899a58349a03c9f9b9f896ad4803754a","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Distributed RDRR execution contract"}
+{"type":"break"}
+{"type":"text","text":"Additive distributed execution contract for canonical RDRR artifacts."}
+{"type":"break"}
+{"type":"text","text":"This is a design contract, not an implementation queue."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Keep one canonical RDRR weight artifact while allowing Doppler to execute that"}
+{"type":"text","text":"artifact:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"solo"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"on a LAN cluster"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"across a WAN swarm"}
+{"type":"break"}
+{"type":"text","text":"Distribution is an additive capability, not a parallel weight format."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Non-goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no topology-specific repacked weight files"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no runtime placement synthesis"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no approximation in the parity lane"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no mutation of `artifactIdentity` to include request-local state"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Two roots, not one"}
+{"type":"break"}
+{"type":"text","text":"Distributed execution uses two distinct identities:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`artifactIdentity`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"immutable"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"binds canonical weights, manifest, execution graph, and additive integrity extensions"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"reproduces the model artifact"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`transcriptRoot`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"per request"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"reproduces one distributed execution of that artifact"}
+{"type":"break"}
+{"type":"text","text":"Replay claim:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifactIdentity + transcriptRoot + input tokens -> exact distributed replay`"}
+{"type":"break"}
+{"type":"text","text":"Without `transcriptRoot`, only the declared determinism class is reproducible."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`transcriptRoot` fields"}
+{"type":"break"}
+{"type":"text","text":"Minimum contract surface:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"token schedule"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RNG state placement"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"per-stage output hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"peer assignments"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"activation Merkle roots"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"KV Merkle roots"}
+{"type":"break"}
+{"type":"text","text":"The coordinator authors this object; replay verification consumes it."}
+{"type":"break"}
+{"type":"text","text":"MoM orchestration composes multiple substrate transcript roots into a separate"}
+{"type":"text","text":"MoM transcript root. This contract defines only the lower-layer substrate"}
+{"type":"text","text":"execution receipt. See [MoM Layer Draft](mom-layer-draft.md) for the"}
+{"type":"text","text":"cross-family route, debate, adjudication, recursion, and distillation receipt."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Contract requirements"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Integrity and addressability"}
+{"type":"break"}
+{"type":"text","text":"Additive to canonical RDRR:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`manifest.integrityExtensions`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tensor physical storage descriptors"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic slice compilation against canonical shard bytes"}
+{"type":"break"}
+{"type":"text","text":"Current implementation boundary:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`integrityExtensions.contractVersion = 1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`integrityExtensions.blockMerkle.blockSize`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`integrityExtensions.blockMerkle.roots`"}
+{"type":"break"}
+{"type":"text","text":"Promotion gate:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"solo load must remain byte-identical to pre-Phase-0 artifacts"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Exact distributed execution"}
+{"type":"break"}
+{"type":"text","text":"Ship `distributed.json` with one exact plan."}
+{"type":"break"}
+{"type":"text","text":"Target:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tensor parallel within LAN"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"pipeline parallel across WAN"}
+{"type":"break"}
+{"type":"text","text":"Correctness claim:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"correctness-shippable only"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WAN latency-shippable is explicitly deferred to Phase 5 overlap/microbatching"}
+{"type":"break"}
+{"type":"text","text":"Promotion gate:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"distributed logits vs solo logits"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every collective step must be `algorithm-exact` or stricter"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Topology-adaptive selection"}
+{"type":"break"}
+{"type":"text","text":"One artifact, multiple named plans."}
+{"type":"break"}
+{"type":"text","text":"Runtime responsibilities:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"peers publish capability + budget summaries"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"coordinator selects one precomputed compatible plan"}
+{"type":"break"}
+{"type":"text","text":"Non-goal:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no runtime plan synthesis"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no runtime weight rewriting"}
+{"type":"break"}
+{"type":"text","text":"Promotion gate:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"every shipped plan passes parity against the canonical exact plan"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Expert identity"}
+{"type":"break"}
+{"type":"text","text":"MoE distribution changes expert placement, not expert choice."}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"router output must match solo exactly"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dispatchPlan.routingPolicy = \"exact\"` is required in the parity lane"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"locality-biased or capacity-biased routing is not part of Phase 3 parity"}
+{"type":"break"}
+{"type":"text","text":"Promotion gate:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"MoE distributed vs solo parity"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Recovery"}
+{"type":"break"}
+{"type":"text","text":"See [Recovery semantics](#recovery-semantics)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Performance and exactness"}
+{"type":"break"}
+{"type":"text","text":"Optimization-only phase:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"activation compression"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"collective/compute overlap"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"microbatch shaping"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"locality-biased expert routing"}
+{"type":"break"}
+{"type":"text","text":"All Phase 5 approximations must declare a tolerance-bounded exactness class and"}
+{"type":"text","text":"are rejected in the parity lane."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`distributed.json` contract"}
+{"type":"break"}
+{"type":"text","text":"The distributed execution plan is a sibling artifact, not core `manifest.json`."}
+{"type":"break"}
+{"type":"text","text":"Example shape:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"rdrd\": 1,"}
+{"type":"code","text":"  \"compatibility\": {"}
+{"type":"code","text":"    \"artifactIdentityHash\": \"sha256:...\","}
+{"type":"code","text":"    \"manifestHash\": \"sha256:...\","}
+{"type":"code","text":"    \"executionGraphDigest\": \"sha256:...\","}
+{"type":"code","text":"    \"integrityExtensionsHash\": null,"}
+{"type":"code","text":"    \"synthesizerVersion\": \"doppler-placement@1.4.0\","}
+{"type":"code","text":"    \"synthesizedAt\": \"2026-04-23T00:00:00.000Z\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"plans\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"id\": \"lan-4peer-tp\","}
+{"type":"code","text":"      \"topologyHash\": \"sha256:...\","}
+{"type":"code","text":"      \"topology\": {},"}
+{"type":"code","text":"      \"stages\": [],"}
+{"type":"code","text":"      \"tensorPlacements\": [],"}
+{"type":"code","text":"      \"collectives\": [],"}
+{"type":"code","text":"      \"prefetch\": []"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Validation rule:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"loader validates `compatibility` before any collective is established"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"mismatch fails closed with `DOPPLER_DISTRIBUTED_PLAN_STALE`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Compatibility hashing contract"}
+{"type":"break"}
+{"type":"text","text":"Every hash in `distributed.json` uses canonical JSON:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"UTF-8 encoding"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"recursively lexicographically sorted object keys"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"arrays preserved in declared order"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no insignificant whitespace"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`null` kept explicit"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`undefined` omitted"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"finite JSON numbers only"}
+{"type":"break"}
+{"type":"text","text":"Hash meanings:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifactIdentityHash`: canonical hash of `manifest.artifactIdentity`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`manifestHash`: canonical hash of `manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`executionGraphDigest`: canonical hash of `manifest.inference.execution`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`integrityExtensionsHash`:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`null` when the target artifact has no `integrityExtensions`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"exact canonical hash of `manifest.integrityExtensions` when present"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`topologyHash`: canonical hash of the normalized topology input used by the synthesizer"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Collective exactness classes"}
+{"type":"break"}
+{"type":"text","text":"Each collective-bearing step in `executionGraphV2` declares one exactness class."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`bit-exact-solo`"}
+{"type":"break"}
+{"type":"text","text":"Bitwise identical to solo execution."}
+{"type":"break"}
+{"type":"text","text":"Use:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"conformance lanes only"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`algorithm-exact`"}
+{"type":"break"}
+{"type":"text","text":"Bitwise identical when the declared reduction schedule is followed exactly."}
+{"type":"break"}
+{"type":"text","text":"Required metadata:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reduction order"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tree/ring shape"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"accumulation dtype"}
+{"type":"break"}
+{"type":"text","text":"This is the Phase 1 default."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`tolerance-bounded`"}
+{"type":"break"}
+{"type":"text","text":"Declared approximation class with explicit metric and epsilon."}
+{"type":"break"}
+{"type":"text","text":"Use:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Phase 5 only"}
+{"type":"break"}
+{"type":"text","text":"Parity rule:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"parity lane rejects `tolerance-bounded`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prefetch ownership"}
+{"type":"break"}
+{"type":"text","text":"Artifact-level hints stay minimal and solo-friendly."}
+{"type":"break"}
+{"type":"text","text":"Core RDRR may carry only intrinsic hints such as first-use metadata."}
+{"type":"break"}
+{"type":"text","text":"Plan-local prefetch is owned by `distributed.json.plans[].prefetch` because it"}
+{"type":"text","text":"depends on placement and peer assignment."}
+{"type":"break"}
+{"type":"text","text":"Example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"peer\": \"p0\","}
+{"type":"code","text":"  \"schedule\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"step\": \"embed.lookup\","}
+{"type":"code","text":"      \"byteRanges\": [],"}
+{"type":"code","text":"      \"priority\": 0"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"step\": \"lm_head.proj\","}
+{"type":"code","text":"      \"byteRanges\": [],"}
+{"type":"code","text":"      \"priority\": 2,"}
+{"type":"code","text":"      \"reuse\": true"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"These byte ranges are pre-resolved offline by the synthesizer against canonical"}
+{"type":"text","text":"shards. Runtime does not re-solve logical slices heuristically."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Peer identity"}
+{"type":"break"}
+{"type":"text","text":"Every cross-peer tensor envelope must be attributable to one session peer"}
+{"type":"text","text":"without creating durable machine identity."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"key type: `ed25519`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"scope: one distributed session"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"durability: non-durable"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"signer metadata includes peer id + session id"}
+{"type":"break"}
+{"type":"text","text":"Envelope verification must reject a forged signer, a wrong session, and an"}
+{"type":"text","text":"expired session."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Control-plane session"}
+{"type":"break"}
+{"type":"text","text":"The control plane is an additive protocol for distributed plan selection and"}
+{"type":"text","text":"session execution."}
+{"type":"break"}
+{"type":"field","key":"Session states","space":" ","value":"`join`, `ready`, `run`, `complete`, `abort`."}
+{"type":"break"}
+{"type":"text","text":"Responsibilities:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"coordinator assignment protocol"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"peer introspection payload collection"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"distributed plan selection over `plans[]`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ingress routing to stage-0 owner"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"egress routing from final-stage owner"}
+{"type":"break"}
+{"type":"text","text":"Shard-delivery control-plane hooks (session tokens, policy evaluation) are in"}
+{"type":"text","text":"the [P2P transport contract](p2p-transport-contract.md#control-plane-boundary)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recovery semantics"}
+{"type":"break"}
+{"type":"text","text":"Peer churn and Byzantine behavior are handled explicitly, and recovery depends"}
+{"type":"text","text":"on declared redundancy:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"replicated stage (`N >= 2`) or replicated collective path: isolate the bad"}
+{"type":"text","text":"  peer, then retry or redirect to a replica under plan policy, and continue"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"non-replicated stage or path: fail closed with"}
+{"type":"text","text":"  `DOPPLER_DISTRIBUTED_STAGE_UNRECOVERABLE`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"no implicit survivability claims; neither an integrity mismatch nor the"}
+{"type":"text","text":"  collective transport contract implies survivability on its own"}
+{"type":"break"}
+{"type":"text","text":"Promotion gate:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"induced peer drop / Byzantine vector tests complete correctly or fail closed"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related contracts"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[collective-transport-contract.md](collective-transport-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[p2p-transport-contract.md](p2p-transport-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../rdrr-format.md](../rdrr-format.md)"}

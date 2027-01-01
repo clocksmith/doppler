@@ -1,0 +1,774 @@
+{"type":"document","version":1,"sha256":"9c2e7999db664b7c45a0de13c09ce3a3cf088cbff5c76ce85db40a9fe2ce5b48","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Flash encrypted execution and client operator integration"}
+{"type":"break"}
+{"type":"text","text":"> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/privacy-concrete/FLASH-WEIGHTS.md)."}
+{"type":"break"}
+{"type":"text","text":"Production cryptographic admission remains closed. The paths below are source-pinned"}
+{"type":"text","text":"research implementations with scoped functional evidence; none establishes full"}
+{"type":"text","text":"Flash generation, independent malicious-security review or trusted hardware."}
+{"type":"break"}
+{"type":"text","text":"**Stopped, 2026-11-17.** See [Status](README.md#status). The checkpoint admission and"}
+{"type":"text","text":"clear-generation results below stay as evidence; the"}
+{"type":"text","text":"[two-server shares route](SHARES.md) has not been extended to Flash."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current execution evidence"}
+{"type":"break"}
+{"type":"columns","cells":[" Path "," Actual checkpoint weights "," Verified outcome "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Fixed public expert 0 "," First-layer gate/up/down "," Four encrypted tiles and quantized-reference check passed "]}
+{"type":"row","cells":[" First-layer DeltaNet "," Five projections, convolution, norm and recurrence "," Four cached component steps; 104 encrypted tiles passed "]}
+{"type":"row","cells":[" MLP hyperconnection "," Three projections and grouped norm "," Four identity-block feedback updates; 60 encrypted tiles passed under a separately versioned precision profile "]}
+{"type":"row","cells":[" Complete first-layer MoE "," Shared/router and all 512 experts "," 1,029 encrypted modules / 2,058 tiles implemented; stock reached six-hour limit; complete native NTT public fixture passed (2,058 tiles) "]}
+{"type":"row","cells":[" Complete first-layer MLP branch "," Hyperconnection plus all-expert MoE and residual "," 1,032 modules / 2,073 planned tiles composed; actual FP32 sparse-source comparison is separate; full ciphertext composition not yet run "]}
+{"type":"row","cells":[" Full attention / QSA "," Five actual layer-3 projections and client normalization "," Four cached public-input steps; 96 encrypted tiles passed under a distinct NTT profile; no token generation "]}
+{"type":"row","cells":[" Ngram / PLE "," Small local-table FP32 source fixtures "," EOS-aware cached updates, local lookup and history isolation checks passed; actual Flash table unsupported "]}
+{"type":"break"}
+{"type":"text","text":"The [dense Qwen results](FULL-QWEN.md), including the twelve-bit full small-Qwen"}
+{"type":"text","text":"functional result, remain separate; they do not establish full Flash output or"}
+{"type":"text","text":"cryptographic qualification. Component results cannot substitute for either."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Actual measured components"}
+{"type":"break"}
+{"type":"text","text":"[Recorded runs and artifact digests](evidence/flash/operators-context.json) bind"}
+{"type":"text","text":"these measurements to their exact revisions and public fixtures."}
+{"type":"break"}
+{"type":"columns","cells":[" Measurement "," [DeltaNet four-step result](evidence/flash/delta-four-step.json) "," [Hyperconnection four-step result](evidence/flash/hyper-four-step.json) "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Encrypted tiles "," 104 "," 60 "]}
+{"type":"row","cells":[" Process elapsed "," 1,304.25 s "," 783.96 s "]}
+{"type":"row","cells":[" Client encrypted replay "," 649.45 s "," 387.07 s "]}
+{"type":"row","cells":[" Evaluator round trip "," 648.00 s "," 388.91 s "]}
+{"type":"row","cells":[" Fresh evaluation key "," 134,217,808 bytes "," 268,435,536 bytes "]}
+{"type":"row","cells":[" Application bytes sent "," 135,317,134 "," 269,208,200 "]}
+{"type":"row","cells":[" Application bytes received "," 1,276,835 "," 1,054,392 "]}
+{"type":"row","cells":[" Largest encrypted-versus-quantized output error "," 0.000328 "," 0.007858 "]}
+{"type":"row","cells":[" Largest quantized-versus-floating output error "," 0.001394 "," 0.593400 "]}
+{"type":"break"}
+{"type":"text","text":"Elapsed excludes dependency installation and the earlier public source download."}
+{"type":"text","text":"These runs used process pipes on a trusted test-client host, not a separately"}
+{"type":"text","text":"operated network service. They did not retain RSS measurements. The hyperconnection"}
+{"type":"text","text":"fixture uses identity-block feedback, so its four updates are not Flash token"}
+{"type":"text","text":"generation. Its substantial quantization drift remains a quality limitation;"}
+{"type":"text","text":"passing the encrypted-versus-quantized bound does not establish floating-point or"}
+{"type":"text","text":"BF16 model parity. No full-model throughput is derived from these numbers."}
+{"type":"break"}
+{"type":"text","text":"[Expert-0 evidence](evidence/flash/expert0-sine-2560.json) records 42.04 s execution,"}
+{"type":"text","text":"including 21.44 s replay, and maximum encrypted-versus-quantized error 0.0003564."}
+{"type":"text","text":"The [cache-integrity regression](evidence/flash/expert0-cache-binding.json) passed"}
+{"type":"text","text":"a second four-tile run in 41.62 s, including 20.95 s replay, with error 0.000676."}
+{"type":"text","text":"Its [measurement context](evidence/flash/cache-binding-context.json) states memory"}
+{"type":"text","text":"and transport limits. Expert 0 is fixed/public; this result tests no private expert"}
+{"type":"text","text":"selection."}
+{"type":"break"}
+{"type":"text","text":"The [default-precision negative probe](evidence/flash/hyper-default-precision-failure.json)"}
+{"type":"text","text":"failed the unchanged numerical bound, with a same-input down-projection error of"}
+{"type":"text","text":"0.599. The explicit `glwe-precision-48-level4/v1` profile raises input/output storage"}
+{"type":"text","text":"precision and changes packing decomposition while retaining encryption noise and"}
+{"type":"text","text":"computation width. Hyperconnection/MLP protocol versions change and the larger"}
+{"type":"text","text":"key requires a bound 300 MB frame allowance; legacy paths retain 150 MB and their"}
+{"type":"text","text":"original parameters. Native tests cover exact public products and byte replay;"}
+{"type":"text","text":"they do not prove exactness for every circuit or an unchanged security level."}
+{"type":"text","text":"See the [security boundary](SECURITY-BOUNDARY.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Source and weight ownership"}
+{"type":"break"}
+{"type":"text","text":"All actual components use official `Qwen/Qwen3.8-Flash-Next` revision"}
+{"type":"text","text":"`812d96e10a0dd82b69d749e68693698cf6c36daa`. Installed scopes bind config/index"}
+{"type":"text","text":"hashes, complete LFS SHA-256 values and exact BF16 tensor geometry:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`moe`: two complete first-layer shards, 5,187,961,632 weight bytes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`mlp-hyper`: the complete third shard and four hyperconnection tensors."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`mlp-block`: the union of MoE and hyperconnection tensors."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`linear-attention`: the complete first shard, 1,040,155,944 bytes, with nine tensors."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`full-attention`: the complete layer-3 shard, 1,935,433,136 bytes, with nine tensors."}
+{"type":"break"}
+{"type":"text","text":"`flash_weights.py` admits whole checksum-verified objects. Range/header metadata"}
+{"type":"text","text":"used during development is never admitted as weight material. Existing corrupt"}
+{"type":"text","text":"caches reject. Tensor reads check file identity before and after the copy; experts"}
+{"type":"text","text":"are sliced locally rather than loading the whole bank. Client replay binds public"}
+{"type":"text","text":"tile digests from owned verified snapshots, so a mutable mmap cannot redefine its"}
+{"type":"text","text":"circuit. Only the small digest table is retained per request."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Complete route and request state"}
+{"type":"break"}
+{"type":"text","text":"Research profiles are installed code, not provider-advertised flags. Model,"}
+{"type":"text","text":"source, program, dependency, parameter, session, key, sequence and tile identities"}
+{"type":"text","text":"are bound before encrypted inputs are sent. Protocols for expert 0, DeltaNet,"}
+{"type":"text","text":"hyperconnection, all-expert MoE, composed MLP and QSA are distinct. Unknown profiles"}
+{"type":"text","text":"fail before key export. No retry or plaintext fallback substitutes another path."}
+{"type":"text","text":"The existing SSH manifest rejects incompatible underlying protocols."}
+{"type":"break"}
+{"type":"text","text":"The complete MoE route visits and replay-verifies every expert before private"}
+{"type":"text","text":"selection affects the client result. Combined gate/up lowering preserves a fixed"}
+{"type":"text","text":"route. Shared/router composition, normalization and selection stay on the client."}
+{"type":"text","text":"The sparse official-source implementation is used only as a trusted-client clear"}
+{"type":"text","text":"reference with verified local expert slices, never as a selected-only provider path."}
+{"type":"break"}
+{"type":"text","text":"`flash_request_state.py` owns tenant/privacy/model/key/request/mode binding and"}
+{"type":"text","text":"terminal cancellation. DeltaNet, QSA and PLE own their private state stores;"}
+{"type":"text","text":"shared public weights hold no request cache. Immutable projection metadata and"}
+{"type":"text","text":"owned input/output copies cross the trusted-client adapter boundary. A missing"}
+{"type":"text","text":"adapter in `verified-projections` mode cannot fall back to clear execution. The"}
+{"type":"text","text":"callback is trusted local code, not an encryption or remote-integrity appraisal."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Inspected client graphs"}
+{"type":"break"}
+{"type":"text","text":"`flash_reference.py` loads only enumerated declarations from the hash-pinned"}
+{"type":"text","text":"official Transformers source. It executes no downloaded imports, model loader,"}
+{"type":"text","text":"fused-kernel hub or network dispatch. Client graphs cover grouped hyperconnection"}
+{"type":"text","text":"normalization/residuals, shared/routed MoE, gated-delta recurrence/convolution,"}
+{"type":"text","text":"eager full-attention/QSA, and EOS-aware ngram/PLE gating and convolution."}
+{"type":"break"}
+{"type":"field","key":"The pinned Torch 2.3 lane declares two compatibility transforms","space":" ","value":"one QSA scatter"}
+{"type":"text","text":"index is promoted to int64, and three `nn.Buffer` assignments become equivalent"}
+{"type":"text","text":"registered buffers. The loader requires exactly the inspected sites and each"}
+{"type":"text","text":"affected program binds its transform identifiers. Integer/hash values, weights"}
+{"type":"text","text":"and projection order are unchanged. Comparisons use pinned source with these"}
+{"type":"text","text":"declared transforms, not an unmodified upstream runtime claim."}
+{"type":"break"}
+{"type":"text","text":"QSA currently admits only bounded FP32 eager execution with an explicit rotary"}
+{"type":"text","text":"width. Boolean, noncausal and fully masked query rows fail before projection."}
+{"type":"text","text":"PLE admits an explicitly budgeted materialized embedding or a mapped row store"}
+{"type":"text","text":"that verifies all complete local shards before accepting private token indices."}
+{"type":"text","text":"Neither path has a remote row-fetch/cache-miss fallback. The checkpoint"}
+{"type":"text","text":"shard-to-logical-row mapping is now source-pinned and fixture-tested below, but"}
+{"type":"text","text":"the actual huge table has not been provisioned or executed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Running and remaining qualification"}
+{"type":"break"}
+{"type":"text","text":"Workflows isolate CPU/model activity from local/fleet performance work. Large"}
+{"type":"text","text":"encrypted runs require an explicit marker or manual dispatch; ordinary pushes"}
+{"type":"text","text":"skip them. Only source-constructed public-fixture results are uploaded. Keys,"}
+{"type":"text","text":"raw vectors, source weights, private caches and raw diagnostics are excluded."}
+{"type":"break"}
+{"type":"text","text":"`flash_mlp.py` requires an explicit `public-reference` or `encrypted` mode and a"}
+{"type":"text","text":"pinned `--reference-source`. Clear mode cannot report encrypted completion. Its"}
+{"type":"text","text":"actual FP32 sparse-source gate runs before key generation. Full ciphertext MLP"}
+{"type":"text","text":"composition has not been launched; the stock all-expert job exhausted its budget"}
+{"type":"text","text":"and its distinct native NTT candidate completed the separate component fixture below."}
+{"type":"break"}
+{"type":"text","text":"Remaining gates include full composed MLP encrypted execution; complete Flash weight"}
+{"type":"text","text":"provisioning and actual mapped-table qualification; actual-weight all-layer"}
+{"type":"text","text":"assembly and encrypted autoregression; complete-model quantization, quality and"}
+{"type":"text","text":"cost evidence;"}
+{"type":"text","text":"authenticated separate-machine execution; and independent cryptographic,"}
+{"type":"text","text":"malformed-input, side-channel and active-adversary review. Full client encrypted"}
+{"type":"text","text":"replay still gives no client compute saving. No attestation or production security"}
+{"type":"text","text":"claim follows from these functional results."}
+{"type":"break"}
+{"type":"text","text":"The actual first-layer composed MLP also passed a separate client FP32 comparison"}
+{"type":"field","key":"against the pinned official sparse reference","space":" ","value":"maximum error"}
+{"type":"text","text":"`7.450580596923828e-09` on the fixed public sine input, visiting all 512 experts."}
+{"type":"text","text":"The quantized-versus-floating error was `0.013162888586521149` and elapsed time"}
+{"type":"text","text":"84,928 ms. The [retained evidence](evidence/flash/mlp-source-reference.json)"}
+{"type":"field","key":"records zero encrypted tiles","space":" ","value":"this validates the composed client graph, not"}
+{"type":"text","text":"ciphertext execution, model tokens or a full Flash backend."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Local n-gram storage mapping"}
+{"type":"break"}
+{"type":"text","text":"The [installed storage inventory](flash-ngram-storage.json) now binds all 128"}
+{"type":"text","text":"numeric checkpoint partitions to 320,001,536 by 160 BF16 rows. Its 33 complete"}
+{"type":"text","text":"shards total 104,298,732,704 bytes; the logical table is 102,400,491,520 bytes."}
+{"type":"text","text":"Only bounded safetensors headers and public LFS hashes were acquired. Table"}
+{"type":"text","text":"weights have not been provisioned or executed."}
+{"type":"break"}
+{"type":"text","text":"The mapping follows the exact pinned Transformers"}
+{"type":"text","text":"[conversion registry](https://github.com/huggingface/transformers/blob/cf13eb97cddb3655cd83bada097a7ecfcf108ace/src/transformers/conversion_mapping.py)"}
+{"type":"text","text":"and [loader](https://github.com/huggingface/transformers/blob/cf13eb97cddb3655cd83bada097a7ecfcf108ace/src/transformers/core_model_loading.py):"}
+{"type":"text","text":"numeric shard suffix order, concatenation along rows. Header geometry, offsets,"}
+{"type":"text","text":"whole-file sizes/hashes, config/index identity and source hashes are recorded."}
+{"type":"text","text":"Source-backed tests compare the actual configuration's meta table shape and"}
+{"type":"text","text":"numeric order, and compare local row reads with the official concatenation on a"}
+{"type":"text","text":"small public fixture. Complete real-table loading and model parity remain gates."}
+{"type":"break"}
+{"type":"text","text":"`local_ngram_rows.py` provides bounded local BF16 row reads without constructing"}
+{"type":"text","text":"one contiguous 102 GB tensor. It verifies every complete shard before accepting"}
+{"type":"text","text":"indices, maps only local files, checks source mutation before/after reads, owns"}
+{"type":"text","text":"its handles and rejects missing material, cancellation or budget failure without"}
+{"type":"text","text":"network fallback. It caches neither selected indices nor private outputs. Local"}
+{"type":"text","text":"filesystem access patterns remain visible to the trusted client host; this is not"}
+{"type":"text","text":"PIR or protection from that host. The PLE client adapter can now bind a verified local row store through"}
+{"type":"text","text":"`ClientPLE.from_local_rows`, loading only the small explicitly supplied public"}
+{"type":"text","text":"parameters and no contiguous full-table tensor. Request-owned leases bind lookup"}
+{"type":"text","text":"to the active tenant/privacy/model/key/request context; cancelling one lease"}
+{"type":"text","text":"cannot close another request's shared public mappings. Source comparisons use"}
+{"type":"text","text":"complete tiny BF16 files and remain separate from actual Flash table qualification."}
+{"type":"text","text":"Actual PLE projections/weights,"}
+{"type":"text","text":"all-layer composition and full Flash autoregression remain unavailable."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Actual cached QSA candidate"}
+{"type":"break"}
+{"type":"text","text":"`flash_qsa_model.py` binds the first full-attention layer (layer 3) to the complete"}
+{"type":"text","text":"five-projection QSA route. Its whole BF16 shard is pinned by SHA-256 and size"}
+{"type":"text","text":"(1,935,433,136 bytes). The client uses the inspected default text rotary methods,"}
+{"type":"text","text":"QSA indexing, attention/normalization/output gate, separate per-mode KV/indexer"}
+{"type":"text","text":"state and full encrypted replay. Its installed NTT profile has a distinct"}
+{"type":"text","text":"protocol, native source/binary identities and no substitution into stock profiles."}
+{"type":"text","text":"The fixed public-input fixture is a four-row prefill followed by three cached"}
+{"type":"text","text":"single-row updates. It is not model token generation or full Flash inference."}
+{"type":"break"}
+{"type":"text","text":"The isolated `flash-qsa.yml` workflow (removed in 1e4bd1ffa) built the native lock,"}
+{"type":"text","text":"verified native ciphertext equivalence and admission before provisioning the complete"}
+{"type":"text","text":"public shard, then ran that component. It was triggered manually or with"}
+{"type":"text","text":"`[flash-qsa-e2e]`; original Qwen/MoE runs were untouched. The [actual result](evidence/flash/qsa-four-step.json) passed at revision"}
+{"type":"text","text":"`e4d79a3cf70841eb128f1e929225fccc1c743600`: 96 encrypted tiles, 170.58 s process"}
+{"type":"text","text":"elapsed, 80.37 s full client replay and 80.72 s evaluator round trip. Prefill took"}
+{"type":"text","text":"91.12 s; the three single-row updates took 23.54, 23.64 and 23.63 s. The evaluation"}
+{"type":"text","text":"key was 134,217,808 bytes; application frames sent/received 135,958,568/1,985,042"}
+{"type":"text","text":"bytes. Largest encrypted-versus-quantized output error was 0.001262, and largest"}
+{"type":"text","text":"quantized-versus-floating error was 0.014168. Client lifetime peak RSS was"}
+{"type":"text","text":"1,695,096,832 bytes, including preparation; no provider peak is claimed. Setup"}
+{"type":"text","text":"installation/download is excluded. This is one public component fixture on process"}
+{"type":"text","text":"pipes, not full-model throughput, separate-machine security or Flash tokens."}
+{"type":"text","text":"Production admission remains closed."}
+{"type":"break"}
+{"type":"text","text":"`inventory_flash_ngram.py --check` (kept at commit 3e485ca93) reproduced the"}
+{"type":"text","text":"installed storage mapping from pinned config/index, public revision-specific LFS"}
+{"type":"text","text":"metadata and bounded headers; `--output <path>` wrote a reviewable candidate."}
+{"type":"text","text":"Neither command downloaded table weights or enabled a backend. The generator also"}
+{"type":"text","text":"verified the pinned conversion sources and resolves the absent seed from the"}
+{"type":"text","text":"exact configuration declaration rather than introducing a runtime default."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Wired PLE candidate and remaining data gate"}
+{"type":"break"}
+{"type":"text","text":"`flash_ple_model.py` now composes the actual pinned PLE parameter scope, complete"}
+{"type":"text","text":"local table store, EOS-aware token/conv cache, both encrypted projections and full"}
+{"type":"text","text":"ciphertext replay under `flash-first-ple-ntt`. Its immutable plan binds the table"}
+{"type":"text","text":"inventory identity as well as source, program, parameters, native implementation"}
+{"type":"text","text":"and projection schedule. All table files must already exist, have the complete"}
+{"type":"text","text":"expected sizes and verify their whole hashes before any private key is created."}
+{"type":"text","text":"There is no download, row-fetch fallback or partial-table admission in this driver."}
+{"type":"text","text":"The CLI requires an explicit `--local-storage-limit-bytes` budget."}
+{"type":"break"}
+{"type":"text","text":"The public parameter scope contains six BF16 tensors and three int64 hashing"}
+{"type":"text","text":"buffers from shards 5 and 37. Integer buffers remain owned int64 values; converting"}
+{"type":"text","text":"multipliers through floating point would change the model's hash function. The"}
+{"type":"text","text":"local source tests cover the full PLE client graph across EOS and cached updates"}
+{"type":"text","text":"using complete small BF16 tables, including request cancellation and shared-table"}
+{"type":"text","text":"ownership. These are implementation checks, not the actual 51B table or Flash"}
+{"type":"text","text":"model execution."}
+{"type":"break"}
+{"type":"field","key":"Actual PLE execution/quantization costs are still unavailable","space":" ","value":"no complete 104.30"}
+{"type":"text","text":"GB table file set has been provisioned on an authorized execution host. The wired"}
+{"type":"text","text":"path remains unqualified and outside production admission until real material,"}
+{"type":"text","text":"model-wide correctness, security and deployment gates pass."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Complete client reference assembly"}
+{"type":"break"}
+{"type":"text","text":"`flash_model_graph.py` now assembles trusted materialized source components from"}
+{"type":"text","text":"embedding through every decoder, final stream mixer and vocabulary head. It keeps"}
+{"type":"text","text":"a fixed all-expert projection route, client text rotary/attention, PLE and"}
+{"type":"text","text":"hyperconnections, and owns no private cache in shared weights."}
+{"type":"text","text":"`flash_model_state.py` routes each request's cache calls to the existing"}
+{"type":"text","text":"DeltaNet/QSA/PLE owners. A failure clears the entire request, and all intermediate"}
+{"type":"text","text":"projection geometry, dtype and finiteness checks occur before a trusted client"}
+{"type":"text","text":"projection callback receives it."}
+{"type":"break"}
+{"type":"text","text":"The new source comparisons use three small public decoder layers mixing both"}
+{"type":"text","text":"attention families and PLE, four autoregressive token steps, complete-prefix"}
+{"type":"text","text":"sparse-source comparisons, concurrent cache isolation and terminal cancellation."}
+{"type":"text","text":"They execute the inspected decoder forward with an explicitly declared eval-only"}
+{"type":"text","text":"`nn.Module` base in place of the upstream gradient-checkpointing wrapper. This"}
+{"type":"text","text":"assembly is an unpadded text client reference, not actual 48-layer Flash weights,"}
+{"type":"text","text":"full-model encrypted execution, an authenticated network backend or production"}
+{"type":"text","text":"qualification. Actual full Flash artifacts and model-wide quantization evidence"}
+{"type":"text","text":"remain required."}
+{"type":"break"}
+{"type":"text","text":"The complete client reference also accepts a local mapped PLE table inside a"}
+{"type":"text","text":"mixed-layer autoregressive request. Its model identity includes the local table"}
+{"type":"text","text":"inventory, not an empty placeholder tensor. The source comparison checks four"}
+{"type":"text","text":"cached autoregressive steps against the sparse full-prefix decoder and verifies"}
+{"type":"text","text":"that request closure releases its lease while preserving the shared public table."}
+{"type":"text","text":"This uses complete small public BF16 files; it does not remove the actual Flash"}
+{"type":"text","text":"checkpoint/table provisioning gate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Public evidence after incomplete all-expert attempts"}
+{"type":"break"}
+{"type":"text","text":"Future dense-MoE workflow attempts construct `flash-moe-public-evidence.json` from"}
+{"type":"text","text":"the fixed public fixture and its client-local progress. The collector derives the"}
+{"type":"text","text":"2,058-tile route from the installed lowering and accepts only contiguous sequence"}
+{"type":"text","text":"numbers with the expected public projection names. It exports observed count and"}
+{"type":"text","text":"last public projection, closed failure codes and narrowly typed success metrics;"}
+{"type":"text","text":"raw diagnostics, private tensor fields and exception text are excluded. Missing"}
+{"type":"text","text":"progress or conflicting/incomplete success claims cannot become a completed result."}
+{"type":"text","text":"These records distinguish observed verified tiles from total computation performed."}
+{"type":"break"}
+{"type":"text","text":"This change does not restart or alter a running older workflow. An older attempt"}
+{"type":"text","text":"that uploads only its final result may still leave no tile-progress artifact if"}
+{"type":"text","text":"killed before returning. Complete MoE evidence remains one model component and"}
+{"type":"text","text":"cannot establish complete Flash execution, model quality or cryptographic security."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Complete text-weight source scope"}
+{"type":"break"}
+{"type":"text","text":"`flash-text-weights.json` now inventories every actual text-generation parameter"}
+{"type":"field","key":"from the pinned checkpoint index","space":" ","value":"**1,294 tensors across all 48 decoder layers**,"}
+{"type":"text","text":"all 96 packed expert banks, input embeddings, the final hyperconnection mixer,"}
+{"type":"text","text":"vocabulary head and the complete PLE table/hash buffers. Vision and MTP tensors"}
+{"type":"text","text":"are excluded from this text tensor map. Because their objects share the selected"}
+{"type":"text","text":"shards, acquisition still requires **all 131 whole files: 360,000,192,888 bytes**."}
+{"type":"text","text":"The selected text tensor payloads total 353,887,799,320 bytes. These counts describe"}
+{"type":"text","text":"source storage, not client peak memory or encrypted wire traffic."}
+{"type":"break"}
+{"type":"text","text":"The bounded generator `inventory_flash_text.py` verifies the pinned configuration"}
+{"type":"text","text":"and index, obtains complete object hashes/sizes and fetches exact safetensors header"}
+{"type":"text","text":"ranges. It downloaded no weight payloads. The PLE generator shares that acquisition"}
+{"type":"text","text":"owner and reproduces its existing inventory exactly. A range header is discovery"}
+{"type":"text","text":"metadata; it never substitutes for the whole-file SHA-256 required by `FlashSource`."}
+{"type":"break"}
+{"type":"text","text":"The explicit `flash_weights.py --scope text --destination /authorized/source`"}
+{"type":"text","text":"provisioning path performs disk admission and complete-object verification before"}
+{"type":"text","text":"materialization. Packed expert banks require an explicit expert slice at every"}
+{"type":"text","text":"layer, including layer 47; their selected BF16 data becomes an owned FP32 tensor."}
+{"type":"text","text":"Legacy component source scopes retain their original contents. The text scope is"}
+{"type":"text","text":"a source/materialization capability, not an installed encrypted full-Flash backend."}
+{"type":"text","text":"No complete weight set has been provisioned or executed by this inventory step."}
+{"type":"text","text":"Actual complete-model streaming/assembly, quantization and autoregressive encrypted"}
+{"type":"text","text":"execution remain unverified; production cryptographic admission stays closed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pinned client tokenizer path"}
+{"type":"break"}
+{"type":"text","text":"`prepare_flash_tokenizer.py` acquires only the exact public tokenizer/configuration"}
+{"type":"text","text":"files (12.8 MB tokenizer JSON plus its configuration), without model weights."}
+{"type":"text","text":"`flash_tokenizer.encode` and `decode` require local verified files, explicit token"}
+{"type":"text","text":"limits and the installed fixed fast tokenizer implementation. Each call owns a"}
+{"type":"text","text":"fresh tokenizer so private BPE/text caches are not shared across requests. Source"}
+{"type":"text","text":"identity spans construction and tokenization/decoding; mutation, cancellation,"}
+{"type":"text","text":"unsupported implementations and out-of-vocabulary IDs fail before returning data."}
+{"type":"text","text":"The helper runs neither downloaded Python nor chat-template code and performs no"}
+{"type":"text","text":"network fetch during private text processing. Reference release is not zeroization."}
+{"type":"break"}
+{"type":"text","text":"The isolated adapter workflow qualifies the actual public vocabulary and records"}
+{"type":"text","text":"one fixed public roundtrip with source/dependency identities and elapsed time."}
+{"type":"text","text":"Tokenization is client text I/O, not Flash model execution or encrypted inference."}
+{"type":"text","text":"The complete Flash model/weight/route and security acceptance gates remain closed."}
+{"type":"break"}
+{"type":"text","text":"The pinned tokenizers 0.19.1 [BPE implementation](https://github.com/huggingface/tokenizers/blob/v0.19.1/tokenizers/src/models/bpe/model.rs)"}
+{"type":"text","text":"owns its [cache map](https://github.com/huggingface/tokenizers/blob/v0.19.1/tokenizers/src/utils/cache.rs)"}
+{"type":"text","text":"inside each model instance. Fresh, locally loaded instances provide separate"}
+{"type":"text","text":"cache ownership for these helper calls; this does not establish memory zeroization"}
+{"type":"text","text":"or isolation from the trusted client host."}
+{"type":"break"}
+{"type":"text","text":"The [actual public tokenizer observation](evidence/flash/public-text-io.json)"}
+{"type":"text","text":"roundtripped “The capital of France is” as IDs `[760, 6511, 314, 9338, 369]` under"}
+{"type":"text","text":"Transformers 4.44.2/tokenizers 0.19.1. Encode plus decode, each with a fresh tokenizer"}
+{"type":"text","text":"and source verification, took 1,490 ms in one hosted CPU observation. This is text"}
+{"type":"text","text":"I/O rather than model-generated output. The [context](evidence/flash/public-text-context.json)"}
+{"type":"text","text":"binds the exact revision/run and artifact hash."}
+{"type":"break"}
+{"type":"text","text":"The complete text-source scope now includes these pinned tokenizer files and"}
+{"type":"text","text":"binds their source identity to the actual embedding/head vocabulary. Provisioning"}
+{"type":"text","text":"accounts separately for auxiliary metadata/tokenizer bytes and whole weight-shard"}
+{"type":"text","text":"bytes. This closes the source association; it does not complete encrypted model"}
+{"type":"text","text":"assembly or validate a full Flash forward pass."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Mapped client input embedding integration"}
+{"type":"break"}
+{"type":"text","text":"The input embedding now uses the same complete-file BF16 row-storage owner as PLE,"}
+{"type":"text","text":"with separate installed layout contracts. The existing PLE interface is preserved."}
+{"type":"text","text":"`LocalTokenEmbedding` reads owned rows through a request/context-bound lease;"}
+{"type":"text","text":"failure closes only that request's owned lease and leaves shared public mappings"}
+{"type":"text","text":"available to other requests. The complete client graph includes the mapped input"}
+{"type":"text","text":"source in its model identity. It also binds every supplied JSON configuration"}
+{"type":"text","text":"field and rejects changes before input embedding or projection callbacks."}
+{"type":"break"}
+{"type":"text","text":"The actual input tensor is `[248320, 2560]` in checkpoint object"}
+{"type":"text","text":"`model-00130-of-00131.safetensors`; the whole object is 2,974,788,136 bytes."}
+{"type":"text","text":"`flash-embedding.yml` (removed in 1e4bd1ffa) qualified the actual tokenizer-to-input-activation"}
+{"type":"text","text":"path on an isolated hosted CPU, comparing mapped results with independent safetensors rows."}
+{"type":"text","text":"It downloaded that entire public object before accepting any indices and uploaded"}
+{"type":"text","text":"only the fixed public fixture's shape/digest/cost evidence. No full FP32 embedding"}
+{"type":"text","text":"table is constructed by the adapter. Client-host/filesystem access patterns remain"}
+{"type":"text","text":"visible; this is neither PIR nor encrypted lookup."}
+{"type":"break"}
+{"type":"text","text":"The separate source-reference tests exercise four autoregressive updates through"}
+{"type":"text","text":"the complete mixed-layer small graph with mapped input embeddings and isolated"}
+{"type":"text","text":"request leases. Actual full Flash decoder/model execution, cryptographic routing"}
+{"type":"text","text":"and security qualification are separate uncompleted gates. An input activation or"}
+{"type":"text","text":"reference-fixture pass must not be reported as a generated model token."}
+{"type":"break"}
+{"type":"text","text":"The [actual input-embedding observation](evidence/flash/input-embedding.json)"}
+{"type":"text","text":"produced a `[1, 5, 2560]` FP32 tensor exactly equal to independent safetensors row"}
+{"type":"text","text":"reads for the pinned public prompt. Whole-file verification plus client text I/O"}
+{"type":"text","text":"and lookup took **2,617 ms**, excluding acquisition; client lifetime peak RSS was"}
+{"type":"text","text":"**465,014,784 bytes**. The adapter read 25,600 BF16 row bytes from the already"}
+{"type":"text","text":"verified 2,974,788,136-byte public object. These are one-observation prefix costs,"}
+{"type":"text","text":"not complete-model inference or latency distributions."}
+{"type":"break"}
+{"type":"text","text":"All **38** source-reference checks passed on the same revision, including four"}
+{"type":"text","text":"autoregressive updates through the complete small mixed-layer graph with mapped"}
+{"type":"text","text":"input rows, configuration-change rejection before lookup/disclosure, and owned"}
+{"type":"text","text":"lease cleanup across requests. The [context](evidence/flash/input-embedding-context.json)"}
+{"type":"text","text":"separates actual checkpoint rows from small-graph reference evidence and records"}
+{"type":"text","text":"the exact run/artifact identities. Neither result is an encrypted Flash forward"}
+{"type":"text","text":"pass or generated model token."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Completed stock MoE budget and explicit native candidate"}
+{"type":"break"}
+{"type":"text","text":"The [original stock all-expert attempt](evidence/flash/dense-moe-stock-six-hour-budget.json)"}
+{"type":"text","text":"reached GitHub's six-hour limit and was cancelled. Its whole-object provisioning"}
+{"type":"text","text":"and lowering tests passed, but its older workflow uploaded an empty final-report"}
+{"type":"text","text":"file without progress. Verified tile count is unavailable, not zero; there is no"}
+{"type":"text","text":"completed encrypted MoE result from that attempt. The exact artifact was inspected"}
+{"type":"text","text":"and retained before scheduling a changed implementation."}
+{"type":"break"}
+{"type":"text","text":"`flash-dense-moe-ntt` is a distinct installed research protocol for the same complete"}
+{"type":"text","text":"1,029-linear/2,058-tile, 512-expert route. It changes the actual arithmetic"}
+{"type":"text","text":"implementation to the already measured exact-NTT variant, retaining stock crypto"}
+{"type":"text","text":"parameters, int8 quantization, complete all-expert access, client-local selection,"}
+{"type":"text","text":"full deterministic replay and the original numerical acceptance limits. It cannot"}
+{"type":"text","text":"silently replace the stock profile. Missing native identity rejects before source"}
+{"type":"text","text":"preparation or key creation; safe evidence requires its actual native source and"}
+{"type":"text","text":"binary identities and cannot be relabeled as a stock run."}
+{"type":"break"}
+{"type":"text","text":"The new isolated workflow repeats native ciphertext equivalence before the real"}
+{"type":"text","text":"all-expert attempt and retains bounded progress on failure. It has a separate"}
+{"type":"text","text":"non-cancelling group and a two-hour budget; unmodified stock work is not retried."}
+{"type":"text","text":"Native-kernel fixture speedups do not establish complete MoE latency or correctness."}
+{"type":"text","text":"This remains one actual model component, not full Flash generation, authenticated"}
+{"type":"text","text":"separate-machine deployment or independently qualified cryptographic privacy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Completed native all-expert result"}
+{"type":"break"}
+{"type":"text","text":"The [retained complete NTT MoE result](evidence/flash/dense-moe-ntt-complete.json)"}
+{"type":"field","key":"passed on one public sine vector","space":" ","value":"all **512 experts**, shared expert and router,"}
+{"type":"text","text":"**1,029 linear modules / 2,058 verified encrypted tiles**, followed by client-local"}
+{"type":"text","text":"top-10 selection. Elapsed time was **2,357.63 s** (39.29 minutes), including"}
+{"type":"text","text":"**2,227.73 s** encrypted execution. Client encrypted replay took **1,080.96 s** and"}
+{"type":"text","text":"evaluator round trips **1,097.63 s**. Application frames sent/received were"}
+{"type":"text","text":"**155,964,370 / 23,350,368 bytes**, including a **134,217,808-byte** evaluation key."}
+{"type":"text","text":"Component peak RSS was not retained; native microfixture RSS is not attributed to it."}
+{"type":"break"}
+{"type":"text","text":"Maximum encrypted-versus-quantized error was **0.0005921** and maximum"}
+{"type":"text","text":"quantized-versus-floating error **0.0055964**, under the unchanged component bounds."}
+{"type":"text","text":"The [context](evidence/flash/dense-moe-ntt-context.json) binds revision, run, artifact,"}
+{"type":"text","text":"native source/binary and scope. This is one actual first-layer MoE component on"}
+{"type":"text","text":"process pipes; it is not a full Flash decoder, generated token, network deployment,"}
+{"type":"text","text":"model-wide quality result or cryptographic qualification. Its historical driver"}
+{"type":"text","text":"performed reference acceptance before `finish`; current drivers use the closed-route"}
+{"type":"text","text":"validation boundary below. The result does not establish that newer ordering's"}
+{"type":"text","text":"full-size performance."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reference checks after transport closure"}
+{"type":"break"}
+{"type":"text","text":"All actual component drivers now share `complete_verified_route`: execute the"}
+{"type":"text","text":"fixed admitted route, finish and close it, then apply the same numerical acceptance"}
+{"type":"text","text":"checks. Cached outputs and hyperconnection projection diagnostics remain client-local."}
+{"type":"text","text":"A numerical mismatch cannot choose an earlier provider stopping point or select"}
+{"type":"text","text":"`finish` versus close, and no partial result is released. Integrity, cancellation"}
+{"type":"text","text":"and runtime failures remain immediate; timing and other failure leakage still"}
+{"type":"text","text":"require review. New reports mark `after-route-close/v1`. See the"}
+{"type":"text","text":"[security boundary](SECURITY-BOUNDARY.md#observable-reference-validation-feedback)."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Complete checkpoint configuration and geometry assembly"}
+{"type":"break"}
+{"type":"text","text":"The raw checkpoint calls its indexed-attention layers `full_attention`. The pinned"}
+{"type":"text","text":"configuration class normalizes those names to `indexed_attention` and supplies"}
+{"type":"text","text":"missing declared defaults, including the n-gram seed. Passing the raw JSON directly"}
+{"type":"text","text":"as a namespace therefore cannot correctly assemble the complete client graph."}
+{"type":"text","text":"`flash_text_config.py` now executes only that hash-pinned class's literal defaults"}
+{"type":"text","text":"and its two inspected local normalization/architecture methods, with an explicit"}
+{"type":"text","text":"eager reference implementation. Downloaded imports, decorators and the upstream"}
+{"type":"text","text":"configuration base implementation are excluded; this is a bounded client-reference"}
+{"type":"text","text":"contract, not a general Transformers configuration loader. Raw input is copied."}
+{"type":"break"}
+{"type":"text","text":"`flash_model_assembly.py` builds every actual decoder, embedding, mixer and head on"}
+{"type":"text","text":"Torch's meta device and checks every destination against the complete text-weight"}
+{"type":"text","text":"inventory. It also checks the logical PLE table against the source-backed split-row"}
+{"type":"text","text":"mapping. This is a pre-materialization geometry check; no checkpoint weights are"}
+{"type":"text","text":"loaded, forward operations executed or model tokens generated. Its reports state"}
+{"type":"text","text":"`geometryOnly: true`, `weightsMaterialized: false` and `forwardExecuted: false`."}
+{"type":"text","text":"The isolated source-reference workflow checks it alongside the existing small-graph"}
+{"type":"text","text":"autoregression/ownership regressions and retains bounded public geometry evidence."}
+{"type":"text","text":"Actual out-of-core weight materialization and full Flash autoregression remain gates."}
+{"type":"break"}
+{"type":"break"}
+{"type":"text","text":"The [actual four-step closed-route QSA run](evidence/flash/qsa-four-step-closed-route.json)"}
+{"type":"text","text":"passed **96 encrypted tiles** with the new validation boundary. Elapsed time was"}
+{"type":"text","text":"**191.59 s**, client replay **90.69 s** and evaluator round trips **91.58 s**;"}
+{"type":"text","text":"maximum encrypted-versus-quantized error was **0.0008691**. Client lifetime peak RSS"}
+{"type":"text","text":"was **1,684,160,512 bytes**. The [context](evidence/flash/qsa-closed-route-context.json)"}
+{"type":"text","text":"binds revision, artifact and scope. This is one genuine component integration of"}
+{"type":"text","text":"the phase-ordering fix, with unchanged numerical limits. The driver control tests"}
+{"type":"text","text":"also exercise reference rejection at multiple Qwen steps after all four encrypted"}
+{"type":"text","text":"steps complete; those use real Torch with mocked model/transport and are not"}
+{"type":"text","text":"additional full-Qwen encrypted executions or constant-time/security qualification."}
+{"type":"break"}
+{"type":"break"}
+{"type":"text","text":"The [retained complete geometry result](evidence/flash/complete-client-geometry.json)"}
+{"type":"text","text":"matched all **1,294 checkpoint tensor entries** against **1,167 assembled state"}
+{"type":"text","text":"entries**, with 128 PLE partitions represented by one logical table. This covers"}
+{"type":"text","text":"**48 decoder geometries: 36 linear-attention, 12 indexed-attention and 96 packed"}
+{"type":"text","text":"expert banks**. All **42 source-reference checks** passed, including existing"}
+{"type":"text","text":"small-fixture autoregression and ownership tests. The [context](evidence/flash/complete-client-geometry-context.json)"}
+{"type":"text","text":"records the exact source revision/run/artifact. No actual checkpoint weight payloads,"}
+{"type":"text","text":"forward operations, encrypted full-model steps or generated tokens were involved."}
+{"type":"text","text":"The resolver now requires an explicit complete layer schedule; it does not infer"}
+{"type":"text","text":"an omitted schedule through the excluded upstream configuration base."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Owned source staging and concrete storage options"}
+{"type":"break"}
+{"type":"text","text":"`flash_stage_source.py` now stages one explicit decoder or output-head part using"}
+{"type":"text","text":"the existing whole-object acquisition, index, checksum and tensor verifier."}
+{"type":"text","text":"Every one of the 48 decoder parameter sets is covered; input embeddings and PLE"}
+{"type":"text","text":"rows retain their separate complete local row-store owners. The staged contract"}
+{"type":"text","text":"binds the full checkpoint/table identity and lists the separately owned PLE table"}
+{"type":"text","text":"tensors. It cannot masquerade as a complete executable model or extend a legacy"}
+{"type":"text","text":"component scope. Unsupported parts reject before filesystem/network work."}
+{"type":"text","text":"Temporary stages close terminally and remove only their own files; returned tensor"}
+{"type":"text","text":"copies remain owned after source cleanup."}
+{"type":"break"}
+{"type":"text","text":"`flash_storage_plan.py --quantization-bits 8` (or `12`) computes whole-object disk"}
+{"type":"text","text":"budgets from the pinned inventory without downloads. PLE plus input row stores"}
+{"type":"text","text":"require **107,273,520,840 bytes**. With those persistent stores, peak staged raw"}
+{"type":"text","text":"source is **119,340,160,567 bytes**. Conservatively including one stage's complete"}
+{"type":"text","text":"coefficient cache gives **121,934,139,671 bytes** at eight bits or"}
+{"type":"text","text":"**124,528,118,775 bytes** at twelve bits. Complete resident source plus all stage"}
+{"type":"text","text":"cache upper bounds is **485,121,142,223 / 610,229,096,783 bytes** respectively."}
+{"type":"text","text":"These estimates exclude filesystem reserves, dependencies/build products, runtime"}
+{"type":"text","text":"memory and provider storage; no deduplication saving is assumed."}
+{"type":"break"}
+{"type":"text","text":"The source-stage owner is implemented and fixture-tested. Per-stage coefficient"}
+{"type":"text","text":"cache eviction/admission in the encrypted client/evaluator is **unfinished**;"}
+{"type":"text","text":"the smaller disk figures do not describe the current full-model backend. Actual"}
+{"type":"text","text":"Flash forward/quality/security qualification is still unavailable. No large model"}
+{"type":"text","text":"files were acquired during this resource investigation."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Public coefficient binding after cache eviction"}
+{"type":"break"}
+{"type":"text","text":"`public_weights.py` now derives complete-file and strided-tile SHA-256 values from"}
+{"type":"text","text":"the **same single owned byte stream**, reading at most one output-tile row of"}
+{"type":"text","text":"coefficients at a time. The existing bridge uses this bounded binder in place of"}
+{"type":"text","text":"a model-sized `read_bytes` snapshot. This removes that particular allocation;"}
+{"type":"text","text":"it is not a measured reduction in whole-model peak RSS, and model preparation"}
+{"type":"text","text":"still owns larger quantization tensors."}
+{"type":"break"}
+{"type":"text","text":"The versioned `PreparedPublicTiles` interface accepts only a trusted client-side"}
+{"type":"text","text":"public projection source. It checks every route projection's identity/geometry"}
+{"type":"text","text":"before opening any source and seals an immutable complete-plan binding only after"}
+{"type":"text","text":"all whole-file digests match. A source context can remove each owned coefficient"}
+{"type":"text","text":"file before opening the next; completed tile bindings remain valid after eviction."}
+{"type":"text","text":"A different model/parameter/route plan cannot reuse them. No serialized provider"}
+{"type":"text","text":"catalog or advertisement is accepted as proof, and this interface is not a newly"}
+{"type":"text","text":"admitted cryptographic backend."}
+{"type":"break"}
+{"type":"text","text":"Focused tests cover partial input/output tiles, fragmented int8/int16 reads,"}
+{"type":"text","text":"mutation during a read, same-inode mutation after binding, file eviction, immutable"}
+{"type":"text","text":"outputs and rejection before source I/O. Full Flash encrypted cache loading and"}
+{"type":"text","text":"client/evaluator stage transitions remain separate unfinished integration work."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Bounded evaluator coefficient handles"}
+{"type":"break"}
+{"type":"text","text":"The existing all-linear evaluator now owns one active coefficient file and one"}
+{"type":"text","text":"owned tile buffer, replacing a mapping for every projection. It validates each"}
+{"type":"text","text":"requested tile against a snapshot of the installed plan before opening a file,"}
+{"type":"text","text":"reads only its strided rows, and closes the previous file before advancing."}
+{"type":"text","text":"Cancellation or read/evaluation failure closes the active handle terminally."}
+{"type":"text","text":"Signed int8 and little-endian int12 storage retain the same native uint64 matrix"}
+{"type":"text","text":"representation, including partial tiles and repeated autoregressive passes."}
+{"type":"break"}
+{"type":"text","text":"This is descriptor/mapping eviction, **not disk cache eviction** or a measured"}
+{"type":"text","text":"full-Flash memory result. Whole-file cache admission and client encrypted replay"}
+{"type":"text","text":"remain required. Missing files reject; no remote acquisition or fallback is added."}
+{"type":"text","text":"Full Flash still needs assembled weight materialization, per-stage client/provider"}
+{"type":"text","text":"disk-cache transitions and an actual all-layer autoregressive run."}
+{"type":"break"}
+{"type":"break"}
+{"type":"text","text":"The complete-route cursor also indexes projection geometry once, rather than"}
+{"type":"text","text":"scanning every tile for every projection. Duplicate tile identities and disjoint"}
+{"type":"text","text":"repeated projection names reject before an attempt. Per-frame model/plan identity,"}
+{"type":"text","text":"transport timeout and per-projection tile/arithmetic geometry are cached as"}
+{"type":"text","text":"immutable facts; public plan definitions still return fresh owned copies. This"}
+{"type":"text","text":"removes model-sized parsing/hashing from each encrypted frame without changing"}
+{"type":"text","text":"frame contents, numerical bounds, recipient binding or failure handling. Focused"}
+{"type":"text","text":"mutation tests and real Torch/NumPy tiled dispatch with explicitly simulated"}
+{"type":"text","text":"crypto cover these ownership changes; no full Flash speedup is measured."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Client mapping scopes and cache replacement"}
+{"type":"break"}
+{"type":"text","text":"`FullLinear` now retains coefficient path/geometry instead of an open mapping for"}
+{"type":"text","text":"every prepared projection. Both its exact integer reference and encrypted tiled"}
+{"type":"text","text":"execution borrow one read-only matrix for the projection's scope and close it"}
+{"type":"text","text":"explicitly on success, cancellation or arithmetic failure. The clear-only wide"}
+{"type":"text","text":"control, source-precision diagnostic and twelve-bit plan-domain check use that"}
+{"type":"text","text":"same owner. Ordinary file changes during a scope reject after cleanup; complete"}
+{"type":"text","text":"cache identity admission and the bridge's before-disclosure tile check remain"}
+{"type":"text","text":"required. A missing cache file rejects and cannot select floating fallback."}
+{"type":"break"}
+{"type":"text","text":"This permits an external public-cache owner to replace or remove a coefficient"}
+{"type":"text","text":"file between uses without leaving the client attached to an old mapping. It does"}
+{"type":"text","text":"not yet regenerate an evicted file, admit a partial Flash cache, release all"}
+{"type":"text","text":"original floating checkpoint weights or implement full Flash generation. Tests"}
+{"type":"text","text":"cover mapping lifetimes and actual int8/int12 Torch quantization; encrypted failure"}
+{"type":"text","text":"and tiled-dispatch controls simulate crypto explicitly. No model-wide memory"}
+{"type":"text","text":"saving or fresh encrypted full-model execution is inferred from these checks."}
+{"type":"break"}
+{"type":"break"}
+{"type":"text","text":"Coefficient preparation now shares one atomic cache writer across `FullLinear`"}
+{"type":"text","text":"and the clear-only wide control. Complete immutable public bytes determine the"}
+{"type":"text","text":"content address. A fresh entry is written under an owned temporary name and"}
+{"type":"text","text":"published with create-only linking; existing entries must match the complete hash"}
+{"type":"text","text":"and geometry. Concurrent identical preparations reuse one file, while corruption,"}
+{"type":"text","text":"symlinks, short writes and conflicting concurrent entries reject without an"}
+{"type":"text","text":"overwrite. Cleanup removes only the writer's own temporary file. An explicitly"}
+{"type":"text","text":"removed public coefficient can be regenerated by preparation; inference cache"}
+{"type":"text","text":"misses still reject and no automatic remote acquisition is added."}
+{"type":"break"}
+{"type":"field","key":"Tests exposed and fixed a real publication race","space":" ","value":"removing a temporary hard link"}
+{"type":"text","text":"changes inode ctime even when all coefficient bytes remain identical. Coefficient"}
+{"type":"text","text":"scopes bind device/inode/size/mtime and complete content hashes; harmless link"}
+{"type":"text","text":"metadata changes are accepted. Source-checkpoint verification retains its separate"}
+{"type":"text","text":"signature policy. Neither file metadata nor this cache writer replaces full plan"}
+{"type":"text","text":"admission or before-disclosure tile verification. This is not a malicious-kernel"}
+{"type":"text","text":"or power-loss durability guarantee, nor full Flash disk-stage orchestration."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Source-bound client MoE loading"}
+{"type":"break"}
+{"type":"text","text":"`SourceDenseClientMoE` now supplies the complete fixed all-expert operator from an"}
+{"type":"text","text":"already verified decoder-stage source, without materializing every expert bank"}
+{"type":"text","text":"in its constructor. The shared dense operator preserves the same operation order;"}
+{"type":"text","text":"each source-bound linear reads only its public matrix (or one packed expert),"}
+{"type":"text","text":"executes locally and releases that floating material. The client graph binds"}
+{"type":"text","text":"immutable tensor/slice/source identities for these meta parameters and checks"}
+{"type":"text","text":"all contributing source leases before embedding or any projection callback."}
+{"type":"text","text":"A closed lease, changed source or changed configuration fails the attempt."}
+{"type":"break"}
+{"type":"text","text":"Five focused tests use real small BF16 SafeTensors files and actual Torch math,"}
+{"type":"text","text":"including four cached steps through the complete inspected mixed-attention/PLE"}
+{"type":"text","text":"reference graph in local and trusted-adapter modes. They exercise fixed expert"}
+{"type":"text","text":"visitation, released weight ownership and revocation before disclosure. These are"}
+{"type":"text","text":"small synthetic weights, not actual full Flash generation or encrypted execution."}
+{"type":"text","text":"No large source objects are downloaded by this change."}
+{"type":"break"}
+{"type":"text","text":"This removes eager expert-bank retention from that graph composition. It does"}
+{"type":"text","text":"not yet provide an out-of-core loader for every decoder parameter, disk-stage"}
+{"type":"text","text":"eviction, a complete encrypted Flash plan or measured full-model memory/latency."}
+{"type":"text","text":"Packed gate/up material is reread for the two client projections; no cache saving"}
+{"type":"text","text":"is assumed. Production and cryptographic qualification remain unavailable."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reusing prepared expert projections"}
+{"type":"break"}
+{"type":"text","text":"The streamed MoE adapter retains client-owned prepared quantization metadata and"}
+{"type":"text","text":"coefficient identities after its preparation pass. Each template releases its"}
+{"type":"text","text":"FP32 source module. Clear and encrypted evaluations create fresh attempt bindings"}
+{"type":"text","text":"from that template rather than rereading and requantizing every expert. Only"}
+{"type":"text","text":"per-output-channel scale, zero-point, coefficient sum and optional bias remain in"}
+{"type":"text","text":"RAM; coefficient matrices are still borrowed from bounded read-only mappings."}
+{"type":"text","text":"Returned copies own their metadata tensors and cannot retain another attempt's"}
+{"type":"text","text":"key, bridge or mode. Floating-reference evaluation explicitly reloads source"}
+{"type":"text","text":"weights; asking a released prepared projection for floating execution rejects."}
+{"type":"break"}
+{"type":"text","text":"The complete ordered all-expert route, cached coefficient identity comparison,"}
+{"type":"text","text":"whole-file reauthentication of borrowed prepared coefficients before use,"}
+{"type":"text","text":"before-disclosure tile verification, full encrypted replay and production gate"}
+{"type":"text","text":"are unchanged. A missing coefficient file rejects instead of falling back or"}
+{"type":"text","text":"regenerating weights during inference. This removes repeated source preparation"}
+{"type":"text","text":"from the existing streamed MoE adapter, not a full-model disk-eviction controller."}
+{"type":"text","text":"Metadata still scales with the number of prepared output channels. No native"}
+{"type":"text","text":"crypto speedup, full Flash generation or end-to-end memory qualification follows"}
+{"type":"text","text":"from the small Torch adapter checks."}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prepared MoE cancellation ownership"}
+{"type":"break"}
+{"type":"text","text":"The source constructor and streaming MoE client accept an optional cancellation"}
+{"type":"text","text":"signal. It reaches existing shard verification, preparation boundaries and each"}
+{"type":"text","text":"projection, including combined gate/up results. A cancelled preparation publishes"}
+{"type":"text","text":"no partial prepared metadata and leaves existing public coefficient files alone."}
+{"type":"text","text":"Encrypted evaluation requires the same explicit signal as its bridge; bridge"}
+{"type":"text","text":"activity checks reject a previously failed attempt even after an event is cleared."}
+{"type":"text","text":"Attempt copies release bridge/key/parameter bindings on cancellation."}
+{"type":"break"}
+{"type":"text","text":"The component runner checks cancellation before key creation and after native"}
+{"type":"text","text":"work, and passes its signal into the transport. Native quantization, encryption"}
+{"type":"text","text":"and evaluation already in progress remain cooperative; immediate interruption is"}
+{"type":"text","text":"not promised. Focused simulated-crypto control tests exercise these boundaries,"}
+{"type":"text","text":"separately from the real quantizer adapter checks. This adds no model, endpoint"}
+{"type":"text","text":"or cryptographic qualification."}
+{"type":"break"}
+{"type":"break"}
+{"type":"text","text":"Source-backed projections now share one `ProjectionSource` per decoder stage."}
+{"type":"text","text":"It owns one immutable source snapshot and read-only tensor/signature records,"}
+{"type":"text","text":"without tenant, key or activation state. Complete graph entry checks each source"}
+{"type":"text","text":"owner; each projection still checks its exact tensor record, directory, file"}
+{"type":"text","text":"signature and lease before use. Source bindings and model identity inputs are"}
+{"type":"text","text":"unchanged. This removes repeated full-manifest copies from individual expert"}
+{"type":"text","text":"projections; no full-model memory or latency measurement is claimed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Actual checkpoint admission and full-route sizing"}
+{"type":"break"}
+{"type":"text","text":"`validate_flash_checkpoint.py` runs the installed loaders against a complete"}
+{"type":"field","key":"local checkpoint","space":" ","value":"`--mode metadata` checks sizes, the small pinned files and"}
+{"type":"text","text":"every safetensors header without reading weight bytes; `--mode floating` and"}
+{"type":"text","text":"`--mode quantized` additionally hash every shard through the stage and row-store"}
+{"type":"text","text":"owners, bind the complete graph and run clear cached generation on the public"}
+{"type":"text","text":"fixture. Clear execution is client-local validation of the loader and graph. It"}
+{"type":"text","text":"is not encrypted execution."}
+{"type":"break"}
+{"type":"text","text":"The metadata gate was run against the checkpoint already provisioned on the"}
+{"type":"text","text":"Linux research host. That copy is upstream revision"}
+{"type":"text","text":"`de4b8e4d43b917e7706784d8bb445c9af86a3540`; the installed inventory pins"}
+{"type":"text","text":"`812d96e10a0dd82b69d749e68693698cf6c36daa`. All 131 shards (360,000,192,888"}
+{"type":"text","text":"bytes), `config.json`, the index and `tokenizer.json` have the pinned sizes and"}
+{"type":"text","text":"declared hashes, and all 1,294 tensors have the pinned dtype, shape and offsets."}
+{"type":"text","text":"`tokenizer_config.json` differs: the provisioned revision embeds"}
+{"type":"text","text":"`chat_template` (17,928 bytes), the pinned revision carries `response_template`"}
+{"type":"text","text":"instead (9,984 bytes). Both list the same 33 added tokens and the same"}
+{"type":"text","text":"tokenizer class. The loader therefore rejects the provisioned directory as it"}
+{"type":"text","text":"stands. Validation uses a view directory that links the shards and holds the"}
+{"type":"text","text":"pinned `tokenizer_config.json`; the pin is unchanged."}
+{"type":"break"}
+{"type":"text","text":"The [hashing and clear-generation run](evidence/flash/actual-checkpoint-clear-generation.json)"}
+{"type":"text","text":"then admitted that view through the installed owners. Every shard matched its"}
+{"type":"field","key":"pinned SHA-256","space":" ","value":"48 decoder stages, the output stage, the token row store and the"}
+{"type":"text","text":"33-shard local table, 456,738,193,872 bytes hashed counting shards that more"}
+{"type":"text","text":"than one owner verifies. `bind_graph` returned the complete graph with 74,501"}
+{"type":"text","text":"source-bound projections. The provisioned weights are therefore byte-identical"}
+{"type":"text","text":"to the pinned inventory; the two upstream revisions differ only in"}
+{"type":"text","text":"`tokenizer_config.json`."}
+{"type":"break"}
+{"type":"text","text":"Clear floating execution of that graph on the public fixture"}
+{"type":"text","text":"`The capital of France is` produced ` Paris. The capital` over four greedy"}
+{"type":"field","key":"steps","space":" ","value":"a five-row prefill and three cached single-row steps. The first token led"}
+{"type":"text","text":"by 1.68 logits. A cached step took about 425 seconds on eight CPU threads when"}
+{"type":"text","text":"nothing else used the host. The twelve-bit integer reference, teacher-forced"}
+{"type":"text","text":"with those tokens and quantizing each projection as it was borrowed from"}
+{"type":"text","text":"source, chose the same four tokens. Its largest logit difference from floating"}
+{"type":"text","text":"point over the whole vocabulary was 0.055, 0.690, 0.784 and 1.238 across the"}
+{"type":"text","text":"four steps, so the difference grows with cached state and the second token's"}
+{"type":"text","text":"0.46-logit lead was smaller than that step's largest difference. Greedy"}
+{"type":"text","text":"agreement on this prompt is not token stability in general. The run also bound"}
+{"type":"text","text":"the ordered twelve-bit coefficient identity of all 74,501 projections without"}
+{"type":"text","text":"writing a cache; the [context](evidence/flash/actual-checkpoint-clear-generation-context.json)"}
+{"type":"text","text":"records its digest, the revisions and the timing limits. Peak resident memory"}
+{"type":"text","text":"was 9.4 GB."}
+{"type":"break"}
+{"type":"text","text":"This establishes that the source-bound loader and client graph run the actual"}
+{"type":"text","text":"checkpoint end to end in the clear. It is not encrypted execution, and there is"}
+{"type":"text","text":"no second independent floating implementation in the comparison."}
+{"type":"break"}
+{"type":"text","text":"The complete text route has 74,501 projections and 125,105,397,760"}
+{"type":"text","text":"coefficients. With 2048-wide tiles one token row is 150,868 encrypted tiles:"}
+{"type":"text","text":"147,456 expert tiles, 3,168 for attention, hyper-connections, PLE, routers and"}
+{"type":"text","text":"shared experts, and 244 for the vocabulary head. Twelve-bit coefficients in"}
+{"type":"text","text":"int16 occupy 250.2 GB, on the client and again on the evaluator."}
+{"type":"break"}
+{"type":"text","text":"`flash-text-all-linear-research` binds the stock arithmetic and eight-bit"}
+{"type":"field","key":"coefficients","space":" ","value":"its policy declares no native variant or precision profile. The"}
+{"type":"text","text":"eight-bit small-Qwen routes failed their numerical gate and the stock evaluator"}
+{"type":"text","text":"measured about fifteen times slower than the exact-NTT variant on a full tile."}
+{"type":"text","text":"`flash-text-all-linear-ntt12-check` is a separate installed profile on the"}
+{"type":"text","text":"exact-NTT variant, the twelve-bit 35-bit-domain parameters and the"}
+{"type":"text","text":"[checked integrity mechanism](INTEGRITY.md). Component admission now binds the"}
+{"type":"text","text":"coefficient suffix, size, range and message-domain capacity from the declared"}
+{"type":"text","text":"encoding; eight-bit components are unchanged. Only metadata and tiny-cache"}
+{"type":"text","text":"admission tests cover the new profile. No coefficient cache has been prepared"}
+{"type":"text","text":"and no encrypted Flash generation has run. At the measured 1.3 to 1.5 seconds"}
+{"type":"text","text":"per full tile row on a two-core host, or 0.55 seconds on the retained native"}
+{"type":"text","text":"fixture, one token row of 150,868 tiles is between about one and two and a half"}
+{"type":"text","text":"days of evaluator time on four threads before any client work."}

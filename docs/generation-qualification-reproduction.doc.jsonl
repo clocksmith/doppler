@@ -1,0 +1,80 @@
+{"type":"document","version":1,"sha256":"f1cb36a1994e889b203a1f259dd34d9ce7bcc602dd22326aa425f55c900ee80b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Reproduce installed generation qualification"}
+{"type":"break"}
+{"type":"text","text":"This lane compares installed Qwen3-0.6B generation against six frozen PyTorch"}
+{"type":"text","text":"source references, including every prompt token and generated token. It also"}
+{"type":"text","text":"exercises cancellation, reuse after cancellation, rejection on a destroyed"}
+{"type":"text","text":"GPU device, and reopening with a new device. Node, Chromium and Bun run the same"}
+{"type":"text","text":"scenario through their installed module URLs and retain separate receipts."}
+{"type":"text","text":"This is raw RDRR model API qualification, not a signed generation Capsule."}
+{"type":"break"}
+{"type":"text","text":"The [retained acceptance](../reports/inference-coverage/20260907-generation/acceptance.json)"}
+{"type":"text","text":"records passing Node, Chromium and Bun runs on AMD Radeon 8060S. Each surface"}
+{"type":"text","text":"matched all 317 generated reference tokens, recovered after cancellation, and"}
+{"type":"text","text":"reopened successfully after device loss. The evidence archive retains the exact"}
+{"type":"text","text":"qualifier and scenario sources, complete observations, dependency identities and"}
+{"type":"text","text":"public reconstruction result. These are separate host qualifications on one GPU."}
+{"type":"break"}
+{"type":"text","text":"Use the repository dependencies and Linux setup described in"}
+{"type":"text","text":"[Capsule release reproduction](capsule-release-reproduction.md). The retained"}
+{"type":"text","text":"[reconstruction recipe](../reports/inference-coverage/20260907-generation/reproduction.json)"}
+{"type":"text","text":"pins the archive, original manifest, upstream revision and license. Its adjacent"}
+{"type":"text","text":"`reproduction.tar.gz` contains the runtime archive, manifest, tokenizer, exact"}
+{"type":"text","text":"conversion configuration and frozen reference. It contains no weight shards."}
+{"type":"break"}
+{"type":"text","text":"Verify the archive SHA-256 against `reproduction.json`, extract it into a new"}
+{"type":"text","text":"bundle directory, then run:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/restore-capsule-baseline.js \\"}
+{"type":"code","text":"  /absolute/generation-bundle /absolute/generation-restoration"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The shared restoration tool downloads the seven pinned public source files,"}
+{"type":"text","text":"checks their hashes, invokes the installed converter, and verifies all 25 model"}
+{"type":"text","text":"files against the retained recipe. `modelDirectories` explicitly distinguishes"}
+{"type":"text","text":"converted shards from retained manifest/tokenizer files. The original manifest"}
+{"type":"text","text":"bytes remain fixed; newly generated conversion timestamps and path metadata do"}
+{"type":"text","text":"not replace them. The receipt labels these artifacts `raw-rdrr` with"}
+{"type":"text","text":"`signedCapsule: false`."}
+{"type":"break"}
+{"type":"text","text":"Install the public Node provider into the restoration consumer using the same"}
+{"type":"text","text":"committed consumer lockfile as the Capsule baseline:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"cp reports/capsule-baseline/20260907-release/node-consumer/package*.json \\"}
+{"type":"code","text":"  /absolute/generation-restoration/consumer/"}
+{"type":"code","text":"cd /absolute/generation-restoration/consumer"}
+{"type":"code","text":"TMPDIR=/var/tmp npm ci --ignore-scripts --omit=optional --no-audit --no-fund"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Copy the three retained qualification configurations from"}
+{"type":"text","text":"`reports/inference-coverage/20260907-generation/inputs/` into your new attempt"}
+{"type":"text","text":"area. Change only these path fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`packageBundlePath`: the restoration directory with the installed consumer."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`modelDir`: its `retained/generation` directory."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reference.path`: `inputs/reference.json` in the extracted bundle."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`outputDir`: a different nonexistent directory for each surface."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`temporaryDirectory`: a writable temporary directory."}
+{"type":"break"}
+{"type":"text","text":"The configuration fixes the source digest, manifest digest, greedy generation,"}
+{"type":"text","text":"maximum token count, explicit runtime overlay, repeat count and cancellation"}
+{"type":"text","text":"budget. The AMD Vulkan provider configuration identifies this physical lane;"}
+{"type":"text","text":"other devices require their own explicit configuration and separate evidence."}
+{"type":"break"}
+{"type":"text","text":"From the source checkout, run each surface separately:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/qualify-installed-generation.js /absolute/node-qualification.json"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/qualify-installed-generation.js /absolute/browser-qualification.json"}
+{"type":"code","text":"TMPDIR=/var/tmp bun tools/qualify-installed-generation.js /absolute/bun-qualification.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Node and Bun use the installed file adapter while rejecting network acquisition."}
+{"type":"text","text":"The browser accepts only the local static server. Receipts retain the exact"}
+{"type":"text","text":"runtime archive, source reference, manifest, qualifier/scenario hashes, execution"}
+{"type":"text","text":"identity, observed device, raw results, cleanup and memory scope. Successful"}
+{"type":"text","text":"reconstruction is separate from successful physical execution. Token equality"}
+{"type":"text","text":"establishes equivalence to this frozen source behavior; it is not a general"}
+{"type":"text","text":"answer-quality or cross-vendor performance claim."}

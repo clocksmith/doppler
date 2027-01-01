@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Artifact Formats",
+  "intro": "Component: `doppler.runtime-source.formats`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Parse and validate external and native artifact formats into explicit data contracts without executing models."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns format parsing, format validation, tokenizer-file normalization, and byte-layout interpretation.\n- Does not own storage transport, runtime policy, GPU resources, or model support status."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- GGUF, SafeTensors, TFLite, LiteRT, tokenizer, and RDRR format modules.\n- Neutral source-runtime file descriptions and metadata parsing."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Artifact bytes and their published or repository-owned format specifications.\n- Output: Validated format facts through format modules such as [RDRR](rdrr/index.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Parsing is deterministic and GPU-unaware.\n- Malformed or unsupported layouts fail explicitly.\n- Format facts remain separate from runtime-selected behavior."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Format parser, validation, and malformed-input tests pass.\n- Evidence: [format tests](../../tests/formats)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Download policy, model execution, or conversion-time support claims."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

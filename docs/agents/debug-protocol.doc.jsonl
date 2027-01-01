@@ -1,0 +1,97 @@
+{"type":"document","version":1,"sha256":"ea062e88a7d498dbbdd39c567f3fff0f9a0d1c94ed569fc4d2b2b074b547ead4","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Inference Debug Protocol"}
+{"type":"break"}
+{"type":"field","key":"Referenced by","space":" ","value":"`AGENTS.md` (correctness regression discipline)"}
+{"type":"break"}
+{"type":"text","text":"When a model loads but produces incoherent output, follow this fail-closed debug ladder."}
+{"type":"text","text":"This page is the canonical ladder; other guides link here instead of restating it."}
+{"type":"text","text":"Do not skip ahead to architecture theories or benchmark tweaks."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"0. Check manifest-config parity first"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Read the manifest on disk and the conversion config in `src/config/conversion/`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If any inference field disagrees (dtype, kernel, session, layerPattern), the manifest is stale — re-refresh it, do not patch runtime code."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The conversion config is the source of truth. The manifest is a stamped artifact."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Classify the failure"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tokenization / chat-template`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`conversion / artifact integrity`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime numerics`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`surface / harness parity`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`benchmark-only`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Establish one trusted reference before changing code"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"For model-quality failures, get a deterministic reference from the source runtime when possible."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capture: exact prompt text, exact token IDs, one early activation slice, one output/logits slice."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Use boundary diffs, not broad speculation"}
+{"type":"break"}
+{"type":"text","text":"Before the boundary diffs, dump the phase-specific execution contract:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"resolved prefill and decode kernel paths"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"active `decodeMode` and `batchGuardReason`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"speculation / multi-token decode state"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"actual loaded weight/materialization dtype for the hot ops"}
+{"type":"break"}
+{"type":"text","text":"Then compare this sequence and stop at the first divergent boundary:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"embeddings"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"post input norm"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Q/K/V pre-RoPE"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Q/K post-RoPE"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"attention output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"FFN output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"final logits"}
+{"type":"break"}
+{"type":"text","text":"Use `doppler boundary capture` and `doppler boundary compare` to turn operator"}
+{"type":"text","text":"diagnostics into the semantic artifacts described in"}
+{"type":"text","text":"[`docs/evidence-loop.md`](../evidence-loop.md). A boundary record must include"}
+{"type":"text","text":"sample coordinates and values, a full-tensor digest, statistics, and a"}
+{"type":"text","text":"versioned tolerance-policy ID."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Quantized failure control"}
+{"type":"break"}
+{"type":"text","text":"Run one F16 or source-precision control before touching quantized kernels:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"F16/source-precision good + quantized bad => quantized path issue"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"F16/source-precision bad + quantized bad => shared conversion/layout/runtime issue"}
+{"type":"break"}
+{"type":"text","text":"The quantized boundary promotion gate requires the passing source-precision"}
+{"type":"text","text":"comparison receipt; a token-only match does not replace it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Stop prompt/harness churn once token IDs match"}
+{"type":"break"}
+{"type":"text","text":"If token IDs or embeddings already match, do not keep changing templates, harnesses, or benchmark wrappers until a later boundary proves they are relevant."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. Prefer one new probe over one new theory"}
+{"type":"break"}
+{"type":"text","text":"Add the smallest permanent/config-driven probe needed to classify the next boundary."}
+{"type":"text","text":"Do not add throwaway logs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"7. Conversion status is fail-closed"}
+{"type":"break"}
+{"type":"text","text":"Do not mark a conversion as complete unless all of these exist and agree:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"successful process exit"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"expected shard set"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"valid conversion report"}
+{"type":"break"}
+{"type":"text","text":"A directory with shards but no manifest is an interrupted conversion, not a usable artifact."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"8. Regression after a code change"}
+{"type":"break"}
+{"type":"text","text":"When a kernel swap, transform, dtype policy or materialization change produces"}
+{"type":"text","text":"incorrect output, the ladder above (classify, reference, dump, compare, isolate)"}
+{"type":"text","text":"captures the first numerical or token divergence before broad runtime refactoring."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hypothesis first: write down one falsifiable hypothesis and the diagnostic that"}
+{"type":"text","text":"  would disprove it. Read at most five files before running a diagnostic."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Measure before tracing: once a behavioral difference is isolated (path A"}
+{"type":"text","text":"  correct, path B wrong), take a per-layer or per-op numerical readback with"}
+{"type":"text","text":"  probes at the first divergence, not more static analysis."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Scope the change, not the codebase: if the regression correlates with a"}
+{"type":"text","text":"  transform or kernel swap, diff the execution graph before and after it instead"}
+{"type":"text","text":"  of tracing the whole pipeline."}
+{"type":"break"}
+{"type":"text","text":"How to read each step's result, conversion triage order, and required deliverables:"}
+{"type":"text","text":"[Debug Playbook](../debug-playbook.md)."}
+{"type":"field","key":"Reusable report template","space":" ","value":"[debug-investigation-template.md](../debug-investigation-template.md)."}

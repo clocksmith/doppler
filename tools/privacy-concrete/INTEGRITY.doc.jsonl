@@ -1,0 +1,356 @@
+{"type":"document","version":1,"sha256":"4f5cc08c0eea2f2adfe031a5ec4ffd9d5663e8485a6d5cc70891e234a65453ab","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Malicious-evaluator threat model and the checked-integrity route"}
+{"type":"break"}
+{"type":"text","text":"> Historical research record: see [Status](README.md#status) for the code removal and the 2026-11-17 stop; the commands for the removed scripts are kept in [this guide at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/privacy-concrete/INTEGRITY.md)."}
+{"type":"break"}
+{"type":"field","key":"Status","space":" ","value":"research. Production cryptographic admission remains closed. No"}
+{"type":"text","text":"cryptographer has reviewed this. One independent automated review has been done"}
+{"type":"text","text":"and its findings are applied or stated below; see the [review record](#review-record)."}
+{"type":"text","text":"The full-replay routes and their retained receipts are unchanged and remain the"}
+{"type":"text","text":"reference integrity mechanism."}
+{"type":"break"}
+{"type":"text","text":"This check belongs to the homomorphic route stopped on 2026-11-17 (see"}
+{"type":"text","text":"[Status](README.md#status)); the mechanism and its small-Qwen evidence are retained."}
+{"type":"break"}
+{"type":"text","text":"This document owns the adversary model for a malicious evaluator and the"}
+{"type":"text","text":"argument for `secret-linear-check-sampled-replay/v1`. Two separate installed"}
+{"type":"text","text":"profiles use it instead of replaying every encrypted tile on the client:"}
+{"type":"text","text":"`qwen-all-linear-ntt12-check` and `flash-text-all-linear-ntt12-check`. The"}
+{"type":"text","text":"[security boundary](SECURITY-BOUNDARY.md) still owns the parameter, deployment"}
+{"type":"text","text":"and leakage gates that both mechanisms share."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Setting"}
+{"type":"break"}
+{"type":"text","text":"The client holds the secret key, the prompt, every activation, the caches and"}
+{"type":"text","text":"the output. For each linear projection it quantizes its activation to an integer"}
+{"type":"text","text":"row `x` (each entry in `[0, 2^12)`), encrypts it and sends it. The evaluator holds"}
+{"type":"field","key":"only public material","space":" ","value":"the integer coefficient tile `W` (entries in"}
+{"type":"text","text":"`[-2^11, 2^11)`), the evaluation key and ciphertexts. It returns a ciphertext"}
+{"type":"text","text":"that an honest evaluation decrypts to `y = xW + e`. `e` is honest decode error:"}
+{"type":"text","text":"packing key switch and compression drop low-order bits, so even an honest"}
+{"type":"text","text":"response is not exactly `xW`."}
+{"type":"break"}
+{"type":"text","text":"Two facts shape everything below. The client knows `x` and `W` in the clear, so"}
+{"type":"text","text":"it can state exactly what the response should decode to. And `e` is not zero, so"}
+{"type":"text","text":"no check on decoded values can demand equality."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Adversary"}
+{"type":"break"}
+{"type":"text","text":"The malicious evaluator controls every evaluator host and the transport behind"}
+{"type":"text","text":"the authenticated endpoint. All remote operators may collude. It:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"sees every frame, length, order and inter-frame timing, including how fast the"}
+{"type":"text","text":"  client reads;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"returns arbitrary bytes for any response, chosen adaptively from everything it"}
+{"type":"text","text":"  has seen in this and earlier attempts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"can replay any response it produced earlier, in this attempt or another;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"can compute any function of the ciphertexts that the public evaluation key"}
+{"type":"text","text":"  permits, including valid evaluations of a different matrix;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"can end the route at any point by closing the connection or exiting;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"can observe, outside the protocol, whether the requester later starts another"}
+{"type":"text","text":"  attempt."}
+{"type":"break"}
+{"type":"text","text":"It cannot read client memory, cannot break the GLWE encryption (assumption A2)"}
+{"type":"text","text":"and cannot predict the client's attempt-local randomness."}
+{"type":"break"}
+{"type":"text","text":"Out of scope, unchanged from the security boundary: a compromised client host,"}
+{"type":"text","text":"timing and length side channels other than those named here, availability,"}
+{"type":"text","text":"model confidentiality (weights are public) and the unreviewed cryptographic"}
+{"type":"text","text":"parameters."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**G1, input confidentiality.** The evaluator learns nothing about `x` beyond"}
+{"type":"text","text":"  the leakage already listed in the security boundary, plus the explicitly"}
+{"type":"text","text":"  bounded leak in Claim 4."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**G2, bounded-deviation integrity.** If the client releases an output, every"}
+{"type":"text","text":"  response that fed it decoded to within a stated distance of `xW`, except with"}
+{"type":"text","text":"  stated probability. This is weaker than the equality that full replay gives."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**G3, no silent downgrade.** The checked route has its own profiles, plan"}
+{"type":"text","text":"  schemas, protocol identifiers and SSH route schema. The checked bridge refuses"}
+{"type":"text","text":"  a replay-protocol plan and the replay bridge is never selected for a checked"}
+{"type":"text","text":"  profile."}
+{"type":"break"}
+{"type":"field","key":"Not a goal","space":" ","value":"exact-token integrity. Honest decode error already moves logits"}
+{"type":"text","text":"(0.12 to 0.16 on the retained small-Qwen runs). A response inside the accepted"}
+{"type":"text","text":"region can move them further, in a direction the evaluator chooses."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Mechanism"}
+{"type":"break"}
+{"type":"text","text":"Per attempt the client draws a fresh 256-bit check secret. It is never sent,"}
+{"type":"text","text":"never written to a plan, report or cache name, and is discarded at close."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Check vectors.** For every tile, route step and input row the client"}
+{"type":"text","text":"   derives `t = 16` secret integer vectors `r_1..r_t`, each entry uniform in"}
+{"type":"text","text":"   `[-2^15, 2^15)`, from SHAKE-256(secret, tile identity, step, row count). No"}
+{"type":"text","text":"   two rows or steps share vectors. It computes `u_k = W r_k` exactly."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Length gate.** A response whose length differs from the trusted local"}
+{"type":"text","text":"   length for its geometry is rejected without being parsed. The first response"}
+{"type":"text","text":"   of each geometry is always replayed, which is where the trusted length comes"}
+{"type":"text","text":"   from."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Linear check.** For every other response the client decrypts, then accepts"}
+{"type":"text","text":"   the row iff `|<r_k, y> - <x, u_k>| <= tau(m)` for all `k`, where `m` is the"}
+{"type":"text","text":"   tile's output width. All arithmetic is exact in 64-bit integers; the code"}
+{"type":"text","text":"   rejects geometries that could overflow. A decoded value outside the signed"}
+{"type":"text","text":"   35-bit domain fails."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Sampled exact replay.** With probability 1/16 per tile and step, decided by"}
+{"type":"text","text":"   HMAC-SHA256(secret, tile identity, step), the client also runs the"}
+{"type":"text","text":"   deterministic encrypted evaluation itself and compares bytes. It starts the"}
+{"type":"text","text":"   replay only after the complete response is in client memory."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Deferred rejection.** A failed gate, parse, decryption, check or replay is"}
+{"type":"text","text":"   recorded client-locally. The client replaces that tile's contribution with"}
+{"type":"text","text":"   zeros, keeps executing the fixed schedule, finishes and closes the transport,"}
+{"type":"text","text":"   and only then raises `integrity-check-failed` and releases nothing. If the"}
+{"type":"text","text":"   route ends any other way after a failure was recorded, including an"}
+{"type":"text","text":"   evaluator disconnect, a failed finish or a client cancellation, the attempt"}
+{"type":"text","text":"   still reports `integrity-check-failed`."}
+{"type":"break"}
+{"type":"text","text":"Cancellation, deadline, memory exhaustion, transport and admission failures"}
+{"type":"text","text":"stop the route immediately, as before. A native parser or decryptor that"}
+{"type":"text","text":"aborts the process rather than raising also stops it immediately."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Tolerance"}
+{"type":"break"}
+{"type":"text","text":"`tau(m) = ceil(2^15 * B(m) * z)`, with `z = sqrt(2 ln 2 * 41) = 7.54` and"}
+{"type":"text","text":"`B(m) = margin * sqrt(80 + 7.5 m) * (sqrt(m) + z)`, `margin = 2`."}
+{"type":"break"}
+{"type":"text","text":"`B(m)` is the assumed bound on the Euclidean norm of an honest tile row's decode"}
+{"type":"text","text":"error (assumption A1). The fit and the margin come from the"}
+{"type":"text","text":"[measured sweep](evidence/integrity/honest-noise-ntt12.json): per-coordinate"}
+{"type":"text","text":"variance is about `7.4 m` on uniform inputs, and one extreme-input case showed a"}
+{"type":"text","text":"data-dependent bias that raised the largest row norm to 8,791 at `m = 2048`,"}
+{"type":"text","text":"against `B(2048) = 13,120`. The installed policy must keep at least 16 vectors,"}
+{"type":"text","text":"a sample numerator of at least one, a denominator of at most 64 and a margin of"}
+{"type":"text","text":"at most 4. The policy digest is reported with each run; it is not part of the"}
+{"type":"text","text":"plan identity."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claims"}
+{"type":"break"}
+{"type":"text","text":"Write `delta = y - xW` for the deviation of a decoded row and `R = 2^15`."}
+{"type":"break"}
+{"type":"text","text":"**Claim 1 (linear check soundness, per tile row).** For any response chosen"}
+{"type":"text","text":"without knowledge of the check secret, if some coordinate of `delta` has"}
+{"type":"text","text":"magnitude `D > 0`, all `t` checks accept with probability at most"}
+{"type":"text","text":"`((2 tau / D + 1) / 2R)^t`. Different rows and steps are independent trials."}
+{"type":"break"}
+{"type":"text","text":"*Argument.* `<r_k, y> - <x, u_k> = <r_k, delta>` exactly, because `u_k = W r_k`"}
+{"type":"text","text":"and the arithmetic does not overflow. Let `j` be a coordinate with"}
+{"type":"text","text":"`|delta_j| = D`. Condition on every other entry of `r_k`. Then"}
+{"type":"text","text":"`<r_k, delta> = a + r_kj delta_j` for a fixed `a`, and `r_kj` is uniform over"}
+{"type":"text","text":"`2R` consecutive integers, so the value ranges over `2R` points spaced `D`"}
+{"type":"text","text":"apart. At most `floor(2 tau / D) + 1` of them lie in `[-tau, tau]`. The `t`"}
+{"type":"text","text":"vectors are independent. The response is independent of the secret because"}
+{"type":"text","text":"nothing derived from the secret is ever sent and, within an attempt, no accept"}
+{"type":"text","text":"or reject outcome changes anything the evaluator can see (Claim 4). ∎"}
+{"type":"break"}
+{"type":"text","text":"The reviewer's simulation found the bound tight: a single coordinate at"}
+{"type":"text","text":"`1.5 tau / R` was accepted about 0.25% of the time."}
+{"type":"break"}
+{"type":"text","text":"Deviation that every check accepts with probability at most `2^-40`, and at"}
+{"type":"text","text":"most `2^-16`:"}
+{"type":"break"}
+{"type":"columns","cells":[" Output width `m` "," `tau / R` "," `D` for `2^-40` "," `D` for `2^-16` "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" 128 "," 9,167 "," 51,863 "," 18,336 "]}
+{"type":"row","cells":[" 640 "," 34,588 "," 195,678 "," 69,179 "]}
+{"type":"row","cells":[" 896 "," 46,592 "," 263,590 "," 93,188 "]}
+{"type":"row","cells":[" 2048 "," 98,914 "," 559,590 "," 197,834 "]}
+{"type":"break"}
+{"type":"text","text":"**What the check accepts with certainty.** Any deviation whose absolute values"}
+{"type":"text","text":"sum to at most `tau / R` passes every check, because `|<r, delta>| <= R ||delta||_1`."}
+{"type":"text","text":"At `m = 2048` that budget is 17.8 times the measured honest row norm; at"}
+{"type":"text","text":"`m = 128` it is about 26 times. In the reviewer's simulation with honest noise"}
+{"type":"text","text":"added, at `m = 2048`: one coordinate shifted by `0.95 tau / R` (93,968 units,"}
+{"type":"text","text":"about 760 honest standard deviations) was accepted 98% of the time; every"}
+{"type":"text","text":"coordinate shifted by ten standard deviations in a chosen sign pattern, 98%;"}
+{"type":"text","text":"by twelve, 87%. The table is per tile. A projection whose outputs sum `k` input"}
+{"type":"text","text":"tiles (`down_proj` sums three) has `k` times the budget per output."}
+{"type":"break"}
+{"type":"text","text":"For scale, on uniform twelve-bit data the exact products have standard deviation"}
+{"type":"text","text":"about `1.25e8`, so `tau / R` at `m = 2048` is about 0.08% of that and the `2^-40`"}
+{"type":"text","text":"threshold about 0.45%. On the small-Qwen fixture the sampled tiles had root mean"}
+{"type":"text","text":"square products between `1.1e8` and `9.8e8`, so the relative figures there are"}
+{"type":"text","text":"similar or smaller."}
+{"type":"break"}
+{"type":"text","text":"**Claim 2 (honest responses are not rejected).** If an honest tile row's decode"}
+{"type":"text","text":"error satisfies `||e|| <= B(m)` (A1), a single check rejects with probability at"}
+{"type":"text","text":"most `1.004 * 2^-40`. A small-Qwen attempt runs 68,112 checks, so an honest"}
+{"type":"text","text":"attempt is rejected with probability at most about `2^-24`."}
+{"type":"break"}
+{"type":"text","text":"*Argument.* For fixed `e`, `<r_k, e>` is a sum of independent terms bounded by"}
+{"type":"text","text":"`R |e_j|`; Hoeffding gives `2 exp(-tau^2 / (2 R^2 ||e||^2))`. The entries of `r`"}
+{"type":"text","text":"have mean `-1/2`, not zero, which costs the factor 1.004 at `m = 2048`. ∎"}
+{"type":"break"}
+{"type":"text","text":"A1 is an empirical assumption about this native build and parameter profile,"}
+{"type":"text","text":"not a theorem. If it fails, honest attempts are rejected; soundness is"}
+{"type":"text","text":"unaffected. On real small-Qwen activations for the public capital fixture, 129"}
+{"type":"text","text":"sampled tiles over the prefill and one decode step had row error norms of at"}
+{"type":"text","text":"most 43% of `B(m)` ([calibration](evidence/integrity/qwen-ntt12-check-calibration.json))."}
+{"type":"break"}
+{"type":"text","text":"**Claim 3 (sampled replay).** If the evaluator returns anything other than the"}
+{"type":"text","text":"exact honest bytes for `k` tile-steps, at least one is recorded as a failure"}
+{"type":"text","text":"with probability `1 - (15/16)^k`, whatever the size of the change, provided"}
+{"type":"text","text":"HMAC-SHA256 is a pseudorandom function (A3)."}
+{"type":"break"}
+{"type":"text","text":"*Argument.* Each tile-step is sampled independently by a keyed function the"}
+{"type":"text","text":"evaluator cannot evaluate. The client reads the complete response before it"}
+{"type":"text","text":"starts any replay, so its read behaviour is the same for sampled and unsampled"}
+{"type":"text","text":"tiles and the evaluator has committed to every byte before the client's replay"}
+{"type":"text","text":"delays the next frame. Replay compares against the deterministic honest"}
+{"type":"text","text":"ciphertext, so the outcome does not depend on the plaintext or on the size of"}
+{"type":"text","text":"the change. An evaluator that infers from the delay that it was sampled cannot"}
+{"type":"field","key":"change the result","space":" ","value":"a recorded failure outranks any way the route then ends. ∎"}
+{"type":"break"}
+{"type":"text","text":"One tampered tile-step survives with probability 15/16. Sampled replay deters"}
+{"type":"text","text":"sustained tampering; it does not prevent a single targeted change inside the"}
+{"type":"text","text":"accepted region."}
+{"type":"break"}
+{"type":"text","text":"**Claim 4 (what an attempt reveals through integrity).** Within an attempt the"}
+{"type":"text","text":"evaluator's view is the same whether or not any integrity check failed, up to"}
+{"type":"text","text":"the encryptions themselves (A2) and client timing. Per attempt it can learn the"}
+{"type":"text","text":"answer to one yes/no question of its choosing about the private input, and only"}
+{"type":"text","text":"if it can observe whether the attempt was accepted."}
+{"type":"break"}
+{"type":"text","text":"*Argument.* Failures are recorded locally. The client sends the same number of"}
+{"type":"text","text":"frames with the same kinds, identities and lengths, then the same finish. The"}
+{"type":"text","text":"focused test compares the complete wire trace of an honest and a tampered"}
+{"type":"text","text":"attempt. Plaintexts differ after a zero substitution, which A2 hides. ∎"}
+{"type":"break"}
+{"type":"text","text":"The question is sharp and is answered by acceptance as much as by rejection. An"}
+{"type":"text","text":"evaluator can return a response that is correct only when a linear function of"}
+{"type":"text","text":"`x` is near zero. In the reviewer's experiment a deviation of `46 x_i` on one"}
+{"type":"text","text":"output at `m = 896` was accepted always at `x_i = 900`, 27% of the time at 1,100"}
+{"type":"text","text":"and never at 1,600. Over `n` attempts on inputs that share private content this"}
+{"type":"text","text":"is `n` such answers."}
+{"type":"break"}
+{"type":"text","text":"There is a second rejection that the evaluator can influence on this route. The"}
+{"type":"text","text":"numerical reference check after close (`token-reference-mismatch`) can be made"}
+{"type":"text","text":"to fail by a deviation inside the accepted region. On the replay route no"}
+{"type":"text","text":"evaluator-chosen deviation reaches that check."}
+{"type":"break"}
+{"type":"text","text":"**Operating rule.** Any rejection after close on a checked route, with either"}
+{"type":"text","text":"code, ends remote evaluation of that input and of anything that shares private"}
+{"type":"text","text":"content with it, for every remote operator, since operators may collude. The"}
+{"type":"text","text":"research driver has no automatic retry. This rule is not enforced in code."}
+{"type":"break"}
+{"type":"text","text":"With immediate abort the position of the first failing tile would also be"}
+{"type":"text","text":"visible, about 17 bits per attempt on the Flash route. Deferral removes that."}
+{"type":"break"}
+{"type":"text","text":"**Claim 5 (rejected content does not feed forward).** After a rejected"}
+{"type":"text","text":"response, no later client plaintext depends on that response's content."}
+{"type":"break"}
+{"type":"text","text":"*Argument.* The tile's contribution is replaced by zeros before accumulation."}
+{"type":"text","text":"The unparsed or decrypted value is dropped. The focused test checks that the"}
+{"type":"text","text":"result equals the honest result minus exactly that tile's contribution. ∎"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What this gives up relative to full replay"}
+{"type":"break"}
+{"type":"columns","cells":[" Property "," Full replay "," Checked route "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Accepted response "," Exact honest bytes "," Decodes inside the accepted region around `xW`; exact only on the sample "]}
+{"type":"row","cells":[" Client parses unverified bytes "," Never "," Yes, after the length gate "]}
+{"type":"row","cells":[" Client decrypts unverified ciphertexts "," Never "," Yes "]}
+{"type":"row","cells":[" Outcome depends on private data "," No "," Yes; deferred, one chosen yes/no answer per attempt "]}
+{"type":"row","cells":[" Evaluator can cause a numerical-reference rejection "," No "," Yes "]}
+{"type":"row","cells":[" Client encrypted work "," Every tile "," First of each geometry plus 1/16 of tiles "]}
+{"type":"break"}
+{"type":"text","text":"Consequences that are stated, not solved:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Steering inside the accepted region.** The region is many times honest"}
+{"type":"text","text":"  noise and the evaluator chooses the direction. Whether a model's output can"}
+{"type":"text","text":"  be steered this way, and how many tiles it takes, is a property of the model"}
+{"type":"text","text":"  and is not established. Sampled replay is the only defence, and it is"}
+{"type":"text","text":"  probabilistic."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Key-dependent plaintexts (A4).** Valid ciphertext operations can add a small"}
+{"type":"text","text":"  multiple of a key bit to an output and stay inside the accepted region, so a"}
+{"type":"text","text":"  later client plaintext can depend on the secret key. The evaluator sees only"}
+{"type":"text","text":"  encryptions of it. This relies on the encryption remaining secure for such"}
+{"type":"text","text":"  messages, an assumption the replay route did not need."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Parser exposure.** The native deserializer panics on malformed input and"}
+{"type":"text","text":"  trusts size fields inside a correct-length response; one corrupted field made"}
+{"type":"text","text":"  it expect a 201 MB buffer before failing an assertion. Panics that surface as"}
+{"type":"text","text":"  exceptions are contained and recorded as rejections. No memory-safety or"}
+{"type":"text","text":"  resource-bound claim is made for the parser."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**No repeated decryption queries against one key.** Keys are fresh per"}
+{"type":"text","text":"  attempt. This is an argument, not a proof of security against chosen"}
+{"type":"text","text":"  ciphertexts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Deployment evidence.** Checked routes have their own SSH route schema and"}
+{"type":"text","text":"  frame protocol. No checked route has been run across machines; every retained"}
+{"type":"text","text":"  measurement is same-host."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Flash.** The Flash checked profile has a plan loader, admission tests and"}
+{"type":"text","text":"  bridge admission. No driver executes it yet."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Cost"}
+{"type":"break"}
+{"type":"text","text":"The client still does, per attempt: one exact product `W r` per tile row (16"}
+{"type":"text","text":"integer vectors), one decryption and 16 inner products per tile row, and an"}
+{"type":"text","text":"encrypted replay of the first response of each geometry plus a 1/16 sample. It"}
+{"type":"text","text":"no longer replays the remaining tiles."}
+{"type":"break"}
+{"type":"text","text":"The check needs the client to hold `W`. A client that holds `x` and `W` could"}
+{"type":"text","text":"also compute `xW` itself with no evaluator. The checked route makes the client's"}
+{"type":"text","text":"integrity work much cheaper than replay; it does not make the hybrid route"}
+{"type":"text","text":"cheaper than local clear execution. One complete small-Qwen generation through"}
+{"type":"text","text":"the checked route is [retained](FULL-QWEN.md#checked-integrity-route): client"}
+{"type":"text","text":"encrypted replay fell from 89.71 to 5.89 minutes against the replay receipt,"}
+{"type":"text","text":"with 14.8 seconds of linear checks."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tests"}
+{"type":"break"}
+{"type":"columns","cells":[" Concern "," Test "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Soundness bound, completeness, per-row independence, certain-acceptance budget, exact arithmetic, domain guards including the int64 extremes, policy floors "," `test_linear_check.py` "]}
+{"type":"row","cells":[" Deferred rejection with an unchanged wire trace, exact zero substitution, no replay while a response is pending, failure precedence over evaluator-chosen endings, cancellation, public-weight change, earlier-step replay, secret never on the wire, replay-plan refusal "," `test_checked_bridge.py` "]}
+{"type":"row","cells":[" Checked SSH route schema and protocol cannot be exchanged with the replay ones "," `test_ssh_route.py` "]}
+{"type":"row","cells":[" Real ciphertexts: wrong matrix, wrong input, wrong key, wrong length, bit flips, the accepted-region gap, sampled replay "," `test_checked_native.py` (opt-in) "]}
+{"type":"break"}
+{"type":"text","text":"The native bit-flip test flips 464 distinct bits of a real response. Every"}
+{"type":"text","text":"accepted flip decoded within the Claim 1 threshold; the rest were rejected."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Assumptions"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**A1.** Honest decode error of a tile row has Euclidean norm at most `B(m)`."}
+{"type":"text","text":"  Measured on synthetic tiles and, with `calibrate_linear_check.py`, on one"}
+{"type":"text","text":"  small-Qwen fixture. Not measured on Flash."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**A2.** The GLWE encryption hides plaintexts from the evaluator under the"}
+{"type":"text","text":"  installed parameters. Unreviewed; see the security boundary."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**A3.** HMAC-SHA256 and SHAKE-256 keyed with the check secret are"}
+{"type":"text","text":"  pseudorandom, and the operating system's random source is unpredictable."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**A4.** Encryption stays secure when later plaintexts depend on the key"}
+{"type":"text","text":"  through an accepted response."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Open before any admission"}
+{"type":"break"}
+{"type":"text","text":"Review by a cryptographer of this argument and of A2 and A4; a measured A1 on"}
+{"type":"text","text":"real model activations for each admitted geometry; a model-level bound or"}
+{"type":"text","text":"measurement for steering inside the accepted region; parser hardening or a"}
+{"type":"text","text":"verified length-and-structure gate; the operating rule enforced in code;"}
+{"type":"text","text":"timing analysis of the deferred path; a checked run across machines; and"}
+{"type":"text","text":"everything already listed in the security boundary."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Review record"}
+{"type":"break"}
+{"type":"text","text":"**2026-11-17, independent automated review.** A separate Claude session with no"}
+{"type":"text","text":"access to the author's reasoning reviewed the document, the check arithmetic,"}
+{"type":"text","text":"the bridge, the driver and the tests at commit `88e2a6268`, and ran its own"}
+{"type":"text","text":"numerical experiments. It is not a cryptographer's review and does not qualify"}
+{"type":"text","text":"the mechanism."}
+{"type":"break"}
+{"type":"text","text":"It confirmed the Claim 1 bound and its tightness, the tolerance formula, exact"}
+{"type":"text","text":"integer arithmetic under the guards, unbiased sampling, wire invariance under"}
+{"type":"text","text":"failure, and that no rejected plaintext is used. It could not check native"}
+{"type":"text","text":"behaviour, A1 on real activations, A2 or A4."}
+{"type":"break"}
+{"type":"columns","cells":[" Finding "," Disposition "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" The client replayed while the response was pending, so a slow read revealed the sample before the evaluator had sent the whole response; tampering only unsampled tiles went undetected in 15 of 15 trials for responses above the pipe buffer "," Fixed: replay starts only after the complete response is in memory "]}
+{"type":"row","cells":[" A caught evaluator could end the route so the attempt reported a transport error instead of an integrity failure, and then be retried "," Fixed: a recorded failure outranks every other ending "]}
+{"type":"row","cells":[" \"At most one bit\" and the retry rule were too narrow: acceptance leaks too, the numerical reference check is a second evaluator-influenced rejection, and operators may collude "," Claim 4 and the operating rule restated "]}
+{"type":"row","cells":[" \"Noise-sized steering\" understated the accepted region; vectors shared across rows and steps let one pattern persist at one check's risk "," Region stated with measured ratios; vectors are now independent per tile, step and row "]}
+{"type":"row","cells":[" The default suite did not test zero substitution "," Test now asserts the exact result on an unsampled tile "]}
+{"type":"row","cells":[" The protocol guard rejected every SSH-bound plan, and SSH frames named replay "," Checked routes have their own SSH route schema and protocol "]}
+{"type":"row","cells":[" The domain guard missed the most negative int64 "," Fixed: extremes compared directly "]}
+{"type":"row","cells":[" Claim 2 constant and per-attempt false-reject rate unstated "," Stated "]}
+{"type":"row","cells":[" The linear-check policy could be weakened without changing any identity "," Floors enforced; the digest is reported, not bound into the plan "]}
+{"type":"row","cells":[" Not every parse or decrypt failure is deferred "," Stated "]}
+{"type":"row","cells":[" The cost link pointed at a missing section; one profile was named, two exist "," Corrected "]}

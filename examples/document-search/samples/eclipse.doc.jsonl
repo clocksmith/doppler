@@ -1,0 +1,16 @@
+{"type":"document","version":1,"sha256":"7dca670771986b4579595bbe6792a0e489b3f9598bf2242260cf676a4635774e","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Understanding Solar and Lunar Eclipses"}
+{"type":"break"}
+{"type":"text","text":"An eclipse occurs when one astronomical body passes through the shadow of another body."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Solar Eclipses"}
+{"type":"text","text":"A solar eclipse happens when the Moon moves directly between the Sun and Earth, casting its shadow upon Earth's surface."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Totality**: Occurs only within the dark central umbra shadow cone, where the Sun's photosphere is completely hidden, revealing the solar corona."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Partial Eclipse**: Experienced in the lighter penumbra region, where the Moon covers only a portion of the solar disk."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Annular Eclipse**: Happens when the Moon is near apogee (farthest point in its orbit); its apparent diameter is smaller than the Sun, creating a \"ring of fire\"."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Eye Safety"}
+{"type":"text","text":"Never look directly at the Sun during partial or annular phases without certified ISO 12312-2 solar viewing glasses or approved projection methods."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Lunar Eclipses"}
+{"type":"text","text":"A lunar eclipse occurs when Earth moves directly between the Sun and Moon, casting Earth's shadow across the lunar surface. Because Earth's atmosphere bends and scatters sunlight, red wavelengths filter through onto the eclipsed Moon, giving it a copper-red appearance often called a \"blood moon\"."}

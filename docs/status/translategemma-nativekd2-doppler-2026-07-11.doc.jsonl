@@ -1,0 +1,201 @@
+{"type":"document","version":1,"sha256":"b3a4bea81a1d3c997a10944e68bad45cff077f4b7ac6bd3014952ffdfc57a451","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"NativeKD2 EN/ES Translation Student Experimental Artifact Receipt"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Decision"}
+{"type":"break"}
+{"type":"text","text":"The model `translategemma-4b-1b-enes-q4k-ehf16-af32` is accepted into"}
+{"type":"text","text":"Doppler's experimental translation-specialist tier."}
+{"type":"break"}
+{"type":"text","text":"This is not Tier 1 or Tier 2, not a general multilingual claim, and not a"}
+{"type":"text","text":"Transformers.js parity claim. The catalog keeps `quickstart: false`,"}
+{"type":"text","text":"`recommended: false`, and user-facing `Experimental` plus `EN ↔ ES only`"}
+{"type":"text","text":"warnings."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Capability And Promotion Boundary"}
+{"type":"break"}
+{"type":"text","text":"This receipt proves artifact conversion, integrity, deterministic browser"}
+{"type":"text","text":"execution, and diagnostic translation measurements. It does not prove Gamma's"}
+{"type":"text","text":"translation promotion target."}
+{"type":"break"}
+{"type":"text","text":"The current evidence is:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"one Gemma 3 1B NativeKD2 BF16 checkpoint serves EN to ES and ES to EN"}
+{"type":"text","text":"  without a router;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"that checkpoint scores `34.1896` BLEU / `59.9388` chrF on the visible WMT13"}
+{"type":"text","text":"  diagnostic population;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"this hosted Q4K artifact scores `31.9149` BLEU / `58.2124` chrF on the same"}
+{"type":"text","text":"  diagnostic population; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the Q4K regression versus BF16 is `-2.2748` BLEU / `-1.7264` chrF."}
+{"type":"break"}
+{"type":"text","text":"WMT13 is diagnostic-only because it informed prior data, checkpoint, decode,"}
+{"type":"text","text":"and router selection. COMET, blinded human review, multiple external domains,"}
+{"type":"text","text":"confirmed seeds, disjoint campaign populations, and a one-use externally"}
+{"type":"text","text":"custodied promotion evaluation remain absent."}
+{"type":"break"}
+{"type":"text","text":"Gamma owns the future target in its"}
+{"type":"text","text":"[EN/ES single-student promotion contract](https://github.com/clocksmith/gamma/blob/main/projects/distillation/translation/promotion/README.md)."}
+{"type":"text","text":"Doppler artifact evidence cannot change that contract's capability state."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pre-Columbo Handoff Boundary"}
+{"type":"break"}
+{"type":"text","text":"The current NativeKD2 BF16 checkpoint is frozen as a reproducible diagnostic"}
+{"type":"text","text":"baseline, not as the translation winner. The machine-readable"}
+{"type":"text","text":"[`nativekd2-bf16-baseline-handoff.json`](../../tools/policies/nativekd2-bf16-baseline-handoff.json)"}
+{"type":"text","text":"binds its checkpoint weights, tokenizer closure, architecture, conversion"}
+{"type":"text","text":"lineage, WMT13 inputs, predictions, and metrics."}
+{"type":"break"}
+{"type":"text","text":"Before Columbo, Doppler may preserve that baseline, freeze the generic"}
+{"type":"text","text":"trainer-to-Doppler handoff shape, and implement import/parity machinery that is"}
+{"type":"text","text":"also usable by Columbo's Qwen adapter path. It may not select a BF16 winner,"}
+{"type":"text","text":"run the future translation artifact competition, or promote a translation"}
+{"type":"text","text":"artifact. Columbo has its own Qwen 3.5 0.8B selection, parity, and promotion"}
+{"type":"text","text":"authority and does not depend on a translation selection receipt."}
+{"type":"break"}
+{"type":"text","text":"That permitted bridge work is now implemented. The handoff verifier rehashed"}
+{"type":"text","text":"thirteen bound files across Gamma and Doppler, matched nine architecture fields"}
+{"type":"text","text":"against the checkpoint `config.json`, and imported the checkpoint through the"}
+{"type":"text","text":"direct SafeTensors runtime as 340 tensors. The import receipt is"}
+{"type":"text","text":"[`nativekd2-bf16-baseline-import-receipt-2026-07-13.json`](nativekd2-bf16-baseline-import-receipt-2026-07-13.json),"}
+{"type":"text","text":"with artifact identity"}
+{"type":"text","text":"`4dcab712afc629baadbe129db9e4a34c73667fee1bb28db54a610c808783d307`."}
+{"type":"text","text":"Its admission result is intentionally"}
+{"type":"text","text":"`candidateCompetitionAllowed: false` and `promotionAllowed: false`."}
+{"type":"break"}
+{"type":"text","text":"The shared descriptor and parity schemas are"}
+{"type":"text","text":"`src/config/schema/policy/trainer-artifact-bridge.schema.json` and"}
+{"type":"text","text":"`src/config/schema/policy/trainer-artifact-parity-evidence.schema.json`. Translation"}
+{"type":"text","text":"uses the full-checkpoint profile; Columbo uses the PEFT-adapter profile and its"}
+{"type":"text","text":"own five-stage trainer-serving receipt. No first-token-logit, selected-token,"}
+{"type":"text","text":"completion, or exact browser-artifact parity result is asserted by this import"}
+{"type":"text","text":"receipt."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Artifact"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Source identity:"}
+{"type":"text","text":"  `clocksmith/gamma-translategemma-4b-1b-enes-nativekd2@sha256:c567331d8eb9d3da65205b83f4e0af06568c47ba81a7927005c1c2e72444bc87`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion config:"}
+{"type":"text","text":"  `src/config/conversion/gemma3/translategemma-4b-1b-enes-q4k-ehf16-af32.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RDRR size: 1,025,493,248 bytes across 16 shards"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Weight policy: Q4K projections, F16 embeddings/head, F32 compute, F16 KV"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Weight-pack identity:"}
+{"type":"text","text":"  `translategemma-4b-1b-enes-q4k-ehf16-af32-wp-16acf07340bd`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest variant:"}
+{"type":"text","text":"  `translategemma-4b-1b-enes-q4k-ehf16-af32-mv-b3c719ee90e7`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion contract: pass, 340 tensors, layer-pattern checks 8/8"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Integrity: every declared shard SHA-256 matched"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hosted artifact revision: `1e2c047357f07dfe45a8effc2fa915acd73999ee`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hosted registry revision: `6a87b8d63fcd6b3343b38dc1548a7a7936b4a6bd`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hosted manifest SHA-256:"}
+{"type":"text","text":"  `72d51b42a51b6b429032db5edd9f89322d108c75b21ca62a2844b35c3a7123ee`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Remote audit: the hosted manifest matched the local manifest byte-for-byte,"}
+{"type":"text","text":"  and all 20 files resolved from the pinned revision."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Coherence Review"}
+{"type":"break"}
+{"type":"text","text":"The deterministic smoke prompts produced:"}
+{"type":"break"}
+{"type":"columns","cells":[" Direction "," Input "," Output "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" EN to ES "," `The weather is nice today.` "," `El clima está agradable hoy.` "]}
+{"type":"row","cells":[" ES to EN "," `El clima está agradable hoy.` "," `The weather is nice today.` "]}
+{"type":"break"}
+{"type":"text","text":"The 128-row constructive run contained no empty outputs and no maximum-token"}
+{"type":"text","text":"stops. Experimental classification remains required because Q4K loses 2.2748"}
+{"type":"text","text":"BLEU and 1.7264 chrF against the same student's BF16 checkpoint, and individual"}
+{"type":"text","text":"quantized outputs can contain meaning-sensitive wording changes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Constructive WMT13 Evidence"}
+{"type":"break"}
+{"type":"columns","cells":[" Artifact/lane "," BLEU "," chrF "," EN-ES BLEU "," ES-EN BLEU "]}
+{"type":"alignment","cells":[" --- "," ---: "," ---: "," ---: "," ---: "]}
+{"type":"row","cells":[" Source BF16 checkpoint "," 34.1896 "," 59.9388 "," 32.5398 "," 33.9087 "]}
+{"type":"row","cells":[" Doppler Q4K baseline "," 31.9149 "," 58.2124 "," 30.6799 "," 31.1268 "]}
+{"type":"row","cells":[" Doppler Q4K optimized "," 31.9149 "," 58.2124 "," 30.6799 "," 31.1268 "]}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optimized and baseline Doppler outputs match exactly on 128/128 rows."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Both lanes repeat exact token hashes on 8/8 determinism rows."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The optimized lane improves median decode throughput from 31.90 to 43.69"}
+{"type":"text","text":"  tok/s, median prefill from 138.28 to 198.77 tok/s, and median total latency"}
+{"type":"text","text":"  from 1,023.94 to 743.19 ms on the recorded Radeon 8060S Vulkan host."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The optimized profile is"}
+{"type":"text","text":"  `profiles/translategemma-1b-nativekd2-q4k-rdna3-throughput-probe` and must not"}
+{"type":"text","text":"  be generalized to Apple Metal."}
+{"type":"break"}
+{"type":"text","text":"The canonical receipt is"}
+{"type":"text","text":"`benchmarks/vendors/results/translategemma-nativekd2/quality-wmt13/translategemma-nativekd2-wmt13-enes-128_20260711T012704Z.receipt.json`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hosted Browser/WebGPU Evidence"}
+{"type":"break"}
+{"type":"text","text":"The pinned hosted revision passed a fresh HTTP-backed Chromium/WebGPU benchmark"}
+{"type":"text","text":"on Radeon 8060S / RDNA3. The optimized lane used retained Q4K materialization,"}
+{"type":"text","text":"wide-tile Q4K prefill, packed-QKV split/QK-norm/RoPE fusion, and both exact-safe"}
+{"type":"text","text":"RMSNorm-pair fusions."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"warmup/timed runs: 2/3"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"output: `Y eso no es todo.`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"output token hash:"}
+{"type":"text","text":"  `sha256:a28ace811a8bc937b278aac5261ea7b33c17473f226f7a63430f47c50601d9e9`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"median decode: 39.47 tok/s"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"average prefill: 159.81 tok/s"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"median prefill latency: 101.6 ms"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"median decode latency: 152.0 ms"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"execution contract: pass, 2/2 checks"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"loader accounting: 1,025,493,248 bytes, 16/16 shards"}
+{"type":"break"}
+{"type":"text","text":"The durable receipt is"}
+{"type":"text","text":"`benchmarks/vendors/results/translategemma-nativekd2/hosted-browser/translategemma-4b-1b-enes-q4k-ehf16-af32_20260711T115839.json`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Teacher Comparison Boundary"}
+{"type":"break"}
+{"type":"text","text":"The frozen demo uses the cataloged 4B teacher's fixed-corpus score of 33.6973"}
+{"type":"text","text":"BLEU / 60.8011 chrF and the Doppler Q4K student's 31.9149 BLEU / 58.2124 chrF."}
+{"type":"text","text":"Both use the same 128-row WMT13 corpus and deterministic greedy decoding, but"}
+{"type":"text","text":"they come from separate runtime receipts. Therefore:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"student delta: -1.7824 BLEU and -2.5888 chrF"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"artifact-size reduction: 67.6%"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"valid claim: a substantially smaller experimental EN/ES browser artifact"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"invalid claim: teacher quality parity or a paired runtime comparison"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Demo Contract"}
+{"type":"break"}
+{"type":"text","text":"The demo resolves this exact model ID as its preferred translation student and"}
+{"type":"text","text":"shows the frozen evidence bundle by default. The hosted manifest, tokenizer"}
+{"type":"text","text":"assets, and all 16 shards resolve together; browser/WebGPU translation and"}
+{"type":"text","text":"catalog validation receipts close the publication gate."}
+{"type":"break"}
+{"type":"text","text":"The active model-card selector now admits both `text` and `translate` catalog"}
+{"type":"text","text":"lanes while the shared lane resolver retains its text-only default for other"}
+{"type":"text","text":"callers. A rendered Chromium smoke showed the card with `Experimental` and"}
+{"type":"text","text":"`EN ↔ ES only` badges, the scoped warning, and no page or console errors."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Post-Gamma Doppler Artifact Comparison"}
+{"type":"break"}
+{"type":"text","text":"After Gamma selects one BF16 checkpoint under its frozen population,"}
+{"type":"text","text":"matched-lane, seed, metric, guardrail, and human-review contract, Doppler will"}
+{"type":"text","text":"compare three explicit artifact lanes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"a Q4K conversion of the exact Gamma-selected checkpoint using the current"}
+{"type":"text","text":"   Q4K policy as the packaging reference;"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"a selective-F16 artifact derived from that same checkpoint identity; and"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"a quantization-aware-trained artifact with lineage back to that selected"}
+{"type":"text","text":"   checkpoint."}
+{"type":"break"}
+{"type":"text","text":"The currently hosted Q4K artifact remains evidence for the frozen NativeKD2"}
+{"type":"text","text":"baseline. It cannot enter that comparison unless Gamma independently selects"}
+{"type":"text","text":"the byte-identical BF16 source checkpoint under the new campaign."}
+{"type":"break"}
+{"type":"text","text":"Each lane must bind the same source checkpoint, tokenizer, prompt, decode"}
+{"type":"text","text":"policy, population manifests, and evaluator implementations. Receipts must"}
+{"type":"text","text":"record exact hosted manifest, shard, tokenizer, conversion, runtime, and output"}
+{"type":"text","text":"identity; Transformers-to-Doppler parity; exact hosted-artifact metrics; and"}
+{"type":"text","text":"browser load and execution evidence. Only the selected hosted artifact may be"}
+{"type":"text","text":"submitted to Gamma's one-use promotion population."}
+{"type":"break"}
+{"type":"text","text":"The executable competition policy is"}
+{"type":"text","text":"`tools/policies/translation-artifact-competition.json`. Its 2026-07-13"}
+{"type":"text","text":"readiness receipt is"}
+{"type":"text","text":"`docs/status/translation-artifact-competition-readiness-2026-07-13.json`."}
+{"type":"text","text":"Replaying the current NativeKD2 handoff returns `blocked`: it is a diagnostic"}
+{"type":"text","text":"baseline, its selection receipt is null, and all three future artifact lanes"}
+{"type":"text","text":"remain unmaterialized."}

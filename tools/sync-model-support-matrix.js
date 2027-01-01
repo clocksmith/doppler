@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { publishedText } from './document-view.js';
 import { canonicalizeLegacyEnumValue } from '../src/config/legacy-enum-values.js';
 
 import crypto from 'node:crypto';
@@ -19,7 +20,7 @@ const SERVE_RUNTIME_PATHS = new Set(['dopplerx.chattext', 'doppler-gpu.chattext'
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
-const DEFAULT_OUTPUT_PATH = path.join(REPO_ROOT, 'docs/model-support-matrix.md');
+const DEFAULT_OUTPUT_PATH = path.join(REPO_ROOT, 'docs/model-support-matrix.doc.jsonl');
 const README_PATH = path.join(REPO_ROOT, 'README.md');
 const README_MODEL_TYPES_START = '<!-- model-type-clusters:start -->';
 const README_MODEL_TYPES_END = '<!-- model-type-clusters:end -->';
@@ -1363,7 +1364,7 @@ function renderReadmeModelTypeBlock(typeClusters) {
     README_MODEL_TYPES_START,
     '',
     '**Model catalog:** ' + typeClusters.map((cluster) => cluster.label.toLowerCase()).join(', ') + '.',
-    'The [support matrix](docs/model-support-matrix.md) separates catalog entries',
+    'The [support matrix](docs/model-support-matrix.doc.jsonl) separates catalog entries',
     'from verified execution and links the lifecycle evidence for each model.',
     '',
     README_MODEL_TYPES_END,
@@ -1766,7 +1767,7 @@ async function main() {
     blockedCount: rows.filter((row) => row.runtimeStatus === 'blocked').length,
     catalogCount: catalogModels.length,
   };
-  const nextContent = renderMatrix(rows, metadata, buckets, gemma4TargetMatrix, typeClusters);
+  const nextContent = publishedText(args.outputPath, renderMatrix(rows, metadata, buckets, gemma4TargetMatrix, typeClusters));
   const readme = await fs.readFile(README_PATH, 'utf8');
   const nextReadme = replaceReadmeModelTypeBlock(readme, renderReadmeModelTypeBlock(typeClusters));
 

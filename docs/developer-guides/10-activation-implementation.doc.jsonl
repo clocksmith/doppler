@@ -1,0 +1,65 @@
+{"type":"document","version":1,"sha256":"e6f9c6d07db5774258e430009090ecd551f86e6d73824a2837cba38d87839f20","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add an Activation Implementation"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new FFN activation implementation across WGSL, runtime wiring, and config."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A model family needs an activation Doppler does not currently implement."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Existing FFN rule maps and kernels cannot express the new behavior."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL + runtime + config + tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/<activation>.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/<activation>.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernel-selector.js` and `.d.ts` when the browser kernel suite exercises the wrapper"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/rules/inference/ffn.rules.json` if FFN activation selection needs a new rule outcome"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/ffn/dense.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If manifest values need a new enum:"}
+{"type":"text","text":"  `src/config/schema/execution/inference.schema.d.ts`"}
+{"type":"text","text":"  and"}
+{"type":"text","text":"  `src/config/schema/manifest/manifest.schema.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion logic or config assets that should emit the new activation value"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel and runtime tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Implement the WGSL kernel and JS wrapper with matching run and record paths."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Import the wrapper from its own module at call sites; add it to `src/gpu/kernel-selector.js` and `.d.ts` only for the browser kernel suite."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Update `src/rules/inference/ffn.rules.json` or the FFN call site so the new activation can be selected explicitly."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add schema and conversion-config changes if the activation name must be authored into manifests."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Add tests for the kernel and at least one FFN path that uses it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run kernels:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one debug pass with a model or test fixture that selects the new activation"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding the kernel but not updating the FFN rule map, leaving the implementation unreachable."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exporting the run path but not the record path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Updating the runtime call site without updating declaration files."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding a new manifest value without updating the relevant schema types."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-model-family.md](composite-model-family.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/gelu.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/silu.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/rules/inference/ffn.rules.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/ffn/dense.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/wgsl-style-guide.md](../style/wgsl-style-guide.md)"}

@@ -1,0 +1,98 @@
+{"type":"document","version":1,"sha256":"a5c10d4d0e95fd328aab0684eadcf881ada5550901ea0e42d382194ca6639263","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Provider Conformance"}
+{"type":"break"}
+{"type":"text","text":"Provider conformance is Doppler's qualification gate for executing one exact"}
+{"type":"text","text":"model/workload contract across WebGPU implementations. It does not turn a"}
+{"type":"text","text":"provider probe, fixture, or Program Bundle transcript into a support claim."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Authority"}
+{"type":"break"}
+{"type":"text","text":"`tools/policies/provider-conformance.json` is the status authority. Its core"}
+{"type":"text","text":"lanes are standard browser WebGPU and the selected Node WebGPU provider. Doe is"}
+{"type":"text","text":"an optional named lane and cannot become a hidden core dependency. Other"}
+{"type":"text","text":"providers must be registered explicitly before a suite may reference them."}
+{"type":"break"}
+{"type":"text","text":"`npm run provider:conformance:check` validates the policy and its regression"}
+{"type":"text","text":"tests. An empty suite registry is structurally valid and visibly incomplete."}
+{"type":"text","text":"An exact workload tuple may be registered earlier as a non-claimable candidate"}
+{"type":"text","text":"with empty provider results and explicit blockers. Candidate coverage records"}
+{"type":"text","text":"what must run; it does not convert older release receipts, contract fixtures,"}
+{"type":"text","text":"or desired operations into provider evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Qualification unit"}
+{"type":"break"}
+{"type":"text","text":"One suite binds:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a workload and workload-contract path;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"one logical model, catalog `manifestVariantId`, and resolved manifest SHA-256;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the same declared operation set on every required provider;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a correctness class selected before execution;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"required provider lanes and their exact execution identities."}
+{"type":"break"}
+{"type":"text","text":"Each provider result must identify its implementation and environment, pass"}
+{"type":"text","text":"load, execute, and unload lifecycle stages, pass the suite's correctness class,"}
+{"type":"text","text":"retain canonical-digest references for every required receipt, and carry current"}
+{"type":"text","text":"qualification and expiry timestamps. The checker recomputes each receipt digest,"}
+{"type":"text","text":"derives pass/fail from class-specific observations, and rejects an independently"}
+{"type":"text","text":"authored pass flag. A required provider failure makes the suite non-claimable."}
+{"type":"break"}
+{"type":"text","text":"`manifestVariantId` is the catalog's stable named variant. It is not a byte"}
+{"type":"text","text":"identity. `resolvedArtifactVariantId` is the `sha256:` manifest identity emitted"}
+{"type":"text","text":"by runtime evidence, while `resolvedExecutionId` binds the observed provider and"}
+{"type":"text","text":"execution path. The checker rejects a catalog variant name in either digest"}
+{"type":"text","text":"field. A candidate may name its intended manifest variant before execution, but"}
+{"type":"text","text":"its resolved digest remains null and blocked until current evidence captures it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recording a provider run"}
+{"type":"break"}
+{"type":"text","text":"`npm run provider:conformance:record -- --capture <capture.json> --out"}
+{"type":"text","text":"<candidate-policy.json>` joins a retained `doppler-provider-receipt-v1` (pre-0.2.0"}
+{"type":"text","text":"receipts may carry `doppler_provider_receipt_v1`) to one"}
+{"type":"text","text":"declared suite and provider lane. The capture uses"}
+{"type":"text","text":"`src/config/schema/policy/provider-conformance-capture.schema.json` and supplies only"}
+{"type":"text","text":"the suite, lane, dates, and retained evidence paths. The recorder derives"}
+{"type":"text","text":"resolved identities from the provider receipt and derives implementation,"}
+{"type":"text","text":"harness, environment, operation, lifecycle, and correctness state from the five"}
+{"type":"text","text":"semantic receipts. It does not accept operator-entered outcomes or identities."}
+{"type":"break"}
+{"type":"text","text":"Every semantic receipt binds the exact suite, provider lane, workload, logical"}
+{"type":"text","text":"model, named manifest variant, resolved artifact and execution SHA-256 values,"}
+{"type":"text","text":"harness revision, environment fingerprint, and provider-receipt digest. The"}
+{"type":"text","text":"model-contract receipt binds tokenizer, execution-graph, and runtime-policy"}
+{"type":"text","text":"digests. Operation and lifecycle receipts expose observed work and repeated"}
+{"type":"field","key":"sessions. Correctness observations are class-specific","space":" ","value":"exact-token requires"}
+{"type":"text","text":"matching output digests and deterministic continuation; numerical evidence"}
+{"type":"text","text":"derives its result from an explicit tolerance; semantic and held-out evidence"}
+{"type":"text","text":"bind a frozen set, reference score, acceptance threshold, and maximum delta."}
+{"type":"break"}
+{"type":"text","text":"The default output is a separate policy for review. `--apply` is required to"}
+{"type":"text","text":"write the configured policy, and `--replace` is required to replace an existing"}
+{"type":"text","text":"lane result. Every recorded result remains `claimAllowed: false`, including a"}
+{"type":"text","text":"fully passing run. A human provider-promotion receipt must bind the complete"}
+{"type":"text","text":"provider evidence-set digest. A second human suite-promotion receipt must bind"}
+{"type":"text","text":"the sorted set of required provider executions, evidence sets, promotions, and"}
+{"type":"text","text":"expiry dates. Changing any retained byte or provider binding invalidates the"}
+{"type":"text","text":"promotion. Recording never promotes either scope and cannot replace promoted"}
+{"type":"text","text":"state. Failed semantic gates remain visible as non-claimable candidates; failed"}
+{"type":"text","text":"or fallback execution receipts stay retained outside qualification state."}
+{"type":"break"}
+{"type":"text","text":"The accepted correctness classes are exact-token, tolerance-bounded numerical,"}
+{"type":"text","text":"semantic, and held-out task metric. The suite cannot weaken this class after a"}
+{"type":"text","text":"provider result is observed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product gate"}
+{"type":"break"}
+{"type":"text","text":"The initial gate requires qualified suites for generation, embedding, and"}
+{"type":"text","text":"reranking across both core lanes. Adding Doe to a suite's"}
+{"type":"text","text":"`requiredProviderLaneIds` is permitted only as an explicit named requirement;"}
+{"type":"text","text":"it does not change the repository-wide core lanes."}
+{"type":"break"}
+{"type":"text","text":"Fixture-based contract tests validate structure and failure behavior only. Real"}
+{"type":"text","text":"qualification requires retained browser and Node receipts with exact artifact,"}
+{"type":"text","text":"execution, device, lifecycle, operation, and correctness evidence. Program"}
+{"type":"text","text":"Bundle parity remains a portability diagnostic and may be linked as supporting"}
+{"type":"text","text":"evidence, but it has no model-promotion or provider-support authority by itself."}
+{"type":"break"}
+{"type":"text","text":"Provider conformance begins at an exact tuple. Wider hardware, shape, model, or"}
+{"type":"text","text":"family scope requires separate aggregate evidence; the checker never promotes a"}
+{"type":"text","text":"single suite into broader authority."}

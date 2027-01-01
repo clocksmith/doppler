@@ -1,0 +1,52 @@
+{"type":"document","version":1,"sha256":"c7a4dc639e47f55502607766cd83a55725a5a76787b719a3531ea08d64f455ef","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Model Family Configs Are Removed"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Do not add a model-family registry. Doppler no longer has registry-style family indirection or loader-driven family detection."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You were looking for the old family-registry flow."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You need to know what replaces it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"None. This is a migration note."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/<family>/<model>.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/conversion-runtime-contract.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Any tests or docs that still mention family-registry-driven behavior"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Author the model family behavior directly in the conversion config."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Stamp all manifest-owned inference fields explicitly from that config."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Use runtime profiles only for runtime-owned overlays after conversion."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Remove any lingering loader or family-registry references from tests and docs in the same change."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check:strict`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one real convert/debug pass with the new conversion config"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reintroducing loader-driven family detection."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Leaving required inference fields implicit in conversion output."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating runtime profiles as a substitute for conversion-owned manifest fields."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[02-assign-chat-template.md](02-assign-chat-template.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/general-style-guide.md](../style/general-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../config.md](../config.md)"}

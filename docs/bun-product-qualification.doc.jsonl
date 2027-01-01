@@ -1,0 +1,64 @@
+{"type":"document","version":1,"sha256":"fdc4ad609dd35015fe983d0e00e12dceddd43f8f7f0823107885c3c2492a8136","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Bun Product Qualification"}
+{"type":"break"}
+{"type":"text","text":"Bun remains experimental until one portfolio-wide qualification promotes"}
+{"type":"text","text":"generation, embedding, and reranking together. Historical Bun benchmark runs"}
+{"type":"text","text":"are useful diagnostics but cannot establish this product claim."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Authority"}
+{"type":"break"}
+{"type":"text","text":"`tools/policies/bun-product-qualification.json` is the status authority."}
+{"type":"text","text":"`npm run bun:qualification:check` validates the three workload candidates,"}
+{"type":"text","text":"their retained evidence, the Bun support subsystem, and the `doppler-bun`"}
+{"type":"text","text":"release target. An evidence-complete candidate is still non-claimable until an"}
+{"type":"text","text":"explicit promotion receipt exists."}
+{"type":"break"}
+{"type":"text","text":"Each workload binds its logical model and named manifest variant to the"}
+{"type":"text","text":"runtime-observed manifest and execution SHA-256 identities in a local"}
+{"type":"text","text":"`doppler-provider-receipt-v1` (pre-0.2.0 receipts may carry `doppler_provider_receipt_v1`). Every additional receipt binds those identities"}
+{"type":"text","text":"plus the exact Bun version, WebGPU implementation, provider, harness revision,"}
+{"type":"text","text":"and environment fingerprint."}
+{"type":"break"}
+{"type":"text","text":"The required semantic evidence classes are:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"root API and CLI conformance with output parity and no hidden fallback;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"load, execute, unload, and repeated-session lifecycle;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"workload-appropriate correctness and held-out quality;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"crash, OOM, and device-loss reliability;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"peak-memory budget;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"cold and warm response distributions with sample sufficiency;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a Bun-native incumbent comparison or a digest-bound no-eligible-incumbent finding;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"upgrade requalification with preserved identity and task quality;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"rollback plus observed revocation propagation."}
+{"type":"break"}
+{"type":"text","text":"Each policy reference includes a canonical JSON digest. The checker recomputes"}
+{"type":"text","text":"every class result from its observations, rejects mixed host or execution"}
+{"type":"text","text":"identities, requires evidence to predate qualification, and rejects reused"}
+{"type":"text","text":"paths. Mocked or static evidence cannot be presented as hardware qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recording"}
+{"type":"break"}
+{"type":"text","text":"`npm run bun:qualification:record -- --capture <capture.json> --out"}
+{"type":"text","text":"<candidate-policy.json>` reads one execution receipt and the nine semantic"}
+{"type":"text","text":"receipt paths. It derives all digests, resolved identities, and host identity."}
+{"type":"text","text":"The capture cannot provide those values or a pass flag."}
+{"type":"break"}
+{"type":"text","text":"The recorder never promotes support. Its output keeps `claimAllowed: false`,"}
+{"type":"text","text":"leaves `promotion` null, and adds an explicit promotion blocker. `--apply` is"}
+{"type":"text","text":"required to change the configured policy, and `--replace` is required to replace"}
+{"type":"text","text":"an existing non-claimable evaluation."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Promotion"}
+{"type":"break"}
+{"type":"text","text":"A claimable workload requires a digest-bound"}
+{"type":"text","text":"`doppler.bun-product-promotion-evidence/v1` receipt with human authority. That"}
+{"type":"text","text":"receipt binds the complete non-promotion evidence set, exact identities,"}
+{"type":"text","text":"qualification time, and expiry. Promotion must follow the recorded qualification"}
+{"type":"text","text":"and precede its expiry; the gate rejects backdated or already-expired approval."}
+{"type":"break"}
+{"type":"text","text":"Partial promotion is forbidden. All three workload receipts, the"}
+{"type":"text","text":"`runtime.bun-webgpu` tier change from `experimental` to `tier1`, and the"}
+{"type":"text","text":"canonical `doppler-bun` vendor-registry change from `experimental` to `active`"}
+{"type":"text","text":"must land as one coherent promotion; the generated release matrix must reflect"}
+{"type":"text","text":"the same status. If any workload expires or loses evidence, the broad Bun"}
+{"type":"text","text":"product claim no longer satisfies the gate."}

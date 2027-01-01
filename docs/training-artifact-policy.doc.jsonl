@@ -1,0 +1,265 @@
+{"type":"document","version":1,"sha256":"bc7a188fb4e2d13fd45d14afaa5037845942655eb2cdca3c921c814271a7a3b3","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Training Artifact Policy"}
+{"type":"break"}
+{"type":"text","text":"Canonical policy for training artifact naming, hashing, lineage, and deterministic behavior."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Run-Root Layout"}
+{"type":"break"}
+{"type":"text","text":"Deterministic run roots for the first-class operator pipelines:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reports/training/lora/<workload-id>/<timestamp>/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reports/training/distill/<workload-id>/<timestamp>/`"}
+{"type":"break"}
+{"type":"text","text":"Shared contents:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`run_contract.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workload.lock.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`logs/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpoints/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eval/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`scoreboard/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`exports/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`compare/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`quality-gate/`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Artifact Classes"}
+{"type":"break"}
+{"type":"text","text":"Shared artifact classes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_run_contract`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_checkpoint`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_eval_report`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_scoreboard`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_compare_report`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_quality_gate`"}
+{"type":"break"}
+{"type":"text","text":"Pipeline-specific classes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lora_adapter_manifest`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`distill_stage_manifest`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`subset_manifest`"}
+{"type":"break"}
+{"type":"text","text":"Legacy UL manifests remain part of the broader training lineage story, but UL has not yet been migrated onto the same first-class operator surface as `lora` and `distill`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verifier-Guided Artifact Classes"}
+{"type":"break"}
+{"type":"text","text":"The experimental verifier-guided surface (introduced in V9, current through V11)"}
+{"type":"text","text":"implements validators and writers for:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_rollout_group`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_reward_vector`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_policy_update`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_verifier_report`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_policy_checkpoint`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`training_promotion_decision`"}
+{"type":"break"}
+{"type":"text","text":"The class contract is implemented; a particular run may still be missing one"}
+{"type":"text","text":"or more instances and must then fail closed. The rejected V8 runner did not"}
+{"type":"text","text":"emit them. The primary model (Qwen 3.5 9B) is provisioned, and the primary V11"}
+{"type":"text","text":"run supplies a linked rollout, reward, GRPO update, checkpoint, and"}
+{"type":"text","text":"verification chain; V10 to V12 results and their claim boundaries are in"}
+{"type":"text","text":"[rlvr-training-contract.md](rlvr-training-contract.md#current-support-boundary)."}
+{"type":"break"}
+{"type":"text","text":"Before any such artifact becomes claimable, its validator binds:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"task, dataset, workload, policy, model, checkpoint, runtime, and kernel hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"sampling seed and generation parameters"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompt/completion tokens and completion masks"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"policy and reference token log-probabilities when the objective requires them"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"unreduced reward components, evaluator types, versions, configurations, and hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"group statistics, advantages, clipping, KL, entropy, and scalar reduction"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"training, diagnostic, and sealed-promotion verifier split hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"policy/safety failures and rejected samples"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"parent rollout, update, checkpoint, and promotion artifacts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`claimBoundary`"}
+{"type":"break"}
+{"type":"text","text":"Blocking contract, execution, safety, and policy components are lexicographic;"}
+{"type":"text","text":"a scalar reward or AI-judge score cannot compensate for their failure. The"}
+{"type":"text","text":"normative method and promotion boundary is"}
+{"type":"text","text":"[rlvr-training-contract.md](rlvr-training-contract.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"File Conventions"}
+{"type":"break"}
+{"type":"text","text":"Distill run roots typically include:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`run_contract.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workload.lock.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpoints/<stage>/distill_stage_manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpoints/<stage>/<checkpoint-id>/checkpoint.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpoints/<stage>/<checkpoint-id>/checkpoint.complete.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eval/<stage>/<checkpoint-id>__<eval-dataset-id>.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`scoreboard/<stage>/scoreboard.ndjson`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`scoreboard/<stage>/latest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`compare/compare.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`quality-gate/quality-gate.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`exports/subset/subset_manifest.json` when subset building is used"}
+{"type":"break"}
+{"type":"text","text":"LoRA run roots typically include:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`run_contract.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workload.lock.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpoints/<checkpoint-id>/state.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpoints/<checkpoint-id>/checkpoint.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpoints/<checkpoint-id>/checkpoint.complete.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`eval/<checkpoint-id>__<eval-dataset-id>.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`scoreboard/scoreboard.ndjson`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`scoreboard/latest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`exports/<checkpoint-id>.adapter.manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`exports/<checkpoint-id>.export.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`compare/compare.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`quality-gate/quality-gate.json`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Checkpoint Finalization Contract"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"checkpoint metadata must be separate from raw tensor state"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"finalized checkpoints must write `checkpoint.complete.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"watchers evaluate only finalized checkpoints"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"checkpoint lineage must preserve config, dataset, and parent-artifact linkage"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hashing Policy"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hash function: SHA-256 hex for lineage and provenance linkage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workloadSha256`: exact workload capsule bytes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`configHash`: deterministic normalized workload or config hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`datasetHash`: deterministic dataset content hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifactHash`: deterministic normalized artifact payload hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"file-level hashes and content-level hashes are intentionally distinct and both may be published"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Traceability Fields"}
+{"type":"break"}
+{"type":"text","text":"This section is canonical for training claim traceability."}
+{"type":"break"}
+{"type":"text","text":"Every operator artifact carries these base fields, written by"}
+{"type":"text","text":"`buildArtifactBase()` in `src/experimental/training/operator-artifacts.js`"}
+{"type":"text","text":"(fields that do not apply are `null`):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifactType`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`schemaVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reportId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workloadId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workloadPath`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workloadSha256`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`configHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`datasetPath`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`datasetHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`baseModelId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`teacherModelId` when applicable"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`studentModelId` when applicable"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`stage`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`checkpointStep`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`parentArtifacts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`generatedAt`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`surface`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`claimBoundary`"}
+{"type":"break"}
+{"type":"text","text":"A publishable claim must have non-null values for at least `reportId`,"}
+{"type":"text","text":"`workloadId`, `workloadPath`, `workloadSha256`, `configHash`, `datasetPath`,"}
+{"type":"text","text":"`datasetHash`, and `claimBoundary`. The mapping is deterministic from"}
+{"type":"text","text":"workload-capsule bytes and derived artifact payloads."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Lineage Requirements"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stage2 UL artifacts must reference and validate Stage1 dependency hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stage B distill artifacts must reference and validate Stage A dependency hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exported LoRA adapter artifacts must preserve the originating checkpoint linkage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"compare and quality-gate reports must point back to the run root and workload lock"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"published workload capsules include deterministic report-id bindings derived from workload content hashes"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Trainer-to-Doppler Handoff"}
+{"type":"break"}
+{"type":"text","text":"The canonical Gamma-to-Doppler translation handoff shape is"}
+{"type":"text","text":"`src/config/schema/policy/trainer-artifact-handoff.schema.json`. A handoff binds the"}
+{"type":"text","text":"source checkpoint bytes, tokenizer and prompt assets, architecture, conversion"}
+{"type":"text","text":"lineage, evaluation inputs, parity requirements, and the authority that may"}
+{"type":"text","text":"select the candidate."}
+{"type":"break"}
+{"type":"text","text":"`tools/policies/nativekd2-bf16-baseline-handoff.json` is the frozen translation"}
+{"type":"text","text":"baseline instance. Its state is `baseline_frozen_not_selected`: it protects"}
+{"type":"text","text":"reproducibility and exercises the import boundary but cannot authorize a"}
+{"type":"text","text":"translation artifact comparison. That transition requires a Gamma-owned BF16"}
+{"type":"text","text":"selection receipt from the new translation campaign."}
+{"type":"break"}
+{"type":"text","text":"The environment-neutral bridge descriptor is"}
+{"type":"text","text":"`src/config/schema/policy/trainer-artifact-bridge.schema.json`. The executable bridge"}
+{"type":"text","text":"helpers live in"}
+{"type":"text","text":"`src/experimental/bridge/trainer-artifact-bridge.js`, and the Node byte verifier"}
+{"type":"text","text":"and importer live in `src/tooling/trainer-artifact-handoff.js`. The"}
+{"type":"text","text":"environment-neutral descriptor and plan helpers are repository modules (the"}
+{"type":"text","text":"former package name, `doppler-gpu`, removed its `tooling-experimental` export"}
+{"type":"text","text":"in 0.7.0); file-system"}
+{"type":"text","text":"verification remains a repository tool. The bridge supports two explicit profiles:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`translation_full_checkpoint`, which enters through"}
+{"type":"text","text":"  `resolveNodeSourceRuntimeBundle`; and"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`columbo_qwen_adapter`, which enters through Doppler's LoRA manifest loader"}
+{"type":"text","text":"  and preserves Columbo's five trainer-serving parity stages."}
+{"type":"break"}
+{"type":"text","text":"Both profiles require repository-root bindings, exact file sizes and SHA-256"}
+{"type":"text","text":"digests, base-model and tokenizer identity, evaluation-input identity, and an"}
+{"type":"text","text":"artifact-specific parity receipt. A bridge receipt never authorizes promotion."}
+{"type":"text","text":"Candidate competition is admitted only when the descriptor is a selected"}
+{"type":"text","text":"candidate and carries the owning project's selection receipt. Translation"}
+{"type":"text","text":"requires `clocksmith/gamma`; a Columbo adapter requires `clocksmith/columbo`."}
+{"type":"text","text":"The `diagnostic_candidate` role covers an unselected adapter used to exercise"}
+{"type":"text","text":"identity import and parity machinery. It must carry `not_selected`, cannot enter"}
+{"type":"text","text":"candidate competition, and cannot authorize promotion."}
+{"type":"break"}
+{"type":"text","text":"Verify or import a handoff with:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/verify-trainer-artifact-handoff.js verify \\"}
+{"type":"code","text":"  --contract tools/policies/nativekd2-bf16-baseline-handoff.json \\"}
+{"type":"code","text":"  --repo-root clocksmith/doppler=. \\"}
+{"type":"code","text":"  --repo-root clocksmith/gamma=../gamma"}
+{"type":"code","text":""}
+{"type":"code","text":"node tools/verify-trainer-artifact-handoff.js import \\"}
+{"type":"code","text":"  --contract tools/policies/nativekd2-bf16-baseline-handoff.json \\"}
+{"type":"code","text":"  --repo-root clocksmith/doppler=. \\"}
+{"type":"code","text":"  --repo-root clocksmith/gamma=../gamma"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The frozen NativeKD2 baseline passed all thirteen file bindings, all nine"}
+{"type":"text","text":"architecture fields, and direct SafeTensors import as a 340-tensor runtime"}
+{"type":"text","text":"bundle. Its durable receipt is"}
+{"type":"text","text":"`docs/status/nativekd2-bf16-baseline-import-receipt-2026-07-13.json`. The receipt"}
+{"type":"text","text":"sets `candidateCompetitionAllowed: false` and `promotionAllowed: false`."}
+{"type":"text","text":"First-token logits, selected-token, completion, and exact browser-capability"}
+{"type":"text","text":"parity remain separate evidence requirements; the import receipt does not mark"}
+{"type":"text","text":"them passed."}
+{"type":"break"}
+{"type":"text","text":"The post-Gamma artifact competition is frozen in"}
+{"type":"text","text":"`tools/policies/translation-artifact-competition.json`. Its executable gate is"}
+{"type":"text","text":"`tools/check-translation-artifact-competition.js`. The current denial receipt,"}
+{"type":"text","text":"`docs/status/translation-artifact-competition-readiness-2026-07-13.json`,"}
+{"type":"text","text":"replays the NativeKD2 handoff and rejects it because its role is"}
+{"type":"text","text":"`diagnostic_baseline` with no Gamma selection receipt. Q4K, selective-F16, and"}
+{"type":"text","text":"QAT generation, comparison, and promotion submission all remain disabled."}
+{"type":"break"}
+{"type":"text","text":"Columbo's Qwen adapter remains governed by Columbo's own checkpoint, seed,"}
+{"type":"text","text":"parity, promotion, registry, and export receipts. Reusing this bridge does not"}
+{"type":"text","text":"share model identity or selection authority."}
+{"type":"break"}
+{"type":"text","text":"The historical CPU-trained Columbo adapter passed exact file verification and"}
+{"type":"text","text":"Doppler LoRA import under `diagnostic_candidate`. Its receipt is"}
+{"type":"text","text":"`docs/status/columbo-qwen-cpu-diagnostic-adapter-import-receipt-2026-07-13.json`."}
+{"type":"text","text":"It sets `candidateCompetitionAllowed: false` and `promotionAllowed: false`;"}
+{"type":"text","text":"five-stage behavioral parity remains unexecuted for a future SAME-R-selected"}
+{"type":"text","text":"adapter."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Deterministic Timestamp Behavior"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"timestamps are allowed for auditability and run tracking"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic content hashes must exclude volatile timestamp and run-root path fields"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"run-root timestamps do not change workload hashes or config hashes"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validation Tools"}
+{"type":"break"}
+{"type":"text","text":"Use provenance and workload verification for manifests and reports:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/verify-training-provenance.js --manifest <manifest.json> [--stage1-manifest <manifest.json>]"}
+{"type":"code","text":"node tools/verify-training-provenance.js --report <report.json>"}
+{"type":"code","text":"node tools/verify-training-workload-capsules.js --registry src/experimental/training/workload-capsules/registry.json"}
+{"type":"code","text":"node tools/publish-training-report-ids.js --registry src/experimental/training/workload-capsules/registry.json --out reports/training/report-ids/latest.json"}
+{"type":"endCode","marker":"```"}

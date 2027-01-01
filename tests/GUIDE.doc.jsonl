@@ -1,0 +1,95 @@
+{"type":"document","version":1,"sha256":"d63ffcbe848656b6973a2af2ce37c469b89ca7fa068d5da1c528a9be71b4e600","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Test Harness"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Overview"}
+{"type":"break"}
+{"type":"text","text":"This directory contains browser harnesses for Doppler inference and GPU kernels."}
+{"type":"text","text":"The same command contract is available through Node CLI and browser relay."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Unified Harness (Browser)"}
+{"type":"break"}
+{"type":"text","text":"**URL:** `http://localhost:8080/tests/harness.html` (serve the repo root with"}
+{"type":"text","text":"`node tools/serve-static.js --port 8080`)"}
+{"type":"break"}
+{"type":"text","text":"Runtime inputs stay runtime-only on the harness page:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtimeProfile`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtimeConfig`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtimeConfigUrl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`configChain`"}
+{"type":"break"}
+{"type":"text","text":"Command/run context is separate from runtime config. When driving `tests/harness.html`"}
+{"type":"text","text":"manually, pass `mode`, `workload`, `modelId`, `autorun`, and `skipLoad` as page"}
+{"type":"text","text":"context instead of encoding them under `runtime.shared.harness` or"}
+{"type":"text","text":"`runtime.shared.tooling`."}
+{"type":"break"}
+{"type":"text","text":"The page dispatches on `workload` (default `kernels`); `mode` defaults to"}
+{"type":"text","text":"`verify` and is only a label, except `mode=simulation`, which selects the"}
+{"type":"text","text":"simulation workload."}
+{"type":"break"}
+{"type":"columns","cells":[" `workload` "," Purpose "]}
+{"type":"alignment","cells":["------","---------"]}
+{"type":"row","cells":[" `kernels` "," GPU kernel correctness tests "]}
+{"type":"row","cells":[" `inference` "," Inference pipeline tests (needs `modelId`) "]}
+{"type":"row","cells":[" `bench` "," Benchmark runner shell "]}
+{"type":"row","cells":[" `training` "," Training kernel tests "]}
+{"type":"row","cells":[" `energy` "," Energy model runs (needs `modelId`) "]}
+{"type":"break"}
+{"type":"text","text":"Passing `manifestUrl` instead runs a harness manifest through"}
+{"type":"text","text":"`runBrowserManifest` from `src/tooling/browser-harness.js`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Unified Commands (CLI, 1:1 schema)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run verify:model -- --config '{\"request\":{\"workload\":\"kernels\"},\"run\":{\"surface\":\"auto\"}}'"}
+{"type":"code","text":"npm run verify:model -- --config '{\"request\":{\"workload\":\"inference\",\"modelId\":\"gemma-3-270m-it-q4k-ehf16-af32\"},\"run\":{\"surface\":\"auto\"}}'"}
+{"type":"code","text":"npm run verify:model -- --config '{\"request\":{\"workload\":\"training\",\"modelId\":\"gemma-3-270m-it-q4k-ehf16-af32\"},\"run\":{\"surface\":\"auto\"}}'"}
+{"type":"code","text":"npm run debug -- --config '{\"request\":{\"modelId\":\"gemma-3-270m-it-q4k-ehf16-af32\",\"runtimeProfile\":\"profiles/verbose-trace\"},\"run\":{\"surface\":\"auto\"}}'"}
+{"type":"code","text":"npm run bench -- --config '{\"request\":{\"modelId\":\"gemma-3-270m-it-q4k-ehf16-af32\",\"runtimeProfile\":\"experiments/bench/gemma3-bench-q4k\"},\"run\":{\"surface\":\"auto\"}}'"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Surface behavior:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--surface auto` uses Node first and falls back to browser relay only for harness-compatible commands when Node WebGPU is unavailable."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Training verify flows and operator commands (`lora`, `distill`) are fail-closed auto-surface exceptions and do not downgrade to browser relay."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--surface node` requires a WebGPU-enabled Node runtime."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--surface browser` runs headless browser harness through `src/tooling/command-runner.html`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Browser Relay Config"}
+{"type":"break"}
+{"type":"text","text":"Browser relay options are configured under `run.browser` in `--config`"}
+{"type":"text","text":"(for example `channel`, `executablePath`, `headless`, `port`, `timeoutMs`,"}
+{"type":"text","text":"`runnerPath`, `staticRootDir`, `baseUrl`, `browserArgs`, and `console`)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Running Browser Harness Manually"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/serve-static.js --port 8080"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"See also [Browser harness](../docs/testing-runbook.md#browser-harness)."}
+{"type":"break"}
+{"type":"text","text":"Example harness URL:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"http://localhost:8080/tests/harness.html?mode=verify&workload=inference&modelId=gemma-3-270m-it-q4k-ehf16-af32&autorun=true"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Shared Utilities"}
+{"type":"break"}
+{"type":"text","text":"`src/tooling/test-harness.js` exposes shared helpers:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`discoverModels`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`parseRuntimeOverridesFromURL`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`createHarnessShardStorageContext` (shard storage for a model URL and manifest)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`initializeInference` (device, manifest, storage and pipeline in one call)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`createTestState`"}
+{"type":"break"}
+{"type":"text","text":"Device setup uses `initDevice` and `getKernelCapabilities` from"}
+{"type":"text","text":"`src/gpu/device.js`; manifests are parsed with `parseManifest` from"}
+{"type":"text","text":"`src/formats/rdrr/index.js`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`../docs/architecture.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`../docs/testing-runbook.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`../docs/style/command-interface-design-guide.md`"}

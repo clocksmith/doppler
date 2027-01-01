@@ -1,0 +1,70 @@
+{"type":"document","version":1,"sha256":"d2851a42d3429fa94ab4e939e552543f289ba25dc92b5a334e9b7280858330b9","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a New Model Family Within an Existing Pipeline"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Onboard a new model family that still fits an existing Doppler pipeline family."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The model still belongs to an existing runtime family such as the transformer text pipeline."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You expect to compose existing extension points rather than invent a whole new pipeline ecosystem."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Composite, cross-cutting work inside an existing pipeline family"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A new explicit conversion config for the family"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"At least one conversion config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Usually a chat-template decision and one or more kernel-path decisions"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Loader, runtime, or schema updates only if the family actually requires them"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"End-to-end verification and optional promotion work"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Start with [model-onboarding-playbook.md](model-onboarding-playbook.md) so the research packet, ownership split, and verification plan are explicit before implementation."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Confirm the family really fits an existing pipeline. If not, stop and use [composite-pipeline-family.md](composite-pipeline-family.md)."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Continue with [03-model-family-config.md](03-model-family-config.md)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add the initial conversion recipe with [04-conversion-config.md](04-conversion-config.md)."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Choose either [02-assign-chat-template.md](02-assign-chat-template.md) or [08-chat-template-formatter.md](08-chat-template-formatter.md)."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Add [06-kernel-path-config.md](06-kernel-path-config.md) if the family needs different execution identity."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Add [07-manifest-runtime-field.md](07-manifest-runtime-field.md), [10-activation-implementation.md](10-activation-implementation.md), [11-wgsl-kernel.md](11-wgsl-kernel.md), [13-attention-variant.md](13-attention-variant.md), or [14-quantization-format.md](14-quantization-format.md) only when the family genuinely needs them."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Run convert, verify, debug, and browser verification before any promotion."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"If the artifact is going to be reused or published, finish with [05-promote-model-artifact.md](05-promote-model-artifact.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run onboarding:check:strict`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run a full convert plus verify or debug path"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run browser verification for any family that touches kernels, attention, or cache behavior"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Compare output against the reference stack you use for that family"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Get human review on coherence before promotion"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating a new family as if it needs a new pipeline when the existing pipeline already fits."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Updating loader or runtime paths before the conversion config and manifest contract are correct."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Skipping browser verification because Node looked fine."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Publishing or cataloging the family before deterministic output has been reviewed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[model-onboarding-playbook.md](model-onboarding-playbook.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[03-model-family-config.md](03-model-family-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[04-conversion-config.md](04-conversion-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[05-promote-model-artifact.md](05-promote-model-artifact.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[08-chat-template-formatter.md](08-chat-template-formatter.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[10-activation-implementation.md](10-activation-implementation.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[11-wgsl-kernel.md](11-wgsl-kernel.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[14-quantization-format.md](14-quantization-format.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/GUIDE.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/general-style-guide.md](../style/general-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../model-promotion-playbook.md](../model-promotion-playbook.md)"}

@@ -1,0 +1,57 @@
+{"type":"document","version":1,"sha256":"ea272e0f0fb300e19f101bbec0c958418f41084ee56b0cf18b1b9ad5c8f552bc","eol":"\n"}
+{"type":"startMetadata"}
+{"type":"metadata","key":"name","space":" ","value":"doppler-perf"}
+{"type":"metadata","key":"description","space":" ","value":"Localize a measured Doppler prefill, decode, TTFT, or model-load bottleneck through controlled profiling experiments when a baseline receipt is available."}
+{"type":"endMetadata"}
+{"type":"break"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Performance Diagnosis"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prerequisites"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run from the Doppler repository root."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Provide a saved baseline command/receipt, model and artifact identity, runtime"}
+{"type":"text","text":"  profile, surface, cache mode, workload, and hardware identity."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Before changing measurement or execution behavior, open the guides in the"}
+{"type":"text","text":"  \"Benchmarks or performance\" row of the [AGENTS.md owner table](../../AGENTS.md#style-guides)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Procedure"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Reproduce one clean baseline with the original command."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Separate model load, TTFT/prefill, and decode measurements."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Capture resolved kernel paths, materialized dtypes and dispatch counts; for decode,"}
+{"type":"text","text":"   classify the wall as in"}
+{"type":"text","text":"   [Localize the Phase Before Patching](../../docs/agents/benchmark-protocol.md#localize-the-phase-before-patching)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Inspect manifest/config routing before proposing a new kernel. This is a diagnostic"}
+{"type":"text","text":"   check, not a presumption about the cause."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Form one falsifiable hypothesis and vary one declared runtime or code variable."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Rerun the identical workload, then revert or retain the candidate according to the"}
+{"type":"text","text":"   measured correctness and performance result."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Use `doppler-bench` only after tuning when publication-grade evidence is requested."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validation"}
+{"type":"break"}
+{"type":"text","text":"A candidate is supported only by paired baseline/candidate receipts with identical"}
+{"type":"text","text":"work and correctness, explicit configuration deltas, and a measured improvement beyond"}
+{"type":"text","text":"run variance. The report must identify the localized phase and wall."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stop Conditions"}
+{"type":"break"}
+{"type":"text","text":"Stop when the baseline cannot be reproduced, work or correctness differs, implicit"}
+{"type":"text","text":"fallback occurs, or the evidence points to a different owner. Stop before remote or"}
+{"type":"text","text":"costly runs without authorization. Do not keep an inconclusive candidate change."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Outputs"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Baseline and candidate receipt paths."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Phase/wall diagnosis, tested hypothesis, delta, variance, and disposition."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Side Effects"}
+{"type":"break"}
+{"type":"text","text":"Runs profiling and benchmark workloads. Authorized tuning may change runtime profiles,"}
+{"type":"text","text":"manifests, orchestration, or kernels; it does not publish claims or promote artifacts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"References"}
+{"type":"break"}
+{"type":"text","text":"Read model-specific history only when it matches the named model:"}
+{"type":"text","text":"`docs/performance/`, `docs/perf-investigations/`, and"}
+{"type":"text","text":"`docs/developer-guides/16-kernel-performance-optimization.md`."}

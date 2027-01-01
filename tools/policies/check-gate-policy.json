@@ -31,8 +31,8 @@
     },
     "catscan:check": {
       "inputs": [
-        "**/CATSCAN.md",
-        "docs/component-index.md",
+        "**/catscan.json",
+        "docs/component-index.json",
         "tools/policies/catscan-policy.json",
         "src/config/schema/policy/catscan-policy.schema.json"
       ]
@@ -139,7 +139,7 @@
     "public:boundaries:check": {
       "inputs": [
         "package.json",
-        "CHANGELOG.md",
+        "CHANGELOG.doc.jsonl",
         "models/catalog.json",
         "src/**"
       ]
@@ -178,7 +178,7 @@
     "config:single-source:check": {
       "inputs": [
         "docs/**",
-        "models/GUIDE.md",
+        "models/GUIDE.doc.jsonl",
         "src/config/**"
       ]
     },
@@ -326,7 +326,7 @@
         "models/gemma4-targets.json",
         "models/model-type-taxonomy.json",
         "src/config/conversion/**",
-        "docs/model-support-matrix.md",
+        "docs/model-support-matrix.doc.jsonl",
         "README.md"
       ]
     },
@@ -474,7 +474,7 @@
     "support:competition:check": {
       "inputs": [
         "models/catalog.json",
-        "docs/model-competition-scoreboard.md",
+        "docs/model-competition-scoreboard.doc.jsonl",
         "benchmarks/vendors/**"
       ]
     },
@@ -490,7 +490,7 @@
       "inputs": [
         "models/**",
         "src/config/conversion/**",
-        "docs/model-support-inventory.md",
+        "docs/model-support-inventory.doc.jsonl",
         "benchmarks/vendors/**"
       ]
     },

@@ -1,0 +1,234 @@
+{"type":"document","version":1,"sha256":"5b10c5ad586268a2a5e4624e06537066bcbc92a563f5ad6045a7df349bd3b23d","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Direct-source proof lanes"}
+{"type":"break"}
+{"type":"text","text":"Canonical promotion plan for turning persisted direct-source artifacts"}
+{"type":"text","text":"(`safetensors`, `gguf`) into additional proof-grade runtime lanes without"}
+{"type":"text","text":"displacing the current `RDRR` production path."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current state"}
+{"type":"break"}
+{"type":"text","text":"Direct-source runtime inputs already exist in Doppler. Raw-source artifacts are"}
+{"type":"text","text":"normalized into runtime-model contracts and can be persisted as direct-source"}
+{"type":"text","text":"manifests. They are still an experimental subsystem tier and are not part of"}
+{"type":"text","text":"the canonical quickstart or demo proof path."}
+{"type":"break"}
+{"type":"text","text":"`RDRR` remains the primary runtime artifact for:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the verified quickstart and hosted model path;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the current production Doppler artifact contract;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the current Doe/Cerebras Gemma-4 portability proof lane."}
+{"type":"break"}
+{"type":"text","text":"This document is about additional canonical proof lanes. It does not replace"}
+{"type":"text","text":"`RDRR`, and it must not weaken the current `RDRR`-first proof story."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why add direct-source proof lanes"}
+{"type":"break"}
+{"type":"text","text":"Additional canonical direct-source lanes are useful because they prove a"}
+{"type":"text","text":"different class of claims than `RDRR`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`safetensors` is the clearest upstream-checkpoint fidelity lane."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`gguf` is the clearest compatibility and ecosystem-ingest lane."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"both formats test whether Doppler's runtime-model planning can stay faithful"}
+{"type":"text","text":"  to a source artifact without requiring a conversion step first."}
+{"type":"break"}
+{"type":"text","text":"The direct-source lanes should therefore become additive proof surfaces:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`RDRR` remains the production Doppler artifact lane."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`safetensors` becomes the upstream raw-checkpoint lane."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`gguf` becomes the compatibility-format lane."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hard rules"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Additive, not replacing"}
+{"type":"break"}
+{"type":"text","text":"Direct-source proof lanes must be introduced as additional canonical lanes."}
+{"type":"text","text":"They do not demote or replace `RDRR` as the production runtime artifact."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Persisted manifest required"}
+{"type":"break"}
+{"type":"text","text":"No direct-source lane is proof-grade until it uses a persisted materialized"}
+{"type":"text","text":"direct-source manifest with artifact-relative paths and complete digests."}
+{"type":"text","text":"Ad hoc local paths, synthetic bundles, or incomplete digest coverage are"}
+{"type":"text","text":"debugging aids only."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Same receipt discipline"}
+{"type":"break"}
+{"type":"text","text":"Direct-source lanes become canonical only when they can satisfy the same class"}
+{"type":"text","text":"of evidence expected from `RDRR`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stable source artifact identity;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stable runtime-model / execution identity;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic reference transcript;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"bounded parity receipts;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"fail-closed runtime behavior."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"No format-specific runtime branch as the proof"}
+{"type":"break"}
+{"type":"text","text":"The proof target is not \"Doppler can parse this file format.\" The proof target"}
+{"type":"text","text":"is \"this source artifact normalizes into the same governed runtime-model"}
+{"type":"text","text":"contract shape and survives the same transcript and parity gates.\""}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Proof-grade contract surface"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Persisted direct-source manifest"}
+{"type":"break"}
+{"type":"text","text":"A proof-grade direct-source lane still starts from a materialized"}
+{"type":"text","text":"`manifest.json`. The manifest is the portable artifact boundary. Raw"}
+{"type":"text","text":"`safetensors` or `gguf` files are source assets behind that manifest, not a"}
+{"type":"text","text":"second execution contract."}
+{"type":"break"}
+{"type":"text","text":"At minimum, the materialized manifest must stabilize these"}
+{"type":"text","text":"`metadata.sourceRuntime` fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`mode`, `schema`, `schemaVersion`, `sourceKind`, `hashAlgorithm`, and"}
+{"type":"text","text":"  `pathSemantics`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sourceFiles[]` with stable `index`, `path`, `size`, `hash`, and"}
+{"type":"text","text":"  `hashAlgorithm`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`auxiliaryFiles[]` with stable `path`, `size`, `hash`, `hashAlgorithm`, and"}
+{"type":"text","text":"  `kind`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tokenizer asset paths under `tokenizer.jsonPath`, `tokenizer.configPath`,"}
+{"type":"text","text":"  and `tokenizer.modelPath` when those assets exist."}
+{"type":"break"}
+{"type":"text","text":"For a canonical proof lane, `pathSemantics` must be `artifact-relative`."}
+{"type":"text","text":"`runtime-local` manifests are local bring-up aids only and are not portable"}
+{"type":"text","text":"proof inputs."}
+{"type":"break"}
+{"type":"text","text":"If source-file digests, auxiliary-file digests, or tokenizer/config identity"}
+{"type":"text","text":"coverage are incomplete, the lane remains experimental."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Runtime-model contract"}
+{"type":"break"}
+{"type":"text","text":"The persisted direct-source manifest must normalize into a stable"}
+{"type":"text","text":"runtime-model contract. The proof-grade surface is not just the raw manifest"}
+{"type":"text","text":"metadata; it is the normalized model contract Doppler actually executes."}
+{"type":"break"}
+{"type":"text","text":"At minimum, the normalized runtime-model contract must keep these fields"}
+{"type":"text","text":"stable for the same source artifact:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`kind`, `sourceFormat`, `version`, `modelId`, `modelType`, `hashAlgorithm`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`quantization` plus `quantizationInfo`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`architecture`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inference`, including the declared execution graph;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`shards`, `totalSize`, `tensorCount`, `tensors`, and `groups`;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`metadata.sourceRuntime`."}
+{"type":"break"}
+{"type":"text","text":"Execution identity must still come from the normalized execution graph, not"}
+{"type":"text","text":"from raw file-format heuristics. Converter-style quantization overrides remain"}
+{"type":"text","text":"out of bounds for direct-source proof lanes; a quantized variant that changes"}
+{"type":"text","text":"runtime semantics requires a real convert step that emits a new artifact."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Program Bundle binding"}
+{"type":"break"}
+{"type":"text","text":"Promotion to a portable Doe/Cerebras proof lane happens only after the"}
+{"type":"text","text":"direct-source manifest can be exported through the normal Doppler Program"}
+{"type":"text","text":"Bundle path."}
+{"type":"break"}
+{"type":"text","text":"That means a proof-grade direct-source lane must bind:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the exact materialized manifest hash;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the normalized execution graph hash;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the normalized weight/artifact identity set;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the bounded reference transcript;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the source-runtime identity carried by the materialized manifest."}
+{"type":"break"}
+{"type":"text","text":"If a proposed direct-source lane needs Doe to ingest raw source files directly"}
+{"type":"text","text":"instead of the closed bundle, it is not yet promotion-ready."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Lane promotion gates"}
+{"type":"break"}
+{"type":"text","text":"Each lane below has its own gates. A lane that builds on another lane inherits"}
+{"type":"text","text":"that lane's gates; listing a lane does not schedule it."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Safetensors canonical lane"}
+{"type":"break"}
+{"type":"text","text":"`safetensors` has the cleanest checkpoint provenance story and the fewest"}
+{"type":"text","text":"imported runtime assumptions."}
+{"type":"break"}
+{"type":"text","text":"Required gates:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"persisted direct-source manifest with complete digests for source files and"}
+{"type":"text","text":"  auxiliary tokenizer/config assets;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"canonical runtime-model contract emitted from the persisted manifest;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit architecture/config normalization with fail-closed rejection on"}
+{"type":"text","text":"  missing required fields;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic bounded reference run with prompt identity, generated token"}
+{"type":"text","text":"  identity, and transcript hashes;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"operator-boundary diagnostics good enough to isolate divergence by semantic"}
+{"type":"text","text":"  stage, not just by file format offset;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"publication and reload flow proven through the same hosted/local artifact"}
+{"type":"text","text":"  roots used by the current proof lanes."}
+{"type":"break"}
+{"type":"text","text":"Non-goals for this lane:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"replacing `RDRR` in quickstart flows;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"converter-style quantization overrides on direct-source loads;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"special-casing Doe/Cerebras around raw source format details."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Doe acceptance of direct-source proof bundles"}
+{"type":"break"}
+{"type":"text","text":"Doe can admit a direct-source lane as an additional portable-program input only"}
+{"type":"text","text":"after Doppler has a proof-grade `safetensors` direct-source lane."}
+{"type":"break"}
+{"type":"text","text":"Required gates:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the direct-source lane exports bundle identity fields that Doe can bind into"}
+{"type":"text","text":"  ingest receipts without inventing a second source of truth;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doe ingest accepts the normalized portable-program facts, not raw"}
+{"type":"text","text":"  format-specific runtime assumptions;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doe WebGPU and Doe-emitted CSL both bind to the same source artifact"}
+{"type":"text","text":"  identity, normalized execution identity, prompt/input contract, and transcript"}
+{"type":"text","text":"  contract;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"simulator parity lands before any hardware promotion."}
+{"type":"break"}
+{"type":"text","text":"`RDRR` remains the primary Cerebras lane while this work is incomplete."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"GGUF compatibility lane"}
+{"type":"break"}
+{"type":"text","text":"`GGUF` promotion requires a stable `safetensors` lane."}
+{"type":"break"}
+{"type":"text","text":"Additional gates beyond the safetensors lane:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit mapping from GGUF metadata to normalized runtime-model config;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit documentation of every imported assumption from GGUF metadata and"}
+{"type":"text","text":"  every rejected one;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit proof that quantization/storage conventions do not silently rewrite"}
+{"type":"text","text":"  execution semantics;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a clear separation between \"GGUF compatibility proof\" and \"production"}
+{"type":"text","text":"  Doppler artifact proof.\""}
+{"type":"break"}
+{"type":"text","text":"The burden of proof is higher for `GGUF` because its ecosystem conventions are"}
+{"type":"text","text":"more runtime-opinionated than raw `safetensors`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What must become canonical before promotion"}
+{"type":"break"}
+{"type":"text","text":"These fields and behaviors must be stable before a direct-source lane can be"}
+{"type":"text","text":"called canonical:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"persisted direct-source manifest shape;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source file identity and digest semantics;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"auxiliary tokenizer/config identity coverage;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"runtime-model contract fields derived from direct-source planning;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"transcript export and parity schema;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"publication and cache-reopen workflow."}
+{"type":"break"}
+{"type":"text","text":"If any of those are still experimental, the lane remains experimental."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Review question"}
+{"type":"break"}
+{"type":"text","text":"Use this review question for any work in this area:"}
+{"type":"break"}
+{"type":"text","text":"> Did this make a direct-source lane more governed and receiptable, or did it"}
+{"type":"text","text":"> bypass the governed artifact contract?"}
+{"type":"break"}
+{"type":"text","text":"If the change bypasses the governed artifact contract, it is not promotion work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Relationship to other docs"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[RDRR Format](rdrr-format.md): canonical `RDRR` artifact contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Conversion Runtime Contract](conversion-runtime-contract.md): conversion-owned"}
+{"type":"text","text":"  vs runtime-owned field boundaries, including direct-source adaptation rules."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Architecture](architecture.md): runtime-model construction and subsystem-tier"}
+{"type":"text","text":"  placement."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Promote a Verified Runtime Artifact](developer-guides/05-promote-model-artifact.md):"}
+{"type":"text","text":"  operational workflow for publishing direct-source manifests or `RDRR`"}
+{"type":"text","text":"  artifacts."}

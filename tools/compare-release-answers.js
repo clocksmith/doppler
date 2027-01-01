@@ -7,6 +7,7 @@
 // release answers or where the end of the context is an error.
 //   node tools/compare-release-answers.js --release <package directory of the release> \
 //     [--tokens 2100] [--answer 8] [--max-gib 6] <model directory>...
+import { readDocument } from './document-view.js';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import fs from 'node:fs/promises';
@@ -78,7 +79,7 @@ async function answer({ tree, model, hidden, tokens, answers, maxBytes, share = 
   } catch (error) {
     report('does not load', message(error));
   }
-  const text = await fs.readFile(path.join(HERE, 'docs/architecture.md'), 'utf8');
+  const text = readDocument(path.join(HERE, 'docs/architecture.md'));
   context = Math.min(pipeline.modelConfig.maxSeqLen, pipeline.kvCache?.maxSeqLen ?? Infinity);
   // share: a part of the whole context in place of a number of tokens; the whole of it ends just before.
   if (share !== null) {

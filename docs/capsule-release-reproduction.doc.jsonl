@@ -1,0 +1,177 @@
+{"type":"document","version":1,"sha256":"d1e83958fe2aaf9c3c40157f4aa9acfe88457c311765a7a6727f8c8076255f76","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Reproduce the installed Capsule release baseline"}
+{"type":"break"}
+{"type":"text","text":"The release baseline retains an exact runtime archive, signed model metadata,"}
+{"type":"text","text":"reference outputs, application assets, and a pinned public-source reconstruction"}
+{"type":"text","text":"recipe in `reports/capsule-baseline/20260907-release/reproduction.tar.gz`."}
+{"type":"text","text":"The acceptance receipt in that directory binds the evidence to source commits,"}
+{"type":"text","text":"archive hashes, model identities, and commands. It is separate from the earlier"}
+{"type":"text","text":"[local physical baseline](capsule-physical-baseline.md) and the npm registry's"}
+{"type":"text","text":"different `doppler-gpu@0.6.0` archive (`doppler-gpu` is the package's former name)."}
+{"type":"break"}
+{"type":"text","text":"The [acceptance receipt](../reports/capsule-baseline/20260907-release/acceptance.json)"}
+{"type":"text","text":"qualifies archive `61a23b9cafd17eb2…`, with tooling and remote CI bound to commit"}
+{"type":"text","text":"`984d25633566420e6791c57ce271e388c4bc05b5`. The isolated checkout passed 779 test"}
+{"type":"text","text":"files; public-source reconstruction verified 126 signed artifacts; reconstructed"}
+{"type":"text","text":"models passed installed Node and Chromium inference, offline search, and recovery"}
+{"type":"text","text":"on AMD Radeon 8060S. The evidence bundle includes full acceptance logs, failed"}
+{"type":"text","text":"attempts, successful restorations, and physical reports."}
+{"type":"break"}
+{"type":"text","text":"The archive contains no signing keys or model weight shards. Reconstruction"}
+{"type":"text","text":"downloads the exact public Qwen revisions and runs the retained runtime's"}
+{"type":"text","text":"converter. Every reconstructed shard must match its signed SHA-256 before it"}
+{"type":"text","text":"can enter the retained Capsule. Existing signed manifests, plans, reference"}
+{"type":"text","text":"tolerances, approvals, and denials are preserved; reconstruction never signs or"}
+{"type":"text","text":"approves a release. A successful restoration is artifact evidence; the following"}
+{"type":"text","text":"physical probes establish execution separately."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Dependencies and isolated checkout"}
+{"type":"break"}
+{"type":"text","text":"Use Node 22 with its npm and the repository lockfile. The byte-identical local"}
+{"type":"text","text":"package build used Node 22.22.1 and npm 9.2.0. Other npm/compression versions can"}
+{"type":"text","text":"produce different archive bytes from the same file inventory. Physical evidence"}
+{"type":"text","text":"always names the archive actually installed. The replay below installs the"}
+{"type":"text","text":"retained archive, not the similarly versioned npm registry package."}
+{"type":"break"}
+{"type":"text","text":"For a Linux reproduction, use a writable temporary directory with space for"}
+{"type":"text","text":"the downloaded sources, converted shards, installed application, and browser"}
+{"type":"text","text":"profile. On the qualification host, `/tmp` exhausted a quota; `/var/tmp` worked."}
+{"type":"text","text":"Keep the source checkout, isolated consumer, and attempt output in separate"}
+{"type":"text","text":"directories. Do not run `npm ci` in a checkout while tests use its dependencies."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"git clone https://github.com/clocksmith/doppler.git /var/tmp/doppler-replay-source"}
+{"type":"code","text":"cd /var/tmp/doppler-replay-source"}
+{"type":"code","text":"TMPDIR=/var/tmp npm ci"}
+{"type":"code","text":"npx playwright install chromium"}
+{"type":"code","text":"# If Chromium system dependencies are absent on Linux:"}
+{"type":"code","text":"npx playwright install-deps chromium"}
+{"type":"code","text":""}
+{"type":"code","text":"mkdir /var/tmp/doppler-replay-bundle"}
+{"type":"code","text":"tar -xzf reports/capsule-baseline/20260907-release/reproduction.tar.gz \\"}
+{"type":"code","text":"  -C /var/tmp/doppler-replay-bundle"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/restore-capsule-baseline.js \\"}
+{"type":"code","text":"  /var/tmp/doppler-replay-bundle /var/tmp/doppler-replay"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Before extraction, compare the archive's SHA-256 with the committed acceptance"}
+{"type":"text","text":"receipt. Use the receipt's source revision when reproducing a historical release."}
+{"type":"text","text":"The tool verifies all bundled files, downloads only pinned upstream paths, checks"}
+{"type":"text","text":"source byte hashes, converts, and verifies the complete signed artifact closure."}
+{"type":"text","text":"Its new output directory retains the input recipe, commands, logs, downloaded"}
+{"type":"text","text":"source identities, and `restoration.json`. Failed attempts remain inspectable;"}
+{"type":"text","text":"use another output directory after correcting a failure."}
+{"type":"break"}
+{"type":"text","text":"Upstream metadata for both retained Qwen revisions declares Apache-2.0."}
+{"type":"text","text":"The bundle includes that license, upstream model cards, and a modification"}
+{"type":"text","text":"notice explaining the derived RDRR artifacts. The Doppler package and reference"}
+{"type":"text","text":"application retain their MIT license. Embedded absolute paths in historical"}
+{"type":"text","text":"evidence are provenance, not dependencies of this replay."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Installed Node qualification"}
+{"type":"break"}
+{"type":"text","text":"The retained Node dependency lockfile pins the public `webgpu@0.4.0` package and"}
+{"type":"text","text":"its transitive dependencies by registry integrity. Copy it over the restoration"}
+{"type":"text","text":"consumer only after conversion has finished:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"cp reports/capsule-baseline/20260907-release/node-consumer/package*.json \\"}
+{"type":"code","text":"  /var/tmp/doppler-replay/consumer/"}
+{"type":"code","text":"cd /var/tmp/doppler-replay/consumer"}
+{"type":"code","text":"TMPDIR=/var/tmp npm ci --ignore-scripts --omit=optional --no-audit --no-fund"}
+{"type":"code","text":"cd /var/tmp/doppler-replay-source"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Write `/var/tmp/doppler-node-qualification.json` with:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"packageBundlePath\": \"/var/tmp/doppler-replay\","}
+{"type":"code","text":"  \"capsuleRoot\": \"/var/tmp/doppler-replay/retained/node-capsule\","}
+{"type":"code","text":"  \"deniedRoot\": \"/var/tmp/doppler-replay/retained/denied-capsule\","}
+{"type":"code","text":"  \"referencePath\": \"/var/tmp/doppler-replay/retained/references/reranker-reference.json\","}
+{"type":"code","text":"  \"outputDir\": \"/var/tmp/doppler-node-qualification\","}
+{"type":"code","text":"  \"requiredVendor\": \"amd\","}
+{"type":"code","text":"  \"providerCreateArgs\": [\"backend=vulkan\", \"enable-dawn-features=allow_unsafe_apis\"],"}
+{"type":"code","text":"  \"repeatRuns\": 2"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/qualify-installed-reranker-node.js /var/tmp/doppler-node-qualification.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The probe requires a physical AMD adapter, disables network acquisition, checks"}
+{"type":"text","text":"the frozen reranker oracle, destroys and reopens the device, and rejects the"}
+{"type":"text","text":"preserved revoked release and rollback. It evaluates release policy using the"}
+{"type":"text","text":"current clock and the explicit retained-use record, and copies the checkpoint"}
+{"type":"text","text":"ledger into its new attempt directory. It does not mutate the input ledger."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Installed browser application qualification"}
+{"type":"break"}
+{"type":"text","text":"Write `/var/tmp/doppler-browser-qualification.json` with:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"applicationDir\": \"/var/tmp/doppler-replay/retained/application\","}
+{"type":"code","text":"  \"fixturePath\": \"/var/tmp/doppler-replay-source/tests/fixtures/document-search-unseen.json\","}
+{"type":"code","text":"  \"outputDir\": \"/var/tmp/doppler-browser-qualification\","}
+{"type":"code","text":"  \"temporaryDirectory\": \"/var/tmp\","}
+{"type":"code","text":"  \"launchArgs\": ["}
+{"type":"code","text":"    \"--enable-unsafe-webgpu\", \"--enable-webgpu-developer-features\","}
+{"type":"code","text":"    \"--disable-dawn-features=disallow_unsafe_apis\", \"--ignore-gpu-blocklist\","}
+{"type":"code","text":"    \"--use-angle=vulkan\", \"--enable-features=Vulkan\", \"--disable-vulkan-surface\","}
+{"type":"code","text":"    \"--enable-precise-memory-info\""}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"requiredVendor\": \"amd\","}
+{"type":"code","text":"  \"timeoutMs\": 1800000,"}
+{"type":"code","text":"  \"recovery\": true"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/qualify-document-search.js /var/tmp/doppler-browser-qualification.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Run Node and browser physical probes sequentially. The browser probe installs"}
+{"type":"text","text":"the retained application and actual models, explicitly accepts retained use,"}
+{"type":"text","text":"checks the frozen six-query corpus and BM25 incumbent, then closes the browser"}
+{"type":"text","text":"and server and repeats search offline. Recovery includes cancellation, quota"}
+{"type":"text","text":"exhaustion, corrupted artifact repair, incompatible-index rebuilding, and"}
+{"type":"text","text":"physical device loss. These are scoped AMD Node/Chromium results; Bun, generation,"}
+{"type":"text","text":"other devices, and external adoption require their own evidence."}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"doppler.repository-tooling. Intent: preserved."}
+{"type":"field","key":"Acceptance evidence","space":" ","value":"retained restoration and installed qualification receipts."}
+{"type":"field","key":"Boundary effects","space":" ","value":"none; application activation and compiler/runtime ownership"}
+{"type":"text","text":"remain explicit."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Rebuild retained application assets without signing custody"}
+{"type":"break"}
+{"type":"text","text":"Later repository tooling supports `models: null` in"}
+{"type":"text","text":"`tools/build-document-search-app.js`, with `previousApplicationDir` pointing to"}
+{"type":"text","text":"the reconstructed `retained/application` directory. Keep its `search` and"}
+{"type":"text","text":"`storage` settings unchanged, select the installed package bundle, and declare"}
+{"type":"text","text":"the desired `loading.maxRetainedArtifactBytes` explicitly. The builder verifies"}
+{"type":"text","text":"the signed Capsules and every artifact, preserves their release events and"}
+{"type":"text","text":"checkpoints, and rebuilds the application cache manifest. It requires the same"}
+{"type":"text","text":"application program. A changed program or model release needs its own reviewed"}
+{"type":"text","text":"release workflow; this retained-model mode cannot sign or promote it."}
+{"type":"break"}
+{"type":"text","text":"This mode permits an independently reproduced retention experiment using only"}
+{"type":"text","text":"the public reconstruction bundle. Unlimited retention remains the default."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Separately qualified Bun lane"}
+{"type":"break"}
+{"type":"text","text":"The [Bun acceptance receipt](../reports/inference-coverage/20260907-bun/acceptance.json)"}
+{"type":"text","text":"binds signed Qwen reranking, source-reference comparisons, device recovery and"}
+{"type":"text","text":"release denials to Bun 1.3.10, the retained runtime archive and physical AMD"}
+{"type":"text","text":"Radeon 8060S hardware. It does not qualify generation or another device."}
+{"type":"break"}
+{"type":"text","text":"After reconstructing the public baseline and installing its documented consumer,"}
+{"type":"text","text":"extract the adjacent Bun `evidence.tar.gz` into a new directory. The archive"}
+{"type":"text","text":"includes the exact executed `qualifier-source.js`; its hash matches the receipt."}
+{"type":"text","text":"Rebind `config.json` to the reconstructed paths and a new output directory, then"}
+{"type":"text","text":"run `bun qualifier-source.js config.json`. The original configuration and receipt"}
+{"type":"text","text":"remain provenance. The newer repository qualifier shares checkpoint and cleanup"}
+{"type":"text","text":"helpers, so its source hash differs from this retained historical execution."}

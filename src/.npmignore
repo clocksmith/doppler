@@ -4,8 +4,10 @@
 **/*.md
 debug/reference/
 gpu/kernels/codegen/
+catscan.json
 cli/argument-contract.d.ts
 cli/browser-report-output.d.ts
+cli/catscan.json
 cli/cli-model-resolution.d.ts
 cli/cli-output.d.ts
 cli/commands/bundle.d.ts
@@ -22,11 +24,14 @@ cli/serve/capsule-http.js
 cli/serve/prefix-cache.d.ts
 cli/serve/receipt.d.ts
 client/capsule-host.browser.d.ts
+client/catscan.json
 client/compat.browser.d.ts
 client/doppler-api.browser.d.ts
 client/doppler-registry.d.ts
+client/electron/catscan.json
 client/failure-taxonomy.d.ts
 client/fault-injection.d.ts
+client/model-host/catscan.json
 client/model-host/layer-projection.d.ts
 client/model-host/model-evidence.d.ts
 client/model-host/privacy-receipt.d.ts
@@ -49,6 +54,7 @@ config/capsule/capsule-serve.d.ts
 config/capsule/capsule-serve.js
 config/capsule/capsule-v0-trusted-signers.d.ts
 config/capsule/capsule-v0-trusted-signers.js
+config/catscan.json
 config/choice-scoring-reference.d.ts
 config/dtype-transition-contract.d.ts
 config/embedding-reference.d.ts
@@ -234,6 +240,7 @@ config/transforms/execution-graph/validation.d.ts
 config/wgsl-language-contract.d.ts
 converter/artifact-identity.d.ts
 converter/attention-window.d.ts
+converter/catscan.json
 converter/chronos-bolt-graph.d.ts
 converter/chronos-bolt-graph.js
 converter/conversion-plan.d.ts
@@ -289,6 +296,7 @@ converter/tokenizer-contract.d.ts
 converter/tokenizer-manifest.d.ts
 converter/tokenizer-special-tokens.d.ts
 converter/w8a8-quantizer.d.ts
+debug/catscan.json
 debug/perf-guards.d.ts
 debug/pipeline-config.d.ts
 experimental/adapters/adapter-registry.d.ts
@@ -323,6 +331,7 @@ experimental/browser/tensor-source-file.d.ts
 experimental/browser/tensor-source-file.js
 experimental/browser/tensor-source-http.d.ts
 experimental/browser/tensor-source-http.js
+experimental/catscan.json
 experimental/diffusion/config/expansion-lanes.json
 experimental/diffusion/image-regression.d.ts
 experimental/diffusion/image-regression.js
@@ -492,6 +501,7 @@ experimental/turboquant/codebook.d.ts
 formats/absolute-url.d.ts
 formats/array-buffer.d.ts
 formats/canonical-hash.d.ts
+formats/catscan.json
 formats/clone-json.d.ts
 formats/contract-validation.d.ts
 formats/deep-freeze.d.ts
@@ -511,6 +521,7 @@ formats/paged-source-reader.d.ts
 formats/plain-object.d.ts
 formats/q4k-dequant.d.ts
 formats/qwen4-exp-source-contracts.d.ts
+formats/rdrr/catscan.json
 formats/rdrr/fp8-contract.d.ts
 formats/rdrr/fp8-storage.d.ts
 formats/rdrr/q4_0-storage.d.ts
@@ -527,6 +538,7 @@ formats/tflite/types.d.ts
 formats/tokenizer/types.d.ts
 formats/tokenizer/types.js
 gpu/buffer-identity.d.ts
+gpu/catscan.json
 gpu/chunked-upload.d.ts
 gpu/constant-buffer.d.ts
 gpu/device-bindings.d.ts
@@ -576,6 +588,7 @@ gpu/kernels/backward/softmax_backward.d.ts
 gpu/kernels/backward/upsample2d_backward.d.ts
 gpu/kernels/bind-group-validation.d.ts
 gpu/kernels/cast.d.ts
+gpu/kernels/catscan.json
 gpu/kernels/causal_conv1d_silu.d.ts
 gpu/kernels/channel-gain.d.ts
 gpu/kernels/check-finiteness-f32.d.ts
@@ -700,6 +713,7 @@ gpu/recorder-timestamps.d.ts
 gpu/submit-probe.d.ts
 index-browser.d.ts
 index-browser.js
+inference/catscan.json
 inference/choice-scoring.d.ts
 inference/execution-backend-contract.d.ts
 inference/execution-backend-contract.js
@@ -709,6 +723,7 @@ inference/kv-cache/mixed-row-journal.d.ts
 inference/kv-cache/update.d.ts
 inference/pipelines/audio/index.d.ts
 inference/pipelines/audio/mel.d.ts
+inference/pipelines/catscan.json
 inference/pipelines/context.d.ts
 inference/pipelines/diffusion-gemma/config.d.ts
 inference/pipelines/diffusion-gemma/config.js
@@ -774,6 +789,7 @@ inference/pipelines/text/attention/rmsnorm-fusion-gate.d.ts
 inference/pipelines/text/attention/rope-observation.d.ts
 inference/pipelines/text/attention/types.d.ts
 inference/pipelines/text/attention/window-shaders.d.ts
+inference/pipelines/text/catscan.json
 inference/pipelines/text/config/config-components.d.ts
 inference/pipelines/text/config/model-geometry.d.ts
 inference/pipelines/text/config/normalization.d.ts
@@ -956,6 +972,7 @@ inference/tokenizers/bundled/merge.d.ts
 inference/tokenizers/bundled/normalizer.d.ts
 inference/tokenizers/bundled/registry.d.ts
 inference/tokenizers/sentencepiece.d.ts
+loader/catscan.json
 loader/dtype-utils.d.ts
 loader/embedding-limit-preflight.d.ts
 loader/embedding-loader.d.ts
@@ -994,10 +1011,12 @@ loader/tensors/w8a8-loader.d.ts
 loader/weight-downcast.d.ts
 memory/address-table.d.ts
 memory/buffer-pool/readback.d.ts
+memory/catscan.json
 memory/device-residency.d.ts
 memory/ordered-reuse.d.ts
 memory/sequence-retirement.d.ts
 rules/capability-transform-resolver.d.ts
+rules/catscan.json
 rules/converter/execution.rules.json
 rules/converter/tensor-roles.rules.json
 rules/converter/tokenizer.rules.json
@@ -1063,6 +1082,7 @@ rules/tooling/command-runtime.rules.json
 storage/artifact-range-loaders.d.ts
 storage/backend-selection.d.ts
 storage/backends/opfs-range-worker.d.ts
+storage/catscan.json
 storage/download-types.d.ts
 storage/download/http-contract.d.ts
 storage/download/http-transport.d.ts
@@ -1105,6 +1125,7 @@ tooling/browser-harness/suite-summary.d.ts
 tooling/browser-harness/timing-diagnostics.d.ts
 tooling/capsule-v2.d.ts
 tooling/capsule.d.ts
+tooling/catscan.json
 tooling/command-api-constants.d.ts
 tooling/command-api-family-normalizers.d.ts
 tooling/command-request-normalization.d.ts

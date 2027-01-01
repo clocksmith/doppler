@@ -1,0 +1,41 @@
+{"type":"document","version":1,"sha256":"2a79c94f9706a1c352bc8d7a8b9f6f189913994fdfb051f3870a061dacc2ade2","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Kernel Review Checklist"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"WGSL (`*.wgsl`)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Data Layout**: JavaScript and WGSL must agree on every field's offset and on the struct's size."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`npm run kernels:uniforms:check` compares both for registry kernels. Compare by hand when a shader loads outside the registry."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"The total size does not have to be a multiple of 16: `Uniforms` in `attention.wgsl` takes 76 bytes."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`vec3` is NOT allowed in buffers (`npm run style:guides:check` enforces it)."}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Naming**:"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Constants: `UPPER_SNAKE_CASE` (e.g., `WORKGROUP_SIZE`)."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Functions/Vars: `snake_case`."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Structs: `PascalCase`."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Kernel operation IDs, variant IDs, WGSL filenames, and entry points are registry-owned. Use `src/config/kernels/registry.json` and `npm run kernels:registry:check`; do not apply a separate suffix grammar in review."}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Overrides vs Uniforms**:"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Use `override` for values known at pipeline creation (dims, workgroup size, flags that change topology)."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Use `uniform` ONLY for values that change per-dispatch (seq values, dynamic offsets)."}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Bounds Checks**: All global memory access must be bounds-checked or proven safe."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`if (idx >= u.seq_len * HIDDEN_SIZE) return;`"}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Workgroup Size**: Must be an `override` constant, NOT hardcoded (unless truly invariant)."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`@workgroup_size(WORKGROUP_SIZE, 1, 1)`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"JavaScript (`*.js`)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Checked Types**: Public definitions belong in `.d.ts`; a module listed as"}
+{"type":"text","text":"    unchecked in `tools/policies/source-type-debt.json` may not contain implementation type"}
+{"type":"text","text":"    annotations, as required by the canonical JavaScript style guide. Verify source typechecking."}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Config as Code**:"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"No inline `if (isDecode) ...` for kernel variant strings. Use `src/rules/*.json`."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"No hardcoded magic numbers for block sizes. Import from `quantization-constants.js`."}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Pipeline Caching**:"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Must cache pipelines using a key derived from all constants."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Do NOT call `createComputePipeline` on every frame."}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Uniform Layout**:"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"JS `UNIFORM_LAYOUT` object must match WGSL struct layout exactly."}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"Explicit `_pad` fields must be written as 0."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"TypeScript Definitions (`*.d.ts`)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Completeness**: Every JS function exported must have a TS signature."}
+{"type":"item","indent":"","marker":"-","space":" ","check":" ","gap":" ","text":"**Interfaces**: define `KernelUniforms` and `KernelConstants` interfaces."}

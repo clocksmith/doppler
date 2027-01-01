@@ -1,0 +1,53 @@
+{"type":"document","version":1,"sha256":"522f571f432d424db496668ad0fb8dcdf29b6a65f5565e62dca917d30aa6452b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 9B M3 provisioning receipt"}
+{"type":"break"}
+{"type":"text","text":"> Superseded by [qwen35-9b-metal-status.md](qwen35-9b-metal-status.md) (2026-07-14 reversal of the mixed-Q4 rejection)."}
+{"type":"break"}
+{"type":"text","text":"The pinned mixed-Q4_K candidate is provisioned locally with exact content"}
+{"type":"text","text":"identity. The accepted F16 control and V11 GRPO adapter are not yet provisioned"}
+{"type":"text","text":"on this host because the AMD machine still rejects SSH authentication. The F16"}
+{"type":"text","text":"control was provisioned later the same day; see"}
+{"type":"text","text":"[F16 control availability](qwen35-9b-metal-status.md#f16-control-availability-on-the-m3-host)."}
+{"type":"break"}
+{"type":"text","text":"Machine-readable evidence is in"}
+{"type":"text","text":"[`qwen35-9b-metal-provisioning-2026-07-12.json`](./qwen35-9b-metal-provisioning-2026-07-12.json)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Exact local artifact"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model: `qwen-3-5-9b-q4k-ehaf16`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source revision: `c202236235762e1c871ad0ccb60c8ee5ba337b9a`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shards: `132`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shard bytes: `8,824,455,680`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shard-set and weight-pack hashes: see [canonical status](qwen35-9b-metal-status.md#fixed-identities)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"conversion config: `src/config/conversion/qwen3/qwen-3-5-9b-q4k-ehaf16.json`"}
+{"type":"break"}
+{"type":"text","text":"The matching conversion requires all six recurrent exclusions:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`linear_attn.conv1d.weight`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`linear_attn.in_proj_a.weight`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`linear_attn.in_proj_b.weight`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`linear_attn.in_proj_qkv.weight`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`linear_attn.in_proj_z.weight`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`linear_attn.out_proj.weight`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Preserved negative evidence"}
+{"type":"break"}
+{"type":"text","text":"Three earlier outcomes remain in the JSON receipt:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"The M3 F16 reconstruction matched the pinned tensor count and byte size but"}
+{"type":"text","text":"   not its shard-set or weight-pack identity, so it is rejected as the control."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"The first Q4 reconstruction exactly reproduced the checked-in 97-shard"}
+{"type":"text","text":"   all-Q4 rejected ablation."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Keeping only the three large recurrent projections in F16 produced 132"}
+{"type":"text","text":"   shards but was exactly `10,174,464` bytes short. That deficit identified the"}
+{"type":"text","text":"   three original recurrent exclusions that also had to remain F16."}
+{"type":"break"}
+{"type":"text","text":"No failed conversion was relabeled as accepted, and no artifact was selected by"}
+{"type":"text","text":"size alone."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claim boundary"}
+{"type":"break"}
+{"type":"text","text":"This receipt proves source and mixed-Q4 artifact identity only. It does not prove"}
+{"type":"text","text":"base-model inference correctness, adapter inference correctness, runtime"}
+{"type":"text","text":"performance, or any training improvement. Doppler V12 training was not run or"}
+{"type":"text","text":"modified."}

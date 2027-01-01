@@ -403,7 +403,7 @@ physical GPU (Apple metal-3) on 2026-10-14; receipts are in
 - Rule-based kernel selection and registry `normGateActivation` metadata fail
   closed when a kernel's gate activation differs from the manifest's.
 
-The contract is in `docs/conversion-runtime-contract.md`. The CPU reference
+The contract is in `docs/conversion-runtime-contract.doc.jsonl`. The CPU reference
 (`tests/kernels/recurrent-reference.js`) computes both gates, and its test
 checks the sigmoid gate against this receipt's `normGate` and the pinned
 `modeling_qwen4_exp.py`.
@@ -486,7 +486,7 @@ The CPU expert execution reference is now in place at full geometry (MoE block a
    learned weights.
 4. License suitability: the checkpoint files are under the Qwen Community
    License 1.0 and the nine Transformers files under Apache-2.0
-   ([source/LICENSES.md](source/LICENSES.md)). Qwen's clause 2: "If the
+   ([source/LICENSES.doc.jsonl](source/LICENSES.doc.jsonl)). Qwen's clause 2: "If the
    licensee or any of its affiliates conducts a Model as a Service or AI Work
    Assistant business, the licensee shall obtain a separate license from Qwen
    before Using the Software or its derivative works for any commercial

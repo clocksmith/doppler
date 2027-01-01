@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Benchmark System",
+  "intro": "Component: `doppler.benchmarks`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Doppler Repository](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Produce reproducible measurements whose workload, identity, timing scope, and claim status are explicit."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns benchmark workload contracts, measurement orchestration, normalization, and retained results.\n- Does not own runtime correctness, model support promotion, or application-level quality policy."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Doppler benchmarks, cross-engine comparisons, runners, fixtures, and result artifacts."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Benchmark methodology](../docs/benchmark-methodology.doc.jsonl) and exact runtime/artifact identities.\n- Output: Normalized measurements and comparison evidence under [vendor results](vendors/results)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Compared lanes perform declared comparable work.\n- Correctness and timing scope are visible before performance claims are allowed.\n- Failed, diagnostic, and throughput-only runs cannot silently become claimable."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Benchmark schemas and committed fixtures validate through the declared package checks.\n- Evidence: [vendor benchmark fixtures](vendors/fixtures)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Declaring broad product support from one machine, shape, or isolated measurement."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

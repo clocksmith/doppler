@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Tensor Loader",
+  "intro": "Component: `doppler.runtime-source.loader`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Materialize validated artifact tensors into runtime-owned CPU and GPU representations with bounded memory behavior."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns shard/tensor loading coordination, dtype materialization, dequantization, caching, and loader resource lifecycle.\n- Does not own manifest facts, storage backend policy, or inference selection."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Model loaders, tensor loaders, shard resolution, load-time caches, and weight preparation."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Validated [RDRR contracts](../formats/rdrr/catscan.json), storage contexts, and resolved loading policy.\n- Output: Loaded weights and explicit load timing through the [Doppler loader](doppler-loader.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Loader code never mutates inference configuration.\n- Materialized dtype and source transforms remain inspectable.\n- Partial loads and failures clean up owned resources.\n- Partition allocations are validated against the manifest before materializing\n  assigned layers at their original indices. Tied endpoint weights remain\n  explicit shared dependencies. Layer selection does not imply selective shard\n  acquisition: verification of shared artifacts is accounted for separately."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Loader, dequantization, shard, memory, and failure-path tests pass.\n- Evidence: [loader tests](../../tests/loader)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Choosing model behavior or hiding missing tensors with runtime defaults."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

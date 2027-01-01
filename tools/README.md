@@ -1,6 +1,6 @@
 # Repository tooling
 
-Owner: `doppler.repository-tooling`, defined in [CATSCAN.md](CATSCAN.md).
+Owner: `doppler.repository-tooling`, defined in [catscan.json](catscan.json).
 Maintainers review changes to its checks, generators and evidence handling.
 Shipped command implementations belong in `src/tooling/`; repository automation
 belongs here. Runtime imports into `tools/` fail the architecture gate. The

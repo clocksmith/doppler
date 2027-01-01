@@ -1,0 +1,109 @@
+{"type":"document","version":1,"sha256":"bd547ed5fbfed4f7215bcebbd9c5e54bce7552fd694a67100e8c39d69c24efdc","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Getting Started"}
+{"type":"break"}
+{"type":"text","text":"Doppler is a JavaScript library for local model execution through WebGPU."}
+{"type":"text","text":"Start with a published package and an obtainable model; model preparation,"}
+{"type":"text","text":"qualification, and benchmarking are separate engineering workflows."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Published first run"}
+{"type":"break"}
+{"type":"text","text":"This guide pins `dopplerx@0.3.1`. Notes for each version are in the"}
+{"type":"text","text":"[changelog](../CHANGELOG.md); published versions are in the"}
+{"type":"text","text":"[npm package history](https://www.npmjs.com/package/dopplerx?activeTab=versions)."}
+{"type":"text","text":"The pinned quickstart includes the"}
+{"type":"text","text":"`qwen3-0.8b-text` alias for the hosted Qwen 3.5 0.8B text model:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"npx --yes --package dopplerx@0.3.1 dopplerx --help"}
+{"type":"code","text":"npx --yes --package dopplerx@0.3.1 dopplerx --list-models"}
+{"type":"code","text":"npx --yes --package dopplerx@0.3.1 dopplerx --model qwen3-0.8b-text --prompt \"Describe WebGPU briefly\""}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use Node 22 (what CI and qualified runs use) and a working WebGPU provider; the"}
+{"type":"text","text":"package declares no `engines` minimum and older Node versions are untested. The published package has"}
+{"type":"text","text":"optional native provider dependencies; JavaScript does not remove host GPU,"}
+{"type":"text","text":"driver, or native installation requirements. A provider error needs an explicit"}
+{"type":"text","text":"supported configuration, not a silent CPU or cloud fallback. Browser use requires"}
+{"type":"text","text":"a WebGPU-capable browser; browser and Node qualification are separate."}
+{"type":"break"}
+{"type":"text","text":"The model needs a GPU that allows a 143,032,320-byte storage buffer binding. On a"}
+{"type":"text","text":"device limited to 128 MiB, use `--model gemma3-270m`."}
+{"type":"break"}
+{"type":"text","text":"The package's registry pins model revision"}
+{"type":"text","text":"`0a53002b31dde8448f5632f3986971c3bfcbffb8`. The seven hosted weight shards total"}
+{"type":"text","text":"424,790,720 bytes, plus tokenizer, manifest, package, and cache overhead."}
+{"type":"text","text":"This guide makes no fresh physical inference, minimum-memory, or"}
+{"type":"text","text":"offline-reopening qualification claim. See the [model evidence](model-support-matrix.md) for exact support"}
+{"type":"text","text":"scope. First execution downloads model assets. Retain required assets before"}
+{"type":"text","text":"expecting offline operation."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Package name"}
+{"type":"break"}
+{"type":"text","text":"The package was published as `doppler-gpu` up to 0.7.x (last 0.7.8) and is now"}
+{"type":"text","text":"`dopplerx`, whose version numbering restarts at 0.1. Install and import"}
+{"type":"text","text":"`dopplerx`."}
+{"type":"break"}
+{"type":"text","text":"Every `doppler-gpu` version is deprecated on npm. `doppler-gpu` 0.8.0 contains no"}
+{"type":"field","key":"runtime","space":" ","value":"it depends on `dopplerx`, re-exports each of its subpaths, and prints a"}
+{"type":"text","text":"deprecation warning on import and from its `doppler-gpu` command. It exists so"}
+{"type":"text","text":"that `npm install doppler-gpu` no longer installs the old runtime. Versions"}
+{"type":"text","text":"0.7.8 and earlier are the former runtime itself. Its source is generated into"}
+{"type":"text","text":"`packages/doppler-gpu` by `npm run forward:doppler-gpu:sync`."}
+{"type":"break"}
+{"type":"text","text":"`dopplerx` still ships a `doppler-gpu` command for the quickstart; it is kept for"}
+{"type":"text","text":"old scripts and will be removed in a later release. Models downloaded under the"}
+{"type":"text","text":"former cache directory, `~/.cache/doppler-gpu/models`, are moved to"}
+{"type":"text","text":"`~/.cache/dopplerx/models` the first time they are used. Older text that names"}
+{"type":"text","text":"`doppler-gpu` versions or subpaths describes the former package."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Embed the published compatibility path"}
+{"type":"break"}
+{"type":"text","text":"Install the exact release:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"npm install --save-exact dopplerx@0.3.1"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The shortest embedding path is `dopplerx/compat`, the manifest-loading"}
+{"type":"text","text":"[compatibility facade](api/compat.md). It is tier `experimental` in the"}
+{"type":"text","text":"[subsystem support matrix](subsystem-support-matrix.md); the primary"}
+{"type":"text","text":"application surface is the [signed Run API](api/root.md) (`dopplerx/host`),"}
+{"type":"text","text":"which opens signed Capsules under application-supplied trust."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { dr } from 'dopplerx/compat';"}
+{"type":"code","text":""}
+{"type":"code","text":"const session = await dr.open('qwen3-0.8b-text');"}
+{"type":"code","text":"try {"}
+{"type":"code","text":"  console.log(await session.generate('Describe WebGPU briefly'));"}
+{"type":"code","text":"} finally {"}
+{"type":"code","text":"  await session.close();"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Keep sessions open across requests when appropriate and close them at"}
+{"type":"text","text":"application shutdown. The [signed Run API](api/root.md), [choice scoring](api/choice-scoring.md), and"}
+{"type":"text","text":"[resident partitions](distribution/resident-partition-execution.md) have their"}
+{"type":"text","text":"own version, model, and host qualification boundaries. Consult those contracts"}
+{"type":"text","text":"before using them. Applications own prompts, policy, trust, updates, and"}
+{"type":"text","text":"presentation; Doppler owns loading and execution lifecycle."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retained search starter"}
+{"type":"break"}
+{"type":"text","text":"The [0.1.1 search starter](../examples/document-search/README.md) demonstrates"}
+{"type":"text","text":"embedding/reranking with resident sessions and application-owned indexing. Its"}
+{"type":"text","text":"fresh-install signed eligibility ended September 28, 2026, 00:55:40.930 UTC."}
+{"type":"text","text":"Treat it as a versioned example until metadata and delivery are renewed; do not"}
+{"type":"text","text":"change signed historical bytes or imply that existing installed acceptance"}
+{"type":"text","text":"qualifies fresh installation. Its [Node guide](../examples/document-search/NODE.md)"}
+{"type":"text","text":"and [retained receipts](../artifacts/document-search-maintenance-2026-09-26/README.md)"}
+{"type":"text","text":"have separate host scopes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Next steps"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[API index](api/index.md): select operations qualified for your model and host."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Current priorities](../README.md#current-priorities): one maintained implementation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Engineering workflows](developer-guides/library-engineering-workflows.md):"}
+{"type":"text","text":"  repository setup, conversion, verification, and benchmark commands."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Operations](operations.md): diagnostics and failure handling."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Performance and sizing](performance-sizing.md): measured limits and host requirements."}

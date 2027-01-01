@@ -1,0 +1,104 @@
+{"type":"document","version":1,"sha256":"fdd1092235ea7b9786c89870a2afb226b347cb98e1682d0acd6a6c8dd18bd514","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"doppler-gpu 0.7.1 handoff (for D and B)"}
+{"type":"break"}
+{"type":"field","key":"Owner","space":" ","value":"E's lane, Doppler runtime correctness. Written 2026-11-11."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Package identity"}
+{"type":"break"}
+{"type":"columns","cells":[" Field "," Value "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Version "," `0.7.1` "]}
+{"type":"row","cells":[" Source commit "," `ca051fdaa9e47267fb57c8ff2c5a7c0b45e5ea47` on `main` "]}
+{"type":"row","cells":[" Tarball shasum "," `7aa6fad5e23c1e21b55dd3bc6d89a24e5fd426e5` "]}
+{"type":"row","cells":[" Integrity "," `sha512-nsg0sPBzUaG1tSI3+GoPtV6PIf4iV9gFtHSI77H1WPMPyNWbJ3OyQde5URb8NlRP0asR7B39y/y1nAk2fqi28Q==` "]}
+{"type":"row","cells":[" Size "," 3,694,298 packed, 15,759,031 unpacked, 1,933 files "]}
+{"type":"row","cells":[" Delta vs published 0.7.0 "," [package-audit.json](package-audit.json) "]}
+{"type":"break"}
+{"type":"text","text":"Before relying on the npm copy, confirm it was published. Then check"}
+{"type":"text","text":"`npm view doppler-gpu@0.7.1 dist.integrity` against the integrity above."}
+{"type":"text","text":"`0.7.0` bytes on npm are unchanged."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What changed"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Gate sigmoid (`c1e4e8c0`).** `sigmoid_gated_add_f32.wgsl` and the"}
+{"type":"text","text":"   `moe_shared_slot_*` kernels now match `silu.wgsl`, with no input clamp."}
+{"type":"text","text":"   Affects the Qwen shared-expert path and the Qwen 3.6 35B-A3B q4_0"}
+{"type":"text","text":"   profiles. Evidence: `tests/gpu/sigmoid-gated-add-gpu.test.js` (maxAbs 0),"}
+{"type":"text","text":"   `tests/kernels/silu-unclamped-physical.test.js`, and the gate-isolation"}
+{"type":"text","text":"   check in `tests/gpu/native-cooperative-shared-slot-gpu.test.js` (all four"}
+{"type":"text","text":"   shared-slot variants, max relative error 8.6e-8, allowance 1.9e-6), all on"}
+{"type":"text","text":"   Apple M3."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Budgeted memory (`6151f28b`).** Under `configureDeviceMemoryBudget`, a new"}
+{"type":"text","text":"   generation's first prefill retires idle pooled buffers after confirmed GPU"}
+{"type":"text","text":"   completion. Evidence: `tests/memory/retire-idle-under-device-budget.test.js`"}
+{"type":"text","text":"   and the measurements below."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Selective activity capture (`e56cf5d6`).** Opt-in"}
+{"type":"text","text":"   `model.inspect.generate(prompt, { capture })`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"For D: the fleet's long-prompt memory failure on bee"}
+{"type":"break"}
+{"type":"text","text":"Reproduced on the M3 with bee's exact model bytes (manifest"}
+{"type":"text","text":"`sha256:a0dc69e9…`, identical shards), KV 2048, and bee's budget of"}
+{"type":"text","text":"6,442,450,944 bytes. Six back-to-back prompts of"}
+{"type":"text","text":"1,666 / 1,200 / 1,666 / 900 / 1,666 / 2,000 tokens:"}
+{"type":"break"}
+{"type":"columns","cells":[" Runtime "," Result "," Peak "," Steady between requests "]}
+{"type":"alignment","cells":[" --- "," --- "," ---: "," ---: "]}
+{"type":"row","cells":[" 0.7.0, manifest default (async, 2 chunks in flight) "," request 3 rejected "," – "," – "]}
+{"type":"row","cells":[" 0.7.0 + `prefillChunkSubmitMode: \"sync\"` "," all pass "," 5.59 GB "," 2.50 → 3.16 GB, creeping "]}
+{"type":"row","cells":[" 0.7.1, manifest default "," 2,000-token request rejected "," – "," – "]}
+{"type":"row","cells":[" **0.7.1 + `prefillChunkSubmitMode: \"sync\"`** "," **all pass** "," **4.40 GB** "," **≤ 2.6 GB** "]}
+{"type":"break"}
+{"type":"text","text":"`prefillMaxInFlightChunks: 1` measured the same as sync. Prefill time does"}
+{"type":"field","key":"not change","space":" ","value":"2,000 tokens take about 20.5 s with sync and 20.9 s with async."}
+{"type":"break"}
+{"type":"text","text":"Fleet actions (D's decision and deployment):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Runtime:** move bee to `doppler-gpu@0.7.1`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Config:** add `\"prefillChunkSubmitMode\": \"sync\"` under"}
+{"type":"text","text":"  `loadOptions.runtimeConfig.inference.session` for `qwen-3-5-2b-q4k-ehaf16`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Admission (separate issue):** Valera's full-envelope prompt (about"}
+{"type":"text","text":"  1,636–1,645 tokens before the chat template) plus `max_output_tokens: 512`"}
+{"type":"text","text":"  exceeds `maxSeqLen` 2048. Cap output to the remaining context, or reject"}
+{"type":"text","text":"  before dispatch. Per-candidate prompts (about 1,070 tokens, outputs 38–76)"}
+{"type":"text","text":"  fit."}
+{"type":"break"}
+{"type":"field","key":"Not measured","space":" ","value":"bee itself (AMD integrated GPU on Windows), cancellation"}
+{"type":"text","text":"behavior, and load time on bee. Load time on the M3 was 14.6 s."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"For B: Observatory preview"}
+{"type":"break"}
+{"type":"text","text":"0.7.1 is a candidate runtime for the preview; nothing is promoted"}
+{"type":"text","text":"automatically. Qualify the preview against 0.7.1 separately. Selective"}
+{"type":"text","text":"capture ships in 0.7.1."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Limits"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Flash-Next (Qwen 3.8) is not qualified.** The 2,187-token `inventory`"}
+{"type":"text","text":"  prompt fails the unchanged full-logit gate: 30,664 violations against the"}
+{"type":"text","text":"  F32 CPU reference and 30,729 against an F64-widened reference. The two CPU"}
+{"type":"text","text":"  references agree within the gate. The remaining owner is the GPU's"}
+{"type":"text","text":"  accumulated rounding in Layers 0–24, which flips a near-tied Layer-24"}
+{"type":"text","text":"  expert. No fix is claimed. See"}
+{"type":"text","text":"  [../flash-next-reference-controls-20261110/](../flash-next-reference-controls-20261110/README.md)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Single host.** The physical checks ran on Apple M3 (Metal) only. AMD,"}
+{"type":"text","text":"  Windows and browser surfaces were not re-qualified for 0.7.1."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Pre-existing failures.** Six tests fail identically on `dc81876c` (one"}
+{"type":"text","text":"  assertion, five time out at 400 s), and 19 digest drifts sit in tracked"}
+{"type":"text","text":"  `models/local` manifests. Both predate this work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Replay"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"git checkout ca051fda"}
+{"type":"code","text":"node tests/gpu/sigmoid-gated-add-gpu.test.js"}
+{"type":"code","text":"node tests/kernels/silu-unclamped-physical.test.js"}
+{"type":"code","text":"node tests/gpu/native-cooperative-shared-slot-gpu.test.js"}
+{"type":"code","text":"node tests/memory/retire-idle-under-device-budget.test.js"}
+{"type":"code","text":"npm run public:boundaries:check && npm run package:smoke"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The memory measurement uses a whole-model `createPipeline` with"}
+{"type":"text","text":"`configureDeviceMemoryBudget({ maxBytes: 6442450944 })`, the session config"}
+{"type":"text","text":"above, and `generateTokens` with `maxTokens: 1` over the listed prompt"}
+{"type":"text","text":"lengths, reading `inspectDeviceMemory()` after each request."}

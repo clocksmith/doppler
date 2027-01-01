@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Model Catalog",
+  "intro": "Component: `doppler.model-catalog`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Doppler Repository](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Govern the exact model identities and lifecycle facts that Doppler can resolve, qualify, and expose."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns catalog metadata, logical model records, artifact references, classification, and promotion lifecycle state.\n- Does not own runtime execution semantics, source checkpoint behavior, or claims unsupported by receipts."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Canonical model catalog data, target inventories, taxonomy, and adapter catalog metadata."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Artifact identities, qualification receipts, hosted locations, and [model taxonomy](model-type-taxonomy.json).\n- Output: [Canonical model catalog](catalog.json) and generated public registry inputs."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Logical identity and resolved artifact identity remain distinct.\n- Published availability and verified support are separate states.\n- Runtime mirrors cannot silently rewrite catalog facts."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- `npm run artifact:contract:check` and catalog checks pass.\n- Evidence: [catalog contract tests](../tests/config)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Maximizing catalog size or treating conversion existence as product support."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Shipped Source",
+  "intro": "Component: `doppler.runtime-source`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Doppler Repository](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Implement Doppler's shipped JavaScript and WGSL contracts with explicit policy resolution and deterministic ownership."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns package runtime behavior, public source entrypoints, execution mechanisms, and source-level contracts.\n- Does not own repository-only automation, benchmark claim policy, or application orchestration."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Code and checked-in runtime assets shipped from `src/`."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Advanced tooling exports immutable registry constructors and explicit debug installation; the minimal runtime facade remains unchanged.\n\n- Input: [Architecture](../docs/architecture.doc.jsonl), manifests, runtime policy, and command requests.\n- Output: [Root package facade](index.js), tooling slices, and executed model results with receipts."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- JSON owns behavior policy, JavaScript owns orchestration, and WGSL owns math.\n- Public facades delegate rather than acquire hidden execution semantics.\n- The explicit `dopplerx/partitions` entry exposes model allocation and\n  activation contracts. The minimal Capsule root remains independent of those\n  helpers; neither entry alone qualifies distributed execution.\n- Missing required runtime choices fail before dispatch."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Source architecture, browser imports, type checks, and unit tests pass.\n- Evidence: [integration tests](../tests/integration)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Repository governance scripts, product copy, and undeclared fallback behavior."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

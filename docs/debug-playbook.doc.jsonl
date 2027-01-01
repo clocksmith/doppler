@@ -1,0 +1,79 @@
+{"type":"document","version":1,"sha256":"1d0019038e66a70cdc9c3de0067f5b6a485893379b87919fb09f8aee0b6f69f7","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Debug Playbook"}
+{"type":"break"}
+{"type":"text","text":"How to read the results of the inference debug ladder for inference regressions,"}
+{"type":"text","text":"incoherent output, and conversion-vs-runtime triage."}
+{"type":"break"}
+{"type":"text","text":"The ladder itself (failure classes, trusted reference, boundary order, quantized"}
+{"type":"text","text":"control, conversion completion) is canonical in"}
+{"type":"text","text":"[Inference Debug Protocol](agents/debug-protocol.md). This page adds the"}
+{"type":"text","text":"interpretation for each step. Its goal is the shortest path to the first"}
+{"type":"text","text":"divergent boundary."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Classification"}
+{"type":"break"}
+{"type":"text","text":"Use the protocol's failure classes. Do not mix categories until the current one"}
+{"type":"text","text":"is either confirmed or ruled out."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Trusted reference"}
+{"type":"break"}
+{"type":"text","text":"In addition to the protocol's capture list, record the deterministic sampling"}
+{"type":"text","text":"tuple. Without the full set you do not yet have a stable comparison target."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Reading boundary diffs"}
+{"type":"break"}
+{"type":"text","text":"Compare the same token in the protocol's boundary order and stop at the first"}
+{"type":"text","text":"divergence:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"divergence before RoPE usually points to weight loading, dequantization, tensor layout, or matmul"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"divergence after RoPE but before attention output usually points to RoPE application or masking"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"divergence only after attention output points to residual/FFN/downstream path"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Reading the quantized-model control split"}
+{"type":"break"}
+{"type":"text","text":"The protocol's F16 or source-precision control tells a quantized-path issue from"}
+{"type":"text","text":"a shared one. It is required before claiming a Q4K-specific or runtime-wide bug."}
+{"type":"field","key":"One more pattern","space":" ","value":"if embeddings and post-input-norm match but Q/K/V diverge,"}
+{"type":"text","text":"look at the projection weight path, the dequant path, or matmul dispatch."}
+{"type":"break"}
+{"type":"text","text":"The protocol's rule about matched boundaries applies further down too. Once"}
+{"type":"text","text":"post-input-norm matches, leave RMSNorm alone and move to the next unresolved"}
+{"type":"text","text":"boundary."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Fresh conversions"}
+{"type":"break"}
+{"type":"text","text":"Work through the [conversion triage](agents/conversion-protocol.md#conversion-triage-protocol-required)"}
+{"type":"text","text":"before classifying a runtime divergence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. Required deliverables for a serious debug pass"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"failing command/config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"trusted reference values"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"first divergent boundary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"classification of likely owner (`tokenization`, `conversion`, `runtime`, `surface`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"next binary split or fix"}
+{"type":"break"}
+{"type":"text","text":"Use [debug-investigation-template.md](debug-investigation-template.md) when the investigation spans multiple iterations or agents."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"GPU phase timing diagnostics"}
+{"type":"break"}
+{"type":"text","text":"`CommandRecorder` accepts `profilePhase: 'prefill' | 'decode' | null` as explicit"}
+{"type":"text","text":"observation metadata. `setProfilePhase()` attributes subsequent passes; labels do"}
+{"type":"text","text":"not select phases. Generation recorders bind their phase at creation. Resolve once"}
+{"type":"text","text":"with `resolveProfileTimings({ groupByPhase: true, requireComplete: true })` for"}
+{"type":"text","text":"phase-to-kernel millisecond totals; unscoped passes are `unattributed`. Omitting"}
+{"type":"text","text":"`groupByPhase` preserves the existing per-kernel aggregate."}
+{"type":"break"}
+{"type":"text","text":"Timestamp profiling splits compute passes and reads query buffers. Keep these"}
+{"type":"text","text":"instrumented diagnostics separate from ordinary complete-request latency and"}
+{"type":"text","text":"throughput samples. Recorder stats expose the requested timing class, timestamp"}
+{"type":"text","text":"availability and timestamped/untimestamped pass counts, including after cleanup."}
+{"type":"text","text":"Strict resolution rejects unavailable timestamps or incomplete pass coverage;"}
+{"type":"text","text":"partial observations cannot establish a complete phase cost. Changing observation"}
+{"type":"text","text":"phase does not add passes, submits or waits to an ordinary recorder."}
+{"type":"break"}
+{"type":"text","text":"Generation profiling resolves each recorded prefill/decode segment with complete"}
+{"type":"text","text":"coverage required. Unavailable timestamps or exhausted queries fail the diagnostic"}
+{"type":"text","text":"request before a partial sum can enter the phase GPU totals. This opt-in failure"}
+{"type":"text","text":"does not affect ordinary requests. GPU pass totals exclude host orchestration,"}
+{"type":"text","text":"copies and other work outside the recorder; they are not complete-request latency."}

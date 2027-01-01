@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Configuration Contracts",
+  "intro": "Component: `doppler.runtime-source.config`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Resolve runtime policy from validated, traceable configuration contracts."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns schemas, registries, merges, profiles, support tiers, and configuration resolution.\n- Transforms live in `transforms/`; rules select them. Rig prepares; development executes declared transforms. Signed programs remain immutable.\n- Does not own numeric execution, request intent, or conversion facts after artifact materialization."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Code and assets under `src/config/`."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Invalid configuration uses shared `errors` envelopes; config retains policy authority.\n\n- Input: [Config contract](../../docs/config.doc.jsonl), manifests, runtime overlays, platform capabilities, and policy assets.\n- Output: Validated configuration, sources, and errors."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Immutable registry data and identified companion validators bind to accepted execution identity.\n\n- Required values are never recreated as hidden runtime defaults.\n- Nullable disabled state remains distinct from missing state.\n- Runtime overlays cannot silently rewrite conversion-owned facts.\n- Capsule v3 executable identity excludes release events; Capsule v2 and v3 use capsule-namespaced schemas. Pre-migration formats are rejected, never relabeled during opening.\n- Signed release history must satisfy explicit trust, time, and persisted-checkpoint policy.\n- Recipient-pinned local use may outlive managed eligibility only through an explicit acceptance record acknowledging unseen revocations. It cannot waive known denials or authorize delegation."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Config single-source, schema, merge, and contract tests pass.\n- Evidence: [configuration tests](../../tests/config)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Executing kernels or using configuration files as mutable runtime state."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

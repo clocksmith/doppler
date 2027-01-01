@@ -1,0 +1,15 @@
+{"type":"document","version":1,"sha256":"546f504d793acf623a116c2a685c264deb218cca35b9c6641a5271a0f26c52ae","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Brand Usage Policy"}
+{"type":"break"}
+{"type":"text","text":"The names \"Doppler\" and \"Doppler.js\", and related logos (the \"Project Marks\"),"}
+{"type":"text","text":"are used to identify this project."}
+{"type":"break"}
+{"type":"text","text":"This policy describes brand use expectations only. It does not represent a legal"}
+{"type":"text","text":"determination of trademark ownership, availability, or registration in any jurisdiction."}
+{"type":"break"}
+{"type":"text","text":"No trademark rights are granted under the MIT License (see [LICENSE](LICENSE))."}
+{"type":"break"}
+{"type":"field","key":"Permitted use","space":" ","value":"truthful, non-confusing referential use (for example, \"forked from Doppler\")."}
+{"type":"break"}
+{"type":"field","key":"Not permitted without written permission","space":" ","value":"use of the Project Marks in a way that implies"}
+{"type":"text","text":"endorsement, affiliation, sponsorship, or official status of your fork or product."}

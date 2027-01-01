@@ -1,0 +1,146 @@
+{"type":"document","version":1,"sha256":"6deb9eadb29fbafcfd4578558202798f31d0f194dedb5201691ddb15002549c5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Glimmer Architectural Generalization Campaign"}
+{"type":"break"}
+{"type":"field","key":"Status","space":" ","value":"`lowered-parity-investigation`"}
+{"type":"break"}
+{"type":"field","key":"Owner","space":" ","value":"Doppler Rig"}
+{"type":"break"}
+{"type":"field","key":"Role","space":" ","value":"subordinate model-generalization campaign, not a separate product line"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Muse Glimmer 30B tests whether Doppler can turn an independently designed,"}
+{"type":"text","text":"heterogeneous model into an architecture-specialized JavaScript product without"}
+{"type":"text","text":"adding model-family behavior to Runtime. It is one Glimmer product with"}
+{"type":"text","text":"independently qualified capability profiles, not three composable products."}
+{"type":"break"}
+{"type":"text","text":"Node, Electron, and browser WebGPU are separately qualified targets. Bun remains"}
+{"type":"text","text":"experimental under the existing Bun product qualification contract and cannot"}
+{"type":"text","text":"inherit Node evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current evidence boundary"}
+{"type":"break"}
+{"type":"text","text":"The canonical source-truth receipt is"}
+{"type":"text","text":"[`reports/model-ir-v2/glimmer-30b.model-ir-receipt.json`](../../reports/model-ir-v2/glimmer-30b.model-ir-receipt.json)."}
+{"type":"text","text":"It pins `meta-models/Muse-Glimmer-30B` revision"}
+{"type":"text","text":"`a4e59da52a7bc87ae7251dd5545c0dd437c44b68` and represents three components:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"text decoder;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"vision encoder;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"vision projector."}
+{"type":"break"}
+{"type":"text","text":"The source receipt remains architecture evidence and records both"}
+{"type":"text","text":"`text.generate` and `vision.encode` as `unlowered`. The later lowerability and"}
+{"type":"field","key":"semantic-lowering receipts are separate artifacts","space":" ","value":"they now admit and bind a"}
+{"type":"text","text":"Capsule-scoped `text.generate` execution candidate while preserving the source"}
+{"type":"text","text":"topology. `vision.encode` remains unlowered."}
+{"type":"break"}
+{"type":"text","text":"The deterministic"}
+{"type":"text","text":"[`text.generate` lowerability audit](../../reports/model-ir-v2/glimmer-30b.lowerability-audit.json)"}
+{"type":"text","text":"tests the source ModelIR against the generic heterogeneous-text vocabulary"}
+{"type":"text","text":"without inspecting the model name. It now reports `lowerable=true`: local and"}
+{"type":"text","text":"full attention resolve to admitted v2 lowerings and no required state kind is"}
+{"type":"text","text":"unimplemented."}
+{"type":"break"}
+{"type":"text","text":"The semantic lowering receipt binds those generic mechanisms into an explicit"}
+{"type":"text","text":"conversion/session/execution contract for `muse-glimmer-30b-text-f16-af32` and"}
+{"type":"text","text":"retains seven rejected candidates beside the accepted lowering candidate. The"}
+{"type":"text","text":"generic execution engine has physical AMD/RADV evidence for that candidate and"}
+{"type":"text","text":"for a BF16-storage sibling, but none is promotable: all retained reports fail"}
+{"type":"text","text":"source-token parity. The strongest retained BF16 report matches source tokens"}
+{"type":"text","text":"through generation index 6 and diverges at index 7. Boundary-comparison receipts"}
+{"type":"text","text":"are diagnostic only and explicitly record `promotionEligible=false`."}
+{"type":"break"}
+{"type":"text","text":"The operational meanings are not inferred from config names. The source"}
+{"type":"text","text":"receipt pins the Hugging Face Transformers implementation and source hashes,"}
+{"type":"text","text":"records exact symbol and line spans, and admits zero unresolved text operational"}
+{"type":"text","text":"facts. In particular, `output_multiplier` is represented on the final logits"}
+{"type":"text","text":"path, not as an attention multiplier. This supports a lowered execution"}
+{"type":"text","text":"candidate; it does not establish source parity, qualification, or product"}
+{"type":"text","text":"support."}
+{"type":"break"}
+{"type":"text","text":"DFlash is absent from the current ModelIR and requires a separate pinned source,"}
+{"type":"text","text":"revision, license, tensor, and reference-behavior intake. The current receipt has"}
+{"type":"text","text":"one generic `text.kv-state`; it does not yet encode 39 local ring-buffer states"}
+{"type":"text","text":"and 13 global states. Split-KV memory estimates are design inputs, not measured"}
+{"type":"text","text":"allocation evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product and Capsule boundary"}
+{"type":"break"}
+{"type":"text","text":"The product identity is `muse-glimmer-30b`. The intended capability profiles are:"}
+{"type":"break"}
+{"type":"columns","cells":[" Profile "," Capability "," Current status "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" `text-core` "," Text generation with the fixed local/local/local/global schedule "," Lowered candidate; source parity failing "]}
+{"type":"row","cells":[" `text-dflash` "," Text generation with an independently admitted speculative drafter "," DFlash not represented "]}
+{"type":"row","cells":[" `multimodal` "," Text plus perception encoder and projector "," Vision entry point unlowered "]}
+{"type":"break"}
+{"type":"text","text":"Capsule v2 currently defines a self-contained program and does not define Capsule"}
+{"type":"text","text":"dependencies or extension composition. Each promoted capability profile must"}
+{"type":"text","text":"therefore produce a complete, independently signed and qualified Capsule. No profile"}
+{"type":"text","text":"may load undeclared artifacts from another Capsule."}
+{"type":"break"}
+{"type":"text","text":"Each Capsule may contain multiple pre-qualified TargetPlans for Node WebGPU,"}
+{"type":"text","text":"Electron WebGPU, browser WebGPU, and explicit Doe-native targets. Runtime"}
+{"type":"text","text":"selection must fail closed when the requested target is absent. Doe is an"}
+{"type":"text","text":"optional native executor, never a browser requirement or hidden fallback."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Qualification requirements"}
+{"type":"break"}
+{"type":"text","text":"Each capability area below is qualified independently against its own evidence;"}
+{"type":"text","text":"listing an area does not schedule it."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Text source parity"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Lower `text.generate` from the pinned ModelIR without a Glimmer-named Runtime branch."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Bind tokenizer, chat template, weights, output head, sampling policy, and source revision."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Pass deterministic greedy logit and token parity against a pinned reference executor."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qualify one self-contained `text-core` Capsule on Node WebGPU before making application claims."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Embed the exact Capsule in one Node or Electron application and retain task-level outcomes."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Architecture specialization"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Encode the 39 local and 13 global layer schedule directly in ModelIR and TargetPlans."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Replace generic `text.kv-state` with fixed local ring and growing global state contracts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qualify architecture-specific attention, normalization, gating, output, prefill, and decode paths."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Search quantization and physical layouts through Rig while retaining rejected candidates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Compare output quality, load, memory, prefill, decode, and complete application latency against the unspecialized baseline."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DFlash speculative execution"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Admit the exact DFlash source repository, revision, license, weights, and reference behavior separately."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Represent the drafter, hidden-state taps, verification graph, and acceptance policy in ModelIR and the Capsule."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treat a block size of 16 as including its anchor, allowing up to 15 proposed tokens."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep target features, proposals, verification, and acceptance on the GPU unless a qualified contract requires otherwise."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Freeze any promotion threshold, including a proposed `1.3x` end-to-end gain, before candidate measurement."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reproduce incumbent figures independently; upstream results are baselines, not Doppler evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep `text-core` recommended when DFlash fails parity, reliability, memory, or the frozen gain threshold."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Multimodal and Doe targets"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Lower and qualify `vision.encode`, projector execution, and text/vision integration."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Preserve text-only operation without requiring perception artifacts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qualify explicit standard WebGPU and Doe-native TargetPlans against identical model semantics and task oracles."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Record Doe provider, backend, native-library, artifact, and hardware identity; Doe is zero-daemon, not zero-native-code."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Promote Bun only through its independent three-workload product qualification, never by inheriting Node or Electron results."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Promotion evidence"}
+{"type":"break"}
+{"type":"text","text":"The campaign earns product evidence only when all claims cite immutable artifacts"}
+{"type":"text","text":"for the exact capability profile and target. Required evidence includes source and"}
+{"type":"text","text":"license identity, ModelIR and TargetPlan hashes, Capsule semantic root, reference"}
+{"type":"text","text":"parity, physical hardware identity, cold and warm load, memory, prefill, ordinary"}
+{"type":"text","text":"decode, speculative decode where applicable, failures, recovery, and complete"}
+{"type":"text","text":"application-task outcomes."}
+{"type":"break"}
+{"type":"text","text":"Application evidence requires an independently operated application completing"}
+{"type":"text","text":"a predeclared workflow against the strongest relevant incumbent. Tokens per"}
+{"type":"text","text":"second alone cannot satisfy that requirement."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Non-goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Creating a separate product line for one model."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Claiming that model-artifact licensing covers every runtime dependency."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating Meta's quality or speed reports as Doppler results."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Advertising three-Capsule composition before a dependency contract exists."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Promoting Bun, browser, multimodal, DFlash, or Doe support from source intake alone."}

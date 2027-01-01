@@ -1,0 +1,620 @@
+{"type":"document","version":1,"sha256":"bac8d0f19c8669fe767dac5501e24e375f8498892d5dfed50b21045bd8db0d44","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler WGSL Style Guide"}
+{"type":"break"}
+{"type":"text","text":"<!-- style-rules: wgsl-comments, wgsl-override-name, wgsl-function-name, wgsl-padding-access, wgsl-f16-enable, wgsl-binding-unique, wgsl-buffer-vec3, wgsl-loop-variable-value -->"}
+{"type":"field","key":"Mechanical coverage and review-only limits","space":" ","value":"[style rule registry](../../tools/policies/style-guide-rules.json)."}
+{"type":"text","text":"Run `npm run check:fast` while editing; `npm run style:guides:check` scans all files."}
+{"type":"text","text":"These checks do not replace the semantic requirements below."}
+{"type":"break"}
+{"type":"text","text":"WebGPU Shading Language conventions for DOPPLER kernels."}
+{"type":"text","text":"Shared naming/logging/testing policy is canonical in [General Style Guide](./general-style-guide.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Plane Responsibility"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL is the compute plane: it executes resolved dispatch parameters and may use constants and uniforms for values, but never branches for policy selection."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Control-plane decisions (kernel choice, precision policy, fallback mode) are resolved before dispatch; variant and compatibility policy stays in JSON/rule assets and JS wrappers, which compile deterministic shader paths."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"File Structure"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// kernel_name.wgsl"}
+{"type":"code","text":""}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":"// CONSTANTS (override at pipeline creation)"}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":""}
+{"type":"code","text":"override HIDDEN_SIZE: u32 = 2048u;       // From manifest"}
+{"type":"code","text":"override HEAD_DIM: u32 = 64u;            // From manifest"}
+{"type":"code","text":"override NUM_HEADS: u32 = 32u;           // From manifest"}
+{"type":"code","text":"override WORKGROUP_SIZE: u32 = 256u;     // Device-tuned"}
+{"type":"code","text":""}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":"// UNIFORMS (set per-dispatch)"}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":""}
+{"type":"code","text":"struct Uniforms {"}
+{"type":"code","text":"    seq_len: u32,      // Changes every inference"}
+{"type":"code","text":"    start_pos: u32,    // Changes every decode step"}
+{"type":"code","text":"    kv_len: u32,       // Changes as KV cache grows"}
+{"type":"code","text":"    _pad: u32,         // Explicit padding, written as 0"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"@group(0) @binding(0) var<uniform> u: Uniforms;"}
+{"type":"code","text":""}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":"// BINDINGS (buffers)"}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":""}
+{"type":"code","text":"@group(0) @binding(1) var<storage, read> input: array<f32>;"}
+{"type":"code","text":"@group(0) @binding(2) var<storage, read> weights: array<f32>;"}
+{"type":"code","text":"@group(0) @binding(3) var<storage, read_write> output: array<f32>;"}
+{"type":"code","text":""}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":"// ENTRY POINT"}
+{"type":"code","text":"// ═══════════════════════════════════════════════════════════════════"}
+{"type":"code","text":""}
+{"type":"code","text":"@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)"}
+{"type":"code","text":"fn main(@builtin(global_invocation_id) gid: vec3<u32>) {"}
+{"type":"code","text":"    // Kernel implementation"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Constants vs Uniforms"}
+{"type":"break"}
+{"type":"text","text":"`override` constants are fixed at pipeline creation; uniforms change per"}
+{"type":"text","text":"dispatch ([decision table](#entry-points-vs-override-constants-vs-uniforms))."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Constants (use `override`)"}
+{"type":"break"}
+{"type":"text","text":"Values known at model load time:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// Model dimensions - from manifest.json"}
+{"type":"code","text":"override HIDDEN_SIZE: u32 = 2048u;"}
+{"type":"code","text":"override HEAD_DIM: u32 = 64u;"}
+{"type":"code","text":"override NUM_HEADS: u32 = 32u;"}
+{"type":"code","text":"override NUM_KV_HEADS: u32 = 8u;"}
+{"type":"code","text":"override INTERMEDIATE_SIZE: u32 = 8192u;"}
+{"type":"code","text":"override VOCAB_SIZE: u32 = 32000u;"}
+{"type":"code","text":""}
+{"type":"code","text":"// Quantization params - from format spec"}
+{"type":"code","text":"override BLOCK_SIZE: u32 = 256u;        // Q4K block size"}
+{"type":"code","text":""}
+{"type":"code","text":"// Device tuning - from capability detection"}
+{"type":"code","text":"override WORKGROUP_SIZE: u32 = 256u;"}
+{"type":"code","text":"override TILE_SIZE: u32 = 16u;"}
+{"type":"code","text":""}
+{"type":"code","text":"// Feature flags - from manifest"}
+{"type":"code","text":"override SCALE_EMBEDDINGS: bool = false;"}
+{"type":"code","text":"override RMS_NORM_OFFSET: bool = true;   // Gemma (1+weight) formula"}
+{"type":"code","text":"override USE_CAUSAL_MASK: bool = true;"}
+{"type":"code","text":""}
+{"type":"code","text":"// Model layout - from resolved manifest config"}
+{"type":"code","text":"override SPATIAL_MERGE_SIZE: u32 = 1u;"}
+{"type":"code","text":"override CHANNEL_FIRST: bool = false;"}
+{"type":"code","text":"override INPUT_BLOCK_MAJOR: bool = false;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Model layout and storage choices are specialization constants even when a"}
+{"type":"text","text":"wrapper currently has one caller. JavaScript must pass the resolved value"}
+{"type":"text","text":"explicitly; shader defaults are compile-time declarations, not fallback"}
+{"type":"text","text":"authority. Missing geometry or layout fields fail before pipeline creation."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Uniforms (use struct)"}
+{"type":"break"}
+{"type":"text","text":"Values that change per inference (`seq_len`, `start_pos`, `kv_len`, flags such"}
+{"type":"text","text":"as `is_prefill`) go in the `Uniforms` struct shown in [File Structure](#file-structure)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Runtime Flags"}
+{"type":"break"}
+{"type":"text","text":"Runtime-toggled behavior MUST be an explicit uniform field, never a \"hidden\""}
+{"type":"text","text":"flag in `_pad`. Keep JavaScript and WGSL layouts in lockstep."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// uniform-layout-example"}
+{"type":"code","text":"struct Uniforms {"}
+{"type":"code","text":"    has_residual: u32,  // 0 or 1"}
+{"type":"code","text":"    _pad0: u32,"}
+{"type":"code","text":"    _pad1: u32,"}
+{"type":"code","text":"    _pad2: u32,"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const UNIFORM_LAYOUT = {"}
+{"type":"code","text":"  hasResidual: { offset: 0, size: 4 },"}
+{"type":"code","text":"  _pad: { offset: 4, size: 12 },"}
+{"type":"code","text":"}; // Total size is 16 bytes."}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Do not put a `vec3` in a uniform or storage buffer: it takes 12 bytes but aligns"}
+{"type":"text","text":"to 16, so as padding it would start at offset 16 and double this struct. Use"}
+{"type":"text","text":"scalars or a `vec4`. The example above is compiled and read back by `tests/kernels/kernel-uniform-echo-physical.test.js`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Policy Constants Must Be Config-Driven"}
+{"type":"break"}
+{"type":"text","text":"Numerical policy values (safety thresholds, tuning bounds, optional feature toggles) must not be hidden as magic literals in shader code. Config owns them; WGSL consumes resolved values."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Policy fixed for a kernel path/model family: an `override` constant set from kernel-path/config metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Policy that may vary per dispatch/run: an explicit uniform field."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Binding Conventions"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Standard Layout"}
+{"type":"break"}
+{"type":"field","key":"Binding order","space":" ","value":"uniforms at `@binding(0)`, then `read` inputs, then"}
+{"type":"text","text":"`read_write` outputs, as in [File Structure](#file-structure)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"With Multiple Weight Buffers"}
+{"type":"break"}
+{"type":"text","text":"Extra weights take consecutive `read` bindings after `input` (FFN:"}
+{"type":"text","text":"`gate_weights`, `up_weights`, `down_weights` at 2–4), then `output`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Quantized Weights"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// Q4K weights are packed differently"}
+{"type":"code","text":"struct Q4KBlock {"}
+{"type":"code","text":"    d: f16,                    // Scale"}
+{"type":"code","text":"    dmin: f16,                 // Min scale"}
+{"type":"code","text":"    scales: array<u8, 12>,     // Per-group scales"}
+{"type":"code","text":"    qs: array<u8, 128>,        // Quantized values"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"@group(0) @binding(2) var<storage, read> weights_q4k: array<Q4KBlock>;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Entry Points vs Override Constants vs Uniforms"}
+{"type":"break"}
+{"type":"text","text":"**Strict Rule (The \"Topology Test\"):**"}
+{"type":"text","text":"Do not fork entry points for data values, dimensions, or optional math operations. Only fork entry points when the **loop nesting order** or **synchronization strategy** changes."}
+{"type":"break"}
+{"type":"text","text":"**Config Reminder:** Runtime tunables live in config only. Do not add WGSL-side flags that are toggled via URL overrides."}
+{"type":"break"}
+{"type":"columns","cells":[" Mechanism "," When Set "," Perf Cost "," Use For "]}
+{"type":"alignment","cells":["-----------","----------","-----------","---------"]}
+{"type":"row","cells":[" **Entry points** "," Pipeline creation "," None (separate code) "," **Different Algorithms** (Control flow/Sync changes) "]}
+{"type":"row","cells":[" **Override constants** "," Pipeline creation "," None (compiler eliminates) "," **Parametrization** (Dims, flags, loop bounds) "]}
+{"type":"row","cells":[" **Uniforms** "," Per-dispatch "," Branch divergence "," **Dynamic State** (Per-call values only) "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"USE Entry Points For (Topology Changes)"}
+{"type":"break"}
+{"type":"text","text":"A last resort, only when the algorithm structure is incompatible:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Algorithm Topology:** Matrix Multiplication (2D tiled loops) vs Matrix-Vector (1D reduction)."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Hardware Strategy:** `workgroupBarrier()` (Shared Memory) vs `subgroupAdd()` (Intrinsics)."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Multi-phase Ops:** `topk_phase1` (local reduction) vs `topk_phase2` (global merge)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"USE Override Constants For (Parametrization)"}
+{"type":"break"}
+{"type":"text","text":"Even if 10+ constants change (e.g., `WORKGROUP_SIZE`, `TILE_SIZE`, `UNROLL_FACTOR`), if the topology is the same, use overrides."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Dimensions:** `HIDDEN_SIZE`, `NUM_HEADS`."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Tuning:** `WORKGROUP_SIZE`, `TILE_SIZE`."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Feature Flags:** `HAS_BIAS`, `HAS_GATE`, `USE_VEC4`."}
+{"type":"item","indent":"    ","marker":"*","space":"   ","text":"*Why:* `if (HAS_BIAS) { ... }` is eliminated by the compiler (dead code elimination)."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Layouts:** `LAYOUT_ID` (0=contiguous, 1=strided)."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Math Variants:** `RMS_NORM_OFFSET` (Gemma 1+w formula)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"USE Uniforms For"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Dynamic State:** `seq_len`, `start_pos`, `kv_len`."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Sampling Params:** `temperature` (if it changes per step)."}
+{"type":"item","indent":"","marker":"*","space":"   ","text":"**Runtime Switches:** Only if the value *must* change without reloading the pipeline (rare)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Explode Entry Points for Feature Combinations"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// ☒ BAD - 16 entry points for feature combinations"}
+{"type":"code","text":"fn silu()"}
+{"type":"code","text":"fn silu_bias()"}
+{"type":"code","text":"fn silu_gate()"}
+{"type":"code","text":"fn silu_gate_bias()"}
+{"type":"code","text":"fn silu_vec4()"}
+{"type":"code","text":"fn silu_gate_vec4()"}
+{"type":"code","text":"// ... explosion of combinations"}
+{"type":"code","text":""}
+{"type":"code","text":"// ✓ GOOD - override constants, compiler eliminates dead code"}
+{"type":"code","text":"override HAS_BIAS: bool = false;"}
+{"type":"code","text":"override HAS_GATE: bool = false;"}
+{"type":"code","text":"override USE_VEC4: bool = false;"}
+{"type":"code","text":""}
+{"type":"code","text":"fn main() {"}
+{"type":"code","text":"    var x = load_input();"}
+{"type":"code","text":"    if (HAS_BIAS) { x += bias; }      // Eliminated if false"}
+{"type":"code","text":"    x = silu(x);"}
+{"type":"code","text":"    if (HAS_GATE) { x *= gate; }      // Eliminated if false"}
+{"type":"code","text":"    store_output(x);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"File Organization"}
+{"type":"break"}
+{"type":"text","text":"Don't mix activation functions in one file."}
+{"type":"break"}
+{"type":"columns","cells":[" Pattern "," File Structure "]}
+{"type":"alignment","cells":["---------","----------------"]}
+{"type":"row","cells":[" Different activations "," `silu.wgsl`, `gelu.wgsl`, `relu.wgsl` "]}
+{"type":"row","cells":[" Same op, different quant "," `matmul_f32.wgsl`, `matmul_f16.wgsl`, `matmul_q4k.wgsl` "]}
+{"type":"row","cells":[" Fused ops "," `fused_ffn.wgsl`, `fused_ffn_q4k.wgsl` "]}
+{"type":"row","cells":[" Hardware variants "," Same file with `main()` and `main_subgroup()` "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pipeline Layout Rules"}
+{"type":"break"}
+{"type":"text","text":"**One pipeline layout per file.** Each file maps to a single combination of bindings + workgroup size + capability requirements."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Hard Constraints"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Binding element types are fixed at compile time**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`array<f16>` vs `array<f32>` outputs cannot be toggled by override"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"For one code path use packed `u32` with explicit unpacking; otherwise keep separate files (`matmul_f16.wgsl`, `matmul_f32.wgsl`)"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Array footprint depends on address space**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"The outermost array of a workgroup variable may use an override-expression"}
+{"type":"text","text":"     for its element count; its size is resolved at pipeline creation."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Host-shareable storage and uniform layouts require creation-fixed element"}
+{"type":"text","text":"     footprints. Do not generalize the workgroup exception to those layouts."}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Bound each specialization against the device's workgroup storage and"}
+{"type":"text","text":"     invocation limits. A fixed maximum is an implementation choice, not a"}
+{"type":"text","text":"     blanket WGSL requirement."}
+{"type":"startCode","indent":"   ","marker":"```","language":"wgsl"}
+{"type":"code","text":"   override TILE_ELEMENTS: u32;"}
+{"type":"code","text":"   var<workgroup> tile: array<f32, TILE_ELEMENTS>;"}
+{"type":"endCode","marker":"   ```"}
+{"type":"text","text":"   See [WGSL fixed-size arrays](https://google.github.io/tour-of-wgsl/types/arrays/fixed-size-arrays/)"}
+{"type":"text","text":"   and the executable `benchmarks/compute/override_probe.wgsl` probe."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Workgroup size is part of the pipeline**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Different `@workgroup_size` values are separate pipelines: use separate files or entrypoints with clear variant IDs"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Capability requirements are compile-time**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"If any code path uses `enable f16` or `enable subgroups`, the pipeline requires that capability"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"Keep subgroup/f16 fallbacks as separate files when needed"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Subgroups and Rows"}
+{"type":"break"}
+{"type":"text","text":"Do not use subgroup operations, ids or sizes in a workgroup of more than one row"}
+{"type":"text","text":"(`@workgroup_size(X, Y, Z)` with Y or Z above 1). WGSL does not say how a"}
+{"type":"text","text":"workgroup is cut into subgroups. On an AMD Radeon 760M under Direct3D 12, a"}
+{"type":"text","text":"subgroup of 64 covers 32 columns of two rows, so a per-row `subgroupAdd` added"}
+{"type":"text","text":"two prompt tokens together. A check on subgroup size does not make this safe."}
+{"type":"break"}
+{"type":"text","text":"Store one partial value per invocation in workgroup memory, indexed by"}
+{"type":"text","text":"`local_invocation_id`, and reduce it after `workgroupBarrier()`. For F16 sums,"}
+{"type":"field","key":"reduce in levels","space":" ","value":"one long F16 total loses accuracy."}
+{"type":"break"}
+{"type":"text","text":"`tests/config/subgroup-workgroup-rows.test.js` reads every shader under `src`"}
+{"type":"text","text":"and fails on a violation. It treats any Y or Z that is not a literal 1 as more"}
+{"type":"text","text":"than one row. It does not check one-row workgroups, where using a subgroup as a"}
+{"type":"text","text":"run of consecutive invocations is still an assumption."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Layout Boundaries"}
+{"type":"break"}
+{"type":"columns","cells":[" Operation "," Separate Files For "]}
+{"type":"alignment","cells":["-----------","-------------------"]}
+{"type":"row","cells":[" **Attention** "," KV dtype (f32 vs f16kv), subgroup vs non-subgroup "]}
+{"type":"row","cells":[" **Matmul** "," Binding types (f32, f16, f16w_f32a), GEMV vs GEMM "]}
+{"type":"row","cells":[" **Dequant** "," Output dtype (f32 vs f16), quant format (Q4K, Q6K, Q8_0) "]}
+{"type":"row","cells":[" **Activations** "," dtype (f32 vs f16); use overrides for gate/bias/vec4 within dtype "]}
+{"type":"row","cells":[" **Sampling** "," Multi-phase ops with different bind group layouts "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Baseline Kernels"}
+{"type":"break"}
+{"type":"text","text":"Keep non-optimized baseline variants available for debugging:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"f32 (no shader-f16 requirement)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Non-subgroup (no subgroup requirement)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Non-fused (individual operations)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Enforcement"}
+{"type":"break"}
+{"type":"text","text":"`npm run kernels:check` is the kernel gate: uniform interfaces, codegen,"}
+{"type":"text","text":"registry inventory and naming (`kernels:registry:check`), digests and the"}
+{"type":"text","text":"language contract. Run it when the change touches kernel files or the registry. The kernel"}
+{"type":"text","text":"harness (`tests/harness.html`, mode `kernels`) reports registry and policy"}
+{"type":"text","text":"violations as console warnings; it is a browser/GPU run governed by the repo"}
+{"type":"text","text":"Development verification rules."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Workgroup Sizes"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Use Override (Tunable)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// GOOD - can be tuned per-device"}
+{"type":"code","text":"override WORKGROUP_SIZE: u32 = 256u;"}
+{"type":"code","text":""}
+{"type":"code","text":"@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)"}
+{"type":"code","text":"fn main(...) { }"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T Hardcode"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// BAD - can't tune for different devices"}
+{"type":"code","text":"@compute @workgroup_size(256, 1, 1)"}
+{"type":"code","text":"fn main(...) { }"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Common Sizes by Operation"}
+{"type":"break"}
+{"type":"columns","cells":[" Operation "," Typical Size "," Notes "]}
+{"type":"alignment","cells":["-----------","--------------","-------"]}
+{"type":"row","cells":[" Matmul "," 16x16 (256) "," 2D tiling "]}
+{"type":"row","cells":[" GEMV (M=1) "," 256x1 "," 1D reduction "]}
+{"type":"row","cells":[" Attention "," 32-64 "," Memory-bound "]}
+{"type":"row","cells":[" RMSNorm "," 256 "," Reduction "]}
+{"type":"row","cells":[" Element-wise "," 256 "," Max occupancy "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Naming Conventions"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Kernel Identity and File Names"}
+{"type":"break"}
+{"type":"text","text":"Kernel operation IDs, variant IDs, WGSL filenames, entry points, feature"}
+{"type":"text","text":"requirements, bindings, uniforms, and metadata are owned by"}
+{"type":"text","text":"`src/config/kernels/registry.json`. Filename inventory and basic naming checks"}
+{"type":"text","text":"live in `tools/sync-kernel-reachability.js --check` (`npm run kernels:registry:check`)."}
+{"type":"text","text":"A file that one experimental loader compiles by path is listed with that loader in"}
+{"type":"text","text":"`tools/policies/directly-loaded-kernels.json` instead of being registered."}
+{"type":"text","text":"Do not add independent kernel suffix grammars in docs; update the registry"}
+{"type":"text","text":"schema/reachability check when the grammar changes. WGSL files use"}
+{"type":"text","text":"`snake_case.wgsl`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Constants"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// UPPER_SNAKE_CASE"}
+{"type":"code","text":"override HIDDEN_SIZE: u32 = 2048u;"}
+{"type":"code","text":"override NUM_HEADS: u32 = 32u;"}
+{"type":"code","text":"override WORKGROUP_SIZE: u32 = 256u;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Struct Fields"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// snake_case for WGSL"}
+{"type":"code","text":"struct Uniforms {"}
+{"type":"code","text":"    seq_len: u32,"}
+{"type":"code","text":"    start_pos: u32,"}
+{"type":"code","text":"    num_tokens: u32,"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Functions"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// snake_case"}
+{"type":"code","text":"fn compute_attention_score(q: vec4<f32>, k: vec4<f32>) -> f32 { }"}
+{"type":"code","text":"fn apply_rope(x: vec2<f32>, cos: f32, sin: f32) -> vec2<f32> { }"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Patterns"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Index Calculation"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)"}
+{"type":"code","text":"fn main(@builtin(global_invocation_id) gid: vec3<u32>) {"}
+{"type":"code","text":"    let idx = gid.x;"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Bounds check"}
+{"type":"code","text":"    if (idx >= u.seq_len * HIDDEN_SIZE) {"}
+{"type":"code","text":"        return;"}
+{"type":"code","text":"    }"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Decompose into token and dimension"}
+{"type":"code","text":"    let token_idx = idx / HIDDEN_SIZE;"}
+{"type":"code","text":"    let dim_idx = idx % HIDDEN_SIZE;"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Tiled Access (Matmul)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"override TILE_SIZE: u32 = 16u;"}
+{"type":"code","text":""}
+{"type":"code","text":"var<workgroup> tile_a: array<f32, 256>;  // TILE_SIZE * TILE_SIZE"}
+{"type":"code","text":"var<workgroup> tile_b: array<f32, 256>;"}
+{"type":"code","text":""}
+{"type":"code","text":"@compute @workgroup_size(TILE_SIZE, TILE_SIZE, 1)"}
+{"type":"code","text":"fn main("}
+{"type":"code","text":"    @builtin(global_invocation_id) gid: vec3<u32>,"}
+{"type":"code","text":"    @builtin(local_invocation_id) lid: vec3<u32>,"}
+{"type":"code","text":"    @builtin(workgroup_id) wid: vec3<u32>"}
+{"type":"code","text":") {"}
+{"type":"code","text":"    let row = wid.y * TILE_SIZE + lid.y;"}
+{"type":"code","text":"    let col = wid.x * TILE_SIZE + lid.x;"}
+{"type":"code","text":""}
+{"type":"code","text":"    var sum = 0.0f;"}
+{"type":"code","text":""}
+{"type":"code","text":"    for (var t = 0u; t < K / TILE_SIZE; t++) {"}
+{"type":"code","text":"        // Load tile to shared memory"}
+{"type":"code","text":"        tile_a[lid.y * TILE_SIZE + lid.x] = A[row * K + t * TILE_SIZE + lid.x];"}
+{"type":"code","text":"        tile_b[lid.y * TILE_SIZE + lid.x] = B[(t * TILE_SIZE + lid.y) * N + col];"}
+{"type":"code","text":""}
+{"type":"code","text":"        workgroupBarrier();"}
+{"type":"code","text":""}
+{"type":"code","text":"        // Compute partial sum"}
+{"type":"code","text":"        for (var k = 0u; k < TILE_SIZE; k++) {"}
+{"type":"code","text":"            sum += tile_a[lid.y * TILE_SIZE + k] * tile_b[k * TILE_SIZE + lid.x];"}
+{"type":"code","text":"        }"}
+{"type":"code","text":""}
+{"type":"code","text":"        workgroupBarrier();"}
+{"type":"code","text":"    }"}
+{"type":"code","text":""}
+{"type":"code","text":"    C[row * N + col] = sum;"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Reduction (RMSNorm)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"var<workgroup> shared_sum: array<f32, 256>;"}
+{"type":"code","text":""}
+{"type":"code","text":"@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)"}
+{"type":"code","text":"fn rmsnorm("}
+{"type":"code","text":"    @builtin(global_invocation_id) gid: vec3<u32>,"}
+{"type":"code","text":"    @builtin(local_invocation_id) lid: vec3<u32>"}
+{"type":"code","text":") {"}
+{"type":"code","text":"    let token_idx = gid.x / WORKGROUP_SIZE;"}
+{"type":"code","text":"    let local_idx = lid.x;"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Each thread sums a portion"}
+{"type":"code","text":"    var local_sum = 0.0f;"}
+{"type":"code","text":"    for (var i = local_idx; i < HIDDEN_SIZE; i += WORKGROUP_SIZE) {"}
+{"type":"code","text":"        let val = input[token_idx * HIDDEN_SIZE + i];"}
+{"type":"code","text":"        local_sum += val * val;"}
+{"type":"code","text":"    }"}
+{"type":"code","text":""}
+{"type":"code","text":"    shared_sum[local_idx] = local_sum;"}
+{"type":"code","text":"    workgroupBarrier();"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Tree reduction"}
+{"type":"code","text":"    for (var stride = WORKGROUP_SIZE / 2u; stride > 0u; stride /= 2u) {"}
+{"type":"code","text":"        if (local_idx < stride) {"}
+{"type":"code","text":"            shared_sum[local_idx] += shared_sum[local_idx + stride];"}
+{"type":"code","text":"        }"}
+{"type":"code","text":"        workgroupBarrier();"}
+{"type":"code","text":"    }"}
+{"type":"code","text":""}
+{"type":"code","text":"    // Normalize"}
+{"type":"code","text":"    let rms = sqrt(shared_sum[0] / f32(HIDDEN_SIZE) + 1e-6f);"}
+{"type":"code","text":""}
+{"type":"code","text":"    for (var i = local_idx; i < HIDDEN_SIZE; i += WORKGROUP_SIZE) {"}
+{"type":"code","text":"        let val = input[token_idx * HIDDEN_SIZE + i];"}
+{"type":"code","text":"        let w = weights[i];"}
+{"type":"code","text":"        // Gemma uses (1 + weight) formula when RMS_NORM_OFFSET is true"}
+{"type":"code","text":"        let weight_val = select(w, 1.0f + w, RMS_NORM_OFFSET);"}
+{"type":"code","text":"        output[token_idx * HIDDEN_SIZE + i] = (val / rms) * weight_val;"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Anti-Patterns"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Use Magic Numbers"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// BAD"}
+{"type":"code","text":"let idx = gid.x * 2048 + lid.x;  // What is 2048?"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD"}
+{"type":"code","text":"let idx = gid.x * HIDDEN_SIZE + lid.x;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Hardcode Model Dimensions"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// BAD - breaks for different models"}
+{"type":"code","text":"const HEAD_DIM: u32 = 64u;"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - override from JavaScript"}
+{"type":"code","text":"override HEAD_DIM: u32 = 64u;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Skip Bounds Checks"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// BAD - out of bounds read"}
+{"type":"code","text":"let val = input[gid.x];"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD"}
+{"type":"code","text":"if (gid.x < u.seq_len * HIDDEN_SIZE) {"}
+{"type":"code","text":"    let val = input[gid.x];"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Leave a Loop Variable Without a Value"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"for (var i = 0u; i < 4u; i++) {"}
+{"type":"code","text":"    // BAD - can still hold the last iteration's sums"}
+{"type":"code","text":"    var sums: array<f32, 8>;"}
+{"type":"code","text":""}
+{"type":"code","text":"    // GOOD"}
+{"type":"code","text":"    var sums = array<f32, 8>();"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"WGSL sets such a variable to zero in every iteration, but Dawn's SPIR-V output before"}
+{"type":"text","text":"its commit `a61a46bb8f19` does so only once, so on Vulkan the old value stays."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"DON'T: Leave Padding Implicit"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"// BAD - the vec4 starts at byte 16, not 12"}
+{"type":"code","text":"struct Uniforms {"}
+{"type":"code","text":"    a: u32,"}
+{"type":"code","text":"    b: u32,"}
+{"type":"code","text":"    c: u32,"}
+{"type":"code","text":"    scale: vec4<f32>,"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"// GOOD - the gap is a named field that JavaScript also writes"}
+{"type":"code","text":"struct Uniforms {"}
+{"type":"code","text":"    a: u32,"}
+{"type":"code","text":"    b: u32,"}
+{"type":"code","text":"    c: u32,"}
+{"type":"code","text":"    _pad: u32,"}
+{"type":"code","text":"    scale: vec4<f32>,"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"A struct of scalars needs no padding at its end","space":" ","value":"its size does not have to be a"}
+{"type":"text","text":"multiple of 16. `npm run kernels:uniforms:check` compares every registry kernel's"}
+{"type":"text","text":"offsets and size with its WGSL struct."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"See Also"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[JavaScript Style Guide](./javascript-style-guide.md) - Kernel wrapper conventions"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[General Style Guide](./general-style-guide.md) - General patterns"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Kernel Compatibility and Overrides"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Runtime Kernel Paths"}
+{"type":"break"}
+{"type":"text","text":"Kernel-path string IDs are removed. Portable kernel identity comes from"}
+{"type":"text","text":"execution-v1 graph steps with pinned WGSL files, entry points, and digests."}
+{"type":"text","text":"Runtime config (`runtime.inference.kernelPath`) may carry only an inline"}
+{"type":"text","text":"execution-v1-derived object, or `null` for no explicit override."}
+{"type":"text","text":"Kernel-path precedence and `null` semantics are defined in"}
+{"type":"text","text":"[`../conversion-runtime-contract.md`](../conversion-runtime-contract.md)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"RDRR Layout vs Runtime Kernels"}
+{"type":"break"}
+{"type":"text","text":"The execution-v1 step names the exact `matmul` variant; the families below are"}
+{"type":"text","text":"registry variant IDs (`src/config/kernels/registry.json`), not selectable modes."}
+{"type":"text","text":"`q4kLayout` is `row` or `col` (`src/converter/quantization-info.js`); the converter"}
+{"type":"text","text":"also accepts `row_wise` and `column_wise` as input aliases."}
+{"type":"break"}
+{"type":"columns","cells":[" RDRR Quantization "," Layout Metadata "," Matmul variant families "," Requirements "," Notes "]}
+{"type":"alignment","cells":["---","---","---","---","---"]}
+{"type":"row","cells":[" F16 / BF16 "," `defaultWeightLayout=row` or `column` "," `f16_vec4`, `f16_tiled`, `f16w_f32a`, `f16w_f32a_tiled`, `bf16w_f32a`, `gemv_subgroup_bf16w*` "," `shader-f16` for F16 "," Layout affects transpose; the step controls arithmetic. "]}
+{"type":"row","cells":[" Q4_K_M "," `q4kLayout=row` "," `q4_fused_*` (gemv, multicol, batched, widetile) or `dequant` + an F16 family "," `subgroups` for most fused variants; `shader-f16` for F16 "," Row-wise layout required for fused Q4K. "]}
+{"type":"row","cells":[" Q4_K_M "," `q4kLayout=col` "," `dequant` + an F16 family "," `shader-f16` for F16 "," Column-wise capsules are not fused-compatible. "]}
+{"type":"row","cells":[" Q4_K_M "," non-2-D tensor (flat block packing) "," `dequant` + an F16 family "," `shader-f16` for F16 "," Flat packing has no fused kernel. "]}
+{"type":"row","cells":[" GGUF Q4_0 / Q4_1 / Q8_0 "," GGUF block layout "," `q4_0_cooperative`, `q4_1_cooperative`, `q8_0_cooperative`, `q4_0_pair*`, `q8_0_pair` "," `subgroups` for pair variants "," Native GGUF blocks; no repacking. "]}
+{"type":"row","cells":[" MXFP4 "," N/A "," `dequant` + matmul "," `shader-f16` for F16 "," Used for MoE experts; no fused matmul. "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"OPFS Purge"}
+{"type":"break"}
+{"type":"text","text":"Manifest updates in OPFS require a purge to take effect. The DevTools snippet is"}
+{"type":"text","text":"in [Operations](../operations.md#opfs-cache-persistence)."}

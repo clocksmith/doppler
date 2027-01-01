@@ -1,0 +1,145 @@
+{"type":"document","version":1,"sha256":"49ea0bc02a6ec5469e0695d6e710c49ee261aafd54adc2b5ba6d43f9718eaf45","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Capsule inference and installed document search"}
+{"type":"break"}
+{"type":"text","text":"The local physical baseline now covers signed Capsule inference in Node and"}
+{"type":"text","text":"Chromium, actual embedding plus reranking, persistent browser installation, and"}
+{"type":"text","text":"resumable model onboarding. The machine is an AMD Radeon 8060S / RDNA 3 with RADV"}
+{"type":"text","text":"STRIX_HALO. Both execution surfaces rejected software fallback adapters."}
+{"type":"break"}
+{"type":"text","text":"The machine-readable [acceptance receipt](../reports/capsule-baseline/20260906/acceptance.json)"}
+{"type":"text","text":"pins the reports, archive, source snapshot, and custody inventory. Detailed data"}
+{"type":"text","text":"lives under `$HOME/.local/share/doppler/capsule-baselines/20260906`; the working"}
+{"type":"text","text":"experiment directory is `reports/capsule-baseline/20260906`. This is local custody,"}
+{"type":"text","text":"not a remote backup or publication. Private evaluation signing keys remain in"}
+{"type":"text","text":"custody directories and are excluded from the installed browser application."}
+{"type":"break"}
+{"type":"text","text":"The subsequent `rdpull` integrated upstream `b3004aa1`; its"}
+{"type":"text","text":"[integration receipt](../reports/capsule-baseline/20260907-rdpull-b3004aa1/acceptance.json)"}
+{"type":"text","text":"records validation of the combined tree separately from these physical results."}
+{"type":"text","text":"Upstream also retains a [0.6.0 publication receipt](../reports/release-qualification/0.6.0-20260907/publication/receipt.json)"}
+{"type":"text","text":"for a different archive. The physical reports below remain bound to their original"}
+{"type":"text","text":"archive and source snapshot; pulling newer source does not requalify them."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Results and limits"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The latest tested archive of `doppler-gpu` (the package's former name) is version 0.6.0, SHA-256"}
+{"type":"text","text":"  `9bc30b7d39cfee870ffd26f6e0f6011e3f77adaed6a51eb66a27408c8a7aa81f`."}
+{"type":"text","text":"  Installed Node and browser code perform real signed inference. Package smoke"}
+{"type":"text","text":"  evidence separately checks 28 exports and declarations with synthetic execution."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The reranker retains source revision"}
+{"type":"text","text":"  `e61197ed45024b0ed8a2d74b80b4d909f1255473` and its original oracle and tolerances."}
+{"type":"text","text":"  Node and browser recovery cover physical device loss and successful reopening."}
+{"type":"text","text":"  Cancellation, interrupted loading, cleanup, corrupted artifacts, retained use,"}
+{"type":"text","text":"  known revocation, and rollback have separate receipts. The original revoked"}
+{"type":"text","text":"  checkpoint remains at sequence 2 with its original digest."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Embedding onboarding completes for"}
+{"type":"text","text":"  `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` and"}
+{"type":"text","text":"  `c54f2e6e80b2d7b7de06f51cec4959f6b3e03418`. Each run converts 310 tensors,"}
+{"type":"text","text":"  independently captures 18 reference vectors, compares physical model outputs,"}
+{"type":"text","text":"  constructs a signed Capsule from source ModelIR, and qualifies installed"}
+{"type":"text","text":"  Capsule execution. Frozen token policy and numerical tolerances stay unchanged."}
+{"type":"text","text":"  Only README bytes differ between these source revisions; this exercises a"}
+{"type":"text","text":"  related source revision, not new weights or a model-quality improvement."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The text/Markdown search fixture contains six unseen documents and six queries."}
+{"type":"text","text":"  Actual models meet all six top-result expectations; BM25 meets five. Those five"}
+{"type":"text","text":"  incumbent victories remain in every comparison. These results qualify this"}
+{"type":"text","text":"  fixture, not general retrieval superiority or external adoption."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Closing Chromium, stopping the application server, disabling networking, and"}
+{"type":"text","text":"  reopening the same browser profile preserves search. An explicit application"}
+{"type":"text","text":"  update to a newly qualified embedding Capsule rejects the old vector index,"}
+{"type":"text","text":"  rebuilds from retained documents, preserves prior release checkpoints, and"}
+{"type":"text","text":"  passes offline reopening. All six updated online/offline scores match exactly."}
+{"type":"text","text":"  Browser-context observations, including service workers, record zero requests"}
+{"type":"text","text":"  during online reembedding and search and no page WebSockets."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Interrupted installation, physical OPFS corruption and repair, Chromium origin"}
+{"type":"text","text":"  quota exhaustion, simulated index incompatibility, and physical GPU device loss"}
+{"type":"text","text":"  are retained separately. The actual application-update receipt supplements the"}
+{"type":"text","text":"  simulated incompatible-binding check."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Measured retention tradeoff"}
+{"type":"break"}
+{"type":"text","text":"This is the 20260906 capsule-baseline campaign (the `retentionComparison` entry"}
+{"type":"text","text":"in its [acceptance receipt](../reports/capsule-baseline/20260906/acceptance.json)). The later 20260907 retention"}
+{"type":"text","text":"experiment and its public-reconstruction replay are separate campaigns with"}
+{"type":"text","text":"their own receipts; see [Capsule retention experiment](capsule-retention-experiment.md)."}
+{"type":"break"}
+{"type":"text","text":"The controlled comparison alternates six fresh Chromium processes, three per"}
+{"type":"text","text":"policy, on the same hardware, installed archive, signed models, retained storage,"}
+{"type":"text","text":"and frozen query set. Operating-system caches are not claimed cold."}
+{"type":"break"}
+{"type":"columns","cells":[" Median observation "," Unlimited retention "," 128 MiB per model "]}
+{"type":"alignment","cells":[" --- "," ---: "," ---: "]}
+{"type":"row","cells":[" Renderer peak RSS "," 3,024,470,016 bytes "," 1,127,718,912 bytes "]}
+{"type":"row","cells":[" Retained verified artifacts after opening "," 2,145,446,153 bytes "," 250,826,752 bytes "]}
+{"type":"row","cells":[" Opening "," 64,921 ms "," 184,892 ms "]}
+{"type":"row","cells":[" First query "," 1,182 ms "," 1,179 ms "]}
+{"type":"break"}
+{"type":"text","text":"The benefit is lower renderer memory; evicted files increase reads and hashing."}
+{"type":"text","text":"The default stays unlimited. RSS includes shared mappings and excludes the"}
+{"type":"text","text":"browser GPU process; it is not unique system memory or total GPU residency."}
+{"type":"text","text":"Artifact counters separately record acquisition, hashing, copying, and retained"}
+{"type":"text","text":"bytes. Native upload submission counts and queue completion waits are recorded"}
+{"type":"text","text":"without claiming isolated transfer throughput. Every comparison preserves full"}
+{"type":"text","text":"rankings and the frozen score tolerance. No numerical kernel changed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reproduction"}
+{"type":"break"}
+{"type":"text","text":"Retain the custody inventory and source snapshot together. The snapshot includes"}
+{"type":"text","text":"repository tooling and configuration; installed archives, source checkpoints,"}
+{"type":"text","text":"reference outputs, application builds, browser profiles, and attempt receipts"}
+{"type":"text","text":"are separate retained files. Source references record Python, Torch, and"}
+{"type":"text","text":"Transformers versions; browser reports record the adapter and browser version."}
+{"type":"text","text":"Several historical configurations contain absolute workspace paths. Restore those"}
+{"type":"text","text":"paths, or author new pinned configurations and use new output directories. Do not"}
+{"type":"text","text":"edit signed artifacts or retained configuration snapshots in place."}
+{"type":"break"}
+{"type":"text","text":"Use the [application instructions](../examples/document-search/README.md) to build"}
+{"type":"text","text":"and qualify installations. `application-update-config.json` identifies the tested"}
+{"type":"text","text":"update and `retention-comparison-config-02.json` identifies the controlled memory"}
+{"type":"text","text":"comparison. Qualifiers create new output directories; preserve completed runs."}
+{"type":"break"}
+{"type":"text","text":"The [onboarding playbook](developer-guides/model-onboarding-playbook.md#resumable-embedding-execution)"}
+{"type":"text","text":"describes the execution contract. The retained `onboarding-inputs-97b0c614-02` and"}
+{"type":"text","text":"`onboarding-inputs-c54f2e6e` directories contain the pinned source specification,"}
+{"type":"text","text":"vocabulary, recipe, reference policy, and execution plan. Completed runs can be"}
+{"type":"text","text":"revalidated with:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/forge-source-truth-model-ir-v2.js \\"}
+{"type":"code","text":"  --config reports/capsule-baseline/20260906/onboarding-inputs-c54f2e6e/onboarding.json \\"}
+{"type":"code","text":"  --execution reports/capsule-baseline/20260906/onboarding-inputs-c54f2e6e/execution.json \\"}
+{"type":"code","text":"  --out reports/capsule-baseline/20260906/onboarding-c54f2e6e"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The first workflow also retains an injected interruption after real conversion,"}
+{"type":"text","text":"its resumed reference attempt, unchanged conversion bytes and modification time,"}
+{"type":"text","text":"and successful revalidation without stage execution. Both CLI replay and the"}
+{"type":"text","text":"stage-controller regressions reject changed inputs or completed outputs."}
+{"type":"break"}
+{"type":"text","text":"Do not replay the original recovery script against its now-revoked checkpoint."}
+{"type":"text","text":"The final Node probe explicitly checks that the old denial and rollback still"}
+{"type":"text","text":"reject while a separately qualified source-ModelIR candidate executes. Its new"}
+{"type":"text","text":"application binding appends an eligible event; the preceding event and old denial"}
+{"type":"text","text":"remain retained. The browser-only plan's rejection on Node is expected surface"}
+{"type":"text","text":"qualification evidence. Failed preparation, installation, and pre-fix device"}
+{"type":"text","text":"recovery reports remain available alongside successful replacements."}
+{"type":"break"}
+{"type":"text","text":"`TMPDIR=/var/tmp npm run check:green` passes all 778 test files, including the"}
+{"type":"text","text":"36 Capsule contract files, plus the required architecture, schema, declarations,"}
+{"type":"text","text":"package, policy, and charter checks. These are local results; no commit, push,"}
+{"type":"text","text":"npm publication, adjacent-repository update, or voluntary external retention is"}
+{"type":"text","text":"claimed by this evidence."}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"doppler. Intent: changed; compiler/runtime ownership preserved."}
+{"type":"field","key":"Acceptance evidence","space":" ","value":"the pinned physical reports, controlled comparison, installed"}
+{"type":"text","text":"archive smoke receipt, onboarding resumes, and complete local acceptance."}
+{"type":"field","key":"Boundary effects","space":" ","value":"application storage and index ownership, optional runtime file"}
+{"type":"text","text":"retention, GPU loss recovery, and resumable development orchestration. Application"}
+{"type":"text","text":"release acceptance remains explicit; onboarding cannot publish or approve upgrades."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Subsequent committed release reproduction"}
+{"type":"break"}
+{"type":"text","text":"The separate 20260907 release qualification (archive `61a23b9cafd17eb2…`) and"}
+{"type":"text","text":"its reproduction are described in"}
+{"type":"text","text":"[Capsule release reproduction](capsule-release-reproduction.md). Historical"}
+{"type":"text","text":"evidence above retains its original source and archive identities."}

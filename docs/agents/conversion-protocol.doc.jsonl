@@ -1,0 +1,39 @@
+{"type":"document","version":1,"sha256":"4ae02236b31c656c61e2b45015a8a60009906dc3a11508cc75026a7eff1f1235","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Conversion Protocol"}
+{"type":"break"}
+{"type":"field","key":"Referenced by","space":" ","value":"`doppler-convert`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Conversion Triage Protocol (Required)"}
+{"type":"break"}
+{"type":"text","text":"When a freshly converted model regresses, separate conversion integrity from runtime regressions before changing the conversion config:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Verify source dtypes from checkpoint headers (`BF16`/`F16`/`F32` mix)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Verify converted manifest fields: `quantization`, `quantizationInfo`, `inference.session`, `inference.execution`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Verify shard integrity (sampled shard hashes must match manifest hashes)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Verify numeric sanity by sampling tensor values from source vs converted bytes."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Verify parsed layer pattern semantics from manifest against source `layer_types` when present (Gemma 3 `every-n` uses offset 5 for full-attention layers 5, 11, 17)."}
+{"type":"break"}
+{"type":"text","text":"Do not claim a conversion bug unless steps 1-4 fail."}
+{"type":"text","text":"Do not claim a runtime bug unless steps 1-4 pass and runtime still diverges."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Conversion Promotion Gate (Required)"}
+{"type":"break"}
+{"type":"text","text":"When a conversion is intended for reuse, registry inclusion, or Hugging Face publication:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Keep the conversion reproducible"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If the model was converted with an ad hoc or temporary config and the local run succeeds, promote that config into `src/config/conversion/` before treating the workflow as reusable."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Prove the model produces coherent output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not stop at manifest/shard validation or load success."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run a real inference/debug pass with a deterministic prompt via runtime config (for example `runtime.inference.prompt` plus deterministic sampling) and inspect the emitted text in the command result/report."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treat empty, collapsed, NaN-like, or obviously incoherent output as a failed candidate even if the command exits successfully."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Put a human in the loop before publication"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Summarize the exact prompt used and the observed output for the user."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Before adding or updating `models/catalog.json`, syncing support-matrix/catalog metadata, or uploading/publishing artifacts to Hugging Face, stop and ask the human to review the coherence result and confirm whether to proceed."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Offer performance follow-up before publication"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"When a candidate looks correct, propose optional perf validation before registry/HF promotion:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`npm run bench`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"vendor benchmark / compare-engine runs (`node tools/vendor-bench.js ...`, `node tools/compare-engines.js ...`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If catalog entries change after approval, update derived docs with `npm run support:matrix:sync`."}

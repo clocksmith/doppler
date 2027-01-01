@@ -1,0 +1,189 @@
+{"type":"document","version":1,"sha256":"30d69b12caa151c2dcf10972975c80a19821c30bf2b7594645caa84f45cee1a6","eol":"\n"}
+{"type":"startMetadata"}
+{"type":"metadata","key":"name","space":" ","value":"doppler-convert"}
+{"type":"metadata","key":"description","space":" ","value":"Convert identified GGUF or SafeTensors assets into Doppler RDRR manifests and shards, then verify load and inference for the specified model."}
+{"type":"endMetadata"}
+{"type":"break"}
+{"type":"heading","level":1,"space":" ","title":"DOPPLER Convert Skill"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prerequisites"}
+{"type":"break"}
+{"type":"text","text":"Supply the source model path and format, immutable source identity, intended Doppler"}
+{"type":"text","text":"model ID, conversion configuration, output root, and the inference probe to validate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Procedure"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Read the required conversion contracts and select the matching documented command."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Dry-run or inspect the resolved plan, then convert into the identified output root."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Validate manifest and shard integrity, load the exact generated model, and run the"}
+{"type":"text","text":"   supplied inference probe before any copy or promotion."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Style Guides"}
+{"type":"break"}
+{"type":"text","text":"Before non-trivial conversion or manifest-contract changes, open the guides in the"}
+{"type":"text","text":"Conversion row of the [AGENTS.md owner table](../../AGENTS.md#style-guides)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Developer Guide Routing"}
+{"type":"break"}
+{"type":"text","text":"For additive or extension-oriented conversion work, also open:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/developer-guides/README.md`"}
+{"type":"break"}
+{"type":"text","text":"Then route to the matching playbook:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new checked-in conversion recipe: `docs/developer-guides/04-conversion-config.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model-family onboarding needed before conversion works: `docs/developer-guides/04-conversion-config.md` or `docs/developer-guides/composite-model-family.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"publication or curated metadata work: `docs/developer-guides/05-promote-model-artifact.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new quantization/runtime artifact format: `docs/developer-guides/14-quantization-format.md`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Execution Plane Contract"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON is the conversion contract (config assets, manifests, converter config)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JS is orchestration (parsing, conversion flow, validation, and artifact emission)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL is not selected here; compute policy is resolved later at runtime by manifest + kernel-path rules."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion must remain config-first and fail fast on unresolved kernel/policy requirements."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Primary Conversion Commands"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"# Convert from Safetensors directory (or GGUF file path) via unified CLI"}
+{"type":"code","text":"# Output to a temporary directory first, then copy to external volume after verification."}
+{"type":"code","text":"npm run convert -- --config '{"}
+{"type":"code","text":"  \"request\": {"}
+{"type":"code","text":"    \"inputDir\": \"INPUT_PATH\","}
+{"type":"code","text":"    \"outputDir\": \"/tmp/OUTPUT_ID-rebuild\","}
+{"type":"code","text":"    \"convertPayload\": {"}
+{"type":"code","text":"      \"converterConfig\": {"}
+{"type":"code","text":"        \"output\": {"}
+{"type":"code","text":"          \"modelBaseId\": \"OUTPUT_ID\""}
+{"type":"code","text":"        }"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"run\": {"}
+{"type":"code","text":"    \"surface\": \"node\""}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}'"}
+{"type":"code","text":""}
+{"type":"code","text":"# Same conversion through direct Node helper with converter-config JSON"}
+{"type":"code","text":"node tools/convert-safetensors-node.js INPUT_PATH --config ./converter-config.json --output-dir /tmp/OUTPUT_ID-rebuild"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`INPUT_PATH` can be a Safetensors directory, diffusion directory, or `.gguf` file."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unified CLI convert path is `src/cli/doppler-cli.js` -> `runNodeCommand()` -> `src/tooling/node-converter.js`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Browser surface is intentionally rejected for `convert`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Converter Config JSON (Optional)"}
+{"type":"break"}
+{"type":"text","text":"Example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"quantization\": {"}
+{"type":"code","text":"    \"weights\": \"q4k\","}
+{"type":"code","text":"    \"embeddings\": \"f16\","}
+{"type":"code","text":"    \"lmHead\": \"f16\","}
+{"type":"code","text":"    \"q4kLayout\": \"row\","}
+{"type":"code","text":"    \"computePrecision\": \"f16\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"output\": {"}
+{"type":"code","text":"    \"textOnly\": false"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Post-Conversion Verification (Mandatory)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"# 1) Manifest exists"}
+{"type":"code","text":"test -f /tmp/OUTPUT_ID-rebuild/manifest.json"}
+{"type":"code","text":""}
+{"type":"code","text":"# 2) Verify key manifest fields"}
+{"type":"code","text":"jq '.modelId, .modelType, .quantization, .quantizationInfo, .inference.schema, (.inference.session != null), (.inference.execution != null)' /tmp/OUTPUT_ID-rebuild/manifest.json"}
+{"type":"code","text":""}
+{"type":"code","text":"# 3) Verify shards exist"}
+{"type":"code","text":"ls /tmp/OUTPUT_ID-rebuild/shard_*.bin | wc -l"}
+{"type":"code","text":""}
+{"type":"code","text":"# 4) After verification passes, copy to the external RDRR root (source of truth):"}
+{"type":"code","text":"#    $DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/OUTPUT_ID/ (see models/GUIDE.md)"}
+{"type":"code","text":": \"${DOPPLER_EXTERNAL_MODELS_ROOT:?set DOPPLER_EXTERNAL_MODELS_ROOT first (e.g. /Volumes/models)}\""}
+{"type":"code","text":"mkdir -p \"$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/OUTPUT_ID\""}
+{"type":"code","text":"cp -a /tmp/OUTPUT_ID-rebuild/. \"$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/OUTPUT_ID/\""}
+{"type":"code","text":""}
+{"type":"code","text":"# 5) Sanity-run inference"}
+{"type":"code","text":"npm run cli -- profiles --json"}
+{"type":"code","text":"npm run debug -- --config '{\"request\":{\"modelId\":\"OUTPUT_ID\"},\"run\":{\"surface\":\"auto\"}}' --runtime-profile profiles/verbose-trace --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"For execution-v1 artifacts, `inference.schema`, `inference.session`, and `inference.execution` are the important contract checks."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not use `inference.defaultKernelPath` as a required success criterion for v1 manifests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Conversion Format vs Benchmark Parity"}
+{"type":"break"}
+{"type":"text","text":"Conversion success is not benchmark parity. RDRR, GGUF, ONNX, SafeTensors, and"}
+{"type":"text","text":"LiteRT artifacts can differ in tokenizer packaging, quantization layout, dtype"}
+{"type":"text","text":"materialization, chat template handling, and runtime cache behavior. Treat"}
+{"type":"text","text":"format differences as disclosed benchmark metadata, not as proof that two"}
+{"type":"text","text":"engines are doing identical work."}
+{"type":"break"}
+{"type":"text","text":"Before using a converted artifact in benchmark claims, hand off to"}
+{"type":"text","text":"`doppler-bench` and require the relevant fairness gates: artifact identity,"}
+{"type":"text","text":"format disclosure, runtime surface, fallback status, timing scope, work"}
+{"type":"text","text":"accounting, and correctness policy."}
+{"type":"break"}
+{"type":"text","text":"For publication candidates, follow the"}
+{"type":"text","text":"[Conversion Promotion Gate](../../docs/agents/conversion-protocol.md#conversion-promotion-gate-required)"}
+{"type":"text","text":"(promote the config, prove coherent output, stop for human review, offer perf"}
+{"type":"text","text":"follow-up). The coherence check from this skill:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run debug -- \\"}
+{"type":"code","text":"  --config '{\"request\":{\"modelId\":\"OUTPUT_ID\"},\"run\":{\"surface\":\"auto\"}}' \\"}
+{"type":"code","text":"  --runtime-config '{\"inference\":{\"prompt\":\"Explain what this model is in one short sentence.\",\"sampling\":{\"temperature\":0,\"topK\":1}}}' \\"}
+{"type":"code","text":"  --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Inspect `result.output` (and summary metrics) for non-empty, coherent text."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Conversion Triage Contract"}
+{"type":"break"}
+{"type":"text","text":"When conversion quality is in question, follow the"}
+{"type":"text","text":"[Conversion Triage Protocol](../../docs/agents/conversion-protocol.md#conversion-triage-protocol-required)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical Files"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/cli/doppler-cli.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tools/convert-safetensors-node.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/node-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/node-converter.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/core.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/conversion-plan.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/rdrr-format.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/developer-guides/README.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`AGENTS.md`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Skills"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The [debug protocol](../../docs/agents/debug-protocol.md) for runtime correctness after conversion"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-bench` for perf regressions between variants"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validation"}
+{"type":"break"}
+{"type":"text","text":"The generated manifest and shards pass load validation and complete the documented"}
+{"type":"text","text":"inference probe with the expected model identity and output contract."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stop Conditions"}
+{"type":"break"}
+{"type":"text","text":"Stop before copying or promoting artifacts when source identity, conversion"}
+{"type":"text","text":"configuration, shard integrity, or inference verification is missing. Never infer"}
+{"type":"text","text":"parity from conversion success alone."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Outputs"}
+{"type":"break"}
+{"type":"text","text":"An RDRR manifest and shards bound to the source/config identities, plus load and"}
+{"type":"text","text":"inference evidence for the specified model."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Side Effects"}
+{"type":"break"}
+{"type":"text","text":"Writes conversion artifacts to the supplied output root and may load them locally."}
+{"type":"text","text":"Copying, registry changes, promotion, and benchmark claims require separate requests."}

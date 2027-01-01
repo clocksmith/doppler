@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readDocument } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +31,7 @@ export async function buildDocumentSearchNode(config) {
   // The existing builder owns migration and release history. Only the Node
   // application files and installed-package loader differ at this boundary.
   for (const name of ['node.js', 'node-store.js', 'shard-sources.json']) await fs.copyFile(path.join(source, name), path.join(root, name));
-  const guide = await fs.readFile(path.join(source, 'NODE.md'), 'utf8');
+  const guide = readDocument(path.join(source, 'NODE.md'));
   const bodyStart = guide.indexOf('This application uses');
   if (bodyStart < 0) throw new Error('Node installation guide is missing its application introduction.');
   await fs.writeFile(path.join(root, 'README.md'), `# Local document search ${version}\n\n`

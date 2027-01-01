@@ -1,0 +1,133 @@
+{"type":"document","version":1,"sha256":"3444c40c2a8925bdf8977e58bb674d7eee888c0d4ebad2c0454bb01200150ee9","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Model Catalog"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Registry And Storage"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Repo `models/catalog.json` (model registry source)"}
+{"type":"break"}
+{"type":"text","text":"`models/catalog.json` is the repo source of truth for supported model metadata:"}
+{"type":"text","text":"model IDs, labels, aliases, lifecycle, artifact identity, quickstart/demo"}
+{"type":"text","text":"visibility, functional classification, vendor benchmark mapping, benchmark"}
+{"type":"text","text":"evidence citations, and Hugging Face hosted coordinates."}
+{"type":"break"}
+{"type":"text","text":"Generated mirrors include:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/client/doppler-registry.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/model-support-matrix.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/model-support-inventory.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"HF `clocksmith/rdrr` `registry/catalog.json`"}
+{"type":"break"}
+{"type":"text","text":"Use `npm run ci:catalog:check` after catalog or hosted registry changes."}
+{"type":"break"}
+{"type":"text","text":"Catalog rows are support metadata, not a general wishlist. A model may enter the"}
+{"type":"text","text":"catalog as an unpromoted onboarding target only when its family is already"}
+{"type":"text","text":"represented by a checked-in conversion config or the same change adds that"}
+{"type":"text","text":"conversion config. New-family candidates stay in the onboarding research packet"}
+{"type":"text","text":"until their family config exists, so generated support views do not imply a"}
+{"type":"text","text":"runtime path that cannot be traced to config-as-code."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Repo `models/local/` (developer-local artifact cache)"}
+{"type":"break"}
+{"type":"field","key":"Path","space":" ","value":"`models/local/<model-id>/`"}
+{"type":"break"}
+{"type":"text","text":"This is a developer-local cache for manifests and tokenizer sidecars. It is not"}
+{"type":"text","text":"a release or CI source of truth. Git retains the following metadata as"}
+{"type":"text","text":"non-authoritative fixtures while ignoring shard bytes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`manifest.json` — full RDRR manifest (inference config, execution graph, architecture, tensor layout)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`origin.json` — conversion provenance (source repo, revision, format, timestamp)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tokenizer.json` / `tokenizer.model` — tokenizer assets"}
+{"type":"break"}
+{"type":"text","text":"Shards (`shard_*.bin`) may also be present on disk (copied from the external volume or HF). They are gitignored."}
+{"type":"text","text":"Tests may exercise the retained metadata fixtures, but workflows must not"}
+{"type":"text","text":"require ignored bytes or derive catalog, release, or support claims from this"}
+{"type":"text","text":"directory."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"External volume (complete copies)"}
+{"type":"break"}
+{"type":"field","key":"Path","space":" ","value":"`$DOPPLER_EXTERNAL_MODELS_ROOT/rdrr/<model-id>/`"}
+{"type":"field","key":"Env","space":" ","value":"`DOPPLER_EXTERNAL_MODELS_ROOT` (auto-detected; `/Volumes/models` or `/Volumes/models2` on macOS, `/media/$USER/models` on Linux)"}
+{"type":"break"}
+{"type":"field","key":"The external volume owns complete artifact bytes","space":" ","value":"manifests, tokenizers, and"}
+{"type":"text","text":"shards. Sync manifests and sidecars intentionally; do not infer catalog state"}
+{"type":"text","text":"from a local directory listing."}
+{"type":"break"}
+{"type":"text","text":"Supporting directories:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`huggingface_cache/` — HF Hub cache for source checkpoints (SafeTensors/GGUF)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Hugging Face (hosted artifacts)"}
+{"type":"break"}
+{"type":"field","key":"Repo","space":" ","value":"`clocksmith/rdrr`"}
+{"type":"field","key":"Path","space":" ","value":"`models/<model-id>` within the repo"}
+{"type":"break"}
+{"type":"text","text":"The verified, promotion-ready subset is published here. See [registry-workflow.md](../docs/registry-workflow.md)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Workflow"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Convert model → output lands on external drive (shards + manifest + origin + tokenizer)"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Copy non-shard files to `models/local/<model-id>/`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Verify the artifact and update `models/catalog.json` only after the output is accepted for support"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Run support matrix/inventory sync checks"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Publish: tool reads catalog metadata plus artifact files, assembles and uploads"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"`catalog.json` Schema"}
+{"type":"break"}
+{"type":"text","text":"Each entry supports:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`modelId` (string, required)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`label` (string, optional)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`description` (string, optional)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`classification` (object, required): governed functional facets validated"}
+{"type":"text","text":"  against `models/model-type-taxonomy.json`."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`domain`: subject domain such as `language`, `protein`, or `nucleotide`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`tasks`: one or more workload contracts such as `generation`, `embedding`,"}
+{"type":"text","text":"    `reranking`, `translation`, or `masked-token-prediction`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`architectureRole`: functional role in the workload, not the runtime"}
+{"type":"text","text":"    implementation name from an RDRR manifest"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`inputs` and `outputs`: artifact-level interface terms"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`mode` or `modes` (`run`, `embedding`, or other explicit surface labels used by tooling)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`baseUrl` (string or null). `null` for models that are HF-only or external-volume-only. Non-null only for models served from a repo-relative path in demo deployments."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sizeBytes` (number, optional)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`recommended` (boolean, optional)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sortOrder` (number, optional)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`demoVisible` (boolean, optional): only `true` surfaces a hosted model in the web demo. Quickstart eligibility does not imply demo visibility."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`demoLabel` (string, optional): short user-facing label for a demo model card. The canonical `label` remains unchanged."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`demoRole` (string, optional): one-line reason the model is in the demo selector."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`demoSortOrder` (number, optional): demo-only card order. Falls back to `sortOrder` when omitted."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`demoWarningBadges` (string array, optional): compact warning badges for demo model cards."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`demoWarningText` (string, optional): short warning text for demo model cards."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`hf` (object, optional): `repoId`, `revision`, `path` for Hugging Face hosted artifacts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`vendorBenchmark` (object or null, optional): comparable vendor baseline IDs"}
+{"type":"text","text":"  used by benchmark tooling; this is not runtime verification evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`verify` (object, optional): registry-owned verification request inputs."}
+{"type":"text","text":"  Use `workload` only when `modes` is ambiguous, `runtimeProfile` only for an"}
+{"type":"text","text":"  explicit checked-in profile, and `runtimeConfig` for workload payloads such as"}
+{"type":"text","text":"  embedding prompts or rerank query/documents. Tooling must not invent rerank"}
+{"type":"text","text":"  verification payloads."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`benchmarkEvidence` (object, optional): checked-in receipt paths for a"}
+{"type":"text","text":"  benchmark-selected lane: `status`, `localClaimLaneId`, `runtimeReport`,"}
+{"type":"text","text":"  `compareResult`, and `summarySvg`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`lifecycle` (object, optional but recommended)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`availability` (object): `curated` | `local` | `hf` booleans"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`status` (object): `runtime`, `conversion`, `demo`, `tested` labels"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`tested` (object): latest verification metadata"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`suite` (string)"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`surface` (string)"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`result` (`pass` | `fail` | `unknown`)"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`lastVerifiedAt` (`YYYY-MM-DD`)"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`source` (string, e.g. `registry-verify`)"}
+{"type":"item","indent":"    ","marker":"-","space":" ","text":"`contracts` (object): `executionContractOk`"}
+{"type":"break"}
+{"type":"text","text":"`classification` answers what the artifact consumes and produces. `family`"}
+{"type":"text","text":"tracks checkpoint lineage, manifest `modelType` selects a runtime"}
+{"type":"text","text":"implementation, `modes` preserves existing surface routing, and support"}
+{"type":"text","text":"inventory tiers are derived from artifact bytes. These axes are intentionally"}
+{"type":"text","text":"independent. Display clusters such as “Protein encoders” are derived from the"}
+{"type":"text","text":"classification facets and must never be hand-written per catalog row."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Docs"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[model-promotion-playbook.md](../docs/model-promotion-playbook.md) — end-to-end promotion workflow"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[registry-workflow.md](../docs/registry-workflow.md) — HF publication and catalog validation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[config-source-of-truth.md](../docs/developer-guides/config-source-of-truth.md) — layered ownership map"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[conversion-runtime-contract.md](../docs/conversion-runtime-contract.md) — conversion-static vs runtime-overridable fields"}

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { documentPath } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -59,7 +60,7 @@ async function validateExistingPath(relativePath, label, errors) {
     return;
   }
   try {
-    await fs.stat(path.join(REPO_ROOT, relativePath));
+    await fs.stat(documentPath(path.join(REPO_ROOT, relativePath)));
   } catch {
     errors.push(`${label} does not exist: ${relativePath}`);
   }

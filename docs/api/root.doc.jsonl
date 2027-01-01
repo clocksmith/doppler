@@ -1,0 +1,505 @@
+{"type":"document","version":1,"sha256":"73c32a95790012c05344dfe99e78bddbc78985261d809a48f2b7fee3c85c982b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Run API"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Start with `dopplerx/host` when using Doppler's existing browser or Node host"}
+{"type":"text","text":"composition. It accepts a Capsule URL/path, explicit trusted signers and accepted"}
+{"type":"text","text":"TargetPlan digests, and supplies the existing device, artifact-store, and program"}
+{"type":"text","text":"ports. For Capsule objects, supply an artifact store. It does not choose trust or"}
+{"type":"text","text":"accept upgrades. See the [application example](#host-application-example)"}
+{"type":"text","text":"and [Electron renderer](../../examples/electron-document-search/README.md)."}
+{"type":"text","text":"An exported host path is not proof that every model works on that host."}
+{"type":"break"}
+{"type":"text","text":"`dopplerx` is the Capsule-native production entrypoint. It validates a signed"}
+{"type":"text","text":"Doppler Capsule, selects one already-qualified TargetPlan for the observed device,"}
+{"type":"text","text":"then verifies every artifact and reachable WGSL module, binds resources, and"}
+{"type":"text","text":"executes the declared commands. It does not load unsigned manifests, infer a"}
+{"type":"text","text":"model family, choose kernels, or supply a development signing key."}
+{"type":"break"}
+{"type":"text","text":"`dopplerx` is the Doppler Run entrypoint. `dopplerx/runtime` remains a"}
+{"type":"text","text":"compatibility alias; the former `doppler-gpu/run` alias was removed in"}
+{"type":"text","text":"`doppler-gpu` 0.7.0 (the package's former name)."}
+{"type":"text","text":"`createDopplerRuntime` and `RUNTIME_CORE_VERSION` remain aliases of"}
+{"type":"text","text":"`createDopplerRun` and `RUN_CORE_VERSION`; types have corresponding"}
+{"type":"text","text":"`DopplerRun`, `DopplerRunSession`, and `RunPorts` names."}
+{"type":"break"}
+{"type":"text","text":"Capsule v2 remains readable. `dopplerx/host` also supplies v3 migration,"}
+{"type":"text","text":"identity, and signed release-event APIs. See [Capsule identity migration](../capsule-identity-migration.md)"}
+{"type":"text","text":"for explicit trust/checkpoint policy, artifact-source ownership, and sequence"}
+{"type":"text","text":"execution receipts. New source APIs do not imply a published or qualified release."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Partition-helper import correction"}
+{"type":"break"}
+{"type":"text","text":"The corrected runtime candidate removes the accidental, undeclared partition"}
+{"type":"text","text":"helper exports from `dopplerx` and `dopplerx/runtime`. These repository"}
+{"type":"text","text":"helpers do not execute or qualify distributed inference and remain internal;"}
+{"type":"text","text":"there is no supported public replacement operation. The minimal injected runtime"}
+{"type":"text","text":"and its published declarations agree again. The immutable search starter's"}
+{"type":"text","text":"pinned `doppler-gpu` 0.6.2 archive (the package's former name) is unchanged;"}
+{"type":"text","text":"adopting a corrected runtime requires a"}
+{"type":"text","text":"separate installed-application qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Import path"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import {"}
+{"type":"code","text":"  DOPPLER_VERSION,"}
+{"type":"code","text":"  RUN_CORE_VERSION,"}
+{"type":"code","text":"  createDopplerRun,"}
+{"type":"code","text":"  createFetchCapsuleArtifactStore,"}
+{"type":"code","text":"  openCapsule,"}
+{"type":"code","text":"} from 'dopplerx';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Explicit-port authority"}
+{"type":"break"}
+{"type":"text","text":"When using `dopplerx` or `dopplerx/runtime`, the application injects:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`device`: the concrete WebGPU resource and capability adapter."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`artifactStore`: reads and hashes Capsule artifacts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`trustedSigners`: the explicit signer-ID to public-JWK trust map."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`programFactory`: loads generic execution mechanisms for the selected plan."}
+{"type":"break"}
+{"type":"text","text":"No port has a behavior-changing default. Missing ports fail before Capsule"}
+{"type":"text","text":"validation. The compatibility facade's `modelLoadOptions` are prohibited on"}
+{"type":"text","text":"Capsule execution because they could rewrite signed execution policy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Host application example"}
+{"type":"break"}
+{"type":"text","text":"This example describes the checkout API. Confirm exports and operation"}
+{"type":"text","text":"qualification in the exact package you install; the published npm version"}
+{"type":"text","text":"(see [Getting Started](../getting-started.md)) can lag the checkout."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { openCapsule } from 'dopplerx/host';"}
+{"type":"code","text":"import { reviewedRelease } from './reviewed-release.js';"}
+{"type":"code","text":""}
+{"type":"code","text":"const session = await openCapsule(reviewedRelease.capsuleUrl, {"}
+{"type":"code","text":"  trustedSigners: reviewedRelease.trustedSigners,"}
+{"type":"code","text":"  acceptedTargetPlanDigests: reviewedRelease.acceptedTargetPlanDigests,"}
+{"type":"code","text":"});"}
+{"type":"code","text":"try {"}
+{"type":"code","text":"  const result = await session.rerank({"}
+{"type":"code","text":"    application: reviewedRelease.application,"}
+{"type":"code","text":"    query: 'Which API provides browser GPU compute?',"}
+{"type":"code","text":"    documents: ['WebGPU exposes GPU compute.', 'WebSocket transports messages.'],"}
+{"type":"code","text":"    options: {},"}
+{"type":"code","text":"  });"}
+{"type":"code","text":"  console.log(result, session.selectedTargetPlanDigest);"}
+{"type":"code","text":"} finally {"}
+{"type":"code","text":"  await session.close();"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`reviewedRelease` is application-owned configuration, not metadata trusted merely"}
+{"type":"text","text":"because it was downloaded. It identifies a reranker Capsule, accepted plans, trusted"}
+{"type":"text","text":"publishers, and the application/workload/oracle contract. The host entry composes"}
+{"type":"text","text":"the existing device, artifact-store, and program ports; trust and upgrades remain"}
+{"type":"text","text":"explicit. See the [Electron integration](../../examples/electron-document-search/README.md)"}
+{"type":"text","text":"and [retained evaluation](../integration/reranker-evaluation.md)."}
+{"type":"break"}
+{"type":"text","text":"Advanced applications can still inject every port through `dopplerx`. Both"}
+{"type":"text","text":"routes verify the same Capsule and initial execution identity. The host facade does not add model operations or broaden qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Minimal example"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { createFetchCapsuleArtifactStore, openCapsule } from 'dopplerx';"}
+{"type":"code","text":""}
+{"type":"code","text":"const capsuleUrl = new URL('./model.capsule.json', import.meta.url).href;"}
+{"type":"code","text":"const capsule = await (await fetch(capsuleUrl)).json();"}
+{"type":"code","text":"const artifactStore = createFetchCapsuleArtifactStore(capsuleUrl);"}
+{"type":"code","text":""}
+{"type":"code","text":"const session = await openCapsule(capsule, {"}
+{"type":"code","text":"  device,"}
+{"type":"code","text":"  artifactStore,"}
+{"type":"code","text":"  trustedSigners: new Map([[signerId, signerPublicKey]]),"}
+{"type":"code","text":"  programFactory,"}
+{"type":"code","text":"});"}
+{"type":"code","text":""}
+{"type":"code","text":"const { text, tokenIds } = await session.generateText(generationOptions);"}
+{"type":"code","text":"console.log(text, tokenIds, session.selectedTargetPlanDigest);"}
+{"type":"code","text":"await session.close();"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Acquisition, cancellation, and verified reads"}
+{"type":"break"}
+{"type":"text","text":"Opening authenticates signed metadata and release permissions before selecting"}
+{"type":"text","text":"an application-approved, operation-qualified device plan. An incompatible plan"}
+{"type":"text","text":"causes no artifact reads. Authenticated release denials still advance the"}
+{"type":"text","text":"application's durable checkpoint; cancellation and device incompatibility cannot"}
+{"type":"text","text":"erase them. Metadata-only verification is not permission to execute: the full"}
+{"type":"text","text":"artifact closure must pass byte verification before constructing a program."}
+{"type":"break"}
+{"type":"text","text":"Session opening accepts `signal`, `loadTimeoutMs`, `maxMetadataBytes`, `maxRetainedArtifactBytes`, `maxVerifiedBackingBytes`, `artifactHashBackend`, and"}
+{"type":"text","text":"`onLoadProgress`. Pass these directly to `dopplerx/host` or"}
+{"type":"text","text":"`runtime.openCapsule()`, and under `options.session` for the explicit-port root"}
+{"type":"text","text":"`openCapsule()` facade. The JSON loading policy"}
+{"type":"text","text":"defaults the deadline to `null` (no deadline) and HTTP metadata to a 16 MiB byte"}
+{"type":"text","text":"limit. Set a positive `loadTimeoutMs` to bound acquisition; the deadline includes"}
+{"type":"text","text":"metadata and artifact downloads. Progress events contain `phase` (`metadata` or"}
+{"type":"text","text":"`artifact`), `artifactId` (null for metadata), `loadedBytes`, and `totalBytes`"}
+{"type":"text","text":"(null until metadata size is known). They contain no document inputs."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const controller = new AbortController();"}
+{"type":"code","text":"const session = await openCapsule(capsule, {"}
+{"type":"code","text":"  device, artifactStore, trustedSigners, programFactory,"}
+{"type":"code","text":"  session: {"}
+{"type":"code","text":"    signal: controller.signal,"}
+{"type":"code","text":"    loadTimeoutMs: 120000,"}
+{"type":"code","text":"    onLoadProgress: event => console.log(event),"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The HTTP adapter cancels response streams and checks signed artifact sizes during"}
+{"type":"text","text":"download. Node file reads also receive the signal. Custom sources receive"}
+{"type":"text","text":"`readArtifact(artifact, { signal, onLoadProgress, ... })` and must honor the signal"}
+{"type":"text","text":"to stop their own I/O. A cancelled read is never admitted, even if a custom source"}
+{"type":"text","text":"ignores cancellation. Cancellation prevents further loading reads and closes a"}
+{"type":"text","text":"program that finishes construction after cancellation; it does not preempt"}
+{"type":"text","text":"submitted GPU work or an uncooperative resource constructor. Opening signals and"}
+{"type":"text","text":"deadline listeners are detached when opening finishes. Execution has its own"}
+{"type":"text","text":"per-operation cancellation control. Electron translates opening cancellation to"}
+{"type":"text","text":"its existing `DOPPLER_ELECTRON_CANCELLED` error."}
+{"type":"break"}
+{"type":"text","text":"Sources may additionally implement `streamArtifact(artifact, options)` returning"}
+{"type":"text","text":"an async iterable of ordered, nonempty `Uint8Array` chunks. Options include"}
+{"type":"text","text":"`signal`, `onLoadProgress`, and the required `maxChunkBytes` bound. Each chunk's"}
+{"type":"text","text":"entire backing buffer must fit that bound; a small view of a large allocation is"}
+{"type":"text","text":"not bounded acquisition. The source must honor cancellation, release on iterator"}
+{"type":"text","text":"return, and keep the yielded bytes stable until the next pull. HTTP and Node file"}
+{"type":"text","text":"adapters implement this port; peer hosts can supply it without importing peer"}
+{"type":"text","text":"coordination into inference. A failed stream is rejected, never silently retried"}
+{"type":"text","text":"through whole-file acquisition. Existing `readArtifact()` sources remain valid"}
+{"type":"text","text":"but their complete source allocation is not bounded by this streaming contract."}
+{"type":"break"}
+{"type":"text","text":"`maxAcquisitionChunkBytes` defaults to 1 MiB and bounds one outstanding source"}
+{"type":"text","text":"chunk per acquisition. `verificationYieldBytes` defaults to 1 MiB; verification"}
+{"type":"text","text":"returns to host timer tasks at that byte interval, including for whole-file"}
+{"type":"text","text":"sources. Timers are scheduled before the batch to overlap their delay with work;"}
+{"type":"text","text":"this is not microtask-only yielding or an off-thread throughput claim. Multiple"}
+{"type":"text","text":"independent acquisitions have separate workspace and cancellation. Private 64 KiB"}
+{"type":"text","text":"blocks become shared backing only after the complete size and digest match."}
+{"type":"break"}
+{"type":"text","text":"`artifactHashBackend` defaults to `host`: native incremental SHA-256 through"}
+{"type":"text","text":"Node's `crypto.createHash` on Node, and incremental JavaScript in browsers."}
+{"type":"text","text":"`javascript` explicitly selects the portable implementation; `node-crypto`"}
+{"type":"text","text":"requires Node and fails elsewhere. Both hash the same private blocks, keep the"}
+{"type":"text","text":"same byte-yield cancellation points, and enforce identical signed digests."}
+{"type":"text","text":"Canonical metadata identities are unchanged. No source-supplied digest or"}
+{"type":"text","text":"persisted verification flag can bypass authentication."}
+{"type":"break"}
+{"type":"text","text":"The internal verified store owns immutable, private byte-block snapshots of"}
+{"type":"text","text":"admitted artifacts. It copies and hashes at most 64 KiB per owned block; source"}
+{"type":"text","text":"buffers and returned arrays cannot mutate those blocks. Range reads allocate only"}
+{"type":"text","text":"their requested output; full-file reads still require space for that file."}
+{"type":"text","text":"The loading policy defaults `maxRetainedArtifactBytes` to `null` (unlimited)."}
+{"type":"text","text":"A nonnegative byte limit bounds the optional full-file metadata byte cache using"}
+{"type":"text","text":"least-recently-used eviction; zero disables that cache, not verified backing."}
+{"type":"text","text":"Weight shards use their backing directly, avoiding another retained JavaScript"}
+{"type":"text","text":"copy alongside model resources. Eviction never triggers reacquisition or rehashing"}
+{"type":"text","text":"while the store owns its immutable snapshot. A new store verifies its source"}
+{"type":"text","text":"again after the final owner releases its snapshot. The limit excludes owned"}
+{"type":"text","text":"backing, active reads, returned slices, loader allocations, and GPU memory."}
+{"type":"text","text":"Sessions opened by one host service share completed, verified snapshots by"}
+{"type":"text","text":"content hash and exact size, while retaining independent authorization, cache,"}
+{"type":"text","text":"cancellation, and cleanup. No source digest claim is trusted. Concurrent pending"}
+{"type":"text","text":"acquisitions remain independent; only completed verification is shared. The"}
+{"type":"text","text":"final store close releases backing references; no process-global content cache"}
+{"type":"text","text":"or browser disk quota is required. Backing still occupies model-sized memory;"}
+{"type":"text","text":"its logical byte count is not a physical RAM measurement."}
+{"type":"break"}
+{"type":"text","text":"`maxVerifiedBackingBytes` separately bounds one store's verified snapshots plus"}
+{"type":"text","text":"reservations for concurrent acquisitions. It defaults to `null` (unlimited)."}
+{"type":"text","text":"An acquisition reserves its signed size before reading; exceeding a finite"}
+{"type":"text","text":"budget fails explicitly. Shared snapshot leases count conservatively against"}
+{"type":"text","text":"each store's budget. This does not cap source buffers, returned ranges, loader"}
+{"type":"text","text":"resources, process memory, or GPU allocations. The upfront closure check may"}
+{"type":"text","text":"need the complete model's backing budget; this is not shard-at-a-time loading."}
+{"type":"break"}
+{"type":"text","text":"After the host finishes materializing a model, it waits for outstanding artifact"}
+{"type":"text","text":"readers and releases the store's backing leases and secondary cache. Both GPU"}
+{"type":"text","text":"model sessions remain resident. A subsequent lazy read reacquires and verifies"}
+{"type":"text","text":"the artifact, unless another live store still owns the protected snapshot."}
+{"type":"text","text":"Explicit-port program factories can call the supplied store's"}
+{"type":"text","text":"`releaseBacking()` at their own preparation boundary. Store closure still"}
+{"type":"text","text":"releases all remaining leases. Neither release nor buffer destruction promises"}
+{"type":"text","text":"immediate physical RAM reclamation."}
+{"type":"break"}
+{"type":"text","text":"`hashArtifact()` reports that internally computed verification without copying or"}
+{"type":"text","text":"rehashing a retained file. `readArtifactRange()` returns only an owned requested slice;"}
+{"type":"text","text":"neither callers nor source buffers can mutate verified backing. Externally supplied"}
+{"type":"text","text":"hash claims are never trusted by Capsule opening. Manifest-level shard checks remain"}
+{"type":"text","text":"separate because they bind another identity. For a factory-created verified store,"}
+{"type":"text","text":"the Capsule adapter compares each SHA-256 manifest shard's normalized path, size,"}
+{"type":"text","text":"and digest against the store's owned snapshot receipt. Matching identities reuse"}
+{"type":"text","text":"that verification without reading and hashing the shard a second time. The store"}
+{"type":"text","text":"interface is immutable, so its byte readers cannot be replaced after this check."}
+{"type":"text","text":"An arbitrary port, copied interface, or proxy does not gain this ownership guarantee"}
+{"type":"text","text":"by advertising a digest method. Such ports, and manifests using BLAKE3 shard"}
+{"type":"text","text":"digests, retain byte-level manifest verification. Mismatched identities fail closed."}
+{"type":"break"}
+{"type":"text","text":"The retained Doppler implementation labeled BLAKE3 does not match the standard"}
+{"type":"text","text":"test vectors; see the [compatibility probe](../../artifacts/document-search-loading-2026-09-26/legacy-hash-compatibility.json)."}
+{"type":"text","text":"Its historical digests remain necessary to open existing immutable manifests."}
+{"type":"text","text":"This loading change preserves those bytes and the outer Capsule SHA-256 checks."}
+{"type":"text","text":"Use SHA-256 for new artifacts; a corrected secondary digest format requires a"}
+{"type":"text","text":"separately qualified release, not reinterpretation of an existing Capsule."}
+{"type":"break"}
+{"type":"text","text":"Observer events `capsule-validation-complete` and `capsule-load-complete` include"}
+{"type":"text","text":"`artifactMetrics`: source bytes read, bytes hashed by the verified store, bytes"}
+{"type":"text","text":"copied there, retained and peak-retained bytes, and bytes returned to consumers."}
+{"type":"text","text":"`evictions` counts removed cached files. `sourceReadMs`, `hashingMs`, and"}
+{"type":"text","text":"`copyingMs` measure successful source reads, store hashing, and owned copies;"}
+{"type":"text","text":"source reads include work performed inside the supplied artifact adapter."}
+{"type":"text","text":"`backingBytes`, `peakBackingBytes`, and `backingFiles` count leased snapshots;"}
+{"type":"text","text":"`snapshotCopiedBytes` counts bytes copied into newly verified backing."}
+{"type":"text","text":"`sharedBackingBytes` counts leases on existing verified backing, not new memory;"}
+{"type":"text","text":"do not sum per-session leased bytes as unique allocation. `peakSnapshotBlockBytes`"}
+{"type":"text","text":"measures the largest owned block, separately from fixed SHA state/schedule workspace."}
+{"type":"text","text":"`peakSourceChunkBytes` reports the largest input backing buffer (including the"}
+{"type":"text","text":"whole input for legacy sources); `streamedSourceBytes` counts streamed input, and"}
+{"type":"text","text":"`verificationYields` counts completed host-task yields. Source byte counters may"}
+{"type":"text","text":"include rejected input; they are work counters, not proof of accepted identity."}
+{"type":"text","text":"These counters exclude HTTP internals, manifest hashing, GPU upload, driver"}
+{"type":"text","text":"allocation, and total process memory. They establish copy/verification work, not"}
+{"type":"text","text":"a measured latency or peak-memory improvement. Capsule acquisition does not provide"}
+{"type":"text","text":"persistent browser storage or offline application-shell installation by itself."}
+{"type":"break"}
+{"type":"text","text":"`generationOptions` contains only SessionPlan values admitted by the Capsule,"}
+{"type":"text","text":"including prompt tokens, output limit, sampling tuple, stop policy, and abort"}
+{"type":"text","text":"signal. It cannot change graph topology, precision, fusion, kernel selection,"}
+{"type":"text","text":"KV layout, or memory strategy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Generation request and completion contract"}
+{"type":"break"}
+{"type":"text","text":"For operation events, see [incremental Capsule streams](../capsule-streaming.md)."}
+{"type":"text","text":"Request v2 carries incremental partials and a complete final result; v1 retains"}
+{"type":"text","text":"its cumulative event contract. The public reconstruction helper avoids cumulative"}
+{"type":"text","text":"copying during partial consumption."}
+{"type":"break"}
+{"type":"text","text":"`dopplerx/generation-contract` exports the validation-only public contract:"}
+{"type":"text","text":"`GENERATION_CONTRACT`, `validateGenerationInput`, `resolveGenerationOptions`,"}
+{"type":"text","text":"and `GenerationError`. Its JSON definition owns accepted fields, ranges,"}
+{"type":"text","text":"defaults, stopping reasons and error codes; declarations are generated from it."}
+{"type":"text","text":"It imports neither an engine nor storage. Consumers can bundle this public"}
+{"type":"text","text":"entrypoint and check it against `session.generationContract` before execution."}
+{"type":"break"}
+{"type":"text","text":"`executeOperation()` generation input is exactly one of `{ prompt }` or"}
+{"type":"text","text":"`{ promptTokens }`. Supply explicit token and sequence budgets, temperature,"}
+{"type":"text","text":"top-k, top-p, repetition penalty/window, and chat-template policy. Stochastic"}
+{"type":"text","text":"requests require a nonnegative seed. Presence penalty defaults to zero;"}
+{"type":"text","text":"suppression and stop-sequence lists default to empty in the canonical contract."}
+{"type":"text","text":"A zero repetition window includes the whole context, and top-k zero retains"}
+{"type":"text","text":"all finite candidates. Apply repetition then presence penalty once per distinct"}
+{"type":"text","text":"token in the window; normalize top-k before retaining the top-p prefix."}
+{"type":"break"}
+{"type":"text","text":"Completed generation returns raw `text`, `tokenIds`, resolved `sampling`, and"}
+{"type":"text","text":"`completion` with prompt/output token counts and the actual `stopReason`:"}
+{"type":"text","text":"`max-tokens`, `eos-token`, `stop-token`, `stop-sequence`, or `context-limit` when prompt and"}
+{"type":"text","text":"answer fill the session's cache (`runtimeConfig.inference.session.kvcache.maxSeqLen`). `generateText()` also"}
+{"type":"text","text":"returns `modelId`; operation receipts bind the model identity and complete"}
+{"type":"text","text":"output. Streaming iterators return completion metadata when exhausted. Cancelled"}
+{"type":"text","text":"or expired operations throw `DOPPLER_GENERATION_ABORTED` or"}
+{"type":"text","text":"`DOPPLER_GENERATION_DEADLINE` and do not issue successful completion receipts."}
+{"type":"text","text":"Cancellation cannot preempt GPU commands already submitted."}
+{"type":"break"}
+{"type":"field","key":"Migration","space":" ","value":"unknown/invalid generation settings now fail with"}
+{"type":"text","text":"`DOPPLER_GENERATION_INVALID_REQUEST`; applications must consume the supported"}
+{"type":"text","text":"contract rather than copy option lists. Shared CPU filtering replaces the"}
+{"type":"text","text":"legacy pipeline's differing top-p order. GPU sampling now retains exact top-k"}
+{"type":"text","text":"across partitions and applies top-p; F16 input storage uses declared F32"}
+{"type":"text","text":"candidate/probability accumulation. Shader changes require new identity-bound"}
+{"type":"text","text":"qualification, not relabeling old Capsule pins. Operator parity and injected"}
+{"type":"text","text":"public-API tests alone do not qualify a model or answer. Doppler performs no"}
+{"type":"text","text":"citation formatting, semantic review, passage selection, or application replay."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Text embeddings"}
+{"type":"break"}
+{"type":"text","text":"`session.embed()` is a Capsule-backed text operation, distinct from protein"}
+{"type":"text","text":"`encodeSequence()`. It requires a passed `embed` qualification on the selected"}
+{"type":"text","text":"TargetPlan and current host surface. Generation, reranking, or sequence evidence"}
+{"type":"text","text":"cannot authorize it. A qualification record identifies `embeddedTexts` and its"}
+{"type":"text","text":"reference transcript digest; adding this API does not qualify an embedding model."}
+{"type":"text","text":"Rig materializes `doppler.embeddingModelQualification.v1` reports into"}
+{"type":"text","text":"operation-specific transcripts. Its source comparison rechecks exact input"}
+{"type":"text","text":"token IDs and every vector component against the reference's explicit absolute"}
+{"type":"text","text":"tolerance, binds the source revision and manifest postprocessor, and rejects"}
+{"type":"text","text":"failed observations even if a report labels itself passed. Source references,"}
+{"type":"text","text":"observed output vectors, and rejected comparisons must be retained separately."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const result = await session.embed({"}
+{"type":"code","text":"  application: acceptedRelease.application,"}
+{"type":"code","text":"  text: 'A document to index locally.',"}
+{"type":"code","text":"  options: { signal: abortController.signal },"}
+{"type":"code","text":"});"}
+{"type":"code","text":"console.log(result.embedding, result.receipt.targetPlanDigest);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The application identity must match the verified release (the selected release"}
+{"type":"text","text":"event for Capsule v3). The signed manifest must explicitly declare embedding"}
+{"type":"text","text":"support, hidden size, pooling, projection geometry, prompt inclusion, and"}
+{"type":"text","text":"normalization through `output.embeddingPostprocessor`. Currently prompt"}
+{"type":"text","text":"exclusion and call-time semantic overrides are rejected. The existing WGSL"}
+{"type":"text","text":"pipeline performs pooling, projection, and normalization; the Capsule boundary"}
+{"type":"text","text":"does not calculate or modify vectors on the CPU."}
+{"type":"break"}
+{"type":"text","text":"The returned embedding and token arrays are immutable snapshots. The execution"}
+{"type":"text","text":"receipt binds the input and application, output, manifest identity, selected"}
+{"type":"text","text":"TargetPlan, verified artifacts, backend observation, and release event where"}
+{"type":"text","text":"applicable. Hash consistency establishes record binding, not numerical accuracy"}
+{"type":"text","text":"or truthful remote execution. Independent references must qualify the output."}
+{"type":"text","text":"Cancellation is checked before execution and after completion and forwarded to"}
+{"type":"text","text":"the pipeline; it does not promise to preempt already-submitted GPU commands."}
+{"type":"text","text":"Device loss requires closing the session and explicitly reopening it."}
+{"type":"break"}
+{"type":"text","text":"`executeOperation()` uses these same checked session methods, not raw program"}
+{"type":"text","text":"ports. Its `embed` input is `{ texts, application }`; omitting application"}
+{"type":"text","text":"authority fails before execution. Each completed item retains its embedding"}
+{"type":"text","text":"receipt, and the batch receipt binds all items to the operation request and"}
+{"type":"text","text":"assignment. `encodeSequence` likewise uses its qualified session method and"}
+{"type":"text","text":"passes the assignment into its sequence receipt. Neither adapter may borrow"}
+{"type":"text","text":"generation qualification. Partial events are not application acceptance;"}
+{"type":"text","text":"cancellation or invalid evidence prevents a completed operation receipt."}
+{"type":"break"}
+{"type":"text","text":"`resolveEmbeddingBatchSemantics(manifest)` describes the maintained text embedding"}
+{"type":"text","text":"implementation after validating that manifest's embedding contract. Its immutable"}
+{"type":"text","text":"`doppler.embedding-batch-semantics/v1` declaration identifies `embed` version 1,"}
+{"type":"text","text":"the `texts` input, single-text units, state reset per text, and input-order results."}
+{"type":"text","text":"The normal batch operation already invokes each text independently; subdividing"}
+{"type":"text","text":"it does not permit concurrent mutation of one session. This declaration is not"}
+{"type":"text","text":"application approval or numerical qualification, and does not describe arbitrary"}
+{"type":"text","text":"injected programs, reranking, or token generation."}
+{"type":"break"}
+{"type":"text","text":"An application must explicitly permit subdivision under its existing signed"}
+{"type":"text","text":"application, model, execution and comparison bindings. Qualify the selected"}
+{"type":"text","text":"application by comparing both whole and subdivided batches against the same"}
+{"type":"text","text":"independent source reference, preserving duplicate inputs and original positions."}
+{"type":"text","text":"The offline `evaluateEmbeddingBatchSubdivision` reference evaluator checks those"}
+{"type":"text","text":"positions, exact tokens, vector dimensions and the reference's unchanged numerical"}
+{"type":"text","text":"tolerance. Hashes and matching split/whole outputs alone cannot establish model"}
+{"type":"text","text":"correctness. This additive source API is not present in previously packed archives."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Request-bound adapters"}
+{"type":"break"}
+{"type":"text","text":"`session.executeOperation(request, { signal, adapterArtifactStore })` accepts an"}
+{"type":"text","text":"immutable `adapterSet` in the request. Each `doppler.capsule-adapter/v1` entry binds"}
+{"type":"text","text":"its application-approved identity, exact base model (`modelId`, `semanticRoot`,"}
+{"type":"text","text":"`envelopeDigest`, `artifactClosureDigest`), format, manifest, and weight artifact."}
+{"type":"text","text":"See the [adapter declarations](../../src/config/capsule/capsule-adapters.d.ts) for the full"}
+{"type":"text","text":"request shape. The request hash and completion receipt bind the adapter set."}
+{"type":"break"}
+{"type":"text","text":"The application owns publication admission, distribution permission and fetching."}
+{"type":"text","text":"`adapterArtifactStore.readArtifact(artifact)` supplies the exact authorized bytes;"}
+{"type":"text","text":"Runtime checks their size and SHA-256 before the existing LoRA loader activates"}
+{"type":"text","text":"them. There is no adapter URL fallback or base-model duplication."}
+{"type":"break"}
+{"type":"text","text":"`peft-safetensors` declares PEFT matrix orientation: A is `[rank, input]` and B"}
+{"type":"text","text":"is `[output, rank]`. The format resolves through"}
+{"type":"text","text":"[layout policy](../../src/config/lora-layouts.json); the loader retains the"}
+{"type":"text","text":"declared shapes and WGSL reads that orientation directly. Conflicting layout"}
+{"type":"text","text":"or projection geometry fails before dispatch. Layout is included in the active"}
+{"type":"text","text":"adapter identity. Raw model-handle imports can declare `weightsLayout: 'peft'`"}
+{"type":"text","text":"in their manifest or load options. The configured legacy raw-import layout"}
+{"type":"text","text":"remains `input-major` for existing Doppler training exports; those exports"}
+{"type":"text","text":"must not be labeled `peft-safetensors` without conversion. Adapters and"}
+{"type":"text","text":"TargetPlans signed before 0.2.0 that declare `peft_safetensors` are read"}
+{"type":"text","text":"throughout 0.x and resolve to the same format."}
+{"type":"break"}
+{"type":"text","text":"Adapter execution requires a signed TargetPlan v2 `adapterExecution` declaration:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"schema\": \"doppler.capsule-adapter-execution/v1\","}
+{"type":"code","text":"  \"maxAdapters\": 1,"}
+{"type":"code","text":"  \"combination\": \"single\","}
+{"type":"code","text":"  \"formats\": [\"peft-safetensors\"],"}
+{"type":"code","text":"  \"operations\": [\"generate\"],"}
+{"type":"code","text":"  \"kernelModules\": [\"exact-matmul-module\", \"exact-scale-module\", \"exact-residual-module\"]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Module IDs and digests must match both the initial execution identity and the"}
+{"type":"text","text":"packaged TargetPlan closure, and include the"}
+{"type":"text","text":"registered operations required by [adapter policy](../../src/config/capsule-adapters.json)."}
+{"type":"text","text":"Rig takes this declaration through its existing JSON `adapterExecution` input;"}
+{"type":"text","text":"it is preserved in the TargetPlan before hashing and signing. Example module IDs"}
+{"type":"text","text":"above are placeholders, not a runnable model configuration. Missing declarations,"}
+{"type":"text","text":"incompatible base identities, corrupted bytes and unsupported combinations fail"}
+{"type":"text","text":"before model execution. Existing requests without adapters retain their declared"}
+{"type":"text","text":"legacy empty set; they do not gain adapter permission."}
+{"type":"break"}
+{"type":"text","text":"Runtime checks the active adapter identity and bundled revocation state around"}
+{"type":"text","text":"partial events and completion. Adapter receipts retain the supplied identity,"}
+{"type":"text","text":"descriptor hash, source-byte digest and loaded tensor identity. Cleanup unloads"}
+{"type":"text","text":"the adapter and resets generation state on completion, cancellation and failure."}
+{"type":"text","text":"These bindings do not establish specialist quality; each base/adapter combination"}
+{"type":"text","text":"still needs its own retained physical and reference evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Session execution ownership"}
+{"type":"break"}
+{"type":"text","text":"Direct generation, embedding, reranking, forecasting, sequence execution and"}
+{"type":"text","text":"`executeOperation()` share one exclusive session slot. Concurrent work or reset"}
+{"type":"text","text":"fails explicitly. Different session objects retain separate ownership."}
+{"type":"text","text":"`close()` requests cancellation, closes a paused stream, and waits for active work"}
+{"type":"text","text":"and adapter cleanup before disposing the program and verified storage. It does"}
+{"type":"text","text":"not promise immediate GPU termination. Callers must exhaust or close iterators;"}
+{"type":"text","text":"partial output remains provisional until the completed record is validated."}
+{"type":"break"}
+{"type":"text","text":"The legacy pipeline adapter classifies methods with explicit operation contracts"}
+{"type":"text","text":"(execution, streaming, mutation/reset, inspection, shutdown), never function"}
+{"type":"text","text":"constructor names. Newly exposed methods require a declaration. Finish or return"}
+{"type":"text","text":"paused advanced pipeline iterators before awaiting their unload operation."}
+{"type":"break"}
+{"type":"text","text":"Embedding batch scheduling owns only a copied prompt list, request cancellation,"}
+{"type":"text","text":"and an injected embedding operation. It no longer holds ambient configuration or"}
+{"type":"field","key":"shader scope across the complete batch","space":" ","value":"another session may execute between"}
+{"type":"text","text":"prompts. Each numerical embedding call still uses the protected compatibility"}
+{"type":"text","text":"scope. This is not a claim of simultaneous independent GPU inference."}
+{"type":"break"}
+{"type":"text","text":"Session unload releases its KV/decode buffers and model-owned fused weights;"}
+{"type":"text","text":"shared RoPE buffers remain live until their last lease closes. Pool observations"}
+{"type":"text","text":"separate retained model buffers, other active allocations, reusable idle buffers,"}
+{"type":"text","text":"and deferred destruction. Those counts exclude direct allocations outside the"}
+{"type":"text","text":"pool and do not measure driver residency. Closing a session never destroys a"}
+{"type":"text","text":"shared device. A device-owning host may trim its pool or destroy its own device"}
+{"type":"text","text":"only after its consumers finish; borrowed devices remain the caller's responsibility."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"TargetPlan v2 initialization gate"}
+{"type":"break"}
+{"type":"text","text":"For a `doppler.target-plan/v2` target, `programFactory` must return a program"}
+{"type":"text","text":"whose `getInitialExecutionIdentity()` reports the resolved graph, reachable"}
+{"type":"text","text":"kernel closure, dtype lane, fusion set, KV layout, memory policy, execution-plan"}
+{"type":"text","text":"digest, and runtime-engine identity. Runtime compares that canonical identity"}
+{"type":"text","text":"with the signed TargetPlan before creating the resource binder or dispatching"}
+{"type":"text","text":"prefill. Any mismatch fails closed."}
+{"type":"break"}
+{"type":"text","text":"Newly forged ModelIR v2 targets require"}
+{"type":"text","text":"`doppler.initial-execution-identity/v2`. Its signed `programLoadPolicy` contains"}
+{"type":"text","text":"only the fully resolved runtime `session`, `compute`, and"}
+{"type":"text","text":"`generation.disableMultiTokenDecode` JSON required to create the declared"}
+{"type":"text","text":"execution plan. Public `modelLoadOptions` remain prohibited. Runtime applies"}
+{"type":"text","text":"this Capsule-owned policy before loading the mature execution mechanism, then"}
+{"type":"text","text":"independently observes and compares the complete identity before prefill."}
+{"type":"text","text":"Program-load policy v1 remains readable for rejected or previously frozen"}
+{"type":"text","text":"evidence, but Rig promotes only reconstructive policy v2. Initial execution"}
+{"type":"text","text":"identity v1 remains accepted only for compatibility with already frozen Capsule v0"}
+{"type":"text","text":"targets."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Architecture boundary"}
+{"type":"break"}
+{"type":"text","text":"JSON declares semantic and execution policy. JavaScript validates, binds, and"}
+{"type":"text","text":"orchestrates. WGSL computes only declared tensor operations. Every reachable"}
+{"type":"text","text":"shader is content-addressed; changing shader bytes changes TargetPlan and Capsule"}
+{"type":"text","text":"identity."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Code pointers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Capsule runtime entrypoint](../../src/capsule-runtime.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Runtime composition root](../../src/client/runtime/composition-root.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Initial execution identity](../../src/config/initial-execution-identity.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Compatibility API](compat.md)"}

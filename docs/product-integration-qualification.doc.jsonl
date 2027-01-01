@@ -1,0 +1,112 @@
+{"type":"document","version":1,"sha256":"e138546d3d9c39eeb7724cde29cbb97a23238dc0298892f457267e9c67ca31ea","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Product Integration Qualification"}
+{"type":"break"}
+{"type":"text","text":"Product integration qualification proves that a maintained application delivers"}
+{"type":"text","text":"one declared Doppler workload as a supportable user outcome. Static application"}
+{"type":"text","text":"code, a demo, a model load, or a successful isolated inference does not satisfy"}
+{"type":"text","text":"this gate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Authority"}
+{"type":"break"}
+{"type":"text","text":"`tools/policies/product-integration-qualification.json` is the status authority."}
+{"type":"text","text":"`npm run product:integrations:check` validates the policy, retained receipts,"}
+{"type":"text","text":"receipt identities, and regression tests. The initial portfolio requires three"}
+{"type":"text","text":"distinct active applications spanning generation, embedding retrieval, and"}
+{"type":"text","text":"reranking."}
+{"type":"break"}
+{"type":"text","text":"Every evidence entry is either null or `{ path, digest }`. `path` is repository-"}
+{"type":"text","text":"relative JSON; `digest` is the canonical JSON SHA-256. The checker recomputes"}
+{"type":"text","text":"the digest, so changing a receipt without updating the governed reference fails"}
+{"type":"text","text":"closed. Evidence paths must be distinct, so one receipt cannot satisfy multiple"}
+{"type":"text","text":"classes. Existing files, Markdown narratives, and discovery audits are not"}
+{"type":"text","text":"qualification receipts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Ownership and execution identity"}
+{"type":"break"}
+{"type":"text","text":"`ownerConfirmation` uses"}
+{"type":"text","text":"`doppler.product-integration-owner-confirmation/v1`. It binds the application,"}
+{"type":"text","text":"workload, named owner, owner repository, exact application revision,"}
+{"type":"text","text":"maintenance state, and confirmation time. That time must equal the policy's"}
+{"type":"text","text":"`ownerConfirmedAtUtc` and remain within the configured age limit."}
+{"type":"break"}
+{"type":"text","text":"`identity` is a native local `doppler-provider-receipt-v1` (pre-0.2.0 receipts may carry `doppler_provider_receipt_v1`). Its logical model,"}
+{"type":"text","text":"resolved manifest SHA-256, and resolved execution SHA-256 must exactly match the"}
+{"type":"text","text":"integration. A fallback, failed, unresolved, or environment-free receipt is"}
+{"type":"text","text":"retained evidence but cannot qualify the integration."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product outcome evidence"}
+{"type":"break"}
+{"type":"text","text":"The remaining fields use `doppler.product-integration-evidence/v1`. Every"}
+{"type":"text","text":"receipt binds the integration, owner, application and harness revisions,"}
+{"type":"text","text":"environment fingerprint, workload, exact Doppler identities, capture time, and"}
+{"type":"text","text":"class-specific observations. The checker derives the result from those"}
+{"type":"text","text":"observations and rejects a claimed pass that contradicts them. All nine outcome"}
+{"type":"text","text":"receipts and the owner confirmation must bind one exact application revision;"}
+{"type":"text","text":"all outcomes must also share one harness revision and environment fingerprint."}
+{"type":"text","text":"The policy stores these three identities so later review cannot compose a pass"}
+{"type":"text","text":"from unrelated application states or evaluation environments."}
+{"type":"break"}
+{"type":"columns","cells":[" Evidence class "," Required acceptance evidence "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `installToFirstVerifiedOutput` "," Install succeeds and measured first verified output stays within its declared limit. "]}
+{"type":"row","cells":[" `sourceTaskQualityRetention` "," Doppler/source score ratio is internally consistent and meets the frozen minimum. "]}
+{"type":"row","cells":[" `reliability` "," Success rate and crash, OOM, and device-loss counts satisfy their declared limits. "]}
+{"type":"row","cells":[" `memory` "," Measured peak bytes stay within the declared application budget. "]}
+{"type":"row","cells":[" `coldWarmResponse` "," Retained sample count and cold/warm p50 and p95 values satisfy declared p95 limits. "]}
+{"type":"row","cells":[" `browserHardwareQualification` "," The declared minimum target count qualifies with no failed declared target. "]}
+{"type":"row","cells":[" `incumbentControl` "," A digest-bound incumbent comparison exists and performed correctness-comparable work. "]}
+{"type":"row","cells":[" `upgradeRequalification` "," Migration, identity preservation, and the task gate all pass across named versions. "]}
+{"type":"row","cells":[" `rollbackRevocation` "," Rollback to a known-safe version, revocation observation, and the post-rollback task gate pass. "]}
+{"type":"break"}
+{"type":"text","text":"Receipts must not postdate `qualifiedAtUtc`. A structurally valid failed receipt"}
+{"type":"text","text":"stays visible and contributes a named qualification blocker. It must never be"}
+{"type":"text","text":"deleted or rewritten into a pass."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recording an evaluation"}
+{"type":"break"}
+{"type":"text","text":"`npm run product:integrations:record -- --capture <capture.json> --out"}
+{"type":"text","text":"<candidate-policy.json>` records one retained evaluation. The capture uses"}
+{"type":"text","text":"`doppler.product-integration-evaluation-capture/v1` and supplies repository-"}
+{"type":"text","text":"relative receipt paths, the evaluation time, and expiry. The recorder derives"}
+{"type":"text","text":"canonical digests, the owner-confirmation time, and runtime-observed artifact"}
+{"type":"text","text":"and execution identities from those receipts; operators do not retype them."}
+{"type":"break"}
+{"type":"text","text":"The default writes a separate candidate policy. Writing the status authority"}
+{"type":"text","text":"requires explicit `--apply`, replacing prior evaluation state requires"}
+{"type":"text","text":"`--replace`, and claimable entries cannot be replaced. Recording preserves the"}
+{"type":"text","text":"declared qualification level, forces candidate lifecycle, retains semantic"}
+{"type":"text","text":"failure reasons as blockers, and always leaves `claimAllowed` false. Promotion"}
+{"type":"text","text":"is a separate review and policy change. The recorder clears `promotion` and"}
+{"type":"text","text":"cannot replace an entry that already retains promotion evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product-support promotion"}
+{"type":"break"}
+{"type":"text","text":"`promotion` uses `doppler.product-integration-promotion-evidence/v1`. A human"}
+{"type":"text","text":"reviewer must bind the integration, exact application/harness/environment and"}
+{"type":"text","text":"runtime identities, qualification and expiry times, and canonical digest of all"}
+{"type":"text","text":"eleven pre-promotion evidence references. The promotion decision must be"}
+{"type":"text","text":"`promote-product-supported`. Changing any retained reference makes the prior"}
+{"type":"text","text":"promotion invalid; manually flipping lifecycle, qualification level, blockers,"}
+{"type":"text","text":"or `claimAllowed` cannot create product support."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current status"}
+{"type":"break"}
+{"type":"text","text":"No integration is claimable. The Reploid, Dream, and Columbo qualifications"}
+{"type":"text","text":"expired on 2026-11-15, and their claims were withdrawn on 2026-12-26 until the"}
+{"type":"text","text":"applications are measured again. The records keep the level they last reached,"}
+{"type":"text","text":"stay `active` because the applications are still maintained, and list"}
+{"type":"text","text":"`qualification-expired` as their blocker. The August receipts are retained as"}
+{"type":"text","text":"history."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product gate"}
+{"type":"break"}
+{"type":"text","text":"A claimable integration must be `product-supported`, active, owned by a current"}
+{"type":"text","text":"maintainer, unexpired, identity-complete, free of blockers, and backed by eleven"}
+{"type":"text","text":"distinct evaluation receipts plus a digest-bound human promotion receipt. Three"}
+{"type":"text","text":"endpoints or demos from one application do not satisfy the distinct-application"}
+{"type":"text","text":"requirement."}
+{"type":"break"}
+{"type":"text","text":"The candidate audit in"}
+{"type":"text","text":"`docs/status/product-integration-candidate-audit-2026-08-15.json` records only"}
+{"type":"text","text":"static discovery. It deliberately supplies none of these receipts and leaves"}
+{"type":"text","text":"all candidates non-claimable."}

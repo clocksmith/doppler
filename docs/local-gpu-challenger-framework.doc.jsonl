@@ -1,0 +1,137 @@
+{"type":"document","version":1,"sha256":"ce6f05ef1f78cd6378fb50e93c6ee4348864fab7bf656552a7c7d5392f6a3188","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Local GPU Challenger Framework"}
+{"type":"break"}
+{"type":"text","text":"`benchmarks/vendors/local-gpu-challenger-matrix.json` is the canonical"}
+{"type":"text","text":"multi-platform plan for fair local-GPU comparisons beyond the existing"}
+{"type":"text","text":"Transformers.js anchor lanes."}
+{"type":"break"}
+{"type":"text","text":"The matrix's `qualificationOrder` names four lanes. Each has its own evidence"}
+{"type":"text","text":"requirements:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Electron Qwen 3 Reranker release evidence at 10, 50, and 100 documents,"}
+{"type":"text","text":"  with cold and warm runs and stage timing from artifact validation through"}
+{"type":"text","text":"  readback."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reusable Strix Halo challenger infrastructure, including the"}
+{"type":"text","text":"  `amd-strix-halo-gfx1151` UMA-aware platform profile, direct ONNX Runtime"}
+{"type":"text","text":"  WebGPU, and deterministic llama.cpp generation with GGUF disclosure."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Bounded LFM2.5 and Qwen3.8 correctness campaigns. F16 upstream controls and"}
+{"type":"text","text":"  first-divergence fixtures precede quantized promotion; Qwen3.8 vision and MTP"}
+{"type":"text","text":"  remain excluded."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unattended evidence production. Every run binds source, artifact, runtime,"}
+{"type":"text","text":"  hardware, engine revision, correctness, raw latency percentiles, failure"}
+{"type":"text","text":"  fixtures, and a retain/reject decision."}
+{"type":"break"}
+{"type":"text","text":"The matrix keeps three things separate:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model target: the Doppler artifact and public model goal."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Shared benchmark contract: workload, sampling, cache mode, correctness gates,"}
+{"type":"text","text":"  sample statistics, and claim grade."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Engine overlay: runner-specific backend, execution provider, format, delegate,"}
+{"type":"text","text":"  and session settings."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current Tiers"}
+{"type":"break"}
+{"type":"columns","cells":[" Tier "," Model "," Anchor "," Local challengers "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" 0 "," Gemma 3 270M "," Transformers.js WebGPU ONNX "," ONNX Runtime WebGPU direct; llama.cpp Vulkan GGUF "]}
+{"type":"row","cells":[" 0 "," EmbeddingGemma 300M "," Transformers.js WebGPU ONNX "," ONNX Runtime WebGPU direct; HF Transformers PyTorch ROCm runtime smoke failed "]}
+{"type":"row","cells":[" 0 "," Gemma 3 1B "," Transformers.js WebGPU ONNX "," ONNX Runtime WebGPU direct; llama.cpp Vulkan GGUF "]}
+{"type":"row","cells":[" 1 "," Qwen 3.5 0.8B "," Transformers.js WebGPU ONNX "," ONNX Runtime WebGPU direct; llama.cpp Vulkan GGUF "]}
+{"type":"row","cells":[" 1 "," Qwen 3 Embedding 0.6B "," Transformers.js WebGPU ONNX "," ONNX Runtime WebGPU direct; HF Transformers PyTorch ROCm runtime smoke failed "]}
+{"type":"row","cells":[" 1 "," Qwen 3 Reranker 0.6B "," Transformers.js WebGPU ONNX configured artifact, not a performance claim "," HF Transformers PyTorch ROCm runtime smoke failed; ONNX Runtime WebGPU direct "]}
+{"type":"row","cells":[" 2 "," Qwen 3.5 2B "," Transformers.js WebGPU ONNX "," ONNX Runtime WebGPU direct; llama.cpp Vulkan GGUF diagnostic on Unsloth Q4_K_M "]}
+{"type":"row","cells":[" 2 "," Gemma 4 E2B INT4 PLE "," Transformers.js WebGPU ONNX "," LiteRT GPU; HF Transformers PyTorch ROCm runtime smoke failed "]}
+{"type":"break"}
+{"type":"text","text":"Gemma 4 E2B is tracked as one model-level target. The selected Doppler artifact"}
+{"type":"text","text":"for this framework is `gemma-4-e2b-it-q4k-ehf16-af16-int4ple`; the AF32 sibling"}
+{"type":"text","text":"is listed only as an alternate artifact."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Platform Scope"}
+{"type":"break"}
+{"type":"text","text":"The matrix is intentionally not limited to the current Linux AMD workstation."}
+{"type":"text","text":"It tracks a multi-platform target set so future evidence can land without"}
+{"type":"text","text":"rewriting the benchmark policy:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Apple Metal"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Linux AMD Vulkan/ROCm"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Linux NVIDIA Vulkan/CUDA"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Linux Intel Vulkan"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Windows AMD WebGPU/DirectML"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Windows NVIDIA WebGPU/CUDA"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Windows Intel WebGPU"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"NVIDIA Orin/Spark Linux"}
+{"type":"break"}
+{"type":"text","text":"Each platform target must record its runtime surfaces separately from the shared"}
+{"type":"text","text":"benchmark contract. A platform target being listed is not evidence that Doppler"}
+{"type":"text","text":"wins there; it is only an allowed lane for fair, gated evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current Probe Host"}
+{"type":"break"}
+{"type":"text","text":"This host has AMD Strix Halo exposed through Vulkan/RADV and ROCm/HSA tooling."}
+{"type":"text","text":"Doppler WebGPU/Vulkan and Transformers.js WebGPU are usable local GPU stacks."}
+{"type":"text","text":"The llama.cpp Vulkan GGUF runner is configured through an explicit `llama-bench`"}
+{"type":"text","text":"path and has Qwen 3.5 2B phase-throughput diagnostic receipts under"}
+{"type":"text","text":"`benchmarks/vendors/results/llamacpp-vulkan-gguf-2026-07-07T22-*.json`."}
+{"type":"text","text":"Those receipts show the native Vulkan baseline winning decode throughput, but"}
+{"type":"text","text":"they do not yet measure text-output parity, so they are not claim-grade"}
+{"type":"text","text":"comparison evidence. ONNX Runtime WebGPU direct is the next runner to add because"}
+{"type":"text","text":"the ONNX package is installed and the Qwen ONNX artifacts exist."}
+{"type":"break"}
+{"type":"text","text":"As recorded before the JavaScript-only change, the default `python3` PyTorch environment was not usable for challenger"}
+{"type":"field","key":"claims on this host","space":" ","value":"the installed torch build is CUDA,"}
+{"type":"text","text":"`torch.cuda.is_available()` is false, and `torch.version.hip` is unset. Two"}
+{"type":"field","key":"ROCm-enabled interpreters are present","space":" ","value":"`<rocm7-python-interpreter>`"}
+{"type":"text","text":"reports torch `2.10.0+rocm7.0`, HIP `7.0.51831`, and `AMD Radeon 8060S`;"}
+{"type":"text","text":"`<rocm6.4-python-interpreter>` reports torch `2.9.1+rocm6.4`, HIP"}
+{"type":"text","text":"`6.4.43484-123eb5128`, and the same GPU. The ROCm 7 interpreter supports the"}
+{"type":"text","text":"newer Qwen architecture but segfaulted with exit 139 in both Qwen 3.5 2B"}
+{"type":"text","text":"generation and Qwen 3 Reranker HF smoke runs. The ROCm 6.4 interpreter sees the"}
+{"type":"text","text":"GPU but its Transformers build does not recognize `qwen3_5`. HF Transformers"}
+{"type":"text","text":"ROCm is therefore a runtime-smoke blocker until a working interpreter stack is"}
+{"type":"text","text":"pinned."}
+{"type":"break"}
+{"type":"text","text":"The checked-in `amd-strix-halo-gfx1151` profile is an identity and UMA policy"}
+{"type":"text","text":"surface, not a performance claim. Adapter limits, feature bits, driver, and"}
+{"type":"text","text":"thermal state remain required receipt fields for every Strix Halo run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claim Gates"}
+{"type":"break"}
+{"type":"text","text":"Every local challenger harness must expose:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"artifact identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"format disclosure"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"runtime surface"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"hardware identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"fallback status"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"cache mode"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"timing scope, including model load, compute phase, readback, total, and phase labels"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"correctness before speed"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"work accounting"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"raw samples with p50/p95/p99"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"claim grade"}
+{"type":"break"}
+{"type":"text","text":"The valid claim grades are `diagnostic`, `local-gpu-comparable`, and"}
+{"type":"text","text":"`release-claimable`. The matrix starts at `local-gpu-comparable`; release claims"}
+{"type":"text","text":"still require hosted Doppler artifacts and pinned competitor revisions."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Near-Parity Closeout"}
+{"type":"break"}
+{"type":"text","text":"When a local challenger difference approaches the measurement floor, use the"}
+{"type":"text","text":"interleaved paired protocol in"}
+{"type":"text","text":"[Benchmark Methodology](benchmark-methodology.md#near-parity-statistical-protocol)."}
+{"type":"text","text":"It lists the samples and statistics to retain and how to read the result."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Commands"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/local-gpu-challengers.js"}
+{"type":"code","text":"node tools/local-gpu-challengers.js --check"}
+{"type":"code","text":"node tools/local-gpu-challengers.js --json"}
+{"type":"code","text":"node tools/local-gpu-challengers.js --probe-local --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`--probe-local` reports host runner availability (GPU driver tools, vendor"}
+{"type":"text","text":"CLIs and Node packages). Doppler is JavaScript-only and no longer probes a"}
+{"type":"text","text":"Python torch install; check a PyTorch baseline in its own environment. The default check validates only checked-in"}
+{"type":"text","text":"contracts, so it runs without local GPU tools (`npm run"}
+{"type":"text","text":"bench:local-gpu:challengers:check`; no CI workflow runs it)."}

@@ -6,7 +6,7 @@ Boundary effects: client API and preparation tooling names; compatibility aliase
 Acceptance evidence: [validation](validation.json), [installed package](installed-package.json),
 [final gates](final-gates.log), and [compatibility tests](compatibility-tests.log).
 
-Doppler Rig prepares Capsules; Doppler Run executes them. The [migration guide](../../docs/rig-run-naming.md)
+Doppler Rig prepares Capsules; Doppler Run executes them. The [migration guide](../../docs/rig-run-naming.doc.jsonl)
 describes canonical names and preserved APIs, schema IDs, configuration keys, and paths.
 New and legacy Rig calls produce identical signed fixture bytes. The installed
 package exercises `doppler-gpu/run`, its old aliases, public types, and synthetic

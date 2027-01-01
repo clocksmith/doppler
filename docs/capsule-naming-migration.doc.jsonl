@@ -1,0 +1,82 @@
+{"type":"document","version":1,"sha256":"fd67540fdd0d9647aad371bade1197d2c85d0e0e9d11f55494cd58e30f51e00d","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Capsule naming migration"}
+{"type":"break"}
+{"type":"text","text":"Doppler 0.6.0 replaces the product name **Pack** with **Capsule**. This is a"}
+{"type":"text","text":"breaking source, package, CLI, and signed-format change, not an alias layer."}
+{"type":"text","text":"The version in this checkout does not imply an npm publication."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Format ownership and retirement"}
+{"type":"break"}
+{"type":"text","text":"`src/config/capsule/capsule.js` dispatches the supported Capsule v2 and v3"}
+{"type":"text","text":"formats. V3 adds release lifecycle semantics; retained v2 Capsules remain"}
+{"type":"text","text":"accepted. `src/config/capsule/capsule-v2.js` validates format data, while"}
+{"type":"text","text":"`src/tooling/capsule-v2.js` performs Node artifact/signing I/O. Their boundaries"}
+{"type":"text","text":"are different despite the shared format name. The `capsule-v0-trusted-signers`"}
+{"type":"text","text":"module supplies development authority keys to Rig and qualification tools; its"}
+{"type":"text","text":"filename does not establish support for a Capsule v0 serialized format."}
+{"type":"break"}
+{"type":"text","text":"ModelIR v1 and v2 are separately validated by `src/config/model-ir.js`; v2's"}
+{"type":"text","text":"implementation lives in `model-ir-v2.js`. A serialized version can retire only"}
+{"type":"text","text":"after its writers and readers migrate and retained signed artifacts have an"}
+{"type":"text","text":"explicit migration or rejection contract. File numbering alone is not a"}
+{"type":"text","text":"retirement condition, and source moves never relabel signed bytes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Consumer changes"}
+{"type":"break"}
+{"type":"columns","cells":[" Previous contract "," Current contract "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `openPack()` "," `openCapsule()` "]}
+{"type":"row","cells":[" `doppler-gpu/pack` (former package name) "," `dopplerx/host` (the `doppler-gpu` 0.6 `/capsule` subpath was folded into `/host` in `doppler-gpu` 0.7.0) "]}
+{"type":"row","cells":[" `Pack*` declarations "," `Capsule*` declarations "]}
+{"type":"row","cells":[" `createFetchPackArtifactStore()` "," `createFetchCapsuleArtifactStore()` "]}
+{"type":"row","cells":[" `pack`, `packId`, `packIdentity`, `packSemanticRoot` "," `capsule`, `capsuleId`, `capsuleIdentity`, `capsuleSemanticRoot` "]}
+{"type":"row","cells":[" `packSource`, `packTrustedSigners` "," `capsuleSource`, `capsuleTrustedSigners` "]}
+{"type":"row","cells":[" `weightPackId`, `weightPackHash` "," `weightCapsuleId`, `weightCapsuleHash` "]}
+{"type":"row","cells":[" `doppler.pack/v2`, `doppler.pack/v3` "," `doppler.capsule/v2`, `doppler.capsule/v3` "]}
+{"type":"row","cells":[" `--pack-trusted-signers`, `--source-pack` "," `--capsule-trusted-signers`, `--source-capsule` "]}
+{"type":"row","cells":[" `forge:pack`, `pack-v2:check` "," `rig:capsule`, `capsule:check` "]}
+{"type":"row","cells":[" `forge:*` script aliases, `capsule-v2:*` "," `rig:*`, `capsule:*` (aliases removed 2026-10-29) "]}
+{"type":"break"}
+{"type":"text","text":"The root, `/runtime`, and `/host` exports retain their locations but expose"}
+{"type":"text","text":"Capsule names. Former product-name modules, methods, and package subpaths are"}
+{"type":"text","text":"removed. Update imports, declarations, request objects, receipt consumers,"}
+{"type":"text","text":"configuration files, and scripts together. The application-bound reranking"}
+{"type":"text","text":"request, cancellation, loading progress, and cleanup contracts remain intact."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Artifact changes are not text substitution"}
+{"type":"break"}
+{"type":"text","text":"Schemas, identity fields, signatures, and executable roots bind exact content."}
+{"type":"text","text":"Never rename strings inside a signed artifact and call it verified. Rebuild from"}
+{"type":"text","text":"pinned source with Rig, sign the resulting Capsule with an explicitly chosen"}
+{"type":"text","text":"authority, qualify it, and have the application approve its new identity."}
+{"type":"text","text":"Capsule v2-to-v3 migration accepts Capsule v2, not the former Pack format."}
+{"type":"break"}
+{"type":"text","text":"Preserve old release checkpoints and known denials. A naming change does not"}
+{"type":"text","text":"authorize clearing revocations, resetting rollback protection, transferring"}
+{"type":"text","text":"trust, or automatically activating a new release. Existing deployments may"}
+{"type":"text","text":"retain their old pinned runtime independently; the new runtime does not load"}
+{"type":"text","text":"their former-format artifacts."}
+{"type":"break"}
+{"type":"text","text":"Weight and tokenizer bytes are not product terminology. Reuse unchanged bytes"}
+{"type":"text","text":"where the new descriptors and conversion contract permit it; manifests and"}
+{"type":"text","text":"references still need correct new identities. No inference, hardware,"}
+{"type":"text","text":"performance, or adoption claim follows merely from the rename."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Historical evidence"}
+{"type":"break"}
+{"type":"text","text":"Retained reports, benchmark observations, model files, tokenizers, and frozen"}
+{"type":"text","text":"experiment inputs keep their original bytes and terminology. They document"}
+{"type":"text","text":"their original runtime and format, not current Capsule support."}
+{"type":"text","text":"`tests/fixtures/pre-capsule/` holds exact old configuration inputs needed to"}
+{"type":"text","text":"check those records after current configuration names change. It is not an"}
+{"type":"text","text":"execution path, compatibility implementation, or public API."}
+{"type":"break"}
+{"type":"text","text":"New deterministic migration receipts live in `reports/capsule-migration/`."}
+{"type":"text","text":"They do not replace old reports or imply physical execution. The legacy HTTP"}
+{"type":"text","text":"receipt inspector may read historical fields solely to validate those records;"}
+{"type":"text","text":"the Capsule session contract does not accept them."}
+{"type":"break"}
+{"type":"text","text":"Ordinary terms such as `package.json`, `npm pack`, GPU bit packing, packed"}
+{"type":"text","text":"tensor layouts, and vocabulary tokens are unchanged. Adjacent repositories"}
+{"type":"text","text":"are not migrated here; their imports and receipt consumers must be updated"}
+{"type":"text","text":"before they can use Doppler 0.6.0."}

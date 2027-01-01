@@ -1,0 +1,154 @@
+{"type":"document","version":1,"sha256":"4904e0d922102b20eb364b2f34846c3fa14bf961315066814ca5a59d8e05fee5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Training API"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Import"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import {"}
+{"type":"code","text":"  bootstrapNativeTrainingHost,"}
+{"type":"code","text":"  getTrainingCapabilities,"}
+{"type":"code","text":"  loadNativeQwenTrainingPipeline,"}
+{"type":"code","text":"  loadTrainingWorkloadCapsule,"}
+{"type":"code","text":"  releaseNativeTrainingHost,"}
+{"type":"code","text":"  trainSftLoRA,"}
+{"type":"code","text":"} from 'dopplerx/training';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`dopplerx/training` is the public experimental library for Doppler's"}
+{"type":"text","text":"completion-masked SFT/LoRA engine and its dense FP32 TabGPT trainer. Native WebGPU primitives and the bounded"}
+{"type":"text","text":"Qwen runner are available in browsers, Node, and Bun. The Node entry point also"}
+{"type":"text","text":"exports workload-file and report orchestration APIs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Train a small GPT from scratch"}
+{"type":"break"}
+{"type":"text","text":"`createTabGPTTrainer` trains all weights of the TabGPT causal language model on a caller-supplied WebGPU device. It uses tied input and output embeddings, ten decoder blocks in the 24M configuration, and AdamW. The handle owns its parameters, gradients, and optimizer buffers for the duration of the session."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { createTabGPTTrainer } from 'dopplerx/training';"}
+{"type":"code","text":""}
+{"type":"code","text":"const model = await createTabGPTTrainer(device, {"}
+{"type":"code","text":"  B: 4, T: 128, C: 384, L: 10, NH: 8, V: 16384,"}
+{"type":"code","text":"  lr: 0.0006, warmup: 300, f16: false,"}
+{"type":"code","text":"});"}
+{"type":"code","text":"try {"}
+{"type":"code","text":"  // Each Uint32Array has B * T IDs. Targets contain the next tokens."}
+{"type":"code","text":"  const trainingLoss = await model.trainStep(inputIds, targetIds);"}
+{"type":"code","text":"  const validationLoss = await model.evaluate(validationIds, validationTargets);"}
+{"type":"code","text":"} finally {"}
+{"type":"code","text":"  model.destroy();"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This configuration has 23,994,240 trainable parameters. Each step returns mean cross-entropy over the batch. Await each operation before using the handle again. Use `parameterNames` and `readParameter(name)` to inspect the trained FP32 weights. A new handle starts its optimizer at step zero, including when initialized with the optional map of named weights. [Browser benchmark and reference checks](../../benchmarks/tabgpt/README.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Capability Gate"}
+{"type":"break"}
+{"type":"text","text":"Load a frozen workload and select a backend explicitly:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const loadedWorkload = await loadTrainingWorkloadCapsule('./workload.json');"}
+{"type":"code","text":"const capabilities = getTrainingCapabilities(loadedWorkload.workload);"}
+{"type":"code","text":""}
+{"type":"code","text":"const backend = capabilities.backends.webgpuNative.supported"}
+{"type":"code","text":"  ? 'webgpu-native'"}
+{"type":"code","text":"  : 'external';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`webgpu-native` (the legacy `webgpu_native` is read throughout 0.x) means Doppler"}
+{"type":"text","text":"owns forward, backward, optimization, and adapter"}
+{"type":"text","text":"export. `external` means an injected trainer owns gradient execution while"}
+{"type":"text","text":"Doppler owns the workload contract, evaluation artifacts, lineage, and runtime"}
+{"type":"text","text":"adapter package. Unsupported combinations fail before training starts."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Run SFT/LoRA"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const result = await trainSftLoRA({"}
+{"type":"code","text":"  backend: 'webgpu-native',"}
+{"type":"code","text":"  loadedWorkload,"}
+{"type":"code","text":"  pipeline: loadedQwenPipeline,"}
+{"type":"code","text":"  samples: tokenizedCompletionMaskedSamples,"}
+{"type":"code","text":"  export: { id: 'my-adapter', name: 'My adapter', weightsPath: 'adapter.safetensors' },"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The native backend supports the declared native fixtures and one exact packed"}
+{"type":"field","key":"Q4K production target","space":" ","value":"the final `down_proj` in"}
+{"type":"text","text":"`qwen-3-5-0-8b-q4k-ehaf16`. Its workload must declare"}
+{"type":"text","text":"`pipeline.nativeTarget={\"module\":\"down_proj\",\"layer\":\"last\"}` and request"}
+{"type":"text","text":"only `down_proj`. Doppler freezes the Q4K base, runs the production Qwen"}
+{"type":"text","text":"forward, and optimizes only LoRA A/B matrices with AdamW. Other packed Q4K"}
+{"type":"text","text":"targets still require `external`; registration alone never implies native"}
+{"type":"text","text":"backward support."}
+{"type":"break"}
+{"type":"text","text":"Node and Bun callers should bracket their work with"}
+{"type":"text","text":"`bootstrapNativeTrainingHost()` and `releaseNativeTrainingHost()`. Browser"}
+{"type":"text","text":"callers use the browser's WebGPU provider directly. All surfaces can load the"}
+{"type":"text","text":"same HTTP-hosted RDRR model with `loadNativeQwenTrainingPipeline(modelUrl)`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Output"}
+{"type":"break"}
+{"type":"text","text":"Successful causal-LM runs produce a safetensors LoRA weight file, an RDRR LoRA"}
+{"type":"text","text":"adapter manifest, evaluation reports, lineage, and run receipts. These prove"}
+{"type":"text","text":"the executed training contract; capability or quality promotion still depends"}
+{"type":"text","text":"on the workload's independent evaluation and quality gates."}
+{"type":"break"}
+{"type":"text","text":"See [Training Handbook](../training-handbook.md) for workload schemas, command"}
+{"type":"text","text":"equivalents, artifact layout, and claim boundaries."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Community adapter training and sharing"}
+{"type":"break"}
+{"type":"text","text":"For individual training, create a `NativeQwenLoRATrainer`, run `trainStep`, and"}
+{"type":"text","text":"call `exportAdapter({ id, name, version, weightsPath, description, metadata })`."}
+{"type":"text","text":"The export includes safetensors weights, their checksum, a versioned RDRR adapter"}
+{"type":"text","text":"manifest, and the exact base-manifest hash. Keep the manifest and weight file"}
+{"type":"text","text":"together. Existing adapter loading and Reploid publication remain the consumers;"}
+{"type":"text","text":"export alone does not publish, evaluate, or mark an adapter ready."}
+{"type":"break"}
+{"type":"text","text":"For synchronous data-parallel training, each participant keeps the same frozen"}
+{"type":"text","text":"base model on its own GPU. The coordinator owns the optimizer. Each participant"}
+{"type":"text","text":"can describe its local sample without uploading the sample to other participants:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const assignment = workerTrainer.describeTrainingSample(participantId, sample);"}
+{"type":"code","text":"// The application collects assignments and sends this round to each worker."}
+{"type":"code","text":"const round = await coordinator.createTrainingRound({"}
+{"type":"code","text":"  jobId, roundId, assignments,"}
+{"type":"code","text":"});"}
+{"type":"code","text":"const contribution = await workerTrainer.computeGradientContribution("}
+{"type":"code","text":"  round, participantId, sample,"}
+{"type":"code","text":");"}
+{"type":"code","text":"// After every declared participant completes, send all contributions here."}
+{"type":"code","text":"const receipt = await coordinator.applyGradientContributions(round, contributions);"}
+{"type":"code","text":"const checkpoint = await coordinator.createCheckpoint();"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The application supplies transport, storage, participant selection, deadlines,"}
+{"type":"text","text":"and explicit retry. Doppler validates exact base artifact, training settings,"}
+{"type":"text","text":"checkpoint, assignment and round identity. A worker restores the round checkpoint"}
+{"type":"text","text":"and produces unclipped mean gradients without updating its optimizer. The"}
+{"type":"text","text":"coordinator sums those gradients on the GPU, weighted by supervised-token count,"}
+{"type":"text","text":"clips once, and performs one AdamW step. Unequal sample lengths therefore have"}
+{"type":"text","text":"the same token weighting as a combined batch. Summation order is the declared"}
+{"type":"text","text":"assignment order, independent of network arrival order."}
+{"type":"break"}
+{"type":"text","text":"Missing, duplicate, foreign and stale contributions are rejected. Invalid"}
+{"type":"text","text":"payload sizes and non-finite aggregate gradients cannot update the optimizer."}
+{"type":"text","text":"A replayed completed round is rejected against the coordinator's changed"}
+{"type":"text","text":"checkpoint. Concurrent trainer operations are rejected. An exception during a"}
+{"type":"field","key":"GPU optimizer update invalidates that trainer","space":" ","value":"initialize a new trainer from"}
+{"type":"text","text":"the retained checkpoint rather than assuming cleanup or update completion."}
+{"type":"text","text":"If a contributor leaves, the coordinator must retain the original checkpoint"}
+{"type":"text","text":"and explicitly retry or create a new round; it cannot silently average a subset."}
+{"type":"break"}
+{"type":"text","text":"This is gradient aggregation, not averaging separately trained adapters. It"}
+{"type":"text","text":"requires the exact native target listed above; it does not enable arbitrary"}
+{"type":"text","text":"layers, 2B native training, or a model split across GPUs. Checkpoint and gradient"}
+{"type":"text","text":"transfers may expose training information even though raw samples stay local."}
+{"type":"text","text":"Identity checks do not establish that an untrusted contributor computed a good"}
+{"type":"text","text":"update. Evaluate a resulting adapter before making it available as a ready model."}
+{"type":"break"}
+{"type":"text","text":"The bounded file-transport qualification driver is"}
+{"type":"text","text":"`node tools/qualify-community-lora.js --config <job.json>`. It executes one"}
+{"type":"text","text":"`prepare`, `contribute`, `apply`, or `verify` action on already-provisioned weights. It is"}
+{"type":"text","text":"repository qualification tooling, not a public network service or training UI."}

@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Documentation",
+  "intro": "Component: `doppler.docs`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Doppler Repository](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Preserve navigable human contracts without competing with machine-readable status or implementation evidence."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns durable goals, architecture explanations, specifications, methodology, runbooks, and navigation.\n- Does not own current support status, runtime selection state, or evidence outcomes already governed by registries and reports."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Maintained repository documentation and generated documentation destinations."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Doppler goals](../README.md#project-goals), source contracts, policy registries, and retained evidence.\n- Output: [Documentation index](INDEX.doc.jsonl), specifications, guides, and generated human-readable views."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Normative and explanatory documents remain distinguishable.\n- Generated status is not hand-edited as an independent authority.\n- Documentation claims link to the governing contract or evidence."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Documentation generators and contract checks report current outputs.\n- Evidence: [API documentation index](api/index.doc.jsonl)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Repeating implementation internals or mutable status in every document."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

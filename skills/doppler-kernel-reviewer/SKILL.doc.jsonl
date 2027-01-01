@@ -1,0 +1,52 @@
+{"type":"document","version":1,"sha256":"1f09be0572825f97b05d59090c99c5d56462c03f4588effad3cbce9d3f6bbc54","eol":"\n"}
+{"type":"startMetadata"}
+{"type":"metadata","key":"name","space":" ","value":"doppler-kernel-reviewer"}
+{"type":"metadata","key":"description","space":" ","value":"Review a named Doppler kernel and wrapper against the existing style guides when a concrete kernel path or diff is supplied."}
+{"type":"endMetadata"}
+{"type":"break"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Kernel Review"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prerequisites"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Identify the kernel JS wrapper, declaration, WGSL sources, and review diff."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Open the guides in the \"Kernels or shaders\" row of the"}
+{"type":"text","text":"  [AGENTS.md owner table](../../AGENTS.md#style-guides)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Procedure"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Trace config/rules to the execution-v1 dispatch identity and wrapper/WGSL files."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Run the mechanical checks:"}
+{"type":"break"}
+{"type":"startCode","indent":"   ","marker":"```","language":"bash"}
+{"type":"code","text":"   node skills/doppler-kernel-reviewer/scripts/lint-kernel.js <kernel.js>"}
+{"type":"code","text":"   node skills/doppler-kernel-reviewer/scripts/lint-kernel.js <kernel.wgsl>"}
+{"type":"code","text":"   node --check <kernel.js>"}
+{"type":"code","text":"   npm run style:guides:check"}
+{"type":"endCode","marker":"   ```"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Apply `skills/doppler-kernel-reviewer/rules/checklist.md`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Verify JSON owns selection, JS owns orchestration, and WGSL owns deterministic"}
+{"type":"text","text":"   arithmetic/memory transforms."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Report findings by severity with exact file and line references."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validation"}
+{"type":"break"}
+{"type":"text","text":"The lint and syntax commands pass or every failure is reported, every checklist item"}
+{"type":"text","text":"has an evidence reference, and performance findings cite a comparable benchmark or"}
+{"type":"text","text":"profiling receipt rather than inference from shader text."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stop Conditions"}
+{"type":"break"}
+{"type":"text","text":"Stop if the kernel or governing execution identity is not named. Do not change style"}
+{"type":"text","text":"guides, kernels, manifests, or runtime policy during a review unless the user separately"}
+{"type":"text","text":"requests implementation."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Outputs"}
+{"type":"break"}
+{"type":"text","text":"A review report containing findings, evidence, unresolved questions, and the exact"}
+{"type":"text","text":"commands run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Side Effects"}
+{"type":"break"}
+{"type":"text","text":"Read-only unless the user separately authorizes fixes. Style-guide authorship is not"}
+{"type":"text","text":"part of this skill."}

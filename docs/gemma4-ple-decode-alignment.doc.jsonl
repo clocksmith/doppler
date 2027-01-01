@@ -1,0 +1,36 @@
+{"type":"document","version":1,"sha256":"2a8f14f0c92a67c22d47cb066b43734646157484dd9f411363f831dd521f4b44","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Gemma 4 PLE Decode Alignment"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Capture the runtime gap between Doppler's current Gemma 4 text decode path and the model's intended PLE usage."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"External contract we are aligning to"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Google describes PLE as data that can live outside accelerator memory, be cached, and be added as each layer runs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Hugging Face exposes `per_layer_inputs` as an explicit Gemma 4 text-model input."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"For text decode, the prepared per-layer input payload is token-driven and should be treated as cacheable runtime data."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current Doppler gap"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`range-backed` PLE works end to end, but the fallback decode lane still serializes on sampled-token CPU readback."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler was treating PLE primarily as a row-load and per-step orchestration problem instead of a cacheable prepared-token runtime object."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required direction"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Keep the source PLE tables off the critical GPU residency path."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Cache prepared text-token `per_layer_inputs` payloads by token ID."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Use explicit hit/miss metrics to distinguish architecture wins from orchestration noise."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Move the common decode path toward cache hits and away from per-token host recomputation."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"This change"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adds `session.perLayerInputs.hotCache` as an explicit manifest/runtime policy surface."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Implements the first prepared-token GPU hot cache in `preparePerLayerInputs()`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Caches fully prepared per-layer input GPU buffers by token ID for decode-path reuse."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What it does not solve yet"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"It does not remove sampled-token CPU readback on cache misses."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"It does not yet provide a GPU-only hit path driven directly from sampled token buffers."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"It is an alignment step, not the final 30-50 tok/s architecture."}

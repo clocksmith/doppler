@@ -380,7 +380,7 @@ const PACKAGE_CONTENT_LIMITS = Object.freeze({
 });
 const REQUIRED_PACKAGE_FILES = Object.freeze([
   'README.md',
-  'CHANGELOG.md',
+  'CHANGELOG.doc.jsonl',
   'LICENSE',
   'assets/doppler.svg',
   'models/catalog.json',

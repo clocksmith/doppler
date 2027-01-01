@@ -1,0 +1,197 @@
+{"type":"document","version":1,"sha256":"0b041838eb51e3ea59874c8dccab6fd65be45b00b5fb23ca5f2cdb6888132b35","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Node verified-piece gathering"}
+{"type":"break"}
+{"type":"text","text":"`src/storage/verified-piece-gather.js` provides an opt-in Node worker adapter for"}
+{"type":"text","text":"compact routed experts. It is not a new qualification or trust policy. The host"}
+{"type":"text","text":"supplies the pinned index identity and approved local filenames; the worker"}
+{"type":"text","text":"validates the index-to-manifest binding and hashes every complete piece before"}
+{"type":"text","text":"publishing a gathered range. Runtime metadata is snapshotted before admission."}
+{"type":"break"}
+{"type":"text","text":"Successful owned leases include frozen optional `timings` scalars on their existing"}
+{"type":"field","key":"worker reply","space":" ","value":"`workerWallMs`, `readWaitMs`, `verificationMs`, `copyMs`, and lane-local"}
+{"type":"text","text":"`roundTripMs`. This adds two worker clock samples and two lane clock samples per"}
+{"type":"text","text":"job, validation, and fixed-size scalar metadata; it adds no IPC messages, payload"}
+{"type":"text","text":"copies, or scratch buffers. Failed jobs publish no successful timing metadata."}
+{"type":"text","text":"Legacy ports may omit it; malformed present metadata rejects before publication."}
+{"type":"break"}
+{"type":"text","text":"Routed source counters expose `sourceTimingJobs`, `sourceUntimedJobs`, and sums"}
+{"type":"text","text":"named `sourceJobWallMs`, `sourceJobReadWaitMs`, `sourceJobVerificationMs`,"}
+{"type":"text","text":"`sourceJobCopyMs`, and `sourceJobRoundTripMs`. Existing profiler phase snapshots"}
+{"type":"text","text":"separate prefill and decode without per-token observation calls or full receipts."}
+{"type":"field","key":"Interpret timings only with their coverage counts","space":" ","value":"unsupported jobs are not"}
+{"type":"text","text":"measured zeros. Async read wait includes native I/O and callback/scheduling delay;"}
+{"type":"text","text":"read waits overlap within a job, and different worker jobs overlap across lanes."}
+{"type":"text","text":"These sums are not additive components of phase wall time. Round trip is measured"}
+{"type":"text","text":"entirely on the lane clock, without subtracting timestamps from different workers."}
+{"type":"break"}
+{"type":"text","text":"Create the adapter with `createVerifiedPieceGather({ manifestBytes, indexBytes,"}
+{"type":"text","text":"indexIdentity, files, maxPartBytes, memoryBudgetBytes, concurrency })`. `files` maps authenticated"}
+{"type":"text","text":"index filenames to approved local paths. Set `maxPartBytes` to cover a plane"}
+{"type":"text","text":"when whole-plane gathering is desired. A larger plane is read in bounded parts."}
+{"type":"text","text":"Pass canonical regular-file paths; the worker rejects leaf symlinks and"}
+{"type":"text","text":"non-regular files before reading. Nonblocking descriptor admission prevents a"}
+{"type":"text","text":"replaced FIFO from stranding shutdown. An admitted descriptor owns its original"}
+{"type":"text","text":"regular file until worker retirement; every acquired piece is still hashed."}
+{"type":"text","text":"Platforms without no-follow and nonblocking file-open flags reject this adapter's"}
+{"type":"text","text":"file acquisition explicitly."}
+{"type":"break"}
+{"type":"text","text":"Production hosts using `createVerifiedPieceStorage` can supply `nodeGather`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"const source = await createVerifiedPieceStorage({"}
+{"type":"code","text":"  manifestBytes, indexBytes, indexIdentity, acquire, signal,"}
+{"type":"code","text":"  nodeGather: { files, maxPartBytes, memoryBudgetBytes, concurrency },"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`source.storage` owns both readers and closes them together. Text pipeline weight"}
+{"type":"text","text":"initialization forwards its owned-range port automatically. `acquire` continues"}
+{"type":"text","text":"to serve generic loads, auxiliary artifacts and unsupported tensor layouts. This"}
+{"type":"text","text":"option is Node-only and requires explicit approved local files; it must not be"}
+{"type":"text","text":"used to bypass custody, remote acquisition or source authorization."}
+{"type":"break"}
+{"type":"text","text":"`source.getReceipt()` describes only generic reads. Await"}
+{"type":"text","text":"`source.getGatherReceipt()` for worker authentication evidence while no lease is"}
+{"type":"text","text":"outstanding, before closing storage. These counts describe authentication work,"}
+{"type":"field","key":"not successfully delivered request bytes","space":" ","value":"they may include verified prefixes of"}
+{"type":"text","text":"failed reads and work completed before cancellation prevents publication. Do not"}
+{"type":"text","text":"report the generic receipt as a total for both readers."}
+{"type":"break"}
+{"type":"text","text":"When a requested range exactly covers one complete authenticated piece, the"}
+{"type":"text","text":"worker reads that piece directly into its reusable owned output and hashes the"}
+{"type":"text","text":"full output with Node SHA-256 before transferring it. It resolves the range"}
+{"type":"text","text":"against the common reader's validated index; lookup alone is not authentication"}
+{"type":"text","text":"evidence. This avoids the generic piece scratch and intersection copy for that"}
+{"type":"text","text":"case. Partial and multi-piece requests resolve pinned complete descriptors through"}
+{"type":"text","text":"the common index, then serialize reads into one owned piece scratch, verify with"}
+{"type":"text","text":"synchronous Node SHA-256 and copy only authenticated intersections. The worker"}
+{"type":"text","text":"does not route that fallback through the browser reader's clone/WebCrypto path."}
+{"type":"text","text":"Neither path skips complete-piece authentication."}
+{"type":"text","text":"`directPieceReads` and `directPieceBytes` count successful exact-piece worker"}
+{"type":"text","text":"reads, including work whose publication is later prevented by cancellation."}
+{"type":"text","text":"`copyMs` measures explicit generic gathering only, not native digest or I/O"}
+{"type":"text","text":"internals. All timing fields remain cumulative worker time, not request latency."}
+{"type":"break"}
+{"type":"text","text":"Lower-level hosts can pass `rangeLease` through custom shard loader options:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"loader.setCustomShardLoader(loadShard, {"}
+{"type":"code","text":"  loadShardRange,"}
+{"type":"code","text":"  loadShardRangeInto,"}
+{"type":"code","text":"  rangeLease: gather.rangeLease,"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The ordinary shard/range callbacks still own other loads and unsupported source"}
+{"type":"text","text":"transforms or multispan tensors. Compact decoding uses verified owned bytes"}
+{"type":"text","text":"directly for GPU uploads instead of copying them into main-thread scratch."}
+{"type":"text","text":"Reading, hashing and gathering happen inside the worker; non-exact gathering"}
+{"type":"text","text":"still copies intersections. No shared scratch backing buffer is transferred."}
+{"type":"break"}
+{"type":"text","text":"The optional explicit `concurrency` declares worker lanes; omission preserves"}
+{"type":"text","text":"one lane. Each lane permits one outstanding read or lease with its own buffer."}
+{"type":"text","text":"Hosts may also pass `fileIdentities`, a snapshot for every approved canonical"}
+{"type":"text","text":"file, with decimal-string `device`, `inode` and `size` values. This opt-in checks"}
+{"type":"text","text":"the no-follow descriptor and canonical pathname before and after acquisition."}
+{"type":"text","text":"It rejects replacement even when the new file contains identical bytes; it does"}
+{"type":"text","text":"not replace complete-piece SHA verification. Resolve approved input symlinks"}
+{"type":"text","text":"before taking this snapshot. `rangeLease.fileIdentitiesBound` confirms this"}
+{"type":"text","text":"worker capability, allowing diagnostic adapters to fail closed on older code."}
+{"type":"text","text":"Compact loading dispatches up to the smaller of this count and `readConcurrency`."}
+{"type":"text","text":"With explicit `sourceReadMode: \"lease-parallel\"`, compact decode dispatches"}
+{"type":"text","text":"expert-plane tasks rather than assigning a lane to a whole expert. A small miss"}
+{"type":"text","text":"set can therefore use the existing lanes concurrently. The default plane order"}
+{"type":"text","text":"and the worker byte reservation remain unchanged; this mode requires unchanged"}
+{"type":"text","text":"single-span source planes and never adds a main-thread expert scratch payload."}
+{"type":"text","text":"Saturation rejects another read rather than allocating beyond the admitted bound. It releases each lease in `finally` after"}
+{"type":"text","text":"`queue.writeBuffer` has copied the bytes, including upload failures. Released"}
+{"type":"text","text":"views are detached. Repeated release is harmless. Each lane buffer is reused, not"}
+{"type":"text","text":"reallocated for each range. Direct callers must release a lane before exceeding the declared count."}
+{"type":"break"}
+{"type":"text","text":"`rangeLease.readMany(ranges, signal)` optionally gathers positive ranges up to the"}
+{"type":"text","text":"explicit `maxRanges` bound (three by default, at most 32)"}
+{"type":"text","text":"`{ shard, offset, length }` ranges into one concatenated owned result, in the"}
+{"type":"text","text":"caller's order without padding. Their **combined** length must fit `maxPartBytes`;"}
+{"type":"text","text":"it is not a separate allowance per range. Whole pieces are read and hashed into"}
+{"type":"text","text":"disjoint output views in the worker. A later failure zeroes the entire result"}
+{"type":"text","text":"before rejection. Release detaches all sibling views together, after every"}
+{"type":"text","text":"consumer has copied its bytes. The same startup/lifetime signals and approved"}
+{"type":"text","text":"file-identity checks apply to each range. Missing capability fails explicit"}
+{"type":"text","text":"`sourceReadMode: \"expert-lease-batch\"` admission rather than changing execution."}
+{"type":"text","text":"Batch receipt counters distinguish requests, constituent ranges and payload"}
+{"type":"text","text":"bytes, so an actual workload can verify the intended reduction in transfers."}
+{"type":"text","text":"For one compact-cache miss, when all planes fit in the admitted worker count,"}
+{"type":"text","text":"the loader can acquire one plane per worker. It retains every successful lease"}
+{"type":"text","text":"until all planes authenticate before any upload. Corruption or cancellation"}
+{"type":"text","text":"settles all reads and releases every acquired lease without publishing a slot."}
+{"type":"text","text":"Larger miss sets keep bounded whole-expert groups; retained mapped-cache hooks"}
+{"type":"text","text":"keep their whole-expert admission and copy behavior."}
+{"type":"text","text":"When every constituent range is a complete piece, positioned reads run"}
+{"type":"text","text":"concurrently into disjoint views of that one output. Each completed read is"}
+{"type":"text","text":"hashed synchronously on the owning worker, without a WebCrypto input snapshot"}
+{"type":"text","text":"or a shared thread-pool digest job. Other admitted workers remain independent."}
+{"type":"text","text":"Any partial range retains the serialized generic path."}
+{"type":"text","text":"All I/O and hash jobs settle before error zeroing or transfer. Close rejects host"}
+{"type":"text","text":"admission immediately, then waits for the worker to settle those jobs, zero any"}
+{"type":"text","text":"unpublished output and close its descriptors before acknowledging retirement."}
+{"type":"text","text":"Thread termination follows that acknowledgement; a missing acknowledgement fails"}
+{"type":"text","text":"retirement rather than proving settled I/O. Published leases remain caller-owned."}
+{"type":"break"}
+{"type":"text","text":"The admitted byte bound is `concurrency * (maxPartBytes + 2 * maxPieceBytes)`:"}
+{"type":"text","text":"every worker's maximum output and a conservative two-piece allowance are reserved."}
+{"type":"text","text":"The generic path owns one complete-piece scratch; direct whole-piece hashing"}
+{"type":"text","text":"creates no additional input copies. The existing reservation remains unchanged."}
+{"type":"text","text":"Only fixed native crypto state, immutable metadata and VM overhead are excluded;"}
+{"type":"text","text":"it is not an RSS limit. Compact staging admission reserves that bound plus its"}
+{"type":"text","text":"fallback scratch. Do not share the adapter between concurrently preparing caches. Multiple lanes"}
+{"type":"text","text":"remove an enforced serialization point; they do not establish a measured speedup."}
+{"type":"text","text":"`activeDigestCopyBytes` and `peakDigestCopyBytes` remain in receipts for compatibility"}
+{"type":"text","text":"and are zero for worker-owned synchronous hashing. Other merged peaks sum the worker"}
+{"type":"text","text":"peaks as a conservative upper bound, rather than asserting simultaneous residency."}
+{"type":"text","text":"`activeGenericScratchBytes`/`peakGenericScratchBytes` expose the fallback's one-piece"}
+{"type":"text","text":"scratch ownership; active ownership returns to zero before output publication or"}
+{"type":"text","text":"rejection. Scratch becomes unreachable at the request boundary; this remains an"}
+{"type":"text","text":"ownership bound rather than a promise of immediate VM/RSS reclamation."}
+{"type":"break"}
+{"type":"text","text":"Hosts on platforms whose GPU page allocator evicts clean filesystem page-cache"}
+{"type":"text","text":"pages during model open can pass an optional explicit `protectedCache` object"}
+{"type":"text","text":"(`{ directory, maxBytes, minHostAvailableBytes, staleAfterMs }`) in `nodeGather`"}
+{"type":"text","text":"or `createVerifiedPieceGather`. `directory` must be an absolute non-symlink path"}
+{"type":"text","text":"owned by the current UID (for example on `tmpfs` `/dev/shm`); `maxBytes` caps"}
+{"type":"text","text":"retained bytes across power-of-two (up to 256) SHA-256 prefix buckets coordinated"}
+{"type":"text","text":"through an atomic `SharedArrayBuffer` ledger. Every read still admits and"}
+{"type":"text","text":"verifies the underlying approved source file descriptor and `(device, inode, size)`"}
+{"type":"text","text":"snapshot before and after acquisition, and every protected-cache hit is still"}
+{"type":"text","text":"hashed with full `SHA-256` against the pinned `pieces.json` digest before"}
+{"type":"text","text":"publication; corrupted cache entries are unlinked and healed from the approved"}
+{"type":"text","text":"source file. Admissions use scan-resistant hash-priority retention among fresh"}
+{"type":"text","text":"entries so sequential layer scans larger than `maxBytes` do not thrash, age out"}
+{"type":"text","text":"untouched entries after `staleAfterMs` (default 90 s), and pause when Linux"}
+{"type":"text","text":"`/proc/meminfo` `MemAvailable` would dip below `minHostAvailableBytes`."}
+{"type":"text","text":"`rangeLease.protectedCacheBound` reports active binding, and `getGatherReceipt()`"}
+{"type":"text","text":"exposes `protectedCacheHits`, `protectedCacheHitBytes`, `protectedCacheMisses`,"}
+{"type":"text","text":"`protectedCacheAdmissions`, `protectedCacheAdmittedBytes`, `protectedCacheEvictions`,"}
+{"type":"text","text":"`protectedCacheEvictedBytes` and `protectedCacheSkips`."}
+{"type":"break"}
+{"type":"text","text":"For explicit boundary attribution, `model.advanced.getExpertLoadingStats()` and"}
+{"type":"text","text":"the optional resident `getExpertLoadingStats()` return detached CPU snapshots of"}
+{"type":"text","text":"the owning loader's cache and routing-readback counters. Ordinary `getStats()` and"}
+{"type":"text","text":"generation evidence do not capture these snapshots automatically. Call at an idle"}
+{"type":"text","text":"loaded-model boundary, outside a stopped request clock. Existing profiler-enabled"}
+{"type":"text","text":"phase buckets distinguish prefill and decode; wait sums may overlap and never"}
+{"type":"text","text":"represent GPU execution time. A profiled diagnostic needs its own source/config"}
+{"type":"text","text":"identity and does not inherit qualification from an unprofiled timing run."}
+{"type":"break"}
+{"type":"text","text":"Cancellation prevents publication and is checked after the bounded worker read;"}
+{"type":"text","text":"it does not interrupt a synchronous disk read or native hash. `gather.close()`"}
+{"type":"text","text":"terminates the worker and rejects outstanding reads. The host owns closing it,"}
+{"type":"text","text":"after consumers finish or cancel. Closing one adapter does not close another."}
+{"type":"text","text":"Close stops admission permanently and can be retried after a retirement failure."}
+{"type":"text","text":"The closed pool drops its buffer reference. Already published leases remain"}
+{"type":"text","text":"caller-owned until release; a late release detaches that lease's own views and"}
+{"type":"text","text":"does not return storage to the closed pool."}
+{"type":"break"}
+{"type":"text","text":"CPU tests cover authentication, short reads, transfers, aggregate admission,"}
+{"type":"text","text":"upload failure, retry, cancellation and independent owners. They do not qualify"}
+{"type":"text","text":"model correctness, GPU behavior or performance against other engines. No speedup"}
+{"type":"text","text":"is claimed without a matched complete-request comparison."}

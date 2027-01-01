@@ -1,0 +1,382 @@
+{"type":"document","version":1,"sha256":"78bd18a9fe32e4f55fc4c2c749287a6d1154f8ce98e2a70b9e9bf0de7af2e837","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Model and Kernel Evidence Loop"}
+{"type":"break"}
+{"type":"text","text":"Doppler treats “optimal” as a digest-bound, evidence-backed selection for one"}
+{"type":"text","text":"artifact, execution graph, browser, adapter capability fingerprint, phase, and"}
+{"type":"text","text":"shape class. It does not mean one universal best kernel."}
+{"type":"break"}
+{"type":"text","text":"This workflow extends existing manifests, operator diagnostics, benchmark"}
+{"type":"text","text":"receipts, and runtime optimization contracts. It does not create a second"}
+{"type":"text","text":"execution architecture."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Inspect Source Material Before Conversion"}
+{"type":"break"}
+{"type":"text","text":"Run:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"doppler onboard inspect \\"}
+{"type":"code","text":"  --source /path/to/source-checkpoint \\"}
+{"type":"code","text":"  --out artifacts/onboarding/model-id"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The command reads `config.json`, optional generation and tokenizer configs, and"}
+{"type":"text","text":"SafeTensors headers without reading tensor payloads. It writes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`source-intake.json` using `doppler.source-intake/v1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`conversion-config.skeleton.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`contract-tests.plan.json`"}
+{"type":"break"}
+{"type":"text","text":"Every fact records its source file and JSON pointer, Doppler owner, proposal,"}
+{"type":"text","text":"confidence, status, and verification method. Confidence is one of `direct`,"}
+{"type":"text","text":"`derived`, `family-inferred`, `ambiguous`, or `unsupported`. Only accepted"}
+{"type":"text","text":"direct or derived facts enter the skeleton. Neighboring-family values remain"}
+{"type":"text","text":"unresolved proposals:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"doppler onboard inspect \\"}
+{"type":"code","text":"  --source /path/to/variant \\"}
+{"type":"code","text":"  --family-intake artifacts/onboarding/family/source-intake.json \\"}
+{"type":"code","text":"  --out artifacts/onboarding/variant"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This command is pre-conversion. The existing `doppler intake` command remains"}
+{"type":"text","text":"the post-conversion manifest and execution-contract check."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Compare Semantic Boundaries"}
+{"type":"break"}
+{"type":"text","text":"Source runtimes first emit `doppler.boundary-provider-capture/v1`. Bind that"}
+{"type":"text","text":"provider output into the sole source-capsule contract:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"doppler boundary source-capsule \\"}
+{"type":"code","text":"  --provider-capture artifacts/provider-boundaries.json \\"}
+{"type":"code","text":"  --out artifacts/source-boundaries.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The resulting `doppler.source-boundary-capsule/v1` includes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"semantic boundary ID"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shape and dtype"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic sample coordinates and values"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"full-tensor SHA-256 digest"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"numerical statistics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tolerance-policy ID"}
+{"type":"break"}
+{"type":"text","text":"Boundary IDs describe model semantics, for example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"layer.0.attention.q.pre_rope"}
+{"type":"code","text":"layer.0.attention.q.post_rope"}
+{"type":"code","text":"layer.0.attention.output"}
+{"type":"code","text":"layer.0.ffn.output"}
+{"type":"code","text":"model.logits"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Capture a Doppler runtime report produced with operator diagnostics:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"doppler boundary capture \\"}
+{"type":"code","text":"  --report artifacts/diagnose-report.json \\"}
+{"type":"code","text":"  --out artifacts/runtime-boundaries.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Compare it with the source capsule:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"doppler boundary token-evidence \\"}
+{"type":"code","text":"  --reference-transcript artifacts/reference-transcript.json \\"}
+{"type":"code","text":"  --out artifacts/greedy-128-token-evidence.json"}
+{"type":"code","text":""}
+{"type":"code","text":"doppler boundary compare \\"}
+{"type":"code","text":"  --source-capsule artifacts/source-boundaries.json \\"}
+{"type":"code","text":"  --runtime-capture artifacts/runtime-boundaries.json \\"}
+{"type":"code","text":"  --token-evidence artifacts/greedy-128-token-evidence.json \\"}
+{"type":"code","text":"  --out artifacts/boundary-comparison.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The comparison receipt uses `doppler.boundary-comparison-receipt/v1` and stops"}
+{"type":"text","text":"at the first divergent semantic boundary. Quantized comparisons additionally"}
+{"type":"text","text":"require `--artifact-precision quantized --source-control <f16-receipt>`."}
+{"type":"text","text":"Promotion requires compatible boundaries and exact deterministic parity for at"}
+{"type":"text","text":"least 128 generated tokens."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Emit a Calibrate-Safe Token Cost Ledger"}
+{"type":"break"}
+{"type":"text","text":"Enable the standard execution observer:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"benchmark\": {"}
+{"type":"code","text":"      \"run\": {"}
+{"type":"code","text":"        \"executionObserver\": {"}
+{"type":"code","text":"          \"enabled\": true"}
+{"type":"code","text":"        }"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Both `shared.benchmark.run.executionObserver` and `shared.debug.profiler`"}
+{"type":"text","text":"activate the same `CommandRecorder` observation path and emit the same"}
+{"type":"text","text":"`doppler.token-cost-ledger/v1` at `result.metrics.tokenCostLedger`. Calibrate"}
+{"type":"text","text":"intent uses the standard execution-observer flag because debug profiling is"}
+{"type":"text","text":"intentionally forbidden there; debug intent may use the profiler flag. There"}
+{"type":"text","text":"is no second profiler implementation."}
+{"type":"break"}
+{"type":"text","text":"The ledger separates prefill and decode. It records timestamp or CPU-estimated"}
+{"type":"text","text":"measurement source, attributed and unattributed time, timestamp coverage,"}
+{"type":"text","text":"dispatches, known workgroups, command-buffer submissions, observer readbacks,"}
+{"type":"text","text":"selected execution information, digest identities, command-recording time, and"}
+{"type":"text","text":"submit/readback fence observations. `submitWaitMs` and `readbackWaitMs` may"}
+{"type":"text","text":"observe the same GPU work, so `fenceWaitMs` is their maximum rather than their"}
+{"type":"text","text":"sum. Map, cleanup, and copy measurements are a nested readback breakdown and"}
+{"type":"text","text":"are not added again. Bytes moved are labeled estimated and remain unavailable"}
+{"type":"text","text":"unless an estimator supplies them. Summed GPU operation durations are never"}
+{"type":"text","text":"asserted to equal wall time."}
+{"type":"break"}
+{"type":"field","key":"Partial operation traces retain the full recorded phase count","space":" ","value":"missing dispatches"}
+{"type":"text","text":"remain unattributed. Command-buffer submissions sum the recorder counters, not"}
+{"type":"text","text":"the number of profile steps; absent counters stay `null`. A completion fence"}
+{"type":"text","text":"includes queued GPU execution. It does not, by itself, justify changing readback"}
+{"type":"text","text":"copies, delivery cadence, or submission policy."}
+{"type":"break"}
+{"type":"text","text":"For browser inference, `artifactDigest` binds the declared artifact identity,"}
+{"type":"text","text":"ordered shard hashes, tokenizer contract, and total size. `wrapperDigest` binds"}
+{"type":"text","text":"the versioned text-execution wrapper contract, resolved execution plan, kernel"}
+{"type":"text","text":"path, phase operation maps, and execution policies. It is distinct from"}
+{"type":"text","text":"`kernelSetDigest`, which binds the registered WGSL entries."}
+{"type":"break"}
+{"type":"text","text":"The classifier policy in"}
+{"type":"text","text":"`src/config/evidence/token-cost-classifier-policy.json` maps operation labels to"}
+{"type":"text","text":"projection, attention, sampling, and memory walls. Every optimization"}
+{"type":"text","text":"hypothesis should name the ledger entry it expects to reduce. The classifier"}
+{"type":"text","text":"also compares those GPU walls with built-in command-recording,"}
+{"type":"text","text":"submit/readback-fence, and host-orchestration walls, then returns experiments"}
+{"type":"text","text":"appropriate to the largest observed cost."}
+{"type":"break"}
+{"type":"text","text":"When the largest observation is a completion fence, the prescribed next steps"}
+{"type":"text","text":"are operator attribution and a comparison of profiled and ordinary requests."}
+{"type":"text","text":"Instrumentation changes pass boundaries and adds observation work; its timings"}
+{"type":"text","text":"must remain separate from primary performance evidence."}
+{"type":"break"}
+{"type":"text","text":"The installed public-Capsule probe, `tools/profile-installed-capsule.js`, can"}
+{"type":"text","text":"compare its existing CPU/API instrumentation with ordinary execution. Declare"}
+{"type":"text","text":"`overheadPairs` in its input JSON before execution, using zero-based run indices:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"runs\": ["}
+{"type":"code","text":"    { \"label\": \"warmup\", \"instrumented\": false },"}
+{"type":"code","text":"    { \"label\": \"ordinary-a\", \"instrumented\": false },"}
+{"type":"code","text":"    { \"label\": \"observed-a\", \"instrumented\": true },"}
+{"type":"code","text":"    { \"label\": \"observed-b\", \"instrumented\": true },"}
+{"type":"code","text":"    { \"label\": \"ordinary-b\", \"instrumented\": false }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"overheadPairs\": ["}
+{"type":"code","text":"    { \"ordinaryRun\": 1, \"instrumentedRun\": 2 },"}
+{"type":"code","text":"    { \"ordinaryRun\": 4, \"instrumentedRun\": 3 }"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"These fields supplement the probe's existing package, model, launch, output,"}
+{"type":"text","text":"sampling, and timeout contract. The first request is excluded; pairs must be"}
+{"type":"text","text":"adjacent, disjoint, and contain one request of each kind. Completed outputs must"}
+{"type":"text","text":"match. The receipt retains each pair's complete-request and first-delivery"}
+{"type":"text","text":"deltas, including unfavorable observations. Missing delivery observations stay"}
+{"type":"text","text":"`null`. This compares CPU sampling plus API observation, **not** GPU timestamp"}
+{"type":"text","text":"overhead; timestamp-instrumented runtime requests need their own matched control."}
+{"type":"text","text":"All pairs share one opening, so they are not independent opening samples."}
+{"type":"text","text":"The code and unit tests do not establish measured overhead or a performance win."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Calibrate Registered Variants"}
+{"type":"break"}
+{"type":"text","text":"First materialize the routing inventory:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run routing:audit"}
+{"type":"code","text":"npm run routing:audit:check"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The generated"}
+{"type":"text","text":"`benchmarks/kernels/execution-routing-audit.json` verifies every pinned kernel"}
+{"type":"text","text":"digest it can resolve and lists exact-head prefill, tiled prefill, and F16-output"}
+{"type":"text","text":"alternatives. Every alternative is marked `calibration-required`; the audit"}
+{"type":"text","text":"does not rewrite a manifest or runtime profile."}
+{"type":"break"}
+{"type":"text","text":"`calibrateRegisteredVariants()` consumes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"resolved artifact, manifest, and execution-graph digests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser and adapter digests plus capability set"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"baseline and candidate references from the kernel registry"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"complete shape signatures"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"callbacks that run actual operator, boundary, token, and performance checks"}
+{"type":"break"}
+{"type":"text","text":"A shape signature includes phase, sequence length, batch, query/KV head"}
+{"type":"text","text":"geometry, tail class, layouts, storage/materialization/accumulation dtypes,"}
+{"type":"text","text":"fusion role, and quantization format."}
+{"type":"break"}
+{"type":"text","text":"The synthetic runtime tuner has been removed. Registered execution variants"}
+{"type":"text","text":"running their real WGSL and wrappers are the only kernel-selection candidates."}
+{"type":"break"}
+{"type":"text","text":"Registered calibration gates candidates in this order:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"operator/reference correctness for every mandatory shape"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"semantic boundary-capsule compatibility, including the source-precision control"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"exact deterministic parity for at least 128 tokens"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"end-to-end performance through the runtime optimization evaluator"}
+{"type":"break"}
+{"type":"text","text":"Successful calibration emits a proposed runtime profile or registered"}
+{"type":"text","text":"execution-graph patch. It never activates a runtime mutation."}
+{"type":"break"}
+{"type":"field","key":"F16 selection follows one strict rule","space":" ","value":"hardware support makes an F16 candidate"}
+{"type":"text","text":"eligible, while source-bound accuracy and positive paired performance make it"}
+{"type":"text","text":"mandatory. After promotion, the F16 route is the default for its bound adapter,"}
+{"type":"text","text":"execution engine, artifact, execution graph, phase, and shape scope. F32 remains legal"}
+{"type":"text","text":"only when shader-f16 is unavailable, a declared stable boundary requires F32,"}
+{"type":"text","text":"the F16 result is not faster, or its evidence has been revoked. Capability"}
+{"type":"text","text":"alone never promotes an unverified precision change."}
+{"type":"break"}
+{"type":"text","text":"Run a digest-bound job through the actual command surface:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run calibrate:registered -- \\"}
+{"type":"code","text":"  --job artifacts/calibration/job.json \\"}
+{"type":"code","text":"  --out artifacts/calibration/receipt.json"}
+{"type":"code","text":""}
+{"type":"code","text":"bun tools/calibrate-registered-variants.js \\"}
+{"type":"code","text":"  --job artifacts/calibration/job.json \\"}
+{"type":"code","text":"  --out artifacts/calibration/bun-receipt.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Set `surface` in the job to `node` for the Node/Bun WebGPU command runner or"}
+{"type":"text","text":"`browser` for the Playwright Chromium relay. A job embeds the calibration plan,"}
+{"type":"text","text":"correctness-evidence bindings, one checked-in candidate registry, one runtime"}
+{"type":"text","text":"optimization contract per candidate, and optional command-runner settings."}
+{"type":"text","text":"Each correctness binding must repeat the artifact, execution-graph, descriptor,"}
+{"type":"text","text":"kernel, execution-engine, browser, and adapter digests. The candidate registry"}
+{"type":"text","text":"evidence scope must repeat the same seven values. The job also checks candidate"}
+{"type":"text","text":"and baseline kernel digests against"}
+{"type":"text","text":"the current WGSL digest registry. `executionEngineDigest` is the canonical hash"}
+{"type":"text","text":"of the active surface and engine string; every benchmark result must also match"}
+{"type":"text","text":"the plan's artifact, execution graph, adapter, and browser digest through its"}
+{"type":"text","text":"token-cost-ledger identity. Missing, historical, or mismatched evidence fails"}
+{"type":"text","text":"before benchmarking; historical manifest pins remain visible in the routing"}
+{"type":"text","text":"audit until those artifacts are requalified rather than silently re-signed."}
+{"type":"break"}
+{"type":"text","text":"The command executes verify, interleaved paired measurement, and declared"}
+{"type":"text","text":"neighboring-workload guards through Doppler's normal command envelopes. Its"}
+{"type":"text","text":"receipt records the execution surface, concrete Node/Bun/browser engine, and"}
+{"type":"text","text":"job digest. There is no fixture-only success path and no generated hardware"}
+{"type":"text","text":"result in CI."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Promote Through the Existing Evaluator"}
+{"type":"break"}
+{"type":"text","text":"Every runtime optimization contract freezes its campaign guardrails before a"}
+{"type":"text","text":"candidate runs. The required `campaign` object names an owner, change class,"}
+{"type":"text","text":"falsifiable causal hypothesis, expected metric, unchanged control, end-to-end"}
+{"type":"text","text":"acceptance metric, candidate and command-run budgets, stopping rule, retry"}
+{"type":"text","text":"conditions, and revocation conditions. The validator cross-checks those fields"}
+{"type":"text","text":"against executable verification, measurement, mutation, neighboring-workload,"}
+{"type":"text","text":"and sequential-decision policy; duplicated prose cannot quietly disagree with"}
+{"type":"text","text":"the run."}
+{"type":"break"}
+{"type":"text","text":"The evaluator copies the frozen campaign into every accepted, rejected, or"}
+{"type":"text","text":"invalid receipt. It can recommend a candidate, but it never mutates production:"}
+{"type":"text","text":"promotion authority remains human and requires shadow and canary stages. The"}
+{"type":"text","text":"receipt index retains negative results so a rejected candidate is not retried"}
+{"type":"text","text":"without satisfying its named retry conditions."}
+{"type":"break"}
+{"type":"text","text":"Human promotion starts a separate post-promotion contract in"}
+{"type":"text","text":"`tools/policies/runtime-promotion-monitoring.json`. The plan must be declared"}
+{"type":"text","text":"before activation and binds the accepted optimization receipt, exact model,"}
+{"type":"text","text":"artifact, execution, provider, environment, workload, primary metric,"}
+{"type":"text","text":"unchanged controls, neighboring workloads, observation count, known-safe"}
+{"type":"text","text":"rollback target, and original revocation conditions. Each observation repeats"}
+{"type":"text","text":"the same scope inside a"}
+{"type":"text","text":"`doppler.runtime-promotion-observation-evidence/v1` JSON receipt. The policy"}
+{"type":"text","text":"binds every observation, rollback proof, and terminal-decision proof by its"}
+{"type":"text","text":"canonical JSON SHA-256, so retained values and pass flags cannot drift behind"}
+{"type":"text","text":"unchanged paths."}
+{"type":"break"}
+{"type":"text","text":"Actual activation uses"}
+{"type":"text","text":"`doppler.runtime-promotion-activation-evidence/v1`; terminal retain or revoke"}
+{"type":"text","text":"uses `doppler.runtime-promotion-decision-evidence/v1`. Both name a human"}
+{"type":"text","text":"reviewer revision and bind the candidate hash and exact execution scope."}
+{"type":"text","text":"Automation cannot substitute its own activation assertion or terminal outcome."}
+{"type":"break"}
+{"type":"text","text":"`npm run promotion:monitoring:record -- --capture <capture.json> --out"}
+{"type":"text","text":"<candidate-policy.json>` materializes the monitoring record from an accepted"}
+{"type":"text","text":"optimization receipt, activation receipt, known-safe rollback evidence,"}
+{"type":"text","text":"observation receipt paths, and optional terminal-decision receipt. It derives"}
+{"type":"text","text":"candidate facts, hashes, scope, revocation conditions, observation digests, and"}
+{"type":"text","text":"decision fields. The default output is separate; `--apply` is explicit and"}
+{"type":"text","text":"`--replace` protects existing records. The recorder writes"}
+{"type":"text","text":"`runtimeMutationApplied: false` and never performs activation, rollback, or"}
+{"type":"field","key":"revocation itself. Replacement is monotonic","space":" ","value":"frozen activation, scope, plan,"}
+{"type":"text","text":"rollback, and accepted-candidate facts cannot change; prior observations cannot"}
+{"type":"text","text":"be removed or rewritten; and terminal decisions are immutable."}
+{"type":"break"}
+{"type":"text","text":"`npm run promotion:monitoring:check` recomputes the decision. A frozen primary-"}
+{"type":"text","text":"metric degradation or any failed control or neighbor requires `revoke`; enough"}
+{"type":"text","text":"passing observations require `retain`; otherwise the record remains"}
+{"type":"text","text":"`monitoring`. The evaluator never mutates production. A revoke decision is"}
+{"type":"text","text":"valid only when the bundled revocation registry contains a matching active"}
+{"type":"text","text":"record. The current registry has no promoted candidates, so exercised coverage"}
+{"type":"text","text":"remains explicitly incomplete."}
+{"type":"break"}
+{"type":"text","text":"`doppler.runtime-optimization-contract/v1` supports:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime-profile` (`runtime_profile` remains a compatibility spelling)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`registered-kernel-variant`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`registered-execution-graph-patch`"}
+{"type":"break"}
+{"type":"text","text":"Ordinary runtime-profile candidates retain the runtime-owned mutation allowlist."}
+{"type":"text","text":"Registered kernel and graph candidates contain no inline patch. They reference a"}
+{"type":"text","text":"digest-bound entry under"}
+{"type":"text","text":"`src/config/runtime/optimization-candidates/`, and the evaluator verifies the"}
+{"type":"text","text":"entry payload digest before materialization."}
+{"type":"break"}
+{"type":"text","text":"Measurement can use balanced randomized blocks. Optional sequential decisions"}
+{"type":"text","text":"use predeclared Bonferroni fixed looks, preventing ordinary confidence-interval"}
+{"type":"text","text":"peeking. Neighboring-workload guards run parity and paired regression checks"}
+{"type":"text","text":"before acceptance."}
+{"type":"break"}
+{"type":"text","text":"Build the queryable accepted/rejected evidence index from saved receipts:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run optimization:index -- \\"}
+{"type":"code","text":"  --receipts artifacts/optimization-receipts \\"}
+{"type":"code","text":"  --out artifacts/runtime-optimization-results-index.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The index is derived evidence. Do not hand-edit it."}
+{"type":"break"}
+{"type":"text","text":"Run `npm run evidence:workflows:check` to verify that each job above still has"}
+{"type":"text","text":"one canonical owner and that retired synthetic-selection, duplicate-profiler,"}
+{"type":"text","text":"and standalone-receipt surfaces have not returned."}
+{"type":"break"}
+{"type":"text","text":"The same ownership registry covers product qualification after measurement."}
+{"type":"text","text":"Maintained applications, provider conformance, runtime ownership, Bun product"}
+{"type":"text","text":"support, post-promotion monitoring, and signed revocation authority each have"}
+{"type":"text","text":"one non-promoting recorder and one validating check. Their receipts may reuse an"}
+{"type":"text","text":"exact execution only when every gate's semantic binding agrees; no cross-gate"}
+{"type":"text","text":"wrapper may invent results, weaken a gate, or silently promote production."}
+{"type":"text","text":"`npm run product:portfolio:check` enforces the shared model, named manifest,"}
+{"type":"text","text":"gate-row, workload, and gate-specific correctness-class bindings. Once gates"}
+{"type":"text","text":"retain resolved manifest SHA-256 identities, the check also rejects a portfolio"}
+{"type":"text","text":"assembled from different artifact bytes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. Keep the Runtime Path Cheap"}
+{"type":"break"}
+{"type":"text","text":"Ordinary generation does not retain per-dispatch geometry or label histograms."}
+{"type":"text","text":"Those objects are enabled only for the execution observer, benchmark, or debug"}
+{"type":"text","text":"inspection. Layer-pipeline phase selection is compiled once into immutable"}
+{"type":"text","text":"per-layer prefill/decode step arrays; token execution consumes those arrays"}
+{"type":"text","text":"without rescanning overrides or allocating filtered plans."}
+{"type":"break"}
+{"type":"text","text":"Canonical rule JSON remains split by policy owner. Runtime loads the generated"}
+{"type":"text","text":"`src/rules/generated/rule-bundle.json` so a browser does not fetch every rule"}
+{"type":"text","text":"file independently. `npm run rules:bundle:check` proves that mirror is current."}

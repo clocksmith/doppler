@@ -1,0 +1,304 @@
+{"type":"document","version":1,"sha256":"ed4af59b89368c47984b2ede51ddd421c1d8a0791c3f79e4cbd11bc442f5a035","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Source-qualified reranker evaluation"}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"`doppler.runtime-source.client`. This is a bounded internal evaluation"}
+{"type":"text","text":"workflow, not an external adopter or a claim of general model equivalence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reproduce the reference and candidate"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Acquire the files listed by"}
+{"type":"text","text":"   [qwen-reranker-source-reference.json at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/policies/qwen-reranker-source-reference.json)"}
+{"type":"text","text":"   (removed from current HEAD in commit `439b316c8`) from the pinned Hugging Face"}
+{"type":"text","text":"   snapshot (`Qwen/Qwen3-Reranker-0.6B` at revision"}
+{"type":"text","text":"   `e61197ed45024b0ed8a2d74b80b4d909f1255473`), retaining the snapshot metadata and model"}
+{"type":"text","text":"   license. The capture tool checks each file's recorded source revision and"}
+{"type":"text","text":"   records byte hashes. Install the declared reference dependencies separately."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Capture the reference outside Doppler with the pinned Transformers stack."}
+{"type":"text","text":"   Doppler is JavaScript-only, so it no longer ships the capture script; the"}
+{"type":"text","text":"   one used for the retained reference is"}
+{"type":"text","text":"   [capture-reranker-source-reference.py at commit b9d189515](https://github.com/clocksmith/doppler/blob/b9d189515516f91f6692319ed1258b80b92a8a2a/tools/capture-reranker-source-reference.py)."}
+{"type":"text","text":"   Run it in your own Python environment. It executes the pinned source using CPU float32, retaining inputs, actual"}
+{"type":"text","text":"   token IDs, source logits, scores, probabilities, dependency versions, and the"}
+{"type":"text","text":"   predeclared acceptance policy. It does not use Doppler outputs as its oracle."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Convert the source with `tools/convert-safetensors-node.js` and an explicit"}
+{"type":"text","text":"   conversion recipe. Keep candidate output directories separate. Conversion"}
+{"type":"text","text":"   owns shader, layout, numerical, and scoring choices; the application cannot"}
+{"type":"text","text":"   override them after signing."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Run `node tools/qualify-reranker-electron.js <qualification-config.json>`."}
+{"type":"text","text":"   Required fields are `mode: \"model\"`, `policyPath`, `referencePath`, `modelDir`,"}
+{"type":"text","text":"   `packageRoot`, and a new `outputDir`. The policy pins Electron, launch"}
+{"type":"text","text":"   arguments, physical adapter requirements, and runtime configuration. The"}
+{"type":"text","text":"   supplied Electron/Playwright installation and desktop display are probe"}
+{"type":"text","text":"   dependencies, not files in the Doppler runtime package."}
+{"type":"break"}
+{"type":"text","text":"Install the exact `electronVersion` declared by the evaluation policy in the"}
+{"type":"text","text":"qualification checkout, for example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"npm ci"}
+{"type":"code","text":"npm install --no-save electron@43.4.0"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The qualifier rejects Electron resolved from a parent checkout, mismatched"}
+{"type":"text","text":"versions, and executable overrides outside that local package. Its report"}
+{"type":"text","text":"retains the resolved package, executable path, and binary SHA-256. A clean source"}
+{"type":"text","text":"revision alone does not establish an isolated host installation."}
+{"type":"field","key":"Keep the existing lockfile enabled","space":" ","value":"disabling it can resolve different versions"}
+{"type":"text","text":"of unrelated harness dependencies. Retain the host-install log and dependency"}
+{"type":"text","text":"inventory separately from the runtime package."}
+{"type":"break"}
+{"type":"text","text":"The qualification report compares all documents in input order and recomputes"}
+{"type":"text","text":"numerical and exact-rank checks. Neither changing a `passed` bit nor borrowing"}
+{"type":"text","text":"generation evidence makes a rejected candidate eligible. Three documents are"}
+{"type":"text","text":"a bounded parity test, not held-out search quality or an incumbent comparison."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Locate a numerical divergence"}
+{"type":"break"}
+{"type":"text","text":"In model mode, the same qualifier accepts an optional `diagnosticCapture`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"diagnosticCapture\": {"}
+{"type":"code","text":"    \"documentIndex\": 0,"}
+{"type":"code","text":"    \"captureConfig\": {"}
+{"type":"code","text":"      \"defaultLevel\": \"none\","}
+{"type":"code","text":"      \"targetLevel\": \"full\","}
+{"type":"code","text":"      \"targetOpIds\": [\"layer.0.attn.post_input_norm\", \"layer.0.attn.q_proj\"]"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The document comes from the frozen reference. The probe resets generation state,"}
+{"type":"text","text":"uses the public selected-token prefill method, and requires its tokens and logits"}
+{"type":"text","text":"to match ordinary reranking exactly. Captures and their separate elapsed time are"}
+{"type":"text","text":"retained under `raw.diagnostic`; they are not a performance sample or Capsule proof."}
+{"type":"text","text":"Failed diagnostic comparisons retain their raw observations. Capture configuration"}
+{"type":"text","text":"is rejected in Capsule mode rather than bypassing the signed execution interface."}
+{"type":"break"}
+{"type":"text","text":"`tools/q4k-projection-oracle.js --help` describes comparison of these receipts"}
+{"type":"text","text":"against independent scalar Q4K and F16 projection references. Reranker receipts"}
+{"type":"text","text":"must match ordinary execution and the supplied manifest bytes. A candidate can"}
+{"type":"text","text":"still fail source acceptance while its projection matches the quantized-weight"}
+{"type":"text","text":"oracle; those are different checks. Preserve both outcomes and change numerical"}
+{"type":"text","text":"implementations only through a new Rig candidate."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Build and execute a signed evaluation Capsule"}
+{"type":"break"}
+{"type":"text","text":"`node tools/build-reranker-evaluation-capsule.js <build-config.json>` takes"}
+{"type":"text","text":"`qualificationPath`, `conversionConfigPath`, `licensePath`, `applicationPath`,"}
+{"type":"text","text":"`outputDir`, `authorityId`, and an explicit `revocation` policy with"}
+{"type":"text","text":"`offlineExpirySeconds` and `failClosedAfterExpiry: true`."}
+{"type":"break"}
+{"type":"text","text":"The tool creates a closed Program Bundle, rerank-qualified TargetPlan with"}
+{"type":"text","text":"observed initial execution identity, signed Capsule, application contract, explicit"}
+{"type":"text","text":"public-key trust configuration, and build receipt. It verifies current WGSL"}
+{"type":"text","text":"hashes and refuses stale pins. Before signing, every model shader requested by"}
+{"type":"text","text":"the qualification must occur in the declared bundle. Only the kernel registry's"}
+{"type":"text","text":"`runtime_probe` variants are classified separately as device probes. Missing"}
+{"type":"text","text":"request evidence or an undeclared observed shader rejects the build; the tool"}
+{"type":"text","text":"never adds kernels to a sealed Capsule. This covers the observed execution path,"}
+{"type":"text","text":"not untested shapes or devices. The build receipt retains this inventory."}
+{"type":"text","text":"Without `modelIRReceiptPath`, it uses"}
+{"type":"text","text":"manifest-derived ModelIR v1. Supplying that field packages the source-fact"}
+{"type":"text","text":"ModelIR v2 receipt and qualifies only its lowered rerank entry point against"}
+{"type":"text","text":"the operation's source comparison. Generation parity cannot qualify reranking."}
+{"type":"break"}
+{"type":"text","text":"For the Qwen source-fact path, use"}
+{"type":"text","text":"`reports/model-ir-v2/qwen3-reranker.spec.json` with"}
+{"type":"text","text":"`node tools/forge-source-truth-model-ir-v2.js --spec <spec.json> --out <new-receipt.json>`."}
+{"type":"text","text":"The recipe pins original config bytes, SafeTensors header bytes, reviewed"}
+{"type":"text","text":"reference-implementation semantics, and the independent scoring reference."}
+{"type":"text","text":"Acquire the named source snapshot before running it. JSON and SafeTensors-header"}
+{"type":"text","text":"source descriptors require explicit byte hashes; header reads are bounded and"}
+{"type":"text","text":"exclude weight payloads. Legacy string sources retain canonical-JSON hashing."}
+{"type":"text","text":"The tool refuses to overwrite an existing receipt."}
+{"type":"break"}
+{"type":"text","text":"This is a bounded, authored Qwen topology mapping with mechanically checked"}
+{"type":"text","text":"source facts, not automatic translation of arbitrary model code or proof of"}
+{"type":"text","text":"universal semantic equivalence. Generation remains unqualified. Tensor bytes"}
+{"type":"text","text":"and tokenizer identity are additionally bound by conversion and the Capsule's"}
+{"type":"text","text":"artifact closure."}
+{"type":"break"}
+{"type":"text","text":"The maintained candidate recipe is"}
+{"type":"text","text":"`src/config/conversion/qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32.json`."}
+{"type":"text","text":"`reports/model-ir-v2/qwen3-reranker-q4k-local-grid.conversion.json` is a"}
+{"type":"text","text":"historical recipe retained with its original observations, not the current"}
+{"type":"text","text":"closed-runtime recipe."}
+{"type":"text","text":"Before constructing a new candidate, use"}
+{"type":"text","text":"`node tools/sync-conversion-kernel-digests.js --check --file <candidate-recipe.json>`."}
+{"type":"text","text":"If source kernels intentionally changed, synchronize that new recipe by omitting"}
+{"type":"text","text":"`--check`, then reconvert and requalify it. Do not synchronize a retained Capsule"}
+{"type":"text","text":"or historical manifest in place. Quantizer changes likewise create new bytes;"}
+{"type":"text","text":"they cannot improve an already pinned artifact retroactively."}
+{"type":"break"}
+{"type":"text","text":"Execution-step kernels alone are insufficient. The recipe's explicit"}
+{"type":"text","text":"`execution.mechanismKernels` also binds weight dequantization, RoPE preparation,"}
+{"type":"text","text":"vectorized gathering/residuals, Q/K normalization and rotation, KV writes, and"}
+{"type":"text","text":"selected-logit readback. Rig includes those source bytes in the Program Bundle"}
+{"type":"text","text":"and initial execution identity. Runtime rejects every model shader outside that"}
+{"type":"text","text":"verified scope, including during weight loading. Adding a missing mechanism"}
+{"type":"text","text":"therefore requires a new manifest, initial-identity observation, and signed Capsule;"}
+{"type":"text","text":"the runtime must not fetch an undeclared shader from the package as a fallback."}
+{"type":"text","text":"`tests/tooling/reranker-kernel-closure.test.js` exercises the maintained recipe's"}
+{"type":"text","text":"real WGSL source closure and retains the missing-dequantization rejection."}
+{"type":"break"}
+{"type":"text","text":"Private evaluation keys are in `custody/` with restricted filesystem permissions,"}
+{"type":"text","text":"outside `distribution/`. Serve only `distribution/`; never serve the build root."}
+{"type":"text","text":"They are locally generated evaluation authorities, not trusted package keys or"}
+{"type":"text","text":"external operational authority. Keep or replace the authority deliberately."}
+{"type":"text","text":"`distribution/MODEL_LICENSE.txt` retains the model license as a sidecar whose"}
+{"type":"text","text":"bytes match the signed `release.source.license.textDigest`; it is not counted"}
+{"type":"text","text":"as an executable artifact in the Capsule inventory."}
+{"type":"break"}
+{"type":"text","text":"Build an installable runtime with"}
+{"type":"text","text":"`node tools/check-packed-package.js --retain <new-package-bundle>`."}
+{"type":"text","text":"Use its `consumer/node_modules/dopplerx` directory as `packageRoot` for a new"}
+{"type":"text","text":"qualification config with `mode: \"capsule\"`. Supply `capsulePath`, `application`,"}
+{"type":"text","text":"`packageBundlePath` identifying that retained bundle,"}
+{"type":"text","text":"`authorizedCapsule: { capsuleId, semanticRoot }`, and `openOptions` containing explicit"}
+{"type":"text","text":"`trustedSigners` and `acceptedTargetPlanDigests`. These values come from the"}
+{"type":"text","text":"local application's reviewed build contract, not an arbitrary downloaded Capsule."}
+{"type":"break"}
+{"type":"text","text":"Capsule mode invokes the actual Electron renderer adapter and integrated host,"}
+{"type":"text","text":"checks the frozen source outputs again, and records adapter-owned cleanup."}
+{"type":"text","text":"It blocks the original model route and external network origins. Without"}
+{"type":"text","text":"`releaseCoordinator`, its release resolver is a pinned evaluation fixture,"}
+{"type":"text","text":"not IPC authorization. Offline operation cannot discover unseen revocation events."}
+{"type":"break"}
+{"type":"text","text":"To exercise the installed application coordinator through actual Electron IPC,"}
+{"type":"text","text":"add `releaseCoordinator` with an absolute private `statePath`, explicit"}
+{"type":"text","text":"`trustedSigners`, ISO `now`, main-process initialization `actions`, and"}
+{"type":"text","text":"`allowedRendererActions` (only `status` and `resolve-current` are permitted in"}
+{"type":"text","text":"this probe). Initialization uses the existing IPC request shapes, including"}
+{"type":"text","text":"signed activation decisions and signed revocation snapshots. Activation requires"}
+{"type":"text","text":"a digest of a retained application authorization record. An internal evaluation"}
+{"type":"text","text":"record must identify itself as such; it cannot assert customer or fleet adoption."}
+{"type":"break"}
+{"type":"text","text":"The qualifier checks the installed `main.js`, `preload.js`, and"}
+{"type":"text","text":"`release-storage.js` against the retained package-consumer inventory. It compiles"}
+{"type":"text","text":"that preload to sandbox-compatible CommonJS, retaining the generated bytes,"}
+{"type":"text","text":"source digest, and TypeScript version. The only substituted import is the"}
+{"type":"text","text":"channel constant read from the installed public `dopplerx/host/electron` export."}
+{"type":"text","text":"The main fixture authorizes the actual window, top-level frame, local origin,"}
+{"type":"text","text":"and read-only action. It rejects a renderer rollback attempt before execution."}
+{"type":"text","text":"Keep Capsule reference paths origin-relative (for example `/capsule/capsule.json`) so"}
+{"type":"text","text":"durable release state survives a fresh probe server port."}
+{"type":"break"}
+{"type":"text","text":"Retained `coordinator.json` contains before/after state, initialization outcomes,"}
+{"type":"text","text":"and actual IPC authorization observations. The qualification report embeds it."}
+{"type":"text","text":"Restart without initialization actions to exercise retained decisions; signed"}
+{"type":"text","text":"revocation updates, removed signer trust, stale histories, and expiry must still"}
+{"type":"text","text":"block opening. Use new output directories while retaining the same state file."}
+{"type":"text","text":"This is a reference main-process integration on the declared physical host,"}
+{"type":"text","text":"not production key custody, updater deployment, external adoption, or proof that"}
+{"type":"text","text":"arbitrary application IPC policies are secure."}
+{"type":"break"}
+{"type":"text","text":"For Capsule v3, retain the complete signed `releaseEvents`, independently selected"}
+{"type":"text","text":"`releaseTrustedSigners`, and `releasePolicy: { now, minimumSequence }` in"}
+{"type":"text","text":"`openOptions`. Set `releaseCheckpointPath` to an absolute file in a private"}
+{"type":"text","text":"application-owned directory outside the served roots. The evaluator loads the"}
+{"type":"text","text":"hash-checked `release-storage.js` example from the retained package consumer,"}
+{"type":"text","text":"verifies history against that file, and exposes only its checkpoint callback to"}
+{"type":"text","text":"the controlled renderer. The runtime must persist the verified checkpoint before"}
+{"type":"text","text":"creating the model. A caller-supplied checkpoint in JSON is rejected. Reuse the"}
+{"type":"text","text":"same file across fresh process runs to test stale history rejection; never erase"}
+{"type":"text","text":"it to make a replay pass. Before/after records, persistence failures, and the"}
+{"type":"text","text":"explicit evaluation clock are retained even when qualification fails."}
+{"type":"break"}
+{"type":"text","text":"This evaluates durable local state on the declared filesystem, not trustworthy"}
+{"type":"text","text":"wall-clock provision, rollback-resistant storage against filesystem snapshots,"}
+{"type":"text","text":"production IPC authorization, or external adoption. Migrating unchanged model"}
+{"type":"text","text":"artifacts from v2 to v3 and advancing eligibility events are lifecycle tests,"}
+{"type":"text","text":"not a second model release or a performance improvement. Expiry and revocation"}
+{"type":"text","text":"remain fail-closed under the selected release policy."}
+{"type":"text","text":"Rejected history is retained in the experiment report, not automatically advanced"}
+{"type":"text","text":"into the successful-eligibility checkpoint. The application's revocation state"}
+{"type":"text","text":"must prevent subsequent omission of known blocked events. The optional"}
+{"type":"text","text":"`releaseCoordinator` lane exercises the example coordinator's cumulative signed"}
+{"type":"text","text":"revocation snapshots separately from the successful-eligibility checkpoint."}
+{"type":"text","text":"The latter callback is still supplied through the controlled probe bridge;"}
+{"type":"text","text":"that callback is not evidence of a deployed production IPC persistence service."}
+{"type":"break"}
+{"type":"text","text":"Every session invocation requires qualification for that operation on the"}
+{"type":"text","text":"selected host surface. Merely implementing a method in the program adapter"}
+{"type":"text","text":"does not authorize it. Legacy generation records continue to qualify generation"}
+{"type":"text","text":"only; they cannot authorize reranking or sequence encoding."}
+{"type":"text","text":"Electron propagates both opening and per-request abort signals to inference."}
+{"type":"text","text":"Cancellation is observed before dispatch boundaries and between documents;"}
+{"type":"text","text":"it cannot preempt work already submitted to the GPU."}
+{"type":"break"}
+{"type":"text","text":"For fault probes, use a new output directory and an explicit `fault` object."}
+{"type":"text","text":"`artifact-corruption` and `artifact-interruption` require the `artifactId` of"}
+{"type":"text","text":"a weight shard declared in this Capsule. Corruption changes only the served copy;"}
+{"type":"text","text":"retained source bytes remain intact. `device-loss` destroys the evaluator's"}
+{"type":"text","text":"WebGPU device after Capsule opening. Fault runs remain failed qualification"}
+{"type":"text","text":"reports, even when that rejection is the expected result. A separate unmodified"}
+{"type":"text","text":"run must demonstrate recovery. These are fresh-process recovery probes, not"}
+{"type":"text","text":"resumable range-transfer or production fleet reliability claims."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Evidence boundaries"}
+{"type":"break"}
+{"type":"text","text":"Keep raw rejected reports, failed builds, exact package bytes, source provenance,"}
+{"type":"text","text":"conversion recipes, references, Capsules, and qualifications together. Do not"}
+{"type":"text","text":"rewrite a report after changing its manifest, scoring policy, or acceptance"}
+{"type":"text","text":"threshold. A changed candidate needs new qualification."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unit/fixture tests establish contracts with synthetic execution."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Source comparison establishes only the declared model, inputs, and tolerances."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capsule execution establishes the observed physical host and signed closure."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Installation, cold/warm application behavior, recovery, and incumbent"}
+{"type":"text","text":"  performance require their own measurements."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Voluntary independent use and retention through another release remain"}
+{"type":"text","text":"  external evidence; free use counts fully. None is inferred from these tools."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retained engineering checkpoint"}
+{"type":"break"}
+{"type":"text","text":"The [2026-09-05 evidence index](../../reports/pack-runtime/reranker-electron-20260905.json)"}
+{"type":"text","text":"binds the clean installed package, physical Electron observation, source"}
+{"type":"text","text":"comparison, rejected candidates, fault observations, and local handoff archive"}
+{"type":"text","text":"by byte hashes. It is an immutable experiment snapshot, not the current support"}
+{"type":"text","text":"registry. The archive and raw observations are retained locally; cloning this"}
+{"type":"text","text":"repository does not download them. The index states that availability explicitly."}
+{"type":"break"}
+{"type":"text","text":"The [maintenance follow-up](../../reports/pack-runtime/reranker-maintenance-20260905.json)"}
+{"type":"text","text":"retains the audit repairs, expanded repository checks, and a newly installed"}
+{"type":"text","text":"runtime rerunning the same F16 Capsule on the physical Electron host. Its separate"}
+{"type":"text","text":"local supplement contains package bytes and raw observations; reuse the preceding"}
+{"type":"text","text":"archive for model artifacts and source references. Neither snapshot replaces the"}
+{"type":"text","text":"other or establishes external adoption. The follow-up index binds both archives"}
+{"type":"text","text":"and records the unchanged rejected Q4K candidate."}
+{"type":"break"}
+{"type":"text","text":"The [quantization follow-up](../../reports/pack-runtime/reranker-quantization-20260905.json)"}
+{"type":"text","text":"binds the selected-token capture repair, independent projection comparisons,"}
+{"type":"text","text":"converter regressions and fixes, fresh source-pinned Q4K candidates, and another"}
+{"type":"text","text":"physical run of the F16 Capsule. Rejected candidates and failed diagnostic setups"}
+{"type":"text","text":"remain retained; a converter improvement does not by itself establish model quality."}
+{"type":"break"}
+{"type":"text","text":"In these checkpoints, the passing candidate is F16 with the declared `true-logit` scoring contract."}
+{"type":"text","text":"The original historical Q4K comparison remains rejected; its missing immutable source pin"}
+{"type":"text","text":"also prevents attributing the difference solely to quantization. No acceptance"}
+{"type":"text","text":"tolerance was relaxed and no model catalog promotion was performed."}
+{"type":"break"}
+{"type":"text","text":"The subsequent source-fact Q4K work uses a distinct candidate and the unchanged"}
+{"type":"text","text":"frozen reference. Its local-grid quantizer refines six-bit subblock scale/minimum"}
+{"type":"text","text":"codes against the actually stored half-precision multipliers before choosing"}
+{"type":"text","text":"four-bit value codes. This changes conversion bytes, not runtime policy. The"}
+{"type":"text","text":"checked-in source-fact recipe above records 310 tensor headers and a reviewed"}
+{"type":"text","text":"Qwen topology; only reranking is lowered and qualified by its Capsule build."}
+{"type":"text","text":"See the separate `reranker-source-pack-20260905.json` checkpoint under"}
+{"type":"text","text":"`reports/pack-runtime/` for the exact package, physical observations, and failed"}
+{"type":"text","text":"builds. These later results do not alter any preceding report or promote the"}
+{"type":"text","text":"model catalog. Source acceptance remains bounded to one query and three documents."}
+{"type":"break"}
+{"type":"text","text":"To evaluate the retained archive without rebuilding Doppler, extract it into a"}
+{"type":"text","text":"separate directory, verify its hash and per-file manifest, and install its"}
+{"type":"text","text":"`doppler-gpu-0.5.1.tgz` (the package's former name) with npm into the package bundle's `consumer/` directory."}
+{"type":"text","text":"Retain `receipt.json` and `source-state.json` alongside the tarball. In a new"}
+{"type":"text","text":"Capsule qualification config, point `modelDir` at the retained Capsule's"}
+{"type":"text","text":"`distribution/artifacts/model/` directory, use the installed package as"}
+{"type":"text","text":"`packageRoot`, and select a new output directory. Review the supplied public"}
+{"type":"text","text":"signer and TargetPlan pins before using them; the archive grants no trust."}
+{"type":"text","text":"The evaluator still requires the declared Electron/Playwright installation and"}
+{"type":"text","text":"a physical desktop. CPU reference reproduction additionally requires the"}
+{"type":"text","text":"recorded Python, Torch, and Transformers versions."}

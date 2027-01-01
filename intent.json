@@ -1,0 +1,41 @@
+{
+  "schema": "deco.intent/v1",
+  "title": "Doppler",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "none"
+    },
+    {
+      "heading": "Need",
+      "level": 2,
+      "body": "Developers need useful local AI as an ordinary JavaScript dependency, without a\nseparate Python environment or mandatory cloud inference service, and without learning\nDoppler's internal release machinery to build an application."
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Deliver a simple, fast, portable JavaScript inference library, supported by Rig\nmodel preparation and signed immutable Capsules. Run executes the declared\nimplementation; the application retains publisher trust and upgrade authority.\n\nMission and priorities: see [Project goals](README.md#current-priorities)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Model execution runs locally through declared WebGPU implementations; no silent\n  CPU or cloud fallback. Browser and Node qualification are separate; Bun remains\n  experimental. Local execution is not an automatic privacy guarantee; applications\n  must verify that private inputs stay local, distinguishing permitted model\n  acquisition from input-data egress.\n- Model capsules are immutable and cryptographically bound to their conversion source, tokenizer, and target plan.\n- Unsupported device features, precision mismatches, or missing extensions fail closed with explicit receipts.\n- Token generation exposes observable evidence (probabilities, surprisal, top candidates) without altering model weights.\n- Standalone library utility remains independent of external network coordination or commercial licensing.\n- Exact-configuration execution, declared support, and external adoption are\n  separate conclusions. Missing adopters cannot erase physical evidence;\n  adopters cannot substitute for it. Narrow technical support does not require\n  an adopter fleet, payment, or completion of the entire capability portfolio.\n- Host applications own initialization, indexing, query cancellation, and disposal\n  (historical search-starter requirements live in `examples/document-search/ENGINEERING.doc.jsonl`).\n  Healthy model sessions survive queries; cancellation does not publish partial\n  or stale results.\n- Cancellation before submission and cancellation afterward are distinct. After\n  submission, suppress successful completion without claiming GPU interruption.\n  Cleanup releases owned resources without promising immediate physical reclamation;\n  qualify allocation-failure and device-loss behavior, not immunity to either.\n- Host prerequisites are explicit, including a Node WebGPU provider where required.\n  A qualified plan is not a guarantee of available memory or cross-GPU bit identity.\n- Executable identity and release history are distinct: Capsule v3 carries signed\n  release events separately. Preserve checkpoints; offline use cannot discover\n  unseen revocations. Embedding upgrades must detect incompatible indexes and\n  offer rebuilding from preserved documents, not arbitrary state restoration.\n- Downloaded or hashed bytes are not verified artifacts until size and digest\n  checks succeed. Observer progress never changes verification authority.\n- Reploid owns agent and peer policy and consumes the same public inference APIs\n  available to standalone developers."
+    },
+    {
+      "heading": "Evidence",
+      "level": 2,
+      "body": "- Clean test execution following the verification schedule in [docs/testing-runbook.doc.jsonl](docs/testing-runbook.doc.jsonl#verification-schedule-pre-push-vs-ci-vs-hardware) (pre-push fast/changed/contract checks, automatic CI `Smoke`, and hardware-capable `check:green` qualification).\n- Objective parity passing against reference model output oracles within declared tolerances.\n- Goal completion matrix recorded in `src/config/goal-completion-matrix.json`.\n- Clean-environment application acceptance (including lifecycle regressions,\n  offline reopening, and network observations) stays separate from mocked UI\n  tests and individual model qualification. Goal wording alone does not update\n  machine-reported completion or promote a release."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Application UI, document parsing, index policy, and agent orchestration inside\n  the inference runtime. A complete reference application outside it is in scope.\n- Hosting cloud API endpoints or multi-tenant model serving.\n- Unvalidated model conversion without reproducible evaluation evidence."
+    },
+    {
+      "heading": "Truth",
+      "level": 2,
+      "body": "Execution proof and verifiable receipts determine capability. Benchmarks and compatibility claims are valid only when backed by reproducible local test evidence.\n\n---\n\nLinks:\n- Root strategy: [Project goals](README.md#project-goals)\n- Technical charter: [catscan.json](catscan.json)"
+    }
+  ]
+}

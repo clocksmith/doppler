@@ -1,0 +1,20 @@
+{"type":"document","version":1,"sha256":"8b5f33e1010d9723837c1f742e83c50ff47ed837577e855f01fdb0aea28bbe18","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Security Policy"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Supported versions"}
+{"type":"break"}
+{"type":"text","text":"Security fixes are applied on `main`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reporting a vulnerability"}
+{"type":"break"}
+{"type":"text","text":"Do not open public issues for suspected vulnerabilities."}
+{"type":"break"}
+{"type":"text","text":"Report privately using GitHub Security Advisories for this repository."}
+{"type":"text","text":"If advisories are unavailable, open a private maintainer contact thread and include:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"affected commit or tag"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reproduction steps"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"impact assessment"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"proposed mitigation (if available)"}
+{"type":"break"}
+{"type":"text","text":"You will receive an acknowledgment as soon as possible, followed by triage and a remediation plan."}

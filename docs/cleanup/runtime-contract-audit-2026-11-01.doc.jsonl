@@ -1,0 +1,45 @@
+{"type":"document","version":1,"sha256":"677e3e9fefec747a23a45c34400c35805ef0179a9bff1347fc33dffd6f8396f5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Runtime contract cleanup, 2026-11-01"}
+{"type":"break"}
+{"type":"field","key":"Base","space":" ","value":"c23a855628e5567ad198abfb4c13d00593bc9ea1. This change repairs the"}
+{"type":"text","text":"reproduced runtime and diagnostic contract violations; it is not GPU qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Ownership review"}
+{"type":"break"}
+{"type":"text","text":"Configuration now depends on the existing `errors` owner for registered error"}
+{"type":"text","text":"codes and cause-preserving envelopes. Configuration continues to own validation"}
+{"type":"text","text":"policy; the dependency introduces no kernel selection or runtime fallback."}
+{"type":"break"}
+{"type":"text","text":"`tooling/browser-harness/benchmark-comparison.js` may read the canonical client"}
+{"type":"text","text":"comparison fingerprint and observed backend identity. It does not execute client"}
+{"type":"text","text":"policy. This named dependency exception avoids a second fingerprint serializer."}
+{"type":"text","text":"Remove the exception if those canonical evidence functions move to a lower shared"}
+{"type":"text","text":"owner; do not broaden the exception to other tooling modules or client execution."}
+{"type":"break"}
+{"type":"text","text":"The architecture policy authorization digest is the SHA-256 of this document."}
+{"type":"text","text":"No line-count ceiling, dependency quarantine, or numerical acceptance threshold"}
+{"type":"text","text":"is relaxed. The satisfied attention-executor soft-limit review is removed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audit disposition"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Diagnostics retain the selected projection fusion and resolved recurrent precision."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel wrappers validate masks and pinned identity before selecting execution."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The unimplemented ORT attention option rejects explicitly before allocation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tokenizer and required dtype conversion failures remain failures."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"GPU and storage resources are cleaned up on partial acquisition and failure."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capture configuration is fully validated; debug state/counters have one owner."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmark comparison requires canonical identity and complete compatible run metadata."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Wildcard/default runtime exports are checked against value declarations."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"CLI command output is an explicit exception to runtime debug logging, not a second logger."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The kernel-path builder is a retained repository operator API with a documented contract"}
+{"type":"text","text":"  and entrypoint test, not a new public package export."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Existing shader/format filenames retain their identities; formatter-free development"}
+{"type":"text","text":"  is explicit. No unrelated mass rename or formatting churn is introduced."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tracked historical receipts are retained. Ignore patterns govern new-file admission,"}
+{"type":"text","text":"  not proof that existing evidence is unused."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Existing bounded large-module/type debt remains inventoried. Planned extraction names"}
+{"type":"text","text":"  are not claimed to exist; this patch does not mechanically split every large module."}
+{"type":"break"}
+{"type":"text","text":"The earlier forced-sequence capture and source-weight identity defects were already"}
+{"type":"text","text":"fixed upstream and are not reimplemented here. Numerical gates, production deployment,"}
+{"type":"text","text":"provider signup, monetary settlement and host configuration are outside this patch."}

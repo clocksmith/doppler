@@ -1,0 +1,66 @@
+{"type":"document","version":1,"sha256":"17a7438e07a98bec6111ab0133512bda214eaedd1d1135a1162ceb6705c48041","eol":"\n"}
+{"type":"startMetadata"}
+{"type":"metadata","key":"name","space":" ","value":"doppler-bench"}
+{"type":"metadata","key":"description","space":" ","value":"Capture a reproducible Doppler or approved vendor benchmark receipt when a model, workload, runtime lane, and comparison question are explicitly identified."}
+{"type":"endMetadata"}
+{"type":"break"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Benchmark Capture"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prerequisites"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run from the Doppler repository root."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Record model/artifact identity, workload, runtime surface, cache mode, profile,"}
+{"type":"text","text":"  warmup/run counts, sampling policy, hardware, and the comparison question."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Read `docs/agents/benchmark-protocol.md` and"}
+{"type":"text","text":"  `docs/style/benchmark-style-guide.md` for publication-grade evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Procedure"}
+{"type":"break"}
+{"type":"text","text":"For a Doppler-only receipt:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"npm run cli -- profiles --json"}
+{"type":"code","text":"npm run bench -- --config '{\"request\":{\"modelId\":\"MODEL_ID\",\"cacheMode\":\"warm\"},\"run\":{\"surface\":\"browser\",\"bench\":{\"save\":true}}}' --runtime-profile profiles/throughput --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"For a paired engine comparison:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/compare-engines.js --mode compute --warmup 1 --runs 3 --decode-profile parity --save --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"For vendor coverage or challenger work, use the target declared in"}
+{"type":"text","text":"`benchmarks/vendors/registry.json` and the fairness requirements in"}
+{"type":"text","text":"`benchmarks/vendors/local-gpu-challenger-matrix.json`. Preserve identical sampling,"}
+{"type":"text","text":"seed, workload, budget, cache policy, and timing scope across compared rows."}
+{"type":"break"}
+{"type":"text","text":"Save raw JSON before generating matrices or summaries. Treat load, TTFT, prefill,"}
+{"type":"text","text":"decode, correctness, and resource telemetry as separate measurements."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validation"}
+{"type":"break"}
+{"type":"text","text":"The saved receipt must identify the exact artifacts, runtime surfaces, hardware,"}
+{"type":"text","text":"fallback state, work counts, samples, correctness result, and output path. A paired"}
+{"type":"text","text":"claim is valid only when its receipt's applicable fairness and claim gates pass."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stop Conditions"}
+{"type":"break"}
+{"type":"text","text":"Stop comparison when identities, work, sampling, cache state, correctness policy, or"}
+{"type":"text","text":"timing scope differ. Stop before remote, paid, or hardware-intensive runs without the"}
+{"type":"text","text":"required authorization. Do not turn diagnostic or cross-platform rows into claims."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Outputs"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Raw benchmark JSON receipt."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optional generated matrix or scoped summary derived from that receipt."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Side Effects"}
+{"type":"break"}
+{"type":"text","text":"Runs model workloads and writes benchmark artifacts. Registry, support-matrix, claim,"}
+{"type":"text","text":"documentation, publication, and deployment changes require a separate request."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Skills"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-perf` for diagnosing a measured bottleneck."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The [debug protocol](../../docs/agents/debug-protocol.md) for correctness failures."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-convert` for artifact-format failures."}

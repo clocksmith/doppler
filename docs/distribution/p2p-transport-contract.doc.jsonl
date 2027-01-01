@@ -1,0 +1,144 @@
+{"type":"document","version":1,"sha256":"a5a1893cc7b56c58ca35128bd2cde63ab529b21ebc87be2fe6848124b569cf58","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"P2P Transport Contract (`p2p.transport`) v1"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"text","text":"Doppler shard delivery is transport-agnostic. `p2p.transport` provides shard bytes while Doppler enforces source policy, integrity, fallback behavior, and persistence policy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Contract Version"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime field: `loading.distribution.p2p.contractVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Current supported value: `1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Invalid versions fail fast with `DOPPLER_DISTRIBUTION_P2P_CONTRACT_UNSUPPORTED`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Request Payload (runtime -> transport)"}
+{"type":"text","text":"The transport callback receives:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  shardIndex: number,"}
+{"type":"code","text":"  shardInfo: object,"}
+{"type":"code","text":"  signal?: AbortSignal,"}
+{"type":"code","text":"  source: 'p2p',"}
+{"type":"code","text":"  timeoutMs: number,"}
+{"type":"code","text":"  contractVersion: 1,"}
+{"type":"code","text":"  attempt: number,"}
+{"type":"code","text":"  maxRetries: number,"}
+{"type":"code","text":"  resumeOffset?: number,"}
+{"type":"code","text":"  expectedHash?: string | null,"}
+{"type":"code","text":"  expectedSize?: number | null,"}
+{"type":"code","text":"  expectedManifestVersionSet?: string | null,"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Semantics:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`attempt` starts at `0` and increments per retry."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`maxRetries` is the retry budget for P2P only."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`signal` cancellation must stop transport work promptly."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`resumeOffset` is provided when Doppler has persisted a shard prefix and is requesting remaining bytes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Response Payload (transport -> runtime)"}
+{"type":"text","text":"Accepted shapes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Raw bytes:"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"ArrayBuffer | Uint8Array"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Envelope:"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  data?: ArrayBuffer | Uint8Array,"}
+{"type":"code","text":"  buffer?: ArrayBuffer | Uint8Array,"}
+{"type":"code","text":"  manifestVersionSet?: string | null,"}
+{"type":"code","text":"  manifestHash?: string | null,"}
+{"type":"code","text":"  rangeStart?: number | null,"}
+{"type":"code","text":"  totalSize?: number | null,"}
+{"type":"code","text":"  miss?: boolean,"}
+{"type":"code","text":"  notFound?: boolean,"}
+{"type":"code","text":"  error?: unknown,"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`data`/`buffer` are equivalent."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`rangeStart` should match the requested `resumeOffset` when partial resume is used."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`totalSize` should be set when available and must align with expected shard size if provided."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`miss`/`notFound` indicate provider miss (`unavailable`) and trigger fallback policy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`manifestVersionSet` is used by anti-rollback checks when enabled."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Error Taxonomy"}
+{"type":"text","text":"Canonical P2P transport error codes:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_UNCONFIGURED`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_UNAVAILABLE`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_TIMEOUT`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_ABORTED`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_INTEGRITY_MISMATCH`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_POLICY_DENIED`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_INTERNAL`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTION_P2P_TRANSPORT_PAYLOAD_INVALID`"}
+{"type":"break"}
+{"type":"text","text":"Retry behavior:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Retryable by default: `timeout`, `internal`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Non-retryable by default: `unavailable`, `integrity_mismatch`, `policy_denied`, `payload_invalid`, `aborted`, `unconfigured`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Transport-specific aliases (for example `timeout`, `miss`, `policy_denied`) are normalized to canonical codes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Abort + Timeout Semantics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler enforces timeout using `timeoutMs`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Abort signals become `DOPPLER_DISTRIBUTION_P2P_TRANSPORT_ABORTED` and terminate P2P attempts immediately."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Timeout errors map to retryable timeout errors and consume retry budget."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Integrity + Rollback Expectations"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler computes shard hash and checks expected hash/size."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler validates P2P resume alignment (`resumeOffset` vs payload `rangeStart`) and fails that source attempt on mismatch."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"When anti-rollback requires `manifestVersionSet`, mismatched or missing version-set fails that source attempt."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Source transition behavior remains controlled by configured source matrix (`onMiss`/`onFailure`)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Configuration Knobs (schema)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.enabled`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.timeoutMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.maxRetries`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.retryDelayMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.contractVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.transport`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.controlPlane.enabled`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.controlPlane.contractVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.controlPlane.tokenRefreshSkewMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.controlPlane.tokenProvider`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.controlPlane.policyEvaluator`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.webrtc.enabled`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.webrtc.peerId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.webrtc.requestTimeoutMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.webrtc.maxPayloadBytes`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.webrtc.selectPeer`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.webrtc.getDataChannel`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.security.requireSessionToken`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.security.sessionToken`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.security.tokenExpiresAtMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.abuse.rateLimitPerMinute`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.abuse.maxConsecutiveFailures`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.abuse.quarantineMs`"}
+{"type":"break"}
+{"type":"text","text":"Validation rules:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Invalid `loading.distribution.sourceOrder` entries fail before delivery planning; Doppler does not silently drop unknown sources or rewrite an empty list."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Numeric P2P policy knobs (`timeoutMs`, `maxRetries`, `retryDelayMs`, control-plane `tokenRefreshSkewMs`, abuse thresholds) must be valid integers in-range for their field or the run fails before transport execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Delivery Diagnostics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`downloadShard()` always returns `deliveryMetrics` summarizing source attempts/retries, failure codes, source RTT aggregates, and storage write latency."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`downloadShard(..., { onDeliveryMetrics })` provides a production hook for exporting metrics snapshots to dashboards/SLO backends."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Decision traces are controlled by:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loading.distribution.sourceDecision.trace.enabled`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loading.distribution.sourceDecision.trace.includeSkippedSources`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`loading.distribution.sourceDecision.trace.samplingRate` (0..1, deterministic when `sourceDecision.deterministic=true`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Higher-level observability helpers fail closed on invalid explicit SLO targets:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`minAvailability`, `minP2PHitRate`, and `maxHttpFallbackRate` must be finite numbers in `[0, 1]`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`maxP95LatencyMs` must be a finite non-negative number"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"invalid target payloads fail before summary or alert generation"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Browser WebRTC Slice (feature-flagged)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`createBrowserWebRTCDataPlaneTransport()` implements an optional browser-only data-plane transport adapter."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The adapter is fail-closed: enabling WebRTC without runtime capabilities (`RTCPeerConnection`) or channel wiring throws `unconfigured`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Wire through config with `loading.distribution.p2p.webrtc.enabled=true` and `getDataChannel` callback when no explicit `p2p.transport` callback is provided."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Control-Plane Boundary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.controlPlane.tokenProvider` can issue/refresh session tokens (missing, expired, proactive refresh)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loading.distribution.p2p.controlPlane.policyEvaluator` can allow/deny each shard attempt and attach session updates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Policy denials are surfaced as canonical `policy_denied` transport errors and respect source-matrix transitions (`onFailure` by default)."}

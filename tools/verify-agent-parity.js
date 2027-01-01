@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readDocument } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -130,9 +131,11 @@ async function verifySymlink(relativePath, expectedTarget, issues) {
 
 async function verifySkillFiles(requiredSkills, issues) {
   for (const skillName of requiredSkills) {
-    const filePath = path.join(ROOT_DIR, 'skills', skillName, 'SKILL.md');
+    const filePath = path.join(ROOT_DIR, 'skills', skillName, 'SKILL.doc.jsonl');
     if (!(await pathExists(filePath))) {
-      issues.push(`missing skill file: skills/${skillName}/SKILL.md`);
+      issues.push(`missing skill file: skills/${skillName}/SKILL.doc.jsonl`);
+    } else if (!readDocument(filePath).includes('name: ' + skillName)) {
+      issues.push('Skill name does not match directory: ' + skillName);
     }
   }
 }
@@ -158,7 +161,8 @@ async function main() {
   const issues = [];
 
   for (const alias of policy.instructionAliases) {
-    await verifySymlink(alias.path, alias.target, issues);
+    // A local agent alias is optional. Any present copy must still point to the authority.
+    if (await pathExists(path.join(ROOT_DIR, alias.path))) await verifySymlink(alias.path, alias.target, issues);
   }
   for (const alias of policy.skillAliases) {
     await verifySymlink(alias.path, alias.target, issues);
@@ -178,10 +182,10 @@ async function main() {
   console.log('agent parity check passed');
   console.log(`- policy: ${path.relative(ROOT_DIR, POLICY_PATH)}`);
   console.log(
-    `- instruction aliases: ${policy.instructionAliases.map((rule) => `${rule.path} -> ${rule.target}`).join(', ')}`
+    `- optional instruction aliases: ${policy.instructionAliases.map((rule) => `${rule.path} -> ${rule.target}`).join(', ')}`
   );
   console.log(
-    `- skill aliases: ${policy.skillAliases.map((rule) => `${rule.path} -> ${rule.target}`).join(', ')}`
+    `- optional skill aliases: ${policy.skillAliases.map((rule) => `${rule.path} -> ${rule.target}`).join(', ')}`
   );
   console.log(`- skills verified: ${policy.requiredSkills.join(', ')}`);
   console.log(`- AGENTS markers verified: ${policy.requiredAgentsMarkers.length}`);

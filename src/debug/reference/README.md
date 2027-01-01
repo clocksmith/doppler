@@ -30,5 +30,5 @@ not need the framework to be installed.
    position 0.
 4. Compare dequantized weight values for the affected tensors.
 
-The [debug protocol](../../../docs/agents/debug-protocol.md) covers Doppler's
+The [debug protocol](../../../docs/agents/debug-protocol.doc.jsonl) covers Doppler's
 own trace and probe tooling for each step.

@@ -1,0 +1,156 @@
+{"type":"document","version":1,"sha256":"c5c0c692238d5cb64a9206e786e61e0a0b1f2cdc336a04d2862443fc37dc1cba","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"WGSL Kernels"}
+{"type":"break"}
+{"type":"field","key":"Purpose","space":" ","value":"Catalog and guidance for Doppler's WGSL kernel library."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel categories and entry point reuse guidance."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Entry points, uniforms, and reuse strategies."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Registry-owned kernel naming and inventory pointers."}
+{"type":"break"}
+{"type":"text","text":"The repository currently ships over 100 WebGPU compute shaders for inference and auxiliary pipelines."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Generated Variants"}
+{"type":"break"}
+{"type":"text","text":"Selected duplicate dtype variants are generated from canonical kernels:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Source of truth: `src/gpu/kernels/codegen/wgsl-variants.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Generator: `npm run kernels:codegen:sync`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Drift check: `npm run kernels:codegen:check`"}
+{"type":"break"}
+{"type":"text","text":"Generated targets keep the same runtime file names, so kernel-path IDs and manifest wiring stay stable."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Categories"}
+{"type":"break"}
+{"type":"columns","cells":[" Category "," Examples "]}
+{"type":"alignment","cells":["----------","----------"]}
+{"type":"row","cells":[" Attention "," `attention.wgsl`, `attention_decode_*.wgsl`, `attention_f16.wgsl` "]}
+{"type":"row","cells":[" Matmul "," `matmul_f16.wgsl`, `matmul_f16w_f32a.wgsl`, `matmul_gemv*.wgsl` "]}
+{"type":"row","cells":[" Dequant "," `dequant_subgroup.wgsl` and `dequant_shared.wgsl` (Q4_K), `dequant_q6k.wgsl`, `dequant_mxfp4.wgsl` "]}
+{"type":"row","cells":[" Fused "," `fused_ffn.wgsl`, `fused_matmul_q4.wgsl`, `fused_matmul_q4_multicol_f16a.wgsl` "]}
+{"type":"row","cells":[" Other "," `rmsnorm.wgsl`, `rope.wgsl`, `sample.wgsl`, `silu.wgsl` "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reusability Mechanisms"}
+{"type":"break"}
+{"type":"text","text":"Three ways to make kernels flexible:"}
+{"type":"break"}
+{"type":"columns","cells":[" Mechanism "," When Set "," Use For "," Trade-off "]}
+{"type":"alignment","cells":["-----------","----------","---------","-----------"]}
+{"type":"row","cells":[" **Entry points** "," Pipeline creation "," Different algorithms, workgroup sizes "," Code duplication "]}
+{"type":"row","cells":[" **Override constants** "," Pipeline creation "," Parameterized array/workgroup sizes "," Pipeline per config "]}
+{"type":"row","cells":[" **Uniforms** "," Per dispatch "," Dimensions, flags, runtime params "," No compile-time optimization "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Comparison"}
+{"type":"break"}
+{"type":"columns","cells":[" Capability "," Entry Points "," Override Constants "," Uniforms "]}
+{"type":"alignment","cells":["------------","--------------","-------------------","----------"]}
+{"type":"row","cells":[" Array sizes "," hardcoded "," parameterized "," no "]}
+{"type":"row","cells":[" Workgroup size "," hardcoded "," parameterized "," no "]}
+{"type":"row","cells":[" Compiler optimization "," full "," full "," branches only "]}
+{"type":"row","cells":[" Change per dispatch "," select different "," recompile "," yes "]}
+{"type":"row","cells":[" Code duplication "," high "," minimal "," none "]}
+{"type":"break"}
+{"type":"text","text":"Use the topology test from the WGSL style guide. Entry points are for algorithm"}
+{"type":"text","text":"or synchronization changes. Override constants are for model/load-time"}
+{"type":"text","text":"parameters. Uniforms are for per-dispatch values. The registry records which"}
+{"type":"text","text":"choice a variant made; WGSL files must not become a second policy layer."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Entry Points"}
+{"type":"break"}
+{"type":"text","text":"One `.wgsl` file can have multiple `@compute` functions:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"@compute @workgroup_size(256)"}
+{"type":"code","text":"fn main() { ... }           // GEMV for small N"}
+{"type":"code","text":""}
+{"type":"code","text":"@compute @workgroup_size(256)"}
+{"type":"code","text":"fn main_multicol() { ... }  // GEMV for large N (32 cols/workgroup)"}
+{"type":"code","text":""}
+{"type":"code","text":"@compute @workgroup_size(64, 4)"}
+{"type":"code","text":"fn main_batched() { ... }   // Batched prefill (M > 1)"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Selected at dispatch:"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"pipeline = device.createComputePipeline({"}
+{"type":"code","text":"  compute: { module, entryPoint: 'main_batched' }"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Uniforms"}
+{"type":"break"}
+{"type":"text","text":"Runtime parameters passed per dispatch:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"struct Uniforms {"}
+{"type":"code","text":"    M: u32,              // Batch size"}
+{"type":"code","text":"    N: u32,              // Output dimension"}
+{"type":"code","text":"    K: u32,              // Inner dimension"}
+{"type":"code","text":"    hasResidual: u32,    // Flag for conditional path"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"@group(0) @binding(0) var<uniform> uniforms: Uniforms;"}
+{"type":"code","text":""}
+{"type":"code","text":"fn main() {"}
+{"type":"code","text":"    // Use uniforms.M, uniforms.N for loop bounds"}
+{"type":"code","text":"    if (uniforms.hasResidual == 1u) {"}
+{"type":"code","text":"        // Conditional code path"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When to Use What"}
+{"type":"break"}
+{"type":"columns","cells":[" Scenario "," Mechanism "]}
+{"type":"alignment","cells":["----------","-----------"]}
+{"type":"row","cells":[" Different workgroup sizes for M=1 vs M>1 "," Entry point "]}
+{"type":"row","cells":[" Different algorithms (GEMV vs GEMM) "," Entry point "]}
+{"type":"row","cells":[" Variable dimensions (M, N, K) "," Uniform "]}
+{"type":"row","cells":[" Optional feature (residual add, causal mask) "," Uniform flag "]}
+{"type":"row","cells":[" Fixed tile size affecting shared memory "," Entry point or override "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Naming Source of Truth"}
+{"type":"break"}
+{"type":"text","text":"Kernel operation IDs, variant IDs, WGSL filenames, entry points, feature"}
+{"type":"text","text":"requirements, bindings, uniforms, and metadata are defined in"}
+{"type":"text","text":"`src/config/kernels/registry.json`."}
+{"type":"break"}
+{"type":"text","text":"The management front door is"}
+{"type":"text","text":"[`docs/developer-guides/config-source-of-truth.md`](../../../docs/developer-guides/config-source-of-truth.md#wgsl-kernel-management)."}
+{"type":"text","text":"Do not add separate kernel inventories in docs, scripts, or runtime helpers."}
+{"type":"break"}
+{"type":"text","text":"Use `npm run kernels:registry:check` to audit the on-disk WGSL inventory"}
+{"type":"text","text":"against the registry. This README must not define separate filename suffix"}
+{"type":"text","text":"rules."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Supported Manifest Usage"}
+{"type":"break"}
+{"type":"text","text":"Use `npm run kernels:supported-manifests:report` to cross-reference the kernel"}
+{"type":"text","text":"registry against kernels pinned by supported local manifests. The default scope"}
+{"type":"text","text":"is catalog entries marked runtime active, conversion ready, and verified/pass in"}
+{"type":"text","text":"`models/catalog.json`."}
+{"type":"break"}
+{"type":"text","text":"The report includes kernels made live by capability-transform fallbacks declared"}
+{"type":"text","text":"in `src/rules/inference/capability-transforms.rules.json`. Use `--manifest-only`"}
+{"type":"text","text":"for the strict manifest-pinned view, or `--include-runtime-transform-variants`"}
+{"type":"text","text":"when auditing runtime-requested lanes such as f16 activation profiles."}
+{"type":"break"}
+{"type":"text","text":"The report separates non-live registry entries into protected and candidate"}
+{"type":"text","text":"sets:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"protected by `tools/policies/kernel-usage-allowlist.json` for non-text lanes"}
+{"type":"text","text":"  such as training, diffusion, MoE, generation options, and format utilities"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"protected by registry reachability when conversion configs or rule maps can"}
+{"type":"text","text":"  still select the variant"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"true unused candidates when neither live usage, allowlist policy, nor"}
+{"type":"text","text":"  registry reachability protects the variant"}
+{"type":"break"}
+{"type":"text","text":"Use `--no-allowlist` to inspect the raw non-live registry set, and"}
+{"type":"text","text":"`--fail-on-unused-candidates` to make the command exit non-zero when true"}
+{"type":"text","text":"unused candidates are present."}
+{"type":"break"}
+{"type":"text","text":"The report is advisory for cleanup planning. It is not part of `npm run"}
+{"type":"text","text":"kernels:check` because `models/local/**` is developer-local state, not a CI"}
+{"type":"text","text":"contract surface. Use `--include-untested` when inspecting active/ready local"}
+{"type":"text","text":"artifacts that are not verified yet."}

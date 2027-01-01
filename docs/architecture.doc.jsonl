@@ -1,0 +1,1473 @@
+{"type":"document","version":1,"sha256":"7f5bee2b3f289ba33bd2a80dae11809a0896e5eec0cd5a6f5df4bca64fc367fa","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Architecture"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Technical diagrams"}
+{"type":"break"}
+{"type":"text","text":"These implementation views were checked against `edefc11b`. They explain the"}
+{"type":"text","text":"standalone runtime and its partition boundary; they are not new model or hardware"}
+{"type":"text","text":"qualification claims. The README contains the graphical system overview and"}
+{"type":"text","text":"component map; this guide retains lifecycle diagrams, call sequences, and source contracts."}
+{"type":"text","text":"The diagrams are maintained by hand; the stamp records their last manual review."}
+{"type":"text","text":"Recheck the affected sequence when changing its lifecycle or authority boundary."}
+{"type":"text","text":"The generated [dependency inventory](architecture-dependencies.json), checked by"}
+{"type":"text","text":"`source:dependencies:check`, describes current import edges separately from calls"}
+{"type":"text","text":"and data movement in these diagrams."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Preparation, host, and execution ownership"}
+{"type":"break"}
+{"type":"text","text":"[View this diagram in the README.](../README.md#technical-architecture)"}
+{"type":"break"}
+{"type":"text","text":"Arrows show construction, calls, or data movement, not permission to import across"}
+{"type":"text","text":"every boundary. The injected Run core does not import the model host. Applications"}
+{"type":"text","text":"can use it directly with explicit ports. Operation availability comes from the"}
+{"type":"text","text":"selected program; the diagram does not promise every operation for every model."}
+{"type":"text","text":"JSON owns declared policy, JavaScript owns orchestration and I/O, and WGSL owns"}
+{"type":"text","text":"runtime tensor computation. Doe is an optional provider integration; discovery,"}
+{"type":"text","text":"peer placement, and application decisions remain outside Doppler."}
+{"type":"break"}
+{"type":"columns","cells":[" Boundary "," Implementation "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Source preparation "," [converter](../src/converter/), [model-capsule-rig.js](../src/tooling/model-capsule-rig.js) "]}
+{"type":"row","cells":[" Public host and injected core "," [model-host/index.js](../src/client/model-host/index.js), [capsule-runtime.js](../src/capsule-runtime.js), [composition-root.js](../src/client/runtime/composition-root.js) "]}
+{"type":"row","cells":[" Artifact verification and plan selection "," [verified-capsule-artifact-store.js](../src/client/runtime/verified-capsule-artifact-store.js), [target-plan.js](../src/config/target-plan.js) "]}
+{"type":"row","cells":[" Operations and execution "," [capsule-operation-adapters.js](../src/client/runtime/capsule-operation-adapters.js), [session-controller.js](../src/client/runtime/session-controller.js), [resource-binder.js](../src/client/runtime/resource-binder.js), [command-executor.js](../src/client/runtime/command-executor.js) "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Capsule opening and repeated requests"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"mermaid"}
+{"type":"code","text":"sequenceDiagram"}
+{"type":"code","text":"    participant H as Application / host"}
+{"type":"code","text":"    participant R as Doppler Run"}
+{"type":"code","text":"    participant S as Verified artifact store"}
+{"type":"code","text":"    participant P as Declared program"}
+{"type":"code","text":"    participant G as WebGPU device"}
+{"type":"code","text":"    H->>R: openCapsule(capsule, acceptance policy)"}
+{"type":"code","text":"    R->>R: Freeze metadata, verify signatures and release authority"}
+{"type":"code","text":"    opt Capsule v3 release history"}
+{"type":"code","text":"        R->>H: Persist verified release checkpoint"}
+{"type":"code","text":"        H-->>R: Checkpoint persisted"}
+{"type":"code","text":"    end"}
+{"type":"code","text":"    R->>G: Inspect capabilities and device availability"}
+{"type":"code","text":"    R->>R: Select an accepted TargetPlan, validate registries"}
+{"type":"code","text":"    R->>S: Verify artifacts, read declared modules and manifest"}
+{"type":"code","text":"    S-->>R: Authenticated bytes and artifact observations"}
+{"type":"code","text":"    R->>P: programFactory with selected plan and verified storage"}
+{"type":"code","text":"    P->>G: Prepare weights and required GPU resources"}
+{"type":"code","text":"    P-->>R: Initial execution identity"}
+{"type":"code","text":"    R->>R: Compare identity where required by the plan"}
+{"type":"code","text":"    R-->>H: Loaded session with supported operations"}
+{"type":"code","text":"    loop Reuse loaded session for successive operations"}
+{"type":"code","text":"        H->>R: Operation request + AbortSignal"}
+{"type":"code","text":"        R->>R: Acquire operation lease, recheck authority and device"}
+{"type":"code","text":"        R->>P: Execute with resolved settings"}
+{"type":"code","text":"        P->>G: Bind and submit declared computation"}
+{"type":"code","text":"        G-->>P: Results / observed completion"}
+{"type":"code","text":"        P-->>R: Deltas or structured result"}
+{"type":"code","text":"        R-->>H: Yield output, release lease when settled"}
+{"type":"code","text":"    end"}
+{"type":"code","text":"    H->>R: close()"}
+{"type":"code","text":"    R->>R: Reject new operations, abort and drain active work"}
+{"type":"code","text":"    R->>P: Dispose owned session resources"}
+{"type":"code","text":"    R->>S: Close verified store"}
+{"type":"code","text":"    R-->>H: Cleanup completion or error"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"One ordinary Capsule session rejects overlapping operations; an application must"}
+{"type":"text","text":"schedule them or use separately supported sessions. Reusing weights does not mean"}
+{"type":"text","text":"sharing a conversation's mutable generation state. Cancellation after submission"}
+{"type":"text","text":"cannot interrupt already submitted GPU commands. See"}
+{"type":"text","text":"[capsule-session-execution.js](../src/client/runtime/capsule-session-execution.js)."}
+{"type":"break"}
+{"type":"text","text":"The dispatch identity includes shader content, entry point, specialization"}
+{"type":"text","text":"constants, device, and layout. A reused pipeline must preserve that identity;"}
+{"type":"text","text":"cache lookup is not authority to substitute a different implementation. The"}
+{"type":"text","text":"[command executor](../src/client/runtime/command-executor.js) owns submission,"}
+{"type":"text","text":"while the [resource binder](../src/client/runtime/resource-binder.js) owns its"}
+{"type":"text","text":"bound resources. Submitted work and observed completion are distinct states."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Resident partitions and resource lifetime"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"mermaid"}
+{"type":"code","text":"flowchart TB"}
+{"type":"code","text":"    OPEN[\"Validate and open partition\"] --> RES[\"Resident weights and reusable resources\"]"}
+{"type":"code","text":"    RES --> A[\"Attempt A state\"]"}
+{"type":"code","text":"    RES --> B[\"Attempt B state\"]"}
+{"type":"code","text":"    A --> STEP[\"Serialized partition execution\"]"}
+{"type":"code","text":"    B --> STEP"}
+{"type":"code","text":"    STEP --> CLOSE[\"Close attempt<br/>settle work and release its state\"]"}
+{"type":"code","text":"    CLOSE -->|reuse weights| RES"}
+{"type":"code","text":"    RES -->|close resident| FREE[\"Settle attempts<br/>release owned resources\"]"}
+{"type":"code","text":"    classDef contract fill:#f3edff,stroke:#7c3aed,color:#111827"}
+{"type":"code","text":"    classDef resource fill:#edf3ff,stroke:#2563eb,color:#111827"}
+{"type":"code","text":"    classDef compute fill:#fff0f3,stroke:#e11d48,color:#111827"}
+{"type":"code","text":"    class OPEN contract"}
+{"type":"code","text":"    class RES,A,B,CLOSE,FREE resource"}
+{"type":"code","text":"    class STEP compute"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The two factory entries belong to the same package. The manifest entry is an"}
+{"type":"text","text":"explicit development/integration path, not a signed Capsule acceptance claim."}
+{"type":"text","text":"Both resolve partition allocation before opening the resident. Each attempt"}
+{"type":"text","text":"owns its continuation state; shared weights survive attempt closure. Closing an"}
+{"type":"text","text":"attempt awaits its pending work, and closing the resident prevents later work"}
+{"type":"text","text":"from reopening it. Pool retention and owned live state are different memory"}
+{"type":"text","text":"categories; a device allocation budget is not a physical RAM measurement."}
+{"type":"break"}
+{"type":"text","text":"[resident-partitions.js](../src/client/resident-partitions.js) owns public factory"}
+{"type":"text","text":"composition; [resident-partition-contract.js](../src/inference/pipelines/text/partitions/resident-partition-contract.js)"}
+{"type":"text","text":"owns allocation validation; [resident-partition.js](../src/inference/pipelines/text/partitions/resident-partition.js)"}
+{"type":"text","text":"owns attempt state; [partition-execution.js](../src/inference/pipelines/text/partitions/partition-execution.js)"}
+{"type":"text","text":"owns numerical layer execution. Reploid supplies peer selection, reservations,"}
+{"type":"text","text":"transport, and transfer permissions; Doppler defines valid tensors, computation,"}
+{"type":"text","text":"sampling, and continuation semantics."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Architecture Overview"}
+{"type":"break"}
+{"type":"text","text":"**Doppler** is an independently usable JavaScript library for local WebGPU model"}
+{"type":"field","key":"execution","space":" ","value":"generation, embeddings, reranking, narrow choice scoring, and supported"}
+{"type":"text","text":"partition execution. Applications embed one maintained implementation for loading,"}
+{"type":"text","text":"execution, streaming, cancellation, and cleanup. Useful outputs, straightforward"}
+{"type":"text","text":"installation, fast opening, bounded memory, reuse, and recovery drive the work;"}
+{"type":"text","text":"[Project goals](../README.md#current-priorities) states product priorities."}
+{"type":"break"}
+{"type":"text","text":"Rig is the supporting model compiler/preparation system. It converts pinned source"}
+{"type":"text","text":"truth into signed immutable Capsules containing ModelIR-derived, qualified"}
+{"type":"text","text":"TargetPlans. Run validates, selects, binds, executes, and observes those plans"}
+{"type":"text","text":"without changing their semantics. Applications own trust, upgrades, and policy."}
+{"type":"text","text":"Release qualification, promotion, rollback, and revocation are supporting operations,"}
+{"type":"text","text":"not the developer's required product journey. Browser and Node have separately"}
+{"type":"text","text":"qualified hosts; Node may require native WebGPU provider installation."}
+{"type":"break"}
+{"type":"text","text":"The repo also contains experimental and internal-only subsystem surfaces for"}
+{"type":"text","text":"training, distribution, hotswap, diffusion, energy, bridge integration, and"}
+{"type":"text","text":"direct-source adaptation. The canonical subsystem support contract is generated"}
+{"type":"text","text":"from `src/config/support-tiers/subsystems.json`; see"}
+{"type":"text","text":"[subsystem-support-matrix.md](subsystem-support-matrix.md)."}
+{"type":"break"}
+{"type":"field","key":"See also","space":" ","value":"[INDEX.md](INDEX.md)"}
+{"type":"break"}
+{"type":"text","text":"[Project goals](../README.md#project-goals) describes the mainline product and technical goals."}
+{"type":"break"}
+{"type":"text","text":"Source-truth Rig automation and an uncreative Doppler Run are the"}
+{"type":"text","text":"architecture used to deliver those goals, not a separate portfolio objective."}
+{"type":"break"}
+{"type":"text","text":"The ESM-2/Poolday network remains a separately qualified optional experiment."}
+{"type":"text","text":"It is not a prerequisite for standalone Doppler, nor may it inherit adoption"}
+{"type":"text","text":"or physical evidence from standalone execution."}
+{"type":"break"}
+{"type":"text","text":"Architecture changes should map to one of those goals or stay clearly marked as"}
+{"type":"text","text":"experimental/internal in the subsystem support matrix."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Overview"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Implementation boundaries"}
+{"type":"break"}
+{"type":"text","text":"See [execution ownership and dependency checks](architecture-consolidation.md)"}
+{"type":"text","text":"for resource lifetimes, compatibility scopes and the generated dependency views."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/converter/`: source interpretation, lowering, candidate evaluation, and"}
+{"type":"text","text":"  immutable Capsule construction. `src/tooling/model-capsule-rig.js` owns file,"}
+{"type":"text","text":"  qualification-input, signing-key, and command orchestration around that engine."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/client/runtime/composition-root.js`: injected Capsule execution core. It"}
+{"type":"text","text":"  verifies, selects, binds, executes, and observes declared plans; it does not"}
+{"type":"text","text":"  discover models, initialize the host GPU, or choose application trust."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/client/model-host/`: convenience model acquisition, caching, device setup,"}
+{"type":"text","text":"  input formatting, handles, and evidence construction. It may compose Capsule"}
+{"type":"text","text":"  execution, but the Capsule core cannot import it. `model-evidence.js` constructs"}
+{"type":"text","text":"  evidence from observations without invoking GPU or inference machinery."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Shared adapters still under `src/client/runtime/` do not thereby become part of"}
+{"type":"text","text":"  the injected core."}
+{"type":"break"}
+{"type":"text","text":"These import directions are enforced by the subsystem graphs in"}
+{"type":"text","text":"`tools/policies/source-architecture-policy.json`, in addition to top-level owner"}
+{"type":"text","text":"rules. Forwarding modules such as `generation/index.js` preserve interfaces;"}
+{"type":"text","text":"they are not duplicate engines. Retained report paths describe their original"}
+{"type":"text","text":"source revision and are not rewritten after moves."}
+{"type":"break"}
+{"type":"text","text":"Runtime closure, package inclusion, browser imports and source ownership use"}
+{"type":"text","text":"the shared JavaScript syntax inventory in `tools/lib/javascript-dependency-graph.js`."}
+{"type":"text","text":"It distinguishes module imports, type imports, resource literals and unresolved"}
+{"type":"text","text":"dynamic expressions; comments and inert strings are not imports. Closed Capsule"}
+{"type":"text","text":"runtime checks reject unresolved expressions unless their exact source and Node"}
+{"type":"text","text":"built-in dependency are covered by `tools/policies/runtime-closure-policy.json`."}
+{"type":"text","text":"The browser view retains its explicit Node bridge exclusions, while package"}
+{"type":"text","text":"inclusion also follows declared JSON and WGSL resources."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Registry and observation ownership"}
+{"type":"break"}
+{"type":"text","text":"Preparation binds immutable rule and kernel registry instances through the existing"}
+{"type":"text","text":"composition root and numerical program interfaces. Canonical JSON stays separate"}
+{"type":"text","text":"from validator functions. Extended registry identities must match the accepted"}
+{"type":"text","text":"TargetPlan; compatibility registration never changes an already constructed"}
+{"type":"text","text":"program. Host storage and observation ports remain separate dependencies."}
+{"type":"break"}
+{"type":"text","text":"Legacy pipeline execution remains serialized while ambient device, cache and"}
+{"type":"text","text":"runtime dependencies exist. Registry isolation alone does not permit concurrent"}
+{"type":"text","text":"GPU execution. Debug globals require explicit application installation. See the"}
+{"type":"text","text":"[construction and migration contract](developer-guides/config-source-of-truth.md#scoped-registry-construction-and-migration)"}
+{"type":"text","text":"for APIs, identity fields, generated layout ownership, and acceptance tests."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"GPU preparation and submission"}
+{"type":"break"}
+{"type":"text","text":"Capsule loading clones and deeply freezes declared metadata before signature,"}
+{"type":"text","text":"artifact and plan verification. The selected TargetPlan belongs to that private"}
+{"type":"text","text":"snapshot. Its identity is computed during loading; request checks do not rehash"}
+{"type":"text","text":"the immutable metadata for each token. Device availability, release authority"}
+{"type":"text","text":"and the live program's execution identity remain checked at execution boundaries,"}
+{"type":"text","text":"including after a consumer resumes an operation stream."}
+{"type":"break"}
+{"type":"text","text":"GPU labels are diagnostic only. Bind-group layouts are cached by their normalized"}
+{"type":"text","text":"WebGPU descriptors and device; pipeline layouts by their ordered layout objects."}
+{"type":"text","text":"Compute pipelines bind shader content, entry point, specialization constants,"}
+{"type":"text","text":"device, and explicit layout identity. Concurrent compilation shares a pending"}
+{"type":"text","text":"task; failed compilation is evicted so a subsequent request can retry. Synchronous"}
+{"type":"text","text":"cache lookup returns only completed pipelines. Device replacement or loss"}
+{"type":"text","text":"invalidates pending preparation, and a cache reset prevents late publication."}
+{"type":"break"}
+{"type":"text","text":"Direct Capsule dispatch rechecks cancellation and device ownership after"}
+{"type":"text","text":"compilation, after binding preparation, and immediately before submission."}
+{"type":"text","text":"Its result distinguishes `submitted` from `completed` (observed queue completion)."}
+{"type":"text","text":"Cancellation throws `COMMAND_ABORTED` with `submission: \"not-submitted\"` or"}
+{"type":"text","text":"`\"submitted\"`; device loss/replacement throws `COMMAND_DEVICE_LOST` with the same"}
+{"type":"text","text":"submission boundary. Cancellation after submission suppresses successful"}
+{"type":"text","text":"completion but does not interrupt submitted GPU commands. Dispatch borrows slot"}
+{"type":"text","text":"buffers; the resource binder retains their cleanup ownership."}
+{"type":"break"}
+{"type":"text","text":"WGSL language features are distinct from GPU device features. Kernels using"}
+{"type":"text","text":"`subgroup_id` or `num_subgroups` require the WGSL `subgroup_id` extension;"}
+{"type":"text","text":"`hasSubgroups` alone cannot qualify them. The registry records"}
+{"type":"text","text":"`requiredWgslFeatures`; `kernels:check` compares those requirements with shader"}
+{"type":"text","text":"sources. Rig carries source requirements into module metadata and the signed"}
+{"type":"text","text":"TargetPlan capability predicate. Run rejects missing plan declarations or"}
+{"type":"text","text":"unsupported features before creating the model program. An absent optional"}
+{"type":"text","text":"`requiredWgslFeatures` field retains its historical meaning of no additional"}
+{"type":"text","text":"language requirements. Existing signed shader sources and their identities are"}
+{"type":"text","text":"preserved; adopting repaired sources requires a new qualified plan."}
+{"type":"break"}
+{"type":"text","text":"Subgroup reduction slots use actual subgroup identity and count, with storage"}
+{"type":"text","text":"bounded by the declared workgroup size. Local invocation indices do not define"}
+{"type":"text","text":"subgroup membership ([WGSL specification](https://www.w3.org/TR/WGSL/#subgroups))."}
+{"type":"text","text":"The RMSNorm stats wrapper selects the separate portable workgroup reduction when"}
+{"type":"text","text":"its declared selection policy cannot use the subgroup implementation. A pinned"}
+{"type":"text","text":"unsupported Capsule plan is rejected or another accepted, qualified plan is"}
+{"type":"text","text":"selected; runtime does not substitute a shader inside a signed plan."}
+{"type":"break"}
+{"type":"text","text":"![Doppler architecture overview](architecture-overview.svg)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification Sources"}
+{"type":"break"}
+{"type":"text","text":"Use these code/doc locations to validate architecture claims in this file:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Execution-plane contract and fail-fast policy:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`docs/style/general-style-guide.md`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`docs/style/command-interface-design-guide.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Production release control plane:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`docs/model-release-platform.md`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/tooling/production-release.js`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/client/electron/release-state.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime config + kernel-path precedence:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`docs/config.md`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/inference/pipelines/text/loading/model-load.js`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/config/merge.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest/build-time conversion behavior:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/converter/conversion-plan.js`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/converter/rope-config.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RDRR shard/manifest layout:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/config/schema/manifest/manifest.schema.js`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/formats/rdrr/manifest.js`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/formats/rdrr/validation.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmark/claim methodology:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`docs/benchmark-methodology.md`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`benchmarks/vendors/README.md`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Public application and Reploid integration"}
+{"type":"break"}
+{"type":"text","text":"Reploid consumes the same public model and [resident-partition interfaces](distribution/resident-partition-execution.md)"}
+{"type":"text","text":"available to other applications. Hosts inject artifact access and explicit model,"}
+{"type":"text","text":"plan, generation, allocation, and attempt identities. Doppler owns verification,"}
+{"type":"text","text":"loading, numerical execution, resident weights, and attempt-local KV/recurrent"}
+{"type":"text","text":"state. Reploid owns discovery, permissions, placement, transfer, readiness,"}
+{"type":"text","text":"conversation coordination, and retry policy. SharedArrayBuffer or a private VFS"}
+{"type":"text","text":"wrapper is not the required public integration boundary."}
+{"type":"break"}
+{"type":"text","text":"A signed Capsule split requires partition-specific TargetPlan qualification."}
+{"type":"text","text":"The explicit pinned-manifest development factory is a separate route and does"}
+{"type":"text","text":"not assert signed-release qualification. Physical distributed execution, capacity,"}
+{"type":"text","text":"numerical agreement, recovery, and answer quality remain distinct claims."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Design Philosophy: Dual-Hexagon Compiler Pipeline & Immutable Capsule Spine"}
+{"type":"break"}
+{"type":"field","key":"See also","space":" ","value":"[ADR-0001: Dual-Hexagon Compiler Pipeline with an Immutable Capsule Spine](adr/0001-dual-hexagon-capsule-spine.md)."}
+{"type":"text","text":"The heterogeneous semantic and provenance contract is specified in"}
+{"type":"text","text":"[Heterogeneous ModelIR v2 and Source-Truth Rig](model-ir-v2-source-truth-forge.md)."}
+{"type":"break"}
+{"type":"text","text":"The [ADR decision](adr/0001-dual-hexagon-capsule-spine.md#decision) owns the"}
+{"type":"text","text":"Rig → immutable Capsule → Run diagram, the immutable-runtime invariant and the"}
+{"type":"text","text":"ModelIR, TargetPlan and SessionPlan definitions. The stages below describe how"}
+{"type":"text","text":"that contract is implemented."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Rig Compiler Stages"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Inspect:** Read source files $\\to$ `SourceIntake`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Normalize:** `SourceIntake` $\\to$ normalized source facts."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Analyze:** facts $\\to$ `ModelIR`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Lower:** `ModelIR` $\\to$ conservative `TargetPlan` candidate."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Specialize:** candidate $\\to$ fusion/layout/dtype/kernel variants."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"**Search:** variants $\\to$ ranked candidates."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"**Verify:** candidates $\\to$ operator, boundary, token, safety results."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"**Qualify:** verified candidates $\\to$ target support envelopes."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"**Package:** model + targets + WGSL + artifacts $\\to$ unsigned Capsule."}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"**Sign/Publish:** unsigned Capsule + promotion receipt $\\to$ immutable signed Capsule."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Run Generic Units (Plan–Bind–Execute)"}
+{"type":"break"}
+{"type":"text","text":"The Run core contains zero model-family conditionals and operates strictly on generic units:"}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**`TargetSelector`:** Filters prequalified `TargetPlan`s by device, host, application-approved hashes, and required operations, then applies the application's explicit preference order. Signed Capsule order breaks ties; selection does not imply a measured performance winner and cannot change during a session."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**`ResourceBinder`:** Binds symbolic memory slots to GPU buffers and uniform structures."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**`CommandExecutor`:** Dispatches declared phase commands without interpreting model semantics."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**`SessionController`:** Controls KV cache lifecycle, step sequencing, and abort signals."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**`ArtifactResolver`:** Streams and verifies weight shards and tokenizers via injected `ArtifactStore`."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**`Observer`:** Collects metrics, traces, and verification receipts."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Optional production release operations"}
+{"type":"break"}
+{"type":"text","text":"`production-release/v1` sits above Rig and Run. It binds one pinned model"}
+{"type":"text","text":"revision, Electron application revision, application-owned workload/oracle,"}
+{"type":"text","text":"supported Windows/macOS device policy, previous release, rollout rules,"}
+{"type":"text","text":"rollback target, revocation policy, and data-custody policy."}
+{"type":"break"}
+{"type":"text","text":"The Node-only `doppler release` command has two explicit phases:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`qualify` verifies the immutable Capsule and exact device identity, executes the"}
+{"type":"text","text":"   application-owned gates, and signs one fleet receipt on a customer-operated"}
+{"type":"text","text":"   agent."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`decide` optionally invokes Rig, verifies the Capsule and all declared fleet"}
+{"type":"text","text":"   receipts, and signs an `eligible` or `blocked` decision with exclusions,"}
+{"type":"text","text":"   rollback, revocation, and retained failure evidence."}
+{"type":"break"}
+{"type":"text","text":"The command and reusable GitHub workflow are evidence producers, not deployment"}
+{"type":"text","text":"systems. They cannot activate a Capsule. The Electron main-process adapter owns"}
+{"type":"text","text":"atomic current/previous/candidate state and requires a verified eligible"}
+{"type":"text","text":"decision plus explicit customer authorization before activation. The renderer"}
+{"type":"text","text":"opens only the current Capsule after fail-closed revocation freshness checks and"}
+{"type":"text","text":"owns WebGPU execution. Hosted CI may aggregate receipts but cannot impersonate"}
+{"type":"text","text":"the supported Windows/macOS fleet."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Key Principles"}
+{"type":"break"}
+{"type":"columns","cells":[" Principle "," Implementation "," Why "]}
+{"type":"alignment","cells":["-----------","----------------","-----"]}
+{"type":"row","cells":[" **Ahead-of-Time Specialization** "," Closed Doppler Capsules with reachable WGSL closures "," Eliminates generic ONNX interpreter bloat and runtime graph rediscovery "]}
+{"type":"row","cells":[" **Code/Data Separation** "," Pinned WGSL kernels + weight shards "," Enables shard verification, OPFS streaming, and runtime adapter/component swaps "]}
+{"type":"row","cells":[" **GPU Fusion** "," Hot-path tensor ops stay on GPU "," Keeps JS orchestration overhead secondary when GPU compute dominates "]}
+{"type":"row","cells":[" **Progressive Fusion** "," Swap atomic kernels for fused kernels via Rig TargetPlans "," High debuggability during development, peak throughput in production "]}
+{"type":"row","cells":[" **Minimal Readback** "," Logit readback is cadence-controlled "," Avoids unnecessary GPU→CPU transfer overhead during decode "]}
+{"type":"row","cells":[" **JavaScript Orchestration** "," Pure JS dispatches GPU work, handles sampling "," Browser embedding through exposed WebGPU; Node may require a native provider "]}
+{"type":"break"}
+{"type":"text","text":"These principles are not independent product claims. Public claims require the"}
+{"type":"text","text":"support matrices and benchmark receipts named in [Project goals](../README.md#project-goals)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Execution Planes"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**JSON plane** (`manifest.json`, checked-in config assets, rule maps): policy, selection, and execution contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**JS plane** (`src/**/*.js` orchestration): merge/validate config, allocate buffers, build pipelines, dispatch work, collect artifacts."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**WGSL plane** (`src/gpu/kernels/*.wgsl`): deterministic arithmetic execution only."}
+{"type":"break"}
+{"type":"text","text":"This section is a system overview. The normative execution-plane contract lives"}
+{"type":"text","text":"in [`style/general-style-guide.md`](style/general-style-guide.md)."}
+{"type":"text","text":"The practical management map for config, kernels, model registry, hosted HF"}
+{"type":"text","text":"entries, and generated mirrors lives in"}
+{"type":"text","text":"[`developer-guides/config-source-of-truth.md`](developer-guides/config-source-of-truth.md)."}
+{"type":"break"}
+{"type":"text","text":"Behavior-changing choices must be fully represented before dispatch:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No implicit runtime detection from model names at execution time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No hidden policy branching in WGSL."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No implicit defaults for capability fallback; unresolved decisions fail fast."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No model-runtime tensor mathematics or tensor-layout transforms in"}
+{"type":"text","text":"  JavaScript. Reviewed Rig construction, artifact codecs/materialization,"}
+{"type":"text","text":"  host input preprocessing, scalar control, observation, and reference code"}
+{"type":"text","text":"  remain separate boundaries and cannot act as runtime fallbacks."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No inferred semantic geometry; dimensions required for execution are declared"}
+{"type":"text","text":"  by ModelIR/TargetPlan or resolved manifest/session contracts."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Doppler vs Transformers.js (v4): Execution Boundary View"}
+{"type":"break"}
+{"type":"text","text":"This comparison is about architecture and control surfaces, not blanket speed claims."}
+{"type":"break"}
+{"type":"columns","cells":[" Axis "," Doppler "," Transformers.js (v4) "]}
+{"type":"alignment","cells":["------","---------","----------------------"]}
+{"type":"row","cells":[" Model/runtime contract "," Manifest + runtime config merged explicitly "," ONNX model graph + runtime backend config "]}
+{"type":"row","cells":[" Kernel-path control "," Explicit `kernelPath` in config "," Kernel execution is selected through runtime/backend coverage "]}
+{"type":"row","cells":[" Fallback visibility "," Config + trace categories map directly to execution choices "," Requires graph/runtime-level inspection to attribute node placement "]}
+{"type":"row","cells":[" Iteration loop "," Edit config or WGSL kernel and rerun "," Export/runtime/backend alignment is often part of tuning "]}
+{"type":"row","cells":[" Auditability of claims "," Compare command + normalized JSON + SVG map directly to config knobs "," Same benchmark harness works, but knob-to-kernel mapping is less direct "]}
+{"type":"break"}
+{"type":"text","text":"For public claims, tie statements to benchmark artifacts in `benchmarks/vendors/results/` and the exact compare command used."}
+{"type":"text","text":"Source anchors for this comparison:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler command/runtime contract: `src/tooling/command-api.js`, `src/inference/pipelines/text/loading/model-load.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmark claim policy: `docs/benchmark-methodology.md`, `benchmarks/vendors/README.md`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Progressive Fusion in Practice"}
+{"type":"break"}
+{"type":"text","text":"Doppler begins with discrete WGSL operations (for example `gate_proj`, `up_proj`, `down_proj`) to maximize observability and debuggability. The architecture also supports progressively fused execution plans."}
+{"type":"break"}
+{"type":"text","text":"Through kernel-path and execution-plan selection (`runtime.inference.kernelPath` and the v1 execution graph), the runtime can switch from decomposed paths to fused paths without changing command semantics. See `src/inference/pipelines/text/loading/model-load.js` and `src/config/kernel-path-loader.js`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"GPU Execution Footprint"}
+{"type":"break"}
+{"type":"text","text":"Profiled decode runs are often GPU-dominant, but exact ratios vary by model, kernel path,"}
+{"type":"text","text":"runtime config, browser/driver, and hardware. Treat any percentage split as workload-specific."}
+{"type":"text","text":"For claimable numbers, use `docs/benchmark-methodology.md` and artifacts in"}
+{"type":"text","text":"`benchmarks/vendors/results/`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Readback Minimization"}
+{"type":"break"}
+{"type":"columns","cells":[" Operation "," Location "," Readback? "]}
+{"type":"alignment","cells":["-----------","----------","-----------"]}
+{"type":"row","cells":[" Q/K/V projections "," GPU matmul "," No "]}
+{"type":"row","cells":[" Attention scores "," GPU fused kernel "," No "]}
+{"type":"row","cells":[" MoE router decisions "," GPU softmax+topk "," No "]}
+{"type":"row","cells":[" Expert FFN outputs "," GPU matmul "," No "]}
+{"type":"row","cells":[" Intermediate hidden states "," GPU buffers "," No "]}
+{"type":"row","cells":[" **Final logits** "," **GPU → CPU** "," **Yes (required for CPU-side sampling in current default flow)** "]}
+{"type":"break"}
+{"type":"text","text":"Readback cadence is runtime-configurable (`runtime.inference.session.decodeLoop.readbackInterval`)."}
+{"type":"text","text":"Default parity decode is typically per-token, but batched decode modes can amortize readbacks."}
+{"type":"text","text":"Recorded batches keep their declared submission boundaries while sharing a"}
+{"type":"text","text":"deferred token readback. A recording failure waits for an already submitted"}
+{"type":"text","text":"prefix before releasing its resources."}
+{"type":"text","text":"See `src/inference/pipelines/text/generator/generator-steps.js`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Capability vs Performance Tradeoff"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER may trade some kernel-level peak performance for runtime composability and explicit policy control:"}
+{"type":"break"}
+{"type":"columns","cells":[" Capability "," Why this runtime favors explicit composition "]}
+{"type":"alignment","cells":["------------","----------------------------------------------"]}
+{"type":"row","cells":[" Shard distribution "," Artifact/shard transport is first-class in storage/distribution paths "]}
+{"type":"row","cells":[" LoRA hot-swap "," Adapters are loaded/activated at runtime via adapter and hotswap surfaces "]}
+{"type":"row","cells":[" Multi-model orchestration "," Runtime exposes explicit multi-model primitives and policy-layer hooks "]}
+{"type":"break"}
+{"type":"text","text":"Current priorities belong to [Project goals](../README.md#current-priorities). Optional experiment contracts and retained evidence are indexed under [historical campaigns](INDEX.md#historical-and-experimental-campaigns)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Engine vs Orchestrator Boundary"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER is the **Engine** (mechanism); a caller/orchestrator is the **Policy Layer**. Reploid is one policy-layer implementation."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"The Principle"}
+{"type":"break"}
+{"type":"text","text":"**DOPPLER never decides, it only executes.** All policy decisions (what to do, when to do it, what weights to use) come from the caller/orchestrator. DOPPLER provides primitives that accept parameters and execute them efficiently on the GPU."}
+{"type":"break"}
+{"type":"text","text":"In Doppler terms:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**JSON contract** (`manifest`, config assets, rule assets) owns policy, selection, and fallback policy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**JS orchestration** (`src/**/*.js`) resolves/validates config, builds bind groups, creates pipelines, dispatches kernels, and handles readback."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**WGSL execution** (`src/gpu/kernels/*.wgsl`) receives fully-resolved dispatch parameters and performs deterministic math only."}
+{"type":"break"}
+{"type":"text","text":"Any unresolved behavior choice is a contract error at runtime boundary, not an implicit runtime branch."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                 Orchestrator / Application (Policy Layer)                │"}
+{"type":"code","text":"│  - Decides which models to query                                         │"}
+{"type":"code","text":"│  - Chooses merge weights                                                 │"}
+{"type":"code","text":"│  - Builds prompts (Seed/Reflect/Refine)                                  │"}
+{"type":"code","text":"│  - Runs orchestration loops                                               │"}
+{"type":"code","text":"│  - Calculates fitness scores                                             │"}
+{"type":"code","text":"└─────────────────────────────────────┬───────────────────────────────────┘"}
+{"type":"code","text":"                                      │ Parameters (weights, prompts, config)"}
+{"type":"code","text":"                                      ▼"}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                           DOPPLER (Engine)                               │"}
+{"type":"code","text":"│  - Executes inference: prompt → tokens                                   │"}
+{"type":"code","text":"│  - Manages GPU buffers and KV cache                                      │"}
+{"type":"code","text":"│  - Merges logits on GPU (weighted, max, geometric)                       │"}
+{"type":"code","text":"│  - Samples from distributions                                            │"}
+{"type":"code","text":"│  - Returns results to caller                                             │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Multi-Model Primitives"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER exposes single-model execution and resident partition boundaries rather than cross-model orchestration primitives (`setSharedPrefix`, `setSharedPrefixSnapshot`, `executeExpert`, and `executeGenome` are not present in DOPPLER source):"}
+{"type":"break"}
+{"type":"columns","cells":[" Capability "," Current Surface / Owner "," Orchestrator Decides "]}
+{"type":"alignment","cells":["-----------","-------------------------","----------------------"]}
+{"type":"row","cells":[" Logit merging "," `LogitMergeKernel.mergeMultiple(logitBuffers, vocabSize, config)` (internal kernel in `src/gpu/kernels/logit-merge.js`, not a public package export) "," Which buffers, what weights "]}
+{"type":"row","cells":[" Sampling "," `src/inference/pipelines/text/generator/sampling/` (`dopplerx/generation-contract` exports scalar sampling helpers) "," Temperature, top-k, top-p "]}
+{"type":"row","cells":[" Resident partition execution "," `dopplerx/partitions` "," Which partitions, routing, lifecycle "]}
+{"type":"row","cells":[" Cross-model routing, shared-prefix policy, expert selection "," External policy layer (for example Reploid), not DOPPLER runtime primitives "," Prefix policy, expert selection, genome structure "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"What Belongs Where"}
+{"type":"break"}
+{"type":"columns","cells":[" Feature "," DOPPLER (Engine) "," Orchestrator (Policy) "]}
+{"type":"alignment","cells":["---------","------------------","------------------"]}
+{"type":"row","cells":[" Inference "," ✓ GPU kernels, buffer pools "," ✗ "]}
+{"type":"row","cells":[" KV Cache "," ✓ Memory management "," ✗ "]}
+{"type":"row","cells":[" Logit Merge "," ✓ Internal GPU tensor ops "," Weights, strategy "]}
+{"type":"row","cells":[" Prompt Templates "," ✗ "," ✓ \"Review this code...\" "]}
+{"type":"row","cells":[" Loop Logic "," ✗ "," ✓ for (i=0; i<turns; i++) "]}
+{"type":"row","cells":[" Expert Selection "," ✗ "," ✓ UCB1, bandit algorithms "]}
+{"type":"row","cells":[" Evolution "," ✗ "," ✓ GA, mutation, crossover "]}
+{"type":"row","cells":[" Fitness Scoring "," ✗ "," ✓ Quality heuristics "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Migration Note"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER keeps orchestration separate from runtime inference. Cross-model"}
+{"type":"text","text":"coordination belongs to an external policy layer (for example Reploid)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Module Structure"}
+{"type":"break"}
+{"type":"text","text":"Support tier is not implied by directory presence alone. Use the generated"}
+{"type":"text","text":"[Subsystem Support Matrix](subsystem-support-matrix.md) for the public contract."}
+{"type":"break"}
+{"type":"text","text":"Source modules follow semantic ownership boundaries rather than accumulating"}
+{"type":"text","text":"unrelated operations in broad implementation files. Governed JavaScript files"}
+{"type":"text","text":"must stay below the 999-line ceiling in the source-architecture policy. Generic"}
+{"type":"text","text":"legacy names are either narrow semantic owners or compatibility facades whose"}
+{"type":"text","text":"implementation lives in explicitly named modules; the architecture check does"}
+{"type":"text","text":"not permit unclassified generic-module debt or oversize exemptions."}
+{"type":"break"}
+{"type":"text","text":"This finer module graph is reflected in the npm runtime closure. The package"}
+{"type":"text","text":"boundary gate (`PACKAGE_CONTENT_LIMITS` in `tools/check-public-boundaries.js`)"}
+{"type":"text","text":"caps entry count, packed bytes, and unpacked bytes; the measurement behind each"}
+{"type":"text","text":"cap is recorded beside it. These remain blocking artifact budgets: new semantic"}
+{"type":"text","text":"owners must be reachable from an exported runtime or type entry, and generated"}
+{"type":"text","text":"`src/.npmignore` state must exactly match that closure."}
+{"type":"break"}
+{"type":"columns","cells":[" Directory "," Purpose "]}
+{"type":"alignment","cells":["-----------","---------"]}
+{"type":"row","cells":[" `config/` "," Schema, checked-in config assets, runtime config, manifest-first merge "]}
+{"type":"row","cells":[" `converter/` "," GGUF/SafeTensors → RDRR conversion, quantization "]}
+{"type":"row","cells":[" `formats/` "," GGUF, SafeTensors, RDRR parsing "]}
+{"type":"row","cells":[" `gpu/` "," WebGPU device, buffer pool, WGSL kernels "]}
+{"type":"row","cells":[" `inference/` "," Pipeline orchestration, KV cache, MoE routing "]}
+{"type":"row","cells":[" `loader/` "," Weight loading, dequantization "]}
+{"type":"row","cells":[" `storage/` "," OPFS shard management, download "]}
+{"type":"row","cells":[" `memory/` "," Segmented heap manager + unified-memory detection for loader/preflight "]}
+{"type":"row","cells":[" `client/` "," Root facade and runtime coordination "]}
+{"type":"row","cells":[" `debug/` "," Logging, trace categories, probes "]}
+{"type":"row","cells":[" `errors/` "," Error codes and helpers "]}
+{"type":"row","cells":[" `rules/` "," JSON rule maps for runtime selection "]}
+{"type":"row","cells":[" `experimental/` "," Quarantined experimental and internal-only subsystem lanes such as adapters, orchestration, training, diffusion, bridge, browser helpers, hotswap, distribution, and energy "]}
+{"type":"row","cells":[" `types/` "," Shared TypeScript types "]}
+{"type":"break"}
+{"type":"text","text":"See private wrapper docs for optional wrapper-level architecture notes."}
+{"type":"break"}
+{"type":"text","text":"Direct-source artifact adaptation sits between `formats/` and the text runtime:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/source-artifact-adapter.js` normalizes raw-source kind handling, dtype policy, and direct-source runtime-model construction."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/storage/artifact-storage-context.js` owns file/HTTP artifact loading once a runtime model contract exists."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Today the direct-source runtime path supports `safetensors`, `gguf`, `.tflite`, `.task`, and `.litertlm`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"This direct-source path is part of the experimental subsystem support tier rather than the tier1 quickstart contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Direct-source runtime planning uses source artifact facts as the storage truth. Converter-style quantization policy is only for actual RDRR conversion and is rejected on direct-source loads."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`.tflite` support is currently a weight-container path over the existing transformer runtime: Doppler reads constant tensors directly from the FlatBuffer file, accepts both inline buffer vectors and LiteRT-style external buffer `offset/size` fields, requires sibling `config.json` metadata, and emits explicit `tensor.sourceTransform` metadata when LiteRT weights are per-tensor affine `INT8`, `UINT8`, or `INT4`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Some `.task` artifacts are raw TFLite FlatBuffers rather than ZIP bundles. Doppler detects that shape explicitly instead of assuming every `.task` file is a container archive."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Those quantized constants stay compact on disk and are dequantized at load time to `F16`; per-channel, packed LiteRT-LM companion-tensor quantization (for example `*.w` plus `*.w_quantized_scale` / `*.sum_i`), or otherwise unsupported LiteRT quantization still fails closed."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Architectural Views"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER's structure can be understood through multiple lenses. Each view serves a different purpose:"}
+{"type":"break"}
+{"type":"columns","cells":[" View "," Purpose "," When to Use "]}
+{"type":"alignment","cells":["------","---------","-------------"]}
+{"type":"row","cells":[" **Domain Grouping** "," Mental model "," Day-to-day orientation "]}
+{"type":"row","cells":[" **Dependency Graph** "," True import relationships "," Refactoring, circular dep analysis "]}
+{"type":"row","cells":[" **Pipeline View** "," Runtime data flow "," Debugging, performance tuning "]}
+{"type":"row","cells":[" **Client/API Layers** "," Public entry to runtime orchestration "," Onboarding, facade boundaries "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Domain Grouping (Primary Mental Model)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                               DOMAINS                                        │"}
+{"type":"code","text":"├───────────────────┬────────────────────┬────────────────────────────────────┤"}
+{"type":"code","text":"│      COMPUTE      │        DATA        │            RUNTIME                  │"}
+{"type":"code","text":"├───────────────────┼────────────────────┼────────────────────────────────────┤"}
+{"type":"code","text":"│ gpu/              │ formats/           │ inference/                          │"}
+{"type":"code","text":"│ ├─ device         │ ├─ gguf            │ ├─ pipelines                        │"}
+{"type":"code","text":"│ ├─ uniform-cache  │ ├─ safetensors     │ ├─ pipelines/text/attention          │"}
+{"type":"code","text":"│ └─ kernels/       │ ├─ rdrr            │ ├─ pipelines/text/ffn                │"}
+{"type":"code","text":"│    (WGSL kernels) │ └─ tokenizer       │ ├─ pipelines/text/logits             │"}
+{"type":"code","text":"│                   │                    │ └─ kv-cache                         │"}
+{"type":"code","text":"│                   │ loader/            │                                     │"}
+{"type":"code","text":"│ memory/           │ ├─ doppler-loader  │ debug/                              │"}
+{"type":"code","text":"│ ├─ buffer-pool    │ ├─ final-weights-loader │ ├─ log                          │"}
+{"type":"code","text":"│ ├─ heap-manager   │ └─ shard-cache     │ └─ trace                            │"}
+{"type":"code","text":"│ └─ capability     │                    │                                     │"}
+{"type":"code","text":"│                   │                    │                                     │"}
+{"type":"code","text":"│                   │ storage/           │                                     │"}
+{"type":"code","text":"│                   │ ├─ shard-manager   │                                     │"}
+{"type":"code","text":"│                   │ └─ quota           │                                     │"}
+{"type":"code","text":"├───────────────────┴────────────────────┴────────────────────────────────────┤"}
+{"type":"code","text":"│                          SHARED SERVICES                                     │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│ config/                          │ gpu/kernels                               │"}
+{"type":"code","text":"│ ├─ schema/ (all DEFAULT_*)       │ ├─ *.js (selection + dispatch)           │"}
+{"type":"code","text":"│ ├─ conversion/                   │ └─ kernel-configs.js (from registry)     │"}
+{"type":"code","text":"│ ├─ runtime/                      │                                          │"}
+{"type":"code","text":"│ └─ runtime.js (get/set API)      │                                          │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│ types/                                                                       │"}
+{"type":"code","text":"│ (shared TypeScript declarations - no runtime code)                           │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│                      CLIENT + EXPERIMENTAL LANES                             │"}
+{"type":"code","text":"├───────────────────┬────────────────────┬────────────────────────────────────┤"}
+{"type":"code","text":"│ converter/        │ client/            │ experimental/                       │"}
+{"type":"code","text":"│ (Node + Browser)  │ (Public API)       │ (quarantined advanced subsystems)   │"}
+{"type":"code","text":"├───────────────────┼────────────────────┼────────────────────────────────────┤"}
+{"type":"code","text":"│ experimental/     │ experimental/      │ experimental/                       │"}
+{"type":"code","text":"│ adapters,hotswap  │ bridge,browser     │ diffusion,energy,training,dist.     │"}
+{"type":"code","text":"└───────────────────┴────────────────────┴────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Domain boundaries:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Compute**: Stateless GPU transforms. Buffer management, raw kernels."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Data**: I/O, parsing, persistence. Format-aware, GPU-unaware."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Runtime**: Orchestration, state. Coordinates Compute and Data."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Shared Services**: Cross-cutting concerns used by multiple domains."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`config/`: Source of truth for all tunables (DEFAULT_* exports)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`gpu/kernels`: Selects kernel variants and dispatches work"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`types/`: TypeScript declarations (compile-time only)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Client + experimental lanes**: `client/` is supported runtime coordination; quarantined advanced lanes live under `src/experimental/` and must be treated by the support-tier contract rather than by directory presence alone."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Debug Infrastructure Layers"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"Browser harness (explicit suite context + runtime config)"}
+{"type":"code","text":"  mode / workload / modelId"}
+{"type":"code","text":"        |"}
+{"type":"code","text":"Runtime Config (runtime.shared.tooling, runtime.shared.debug, runtime.shared.benchmark)"}
+{"type":"code","text":"        |"}
+{"type":"code","text":"  debug/            gpu/                   inference/pipelines/text/observation/"}
+{"type":"code","text":"  - log.js          - recorder-timestamps.js - kernel-trace.js"}
+{"type":"code","text":"                    - submit-tracker.js"}
+{"type":"code","text":"  - trace.js"}
+{"type":"code","text":"  - tensor.js"}
+{"type":"code","text":"  - perf-guards.js"}
+{"type":"code","text":"        |"}
+{"type":"code","text":"Shared: debug/stats.js (median, p95, IQR, outliers)"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Dependency Graph (True Relationships)"}
+{"type":"break"}
+{"type":"text","text":"This shows actual import dependencies. Use for refactoring decisions."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"                              inference"}
+{"type":"code","text":"                             /    |    \\"}
+{"type":"code","text":"                            /     |     \\"}
+{"type":"code","text":"                      loader    gpu      kv-cache"}
+{"type":"code","text":"                        |      / | \\        |"}
+{"type":"code","text":"                     formats  /  |  \\       |"}
+{"type":"code","text":"                        |    /   |   \\      |"}
+{"type":"code","text":"                        ▼   ▼    ▼    ▼     ▼"}
+{"type":"code","text":"                    ┌───────────────────────────┐"}
+{"type":"code","text":"                    │      SHARED SERVICES      │"}
+{"type":"code","text":"                    ├───────────────────────────┤"}
+{"type":"code","text":"                    │  config/    kernels       │"}
+{"type":"code","text":"                    │  schema     configs       │"}
+{"type":"code","text":"                    │     │                     │"}
+{"type":"code","text":"                    └─────┼─────────────────────┘"}
+{"type":"code","text":"                          │"}
+{"type":"code","text":"                    ┌─────┼─────┐"}
+{"type":"code","text":"                    ▼     ▼     ▼"}
+{"type":"code","text":"                 types  memory  debug"}
+{"type":"code","text":""}
+{"type":"code","text":"    storage ◀─────────────────────────▶ (orthogonal to gpu)"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Key observations:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inference` depends directly on `gpu` (skips `loader`). Intentional for kernel dispatch."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`config/schema` is imported by almost everything. Source of truth for defaults."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`kernel-configs` mediates between inference and raw WGSL kernels (derived from `src/config/kernels/registry.json`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`types` is compile-time only; `memory` can depend on `debug` for telemetry/logging."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`storage` and `gpu` are orthogonal. Neither imports the other."}
+{"type":"break"}
+{"type":"text","text":"**Circular dependency risks:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inference ↔ loader`: loader needs inference config, inference needs loaded weights"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Currently broken by: loader returns raw weights, inference builds pipeline config"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pipeline View (Runtime Flow)"}
+{"type":"break"}
+{"type":"text","text":"Use this view when debugging inference or optimizing performance."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                          INFERENCE PIPELINE                                  │"}
+{"type":"code","text":"├──────────┬──────────┬──────────┬──────────┬──────────┬─────────────────────┤"}
+{"type":"code","text":"│ Tokenize │  Embed   │ Layer×N  │ LM Head  │  Sample  │      Decode         │"}
+{"type":"code","text":"├──────────┴──────────┴────┬─────┴──────────┴──────────┴─────────────────────┤"}
+{"type":"code","text":"│                          │                                                  │"}
+{"type":"code","text":"│    ┌─────────────────────┴─────────────────────┐                           │"}
+{"type":"code","text":"│    │              LAYER BLOCK                   │                           │"}
+{"type":"code","text":"│    ├──────────┬──────────┬──────────┬──────────┤                           │"}
+{"type":"code","text":"│    │ RMSNorm  │ Attn+KV  │ RMSNorm  │   FFN    │                           │"}
+{"type":"code","text":"│    │          │  +RoPE   │          │ SiLU/GeGLU│                           │"}
+{"type":"code","text":"│    └──────────┴──────────┴──────────┴──────────┘                           │"}
+{"type":"code","text":"│                          │                                                  │"}
+{"type":"code","text":"├──────────────────────────┼──────────────────────────────────────────────────┤"}
+{"type":"code","text":"│       KERNEL LAYER       │              SUPPORT LAYER                       │"}
+{"type":"code","text":"├──────────────────────────┼──────────────────────────────────────────────────┤"}
+{"type":"code","text":"│ matmul  │ rope  │ silu   │  config  │  debug  │  types  │  memory           │"}
+{"type":"code","text":"│ attn    │ norm  │ gather │  loader  │ formats │ storage │                   │"}
+{"type":"code","text":"└──────────────────────────┴──────────────────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Data flow per token:**"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Tokenize**: `src/inference/tokenizer.js` → token IDs"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Embed**: `src/gpu/kernels/gather.wgsl` → hidden state [seq, hidden_dim]"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Layer×N**: For each transformer layer:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"RMSNorm → Attention (Q/K/V matmul, RoPE, softmax, output) → Residual"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"RMSNorm → FFN (gate, up, activation, down) → Residual"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**LM Head**: `src/gpu/kernels/matmul_*` → logits [vocab_size]"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Sample**: GPU or CPU sampling path (execution-plan/runtime dependent) → next token ID"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"**Decode**: `src/inference/tokenizer.js` → output text"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Client/API Layering (Preferred View)"}
+{"type":"break"}
+{"type":"text","text":"Use this to reason about the public facade, runtime orchestration, and domain subsystems without implying a pure foundation tier."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`client/api`: the root `doppler` facade, convenience cache, load/chat/text helpers, and surface normalization."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`client/runtime`: source resolution and materialization, device initialization, pipeline/session assembly, adapter lifecycle, and browser/Node adaptation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`domain subsystems`: `gpu`, `loader`, `storage`, `formats`, `memory`, `inference`, `rules`, `config`, `debug`, plus quarantined advanced lanes under `src/experimental/` such as `adapters`, `hotswap`, `bridge`, `browser`, `training`, `diffusion`, `distribution`, `orchestration`, and `energy`."}
+{"type":"break"}
+{"type":"text","text":"Layering is directional, not a promise of zero internal dependencies. Shared low-level helpers may depend on `config`, `debug`, or `gpu` when that is their owning contract."}
+{"type":"break"}
+{"type":"text","text":"**Testing implications:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`client/api` and most `client/runtime` flows can be exercised with mocked runtime inputs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`gpu` and `inference` integration paths require a WebGPU adapter."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Full model-load flows require the relevant model artifacts and manifest/config inputs."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. GPU Subsystem"}
+{"type":"text","text":"Core GPU stack lives under `src/gpu/` and `src/memory/`. It covers device init,"}
+{"type":"text","text":"buffer pooling, kernel selection, profiling, and scheduling."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Inference Pipeline (`inference/`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"pipelines/text.js - Main Orchestration"}
+{"type":"break"}
+{"type":"text","text":"The core generate loop:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                     Token Generation Loop                        │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│  1. Tokenize prompt                                              │"}
+{"type":"code","text":"│  2. PREFILL: Process all prompt tokens in parallel               │"}
+{"type":"code","text":"│     ├─ Embed tokens (gather)                                     │"}
+{"type":"code","text":"│     ├─ For each layer:                                           │"}
+{"type":"code","text":"│     │   ├─ RMSNorm (input)                                       │"}
+{"type":"code","text":"│     │   ├─ QKV projections (matmul)                              │"}
+{"type":"code","text":"│     │   ├─ RoPE (Q, K)                                           │"}
+{"type":"code","text":"│     │   ├─ QK-Norm (Gemma 3)                                     │"}
+{"type":"code","text":"│     │   ├─ Attention (fused)                                     │"}
+{"type":"code","text":"│     │   ├─ O projection (matmul)                                 │"}
+{"type":"code","text":"│     │   ├─ Residual add                                          │"}
+{"type":"code","text":"│     │   ├─ RMSNorm (FFN)                                         │"}
+{"type":"code","text":"│     │   ├─ FFN: gate_proj, up_proj, SiLU, down_proj              │"}
+{"type":"code","text":"│     │   │   OR MoE: route → expert FFNs → combine                │"}
+{"type":"code","text":"│     │   └─ Residual add                                          │"}
+{"type":"code","text":"│     ├─ Final RMSNorm                                             │"}
+{"type":"code","text":"│     ├─ LM head (matmul)                                          │"}
+{"type":"code","text":"│     └─ Sample token                                              │"}
+{"type":"code","text":"│  3. DECODE: Generate tokens one at a time                        │"}
+{"type":"code","text":"│     ├─ Same flow but queryLen=1                                  │"}
+{"type":"code","text":"│     ├─ KV cache stores previous K,V                              │"}
+{"type":"code","text":"│     └─ Attention uses cached K,V                                 │"}
+{"type":"code","text":"│  4. Yield token to caller                                        │"}
+{"type":"code","text":"│  5. Check stop conditions                                        │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Layer Pipeline Plans (experimental):**"}
+{"type":"break"}
+{"type":"text","text":"The default layer order is fixed and optimized in"}
+{"type":"text","text":"`src/inference/pipelines/text/execution/layer.js`. For advanced experimentation, you can"}
+{"type":"text","text":"supply a JSON plan under `runtime.inference.pipeline` (runtime override) or"}
+{"type":"text","text":"`inference.pipeline` in the manifest. The plan executes via a small interpreter and"}
+{"type":"text","text":"is slower than the default path."}
+{"type":"break"}
+{"type":"text","text":"Example (LLaMA-style residuals):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"inference\": {"}
+{"type":"code","text":"    \"pipeline\": {"}
+{"type":"code","text":"      \"steps\": ["}
+{"type":"code","text":"        { \"op\": \"save\", \"name\": \"residual\" },"}
+{"type":"code","text":"        { \"op\": \"attention\" },"}
+{"type":"code","text":"        { \"op\": \"residual_add\", \"a\": \"state\", \"b\": \"residual\" },"}
+{"type":"code","text":"        { \"op\": \"save\", \"name\": \"residual\" },"}
+{"type":"code","text":"        { \"op\": \"rmsnorm\", \"weight\": \"post_attn\" },"}
+{"type":"code","text":"        { \"op\": \"ffn\" },"}
+{"type":"code","text":"        { \"op\": \"residual_add\", \"a\": \"state\", \"b\": \"residual\" }"}
+{"type":"code","text":"      ]"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Norm weight names** (canonical):"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`input` - input layernorm"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`post_attn` - post-attention norm (preferred). `post_attention` is kept only for legacy manifests."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pre_ffn` - pre-feedforward norm (Gemma 2/3 sandwich)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`post_ffn` - post-feedforward norm (Gemma 2/3 sandwich)"}
+{"type":"break"}
+{"type":"text","text":"**Skipping operations:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"To skip input norm in attention: `{ \"op\": \"attention\", \"skipInputNorm\": true }`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"To skip FFN entirely: omit the `ffn` step, or use `{ \"op\": \"noop\" }` as placeholder"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Per-layer overrides can provide different step lists for specific layers"}
+{"type":"break"}
+{"type":"text","text":"Example (skip FFN on layer 0):"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"steps\": ["}
+{"type":"code","text":"    { \"op\": \"save\", \"name\": \"residual\" },"}
+{"type":"code","text":"    { \"op\": \"attention\" },"}
+{"type":"code","text":"    { \"op\": \"residual_add\", \"a\": \"state\", \"b\": \"residual\" }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"overrides\": ["}
+{"type":"code","text":"    { \"layers\": [0], \"steps\": ["}
+{"type":"code","text":"      { \"op\": \"attention\" }"}
+{"type":"code","text":"    ]}"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Runtime profiles:** See `src/config/runtime/profiles/` for complete runtime overlay examples."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Text Pipeline Features"}
+{"type":"break"}
+{"type":"text","text":"**Key Pipeline Features:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"GPU-native hot path: most tensor ops remain on GPU; logits readback cadence is controlled by runtime batching config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"GQA support: Multiple Q heads share K,V heads"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Sandwich norms: Gemma 3 pre/post FFN norms"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"YARN RoPE: Extended context via per-dimension scaling"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pipeline Submodules (`inference/pipelines/`)"}
+{"type":"break"}
+{"type":"columns","cells":[" Module "," Purpose "]}
+{"type":"alignment","cells":["--------","---------"]}
+{"type":"row","cells":[" `src/inference/pipelines/registry.js` "," Pipeline registry and factory "]}
+{"type":"row","cells":[" `src/inference/pipelines/context.js` "," Runtime context and mode settings "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/config.js` "," Pipeline configuration and model params "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/state.js` "," Runtime state container "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/generator/generator.js` "," Main generation loop "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/generator/generator-steps.js` "," Step orchestration for prefill and decode "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/generator/` "," Shared generation helpers (attention lifecycle, logits config, session context) "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/execution/layer.js` "," Per-layer processing "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/embedding/embed.js` "," Token embedding "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/generator/sampling/sampling.js` "," Token sampling (top-k, top-p, temperature) "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/observation/kernel-trace.js` "," Kernel trace and instrumentation "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/observation/probes.js` "," Debug probes "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/attention/` "," Attention kernels and helpers "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/ffn/` "," Feed-forward kernels and helpers "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/logits/` "," Logits projection "]}
+{"type":"break"}
+{"type":"text","text":"**Note:** `src/inference/pipelines/text.js` composes these modules. Some helpers are used indirectly via `src/inference/pipelines/text/init.js` and `src/inference/pipelines/text/generator/generator-steps.js`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Manifest-First Config Architecture"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER uses a **manifest-first** architecture where all model-specific inference parameters are embedded in the manifest at conversion time. This makes the manifest the single source of truth for how to run inference on a model."}
+{"type":"break"}
+{"type":"text","text":"**Data Flow:**"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"CONVERSION TIME:"}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│ HuggingFace/GGUF Model → tooling convert surface                    │"}
+{"type":"code","text":"│   - Node CLI: node-command-runner.js → node-converter.js            │"}
+{"type":"code","text":"│   - Browser: browser-command-runner.js + convertHandler             │"}
+{"type":"code","text":"│   - Build ManifestInferenceSchema from explicit conversion config + HF config │"}
+{"type":"code","text":"│   - Write inference config to manifest.json                         │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────────┘"}
+{"type":"code","text":"                                ↓"}
+{"type":"code","text":"                        manifest.json"}
+{"type":"code","text":"                    (inference field required)"}
+{"type":"code","text":""}
+{"type":"code","text":"LOAD TIME:"}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│ manifest.json + runtime overrides → mergeConfig()                   │"}
+{"type":"code","text":"│   - Manifest inference values are required (source of truth)        │"}
+{"type":"code","text":"│   - Runtime can override any manifest inference value               │"}
+{"type":"code","text":"│   - Source tracking: '_sources' map shows where each value came from│"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────────┘"}
+{"type":"code","text":"                                ↓"}
+{"type":"code","text":"                         MergedConfig"}
+{"type":"code","text":"                   (all values resolved with sources)"}
+{"type":"code","text":""}
+{"type":"code","text":"EXECUTION TIME:"}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│ Pipeline reads from ParsedModelConfig                               │"}
+{"type":"code","text":"│   - No model detection (isGemma, isLlama, etc.)                     │"}
+{"type":"code","text":"│   - Config trace shows source of every inference value              │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Manifest Inference Fields:**"}
+{"type":"break"}
+{"type":"columns","cells":[" Section "," Fields "," Example (Gemma 2) "]}
+{"type":"alignment","cells":["---------","--------","-------------------"]}
+{"type":"row","cells":[" `attention` "," `queryPreAttnScalar`, `attnLogitSoftcapping`, `window` (or `slidingWindow: null`), `queryKeyNorm` "," `256`, `50`, `{ size: 4096, sides: 'past' }`, `false` "]}
+{"type":"row","cells":[" `normalization` "," `rmsNormWeightOffset`, `postAttentionNorm`, `preFeedforwardNorm`, `postFeedforwardNorm` "," `true`, `true`, `true`, `false` "]}
+{"type":"row","cells":[" `ffn` "," `activation`, `gatedActivation` "," `\"gelu\"`, `true` "]}
+{"type":"row","cells":[" `rope` "," `ropeTheta`, `ropeLocalTheta`, `ropeScalingType`, `ropeScalingFactor` "," `10000`, `null`, `null`, `1.0` "]}
+{"type":"row","cells":[" `output` "," `finalLogitSoftcapping`, `tieWordEmbeddings`, `scaleEmbeddings` "," `30`, `false`, `true` "]}
+{"type":"row","cells":[" `layerPattern` "," `type`, `globalPattern`, `period` "," `\"alternating\"`, `\"odd\"`, `null` "]}
+{"type":"break"}
+{"type":"text","text":"**Layer Pattern (Conversion Config → Manifest):**"}
+{"type":"break"}
+{"type":"text","text":"Conversion configs and manifests share one `layerPattern` shape (`type`,"}
+{"type":"text","text":"`globalPattern`, `period`, `offset`, `layerTypes`); the converter copies it"}
+{"type":"text","text":"unchanged (`src/converter/conversion-plan.js`). Per-layer attention kinds are"}
+{"type":"text","text":"resolved from `src/rules/inference/layer-pattern.rules.json`."}
+{"type":"break"}
+{"type":"columns","cells":[" `type` "," Fields used "," Example "]}
+{"type":"alignment","cells":["--------","-------------","---------"]}
+{"type":"row","cells":[" `uniform` "," none "," All layers use the same attention "]}
+{"type":"row","cells":[" `alternating` "," `globalPattern` (`\"odd\"` or `\"even\"`) "," Odd layers use global attention "]}
+{"type":"row","cells":[" `every-n` "," `period`, `offset` "," `period: 6, offset: 5`: global attention at layers 5, 11, 17 (Gemma 3) "]}
+{"type":"row","cells":[" `custom` "," `layerTypes` "," One explicit entry per layer "]}
+{"type":"break"}
+{"type":"text","text":"**RoPE Theta Sourcing:**"}
+{"type":"break"}
+{"type":"text","text":"`ropeTheta` has a defined precedence during conversion (`src/converter/rope-config.js`):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**HuggingFace config** (`config.rope_theta`). Source of truth."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Conversion config** (`converterConfig.inference.rope.ropeTheta`). Fallback."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Default** (`10000`). Last resort."}
+{"type":"break"}
+{"type":"text","text":"This means Gemma 2 models don't hardcode `ropeTheta` in a separate family registry; the value comes from the HuggingFace config during conversion. Gemma 3 conversion configs may set `ropeTheta: 1000000` explicitly because it's a defining characteristic."}
+{"type":"break"}
+{"type":"text","text":"`ropeLocalTheta` precedence is:"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`config.rope_parameters.sliding_attention.rope_theta` (when present)"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"conversion config `inference.rope.ropeLocalTheta`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`null`"}
+{"type":"field","key":"Source","space":" ","value":"`src/converter/rope-config.js`."}
+{"type":"break"}
+{"type":"text","text":"**Source Tracking (`ConfigSource`):**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`'manifest'` - Value came from manifest (converter output)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`'runtime'` - Value was overridden by user at runtime"}
+{"type":"break"}
+{"type":"text","text":"**Nullable Required Fields:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`null` = explicitly disabled (valid)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`undefined` = not specified (validation error)"}
+{"type":"text","text":"Runtime overrides apply whenever a runtime value is present (`!== undefined`),"}
+{"type":"text","text":"including explicit `null` values. This behavior is implemented in `src/config/merge.js`."}
+{"type":"text","text":"For text-style manifests, `manifest.architecture` presence is required."}
+{"type":"text","text":"Field-level architecture checks run when `architecture` is present as an object"}
+{"type":"text","text":"in `src/formats/rdrr/validation.js`."}
+{"type":"break"}
+{"type":"text","text":"**Benefits:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest is self-describing: no need for external family-registry files"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Config tracing shows exactly where each value came from"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model detection happens once at conversion, not at runtime"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime overrides are explicit and traceable"}
+{"type":"break"}
+{"type":"text","text":"**Migration:**"}
+{"type":"text","text":"Models converted before the manifest-first architecture will fail validation with a helpful error:"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"Manifest for \"model-name\" is missing required 'inference' field."}
+{"type":"code","text":"This model was converted with an older version of DOPPLER."}
+{"type":"code","text":"Please re-convert the model using the latest converter."}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"kv-cache.js - KV Cache Management"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Cache structure per layer"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  k: GPUBuffer,  // [maxSeqLen, numKVHeads, headDim]"}
+{"type":"code","text":"  v: GPUBuffer,  // [maxSeqLen, numKVHeads, headDim]"}
+{"type":"code","text":"  seqLen: number // Current filled length"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Layouts:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`contiguous`: Single buffer per K/V (default for <8K)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`paged`: Block-based allocation for long contexts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tiered`: Hot ring + cold pages (optional tiered storage tracking)"}
+{"type":"break"}
+{"type":"text","text":"Paged and tiered layouts keep K/V in GPU buffers; sliding windows or RoPE scaling still cap active context."}
+{"type":"break"}
+{"type":"text","text":"**KV dtype:** F16 when supported, halves VRAM usage."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"tokenizer.js - Tokenization"}
+{"type":"break"}
+{"type":"text","text":"Loads tokenizer from:"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Bundled tokenizer.json in model directory"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"HuggingFace-format vocab files"}
+{"type":"break"}
+{"type":"text","text":"Supports chat templates via tokenizer_config.json."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"moe-router.js - Mixture of Experts"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                     MoE Layer Flow                               │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│  1. Router: hidden → [batch, num_experts] logits                 │"}
+{"type":"code","text":"│  2. Softmax + Top-K: Select top-2 experts per token              │"}
+{"type":"code","text":"│  3. Gather: Route tokens to their experts                        │"}
+{"type":"code","text":"│  4. Expert FFN: Each expert processes its tokens                 │"}
+{"type":"code","text":"│  5. Scatter-add: Combine weighted expert outputs                 │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"GPU-native routing avoids CPU readback of routing decisions."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Loader (`src/loader/doppler-loader.js`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Weight Loading Pipeline"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"┌─────────────────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│                   Weight Loading Flow                            │"}
+{"type":"code","text":"├─────────────────────────────────────────────────────────────────┤"}
+{"type":"code","text":"│  Shard (OPFS)                                                    │"}
+{"type":"code","text":"│       │                                                          │"}
+{"type":"code","text":"│       ▼                                                          │"}
+{"type":"code","text":"│  ┌─────────────────────┐                                        │"}
+{"type":"code","text":"│  │ Load raw bytes      │                                        │"}
+{"type":"code","text":"│  │ (Q4_K_M / BF16)     │                                        │"}
+{"type":"code","text":"│  └─────────────────────┘                                        │"}
+{"type":"code","text":"│       │                                                          │"}
+{"type":"code","text":"│       ▼                                                          │"}
+{"type":"code","text":"│  ┌─────────────────────┐                                        │"}
+{"type":"code","text":"│  │ Upload to GPU       │  (staging buffer)                      │"}
+{"type":"code","text":"│  │ as quant buffer     │                                        │"}
+{"type":"code","text":"│  └─────────────────────┘                                        │"}
+{"type":"code","text":"│       │                                                          │"}
+{"type":"code","text":"│       ▼                                                          │"}
+{"type":"code","text":"│  ┌─────────────────────┐                                        │"}
+{"type":"code","text":"│  │ Resolve selected    │  (execution path + kernel registry)    │"}
+{"type":"code","text":"│  │ weight contract     │                                        │"}
+{"type":"code","text":"│  └─────────────────────┘                                        │"}
+{"type":"code","text":"│       │                                                          │"}
+{"type":"code","text":"│       ▼                                                          │"}
+{"type":"code","text":"│  ┌─────────────────────┐                                        │"}
+{"type":"code","text":"│  │ Materialize or keep │  Q4_K → F32/F16; BF16 → F32/F16;      │"}
+{"type":"code","text":"│  │ exact packed bytes  │  or retain BF16 for BF16-aware kernels │"}
+{"type":"code","text":"│  └─────────────────────┘                                        │"}
+{"type":"code","text":"│       │                                                          │"}
+{"type":"code","text":"│       ▼                                                          │"}
+{"type":"code","text":"│  GPU Buffer ready for inference                                  │"}
+{"type":"code","text":"└─────────────────────────────────────────────────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Multi-shard tensors:** Large tensors span multiple 64MB shards. Loader streams spans directly to GPU to avoid JS heap exhaustion."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Stored dtype vs selected-kernel dtype"}
+{"type":"break"}
+{"type":"text","text":"The manifest records artifact truth; the selected execution path records the"}
+{"type":"text","text":"runtime consumption contract. These identities must not be collapsed:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"BF16 tensor bytes remain declared as BF16 in the manifest."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"After execution-v1 capability transforms resolve, the loader resolves each"}
+{"type":"text","text":"  selected shader and entry point through `src/config/kernels/registry.json`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A selected BF16-aware kernel may consume the packed BF16 buffer directly."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A selected F16- or F32-weight kernel requires an explicit materialization and"}
+{"type":"text","text":"  receives a descriptor for the resulting dtype."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernels that remain in the manifest closure but are not selected cannot"}
+{"type":"text","text":"  influence loader materialization."}
+{"type":"break"}
+{"type":"text","text":"This ordering keeps capability adaptation, buffer identity, and dispatch in one"}
+{"type":"field","key":"traceable chain","space":" ","value":"manifest storage fact → resolved path → registry contract →"}
+{"type":"text","text":"materialized buffer → dispatch."}
+{"type":"break"}
+{"type":"text","text":"**Gemma 2/3 norm offset:** RMSNorm uses `(1 + weight) * x` instead of `weight * x`. This is applied **at runtime** via the `rmsNormWeightOffset` flag passed to RMSNorm kernels. It is not applied during weight loading. The manifest `inference.normalization.rmsNormWeightOffset` field controls this behavior."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Storage (`storage/`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"RDRR Format (`formats/rdrr/`)"}
+{"type":"break"}
+{"type":"text","text":"Custom model format optimized for browser streaming. The manifest, shard, and"}
+{"type":"text","text":"hash-algorithm contract is canonical in [RDRR format](rdrr-format.md) (with"}
+{"type":"text","text":"`src/formats/rdrr/validation.js`); this section covers only the storage code."}
+{"type":"break"}
+{"type":"field","key":"Note","space":" ","value":"RDRR helpers are canonically exported from `src/formats/rdrr/index.js`."}
+{"type":"text","text":"`src/storage/shard-manager.js` keeps a limited compatibility re-export (`getManifest`) for existing callers."}
+{"type":"text","text":"Shared file/HTTP artifact loading for both `rdrr` and persisted direct-source artifacts lives in"}
+{"type":"text","text":"`src/storage/artifact-storage-context.js`; direct-source bundles enter the text runtime as"}
+{"type":"text","text":"runtime-model contracts rather than synthetic RDRR manifests."}
+{"type":"break"}
+{"type":"text","text":"For the artifact layout and manifest fields, see [RDRR format](rdrr-format.md#core-structure)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"shard-manager.js - Storage Backends"}
+{"type":"break"}
+{"type":"text","text":"Uses config-driven storage backends with OPFS as the preferred path and IndexedDB/memory transport backends selected by explicit storage policy:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`initStorage()` - Initialize selected backend"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`openModelStore(modelId)` - Set active model storage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loadShard(idx)` - Read shard to ArrayBuffer"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loadShardRange(idx, offset, length)` - Range read (avoid materializing whole shard)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`streamShardRange(idx, offset, length, { chunkBytes })` - Chunked range stream"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`verifyIntegrity()` - Check all shard hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`computeHash(data, algo)` - Blake3/SHA256"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`listFilesInStore()` - List files in the currently-open model directory"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`loadFileFromStore(filename)` - Read an arbitrary file from the open model"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`streamFileFromStore(filename, { chunkBytes })` - Stream a file in chunks (no full-file RAM load)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"export.js - Export From Local Storage"}
+{"type":"break"}
+{"type":"text","text":"Exports a stored model (manifest + shards + tokenizer artifacts) from OPFS/IndexedDB to a user-chosen directory using the File System Access API:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`exportModelToDirectory(modelId, FileSystemDirectoryHandle, { chunkBytes, onProgress })`"}
+{"type":"break"}
+{"type":"field","key":"This is designed to be safe for large models","space":" ","value":"the export path streams bytes and does not require loading entire shards into memory."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"downloader.js - Model Download"}
+{"type":"break"}
+{"type":"text","text":"Streaming download with:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Progress callbacks"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Shard-by-shard integrity verification"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Resume support (partial downloads)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"One external cancellation signal spanning manifest, shard, direct-source,"}
+{"type":"text","text":"  tokenizer, and tokenizer-model fetches"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cancellation retained as `paused` download state so verified entries remain"}
+{"type":"text","text":"  eligible for later integrity replay and resume"}
+{"type":"break"}
+{"type":"text","text":"`ensureModelCachedSource()` carries the same signal through queued cache work,"}
+{"type":"text","text":"remote-manifest comparison, import, and OPFS source construction. An aborted"}
+{"type":"text","text":"operation cannot return a runtime storage context or be relabeled as an ordinary"}
+{"type":"text","text":"cache failure."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"quota.js - Storage Detection"}
+{"type":"break"}
+{"type":"text","text":"Detects available storage APIs and reports quota/persistence information."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Memory Subsystem (`memory/`)"}
+{"type":"break"}
+{"type":"text","text":"Memory capabilities inform loader/preflight/heap strategy (not kernel selection). The loader"}
+{"type":"text","text":"and client API use these signals to size host memory allocations and report limits."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"capability.js - Memory Detection"}
+{"type":"break"}
+{"type":"text","text":"Detects runtime capabilities:"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  hasMemory64: false,          // Always false (kept for compatibility)"}
+{"type":"code","text":"  isUnifiedMemory: boolean,    // Unified memory GPUs (Apple/AMD)"}
+{"type":"code","text":"  unifiedMemoryInfo: object,   // Unified memory metadata"}
+{"type":"code","text":"  maxHeapSize: null,           // Always null (kept for compatibility)"}
+{"type":"code","text":"  segmentedLimits: object,     // Segment sizing limits"}
+{"type":"code","text":"  strategy: 'SEGMENTED',       // Always 'SEGMENTED'"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"unified-detect.js - Unified Memory Detection"}
+{"type":"break"}
+{"type":"text","text":"Apple Silicon detection for optimal buffer sharing:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Unified memory allows larger models (no PCIe copy)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Detected via `navigator.gpu.requestAdapter()` heuristics"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"heap-manager.js - Heap Allocation"}
+{"type":"break"}
+{"type":"text","text":"Manages host-memory allocations for weight staging and conversion:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Segmented: lazily allocated ArrayBuffers with virtual addressing (`strategy: 'SEGMENTED'`)"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. Bridge (`experimental/bridge/`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"extension-client.js - Extension Bridge Client"}
+{"type":"break"}
+{"type":"text","text":"Connects to a browser extension to access local files outside OPFS limits."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"extension/background.js - Extension Background"}
+{"type":"break"}
+{"type":"text","text":"Handles native messaging and file operations for the extension bridge."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"extension/manifest.json - Extension Manifest"}
+{"type":"break"}
+{"type":"text","text":"Defines extension permissions and background entry points."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Native Host (removed)"}
+{"type":"break"}
+{"type":"text","text":"The native host process and install scripts were removed. Current workflows use"}
+{"type":"text","text":"the extension bridge for browser contexts and the Node CLI for scripted/local"}
+{"type":"text","text":"tooling paths."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"protocol.js - Bridge Protocol"}
+{"type":"break"}
+{"type":"text","text":"Defines framing, commands, and flags for bridge messaging."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"7. Browser Import (`experimental/browser/`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"file-picker.js - Browser File Access"}
+{"type":"break"}
+{"type":"text","text":"Uses browser file system APIs to pick and stream local model files."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"gguf-parser-browser.js - GGUF Parsing"}
+{"type":"break"}
+{"type":"text","text":"Parses GGUF metadata and tensors in the browser."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"safetensors-parser-browser.js - SafeTensors Parsing"}
+{"type":"break"}
+{"type":"text","text":"Parses SafeTensors metadata and tensor slices in the browser."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"browser-converter.js - Browser Conversion"}
+{"type":"break"}
+{"type":"text","text":"Converts source formats into RDRR with progress reporting. This helper now lives"}
+{"type":"text","text":"under `src/experimental/browser/browser-converter.js` and uses shared types and"}
+{"type":"text","text":"functions from `src/converter/core.js` for consistent manifest generation and"}
+{"type":"text","text":"architecture extraction."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"8. Converter (`converter/`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"core.js - Shared Conversion Core"}
+{"type":"break"}
+{"type":"text","text":"Platform-agnostic types and pure functions shared across converter paths:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Types**: `TensorInfo`, `ParsedModel`, `ConvertOptions`, `RDRRManifest`, `ShardInfo`, `TensorLocation`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Functions**: `sanitizeModelId()`, `formatBytes()`, `shouldQuantize()`, `extractArchitecture()`, `createManifest()`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**I/O Adapter**: `ConvertIO` interface for platform-specific file operations"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`experimental/browser/browser-converter.js` - Model Conversion"}
+{"type":"break"}
+{"type":"text","text":"Converts HuggingFace models to RDRR format in-browser (demo UI or programmatic API)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"quantizer.js - Q4_K Quantization"}
+{"type":"break"}
+{"type":"text","text":"**Critical:** Must match llama.cpp Q4_K format exactly."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// llama.cpp dequantization formula:"}
+{"type":"code","text":"value = d * scale * q - dmin * min"}
+{"type":"code","text":""}
+{"type":"code","text":"// Where:"}
+{"type":"code","text":"// - d, dmin: per-block scale factors (f16)"}
+{"type":"code","text":"// - scale, min: per-subblock (6-bit packed)"}
+{"type":"code","text":"// - q: 4-bit quantized value (0-15)"}
+{"type":"code","text":"// - min is stored as positive offset to subtract"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Post-mortem note:** Early bug stored `min` with different sign convention,"}
+{"type":"text","text":"causing all dequantized values to be positive. Internal postmortem notes track"}
+{"type":"text","text":"the full debugging timeline."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"9. Tools"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER ships Node tooling via `src/cli/doppler-cli.js` and npm scripts"}
+{"type":"text","text":"(`convert`, `debug`, `bench`, `verify:model`); the complete command list is in"}
+{"type":"text","text":"the [CLI reference](cli.md). The demo UI and browser harness remain the primary"}
+{"type":"text","text":"interactive diagnostics surfaces."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"10. Client API (`client/api`)"}
+{"type":"break"}
+{"type":"text","text":"The primary application surface is the [signed Run API](api/root.md)"}
+{"type":"text","text":"(`dopplerx/host`, or `dopplerx` with explicit ports). The root entry has no"}
+{"type":"text","text":"`dr`; the manifest-loading `dr` facade is the experimental"}
+{"type":"text","text":"[compatibility API](api/compat.md) in `dopplerx/compat`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"import { dr } from 'dopplerx/compat';"}
+{"type":"code","text":""}
+{"type":"code","text":"const model = await dr.load('qwen3-0.8b');"}
+{"type":"code","text":""}
+{"type":"code","text":"for await (const token of model.generate('Hello')) {"}
+{"type":"code","text":"  console.log(token);"}
+{"type":"code","text":"}"}
+{"type":"code","text":""}
+{"type":"code","text":"const response = await model.chatText(["}
+{"type":"code","text":"  { role: 'user', content: 'Write one sentence about WebGPU.' },"}
+{"type":"code","text":"]);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The compatibility layer owns convenience caching, facade normalization, and public call-shape validation."}
+{"type":"break"}
+{"type":"text","text":"For runtime capability classes and sizing guidance, use the canonical doc:"}
+{"type":"text","text":"`docs/performance-sizing.md`."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Data Flow: Single Token Generation"}
+{"type":"break"}
+{"type":"text","text":"For detailed kernel-level execution trace including tensor shapes, kernel selection, and fusion analysis, see `../src/inference/GUIDE.md`."}
+{"type":"text","text":"The walkthrough below is an illustrative text-model example (Gemma-like dimensions), not a universal shape for all model families."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"User prompt: \"Hello\""}
+{"type":"code","text":"         │"}
+{"type":"code","text":"         ▼"}
+{"type":"code","text":"┌────────────────────┐"}
+{"type":"code","text":"│ Tokenizer.encode() │ → [1, 15043]  (BOS + \"Hello\")"}
+{"type":"code","text":"└────────────────────┘"}
+{"type":"code","text":"         │"}
+{"type":"code","text":"         ▼"}
+{"type":"code","text":"┌────────────────────┐"}
+{"type":"code","text":"│ GPU: gather        │ → embeddings[2, 1536]"}
+{"type":"code","text":"│ (embed_tokens)     │"}
+{"type":"code","text":"└────────────────────┘"}
+{"type":"code","text":"         │"}
+{"type":"code","text":"         ▼"}
+{"type":"code","text":"┌────────────────────────────────────────────────────┐"}
+{"type":"code","text":"│ For each of 26 layers:                             │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ RMSNorm      │ hidden[2, 1536]                │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ Q projection │ matmul → Q[2, 4, 256]          │"}
+{"type":"code","text":"│   │ K projection │ matmul → K[2, 1, 256]  (GQA)   │"}
+{"type":"code","text":"│   │ V projection │ matmul → V[2, 1, 256]          │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ RoPE         │ Apply positional encoding       │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ Attention    │ Q@K^T → softmax → @V           │"}
+{"type":"code","text":"│   │ (fused)      │ Output: [2, 4, 256]            │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ O projection │ matmul → [2, 1536]             │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ Residual add │ hidden += attn_out             │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ RMSNorm      │ (pre-FFN)                      │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ FFN          │ gate*up → SiLU → down          │"}
+{"type":"code","text":"│   │ (SwiGLU)     │ [2, 6144] → [2, 1536]          │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"│          │                                         │"}
+{"type":"code","text":"│          ▼                                         │"}
+{"type":"code","text":"│   ┌──────────────┐                                 │"}
+{"type":"code","text":"│   │ Residual add │ hidden += ffn_out              │"}
+{"type":"code","text":"│   └──────────────┘                                 │"}
+{"type":"code","text":"└────────────────────────────────────────────────────┘"}
+{"type":"code","text":"         │"}
+{"type":"code","text":"         ▼"}
+{"type":"code","text":"┌────────────────────┐"}
+{"type":"code","text":"│ Final RMSNorm      │"}
+{"type":"code","text":"└────────────────────┘"}
+{"type":"code","text":"         │"}
+{"type":"code","text":"         ▼"}
+{"type":"code","text":"┌────────────────────┐"}
+{"type":"code","text":"│ LM Head matmul     │ → logits[262144]"}
+{"type":"code","text":"└────────────────────┘"}
+{"type":"code","text":"         │"}
+{"type":"code","text":"         ▼"}
+{"type":"code","text":"┌────────────────────┐"}
+{"type":"code","text":"│ CPU: Sample        │ → token_id = 1247 (\"world\")"}
+{"type":"code","text":"│ (top-k, top-p)     │"}
+{"type":"code","text":"└────────────────────┘"}
+{"type":"code","text":"         │"}
+{"type":"code","text":"         ▼"}
+{"type":"code","text":"┌────────────────────┐"}
+{"type":"code","text":"│ Tokenizer.decode() │ → \"world\""}
+{"type":"code","text":"└────────────────────┘"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Key Design Decisions"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"1. GPU-Native Pipeline"}
+{"type":"text","text":"Hot-path tensor operations execute on GPU, with readback cadence controlled by runtime batching policy. This minimizes CPU↔GPU transfers during decode.  "}
+{"type":"field","key":"Source","space":" ","value":"`src/inference/pipelines/text/generator/generator-steps.js`,"}
+{"type":"text","text":"`src/inference/pipelines/text/attention/plan.js`,"}
+{"type":"text","text":"`src/inference/pipelines/text/attention/interpreter.js`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"2. Q4_K Quantization"}
+{"type":"text","text":"4-bit quantization significantly reduces storage footprint relative to f16/f32 weights, with quality/perf tradeoffs depending on workload and model.  "}
+{"type":"field","key":"Source","space":" ","value":"`src/converter/quantizer.js`, `src/formats/rdrr/validation.js`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"3. 64MB Shards"}
+{"type":"text","text":"Shard size balances:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Small enough for reliable streaming download"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Large enough to minimize request overhead"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Aligned with OPFS block allocation"}
+{"type":"text","text":"  "}
+{"type":"field","key":"Source","space":" ","value":"`src/config/schema/manifest/manifest.schema.js` (`SHARD_SIZE`)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"4. Streaming Weight Load"}
+{"type":"text","text":"Large tensors (embeddings, LM head) are streamed directly to GPU buffers to avoid JS heap exhaustion."}
+{"type":"field","key":"Source","space":" ","value":"`src/loader/doppler-loader.js`, `src/loader/tensors/tensor-loader.js`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"5. Capability-Based Kernel Selection"}
+{"type":"text","text":"Different devices get different kernel implementations:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"F16 hardware → F16-capable kernel variants"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Subgroup support → shuffle-based reductions"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Large context → streaming attention"}
+{"type":"break"}
+{"type":"field","key":"Source","space":" ","value":"`src/rules/inference/capability-transforms.rules.json`, `src/rules/kernels/*.rules.json`, `src/gpu/kernels/attention.js`  "}
+{"type":"text","text":"See `config.md` for kernel selection rules and runtime overrides."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Key Files"}
+{"type":"break"}
+{"type":"columns","cells":[" File "," Purpose "]}
+{"type":"alignment","cells":["------","---------"]}
+{"type":"row","cells":[" `src/client/doppler-api.js` "," Root facade implementation "]}
+{"type":"row","cells":[" `src/client/doppler-api.d.ts` "," Root facade types "]}
+{"type":"row","cells":[" `src/inference/pipelines/text.js` "," Main inference orchestration "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/generator/generator.js` "," Generation loop "]}
+{"type":"row","cells":[" `src/inference/kv-cache/` "," KV cache management "]}
+{"type":"row","cells":[" `src/inference/tokenizer.js` "," Tokenizer selection and initialization "]}
+{"type":"row","cells":[" `src/inference/moe-router.js` "," MoE expert routing "]}
+{"type":"row","cells":[" `src/loader/doppler-loader.js` "," Weight loading and dequant "]}
+{"type":"row","cells":[" `src/gpu/device.js` "," WebGPU initialization "]}
+{"type":"row","cells":[" `src/gpu/kernels/` "," Kernel selection and dispatch modules "]}
+{"type":"row","cells":[" `src/tooling/registered-variant-calibration.js` "," Evidence-gated registered kernel calibration "]}
+{"type":"row","cells":[" `src/memory/buffer-pool.js` "," Buffer pooling "]}
+{"type":"row","cells":[" `src/formats/rdrr/manifest.js` "," RDRR manifest parsing "]}
+{"type":"row","cells":[" `src/storage/shard-manager.js` "," OPFS shard management "]}
+{"type":"row","cells":[" `src/converter/core.js` "," Shared conversion types and functions "]}
+{"type":"row","cells":[" `src/converter/quantizer.js` "," Q4_K quantization "]}
+{"type":"row","cells":[" `src/experimental/browser/browser-converter.js` "," Browser model conversion "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Documentation"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`rdrr-format.md` - RDRR format specification"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tokenizer Boundary Notes"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/formats/tokenizer/` owns tokenizer file parsing and metadata normalization."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/tokenizer.js` owns tokenizer runtime setup and output shaping."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/request/chat-format.js` owns prompt-format-specific behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep format parsing and runtime inference logic in separate layers; avoid importing"}
+{"type":"text","text":"  tokenizer parser internals directly into inference execution paths."}
+{"type":"break"}
+{"type":"text","text":"*Last reviewed for repo accuracy: 2026-03-05*"}

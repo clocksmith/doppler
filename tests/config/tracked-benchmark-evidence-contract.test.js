@@ -1,3 +1,4 @@
+import { readDocument } from '../../tools/document-view.js';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -78,7 +79,7 @@ try {
   );
   assert.equal(
     await readFile(inventoryMarkdown, 'utf8'),
-    await readFile('docs/model-support-inventory.md', 'utf8'),
+    readDocument('docs/model-support-inventory.md'),
     'support inventory Markdown must ignore untracked benchmark receipts'
   );
   assert.deepEqual(
@@ -88,7 +89,7 @@ try {
   );
   assert.equal(
     await readFile(scoreboardMarkdown, 'utf8'),
-    await readFile('docs/model-competition-scoreboard.md', 'utf8'),
+    readDocument('docs/model-competition-scoreboard.md'),
     'competition scoreboard Markdown must ignore untracked benchmark receipts'
   );
 } finally {

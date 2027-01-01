@@ -1,0 +1,156 @@
+{"type":"document","version":1,"sha256":"72d7dad07fd202f84990e1d7aeed456d6f5dd070d642523209fa3edb35810371","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Tier 1 And Tier 2 Metal Handoff - 2026-07-07"}
+{"type":"break"}
+{"type":"field","key":"Scope","space":" ","value":"collect Apple Metal browser evidence for current Tier 1 and Tier 2 lanes,"}
+{"type":"text","text":"then regenerate the README/support/release docs from saved receipts. Keep older"}
+{"type":"text","text":"supported models such as Gemma 3 270M in the supported-legacy tier unless the"}
+{"type":"text","text":"support policy changes."}
+{"type":"break"}
+{"type":"text","text":"Tier 1 macOS closure requires Qwen 3.5 0.8B generation plus Qwen embedding and"}
+{"type":"text","text":"reranker retrieval receipts on `darwin`/Metal browser WebGPU. Tier 2 rows are"}
+{"type":"text","text":"separate evidence and do not close the Tier 1 Mac gap."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Vulkan Receipts (2026-07-07, historical)"}
+{"type":"break"}
+{"type":"text","text":"As of 2026-07-07 these Linux/Vulkan receipts were the reference set. They are"}
+{"type":"text","text":"not a current benchmark claim; current rows are in the"}
+{"type":"text","text":"[model competition scoreboard](../model-competition-scoreboard.md)."}
+{"type":"break"}
+{"type":"columns","cells":[" Lane "," Workload "," Receipt "," State "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" Qwen 3.5 0.8B Q4K "," p512-d128-t0-k1 "," `benchmarks/vendors/results/compare_20260707T153509.json` "," release-claimable, exact 128-token match, 69.07 vs 41.79 decode tok/s "]}
+{"type":"row","cells":[" Qwen 3.5 2B Q4K "," p064-d064-t0-k1 "," `benchmarks/vendors/results/compare_20260707T154847.json` "," local-comparable, exact 64-token match, 60.95 vs 40.10 decode tok/s "]}
+{"type":"row","cells":[" Qwen 3.5 2B Q4K "," p256-d128-t0-k1 "," `benchmarks/vendors/results/compare_20260707T155858.json` "," local-comparable, exact 128-token match, 58.98 vs 40.64 decode tok/s "]}
+{"type":"row","cells":[" Qwen 3.5 2B Q4K "," p512-d128-t0-k1 "," `benchmarks/vendors/results/compare_20260707T161623.json` "," local-comparable, exact 128-token match, 56.50 vs 41.50 decode tok/s "]}
+{"type":"row","cells":[" Gemma 4 E2B INT4-PLE AF32 "," p064-d064-t0-k1 "," `benchmarks/vendors/results/compare_20260707T170557.json` "," local-comparable under explicit decode-valid mismatch policy, 16.32 vs 9.24 decode tok/s, total run 4417.1 vs 7036.4 ms "]}
+{"type":"break"}
+{"type":"text","text":"Gemma 4 plain Q4K AF32 is blocked before benchmark execution on this machine:"}
+{"type":"text","text":"`models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json` is stale and fails"}
+{"type":"text","text":"required inference preflight. Missing fields include `output.embeddingScale`,"}
+{"type":"text","text":"`output.logitInputScale`, `layerPattern.residualBranchScale`, and LongRoPE"}
+{"type":"text","text":"nullable fields. Refresh or reconvert the artifact; do not patch runtime"}
+{"type":"text","text":"fallbacks or hand-edit the manifest as a benchmark fix."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Mac Preflight"}
+{"type":"break"}
+{"type":"text","text":"Check space and capture the local hardware/runtime probe before pulling staged"}
+{"type":"text","text":"TJS artifacts or starting browser runs:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"df -h . \"$HOME\" /tmp"}
+{"type":"code","text":"node tools/local-gpu-challengers.js --probe-local --json > benchmarks/vendors/results/local-gpu-probe-mac-$(date -u +%Y%m%dT%H%M%SZ).json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The saved probe must include `localProbe.host.platform === \"darwin\"` and"}
+{"type":"text","text":"`localProbe.host.inferredPlatformTargetId === \"apple-metal\"`."}
+{"type":"break"}
+{"type":"text","text":"If free space is low enough that OPFS/report artifacts may fail, clear or move"}
+{"type":"text","text":"non-source caches before running compare commands. A browser report-storage,"}
+{"type":"text","text":"OPFS, or temp-space error is infrastructure evidence, not model correctness"}
+{"type":"text","text":"evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stage TJS Models On Mac"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/stage-tjs-model.js --model-id onnx-community/Qwen3.5-0.8B-ONNX --preset text-generation --dtype q4f16"}
+{"type":"code","text":"node tools/stage-tjs-model.js --model-id onnx-community/Qwen3.5-2B-ONNX --preset text-generation --dtype q4f16"}
+{"type":"code","text":"node tools/stage-tjs-model.js --model-id onnx-community/gemma-4-E2B-it-ONNX --preset text-generation --dtype q4f16"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use the staged root as `--tjs-local-model-path`, for example"}
+{"type":"text","text":"`/Users/<user>/.cache/doppler/tjs-models`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Run Tier 1 Text Lane"}
+{"type":"break"}
+{"type":"text","text":"Run Qwen 0.8B p512 first because it is the hosted quickstart release-claim lane:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/compare-engines.js --model-id qwen-3-5-0-8b-q4k-ehaf16 --workload p512-d128-t0-k1 --mode compute --warmup 1 --runs 15 --decode-profile throughput --doppler-surface browser --tjs-local-model-path /Users/<user>/.cache/doppler/tjs-models --save --json --timeout-ms 1800000"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Acceptance checks for this row:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`environment.host.platform === \"darwin\"`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Metal/WebGPU backend evidence is present"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`dopplerSurface === \"browser\"`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`fairness.claimGrade === true`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`fairness.correctnessOk === true`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Qwen output is an exact match"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sections.compute.throughputCadenceGate.ok === true` before promoting a"}
+{"type":"text","text":"  throughput claim"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Run Tier 1 Retrieval Lanes"}
+{"type":"break"}
+{"type":"text","text":"Run these in the same Mac evidence pass. They are Tier 1, not optional, when the"}
+{"type":"text","text":"goal is complete macOS Tier 1 coverage:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --warmup 1 --runs 15 --doppler-source quickstart-registry --doppler-surface browser --cache-mode warm --load-mode http --save --json"}
+{"type":"code","text":"node tools/compare-rerankers.js --model-id qwen-3-reranker-0-6b-q4k-ehf16-af32 --warmup 1 --runs 15 --doppler-source quickstart-registry --doppler-surface browser --cache-mode warm --load-mode http --save --json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"Report retrieval rows independently","space":" ","value":"latency/throughput winner, semantic"}
+{"type":"text","text":"accuracy winner, model-load winner, and any diagnostic blockers. Do not turn a"}
+{"type":"text","text":"reranker semantic correctness win into a speed win."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Run Tier 2 Text Lanes"}
+{"type":"break"}
+{"type":"text","text":"After Tier 1 has saved receipts, run Qwen 2B p064/p256/p512:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --warmup 1 --runs 15 --decode-profile throughput --doppler-surface browser --tjs-local-model-path /Users/<user>/.cache/doppler/tjs-models --save --timeout-ms 1800000"}
+{"type":"code","text":"node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p256-d128-t0-k1 --mode compute --warmup 1 --runs 15 --decode-profile throughput --doppler-surface browser --tjs-local-model-path /Users/<user>/.cache/doppler/tjs-models --save --timeout-ms 1800000"}
+{"type":"code","text":"node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p512-d128-t0-k1 --mode compute --warmup 1 --runs 15 --decode-profile throughput --doppler-surface browser --tjs-local-model-path /Users/<user>/.cache/doppler/tjs-models --save --timeout-ms 1800000"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Run Gemma 4 INT4-PLE p064 under the performance-comparable INT4-PLE policy."}
+{"type":"text","text":"Exact output parity is not required for this lane; the acceptance gate is"}
+{"type":"text","text":"`fairness.claimGrade=true`, `fairness.correctnessOk=true`, shared prompt"}
+{"type":"text","text":"validity, and non-empty decode under `outputParityPolicy.matchMode=decode-valid`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af32-int4ple --workload p064-d064-t0-k1 --mode compute --warmup 1 --runs 15 --decode-profile throughput --doppler-surface browser --tjs-local-model-path /Users/<user>/.cache/doppler/tjs-models --save --timeout-ms 1800000"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"If Gemma 4 INT4-PLE reports `fairness.claimGrade=false`,"}
+{"type":"text","text":"`fairness.correctnessOk=false`, or decode validity failure, keep the receipt as"}
+{"type":"text","text":"diagnostic evidence only and do not add win/loss README language. If the receipt"}
+{"type":"text","text":"is claim-grade with output mismatch, disclose that it is a product-format"}
+{"type":"text","text":"throughput comparison, not an exact-output claim. If plain Q4K has a refreshed"}
+{"type":"text","text":"artifact and passes manifest preflight, run the same command with"}
+{"type":"text","text":"`--model-id gemma-4-e2b-it-q4k-ehf16-af32`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Regenerate And Check"}
+{"type":"break"}
+{"type":"text","text":"After saving Mac receipts:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node tools/vendor-bench.js matrix --include-local-results"}
+{"type":"code","text":"npm run support:inventory:sync"}
+{"type":"code","text":"npm run support:competition:sync"}
+{"type":"code","text":"npm run bench:vendors:validate"}
+{"type":"code","text":"npm run claims:evidence:check"}
+{"type":"code","text":"npm run support:inventory:check"}
+{"type":"code","text":"npm run support:competition:check"}
+{"type":"code","text":"npm run check:green"}
+{"type":"code","text":"node tools/vendor-bench.js matrix --include-local-results --check"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Then update `README.md` only from claim-grade receipts. For Gemma 4 INT4-PLE,"}
+{"type":"text","text":"claim decode/total-run wins only when the receipt passes the explicit"}
+{"type":"text","text":"decode-valid policy, and disclose any output mismatch."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Commit And Sync"}
+{"type":"break"}
+{"type":"text","text":"Include saved Mac receipts, `benchmarks/vendors/local-inference-claim-matrix.json`"}
+{"type":"text","text":"when a static claim lane changes, generated release/support docs, and the README."}
+{"type":"text","text":"Before pushing:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"git status --short"}
+{"type":"code","text":"git diff --stat"}
+{"type":"code","text":"git add README.md docs/status/tier1-tier2-metal-handoff-2026-07-07.md benchmarks/vendors/local-inference-claim-matrix.json benchmarks/vendors/release-matrix.json docs/release-matrix.md benchmarks/vendors/model-support-inventory.json docs/model-support-inventory.md benchmarks/vendors/model-competition-scoreboard.json docs/model-competition-scoreboard.md benchmarks/vendors/results"}
+{"type":"code","text":"git commit -m \"Refresh Tier 1 and Tier 2 benchmark evidence\""}
+{"type":"code","text":"git pull --rebase"}
+{"type":"code","text":"git push"}
+{"type":"endCode","marker":"```"}

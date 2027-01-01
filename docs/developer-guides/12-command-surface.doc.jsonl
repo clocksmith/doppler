@@ -1,0 +1,66 @@
+{"type":"document","version":1,"sha256":"6ce6dbb1f95274a33506c0abca1b24ce286fe7293903d40f59fd19b19b74a1d5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a Command-Surface Command"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new top-level command to Doppler's browser and Node tooling surface."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The feature belongs next to the shared-contract commands (`TOOLING_COMMAND_SET` in `src/tooling/command-api-constants.js`; full list in [the CLI reference](../cli.md#supported-commands))."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The command is part of the public command contract rather than an ad hoc script."}
+{"type":"break"}
+{"type":"text","text":"Node-local artifact maintenance commands (`onboard`, `boundary`, `program-bundle`,"}
+{"type":"text","text":"`profiles` and the others [the CLI reference](../cli.md#supported-commands) marks"}
+{"type":"text","text":"as local) are outside the cross-surface harness contract. They must be documented as local, validate"}
+{"type":"text","text":"their own flags, and operate on explicit files. Do not add a browser command"}
+{"type":"text","text":"that silently performs different work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cross-surface JS + docs"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/command-api.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/browser-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/node-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/cli/doppler-cli.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling-exports.shared.js` and `.d.ts` or `src/tooling-exports.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`docs/api/tooling.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tests for normalization, surface support, and result envelope shape"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Add normalization and validation in `src/tooling/command-api.js`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Implement browser and Node handling, or make unsupported surfaces fail closed through `ensureCommandSupportedOnSurface()`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Wire the command into `src/cli/doppler-cli.js`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Export any new helpers from the tooling barrels and declaration files."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Update tooling docs and add tests for both surfaces."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:unit`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exercise the command on Node and browser relay surfaces, or confirm the unsupported surface fails closed with the documented error"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding the command to `command-api.js` but not both runners."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Letting one surface silently substitute different behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Returning a non-standard success or error envelope."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting the tooling export barrels or `.d.ts` updates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating command semantics as CLI-only instead of shared browser/Node contract."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[09-sampling-strategy.md](09-sampling-strategy.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[composite-pipeline-family.md](composite-pipeline-family.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/command-api.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/browser-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/tooling/node-command-runner.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/cli/doppler-cli.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/command-interface-design-guide.md](../style/command-interface-design-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../api/tooling.md](../api/tooling.md)"}

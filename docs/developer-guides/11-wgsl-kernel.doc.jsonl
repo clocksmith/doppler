@@ -1,0 +1,120 @@
+{"type":"document","version":1,"sha256":"279be6819378c9cafdd1066485045441bf9844ab930e3afb6a3c20c790a68a36","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a WGSL Kernel or Kernel Variant"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new GPU kernel implementation or a new variant of an existing kernel."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Existing kernels and entry points cannot express the needed algorithm or hardware path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The work belongs in the compute plane, not just in config or rule maps."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WGSL + wrapper/selection + tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/<name>.wgsl`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Reuse or generate an adapter where supported; add `src/gpu/kernels/<name>.js`"}
+{"type":"text","text":"  and `.d.ts` only when operator behavior requires JavaScript."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernel-selector.js` and `.d.ts` when the browser kernel suite exercises the kernel"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/kernels/registry.json` for operation ID, variant ID, WGSL file,"}
+{"type":"text","text":"  entry point, feature requirements, bindings, uniforms, and metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optional selection logic in `src/rules/**/*.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Optional conversion execution graph or graph-transform updates when the new kernel changes execution identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel tests and browser harness coverage"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Use the WGSL topology test first: decide whether you need a new file, a new entry point, or only new `override` constants."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Implement the WGSL kernel."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Reuse the existing executor and adapter, or generate an adapter where supported."}
+{"type":"text","text":"   Write a small JS wrapper with matching declarations when shape calculations,"}
+{"type":"text","text":"   asynchronous behavior, or ownership require it."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Register the kernel identity in `src/config/kernels/registry.json`; do not"}
+{"type":"text","text":"   create a parallel filename map."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Import it from its own module at call sites; add it to `src/gpu/kernel-selector.js` and `.d.ts` only for the browser kernel suite."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Update rule maps, conversion execution graphs, or graph transforms only if the new kernel must be selected or named as a new execution identity."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Add correctness tests and browser harness coverage."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Run kernel generation or checks if the kernel participates in generated variants."}
+{"type":"break"}
+{"type":"text","text":"A dtype twin (`_f16`, `_f16kv`, `_f16a`) that differs from its source only by a"}
+{"type":"text","text":"small patch belongs in `src/gpu/kernels/codegen/wgsl-patch-variants.js`, not as"}
+{"type":"text","text":"a second hand-edited file. Twins whose digests are already stamped into"}
+{"type":"text","text":"manifests use `byteIdenticalTarget: true`: no generated header, so the checked-in"}
+{"type":"text","text":"bytes and every pinned digest stay unchanged, and `kernels:codegen:check` still"}
+{"type":"text","text":"rejects hand edits."}
+{"type":"break"}
+{"type":"text","text":"`npm run kernels:registry:sync` classifies each variant as `pinned`,"}
+{"type":"text","text":"`model-selectable`, `selectable`, `code-dispatched` (shipped JavaScript names the"}
+{"type":"text","text":"variant, its WGSL file, or a template that builds it), `repository-evidence`"}
+{"type":"text","text":"(only tests, tools or benchmarks name it) or `unused`. Delete only `unused`"}
+{"type":"text","text":"variants after reading the call sites; `node tools/sync-kernel-reachability.js"}
+{"type":"text","text":"--check --explain <operation/variant>` prints the evidence behind a status."}
+{"type":"break"}
+{"type":"text","text":"For a uniform change, update the registry contract and the shader declaration,"}
+{"type":"text","text":"then run `npm run kernels:uniforms:sync`. Do not add handwritten byte offsets or"}
+{"type":"text","text":"another parameter type definition in a wrapper. Use `createKernelUniformBuffer`"}
+{"type":"text","text":"with the selected kernel config and semantic parameter values. Its generated"}
+{"type":"text","text":"writer and declarations live in `src/gpu/kernels/generated/`; identical layouts"}
+{"type":"text","text":"share a writer. Use `createKernelBindingEntries` for named buffer roles and"}
+{"type":"text","text":"`getKernelBindGroupLayout` for an explicit layout. Keep meaningful scalar"}
+{"type":"text","text":"transformations, such as a disabled token's sentinel value, in the wrapper."}
+{"type":"break"}
+{"type":"text","text":"Registry configurations are deeply immutable. Supply executable validators in a"}
+{"type":"text","text":"companion map when constructing a kernel registry; never attach functions to"}
+{"type":"text","text":"canonical JSON or mutate `KERNEL_CONFIGS`. New layouts require generated writers"}
+{"type":"text","text":"before packaging. Keep shader composition in Rig and existing code generation;"}
+{"type":"text","text":"package complete deterministic shaders with source provenance, never runtime"}
+{"type":"text","text":"shader fragments."}
+{"type":"break"}
+{"type":"text","text":"The generator checks declarations rather than parsing shader function bodies."}
+{"type":"text","text":"It does not certify the numerical algorithm. The physical uniform echo test"}
+{"type":"text","text":"compiles original struct declarations and checks distinctive request values;"}
+{"type":"text","text":"affected operator and installed-model tests cover the subsequent execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run kernels:check`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run kernels:supported-manifests:report` when removing or retiring a"}
+{"type":"text","text":"  kernel file or entry point"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:gpu:browser`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one debug or verify flow that exercises the new kernel in a real path"}
+{"type":"break"}
+{"type":"text","text":"The supported-manifest report is an audit, not a deletion command. Treat"}
+{"type":"text","text":"`delete-candidate` as the cleanup class; `unused by selected scope` can still be"}
+{"type":"text","text":"protected by outside-scope manifests, repo contracts, JS dispatch, reachability,"}
+{"type":"text","text":"or `tools/policies/kernel-usage-allowlist.json`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treating `src/gpu/kernel-selector.js` as the main implementation point. New work belongs under `src/gpu/kernels/`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting `.d.ts` and index exports."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Adding a WGSL file or JS wrapper without a registry entry."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Duplicating dispatch or output rollback already owned by `unifiedKernelWrapper()`"}
+{"type":"text","text":"  and `withKernelOutput()`. Borrowed outputs stay caller-owned; failed recorded"}
+{"type":"text","text":"  outputs remain retained until recorder cleanup."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Encoding selection policy in WGSL or filename suffixes instead of registry"}
+{"type":"text","text":"  metadata, rule maps, and execution graphs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Changing execution identity when the kernel is only a selection detail, or skipping the execution graph update when identity really changed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Testing only in Node and missing browser-only shader or pipeline issues."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting `npm run kernels:codegen:sync` or `npm run kernels:codegen:check` when generated variants are involved."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[06-kernel-path-config.md](06-kernel-path-config.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[10-activation-implementation.md](10-activation-implementation.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[13-attention-variant.md](13-attention-variant.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[14-quantization-format.md](14-quantization-format.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernel-selector.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/gelu.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/gpu/kernels/attention.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/javascript-style-guide.md](../style/javascript-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../style/wgsl-style-guide.md](../style/wgsl-style-guide.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../kernel-testing-design.md](../kernel-testing-design.md)"}

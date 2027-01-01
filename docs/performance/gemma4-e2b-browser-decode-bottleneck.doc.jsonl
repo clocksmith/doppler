@@ -1,0 +1,360 @@
+{"type":"document","version":1,"sha256":"1469577df9cfc26761bcf78418662b68a24ecb5a589a4d605a51010caef20a17","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Gemma 4 E2B Browser Decode Bottleneck"}
+{"type":"break"}
+{"type":"text","text":"**Status:** 2026-04-16. The `gpuResidentOverrides` fix from 2026-04-15 is"}
+{"type":"text","text":"shipped (commit `c3e137f`), fires correctly on Apple M3 browser, and"}
+{"type":"text","text":"`embed_tokens.weight` is now GPU-resident — but the decode gap vs TJS"}
+{"type":"text","text":"**did not close**. The earlier root-cause analysis was wrong. See"}
+{"type":"text","text":"[Corrected diagnosis](#corrected-diagnosis-2026-04-16) below for the actual"}
+{"type":"text","text":"bottleneck."}
+{"type":"break"}
+{"type":"text","text":"**Scope:** why `batched-gpu` decode of Gemma 4 E2B on Apple M3 browser is"}
+{"type":"text","text":"~11 tok/s (vs TJS ~28.5 tok/s) regardless of `batchSize` /"}
+{"type":"text","text":"`readbackInterval`, despite the `rollingIds` fix unblocking the batched path"}
+{"type":"text","text":"and the `gpuResidentOverrides` fix moving `embed_tokens.weight` to GPU."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"The evidence"}
+{"type":"break"}
+{"type":"field","key":"Retained post-fix receipt","space":" ","value":"[`compare-goal1.stdout`](https://github.com/clocksmith/doppler/blob/99b6fc24245c92d813c89950a0d2a3e38f705448/compare-goal1.stdout)"}
+{"type":"text","text":"(2026-04-16T00:27:34Z, Apple M3, the manifest-owned throughput path with"}
+{"type":"text","text":"`gpuResidentOverrides` active). The corresponding pre-fix receipt is"}
+{"type":"text","text":"preserved in git history at commit"}
+{"type":"text","text":"[`03cfa78`](https://github.com/clocksmith/doppler/commit/03cfa7836de55745e5cfbd79d4629d9553def349)"}
+{"type":"text","text":"(`git show 3e1a6f9:compare-goal1.stdout`). Recover the post-fix receipt with"}
+{"type":"text","text":"`git show 0ce2b380:compare-goal1.stdout`; it is no longer a working-tree file. Both captured on the same"}
+{"type":"text","text":"M3, same workload (`p064-d064-t0-k1`), tokenizerDelta P3 gating active."}
+{"type":"break"}
+{"type":"field","key":"Hardware","space":" ","value":"Apple M3 / darwin arm64 / Chromium (`apple-m3` Metal 3)."}
+{"type":"field","key":"Model","space":" ","value":"`gemma-4-e2b-it-q4k-ehf16-af32` (RDRR q4k/ehf16/af32)."}
+{"type":"field","key":"Workload","space":" ","value":"`p064-d064-t0-k1`, 2 timed runs, warmup 1, greedy decode."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Two points in batch-size space, ~identical throughput"}
+{"type":"break"}
+{"type":"columns","cells":[" Decode profile "," batchSize "," readbackInterval "," decodeMode "," decode tok/s "]}
+{"type":"alignment","cells":[" --- "," ---: "," ---: "," --- "," ---: "]}
+{"type":"row","cells":[" `parity` (warm compute/parity) "," 1 "," 1 "," `single-token` "," 10.72 "]}
+{"type":"row","cells":[" `throughput` (warm compute/throughput) "," 8 "," 8 "," `batched-gpu` "," 11.13 "]}
+{"type":"break"}
+{"type":"text","text":"The batched path is demonstrably live —"}
+{"type":"text","text":"`batchedForwardCalls.median: 16` for 64 decode tokens × 2 runs at batch=8,"}
+{"type":"text","text":"`unbatchedForwardCalls.median: 0`. Batching the forward passes is not the"}
+{"type":"text","text":"decode unlock — the gain from batch=1 → batch=8 is ~4%."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Per-phase breakdown at batch=8 / readback=8"}
+{"type":"break"}
+{"type":"text","text":"From `sections.compute.throughput.doppler.result.metrics.gpu` in the fresh"}
+{"type":"text","text":"receipt:"}
+{"type":"break"}
+{"type":"columns","cells":[" Metric "," Value "]}
+{"type":"alignment","cells":[" --- "," ---: "]}
+{"type":"row","cells":[" `decodeRecordMs` (actual GPU command record) "," **979.85 ms** "]}
+{"type":"row","cells":[" `decodeSubmitWaitMs` (queue submit stall) "," 4756.60 ms "]}
+{"type":"row","cells":[" `decodeReadbackWaitMs` (readback stall) "," 4768.35 ms "]}
+{"type":"row","cells":[" Total `decodeMs` "," 5750.65 ms "]}
+{"type":"break"}
+{"type":"text","text":"Interpretation:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"GPU actually doing compute: ~980 ms, i.e. **17%** of decode wall."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Submit wait ≈ readback wait ≈ total decode time. Both counters observe"}
+{"type":"text","text":"  the same GPU-completion fence; the two numbers are not two separate"}
+{"type":"text","text":"  ~4.7-second stalls, they are one ~4.7-second stall observed twice."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Per-batch wall: 5750 / 8 = **719 ms per 8-token batch**. Per-batch GPU"}
+{"type":"text","text":"  record: 980 / 8 = **122 ms**. The **~600 ms / batch** (83%) that is *not*"}
+{"type":"text","text":"  GPU compute is CPU↔GPU round-trip overhead per batch."}
+{"type":"break"}
+{"type":"field","key":"Per-token wall","space":" ","value":"~90 ms. Per-token GPU work: ~15 ms. Non-compute overhead"}
+{"type":"field","key":"per token","space":" ","value":"**~75 ms, ~83%**."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Node surface looks the same shape"}
+{"type":"break"}
+{"type":"text","text":"From the 2026-04-15 Node-surface bench (same model, batch=8/readback=8,"}
+{"type":"field","key":"1 run)","space":" ","value":"`decodeRecordMs ≈ 917 ms`, `decodeSubmitWaitMs ≈ 2893 ms`,"}
+{"type":"text","text":"`decodeReadbackWaitMs ≈ 2721 ms`, total decode ≈ 3831 ms,"}
+{"type":"text","text":"`decodeTokensPerSec ≈ 8.35`. GPU record is ~24% of decode; the rest is"}
+{"type":"text","text":"submit/readback wait. Same fence, slightly different absolute numbers."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Root cause — the embed_tokens fence"}
+{"type":"break"}
+{"type":"text","text":"Within the `batched-gpu` decode path, every batch must:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Sample 8 tokens on the GPU (`recordArgmax` at"}
+{"type":"text","text":"   `src/inference/pipelines/text/generator/generator-steps.js:1478`, already wired)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Read the sampled token IDs back to the CPU"}
+{"type":"text","text":"   (`readGpuTokenIdsForCpuEmbeddingGather` at"}
+{"type":"text","text":"   `src/inference/pipelines/text/embedding/embed.js:144`) **because**"}
+{"type":"text","text":"   `embed_tokens.weight` for Gemma 4 E2B is loaded as a CPU-resident"}
+{"type":"text","text":"   range-backed source."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Run the CPU embedding gather row-by-row using `loadRange` against the"}
+{"type":"text","text":"   OPFS-backed shard (8 sequential awaits per batch, ~24 KB per token at"}
+{"type":"text","text":"   F16, hidden=1536)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Write the gathered embedding rows back to the GPU."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Submit the next batch's forward pass."}
+{"type":"break"}
+{"type":"text","text":"Steps 2-5 are the per-batch CPU↔GPU sync. Even though `recordArgmax` lives"}
+{"type":"text","text":"entirely on the GPU, the *next* batch's input embedding lookup forces a hop"}
+{"type":"text","text":"back to the CPU and back, because the embedding table is not on the GPU."}
+{"type":"text","text":"Batching just amortizes that fence over more tokens — it does not eliminate"}
+{"type":"text","text":"it."}
+{"type":"break"}
+{"type":"text","text":"This explains:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Batch=1 and batch=8 producing the same throughput: the per-batch"}
+{"type":"text","text":"  round-trip cost is the bottleneck, so enlarging the batch reduces the"}
+{"type":"text","text":"  *number* of round trips but not their wall."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeSubmitWaitMs ≈ decodeReadbackWaitMs`: both counters observe the"}
+{"type":"text","text":"  same GPU-completion event from different sides."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeRecordMs` being only ~17% of decode wall."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Why is `embed_tokens.weight` CPU-resident?"}
+{"type":"break"}
+{"type":"text","text":"`embed_tokens.weight` is `[262144, 1536] F16` ≈ 768 MB"}
+{"type":"text","text":"(`models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json:8991`). It hits"}
+{"type":"text","text":"one of the three branches in `shouldUseRangeBackedEmbeddingSource()` at"}
+{"type":"text","text":"`src/loader/embedding-loader.js:65`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"F16 source on a device without shader-f16."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"The tensor location has a `sourceTransform` and `loadShardRange` is"}
+{"type":"text","text":"   available, which defers full materialization."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`shouldStreamLargeWeight()` returns true because the estimated weight"}
+{"type":"text","text":"   bytes exceed `maxBufferSize × safetyRatio`."}
+{"type":"break"}
+{"type":"text","text":"Diagnostic logging now distinguishes which branch fires for any given"}
+{"type":"text","text":"embedding (added 2026-04-15). On Apple M3 with shader-f16 enabled, the"}
+{"type":"text","text":"third branch is the most likely cause given the ~768 MB size and the"}
+{"type":"text","text":"default 0.9 safety ratio."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What the fix is *not*"}
+{"type":"break"}
+{"type":"text","text":"**Not** tuning `batchSize`. The data already covers 1 and 8; neither helps."}
+{"type":"text","text":"Larger batches reduce round-trip count linearly but leave the per-round-trip"}
+{"type":"text","text":"cost unchanged."}
+{"type":"break"}
+{"type":"text","text":"**Not** moving sampling to GPU. The on-GPU sampler"}
+{"type":"text","text":"(`recordArgmax` / `recordGPUSample` in `src/gpu/kernels/sample.js`,"}
+{"type":"text","text":"dispatched from `src/inference/pipelines/text/generator/generator-steps.js` lines"}
+{"type":"text","text":"~649 and 1478) **already ships** in both the single-token fused path and"}
+{"type":"text","text":"the batched `generateNTokensGPU` path. Only 4 bytes of token IDs are read"}
+{"type":"text","text":"back per batch — sampling is not the fence."}
+{"type":"break"}
+{"type":"text","text":"**Not** another round of the `generator-steps.js` `rollingIds` path. That"}
+{"type":"text","text":"was a correctness fix that unblocked `batched-gpu` mode; the commit message"}
+{"type":"text","text":"already said so."}
+{"type":"break"}
+{"type":"text","text":"**Not** switching to a different kernel path for attention/MLP. The compute"}
+{"type":"text","text":"budget is already under 20% of decode wall. A 2× faster kernel would save"}
+{"type":"text","text":"~490 ms out of 5750 ms — not enough to catch TJS's ~2160 ms decode wall for"}
+{"type":"text","text":"the same 64 tokens."}
+{"type":"break"}
+{"type":"text","text":"**Not** a runtime-preset-owned PLE materialization choice. The shipped Gemma"}
+{"type":"text","text":"4 E2B base fast path uses `session.perLayerInputs.materialization:"}
+{"type":"text","text":"\"gpu-split-tables\"`, but that setting is owned by the conversion config and"}
+{"type":"text","text":"manifest. Generic runtime profiles should not carry Gemma-specific"}
+{"type":"text","text":"materialization overrides. The receipt confirms the important runtime"}
+{"type":"field","key":"property","space":" ","value":"`decodeMode: \"batched-gpu\"`, `batchedForwardCalls=16`,"}
+{"type":"text","text":"`unbatchedForwardCalls=0`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"The fix that landed (2026-04-15)"}
+{"type":"break"}
+{"type":"text","text":"A new inference config field"}
+{"type":"text","text":"`largeWeights.gpuResidentOverrides` (string array | null) lets a converted"}
+{"type":"text","text":"artifact force specific weights to GPU residency, bypassing the size-threshold"}
+{"type":"text","text":"check in `shouldStreamLargeWeight`. Gemma 4 E2B conversion configs and"}
+{"type":"text","text":"manifests now set:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"\"largeWeights\": {"}
+{"type":"code","text":"  \"gpuResidentOverrides\": ["}
+{"type":"code","text":"    \"model.language_model.embed_tokens.weight\""}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"This routes `embed_tokens.weight` through the GPU `recordGather` /"}
+{"type":"text","text":"`runGather` path at `src/inference/pipelines/text/embedding/embed.js:309-336` instead"}
+{"type":"text","text":"of the CPU `readGpuTokenIdsForCpuEmbeddingGather` branch. Token IDs stay on"}
+{"type":"text","text":"the GPU; no per-batch CPU↔GPU sync is needed for the embedding lookup."}
+{"type":"break"}
+{"type":"text","text":"Schema and contract:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/runtime/doppler.schema.js` —"}
+{"type":"text","text":"  `DEFAULT_LARGE_WEIGHT_CONFIG.gpuResidentOverrides: null`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/runtime/doppler.schema.d.ts` —"}
+{"type":"text","text":"  `LargeWeightConfigSchema.gpuResidentOverrides: string[] | null`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/loader/manifest-config.js` `shouldStreamLargeWeight()` checks the"}
+{"type":"text","text":"  override list before the size estimate"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/loader/embedding-loader.js`"}
+{"type":"text","text":"  `shouldUseRangeBackedEmbeddingSource()` — diagnostic logs for each"}
+{"type":"text","text":"  residency branch"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/conversion/gemma4/gemma-4-e2b-it-q4k-ehf16-af32.json` —"}
+{"type":"text","text":"  override populated for converted artifacts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json` — local"}
+{"type":"text","text":"  manifest mirrors the converted artifact contract"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Contract tests:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`tests/config/runtime-large-weights-defaults-contract.test.js`"}
+{"type":"text","text":"    (default + override merge)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`tests/loader/should-stream-large-weight-overrides.test.js` (behavior)"}
+{"type":"break"}
+{"type":"field","key":"Memory cost","space":" ","value":"~768 MB extra GPU. Gemma 4 E2B currently uses ~5.15 GB on M3,"}
+{"type":"text","text":"so the M3 budget fits."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Corrected diagnosis (2026-04-16)"}
+{"type":"break"}
+{"type":"text","text":"The 2026-04-15 root-cause analysis — that `decodeSubmitWaitMs` represents"}
+{"type":"text","text":"per-batch CPU↔GPU round trips caused by CPU-resident `embed_tokens.weight`"}
+{"type":"text","text":"— was **wrong**. Post-fix validation on the same M3 proves it."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"What the M3 validation actually showed"}
+{"type":"break"}
+{"type":"text","text":"Running the canonical compare on the same hardware with"}
+{"type":"text","text":"the manifest-owned throughput path loading correctly:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Loader logs confirm the override fires:"}
+{"type":"text","text":"  `[Loader] Embedding weight \"model.language_model.embed_tokens.weight\" forced GPU-resident via runtime.inference.largeWeights.gpuResidentOverrides.`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Total GPU memory after load: **6.16 GB** (up from ~5.15 GB pre-fix — the"}
+{"type":"text","text":"  +768 MB lands where expected: on the GPU side of `embed_tokens.weight`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`isWeightBuffer=true` for the embedding, so the CPU gather branch at"}
+{"type":"text","text":"  `embed.js:144` (`readGpuTokenIdsForCpuEmbeddingGather`) no longer fires."}
+{"type":"break"}
+{"type":"text","text":"Yet the decode metrics barely moved:"}
+{"type":"break"}
+{"type":"columns","cells":[" Metric (throughput, median) "," Pre-fix "," Post-fix "," Δ "]}
+{"type":"alignment","cells":[" --- "," ---: "," ---: "," ---: "]}
+{"type":"row","cells":[" decode tok/s "," 11.13 "," **11.56** "," +3.9% "]}
+{"type":"row","cells":[" decodeRecordMs "," 979.85 "," 1030.70 "," +5.2% "]}
+{"type":"row","cells":[" decodeSubmitWaitMs "," 4756.60 "," **4477.15** "," -5.9% "]}
+{"type":"row","cells":[" decodeReadbackWaitMs "," 4768.35 "," 4499.95 "," -5.6% "]}
+{"type":"row","cells":[" total decodeMs "," 5750.65 "," 5534.20 "," -3.8% "]}
+{"type":"row","cells":[" TJS tok/s (same run) "," 29.60 "," 28.46 "," — "]}
+{"type":"break"}
+{"type":"text","text":"The same shape under parity (batch=1): **10.72 → 11.24** (+4.9%)."}
+{"type":"break"}
+{"type":"text","text":"That is **within-noise on a single receipt** and nowhere near closing a"}
+{"type":"text","text":"2.6× gap. Whatever the fence is, moving the main embedding table to the"}
+{"type":"text","text":"GPU did not touch it."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Why the old interpretation was wrong"}
+{"type":"break"}
+{"type":"text","text":"`decodeSubmitWaitMs` does not measure \"per-batch CPU↔GPU round-trip"}
+{"type":"text","text":"overhead.\" It measures **wall time from `recorder.submit()` until the"}
+{"type":"text","text":"submit-latency callback fires**, i.e. how long the GPU actually takes to"}
+{"type":"text","text":"drain the submitted command list. `decodeRecordMs` is the CPU-side time"}
+{"type":"text","text":"spent *building* the command encoder before the submit. The two together"}
+{"type":"text","text":"with `decodeReadbackWaitMs` approximate total decode wall:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeRecordMs` ≈ CPU encoding time (small, ~17–19% of wall)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeSubmitWaitMs` ≈ GPU execution wall time (large, ~81–83% of wall)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeReadbackWaitMs` ≈ wall from submit to readback mapAsync resolving"}
+{"type":"text","text":"  (reports ~the same number as submit wait on M3; they are observing the"}
+{"type":"text","text":"  same GPU-completion fence from two sides, plus a small readback tail)"}
+{"type":"break"}
+{"type":"text","text":"The correct interpretation of the per-batch breakdown is:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Post-fix, one timed run decodes 64 tokens in 8 batches (5534.20 ms total"}
+{"type":"text","text":"  `decodeMs`, consistent with 11.56 tok/s). Per batch of 8 tokens at"}
+{"type":"text","text":"  batch=8/readback=8: ~690 ms wall, ~130 ms CPU encoding, ~560 ms GPU"}
+{"type":"text","text":"  executing the recorded command list."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Per token: ~87 ms (1000 / 11.56 tok/s), of which ~70 ms is GPU execution."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"TJS on the same hardware does ~35 ms per token end-to-end (28.46 tok/s)."}
+{"type":"break"}
+{"type":"text","text":"So Doppler's GPU execution alone takes **roughly 2× TJS's complete per-token"}
+{"type":"text","text":"time** (~70 ms vs ~35 ms), and its end-to-end decode is ~2.5× slower. That"}
+{"type":"text","text":"is a kernel/plan issue, not a CPU round-trip issue."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"What the override is still good for"}
+{"type":"break"}
+{"type":"text","text":"Keep it. Without `gpuResidentOverrides`, Doppler's CPU gather branch in"}
+{"type":"text","text":"`embed.js:144` fires for every decode step, and decode mode is forced"}
+{"type":"text","text":"through `generateNTokensGPUStepwiseRangeBackedPle` whenever it runs out of"}
+{"type":"text","text":"hot-vocabulary cache hits. The override is a *prerequisite* for any"}
+{"type":"text","text":"GPU-resident batched decode path on models with ≥ ~400 MB embeddings, and"}
+{"type":"text","text":"the browser behavior breaks in a different and worse way without it. What"}
+{"type":"text","text":"the override is *not* is a TJS-parity unlock for Gemma 4 E2B on its own."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Where the real decode time is going"}
+{"type":"break"}
+{"type":"text","text":"The browser kernel-select log for this run shows:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"matmul variant=f16w_f32a reason=path_override"}
+{"type":"code","text":"matmul variant=gemv_subgroup_multicol reason=path_override"}
+{"type":"code","text":"matmul variant=gemv_subgroup_vec4 reason=path_override"}
+{"type":"code","text":"matmul variant=gemv_subgroup reason=gemv"}
+{"type":"code","text":"attention variant=decode_online_f16kv reason=path_override:subgroup"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Both the matmul and attention paths are running with **f32 activations**"}
+{"type":"text","text":"(`f16w_f32a` and `_f16kv`). That doubles the activation memory bandwidth"}
+{"type":"text","text":"relative to an `f16`-activation plan. `src/config/transforms/execution-graph-transforms.js:114`"}
+{"type":"field","key":"is explicit about it","space":" ","value":"attention variants whose file name contains"}
+{"type":"text","text":"`_f16kv` resolve to `precision.activationDtype = 'f32'`; only variants"}
+{"type":"text","text":"whose file name contains pure `_f16` resolve to f16 activations. Gemma 4"}
+{"type":"text","text":"E2B is locked to the `_f16kv` attention family by the current kernel-path"}
+{"type":"text","text":"selection."}
+{"type":"break"}
+{"type":"text","text":"Pure-f16 attention WGSL kernels already exist in"}
+{"type":"text","text":"`src/gpu/kernels/attention/` (`attention_decode_online_f16.wgsl`,"}
+{"type":"text","text":"`attention_small_f16.wgsl`, `attention_streaming_f16.wgsl`) — they are"}
+{"type":"text","text":"wired and used for Gemma 2 / Gemma 3 on the `_f16a` family of execution"}
+{"type":"text","text":"graphs. This older note previously referenced the removed runtime"}
+{"type":"text","text":"kernel-profile directory; new work must use execution-v1 graphs and inline"}
+{"type":"text","text":"execution-v1-derived runtime overrides. Gemma 4 E2B has no equivalent"}
+{"type":"text","text":"pure-f16 execution path yet."}
+{"type":"break"}
+{"type":"text","text":"That is the concrete path forward for closing the gap."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Optimization follow-up"}
+{"type":"break"}
+{"type":"text","text":"Forward-looking candidates are consolidated in"}
+{"type":"text","text":"[Potential Doppler optimizations](potential-optimizations.md#kernel-opportunities-merged-from-earlier-investigations)."}
+{"type":"text","text":"The historical F16 proposal requires fresh numerical and full-model qualification;"}
+{"type":"text","text":"its estimated gain was not a measured result. Preserve the corrected attribution"}
+{"type":"text","text":"and retained receipts above when selecting the next experiment."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claim implications"}
+{"type":"break"}
+{"type":"text","text":"The public tok/s claim for Gemma 4 E2B must remain anchored to the"}
+{"type":"text","text":"cold-load advantage; see"}
+{"type":"text","text":"[`docs/model-support-matrix.md`](../model-support-matrix.md) and the README"}
+{"type":"text","text":"summary for the current phrasing. Cold load is also noisy between runs"}
+{"type":"text","text":"(2.5× in one receipt, 1.83× in another) and should be re-measured and"}
+{"type":"text","text":"medianed across several runs before being cited."}
+{"type":"break"}
+{"type":"text","text":"A decode-speed claim is not available yet. The pre-fix claim \"Doppler ~11"}
+{"type":"text","text":"vs TJS ~29\" remains the honest post-fix picture: 11.56 vs 28.46 on M3 with"}
+{"type":"text","text":"the override active. Do not promote this."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"LiteRT/TFLite lane status (2026-04-15)"}
+{"type":"break"}
+{"type":"text","text":"The stronger \"Doppler LiteRT beats both RDRR and TJS ONNX\" claim is"}
+{"type":"text","text":"**unsupported until reference data exists**."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The Gemma 4 E2B `.task` (`gemma-4-E2B-it-web.task`) PLE scale-companion"}
+{"type":"text","text":"  layout is partially understood: the `_quantized_scale` bytes appear to be"}
+{"type":"text","text":"  packed F32 row-scales (one F32 per row, 262144 rows per layer) stored"}
+{"type":"text","text":"  inside a UINT8 tensor container. A local experiment that auto-detected"}
+{"type":"text","text":"  this and bypassed the UINT8 affine-dequant gate *did* load the model"}
+{"type":"text","text":"  end-to-end and ran prefill+decode to completion."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**But real inference produced incoherent output** across two prompts:"}
+{"type":"text","text":"  `\"Hello\"` → `\"蔗izmiFCO🥥\"`, `\"The color of the sky is\"` →"}
+{"type":"text","text":"  `\"Цена性别砾 लोहा\"`. Both outputs bias toward high-vocabulary-ID"}
+{"type":"text","text":"  characters, the signature of a dequant whose magnitude is wrong or"}
+{"type":"text","text":"  whose sign/axis convention is mismatched."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The pre-existing `resolveScale` absolute-vs-local row offset bug that"}
+{"type":"text","text":"  fell out of that experiment is real and worth keeping. Commit"}
+{"type":"text","text":"  `8f222a8` ships it in isolation."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The PLE auto-detection itself is **not committed**. Landing more"}
+{"type":"text","text":"  heuristics without a reference would violate Doppler's"}
+{"type":"text","text":"  config-first/runtime-contract rules because it can silently produce"}
+{"type":"text","text":"  plausible-but-wrong tokens — the worst possible regression surface."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Performance was also unusable in that loads-but-wrong state:"}
+{"type":"text","text":"  `decodeTokensPerSec: 0.04` on Node surface, ~25 seconds per token."}
+{"type":"break"}
+{"type":"text","text":"**What unblocks the lane:** either (a) ground-truth F16 intermediate"}
+{"type":"text","text":"values from a reference LiteRT-LM runner for the same `.task` file and"}
+{"type":"text","text":"the same prompt, diffed against Doppler's intermediates at the first"}
+{"type":"text","text":"point of divergence, or (b) a published LiteRT-LM packing spec that"}
+{"type":"text","text":"names the PLE scale-companion convention so Doppler's dequant rules can"}
+{"type":"text","text":"be written from the spec instead of guessed."}
+{"type":"break"}
+{"type":"text","text":"Until one of those is in hand, the LiteRT lane stays experimental and"}
+{"type":"text","text":"non-claimable."}

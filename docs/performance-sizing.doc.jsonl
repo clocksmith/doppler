@@ -1,0 +1,89 @@
+{"type":"document","version":1,"sha256":"a53143dd2fe5df76f22516d59bc28a5119cc891c8e2cc61e5f0ccddbeb44126d","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Performance and Sizing"}
+{"type":"break"}
+{"type":"text","text":"This document is the canonical place for hardware sizing, memory planning, and performance expectations."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hardware tiers"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Tier 1: Unified memory"}
+{"type":"break"}
+{"type":"text","text":"Examples:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Apple Silicon (16GB+)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Snapdragon X Elite"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"future large-memory APUs"}
+{"type":"break"}
+{"type":"text","text":"Typical characteristics:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`subgroups`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`shader-f16`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"high effective memory bandwidth for large models"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Tier 2: Discrete GPU"}
+{"type":"break"}
+{"type":"text","text":"Examples:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RTX 3090/4090"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RTX 4080"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"RX 7900 XTX"}
+{"type":"break"}
+{"type":"text","text":"Typical characteristics:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"dedicated VRAM"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"good large-model support depending on quantization"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Tier 3: Basic WebGPU"}
+{"type":"break"}
+{"type":"text","text":"Examples:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"entry-level integrated graphics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"older mid-range desktop GPUs"}
+{"type":"break"}
+{"type":"text","text":"Typical characteristics:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"smaller buffer limits"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"weaker throughput"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"smaller viable model set"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Approximate model memory"}
+{"type":"break"}
+{"type":"columns","cells":[" Model class "," Typical quantization "," Approx memory "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" 1B "," Q4_K "," ~1.2 GB "]}
+{"type":"row","cells":[" 4B "," Q4_K "," ~2.8 GB "]}
+{"type":"row","cells":[" 12B "," Q4_K "," ~7.5 GB "]}
+{"type":"row","cells":[" 27B "," Q4_K "," ~16 GB "]}
+{"type":"break"}
+{"type":"text","text":"These are planning numbers, not strict guarantees."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Memory formula"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"VRAM = (params_in_billions * bits_per_weight / 8) + kv_cache + activations"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Quick approximations:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"Q4_K: VRAM_GB ~= params_B * 0.56 + 0.5"}
+{"type":"code","text":"Q8:   VRAM_GB ~= params_B * 1.00 + 0.5"}
+{"type":"code","text":"F16:  VRAM_GB ~= params_B * 2.00 + 0.5"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Performance expectations"}
+{"type":"break"}
+{"type":"text","text":"Token speed and TTFT depend on:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model size and quantization"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"workload shape (prefill/decode)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"runtime config (`batchSize`, readback cadence)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser and driver stack"}
+{"type":"break"}
+{"type":"text","text":"For claimable comparisons, use the benchmark flow in [benchmark-methodology.md](benchmark-methodology.md) and [../benchmarks/vendors/README.md](../benchmarks/vendors/README.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Browser capability checks"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const adapter = await navigator.gpu.requestAdapter();"}
+{"type":"code","text":"const device = await adapter.requestDevice();"}
+{"type":"code","text":"console.log('Max buffer size:', device.limits.maxBufferSize);"}
+{"type":"code","text":"console.log('Max storage buffer:', device.limits.maxStorageBufferBindingSize);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Setup workflow: [getting-started.md](getting-started.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Operations troubleshooting: [operations.md](operations.md)"}

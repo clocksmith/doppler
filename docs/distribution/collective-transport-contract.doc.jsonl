@@ -1,0 +1,137 @@
+{"type":"document","version":1,"sha256":"3239546c65d2397b1a265184c600abe16dd5508b7dca4c82d18d678602499fd7","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Collective Transport Contract (`distribution.collectives`) v1"}
+{"type":"break"}
+{"type":"text","text":"Contract for distributed collectives layered above shard delivery."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"This contract governs cross-peer collective payload exchange for:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"all-reduce"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"all-gather"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reduce-scatter"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"all-to-all"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stage-to-stage tensor transfer"}
+{"type":"break"}
+{"type":"text","text":"It is distinct from shard delivery:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shard delivery fetches canonical artifact bytes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"collective transport moves request-local execution state"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Contract version"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"file/runtime contract version: `1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"unsupported versions fail closed"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Exactness classes"}
+{"type":"break"}
+{"type":"text","text":"Each collective step must declare an exactness class. The canonical definitions,"}
+{"type":"text","text":"phase restrictions and parity rules are in the"}
+{"type":"text","text":"[execution contract](execution-contract.md#collective-exactness-classes)."}
+{"type":"break"}
+{"type":"text","text":"For `algorithm-exact`, the step serializes its declared reduction schedule as"}
+{"type":"text","text":"`reductionOrder`, `treeShape` (or equivalent topology), and `accumDtype`. These"}
+{"type":"text","text":"wire fields implement the execution contract; they do not define a separate"}
+{"type":"text","text":"exactness policy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Step declaration"}
+{"type":"break"}
+{"type":"text","text":"Example:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"step\": \"layer.7.attn.out.allreduce\","}
+{"type":"code","text":"  \"distributedOp\": \"all_reduce\","}
+{"type":"code","text":"  \"exactness\": {"}
+{"type":"code","text":"    \"class\": \"algorithm-exact\","}
+{"type":"code","text":"    \"reductionOrder\": \"declared-tree\","}
+{"type":"code","text":"    \"treeShape\": \"binomial\","}
+{"type":"code","text":"    \"accumDtype\": \"f32\""}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Framing"}
+{"type":"break"}
+{"type":"text","text":"Every chunk carries:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"groupId\": \"attn-layer-7\","}
+{"type":"code","text":"  \"opId\": \"allreduce-42\","}
+{"type":"code","text":"  \"chunkIndex\": 0,"}
+{"type":"code","text":"  \"chunkCount\": 8,"}
+{"type":"code","text":"  \"payloadHash\": \"sha256:...\""}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ordering is strict per `(groupId, opId)`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"out-of-order chunks may be buffered only within the declared receive window"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"payload hash mismatch fails the collective attempt"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Chunk sizing"}
+{"type":"break"}
+{"type":"text","text":"Default:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`16 KiB`"}
+{"type":"break"}
+{"type":"text","text":"Why:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"conservative default for WebRTC SCTP effective MTU and buffering behavior"}
+{"type":"break"}
+{"type":"text","text":"Plans may override chunk size explicitly per collective."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Backpressure"}
+{"type":"break"}
+{"type":"text","text":"Collective channels are credit-based."}
+{"type":"break"}
+{"type":"text","text":"Required controls:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`maxInflightChunks`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`maxBufferedBytes`"}
+{"type":"break"}
+{"type":"text","text":"Overflow behavior:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"fail closed with `DOPPLER_COLLECTIVE_BUFFER_EXHAUSTED`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retransmit and timeout"}
+{"type":"break"}
+{"type":"text","text":"Transport loss:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"handled by the underlying reliable transport where available"}
+{"type":"break"}
+{"type":"text","text":"Collective-level failure:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stalled op times out at the collective layer"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stalled op may be replayed only under the declared recovery policy"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Cancellation"}
+{"type":"break"}
+{"type":"text","text":"Abort is group-wide:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"one collective abort propagates to every participant"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"wired through `AbortController`"}
+{"type":"break"}
+{"type":"text","text":"No peer may continue emitting chunks for an aborted `(groupId, opId)`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Memory limits"}
+{"type":"break"}
+{"type":"text","text":"Implementations must use bounded buffers:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"bounded send queue"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"bounded receive ring"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"bounded reorder window"}
+{"type":"break"}
+{"type":"text","text":"Unbounded buffering is not allowed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Error surface"}
+{"type":"break"}
+{"type":"text","text":"Minimum canonical errors:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTED_PLAN_STALE`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_COLLECTIVE_BUFFER_EXHAUSTED`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_COLLECTIVE_TIMEOUT`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_COLLECTIVE_ABORTED`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_COLLECTIVE_PAYLOAD_INVALID`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_COLLECTIVE_INTEGRITY_MISMATCH`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`DOPPLER_DISTRIBUTED_STAGE_UNRECOVERABLE`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recovery"}
+{"type":"break"}
+{"type":"text","text":"See [Recovery semantics](execution-contract.md#recovery-semantics)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related contracts"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[execution-contract.md](execution-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[p2p-transport-contract.md](p2p-transport-contract.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../rdrr-format.md](../rdrr-format.md)"}

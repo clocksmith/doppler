@@ -1,0 +1,54 @@
+{"type":"document","version":1,"sha256":"4442ee8a42063da569844084fc33091bb6d61a44e9ec09ba365eadaf3bd9c920","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a Sampling Strategy or Sampling Knob"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new sampling parameter or change how token selection works after logits are produced."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You need a new runtime sampling option such as an extra filter or penalty."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The change belongs in generation-time policy, not in model conversion."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Schema + runtime + tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/runtime/doppler.schema.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If the shared benchmark contract exposes the knob:"}
+{"type":"text","text":"  `src/config/schema/runtime/benchmark.schema.js` and `.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/sampling/sampling-config.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Tests for the new sampling behavior"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Add the field to the sparse runtime inference schema and declaration files."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Update any command or benchmark schema that needs to validate the new knob."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Implement the new behavior in `src/inference/pipelines/text/generator/sampling/sampling.js`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add tests that cover default behavior, non-default behavior, and edge cases."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`npm run test:unit`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run a debug pass with the new knob set to a non-default value and confirm the sampling behavior changes"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Putting the default in a checked-in config asset instead of the runtime schema."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Changing benchmark-visible sampling semantics without updating the shared benchmark contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Mutating the filtering order in a way that silently changes top-k or top-p behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting deterministic cases such as `temperature = 0`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[07-manifest-runtime-field.md](07-manifest-runtime-field.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[12-command-surface.md](12-command-surface.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/runtime/doppler.schema.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/config/schema/runtime/benchmark.schema.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/sampling/sampling-config.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[../config.md](../config.md)"}

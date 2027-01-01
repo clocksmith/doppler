@@ -22,15 +22,15 @@ the changed system early; update an outdated guide when the design changes.
 
 | Guide | Scope |
 |-------|-------|
-| [General Style Guide](./general-style-guide.md) | Invariants quick-ref + architecture, language policy, file organization, naming |
-| [JavaScript Style Guide](./javascript-style-guide.md) | Invariants quick-ref + kernel wrappers, config-as-code, declaration-file workflow, rule maps |
-| [WGSL Style Guide](./wgsl-style-guide.md) | Shader structure, constants vs uniforms, bindings |
-| [Config Style Guide](./config-style-guide.md) | Config ownership, merge order, runtime boundaries |
-| [Command Interface Design Guide](./command-interface-design-guide.md) | Shared command schema, intent mapping, parity contract |
-| [Harness Interface Style Guide](./harness-style-guide.md) | Browser + CLI execution rules and config-only controls |
-| [Benchmark Style Guide](./benchmark-style-guide.md) | Benchmark harnesses, output schema, baselines |
-| [Model Naming](./model-naming.md) | Model ID characters, shape, the generated format suffix, and why a rename is a new identity |
-| [Emoji Policy](./emoji.md) | Strict no-emoji rule and the approved Unicode symbol set for status/log/doc output |
+| [General Style Guide](./general-style-guide.doc.jsonl) | Invariants quick-ref + architecture, language policy, file organization, naming |
+| [JavaScript Style Guide](./javascript-style-guide.doc.jsonl) | Invariants quick-ref + kernel wrappers, config-as-code, declaration-file workflow, rule maps |
+| [WGSL Style Guide](./wgsl-style-guide.doc.jsonl) | Shader structure, constants vs uniforms, bindings |
+| [Config Style Guide](./config-style-guide.doc.jsonl) | Config ownership, merge order, runtime boundaries |
+| [Command Interface Design Guide](./command-interface-design-guide.doc.jsonl) | Shared command schema, intent mapping, parity contract |
+| [Harness Interface Style Guide](./harness-style-guide.doc.jsonl) | Browser + CLI execution rules and config-only controls |
+| [Benchmark Style Guide](./benchmark-style-guide.doc.jsonl) | Benchmark harnesses, output schema, baselines |
+| [Model Naming](./model-naming.doc.jsonl) | Model ID characters, shape, the generated format suffix, and why a rename is a new identity |
+| [Emoji Policy](./emoji.doc.jsonl) | Strict no-emoji rule and the approved Unicode symbol set for status/log/doc output |
 
 Machine-owned source architecture, dependency exceptions, facade declarations,
 and legacy oversize extraction boundaries live in
@@ -38,17 +38,17 @@ and legacy oversize extraction boundaries live in
 move code across its boundaries, run `npm run source:architecture:check`.
 
 Shared rule ownership:
-- Cross-language naming/logging/testing policy is canonical in [General Style Guide](./general-style-guide.md).
-- Benchmark claim policy is canonical in [../benchmark-methodology.md](../benchmark-methodology.md).
+- Cross-language naming/logging/testing policy is canonical in [General Style Guide](./general-style-guide.doc.jsonl).
+- Benchmark claim policy is canonical in [../benchmark-methodology.doc.jsonl](../benchmark-methodology.doc.jsonl).
 - Execution-plane invariants appear as the Invariants quick-ref at the top of General; detailed sections live further down in the same guide.
 
 ## Quick Reference
 
-- Language policy (JavaScript with `.d.ts` declarations): [General: Language Policy](./general-style-guide.md#language-policy-javascript--declaration-files)
-- Invariants and config flow: [General: Invariants](./general-style-guide.md#invariants-quick-reference) and [JavaScript: Invariants](./javascript-style-guide.md#invariants-quick-reference)
-- Merge order: [Config: Merge Order](./config-style-guide.md#merge-order)
-- Benchmark contract and engine overlay: [Config: Benchmark Config Split](./config-style-guide.md#benchmark-config-split-required)
-- File, type, constant and enum-value naming: [General: Naming Conventions](./general-style-guide.md#naming-conventions)
+- Language policy (JavaScript with `.d.ts` declarations): [General: Language Policy](./general-style-guide.doc.jsonl#language-policy-javascript--declaration-files)
+- Invariants and config flow: [General: Invariants](./general-style-guide.doc.jsonl#invariants-quick-reference) and [JavaScript: Invariants](./javascript-style-guide.doc.jsonl#invariants-quick-reference)
+- Merge order: [Config: Merge Order](./config-style-guide.doc.jsonl#merge-order)
+- Benchmark contract and engine overlay: [Config: Benchmark Config Split](./config-style-guide.doc.jsonl#benchmark-config-split-required)
+- File, type, constant and enum-value naming: [General: Naming Conventions](./general-style-guide.doc.jsonl#naming-conventions)
 
 ## Executable coverage
 

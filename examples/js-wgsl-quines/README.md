@@ -227,7 +227,7 @@ compiler source P
 ```
 
 JS defaults to compiling P to its own JS. WGSL defaults to compiling P to its own
-WGSL. The WGSL `TARGET` override selects the output; [LANGUAGE.md](compiler/LANGUAGE.md)
+WGSL. The WGSL `TARGET` override selects the output; [LANGUAGE.md](compiler/LANGUAGE.doc.jsonl)
 is canonical for the API, `TARGET` values (including Wasm) and limits.
 
 Both backends also compile unrelated Fibonacci, factorial, text-output, branch,
@@ -313,7 +313,7 @@ backend templates and build the Sprout compiler. `compiler/compiler.sprout` is t
 with its generic emission templates as data. `compiler/assemble.js` assembles that
 text form. `tests/reference.js` independently interprets the numeric language.
 
-The Sprout language is specified in [LANGUAGE.md](compiler/LANGUAGE.md).
+The Sprout language is specified in [LANGUAGE.md](compiler/LANGUAGE.doc.jsonl).
 
 ## References
 
@@ -335,7 +335,7 @@ The compiler also emits an import-free Wasm binary. Generated Wasm contains dire
 native instructions, not a Sprout interpreter. Its embedded numeric source supplies
 quotation, just as it does for the two text backends. No descendant reads its
 source file, calls the builder, or embeds a precompiled compiler module. The JS API,
-byte output, Wasm memory layout and limits are in [LANGUAGE.md](compiler/LANGUAGE.md).
+byte output, Wasm memory layout and limits are in [LANGUAGE.md](compiler/LANGUAGE.doc.jsonl).
 
 `compiler/complexity.json` records instruction count, source sizes, deterministic
 gzip sizes (reference zlib level 9, reproduced by `compiler/zlib-gzip.js`), and

@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Electron release adapter",
+  "intro": "Component: `doppler.runtime-source.client.electron`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Client API](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Bind an Electron renderer to an eligible immutable Capsule while keeping durable update state and customer activation authority in the main process."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns the typed IPC contract, atomic release-state transitions, and renderer Capsule-session coordination.\n- Does not own hardware qualification, eligibility signing, customer activation authority, or tensor mathematics."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Electron main-process release state, renderer Capsule sessions, and their typed IPC boundary."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: verified release decisions, verified revocation snapshots, application-owned IPC authorization, customer activation digests, and Capsule references.\n- Output: durable current/previous/candidate state and renderer sessions opened only from a current usable Capsule."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Candidate installation never changes the active Capsule.\n- Eligibility and explicit customer authorization are both required for activation.\n- Rejected upgrades preserve the current and previous Capsules.\n- Expired or missing signed revocation state fails closed before a Capsule is opened.\n- IPC requires application authorization of the actual sender and detached request; an authorization digest alone grants no access.\n- Persisted revocation signatures are reverified under current trust; signed updates retain previously denied Capsule roots."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Electron release-state and renderer-adapter contract tests pass.\n- Evidence: [Electron client tests](../../../tests/client)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Owning Electron lifecycle, application deployment, customer updater policy, or production key custody."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

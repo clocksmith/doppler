@@ -1,0 +1,251 @@
+{"type":"document","version":1,"sha256":"b99b423039df695f338151c59dfa75573e148c97193ad85bd3a2cdb9240b52a2","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Benchmark Methodology"}
+{"type":"break"}
+{"type":"text","text":"Canonical policy for benchmark fairness and claim publication."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claim requirements"}
+{"type":"break"}
+{"type":"text","text":"Every claim must include:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"workload id"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"engine/version"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"cache/load mode"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"command used"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"artifact path(s)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical timing contract"}
+{"type":"break"}
+{"type":"text","text":"Required metrics:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`modelLoadMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`firstTokenMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`firstResponseMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`prefillMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`totalRunMs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeTokensPerSec`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`prefillTokensPerSec`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeMsPerTokenP50`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeMsPerTokenP95`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`decodeMsPerTokenP99`"}
+{"type":"break"}
+{"type":"text","text":"Backing implementation and scope distinction:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Canonical benchmark summary assembly lives in `src/tooling/browser-harness/benchmark-execution.js`, request-boundary timing in `src/tooling/browser-harness/request-timing.js`, decode bottleneck diagnostics in `src/tooling/browser-harness/timing-diagnostics.js`, and shared rate/percentile helpers in `src/debug/stats.js` (`computeRatePerSecond`, `computeSampleStats`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`result.metrics.decodeMsPerTokenP50/P95/P99` and `result.metrics.decodeTokensPerSec` summarize internal decode-loop run-level averages across timed runs (`stats.decodeTimeMs / decodeTokens`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`result.timing.decodeMsPerTokenP50/P95/P99` and `result.timing.decodeTokensPerSec` summarize request-level inter-token latencies (`tokenTimestamps[i] - tokenTimestamps[i - 1]`) and call-through-completion decode duration (`durationMs - firstTokenMs`). Compare those scopes separately rather than treating them as interchangeable."}
+{"type":"break"}
+{"type":"text","text":"Compare-artifact note:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cross-engine compare artifacts use apples-to-apples prompt metrics only:"}
+{"type":"text","text":"  `firstTokenMs` and `promptTokensPerSecToFirstToken`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Raw engine payloads may still include `prefillMs` and `prefillTokensPerSec`, but those stay engine-local unless the semantics are proven identical."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capability matrices and release-matrix compare summaries must be updated when the compare metric contract changes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Decode diagnostic intervals"}
+{"type":"break"}
+{"type":"text","text":"`decodeBottleneck.schemaVersion: 2` reports observed aggregate intervals, not a"}
+{"type":"text","text":"critical-path decomposition. Its compatibility field `dominant` identifies the"}
+{"type":"text","text":"largest observed interval; `bottleneckClass` is null and `attribution.status` is"}
+{"type":"text","text":"`unresolved`. Host recording can overlap GPU execution from earlier submissions."}
+{"type":"text","text":"Submit and readback waits also overlap, and timestamp coverage can be partial or"}
+{"type":"text","text":"perturb the measured path. GPU timestamp intervals can include scheduling and"}
+{"type":"text","text":"preemption; they are not isolated active-cycle measurements."}
+{"type":"break"}
+{"type":"text","text":"Do not add the reported shares or infer recoverable time from them. The maximum"}
+{"type":"text","text":"of aggregate submit/readback waits is a summary proxy, not their measured union."}
+{"type":"text","text":"`submitReadbackSlackMs`, `readbackUnattributedMs` and `residualMs` remain null:"}
+{"type":"text","text":"independently aggregated durations lack aligned intervals needed for subtraction."}
+{"type":"text","text":"Version 1 artifacts retain their historical values but cannot support those"}
+{"type":"text","text":"causal interpretations. Benchmark and comparison adapters use the same version 2"}
+{"type":"text","text":"calculation. Promotion still requires uninstrumented paired complete requests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fair comparison rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same model identity and quantization class, or explicit equivalence map"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same prompt/workload settings"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same sampling settings"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same hardware class/browser family for direct claims"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"same explicit load-mode contract for the compared lane"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"explicit disclosure of any deviation"}
+{"type":"break"}
+{"type":"text","text":"Product-engine note:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Best-available product comparisons may compare different artifact formats when"}
+{"type":"text","text":"  the artifact formats are the promoted path for each engine."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The receipt must state the format for each side, for example Doppler"}
+{"type":"text","text":"  RDRR/direct-source LiteRT vs Transformers.js ONNX/q4f16."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not describe a product-engine comparison as a format-identical kernel"}
+{"type":"text","text":"  comparison."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If exact greedy output parity is not required for a product-format throughput"}
+{"type":"text","text":"  lane, the checked-in compare profile must declare `outputParityPolicy` with"}
+{"type":"text","text":"  `requireMatch=false` and `matchMode=\"decode-valid\"`. The artifact remains a"}
+{"type":"text","text":"  throughput receipt only; it must not be cited as correctness-parity evidence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If one engine has no supported format lane, record that as a capability gap"}
+{"type":"text","text":"  and keep the paired speed claim scoped to the best available supported path."}
+{"type":"break"}
+{"type":"text","text":"LiteRT/TFLite note:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler direct-source `.tflite`, `.task`, and `.litertlm` support is an"}
+{"type":"text","text":"  experimental capability lane until promoted by a saved compare artifact and"}
+{"type":"text","text":"  the support matrix."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Transformers.js compare lanes currently support `onnx` and `safetensors`."}
+{"type":"text","text":"  LiteRT.js is a separate Google runtime, not a Transformers.js format lane."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A Doppler LiteRT result can support a product claim only when the artifact"}
+{"type":"text","text":"  proves browser execution, prompt parity, non-zero decode tokens, sane output,"}
+{"type":"text","text":"  and an explicit disclosure that Transformers.js is using its best available"}
+{"type":"text","text":"  ONNX/WebGPU path."}
+{"type":"break"}
+{"type":"text","text":"Prompt-target note:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Shared `prefillTokens` workload targets refer to actual model-input prompt tokens."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"When compare runners synthesize a prompt from `prefillTokens`, they must resolve it with the selected tokenizer first."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If either engine reports a different prompt-token count than the shared target, or the engines disagree on prompt-token count, the paired section is invalid."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Claimable compare checklist"}
+{"type":"break"}
+{"type":"text","text":"Before promoting a benchmark number into README copy, a chart, or any other"}
+{"type":"text","text":"claimable artifact:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Confirm the active artifact source is the one you intend to measure. Local"}
+{"type":"text","text":"   manifests and published HF artifacts can drift; do not assume a local fix is"}
+{"type":"text","text":"   reflected in a published compare lane until the compare artifact proves it."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Treat correctness as a gate, not a footnote. If compare output carries a"}
+{"type":"text","text":"   correctness mismatch, do not promote the number. Fix prompt parity first,"}
+{"type":"text","text":"   then decode parity, then performance."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Benchmark the real lane, not a debug surrogate. `f32/http` or investigation"}
+{"type":"text","text":"   profiles are not performance evidence for a warmed browser/OPFS compare lane."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Trace every human-facing claim to one saved JSON artifact and one"}
+{"type":"text","text":"   reproducible command."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"When a chart mixes legacy `warm` fixtures with newer `compute/parity`"}
+{"type":"text","text":"   fixtures, make that normalization explicit in the chart contract and lock it"}
+{"type":"text","text":"   with a test."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Parity vs throughput lanes"}
+{"type":"break"}
+{"type":"text","text":"Keep compare evidence in two explicit buckets:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Parity lane**: fairness-managed and claimable when correctness is clean."}
+{"type":"text","text":"   It may force single-token decode or disable engine-specific speculation when"}
+{"type":"text","text":"   that is needed for apples-to-apples semantics. Save it as a committed compare"}
+{"type":"text","text":"   fixture before treating it as benchmark truth."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Throughput lane**: tuning evidence for Doppler-favorable decode cadence or"}
+{"type":"text","text":"   phase-specific experiments. It is not automatically claimable, even when it"}
+{"type":"text","text":"   is faster."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Near-parity statistical protocol"}
+{"type":"break"}
+{"type":"text","text":"Use this protocol when a remaining decode difference may be smaller than normal"}
+{"type":"text","text":"GPU clock, thermal, browser, or scheduling variation:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Interleave engine samples as adjacent pairs. Do not run every Doppler sample"}
+{"type":"text","text":"   and then every challenger sample. Alternate which engine runs first when the"}
+{"type":"text","text":"   harness supports it, and record the order."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Collect at least 20 valid pairs. Use 512 to 1024 decode tokens per sample when"}
+{"type":"text","text":"   the model context allows it so fixed overhead and clock drift are a smaller"}
+{"type":"text","text":"   fraction of the measurement."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Keep the artifact, prompt tokens, sampling tuple, load mode, decode cadence,"}
+{"type":"text","text":"   browser, hardware, and power state fixed."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Require the configured output-parity gate on every pair. A faster mismatched"}
+{"type":"text","text":"   output is not a timing sample for the parity population."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Convert each engine's rate to per-token decode time and calculate the paired"}
+{"type":"text","text":"   difference for each adjacent pair."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Report the median and minimum per-token decode time for each engine, plus the"}
+{"type":"text","text":"   paired 95% confidence interval for the mean difference. The minimum is a"}
+{"type":"text","text":"   useful least-interrupted lower bound, but it does not replace the paired"}
+{"type":"text","text":"   interval or the median."}
+{"type":"break"}
+{"type":"text","text":"Interpret a difference as `Doppler ms/token - challenger ms/token`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an interval entirely below zero supports a Doppler decode win"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an interval entirely above zero supports a challenger decode win"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an interval crossing zero with an absolute median throughput difference below"}
+{"type":"text","text":"  0.5% is parity within measurement noise; stop tuning that lane"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"an interval crossing zero with a larger observed difference is inconclusive;"}
+{"type":"text","text":"  collect more evidence or isolate an uncontrolled factor"}
+{"type":"break"}
+{"type":"text","text":"Do not publish a point estimate as a win when this stopping rule says parity or"}
+{"type":"text","text":"inconclusive. Keep the raw paired samples and the summary artifact together."}
+{"type":"text","text":"If a statistically supported residual survives, compare encoded dispatch count"}
+{"type":"text","text":"and attention phase share before reopening projection math."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Compare runner contract"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Compare load mode must come from one explicit source:"}
+{"type":"text","text":"  `--load-mode`, or `benchmarks/vendors/compare-engines.config.json defaults`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Warm and cold defaults are config-owned. Runner code must not infer load mode from `cacheMode`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model-scoped Doppler tuning for compare lanes must be declared explicitly in"}
+{"type":"text","text":"  `benchmarks/vendors/compare-engines.config.json`, typically through"}
+{"type":"text","text":"  `dopplerRuntimeProfileByDecodeProfile`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model-scoped output-parity policy must be declared in"}
+{"type":"text","text":"  `benchmarks/vendors/compare-engines.config.json`. Runner code must not infer a"}
+{"type":"text","text":"  relaxed parity rule from model names or prose."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Compare-managed prompt, sampling, and decode-cadence fields must override any"}
+{"type":"text","text":"  model-scoped Doppler runtime profile values so the reported lane contract stays stable."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doppler compare artifacts must distinguish request-level cadence from resolved"}
+{"type":"text","text":"  execution-plan cadence. `runtimeMirror` records the runtime overlay, while the"}
+{"type":"text","text":"  top-level cadence fields and `executionPlan` record what actually executed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Canonical Transformers.js compare repo/dtype defaults come from `models/catalog.json` `vendorBenchmark.transformersjs`, not ad hoc runner fallbacks."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Benchmark-selected model registry lanes must cite their checked-in runtime"}
+{"type":"text","text":"  report, compare result, and SVG summary through `models/catalog.json`"}
+{"type":"text","text":"  `benchmarkEvidence`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Warm `opfs` lanes must fully prime the lazy generation path before the timed pass. A load-only warmup is not a valid warm-load comparison for models that fetch decoder assets on first token."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Browser-side claim lanes must not depend on live remote asset fetches when a staged local snapshot is required for stability. When the TJS model is staged locally, the compare contract should use `--tjs-local-model-path` so warm comparisons are reproducible."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A compare lane is claim-valid only when both engines finish under the same resolved contract."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If one engine fails, the artifact must mark the section as an invalid paired comparison instead of presenting it as a speed result."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Compare runners must not retry with different semantics inside the same reported lane."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Operator-mechanism evidence"}
+{"type":"break"}
+{"type":"text","text":"Operator ablations may compare different dispatch counts when fusion is the"}
+{"type":"text","text":"declared treatment. They must preserve the mathematical workload, input bytes,"}
+{"type":"text","text":"output coverage, numerical error budget, and all non-treatment axes. Submission"}
+{"type":"text","text":"ablations preserve the complete shader graph and change only submission grouping."}
+{"type":"text","text":"Do not require identical dispatch counts for a fusion experiment, and do not"}
+{"type":"text","text":"interpret different mathematical work as fusion."}
+{"type":"break"}
+{"type":"text","text":"Predeclare shapes, sample counts, hypotheses, meaningful-effect threshold, and"}
+{"type":"text","text":"multiple-comparison correction. Alternate adjacent A/B and B/A pairs. Keep all"}
+{"type":"text","text":"valid latency observations, including stalls; failures stop qualification rather"}
+{"type":"text","text":"than being replaced with new favorable samples. Report empirical tails with"}
+{"type":"text","text":"their sample count, not as a tail-latency service guarantee."}
+{"type":"break"}
+{"type":"text","text":"Every timed output must pass an independent numerical oracle and complete-write"}
+{"type":"text","text":"checks. Negative controls must demonstrate rejection of wrong, missing, and"}
+{"type":"text","text":"non-finite output. CPU/GPU references share the input contract, not generated"}
+{"type":"text","text":"expected answers. Profiling observations are separate from primary wall-clock"}
+{"type":"text","text":"timings. Requested capabilities and actual adapter identity remain distinct."}
+{"type":"break"}
+{"type":"text","text":"A controlled fixture proves only that fixture on its recorded environment."}
+{"type":"text","text":"Production promotion still requires the existing model, boundary, neighboring"}
+{"type":"text","text":"workload, and vendor comparison gates. Synthetic timings cannot select production"}
+{"type":"text","text":"kernels. See [`compute/README.md`](../benchmarks/compute/README.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tooling references"}
+{"type":"break"}
+{"type":"text","text":"Registry and runner behavior are canonical in"}
+{"type":"text","text":"[../benchmarks/vendors/README.md](../benchmarks/vendors/README.md)."}
+{"type":"text","text":"Implementation conventions are in"}
+{"type":"text","text":"[style/benchmark-style-guide.md](style/benchmark-style-guide.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Generation request timing (2026-10-17)"}
+{"type":"break"}
+{"type":"text","text":"The Doppler and Transformers.js comparison uses `timing.scope ="}
+{"type":"text","text":"\"generation-call-through-completion\"`: start immediately before invoking"}
+{"type":"text","text":"generation, first token at the token callback, and completion after generation"}
+{"type":"text","text":"returns. Tokenization inside generation and post-token cleanup remain included."}
+{"type":"text","text":"Decode throughput counts generated token IDs after the first token, divided by"}
+{"type":"text","text":"completion minus first-token time. Inter-token percentiles measure callback"}
+{"type":"text","text":"arrival gaps; burst delivery can have zero gaps and long tails. They are not"}
+{"type":"text","text":"per-kernel latencies. Doppler's internal phase and GPU counters remain under"}
+{"type":"text","text":"`metrics`; `metrics.requestTiming` retains the application timing samples."}
+{"type":"break"}
+{"type":"text","text":"Benchmark statistics default to `shared.benchmark.stats.outlierPolicy = \"none\"`."}
+{"type":"text","text":"Diagnostic IQR summaries are opt-in and rejected by `compare-engines`. Warmup"}
+{"type":"text","text":"samples stay excluded; timed stalls stay included. Invalid or missing timing"}
+{"type":"text","text":"samples cannot pass the comparison. The shared diagnostic statistics primitive"}
+{"type":"text","text":"retains its existing IQR default for non-benchmark callers."}
+{"type":"break"}
+{"type":"text","text":"A warm run reuses the loaded engine for its declared warmups and timed requests."}
+{"type":"text","text":"Each request starts with fresh sequence state; this does not measure a reused"}
+{"type":"text","text":"prompt/KV prefix. Loading, warm first-token time, internal prefill, and decode"}
+{"type":"text","text":"remain separate. Use `--warm-engine-order doppler-first` and"}
+{"type":"text","text":"`--warm-engine-order transformersjs-first` on alternating adjacent comparison"}
+{"type":"text","text":"sessions. The chosen order is retained in `methodology.warmEngineOrder`. This"}
+{"type":"text","text":"controls session order; it does not interleave samples between two resident"}
+{"type":"text","text":"engines. Existing cold/compute sections retain their fixed order."}
+{"type":"break"}
+{"type":"text","text":"See [the retained harness audit](../reports/warm-fairness-20261017/README.md)."}

@@ -1,0 +1,169 @@
+{"type":"document","version":1,"sha256":"12889bca5f1f28f18267e24f5981d79153be2d059cc86ef3fa59f73bc3080e95","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Bounded mapped expert upload cache"}
+{"type":"break"}
+{"type":"text","text":"`MappedExpertUploadCache` owns immutable GPUBuffer upload sources. It does not"}
+{"type":"text","text":"read files, authenticate bytes, select model identities, or change inference"}
+{"type":"text","text":"arithmetic. The caller must use keys bound to the authenticated model/index and"}
+{"type":"text","text":"expert layout and supply complete authenticated bytes. No default runtime path"}
+{"type":"text","text":"enables this module."}
+{"type":"break"}
+{"type":"text","text":"The constructor requires `device`, `maxBytes`, `maxMappedBytes`, and `maxEntries`."}
+{"type":"text","text":"`maxBytes` is a share of the existing total model GPUBuffer cache budget, not"}
+{"type":"text","text":"additional memory. It charges every published, unpublished, mapped and pending"}
+{"type":"text","text":"retirement buffer. Optional synchronous `allocate`/`dispose` ports integrate the"}
+{"type":"text","text":"same allocations with the owning loader's accounting. Allocators must return the"}
+{"type":"text","text":"exact requested size and usage; disposers must throw rather than claim success"}
+{"type":"text","text":"when destruction fails. Do not create an unaccounted second heap cache."}
+{"type":"break"}
+{"type":"text","text":"`maxMappedBytes` must be explicitly reserved from the existing aggregate 64 MiB"}
+{"type":"text","text":"transient staging allowance, alongside authenticated readers/gather outputs and"}
+{"type":"text","text":"all other staging. A mapping is additionally charged there while its writer is"}
+{"type":"text","text":"active; unmap or successful destruction releases that transient charge. The"}
+{"type":"text","text":"same allocation remains charged to `maxBytes` until destruction. The module"}
+{"type":"field","key":"allocates no heap payload copy","space":" ","value":"the callback receives the owned mapping. Source"}
+{"type":"text","text":"leases held by the callback still belong to the caller's staging accounting."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`admit(key, bytes, fill, { pinned, signal })` returns false when bounded admission"}
+{"type":"text","text":"  cannot fit. `fill(view, signal)` must return the exact completed length; its"}
+{"type":"text","text":"  borrowed view becomes invalid at unmap. Publication occurs only after the"}
+{"type":"text","text":"  callback settles, cancellation is checked, and unmap succeeds. An existing key"}
+{"type":"text","text":"  must keep its byte extent. The caller must never reuse an identity key for"}
+{"type":"text","text":"  different bytes. Pinned entries remain until close."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`copyInto(key, ranges, signal)` returns null on a miss. On a hit, it snapshots"}
+{"type":"text","text":"  one to six aligned source/destination ranges and owns their encoder and queue"}
+{"type":"text","text":"  submission. The source stays pinned until its actual queue completion fence;"}
+{"type":"text","text":"  the returned ticket exposes that completion. It does not reread or rehash."}
+{"type":"text","text":"  Destinations are borrowed and remain caller-owned."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Idle non-pinned entries use deterministic global LRU. Busy sources and active"}
+{"type":"text","text":"  writers cannot be evicted. An admission that cannot fit does not discard other"}
+{"type":"text","text":"  useful entries. Queued copies may finish after caller cancellation and retain"}
+{"type":"text","text":"  their source until completion."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`settle()` explicitly retries failed fences. A failed fence retains the source"}
+{"type":"text","text":"  pin unless device loss is confirmed. `close()` stops admission immediately,"}
+{"type":"text","text":"  cancels writers, waits for their callbacks and submitted copies, and disposes"}
+{"type":"text","text":"  owned buffers. It coalesces concurrent closes. Failed retirement remains charged"}
+{"type":"text","text":"  and can be retried with another close. It never claims a still-running writer"}
+{"type":"text","text":"  or an unconfirmed native queue has settled."}
+{"type":"break"}
+{"type":"text","text":"`getStats()` exposes allocated/mapped peaks, published/pinned/evictable/unpublished"}
+{"type":"text","text":"bytes, active writers, pending copies, entries and admission/copy/eviction counts."}
+{"type":"text","text":"These are owned GPUBuffer bytes; they are not driver residency or system RSS."}
+{"type":"break"}
+{"type":"text","text":"CPU verification:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-node-tests.js tests/loader/mapped-expert-upload-cache.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"In a coordinated clean physical GPU window only:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tests/loader/mapped-expert-upload-cache-physical.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The short physical recipe uses synthetic 4 KiB payloads, an 8 KiB persistent"}
+{"type":"text","text":"cache limit, a 4 KiB mapped-writer allowance and an 8 MiB device API ceiling."}
+{"type":"text","text":"It checks exact multi-range copies, provider-free hits, pinned retention, LRU"}
+{"type":"text","text":"eviction, close with a submitted copy, caller destination ownership and zero"}
+{"type":"text","text":"allocated bytes before device destruction. It is not model/source authentication"}
+{"type":"text","text":"or complete-request correctness/performance qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Explicit tiered expert placement"}
+{"type":"break"}
+{"type":"text","text":"`runtime.loading.expertCache.qwen35Routed.storageMode: \"tiered-compact\"`"}
+{"type":"text","text":"selects `TieredExpertCache`. It requires an explicit `tiered` object containing"}
+{"type":"text","text":"`residentLayers`, `parkedLayers` (disjoint original model layer indices), `mappedCacheBytes`, and explicit `mappedProtectedShare` (0 through 1). No model or placement defaults are inferred."}
+{"type":"break"}
+{"type":"text","text":"The planner admits complete packed source extents, device buffer/binding limits,"}
+{"type":"text","text":"minimum top-K capacity and all assigned partition layers before allocating."}
+{"type":"text","text":"`cacheBytes` includes full resident banks, full parked banks, the bounded"}
+{"type":"text","text":"shared mapped upload cache and every compact plane/source-index map. These"}
+{"type":"text","text":"are shares of the same `gpuBudgetBytes - reserveBytes` allowance. Assigned"}
+{"type":"text","text":"partitions retain original layer indices; absent resident/parked layers consume"}
+{"type":"text","text":"no bank allocation. An explicit `compactLayerBytes` must cover exactly the"}
+{"type":"text","text":"assigned nonresident layers and fit the remaining budget."}
+{"type":"break"}
+{"type":"text","text":"Setup preloads resident and parked banks through authenticated whole-expert"}
+{"type":"text","text":"leases, within the public setup clock. A resident bank becomes available only"}
+{"type":"text","text":"after all setup reads/uploads settle. Resident layers execute with original"}
+{"type":"text","text":"expert IDs, avoiding CPU route readback. Parked experts remain immutable upload"}
+{"type":"text","text":"sources; streamed layers retain bounded GPU slots during both prefill and"}
+{"type":"text","text":"decode. Compact chunk sizes must fit a complete top-K selection, and kernels"}
+{"type":"text","text":"receive an explicit source-ID-to-slot map. Numerical kernels and source packed"}
+{"type":"text","text":"representations are unchanged."}
+{"type":"break"}
+{"type":"text","text":"This mode requires `sourceReadMode: \"expert-lease-batch\"`,"}
+{"type":"text","text":"`prefillUploadMode: \"expert-copy\"`, `compactPrefillBytes: 0`,"}
+{"type":"text","text":"`compactPrefillReuse: \"none\"`, `prefillCompactAdmission: \"none\"`, LRU and no"}
+{"type":"text","text":"separate host heap cache. The range port's entire `memoryBytes` reservation plus"}
+{"type":"text","text":"all concurrent mapped writers must fit `stagingBytes`. A cache instance is bound"}
+{"type":"text","text":"to its admitted plan objects and source context; a changed source requires a new"}
+{"type":"text","text":"loader. Failed setup requires unload before retry. Cancellation stops admission,"}
+{"type":"text","text":"drains reads and submitted copies, and retains failed retirement for retry."}
+{"type":"break"}
+{"type":"text","text":"Focused component checks include:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-node-tests.js tests/loader/tiered-expert-plan.test.js tests/loader/tiered-expert-cache.test.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Component checks do not qualify model tokens, physical device budgets, complete"}
+{"type":"text","text":"request speed or transport performance. Enable this opt-in mode in a pinned"}
+{"type":"text","text":"comparison profile only after those gates pass; old storage modes remain the"}
+{"type":"text","text":"default and retain their existing behavior."}
+{"type":"break"}
+{"type":"text","text":"Resident setup also bounds native `queue.writeBuffer` upload payloads: each"}
+{"type":"text","text":"reader lane retains its lease and awaits actual queue completion before reading"}
+{"type":"text","text":"another expert. Immediate source copying by `writeBuffer` does not imply that"}
+{"type":"text","text":"the backend's upload allocation has retired. Setup must not accumulate a"}
+{"type":"text","text":"model-sized outstanding upload queue. Staging observations include these bounded"}
+{"type":"text","text":"outstanding payload bytes in addition to the complete range-port reservation and"}
+{"type":"text","text":"active mappings; backend allocator overhead remains outside that byte metric."}
+{"type":"break"}
+{"type":"break"}
+{"type":"text","text":"Tiered mapped storage follows the declared `hostCacheAdmission` and"}
+{"type":"text","text":"`hostCacheAdmissionPhase` policy; parked setup is always complete and pinned."}
+{"type":"text","text":"`mappedProtectedShare` reserves the declared fraction of evictable entries for"}
+{"type":"text","text":"reused experts rather than letting a stream of one-off prompt experts displace"}
+{"type":"text","text":"them. Metadata-only admission history is bounded by the number of complete"}
+{"type":"text","text":"streamed experts the mapped-cache byte allowance can hold. These are explicit"}
+{"type":"text","text":"candidate policy choices, never token predictions or source-authentication skips."}
+{"type":"break"}
+{"type":"text","text":"Mapped-cache options can explicitly select `admission: \"repeat-read\"`,"}
+{"type":"text","text":"`protectedShare` and `maxGhostEntries`. While unused capacity remains, new experts"}
+{"type":"text","text":"can be admitted. Once full, a first miss records only bounded key metadata;"}
+{"type":"text","text":"a repeated miss can replace an idle entry. Pinned entries are excluded from"}
+{"type":"text","text":"replacement. An entry's first GPU consumption after fill does not count as reuse"}
+{"type":"text","text":"or promote it to the protected segment. `reuseHits` reports later consumptions."}
+{"type":"break"}
+{"type":"text","text":"An idle same-size victim is remapped and refilled without destroying/reallocating"}
+{"type":"text","text":"its GPUBuffer. Pending `mapAsync(WRITE)` calls reserve the same mapped-writer"}
+{"type":"text","text":"allowance before awaiting. Publication still requires complete authenticated fill"}
+{"type":"text","text":"and unmap. Close waits pending maps; mapping, cancellation or disposal failures"}
+{"type":"text","text":"cannot silently publish or release ownership. Statistics expose allocation,"}
+{"type":"text","text":"reuse, pending-map, admission-skip and bounded ghost/protected counts. Hot cache"}
+{"type":"text","text":"lookup, replacement ordering and statistics avoid scanning pinned model banks."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Bounded groups of selected experts"}
+{"type":"break"}
+{"type":"text","text":"`qwen35Routed.expertBatchSize` declares a maximum number of selected misses per"}
+{"type":"field","key":"owned acquisition (default and legacy omission","space":" ","value":"one). Multiple experts require"}
+{"type":"text","text":"`sourceReadMode: \"expert-lease-batch\"` and a worker port that explicitly admits"}
+{"type":"text","text":"all their ranges. The effective group also fits `maxPartBytes`; larger packed"}
+{"type":"text","text":"experts can therefore form smaller groups. Cache hits do not trigger reads."}
+{"type":"break"}
+{"type":"text","text":"Node gather's optional `maxRanges` defaults to three and accepts explicit"}
+{"type":"text","text":"integers from 1 through 32. Every range still authenticates each intersecting"}
+{"type":"text","text":"complete piece, and all reads/digests settle before output publication or"}
+{"type":"text","text":"failure zeroing. One concatenated expert-major output remains owned until every"}
+{"type":"text","text":"expert/plane upload and optional mapped-cache fill has copied its bytes. Abort"}
+{"type":"text","text":"or partial upload failure releases that lease once and leaves slots unpublished."}
+{"type":"break"}
+{"type":"text","text":"For example, four workers with an 8 MiB output and a two-piece allowance of"}
+{"type":"text","text":"4 MiB each reserve 48 MiB from the existing 64 MiB staging ceiling. An explicit"}
+{"type":"text","text":"nine-range port can acquire three three-plane experts when their total fits"}
+{"type":"text","text":"8 MiB; larger experts form two-expert groups. The worker's existing digest-copy"}
+{"type":"field","key":"admission still applies","space":" ","value":"batches exceeding its two-piece copy allowance use"}
+{"type":"text","text":"synchronous whole-piece SHA in that worker instead of allocating extra copies."}
+{"type":"text","text":"This changes orchestration only; packed representations and inference arithmetic"}
+{"type":"text","text":"remain unchanged. Complete-request qualification is required for speed claims."}

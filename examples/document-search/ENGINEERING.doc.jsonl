@@ -1,0 +1,314 @@
+{"type":"document","version":1,"sha256":"9bd3f4115de67b499c25cdfa60c23cdb5839a19eaf44298533c7442cdfed9db1","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Document search engineering and qualification"}
+{"type":"break"}
+{"type":"text","text":"The beginner path is in [README.md](README.md). These instructions are for"}
+{"type":"text","text":"maintainers reproducing model releases and installed-application evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Qualify the distributable"}
+{"type":"break"}
+{"type":"text","text":"From the repository, `node tools/check-document-search-starter.js [output-dir] [qualification-config.json]`"}
+{"type":"text","text":"copies the starter outside the checkout (without `node_modules` or local model"}
+{"type":"text","text":"shards), runs frozen `npm ci --omit=optional`, verifies the installed build and"}
+{"type":"text","text":"every served asset, and reopens the application shell in Chromium with the server"}
+{"type":"text","text":"stopped and browser networking disabled. No ancestor of the output directory may"}
+{"type":"text","text":"contain `node_modules`. It writes `check.json` and never substitutes checkout"}
+{"type":"text","text":"runtime files."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Without a configuration it stops there. This install-and-shell check executes no"}
+{"type":"text","text":"  model; its receipt says `physicalExecution: false`. UI cancellation tests use"}
+{"type":"text","text":"  synthetic model ports and are separate from GPU qualification."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"With a configuration it also runs physical acceptance"}
+{"type":"text","text":"  (`tools/qualify-document-search.js`) against the installed copy:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/check-document-search-starter.js /absolute/new-consumer /absolute/qualification-config.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The configuration supplies `fixturePath`, `requiredVendor`, `channel`,"}
+{"type":"text","text":"`launchArgs`, `temporaryDirectory`, `timeoutMs`, and `recovery: true`. Use"}
+{"type":"text","text":"`tests/fixtures/document-search-unseen.json` unchanged. The runner sets the"}
+{"type":"text","text":"application and evidence directories after copying the starter and running"}
+{"type":"text","text":"frozen `npm ci`."}
+{"type":"break"}
+{"type":"text","text":"The physical path serves the copied starter through its own `server.js`, checks"}
+{"type":"text","text":"archive/lock/asset/Capsule identity before and after execution, retains both model"}
+{"type":"text","text":"sessions, and compares the retained corpus online and after restarting offline"}
+{"type":"text","text":"with the server stopped. It exercises unchanged-document reuse, query/index"}
+{"type":"text","text":"cancellation after GPU submission, superseded queries, interrupted atomic saves,"}
+{"type":"text","text":"explicit closure, corrupted-model repair, index invalidation, and device loss."}
+{"type":"text","text":"Native boundary fault injection is identified in the receipt. A successful local"}
+{"type":"text","text":"evaluation is not independent adoption."}
+{"type":"break"}
+{"type":"text","text":"Receipts include browser/hardware/probe identity, filesystem type, installation,"}
+{"type":"text","text":"artifact I/O and verification, indexing, query, reopening, cancellation, and"}
+{"type":"text","text":"closure observations. Filesystem backing and other workload conditions constrain"}
+{"type":"text","text":"timing interpretation; no historical throughput result qualifies this package."}
+{"type":"text","text":"A final model receipt must bind this installed archive, generated manifest, signed"}
+{"type":"text","text":"model identities, environment, fixture, and probe; no source copying after"}
+{"type":"text","text":"qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Build and qualify the Node application"}
+{"type":"break"}
+{"type":"text","text":"The consumer path is [NODE.md](NODE.md). Keep the accepted browser archive and"}
+{"type":"text","text":"its model releases unchanged. Node gets new signed releases through Forge's"}
+{"type":"text","text":"existing additional-surface qualification path."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Run each model's retained source reference in an isolated installed consumer,"}
+{"type":"text","text":"   using the exact declared shader bytes. Retain passing Node reports named"}
+{"type":"text","text":"   `embedding-model-qualification.json` and `reranker-model-qualification.json`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Run `node tools/build-document-search-node-capsules.js <config.json>`. The"}
+{"type":"text","text":"   config supplies absolute `outputDir`, `sourceCapsulesDir`, `qualificationDir`,"}
+{"type":"text","text":"   `applicationPath` (the shared `search.js`), and an explicit `authorityId`."}
+{"type":"text","text":"   The tool reconstructs the original Program Bundle inputs from exact signed"}
+{"type":"text","text":"   hashes, retains ModelIR evidence, and adds the Node reports. It never rebuilds"}
+{"type":"text","text":"   shader sources from the checkout. Preserve `custody/` privately; distribute"}
+{"type":"text","text":"   only the signed public artifacts."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Run `node tools/build-document-search-node.js <config.json>` with the same"}
+{"type":"text","text":"   application-build shape documented below, pointing its two model roots at the"}
+{"type":"text","text":"   new Capsule builds and `packageBundlePath` at a passing package consumer."}
+{"type":"text","text":"   The builder includes the corrected vendored runtime, pinned provider lock,"}
+{"type":"text","text":"   model metadata, public immutable shard URLs, and application/runtime inventory."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Archive that output, extract it into a new directory outside the checkout, and"}
+{"type":"text","text":"   run `npm ci --omit=optional --no-audit --no-fund` there. Never replace sources"}
+{"type":"text","text":"   after this installation."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Run `node tools/qualify-document-search-node.js <qualification.json>` with"}
+{"type":"text","text":"   absolute `applicationDir`, an existing empty `storageDir`, `fixturePath`,"}
+{"type":"text","text":"   `outputPath`, `requiredVendor: \"amd\"`, `install: true`, `offline: false`,"}
+{"type":"text","text":"   and `lifecycle: true`. It checks the installed inventory before loading both"}
+{"type":"text","text":"   signed models, cold indexing, repeated queries, unchanged reuse, cancellation,"}
+{"type":"text","text":"   supersession, interrupted saves, corruption repair, cleanup, and device loss."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Restart with the same application/storage/fixture and a new output path,"}
+{"type":"text","text":"   `install: false`, `offline: true`, `offlineKernelRequired: true`,"}
+{"type":"text","text":"   `lifecycle: false`, and `previousReportPath` pointing at the passing first run:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-node-without-network.js tools/qualify-document-search-node.js /absolute/offline-config.json"}
+{"type":"code","text":"node tools/run-node-without-network.js tools/check-document-search-node-cli.js /absolute/cli-config.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The CLI config supplies `applicationDir`, `storageDir`, `fixturePath`, and its own"}
+{"type":"text","text":"`outputPath`. It sends two queries through the installed interactive runner and"}
+{"type":"text","text":"requires process exit after EOF. The Linux isolation probe requires util-linux"}
+{"type":"text","text":"`unshare` and unprivileged user namespaces. It runs the script and all"}
+{"type":"text","text":"descendants in an empty network namespace and first verifies that IPv4 and"}
+{"type":"text","text":"IPv6 connections are unreachable there. These are qualification dependencies only."}
+{"type":"text","text":"Receipts distinguish process RSS from requested GPU allocation accounting;"}
+{"type":"text","text":"neither establishes physical GPU residency or a minimum-memory configuration."}
+{"type":"text","text":"Injected I/O faults are not evidence of a physically exhausted volume or reboot."}
+{"type":"break"}
+{"type":"text","text":"For an opening diagnostic, add `profileOpening: true` and an explicit"}
+{"type":"text","text":"`cpuSamplingIntervalUs` to the Node qualification config. The receipt retains"}
+{"type":"text","text":"existing GPU API timings and a sibling `.cpuprofile`; waits overlap and the"}
+{"type":"text","text":"instrumented run is not a throughput measurement. A diagnostic `loadingOverride`"}
+{"type":"text","text":"may name `artifactHashBackend`, `maxVerifiedBackingBytes`, and"}
+{"type":"text","text":"`maxRetainedArtifactBytes`; it does not alter installed assets or model identity."}
+{"type":"break"}
+{"type":"text","text":"Use `repairExisting: true` separately from clean installation to exercise an"}
+{"type":"text","text":"explicit repair. Shared runtime backing never substitutes for a model's durable"}
+{"type":"text","text":"artifact files. Installation now persists artifacts skipped through live sharing"}
+{"type":"text","text":"before publishing completion. Repair of the identical accepted release preserves"}
+{"type":"text","text":"its recorded local-use acceptance time; it cannot transfer that acceptance to a"}
+{"type":"text","text":"new Capsule or application identity. Report repair before reopening separately."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audit and publish exact missing artifacts"}
+{"type":"break"}
+{"type":"text","text":"`tools/check-document-search-sources.js` accepts a JSON configuration containing"}
+{"type":"text","text":"`applicationDir` and `receiptPath`. A `localRoot` audits the matching Capsule tree;"}
+{"type":"text","text":"adding `stagingDir` stages only missing shard bytes under content-addressed paths"}
+{"type":"text","text":"and includes model licenses. It checks signatures, identities, every declared"}
+{"type":"text","text":"artifact, and source-map sizes/hashes before staging."}
+{"type":"break"}
+{"type":"text","text":"Upload the audited staging directory to `clocksmith/rdrr`, then run the checker"}
+{"type":"text","text":"without `localRoot` or `stagingDir`, supplying the returned 40-character commit"}
+{"type":"text","text":"as `revision`. The checker downloads and verifies every shard and only fills"}
+{"type":"text","text":"missing URLs after all bytes pass. It never promotes a model, changes its"}
+{"type":"text","text":"identity, or rewrites signed release history. Run `prepare.js` afterward to"}
+{"type":"text","text":"regenerate the requirements and asset manifest."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Architecture and Contracts"}
+{"type":"break"}
+{"type":"text","text":"`controller.js` coordinates model lifecycle, session retention, and tracked operations."}
+{"type":"text","text":"Cancellation buttons follow controller state, including indexing. Explicit **Close"}
+{"type":"text","text":"models** awaits active work and releases sessions; `controller.dispose()` additionally"}
+{"type":"text","text":"rejects future work, prevents late state publication, and reports cleanup failures."}
+{"type":"text","text":"Do not rely on page-unload callbacks to finish asynchronous cleanup."}
+{"type":"break"}
+{"type":"text","text":"`document-store.js` commits documents and vectors in one integrity-checked snapshot,"}
+{"type":"text","text":"using asynchronous atomic file replacement. Interrupted staging, failed writes,"}
+{"type":"text","text":"or cancellation before close preserve the previous snapshot. Starting atomic close"}
+{"type":"field","key":"is the commit point","space":" ","value":"later cancellation does not claim that a completed publication"}
+{"type":"text","text":"was rolled back. Disposal waits for it but never publishes a late in-memory index."}
+{"type":"text","text":"SyncAccessHandle/in-place writes are not supported for this application contract."}
+{"type":"text","text":"Legacy installations are read without mixing independently saved document/index files."}
+{"type":"break"}
+{"type":"text","text":"`document-import.js` gives documents independent IDs; equal filenames do not collide."}
+{"type":"text","text":"Unchanged retained imports keep their IDs. Content hashes are recomputed for embedding"}
+{"type":"text","text":"reuse rather than accepted from untrusted import metadata."}
+{"type":"text","text":"`search.js` owns document hashing, cosine candidate retrieval, and reranking without framework dependencies."}
+{"type":"text","text":"`installation.js` manages local artifact caching in OPFS, checksum verification, and rollback protection."}
+{"type":"text","text":"`service-worker.js` caches application assets for complete offline availability."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retain an installed-package bundle"}
+{"type":"break"}
+{"type":"text","text":"`node tools/check-packed-package.js --retain <new-directory>` packs one candidate,"}
+{"type":"text","text":"installs it into an isolated consumer, copies standalone contract consumers and"}
+{"type":"text","text":"signed fixture data into that bundle, and runs them. Create the bundle outside the"}
+{"type":"text","text":"repository and any directory whose ancestors contain `node_modules`. Node otherwise"}
+{"type":"text","text":"resolves ancestor dependencies, which defeats the standalone-provider isolation"}
+{"type":"text","text":"check. Install repository dependencies with `npm ci` first. The browser"}
+{"type":"field","key":"qualification tools on this page also need Chromium","space":" ","value":"`npx playwright install chromium`,"}
+{"type":"text","text":"and on Linux `npx playwright install-deps chromium` when the host does not already"}
+{"type":"text","text":"supply its system dependencies."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"TMPDIR=/var/tmp node tools/check-packed-package.js --retain /var/tmp/doppler-package-evidence"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`--retain` preserves the exact tarball, npm file inventory (`npm-pack.json`),"}
+{"type":"text","text":"installed consumer, source commit and dirty-state declaration"}
+{"type":"text","text":"(`source-state.json`), command outputs, and terminal `receipt.json` on success or"}
+{"type":"text","text":"failure. The destination must not exist; an earlier bundle is never overwritten."}
+{"type":"text","text":"Verify the tarball's SHA-256 against `receipt.json`. Dirty source is declared, not"}
+{"type":"text","text":"represented as reproducible from the commit alone. The injected contract fixtures"}
+{"type":"text","text":"test API wiring; physical model receipts are recorded separately."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Engineering build and reproduction"}
+{"type":"break"}
+{"type":"text","text":"First retain a passing [installed-package bundle](#retain-an-installed-package-bundle)"}
+{"type":"text","text":"and source-qualified embedding and reranking Capsule builds. The build tool"}
+{"type":"text","text":"accepts a JSON file:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"packageBundlePath\": \"/absolute/installed-package-bundle\","}
+{"type":"code","text":"  \"outputDir\": \"/absolute/new-document-search-application\","}
+{"type":"code","text":"  \"previousApplicationDir\": null,"}
+{"type":"code","text":"  \"models\": ["}
+{"type":"code","text":"    { \"role\": \"embedding\", \"capsuleRoot\": \"/absolute/embedding-capsule\" },"}
+{"type":"code","text":"    { \"role\": \"reranker\", \"capsuleRoot\": \"/absolute/reranker-capsule\" }"}
+{"type":"code","text":"  ],"}
+{"type":"code","text":"  \"search\": {"}
+{"type":"code","text":"    \"dimension\": 1024,"}
+{"type":"code","text":"    \"candidateCount\": 3,"}
+{"type":"code","text":"    \"queryPrefix\": \"\","}
+{"type":"code","text":"    \"documentPrefix\": \"\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"loading\": { \"maxRetainedArtifactBytes\": null },"}
+{"type":"code","text":"  \"storage\": {"}
+{"type":"code","text":"    \"opfsRootDir\": \"doppler-document-search\","}
+{"type":"code","text":"    \"useSyncAccessHandle\": false,"}
+{"type":"code","text":"    \"maxConcurrentHandles\": 1"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/build-document-search-app.js /absolute/build-config.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use `previousApplicationDir: null` only for the initial application. For later"}
+{"type":"text","text":"builds, supply the previous application directory with its retained release"}
+{"type":"text","text":"history. An unchanged release reuses its signed events. Changed application"}
+{"type":"text","text":"bindings append an event; known denial, rollback, and fork errors reject the"}
+{"type":"text","text":"build. Preserve any newer checkpoint or release history observed by deployed"}
+{"type":"text","text":"applications; a build cannot discover unseen revocations from an offline copy."}
+{"type":"break"}
+{"type":"text","text":"The builder checks the archived package receipt, copies installed package files,"}
+{"type":"text","text":"migrates the supplied current v2 Capsules into separate v3 artifacts, and signs"}
+{"type":"text","text":"application bindings using the supplied local evaluation authorities. It does"}
+{"type":"text","text":"not rewrite the input Capsules, publish a package, or update another repository."}
+{"type":"text","text":"Keep private signing custody outside the generated application directory."}
+{"type":"break"}
+{"type":"text","text":"The search geometry and prefixes must match the qualified embedding contract."}
+{"type":"text","text":"`maxRetainedArtifactBytes` controls the runtime's verified-file retention budget;"}
+{"type":"text","text":"`null` preserves unlimited retention. A smaller budget may increase reads and"}
+{"type":"text","text":"verification work. It does not cap total process or GPU memory."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Use"}
+{"type":"break"}
+{"type":"text","text":"Serve the generated directory over HTTPS or localhost. For repository-local use:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node --input-type=module <<'JS'"}
+{"type":"code","text":"import { createStaticFileServer } from './src/tooling/node-browser-command-runner.js';"}
+{"type":"code","text":"const server = await createStaticFileServer({"}
+{"type":"code","text":"  rootDir: '/absolute/new-document-search-application', host: '127.0.0.1', port: 8080,"}
+{"type":"code","text":"});"}
+{"type":"code","text":"console.log(server.baseUrl + '/index.html');"}
+{"type":"code","text":"JS"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Then follow the [usage walkthrough](README.md#3-usage-walkthrough)."}
+{"type":"break"}
+{"type":"text","text":"Normal opening rejects damaged files. **Repair damaged model files** explicitly"}
+{"type":"text","text":"reacquires missing or damaged artifacts after signature and release checks."}
+{"type":"text","text":"It preserves valid artifacts and release checkpoints. Cancelled or failed"}
+{"type":"text","text":"installation does not commit a completed installation record, and retries wait"}
+{"type":"text","text":"for outstanding writes to settle. Storage errors remain visible to the user."}
+{"type":"break"}
+{"type":"text","text":"An incompatible embedding identity invalidates the old vector index. Retained"}
+{"type":"text","text":"text remains available to **Rebuild retained index**; damaged retained text or"}
+{"type":"text","text":"index data is rejected. See [limits](README.md#limits) for storage eviction,"}
+{"type":"text","text":"revocation, and cancellation boundaries."}
+{"type":"break"}
+{"type":"text","text":"Device loss rejects active sessions. Close them and explicitly reopen the"}
+{"type":"text","text":"installed models; pipeline cleanup preserves an acquired replacement device and"}
+{"type":"text","text":"cannot restore a device already known to be lost."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Qualification"}
+{"type":"break"}
+{"type":"text","text":"`tools/qualify-document-search.js` runs the frozen"}
+{"type":"text","text":"`tests/fixtures/document-search-unseen.json` corpus through actual installed"}
+{"type":"text","text":"models, retains BM25 results, closes the browser and server, and repeats search"}
+{"type":"text","text":"offline in the same profile. Its `recovery` option exercises cancellation,"}
+{"type":"text","text":"Chromium origin quota exhaustion, physical cached-byte corruption and repair,"}
+{"type":"text","text":"index invalidation, and device destruction/reopening. The index-upgrade fault"}
+{"type":"text","text":"injects an incompatible prior binding; it is distinct from qualifying a new"}
+{"type":"text","text":"embedding release."}
+{"type":"break"}
+{"type":"text","text":"`tools/qualify-document-search-update.js` accepts `priorQualification`,"}
+{"type":"text","text":"`nextApplicationDir`, and `outputDir` paths. It copies the prior browser profile,"}
+{"type":"text","text":"explicitly updates the application service worker, installs a different qualified"}
+{"type":"text","text":"embedding Capsule, checks that old release checkpoints remain intact, rejects"}
+{"type":"text","text":"the stale index, and rebuilds from retained text. It then closes the browser and"}
+{"type":"text","text":"server and repeats search offline. Context-level request observations include"}
+{"type":"text","text":"service workers; online reembedding and search must make zero network requests."}
+{"type":"text","text":"This is local application acceptance, separate from publication or external use."}
+{"type":"break"}
+{"type":"text","text":"`tools/compare-document-search-retention.js` compares passing installations using"}
+{"type":"text","text":"an explicit interleaved order and fresh browser processes. It records renderer"}
+{"type":"text","text":"RSS, artifact counters, opening and first-query costs, and unchanged query"}
+{"type":"text","text":"results. Source qualification, application quality, memory measurements, and"}
+{"type":"text","text":"external adoption are separate evidence categories. The local fixture is a"}
+{"type":"text","text":"bounded regression corpus, not evidence of general retrieval superiority."}
+{"type":"break"}
+{"type":"text","text":"For the separately qualified Node reranker lane, install the retained"}
+{"type":"text","text":"`webgpu-0.4.0.tgz` into the package bundle's `consumer` directory with"}
+{"type":"text","text":"`npm install /absolute/webgpu-0.4.0.tgz --ignore-scripts --omit=optional --offline"}
+{"type":"text","text":"--no-audit --no-fund`. Retain the resulting lockfile and install log. The source"}
+{"type":"text","text":"Capsule directory must include `distribution/capsule-v3.json`,"}
+{"type":"text","text":"`current-open-options.json`, and `release-checkpoints.json`. Its accepted plans"}
+{"type":"text","text":"must explicitly qualify Node; a browser-qualified plan alone fails on Node."}
+{"type":"break"}
+{"type":"text","text":"`tools/qualify-installed-reranker-node.js` accepts one JSON config path:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"packageBundlePath\": \"/absolute/isolated-package-bundle\","}
+{"type":"code","text":"  \"capsuleRoot\": \"/absolute/node-qualified-reranker-capsule\","}
+{"type":"code","text":"  \"deniedRoot\": \"/absolute/preserved-revoked-reranker-capsule\","}
+{"type":"code","text":"  \"referencePath\": \"/absolute/frozen-reranker-reference.json\","}
+{"type":"code","text":"  \"outputDir\": \"/absolute/new-node-qualification\","}
+{"type":"code","text":"  \"requiredVendor\": \"amd\","}
+{"type":"code","text":"  \"providerCreateArgs\": [\"backend=vulkan\", \"enable-dawn-features=allow_unsafe_apis\"],"}
+{"type":"code","text":"  \"repeatRuns\": 2"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The probe uses the installed runtime, disables network acquisition, checks the"}
+{"type":"text","text":"unchanged source oracle, destroys and reopens the physical device, and verifies"}
+{"type":"text","text":"the preserved denial and rollback rejection. It copies the release ledger into"}
+{"type":"text","text":"the new output directory before checkpoint writes. It requires the denied"}
+{"type":"text","text":"fixture's `retained-open-options.json`, `recovery-release-events.json`,"}
+{"type":"text","text":"`recovery-checkpoint.json`, and signed distribution metadata. Input ledgers and"}
+{"type":"text","text":"historical qualification receipts remain immutable."}

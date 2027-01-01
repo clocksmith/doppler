@@ -1,0 +1,388 @@
+{"type":"document","version":1,"sha256":"dcb0cd10ad3145cb7f7ec27fb936f676a484a7351320d040d875bee8c0954ea4","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Conversion Runtime Contract"}
+{"type":"break"}
+{"type":"text","text":"Canonical contract for conversion-time fields vs runtime-overridable fields."}
+{"type":"break"}
+{"type":"text","text":"Use this file as the source of truth when deciding whether a setting requires"}
+{"type":"text","text":"re-conversion or can be changed per-run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion input: `request.convertPayload.converterConfig`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest output: `manifest.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime overlay: `runtime.inference.*`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Single Sources of Truth"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Converter schema defaults: `src/config/schema/manifest/converter.schema.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Conversion behavior: `src/converter/core.js`, `src/converter/quantization-info.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Kernel-path and execution runtime behavior:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`docs/rdrr-format.md` (artifact contract)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`docs/style/config-style-guide.md` (runtime overlay rules)"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/inference/pipelines/text/execution/execution-v1.js` (strict runtime compile)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Field Matrix"}
+{"type":"break"}
+{"type":"columns","cells":[" Field "," Contract owner "," Persisted in manifest "," Runtime-overridable "," Re-convert required to change "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" explicit conversion config fields "," Conversion "," Direct (`inference.*` authored in config) "," No "," Yes "]}
+{"type":"row","cells":[" `quantization.weights` "," Conversion "," Yes (`quantization`, tensor dtypes/layout) "," No "," Yes "]}
+{"type":"row","cells":[" `quantization.embeddings` "," Conversion "," Yes "," No "," Yes "]}
+{"type":"row","cells":[" `quantization.lmHead` "," Conversion "," Yes "," No "," Yes "]}
+{"type":"row","cells":[" `artifactIdentity.sourceCheckpointId` "," Conversion/catalog migration "," Yes "," No "," No, if correcting metadata only "]}
+{"type":"row","cells":[" `artifactIdentity.weightCapsuleId` "," Conversion/catalog migration "," Yes "," No "," Yes, when converted tensor bytes change "]}
+{"type":"row","cells":[" `artifactIdentity.manifestVariantId` "," Conversion/catalog migration "," Yes "," No "," No, if only manifest/runtime policy changes over the same weight capsule "]}
+{"type":"row","cells":[" `weightsRef` "," Manifest variant migration "," Yes "," No "," No, if redirecting a manifest variant to an existing weight capsule "]}
+{"type":"row","cells":[" `output.textOnly` "," Conversion "," Indirect (tensor set emitted) "," No "," Yes "]}
+{"type":"row","cells":[" `manifest.hashAlgorithm` "," Conversion "," Yes (`hashAlgorithm`, shard hashes) "," No "," Yes "]}
+{"type":"row","cells":[" `quantization.computePrecision` "," Conversion-authored runtime default "," Yes (`quantizationInfo.compute`) "," Yes (through runtime/session policy) "," No (for runtime behavior) "]}
+{"type":"row","cells":[" `inference.session.decodeLoop.*` "," Conversion-authored batching policy "," Yes "," Via `runtime.inference.session` "," No (for runtime behavior) "]}
+{"type":"row","cells":[" `inference.session.perLayerInputs.*` "," Conversion-authored PLE materialization/cache policy "," Yes "," Via `runtime.inference.session` "," No (for runtime behavior) "]}
+{"type":"row","cells":[" `output.fast` "," Reserved converter config flag "," No active effect in current converter path "," n/a "," n/a "]}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model ID suffixes are naming only; runtime policy is driven by manifest/runtime config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`modelId` is release/catalog identity. It is not sufficient to identify source"}
+{"type":"text","text":"  checkpoint bytes, converted Doppler shards, or manifest/runtime-policy"}
+{"type":"text","text":"  variants."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"During the artifact identity migration, `artifactIdentity` and `weightsRef`"}
+{"type":"text","text":"  are additive metadata. How the loader resolves `weightsRef` is in"}
+{"type":"text","text":"  [rdrr-format.md](rdrr-format.md#artifact-identity-migration-fields)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Storage dtype changes always require re-conversion."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Direct-source runtime planning is not conversion planning. It derives runtime model/session/execution state from source artifact facts plus source-runtime defaults, and it must reject converter-style quantization overrides. Supported inputs and their quantization rules are in [rdrr-format.md](rdrr-format.md)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime overlay for execution is strict: only `runtime.inference.session` is accepted."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`session.perLayerInputs` is the contract surface for PLE runtime policy:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`materialization`: `auto | range-backed | cpu-resident | gpu-resident | gpu-split-tables`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`rowCache.mode`: `off | lru`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`prefetch.mode`: `off | next-token`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`gpuUpload.mode`: `per-step-slices | per-batch-slices`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`hotCache.mode`: `off | prepared-tokens | tokenizer-scores`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Converter authors the baseline policy in the manifest; runtime may override it per run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"W8A8 linear projections"}
+{"type":"break"}
+{"type":"text","text":"The versioned numerical contract lives in"}
+{"type":"text","text":"[`w8a8.schema.js`](../src/config/schema/manifest/w8a8.schema.js). Conversion must explicitly"}
+{"type":"text","text":"declare it in `quantization.w8a8` and retain it in `quantizationInfo.w8a8`."}
+{"type":"text","text":"The distinct `W8A8` tensor encoding is not GGUF Q8_0, reconstructed-F32 activation"}
+{"type":"text","text":"quantization, or the existing WNA8O8 metadata. Runtime cannot reinterpret one as"}
+{"type":"text","text":"another."}
+{"type":"break"}
+{"type":"text","text":"The initial scheme quantizes attention and feed-forward linear projection"}
+{"type":"text","text":"weights per output channel and their activations per token. Other tensors retain"}
+{"type":"text","text":"their declared precision. Each row contains a little-endian F32 scale followed"}
+{"type":"text","text":"by signed two's-complement bytes in logical reduction order, padded with zero"}
+{"type":"text","text":"bytes to a multiple of four. Explicit storage descriptors bind logical shape,"}
+{"type":"text","text":"row stride, scale offset and data offset. Codes range from -127 to 127; -128 is"}
+{"type":"text","text":"invalid. Reduction widths above 133,144 reject before dispatch so every possible"}
+{"type":"text","text":"partial sum fits I32."}
+{"type":"break"}
+{"type":"text","text":"Inputs are F32, finite and normal or signed zero. Nonzero subnormal inputs reject;"}
+{"type":"text","text":"all-zero rows use scale one. The scale is max-absolute-value divided by 127,"}
+{"type":"text","text":"rounded to nearest-even F32, and must be positive normal. Codes round the exact"}
+{"type":"text","text":"ratio of the input to that stored scale to nearest-even integer, then clip to"}
+{"type":"text","text":"the declared range. Rounding the quotient to F32 first is a different algorithm."}
+{"type":"text","text":"WGSL performs activation reduction and packing without a host tensor round trip."}
+{"type":"break"}
+{"type":"text","text":"Rescaling first converts the I32 accumulator to nearest-even F32, multiplies by"}
+{"type":"text","text":"the activation scale and materializes F32, then multiplies by the weight scale"}
+{"type":"text","text":"and materializes F32. Each multiplication rounds to nearest-even; each subnormal"}
+{"type":"text","text":"result becomes signed zero, and overflow rejects. Native WGSL conversion and"}
+{"type":"text","text":"arithmetic do not universally promise this rounding mode, so the W8A8 shaders"}
+{"type":"text","text":"implement these narrow rounding operations with integer bit arithmetic."}
+{"type":"text","text":"[WGSL floating-point rules](https://www.w3.org/TR/WGSL/#floating-point-accuracy)."}
+{"type":"break"}
+{"type":"text","text":"Portable and packed-dot kernels consume identical packed operands. The packed"}
+{"type":"text","text":"implementation requires the host WGSL language feature"}
+{"type":"text","text":"`packed_4x8_integer_dot_product`. Its availability does not establish faster"}
+{"type":"text","text":"execution. The quantizer and both rescale specializations belong in the existing"}
+{"type":"text","text":"`execution.mechanismKernels` closure with explicit shader identities and constants;"}
+{"type":"text","text":"the projection's registry metadata declares those dependencies. Recorded execution"}
+{"type":"text","text":"must validate GPU status before exposing results and settle owned resources on"}
+{"type":"text","text":"rejection."}
+{"type":"break"}
+{"type":"text","text":"The [frozen qualification fixture](../tests/fixtures/w8a8-qualification.json)"}
+{"type":"text","text":"separates exact operator correctness, model approximation quality, lifecycle and"}
+{"type":"text","text":"complete prefill/decode costs against Q4 and F16. It does not replace the"}
+{"type":"text","text":"distributed-chat reference or its 0.001 tolerance. Support requires passing"}
+{"type":"text","text":"scoped installed-package and physical execution evidence, not this format's"}
+{"type":"text","text":"presence in source."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Runtime Precedence"}
+{"type":"break"}
+{"type":"text","text":"Kernel-path resolution (low to high):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`runtime.inference.kernelPath`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"per-run pipeline context override (internal runner context)"}
+{"type":"break"}
+{"type":"text","text":"`null` is a valid \"no explicit kernel path\" result. Run must not invent an"}
+{"type":"text","text":"implicit `'auto'` kernel path."}
+{"type":"break"}
+{"type":"text","text":"Execution compile order:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Start from `manifest.inference.session` and `manifest.inference.execution`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Expand compact tuples into resolved steps"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Build inline kernel path and layer pipeline from resolved steps"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Merge `session` into `runtime.inference.session`"}
+{"type":"break"}
+{"type":"text","text":"Execution dtype ownership:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"config-selected kernel paths must already match runtime `activationDtype`"}
+{"type":"text","text":"  and `kvDtype`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"manifest/model-selected kernel paths may seed those runtime dtypes only when"}
+{"type":"text","text":"  the resolved session does not already specify conflicting values; conflicts fail closed"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why this file exists"}
+{"type":"break"}
+{"type":"text","text":"Other docs may describe subsets of this behavior for local context, but they"}
+{"type":"text","text":"should link here rather than redefine the contract in multiple places."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retained rotary frequencies"}
+{"type":"break"}
+{"type":"text","text":"`sourceRotaryFrequencies` is an optional SafeTensors conversion policy with an"}
+{"type":"text","text":"explicit tensor-name pattern and expected match count. Conversion requires"}
+{"type":"text","text":"contiguous positive finite f32 vectors and exact agreement across matched layers."}
+{"type":"text","text":"It retains their values as `inference.rope.ropeInverseFrequencies`; conflicting"}
+{"type":"text","text":"explicit config values, missing tensors, truncated bytes, other encodings, or"}
+{"type":"text","text":"per-layer differences fail before artifact emission. This source policy is not"}
+{"type":"text","text":"available for GGUF or diffusion conversion."}
+{"type":"break"}
+{"type":"text","text":"The manifest field owns the exact global inverse-frequency vector. Runtime"}
+{"type":"text","text":"overrides are rejected. The declared GPU precompute program consumes those"}
+{"type":"text","text":"values, and cache identity includes them. ModelIR retains them in"}
+{"type":"text","text":"`rope.inverseFrequencies`. Existing manifests without the additive field retain"}
+{"type":"text","text":"the schema's null value and declared theta-generated behavior. Re-convert and"}
+{"type":"text","text":"requalify an artifact to preserve source buffers that an earlier conversion"}
+{"type":"text","text":"ignored; existing signed artifacts are never rewritten during opening."}
+{"type":"break"}
+{"type":"text","text":"The source-frequency specialization is supplied only for a non-null vector."}
+{"type":"text","text":"Theta-generated execution leaves the shader's default path selected, allowing"}
+{"type":"text","text":"older signed shaders without that specialization to remain executable. Their"}
+{"type":"text","text":"sealed WGSL is not replaced during opening. The physical GPU regression retains"}
+{"type":"text","text":"the exact pre-change shader as its compatibility input."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Linear-attention norm gate"}
+{"type":"break"}
+{"type":"text","text":"`inference.normalization.linearNormGateActivation` (`silu` | `sigmoid`) is the"}
+{"type":"text","text":"activation that a gated-delta layer's gated RMSNorm applies to `z`:"}
+{"type":"text","text":"`norm(x) * w * act(z)`. The field is source-owned, so runtime and call-time"}
+{"type":"text","text":"overrides are rejected. Manifests and Capsules converted before the field"}
+{"type":"text","text":"existed omit it. Merge resolves the omission to the schema default `silu` in"}
+{"type":"text","text":"`src/config/schema/manifest/manifest.schema.js` and in no other place; their converted"}
+{"type":"text","text":"bytes and pinned kernels are unchanged."}
+{"type":"break"}
+{"type":"text","text":"Source semantics come from the upstream family, not from `output_gate_type`"}
+{"type":"text","text":"alone:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen3_5` / `qwen3_5_text` hardcode silu (`Qwen3_5RMSNormGated`). A"}
+{"type":"text","text":"  contradicting `output_gate_type` fails conversion."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`qwen4_exp` / `qwen4_exp_text` apply `output_gate_type or hidden_act`, which"}
+{"type":"text","text":"  must be `sigmoid` or `silu` (Flash-Next: `sigmoid`)."}
+{"type":"break"}
+{"type":"text","text":"Conversion fails when an authored value disagrees with the source, when a"}
+{"type":"text","text":"non-silu source omits the field, or when an unknown family with"}
+{"type":"text","text":"linear-attention layers omits it. In both families the HF `output_gate_type`"}
+{"type":"text","text":"is not the full-attention output gate, which is always sigmoid. The"}
+{"type":"text","text":"`attention.outputGateType` values already recorded in checked-in configs are"}
+{"type":"text","text":"not read at runtime."}
+{"type":"break"}
+{"type":"text","text":"Run selects the gate kernels through `kernels.gatedDeltaRecurrent` and"}
+{"type":"text","text":"`kernels.gatedDeltaFusedDecode` rules. Silu keeps the original pinned shaders."}
+{"type":"text","text":"Sigmoid selects the `*_sigmoid_gate` kernels and `gated_delta_gate_sigmoid_paired`,"}
+{"type":"text","text":"which differ from their silu sources only in the gate call. Every"}
+{"type":"text","text":"gate-applying registry variant declares `variantMetadata.normGateActivation`."}
+{"type":"text","text":"Dispatch fails when the selected kernel's declared activation disagrees with"}
+{"type":"text","text":"the model's. Execution-plan compile, paired admission and Rig signing fail"}
+{"type":"text","text":"when the execution graph declares a kernel whose registry activation differs"}
+{"type":"text","text":"from the manifest's. A sigmoid paired closure declares"}
+{"type":"text","text":"`gated_delta_recurrent/paired_gate_sigmoid` instead of the silu gate and the"}
+{"type":"text","text":"silu monolithic anchor."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hyper-connection decoder contracts"}
+{"type":"break"}
+{"type":"text","text":"qwen4_exp (Qwen3.8 Flash-Next) replaces the pre-norm residual with four gated"}
+{"type":"text","text":"residual streams, adds a sparse-attention indexer to every full-attention layer"}
+{"type":"text","text":"and injects hashed n-gram embeddings at selected layers. Three manifest-only"}
+{"type":"text","text":"sections declare these semantics; each is `null` for every other family:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inference.hyperConnections`: `semantics` (`qwen4_exp_gated_residual`),"}
+{"type":"text","text":"  `streamCount`, `streamWidth` (= `architecture.hiddenSize`), `projectionRank`,"}
+{"type":"text","text":"  `normEps`. The semantics fix the grouped RMSNorm with `1 + weight`, the"}
+{"type":"text","text":"  low-rank sigmoid mixer (SiLU after division by `streamCount`), the"}
+{"type":"text","text":"  stream-mean branch input, the injection weight `2 * sigmoid(x / streamCount)`,"}
+{"type":"text","text":"  replicated embedding entry, and the root mixer that reduces without injection"}
+{"type":"text","text":"  in place of a final norm."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inference.indexedAttention`: `semantics` (`qwen4_exp_qsa`), every"}
+{"type":"text","text":"  full-attention `layers` index, `queryHeads`, `keyHeads` (1), `headDim`,"}
+{"type":"text","text":"  `rotaryDim` (shared with full attention), `tokenBudget`, `compressRatio`,"}
+{"type":"text","text":"  `blockTopK` (= budget / compression), `denseVisibleLimit`"}
+{"type":"text","text":"  (= budget + compression - 1; 2051 for Flash-Next), `normEps`, the"}
+{"type":"text","text":"  Doppler-declared `tieOrder` (`lower_block_index`; upstream `torch.topk`"}
+{"type":"text","text":"  leaves ties unspecified) and `forceSelfToken: false`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inference.ngramEmbedding`: `semantics` (`qwen4_exp_ple`), unigram vocabulary,"}
+{"type":"text","text":"  n-gram size, heads, embedding and head widths, prime base, padding multiple,"}
+{"type":"text","text":"  `seed`, `boundaryTokenId`, convolution kernel, dilation and state length,"}
+{"type":"text","text":"  `normEps`, `tableDtype` (`bf16`) and per-layer `layers` entries. Each entry"}
+{"type":"text","text":"  keeps the one-based `sourceLayerId` and the zero-based `decoderLayerIndex`"}
+{"type":"text","text":"  (source `[2]` selects index 1), and declares the hash `multipliers` as decimal"}
+{"type":"text","text":"  strings, prime `headVocabSizes`, `headOffsets` and padded `rows`."}
+{"type":"break"}
+{"type":"text","text":"Validation recomputes every derived value with exact integer arithmetic,"}
+{"type":"text","text":"including the 64-bit SplitMix multipliers, and fails on any difference, unknown"}
+{"type":"text","text":"or missing field, or contradiction with geometry (layer types, rotary width,"}
+{"type":"text","text":"pre-norm residual fields). A manifest whose tensors include"}
+{"type":"text","text":"`*_hyper_connection.*`, `hyper_connection_mixer.*`, `self_attn.indexer.*` or"}
+{"type":"text","text":"`.ple.*` without the matching contract fails before allocation. Runtime"}
+{"type":"text","text":"overrides of the three sections are rejected."}
+{"type":"break"}
+{"type":"text","text":"`boundaryTokenId` is the n-gram segment boundary and padding id (source"}
+{"type":"text","text":"`text_config.eos_token_id`, first element of a list). It is distinct from the"}
+{"type":"text","text":"generation stop tokens in `eosTokenId`."}
+{"type":"break"}
+{"type":"text","text":"QSA runtime state (`src/inference/pipelines/text/indexed-attention/qsa-cache.js`)"}
+{"type":"text","text":"owns raw indexer keys and pooled block keys per indexed layer. Positions are"}
+{"type":"field","key":"the cache rows of one unpadded sequence","space":" ","value":"an append must start at the layer's"}
+{"type":"text","text":"current length, and padded, masked or non-contiguous positions are rejected."}
+{"type":"text","text":"Every call appends before it selects, including dense-shortcut calls."}
+{"type":"text","text":"Truncate, reset and restore advance an epoch; an in-flight append or select"}
+{"type":"text","text":"that observes a new epoch or destruction fails without publishing state, and"}
+{"type":"text","text":"destruction releases buffers only after pending work settles."}
+{"type":"break"}
+{"type":"text","text":"`inference.session.ngramEmbedding` is runtime policy for the host-resident"}
+{"type":"text","text":"table. It is required when `ngramEmbedding` is set and `null` otherwise:"}
+{"type":"text","text":"`rowCache` (`maxRows`, `maxBytes`, `eviction: \"lru\"`), `staging.maxRows` (at"}
+{"type":"text","text":"least one token's `headCount` rows) and `reads.maxConcurrent`."}
+{"type":"break"}
+{"type":"text","text":"Conversion lowers the source config with `src/converter/qwen4-exp-source.js`."}
+{"type":"text","text":"Omitted source fields resolve from the pinned `Qwen4ExpTextConfig` defaults in"}
+{"type":"text","text":"`src/formats/qwen4-exp-source-defaults.json` (for example `seed: 1234`); a"}
+{"type":"text","text":"test checks that file against a pinned excerpt of the bound upstream class"}
+{"type":"text","text":"(`tests/fixtures/qwen4-exp-source-excerpts.json`). A qwen4_exp conversion"}
+{"type":"text","text":"config must author all three sections exactly as derived; other sources may not"}
+{"type":"text","text":"author them. The derived multipliers, offsets and prime sizes equal the"}
+{"type":"text","text":"checkpoint's retained `layer_multipliers`, `ngram_heads_offsets` and"}
+{"type":"text","text":"`ngram_heads_vocab_sizes` buffers recorded in"}
+{"type":"text","text":"`artifacts/qwen38-flash-next-20261013/checkpoint-headers.json`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"qwen4_exp execution-graph step names"}
+{"type":"break"}
+{"type":"text","text":"The qwen4_exp projections are declared execution-graph steps whose op names are"}
+{"type":"text","text":"the loader's weight roles (`src/loader/hyper-connection-loader.js`), so the"}
+{"type":"text","text":"kernel-path lookup for a role finds its step without an alias:"}
+{"type":"break"}
+{"type":"columns","cells":[" Step op "," Section "," Layers "," Weight "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" `attn_hc_down`, `attn_hc_up`, `attn_hc_inject` "," prefill, decode "," all "," `attn_hyper_connection.input_mix_weight_{down,up}`, `block_inject_weight` "]}
+{"type":"row","cells":[" `mlp_hc_down`, `mlp_hc_up`, `mlp_hc_inject` "," prefill, decode "," all "," `mlp_hyper_connection.*` (same tensors) "]}
+{"type":"row","cells":[" `qsa_index_qk` "," prefill, decode "," `indexedAttention.layers` "," `self_attn.indexer.index_qk_proj` "]}
+{"type":"row","cells":[" `ple_key_proj`, `ple_value_proj` "," prefill, decode "," `ngramEmbedding` decoder layers "," `ple.key_proj`, `ple.value_proj` "]}
+{"type":"row","cells":[" `hc_mixer_down`, `hc_mixer_up` "," postLayer "," n/a "," `hyper_connection_mixer.input_mix_weight_{down,up}` "]}
+{"type":"break"}
+{"type":"text","text":"The root mixer replaces `final_norm`, which a qwen4_exp graph does not declare."}
+{"type":"text","text":"The fixed operators (grouped norm, activations, branch reduction, injection,"}
+{"type":"text","text":"replication, QSA prepare/block keys/block scores/select, indexed attention, PLE"}
+{"type":"text","text":"row decode, gate and convolution) are declared in `execution.mechanismKernels`"}
+{"type":"text","text":"with their registry shader, entry and digest. Full-attention layers keep their"}
+{"type":"text","text":"dense `attention` step declarations; the attention rule selects `qsaIndexed`"}
+{"type":"text","text":"for indexed layers before any dense variant. The op catalog"}
+{"type":"text","text":"(`src/config/supported-operations.json`) lists these ops, and `moe_router` and"}
+{"type":"text","text":"`moe_shared_router`, so strict graph validation accepts the MoE templates."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"N-gram table storage: retained source shards"}
+{"type":"break"}
+{"type":"text","text":"Conversion never transcodes or copies the BF16 n-gram table. A"}
+{"type":"text","text":"`sourceTensors` rule of kind `retain` matches the 128 table tensors and pins"}
+{"type":"text","text":"each checkpoint file that holds them by the SHA-256 of its complete bytes (the"}
+{"type":"text","text":"Hugging Face LFS identity at the pinned revision). The rule must also name a"}
+{"type":"text","text":"`role` (`ngram_table`) and a non-layer `group` (`ngram_table`, so per-layer"}
+{"type":"text","text":"shard prefetch never reads the table); every matched tensor's file needs a pin"}
+{"type":"text","text":"and every pin must be used."}
+{"type":"break"}
+{"type":"text","text":"Conversion (`src/converter/retained-source-shards.js`) appends one shard per"}
+{"type":"text","text":"pinned file after the packed shards, in file-name order with cumulative"}
+{"type":"text","text":"offsets. The Node conversion IO makes the file `shard_NNNNN.bin` by a hard"}
+{"type":"text","text":"link (conversion execution option `retainedSourceFiles: \"link\"`, the default)"}
+{"type":"text","text":"or, when requested explicitly, a copy (`\"copy\"`, CLI"}
+{"type":"text","text":"`--retained-source-files copy`) for filesystems without hard links such as"}
+{"type":"text","text":"exFAT. Both produce identical shard bytes; link failure never falls back to a"}
+{"type":"text","text":"copy. The IO hashes the shard's complete bytes and fails (removing the shard)"}
+{"type":"text","text":"when the hash differs from the pin. Retained shards require"}
+{"type":"text","text":"`manifest.hashAlgorithm: \"sha256\"`, so the shard hash is the pin. Each table tensor's location is its exact byte span in"}
+{"type":"text","text":"its shard (`shard`, the absolute file `offset`, `size`, `BF16`, `[rows, 160]`),"}
+{"type":"text","text":"and `manifest.conversion.retainedSourceShards` records shard, file, SHA-256,"}
+{"type":"text","text":"bytes and tensor count. The other tensors in those files are converted"}
+{"type":"text","text":"normally; their bytes in the retained shards are unused."}
+{"type":"break"}
+{"type":"text","text":"At runtime `ngramTablePartsFromTensorLocations`"}
+{"type":"text","text":"(`src/inference/pipelines/text/ngram/ngram-table.js`) turns the loader's tensor"}
+{"type":"text","text":"locations under `<layer prefix>.ple.ple_embedding.ngram_embedding` into"}
+{"type":"text","text":"`NgramTableReader` parts whose sources are shard indices for the storage"}
+{"type":"text","text":"context's `loadShardRange`. It fails unless `shard_0..shard_{n-1}` are"}
+{"type":"text","text":"single-shard BF16 `ngram_table` spans that tile the contract's `rows` exactly"}
+{"type":"field","key":"and no other table tensor exists. Integrity is per shard","space":" ","value":"the storage context"}
+{"type":"text","text":"verifies a shard's hash before its first range read when hash verification is"}
+{"type":"text","text":"on. Individual row reads are not separately authenticated"}
+{"type":"text","text":"(`rowBytesVerified: false`)."}
+{"type":"break"}
+{"type":"text","text":"`tools/quantize-ngram-table.js <artifact directory> <new directory> <new model ID>`"}
+{"type":"text","text":"makes a second artifact whose table is Q4_0, in the GGML reference rounding. It"}
+{"type":"text","text":"checks each table shard against its hash, writes one shard per table part, and hard-links"}
+{"type":"text","text":"every other shard. The new manifest has its own identity, records the source"}
+{"type":"text","text":"manifest's hash in `conversion.quantizedNgramTable`, and its model ID ends in"}
+{"type":"text","text":"`q40ple`. The rounding changes answers, so score the new artifact against its"}
+{"type":"text","text":"source before serving it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Paired Q/K head normalization steps"}
+{"type":"break"}
+{"type":"text","text":"A paired (two-F32) graph declares per-head query and key normalization as layer"}
+{"type":"text","text":"steps, `[\"q_norm\", \"<kernel key>\"]` and `[\"k_norm\", \"<kernel key>\"]`, placed"}
+{"type":"text","text":"after the projections. The key names any registry RMSNorm program with paired"}
+{"type":"text","text":"input and output, for example `rmsnorm/paired_sliced` through the graph's"}
+{"type":"text","text":"`norm` key, or `rmsnorm/paired`. Run selects the program from the step for each"}
+{"type":"text","text":"role, phase and layer, exactly as for the other norm roles. Resident pipeline"}
+{"type":"text","text":"preparation enumerates it through the same resolver, so the prepared set equals"}
+{"type":"text","text":"the dispatched set."}
+{"type":"break"}
+{"type":"text","text":"Run admission binds exactly one paired program to each step of every"}
+{"type":"text","text":"full-attention layer in both phases. It fails closed when:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a step names a scalar program;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a phase lacks a step;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a scalar session declares the steps."}
+{"type":"break"}
+{"type":"text","text":"Admission and Rig signing both refuse a graph that declares the steps when the"}
+{"type":"text","text":"manifest normalizes no heads. Paired Q/K normalization outside these steps fails"}
+{"type":"text","text":"before dispatch. That includes projection-axis and LayerNorm head normalization."}
+{"type":"break"}
+{"type":"text","text":"**Interim rule.** Capsules signed before these steps existed declare neither step,"}
+{"type":"text","text":"such as manifests `6b2cb026` and `548e6559`. Their head norms keep running"}
+{"type":"text","text":"`rmsnorm/paired`, the program those Capsules qualified. Admission and Rig signing"}
+{"type":"text","text":"accept such a graph only if its closure declares that program, either as a step"}
+{"type":"text","text":"kernel or in `execution.mechanismKernels`. Manifest `548e6559` declares it as"}
+{"type":"text","text":"`paired_qk_head_norm`. A graph whose closure omits it is refused before loading."}
+{"type":"text","text":"Manifest `64d74719` failed this way during preparation. Remove the rule and"}
+{"type":"text","text":"`UNDECLARED_PAIRED_QK_NORM_VARIANT` when every supported manifest declares the"}
+{"type":"text","text":"steps. A manifest that declares the steps needs no `paired_qk_head_norm`"}
+{"type":"text","text":"declaration."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Explicit affine LayerNorm in layer plans"}
+{"type":"break"}
+{"type":"text","text":"A layer plan may declare `op: \"layernorm\"` with `weight` selecting `input`,"}
+{"type":"text","text":"`post_attn`, `pre_ffn`, or `post_ffn`. The corresponding affine scale and bias"}
+{"type":"text","text":"must both exist. The execution-v1 tuple form is"}
+{"type":"text","text":"`[\"layernorm\", \"<pinned kernel key>\", \"<affine selector>\"]`; lowering preserves"}
+{"type":"text","text":"that selector in the layer plan. Missing parameters fail rather than synthesizing"}
+{"type":"text","text":"identity scale or zero bias. Pre/post-FFN bias tensors use the canonical"}
+{"type":"text","text":"`pre_feedforward_layernorm.bias` and `post_feedforward_layernorm.bias` names."}
+{"type":"break"}
+{"type":"text","text":"LayerNorm consumes the declared normalization epsilon and preserves input dtype."}
+{"type":"text","text":"Dtype changes require a separate cast. A residual addition must be an explicit"}
+{"type":"text","text":"preceding `residual_add` step, preserving source order; LayerNorm does not accept"}
+{"type":"text","text":"a fused `residual` operand. Existing `rmsnorm` plans retain their semantics."}
+{"type":"break"}
+{"type":"text","text":"This additive operation requires a newly prepared and qualified execution plan;"}
+{"type":"text","text":"it does not rewrite signed artifacts or establish BERT/MiniLM support. Immediate"}
+{"type":"text","text":"and recorded execution use the existing LayerNorm WGSL implementation. Failure"}
+{"type":"text","text":"cleanup retains borrowed inputs and releases owned current-state and temporary"}
+{"type":"text","text":"buffers, with recorded buffers retained until recorder cleanup permits reuse."}

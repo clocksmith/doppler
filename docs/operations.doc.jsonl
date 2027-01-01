@@ -1,0 +1,904 @@
+{"type":"document","version":1,"sha256":"8bff073cfd0786bbdb7c208a08ef373ba615bdf6b91ce51a96a8baf586f447b5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Doppler Operations"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Troubleshooting"}
+{"type":"break"}
+{"type":"text","text":"Comprehensive debugging strategies for Doppler WebGPU inference issues. Written for future developers and coding agents."}
+{"type":"break"}
+{"type":"text","text":"**Note:** Doppler supports browser and Node workflows. Use the demo diagnostics"}
+{"type":"text","text":"UI or `tests/harness.html` for interactive/browser suites, and use the Node CLI"}
+{"type":"text","text":"for scripted runs. Runtime behavior is controlled via `runtime.*`; active intent"}
+{"type":"text","text":"is normalized from the command into `request.intent`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Quick Troubleshooting"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WebGPU unavailable: verify browser/runtime support, confirm adapter/device creation succeeds, and update GPU drivers if capability detection fails."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model loading failed: confirm `modelId`, `modelUrl`, manifest reachability, and shard availability before changing runtime config."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Out of memory: use a smaller model or quantization, reduce workload size, and re-check [performance-sizing.md](performance-sizing.md) before treating it as a runtime bug."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Slow performance: validate warm vs cold conditions, keep benchmark profile knobs consistent, and compare against [benchmark-methodology.md](benchmark-methodology.md) before publishing numbers."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Quick Start: Systematic Debug Workflow"}
+{"type":"break"}
+{"type":"text","text":"Follow the fail-closed ladder in the"}
+{"type":"text","text":"[Inference Debug Protocol](agents/debug-protocol.md) and interpret each step with"}
+{"type":"text","text":"the [Debug Playbook](debug-playbook.md). Two Doppler-specific first steps:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Run the `verify` command with workload `kernels` (command metadata normalizes"}
+{"type":"text","text":"   `request.intent = \"verify\"`). Fix any failing kernel first. If `scatter_add`"}
+{"type":"text","text":"   is the only failure, treat it as a targeted MoE kernel issue. From the npm package,"}
+{"type":"text","text":"   `linear_attention_captured_prefill_and_continuation_accuracy` is skipped, because its"}
+{"type":"text","text":"   reference data is only in the repository."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Run the inference workload in the demo diagnostics UI with the"}
+{"type":"text","text":"   `profiles/verbose-trace` runtime profile."}
+{"type":"break"}
+{"type":"text","text":"For the trusted reference, see [Reference Comparison](#9-reference-comparison)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"End-to-End Model Verification"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Manifest Configuration Checklist"}
+{"type":"break"}
+{"type":"text","text":"Check the converted RDRR model's `manifest.json`."}
+{"type":"break"}
+{"type":"text","text":"**Source formats:** DOPPLER's browser converter supports both **safetensors** (HuggingFace) and **GGUF** (llama.cpp) as input formats. The resulting RDRR format is the same regardless of source. If debugging issues, compare against the original source (HuggingFace for safetensors, llama.cpp for GGUF)."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"cat model/manifest.json | jq '{"}
+{"type":"code","text":"  vocab_size,"}
+{"type":"code","text":"  hidden_size,"}
+{"type":"code","text":"  num_layers,"}
+{"type":"code","text":"  num_attention_heads,"}
+{"type":"code","text":"  num_kv_heads,"}
+{"type":"code","text":"  head_dim,"}
+{"type":"code","text":"  intermediate_size,"}
+{"type":"code","text":"  rms_norm_eps,"}
+{"type":"code","text":"  rope_theta,"}
+{"type":"code","text":"  rope_local_base_freq,"}
+{"type":"code","text":"  sliding_window_pattern,"}
+{"type":"code","text":"  scale_embeddings,"}
+{"type":"code","text":"  rms_norm_weight_offset,"}
+{"type":"code","text":"  activation"}
+{"type":"code","text":"}'"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Critical Gemma 3 settings:**"}
+{"type":"columns","cells":[" Field "," Expected Value "," Purpose "]}
+{"type":"alignment","cells":["-------","----------------","---------"]}
+{"type":"row","cells":[" `scale_embeddings` "," `true` "," Scale by sqrt(hidden_size) "]}
+{"type":"row","cells":[" `rms_norm_weight_offset` "," `true` "," Use (1 + weight) formula "]}
+{"type":"row","cells":[" `rope_theta` "," `1000000` "," Global attention RoPE base "]}
+{"type":"row","cells":[" `rope_local_base_freq` "," `10000` "," Local attention RoPE base "]}
+{"type":"row","cells":[" `sliding_window_pattern` "," `6` "," Every 6th layer is global "]}
+{"type":"row","cells":[" `activation` "," `gelu_pytorch_tanh` "," Gemma 3 uses GELU, not SiLU "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Weight Statistics Verification"}
+{"type":"break"}
+{"type":"text","text":"Use the demo diagnostics UI with the `profiles/verbose-trace` profile and inspect the DevTools console."}
+{"type":"text","text":"Filter logs for `weight` or `norm` to spot range anomalies."}
+{"type":"break"}
+{"type":"text","text":"**Expected Gemma 3 norm weight ranges:**"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`input_layernorm`: min ~2.5, max ~55 (before +1 offset)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`post_attention_layernorm`: min ~-1, max ~28"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`q_norm, k_norm`: min ~-0.75, max ~1.2 (NO +1 offset!)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Tokenizer Verification"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// In browser console:"}
+{"type":"code","text":"const tokens = await tokenizer.encode(\"The color of the sky is\");"}
+{"type":"code","text":"console.log(\"DOPPLER tokens:\", tokens);"}
+{"type":"code","text":""}
+{"type":"code","text":"// Compare with the source tokenizer, e.g. Transformers.js:"}
+{"type":"code","text":"import { AutoTokenizer } from '@huggingface/transformers';"}
+{"type":"code","text":"const reference = await AutoTokenizer.from_pretrained('google/gemma-3-1b-it');"}
+{"type":"code","text":"console.log(\"Reference tokens:\", reference.encode(\"The color of the sky is\"));"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Token IDs must match exactly."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Quantization Verification (Q4_K)"}
+{"type":"break"}
+{"type":"text","text":"Open `tests/harness.html` in `kernels` mode and call the dequant helpers from the console:"}
+{"type":"text","text":"`window.testHarness.runDequantQ4K(...)` or `window.testHarness.runDequantAndMatmulF16W(...)`."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Quick Diagnosis Table"}
+{"type":"break"}
+{"type":"columns","cells":[" Symptom "," Likely Cause "," First Check "]}
+{"type":"alignment","cells":["---------","--------------","-------------"]}
+{"type":"row","cells":[" Garbage tokens (`<unused>`, non-Latin scripts) "," Quantization format mismatch "," Q4_K dequant round-trip test "]}
+{"type":"row","cells":[" Positive bias through layers "," Missing negative values "," Weight min/max statistics "]}
+{"type":"row","cells":[" **Last position ALL POSITIVE** "," Q4_K dequant or attention bug "," Position-specific hidden state debug "]}
+{"type":"row","cells":[" FFN explosion (values >1000) "," SiLU gating bug or weight corruption "," FFN down projection stats "]}
+{"type":"row","cells":[" Near-uniform logits (~3% top) "," Information destroyed early "," Layer-by-layer hidden state tracking "]}
+{"type":"row","cells":[" Zero embeddings for high token IDs "," 2D dispatch linearization bug "," Test token ID 8192+ vs 0-100 "]}
+{"type":"row","cells":[" Kernel \"runs\" but outputs zeros "," Bind group layout mismatch "," Use explicit layout, not 'auto' "]}
+{"type":"row","cells":[" Decode broken, prefill works "," KV cache or position indexing "," Check `startPos`, `kvLen` values "]}
+{"type":"row","cells":[" Debug readbacks show zeros "," CommandRecorder batching "," Add `!recorder` check before readback "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Tensor Shape Verification"}
+{"type":"break"}
+{"type":"text","text":"Always verify buffer sizes match expected dimensions. Enable `runtime.shared.debug.trace.enabled=true` to capture tensor shapes, dequant ops, and buffer details automatically. See [Section 2](#2-toggleable-debug-categories) for trace categories and log levels."}
+{"type":"break"}
+{"type":"text","text":"For Node runs, pass a runtime profile or config that sets `runtime.shared.debug.trace`. In the browser, call `DOPPLER.setTrace(...)` (see [Browser Console API](#browser-console-api)). GPU readback inspection is `runtime.shared.debug.pipeline.bufferStats: true`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Matmul Dimension Checklist"}
+{"type":"break"}
+{"type":"text","text":"Matmul computes `A[M,K] @ B[K,N] -> C[M,N]`. Verify:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Input A: `[numTokens, inputDim]`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Weight B: `[inputDim, outputDim]` (or transposed)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Output C: `[numTokens, outputDim]`"}
+{"type":"break"}
+{"type":"text","text":"Wrong `transposeB` flag causes silent corruption."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Toggleable Debug Categories"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER has two category-filtered debug systems, both driven by runtime config:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Trace** (`runtime.shared.debug.trace`): `enabled`, `categories`, `layers`,"}
+{"type":"text","text":"  `maxDecodeSteps`. The browser console can change it at run time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Pipeline debug** (`runtime.shared.debug.pipeline`): `enabled`,"}
+{"type":"text","text":"  `categories`, `layers`, `maxDecodeSteps`, `maxAbsThreshold`, `bufferStats`,"}
+{"type":"text","text":"  `readbackSampleSize`. It is read from runtime config when the text pipeline"}
+{"type":"text","text":"  initializes; the console global does not change it."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Browser Console API"}
+{"type":"break"}
+{"type":"text","text":"The `DOPPLER` console global exists only after an application entry point calls"}
+{"type":"text","text":"`installDebugGlobal()`, exported from `dopplerx/tooling` and"}
+{"type":"text","text":"`dopplerx/tooling/runtime`. Doppler's web page does not install it. It returns a"}
+{"type":"text","text":"function that uninstalls the global. The full surface is `DOPPLER_API` in"}
+{"type":"text","text":"`src/debug/index.js`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// In browser DevTools console, after installDebugGlobal():"}
+{"type":"code","text":"DOPPLER.setTrace('attn,ffn')                       // enable trace categories"}
+{"type":"code","text":"DOPPLER.setTrace('attn,ffn', { layers: [0, 25] })  // only these layers"}
+{"type":"code","text":"DOPPLER.setTrace('all,-buffers', { maxDecodeSteps: 5 })"}
+{"type":"code","text":"DOPPLER.getTrace()                                 // enabled categories"}
+{"type":"code","text":"DOPPLER.setTrace(false)                            // disable tracing"}
+{"type":"code","text":"DOPPLER.setLogLevel('verbose')                     // debug | verbose | info | warn | error | silent"}
+{"type":"code","text":"DOPPLER.getLogHistory({ module: 'Loader', last: 200 })"}
+{"type":"code","text":"DOPPLER.printLogSummary(20)"}
+{"type":"code","text":"DOPPLER.getDebugSnapshot()"}
+{"type":"code","text":"await DOPPLER.inspect(gpuBuffer, 'label', { shape: [rows, cols] })"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Trace Categories"}
+{"type":"break"}
+{"type":"text","text":"`runtime.shared.debug.trace.categories` and `DOPPLER.setTrace()` accept"}
+{"type":"text","text":"`loader`, `kernels`, `logits`, `embed`, `attn`, `ffn`, `kv`, `sample`,"}
+{"type":"text","text":"`buffers`, `perf` and `energy` (`TRACE_CATEGORIES` in `src/debug/config.js`)."}
+{"type":"text","text":"`all` enables every category and `-name` removes one. Unknown names throw."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pipeline Debug Categories"}
+{"type":"break"}
+{"type":"columns","cells":[" Category "," What it logs "]}
+{"type":"alignment","cells":["----------","--------------"]}
+{"type":"row","cells":[" `embed` "," Embedding output (tokens, maxAbs, sample values) "]}
+{"type":"row","cells":[" `layer` "," Layer entry/exit, hidden state stats "]}
+{"type":"row","cells":[" `attn` "," Attention computation (Q/K/V, kvLen, startPos) "]}
+{"type":"row","cells":[" `ffn` "," FFN gate/up/down stats "]}
+{"type":"row","cells":[" `kv` "," KV cache read/write/init/clear "]}
+{"type":"row","cells":[" `logits` "," Logits computation, top-k tokens "]}
+{"type":"row","cells":[" `sample` "," Sampling decisions (token, prob, temp) "]}
+{"type":"row","cells":[" `io` "," GPU buffer read/write operations "]}
+{"type":"row","cells":[" `perf` "," Performance timing "]}
+{"type":"row","cells":[" `kernel` "," Kernel output buffer inspection (with `bufferStats`) "]}
+{"type":"row","cells":[" `all` "," Enable everything "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Log Levels"}
+{"type":"break"}
+{"type":"text","text":"`runtime.shared.debug.logLevel.defaultLogLevel` (or `DOPPLER.setLogLevel()`)"}
+{"type":"text","text":"takes `debug`, `verbose`, `info`, `warn`, `error` or `silent`:"}
+{"type":"break"}
+{"type":"columns","cells":[" Level "," Shows "]}
+{"type":"alignment","cells":["-------","-------"]}
+{"type":"row","cells":[" `info` (default) "," Phase starts/ends, totals "]}
+{"type":"row","cells":[" `verbose` "," + Per-shard source, per-layer timing "]}
+{"type":"row","cells":[" `debug` "," + Debug messages "]}
+{"type":"row","cells":[" `warn`, `error`, `silent` "," Progressively less "]}
+{"type":"break"}
+{"type":"text","text":"Tensor shapes, dequant ops and buffer details come from tracing"}
+{"type":"text","text":"(`runtime.shared.debug.trace.enabled=true`), not from a log level. The"}
+{"type":"text","text":"`profiles/verbose-trace` runtime profile sets `verbose` and enables all trace"}
+{"type":"text","text":"categories."}
+{"type":"break"}
+{"type":"text","text":"**Example output at verbose level:**"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"[Loader] Shards: 0-15 (640.0 MB total)"}
+{"type":"code","text":"[Loader] Shard 0: RAM (64.0 MB)"}
+{"type":"code","text":"[Loader] Shard 1: OPFS (64.0 MB, 0.05s)"}
+{"type":"code","text":"[Loader]  Shard 2: network (64.0 MB, 0.31s @ 206.5 MB/s)"}
+{"type":"code","text":"..."}
+{"type":"code","text":"[Loader] Layers: 0-25"}
+{"type":"code","text":"[Loader]   Layer 0: 0.12s"}
+{"type":"code","text":"[Loader]   Layer 1: 0.08s"}
+{"type":"code","text":"..."}
+{"type":"code","text":"[Loader] Complete: 640.0 MB in 2.34s (273.5 MB/s)"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Browser Log Filtering"}
+{"type":"break"}
+{"type":"text","text":"All logs stay in the browser console. Use DevTools filtering or the log history API."}
+{"type":"break"}
+{"type":"text","text":"Example DevTools filters:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/Loader.*(Shard|Layer)/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/^\\\\[LOGITS\\\\]/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/^\\\\[LAYER\\\\]\\\\[L0\\\\]/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/^\\\\[(ATTN|FFN)\\\\]/`"}
+{"type":"break"}
+{"type":"text","text":"Example log history slicing:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const logs = DOPPLER.getLogHistory();"}
+{"type":"code","text":"const hits = logs.filter((entry) => entry.message?.includes('Loader'));"}
+{"type":"code","text":"console.log(hits.slice(0, 200));"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"OPFS Cache Persistence"}
+{"type":"break"}
+{"type":"text","text":"OPFS is persisted per browser profile. For warm runs, reuse the same profile or"}
+{"type":"text","text":"keep a tab open. For cold runs, clear OPFS or use a fresh profile/incognito."}
+{"type":"break"}
+{"type":"text","text":"The `dopplerx/compat` facade (tier `experimental`; the root `dopplerx` entry is"}
+{"type":"text","text":"the Capsule runtime and has no `dr`) populates and reopens the verified cache"}
+{"type":"text","text":"explicitly:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"import { dr } from 'dopplerx/compat';"}
+{"type":"code","text":""}
+{"type":"code","text":"const model = await dr.load('qwen3-0.8b', {"}
+{"type":"code","text":"  cache: 'opfs',"}
+{"type":"code","text":"  onProgress: ({ phase, message }) => console.log(phase, message),"}
+{"type":"code","text":"});"}
+{"type":"code","text":""}
+{"type":"code","text":"console.log(model.persistentCache);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`cache: 'opfs'` never silently degrades to HTTP-only loading. If OPFS is"}
+{"type":"text","text":"unavailable, persistence or integrity validation fails and the load rejects."}
+{"type":"text","text":"Use `cache: false` or omit `cache` when streaming directly from the artifact"}
+{"type":"text","text":"host is intentional."}
+{"type":"break"}
+{"type":"text","text":"To purge every stored model from DevTools on a repo checkout page (for example"}
+{"type":"text","text":"`/tests/harness.html`):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const { listModels, deleteModel } = await import('../src/storage/shard-manager.js');"}
+{"type":"code","text":"for (const modelId of await listModels()) {"}
+{"type":"code","text":"  await deleteModel(modelId);"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Export A Model From Local Storage (OPFS/IndexedDB)"}
+{"type":"break"}
+{"type":"text","text":"If you need to move a converted/downloaded RDRR model out of browser storage,"}
+{"type":"text","text":"use the export helper (streams bytes; avoids full-file RAM materialization)."}
+{"type":"break"}
+{"type":"text","text":"Requires the File System Access API (`showDirectoryPicker`, Chromium-based)."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"import { exportModelToDirectory } from 'dopplerx/tooling/storage';"}
+{"type":"code","text":""}
+{"type":"code","text":"const destRoot = await window.showDirectoryPicker({ mode: 'readwrite' });"}
+{"type":"code","text":"const dest = await destRoot.getDirectoryHandle('gemma-3-1b-q4', { create: true });"}
+{"type":"code","text":""}
+{"type":"code","text":"await exportModelToDirectory('gemma-3-1b-q4', dest, {"}
+{"type":"code","text":"  onProgress: (p) => console.log(p),"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Log Format for Post-Filtering"}
+{"type":"break"}
+{"type":"text","text":"Pipeline debug logs use `[CATEGORY][L{layer}][S{step}] message`. Trace logs use"}
+{"type":"text","text":"`[<ms>ms][TRACE:<category>] L<layer>:message`. Use DevTools filters or"}
+{"type":"text","text":"`DOPPLER.getLogHistory()` to slice by category/layer."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pipeline Debug Options"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"debug\": {"}
+{"type":"code","text":"      \"pipeline\": {"}
+{"type":"code","text":"        \"enabled\": true,"}
+{"type":"code","text":"        \"categories\": [\"layer\", \"attn\"],"}
+{"type":"code","text":"        \"layers\": [0, 1],"}
+{"type":"code","text":"        \"maxDecodeSteps\": 5,"}
+{"type":"code","text":"        \"maxAbsThreshold\": 10000,"}
+{"type":"code","text":"        \"bufferStats\": true"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`layers` limits logging to those layers, `maxDecodeSteps` to the first N decode"}
+{"type":"text","text":"steps, and `maxAbsThreshold` warns on value explosion. `bufferStats` enables GPU"}
+{"type":"text","text":"buffer readback and is expensive."}
+{"type":"break"}
+{"type":"text","text":"Runtime profiles under `src/config/runtime/profiles/` and"}
+{"type":"text","text":"`src/config/runtime/diagnostics/` (for example `profiles/verbose-trace`) bundle"}
+{"type":"text","text":"these settings; there are no named console debug presets."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Pipeline Stage Debugging"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Use Config-Driven Trace Probes"}
+{"type":"break"}
+{"type":"text","text":"To inspect buffer stats at specific pipeline stages, enable the trace system via runtime config rather than modifying source files."}
+{"type":"break"}
+{"type":"text","text":"Enable per-layer tracing in the runtime profile or config payload:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"debug\": {"}
+{"type":"code","text":"      \"trace\": {"}
+{"type":"code","text":"        \"enabled\": true,"}
+{"type":"code","text":"        \"categories\": [\"attn\", \"ffn\", \"embed\"],"}
+{"type":"code","text":"        \"layers\": [0]"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"To flag value explosions, set `maxAbsThreshold` in the pipeline debug config:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"debug\": {"}
+{"type":"code","text":"      \"pipeline\": {"}
+{"type":"code","text":"        \"enabled\": true,"}
+{"type":"code","text":"        \"categories\": [\"layer\", \"attn\", \"ffn\"],"}
+{"type":"code","text":"        \"maxAbsThreshold\": 1000,"}
+{"type":"code","text":"        \"bufferStats\": true"}
+{"type":"code","text":"      }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The trace system emits min/max/mean/maxAbs statistics at each instrumented stage automatically. Do not add ad-hoc `console.log` calls to source files — use the existing trace categories, config-driven probes, or permanent trace extensions instead."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Expected Value Ranges"}
+{"type":"break"}
+{"type":"columns","cells":[" Stage "," Healthy min "," Healthy max "," Healthy maxAbs "]}
+{"type":"alignment","cells":["-------","-------------","-------------","----------------"]}
+{"type":"row","cells":[" Embedding (scaled) "," -2 "," 30 "," <50 "]}
+{"type":"row","cells":[" Post-attention "," -100 "," 100 "," <150 "]}
+{"type":"row","cells":[" FFN down proj "," -500 "," 500 "," <1000 "]}
+{"type":"row","cells":[" Final hidden "," -50 "," 50 "," <100 "]}
+{"type":"row","cells":[" Logits "," -20 "," 20 "," <30 "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Position-Specific Debugging (Advanced)"}
+{"type":"break"}
+{"type":"text","text":"When debugging issues that only affect certain token positions, global buffer stats can hide the problem."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"The Problem"}
+{"type":"break"}
+{"type":"text","text":"Hidden state statistics averaged across all positions may look fine:"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"HIDDEN_STATES: min=-100, max=200, mean=50  // Looks okay"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"But position-specific stats reveal issues:"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"HIDDEN[pos=0]: [-97, -21, -76, -9, 117]    // Mixed signs - correct"}
+{"type":"code","text":"HIDDEN[pos=6]: [183, 42, 201, 63, 294]     // ALL POSITIVE - bug!"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Position-Specific Debug Pattern"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Read hidden state at SPECIFIC position (e.g., last token for logits)"}
+{"type":"code","text":"const targetPos = numTokens - 1;  // Last position"}
+{"type":"code","text":"const posOffset = targetPos * hiddenSize * 4;  // Byte offset"}
+{"type":"code","text":"const sampleSize = Math.min(128, hiddenSize * 4);"}
+{"type":"code","text":""}
+{"type":"code","text":"const staging = device.createBuffer({"}
+{"type":"code","text":"  size: sampleSize,"}
+{"type":"code","text":"  usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ"}
+{"type":"code","text":"});"}
+{"type":"code","text":""}
+{"type":"code","text":"const enc = device.createCommandEncoder();"}
+{"type":"code","text":"enc.copyBufferToBuffer(hiddenStates, posOffset, staging, 0, sampleSize);"}
+{"type":"code","text":"device.queue.submit([enc.finish()]);"}
+{"type":"code","text":""}
+{"type":"code","text":"await staging.mapAsync(GPUMapMode.READ);"}
+{"type":"code","text":"const data = new Float32Array(staging.getMappedRange().slice(0));"}
+{"type":"code","text":"staging.unmap();"}
+{"type":"code","text":"staging.destroy();"}
+{"type":"code","text":""}
+{"type":"code","text":"// Check for position-specific issues"}
+{"type":"code","text":"const allPositive = Array.from(data).every(x => x > 0);"}
+{"type":"code","text":"const allNegative = Array.from(data).every(x => x < 0);"}
+{"type":"code","text":"if (allPositive) console.warn(`[pos=${targetPos}] ALL POSITIVE - check sign handling`);"}
+{"type":"code","text":"if (allNegative) console.warn(`[pos=${targetPos}] ALL NEGATIVE - unusual`);"}
+{"type":"code","text":""}
+{"type":"code","text":"console.log(`[pos=${targetPos}] sample: [${data.slice(0, 5).map(x => x.toFixed(2))}]`);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"When to Use Position-Specific Debug"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Garbage token output**: Check last position hidden state (used for logits)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Decode works but prefill broken** (or vice versa): Compare pos=0 vs pos=N-1"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Long sequences fail**: Check positions near context length boundary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**First token wrong**: Check pos=0 embedding + first layer output"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"CommandRecorder Timing Gotcha"}
+{"type":"break"}
+{"type":"text","text":"**CRITICAL**: When using CommandRecorder (batched mode), buffers aren't populated until submit!"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// WRONG - will read zeros"}
+{"type":"code","text":"const output = await recordMatmul(recorder, A, B, M, N, K);"}
+{"type":"code","text":"const data = await readBuffer(output);  // Returns zeros!"}
+{"type":"code","text":""}
+{"type":"code","text":"// RIGHT - check for recorder before debug readback"}
+{"type":"code","text":"if (!recorder) {"}
+{"type":"code","text":"  const data = await readBuffer(output);  // Works - immediate submit"}
+{"type":"code","text":"} else {"}
+{"type":"code","text":"  console.log('(skipping debug - batched mode)');"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Common Bug Patterns (Consolidated from Postmortems)"}
+{"type":"break"}
+{"type":"text","text":"These patterns are consolidated from actual debugging sessions. Detailed"}
+{"type":"text","text":"postmortems are tracked internally."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pattern A: Uniform Buffer Layout Mismatch"}
+{"type":"text","text":"**Postmortem**: Internal - SOFTMAX-UNIFORM-BUFFER"}
+{"type":"break"}
+{"type":"text","text":"**Symptom**: Kernel correctness test fails, wrong results despite no errors."}
+{"type":"break"}
+{"type":"text","text":"**Root cause**: TypeScript writes uniform fields in different order than WGSL struct expects."}
+{"type":"break"}
+{"type":"text","text":"**Quick check**:"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"# Compare WGSL struct definition with JavaScript write order"}
+{"type":"code","text":"grep -A 10 \"struct.*Uniforms\" src/gpu/kernels/softmax.wgsl"}
+{"type":"code","text":"grep -n -e \"view.setUint32\" -e \"view.setFloat32\" src/gpu/kernels/softmax.js"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Fix**: Add comments documenting WGSL layout at every uniform write:"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// WGSL struct: { innerSize: u32, outerSize: u32, temperature: f32, _pad: u32 }"}
+{"type":"code","text":"uniformView.setUint32(0, innerSize, true);   // offset 0"}
+{"type":"code","text":"uniformView.setUint32(4, outerSize, true);   // offset 4"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pattern B: Q4_K Quantization Format Mismatch"}
+{"type":"text","text":"**Postmortem**: Internal - GEMMA3-DEBUG"}
+{"type":"break"}
+{"type":"text","text":"**Symptom**: All dequantized values positive, no negative weights."}
+{"type":"break"}
+{"type":"text","text":"**Root cause**: Quantizer stores `min` differently than llama.cpp format. Must store `-actual_min` as positive offset."}
+{"type":"break"}
+{"type":"text","text":"**Quick check**: Open `tests/harness.html` in `kernels` mode and run the"}
+{"type":"text","text":"dequant round-trip from the console:"}
+{"type":"text","text":"`window.testHarness.runDequantQ4K(...)` or `window.testHarness.runDequantAndMatmulF16W(...)`."}
+{"type":"break"}
+{"type":"text","text":"**Fix**: `value = d * sc * q - dmin * min` (subtract, not add)"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pattern C: 2D Dispatch Without Linearization"}
+{"type":"text","text":"**Postmortem**: Internal - BF16-2D-DISPATCH"}
+{"type":"break"}
+{"type":"text","text":"**Symptom**: Works for small tensors, zeros/garbage for large tensors (>65K workgroups)."}
+{"type":"break"}
+{"type":"text","text":"**Root cause**: Kernel ignores `global_id.y` in 2D dispatch. WebGPU limits 65535 workgroups per dimension."}
+{"type":"break"}
+{"type":"text","text":"**Quick check**: Run inference or bench mode with a long prompt. Set"}
+{"type":"text","text":"`runtime.shared.benchmark.run.customPrompt` (or `runtime.inference.prompt`)"}
+{"type":"text","text":"to a 10k-token string and launch `tests/harness.html` in `bench` or `inference`"}
+{"type":"text","text":"mode."}
+{"type":"break"}
+{"type":"text","text":"**Fix**:"}
+{"type":"startCode","indent":"","marker":"```","language":"wgsl"}
+{"type":"code","text":"let linear_idx = global_id.y * (uniforms.workgroupsX * WORKGROUP_SIZE) + global_id.x;"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pattern D: 'auto' Layout Silent Failure"}
+{"type":"text","text":"**Postmortem**: Internal - MOE-EXPLICIT-LAYOUT"}
+{"type":"break"}
+{"type":"text","text":"**Symptom**: Kernel runs without errors but outputs all zeros."}
+{"type":"break"}
+{"type":"text","text":"**Root cause**: `layout: 'auto'` with multi-entry-point shaders. WebGPU silently ignores binding mismatches."}
+{"type":"break"}
+{"type":"text","text":"**Quick check**: Create minimal test kernel with single binding to isolate."}
+{"type":"break"}
+{"type":"text","text":"**Fix**: Always use explicit bind group layout for complex shaders:"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const layout = device.createBindGroupLayout({ entries: [/* ALL bindings */] });"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pattern E: FFN Value Explosion (Masked by Sandwich Norm)"}
+{"type":"text","text":"**Postmortem**: Internal - PIPELINE-VERIFICATION"}
+{"type":"break"}
+{"type":"text","text":"**Symptom**: Near-uniform logits (<10% top token probability)."}
+{"type":"break"}
+{"type":"text","text":"**Root cause**: FFN explodes but post-FFN norm masks it. Information already destroyed."}
+{"type":"break"}
+{"type":"text","text":"**Quick check**: Enable `runtime.shared.debug.trace` with categories `ffn`"}
+{"type":"text","text":"and filter the console with `/FFN.*(down|FINAL)/`. Values > 1000 indicate"}
+{"type":"text","text":"an explosion."}
+{"type":"break"}
+{"type":"text","text":"**Fix**: Track values at every stage BEFORE normalization."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Pattern F: Hidden State Explosion"}
+{"type":"text","text":"**Postmortem**: Internal index (q_norm/k_norm and Q4K sections)"}
+{"type":"break"}
+{"type":"text","text":"**Symptom**: maxAbs grows from ~20 to 800+ through layers. Output is garbage Unicode."}
+{"type":"break"}
+{"type":"text","text":"**Root cause**: q_norm/k_norm weights missing +1 offset (Gemma 3 uses `(1 + weight)` formula for ALL norms), combined with Q4K layout mismatch causing fallback to dequantized weights."}
+{"type":"break"}
+{"type":"text","text":"**Quick check**: Enable `runtime.shared.debug.trace` and filter the console"}
+{"type":"text","text":"with `/TRACE|explosion/` or slice `DOPPLER.getLogHistory()`."}
+{"type":"break"}
+{"type":"text","text":"**Fix**: Use `getNormWeightBuffer()` for q_norm/k_norm in attention.js. Reconvert model after loader fix."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4.1 Experimental Debug Techniques"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Browser Debug Helpers"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Watch hidden state maxAbs values"}
+{"type":"code","text":"const logs = DOPPLER.getLogHistory({ last: 500 });"}
+{"type":"code","text":"const maxAbs = logs"}
+{"type":"code","text":"  .filter((entry) => entry.message.includes('maxAbs='))"}
+{"type":"code","text":"  .map((entry) => entry.message);"}
+{"type":"code","text":"console.log(maxAbs);"}
+{"type":"code","text":""}
+{"type":"code","text":"// Compare recent top-5 logits"}
+{"type":"code","text":"const top5 = logs"}
+{"type":"code","text":"  .filter((entry) => entry.message.includes('top-5'))"}
+{"type":"code","text":"  .slice(-5);"}
+{"type":"code","text":"console.log(top5.map((entry) => entry.message));"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Diff Against Reference Implementation"}
+{"type":"break"}
+{"type":"text","text":"Compare per-layer activations against a trusted reference with semantic"}
+{"type":"text","text":"boundary receipts (`doppler boundary capture` and `doppler boundary compare`);"}
+{"type":"text","text":"see [Evidence Loop](evidence-loop.md#2-compare-semantic-boundaries). For"}
+{"type":"text","text":"reference engines, see [Reference Comparison](#9-reference-comparison)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Isolate Specific Layer"}
+{"type":"break"}
+{"type":"text","text":"Use `runtime.shared.debug.trace.layers` to focus tracing on a specific layer. In the browser, pass `layers` to `DOPPLER.setTrace()`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Browser DevTools console:"}
+{"type":"code","text":"DOPPLER.setTrace('attn,ffn', { layers: [14] })     // Focus on layer 14 only"}
+{"type":"code","text":"DOPPLER.setTrace('attn,ffn', { layers: [0, 14] })  // Focus on a specific set"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Or via runtime config:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"debug\": {"}
+{"type":"code","text":"      \"trace\": { \"enabled\": true, \"categories\": [\"attn\", \"ffn\"], \"layers\": [14] }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Binary Search for Bug Location"}
+{"type":"break"}
+{"type":"text","text":"Use `runtime.shared.debug.trace.layers` or `runtime.shared.debug.pipeline.layers`"}
+{"type":"text","text":"to focus logs on specific layers. If you must hard-stop execution at a layer,"}
+{"type":"text","text":"add a temporary guard in the pipeline and reload the browser."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Buffer Content Comparison"}
+{"type":"break"}
+{"type":"text","text":"Use `DOPPLER.getLogHistory()` to collect buffer readback logs and copy them"}
+{"type":"text","text":"from the DevTools console for offline diffing."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Prefill vs Decode Issues"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Decode-Specific Checklist"}
+{"type":"break"}
+{"type":"columns","cells":[" Check "," Expected Value "," How to Verify "]}
+{"type":"alignment","cells":["-------","---------------","---------------"]}
+{"type":"row","cells":[" `currentSeqLen` "," Increments each step "," Enable `runtime.shared.debug.trace` "]}
+{"type":"row","cells":[" `startPos` for RoPE "," `currentSeqLen` (not 0) "," Enable `attn` trace category "]}
+{"type":"row","cells":[" `kvLen` for attention "," `currentSeqLen + numTokens` "," Enable `attn` trace category "]}
+{"type":"row","cells":[" `startPosForMask` "," `currentSeqLen` "," Enable `attn` trace category "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"KV Cache Debugging"}
+{"type":"break"}
+{"type":"text","text":"Enable the `attn` and `kv` trace categories to surface KV cache state per layer without modifying source files:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"debug\": {"}
+{"type":"code","text":"      \"trace\": { \"enabled\": true, \"categories\": [\"attn\", \"kv\"], \"layers\": [0] }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"In the browser","space":" ","value":"`DOPPLER.setTrace('attn,kv')`."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. RoPE Position Debugging"}
+{"type":"break"}
+{"type":"text","text":"Enable the `attn` trace category to capture RoPE frequency buffer sizes and `startPos` values per layer. In the browser: `DOPPLER.setTrace('attn')`."}
+{"type":"break"}
+{"type":"text","text":"For architecture-specific RoPE config, inspect the manifest fields `rope_theta`, `rope_local_base_freq`, `ropeRotaryDim`, and `ropeInterleaved`. These drive frequency buffer sizing and must match the model architecture."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Architecture-Specific RoPE"}
+{"type":"break"}
+{"type":"columns","cells":[" Model "," Theta "," Notes "]}
+{"type":"alignment","cells":["-------","-------","-------"]}
+{"type":"row","cells":[" LLaMA "," 10000 "," Standard "]}
+{"type":"row","cells":[" Gemma 3 "," 1000000 "," Higher theta "]}
+{"type":"row","cells":[" GPT-OSS "," 150000 "," YARN scaling factor=32 (see explicit conversion/runtime config for the chosen artifact) "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"7. Sampling & Logits Debugging"}
+{"type":"break"}
+{"type":"text","text":"Enable the `logits` and `sample` trace categories to surface raw logit range and top-k token probabilities without modifying source files."}
+{"type":"break"}
+{"type":"text","text":"In the browser:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"DOPPLER.setTrace('logits,sample')"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Via runtime config:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"debug\": {"}
+{"type":"code","text":"      \"trace\": { \"enabled\": true, \"categories\": [\"logits\", \"sample\"] }"}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Red flags to watch for in the trace output:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Near-uniform distribution (top-1 probability < 5%) — signal destroyed early in the pipeline"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Overconfident output (top-1 probability > 99%) — possible earlier-layer bug masking real distribution"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"8. Browser-Specific Issues"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Clear All Caches"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Clear localStorage"}
+{"type":"code","text":"localStorage.clear();"}
+{"type":"code","text":""}
+{"type":"code","text":"// Clear Cache API"}
+{"type":"code","text":"caches.keys().then(k => k.forEach(c => caches.delete(c)));"}
+{"type":"code","text":""}
+{"type":"code","text":"// Hard refresh (Cmd+Shift+R / Ctrl+Shift+R)"}
+{"type":"code","text":""}
+{"type":"code","text":"// For OPFS (model weights) - use demo UI \"Clear Cache\" button"}
+{"type":"code","text":"// Or programmatically (application code):"}
+{"type":"code","text":"import { deleteModel } from 'dopplerx/tooling/storage';"}
+{"type":"code","text":"await deleteModel(modelId);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"HTTP Cache Bypass (for tests)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// In test runner"}
+{"type":"code","text":"await context.route('**/*', (route) => {"}
+{"type":"code","text":"  route.continue({"}
+{"type":"code","text":"    headers: {"}
+{"type":"code","text":"      ...route.request().headers(),"}
+{"type":"code","text":"      'Cache-Control': 'no-cache, no-store, must-revalidate',"}
+{"type":"code","text":"    },"}
+{"type":"code","text":"  });"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"9. Reference Comparison"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Compare Against llama.cpp"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"# Run same prompt through llama.cpp with debug output"}
+{"type":"code","text":"./main -m model.gguf -p \"the sky is\" --n-gpu-layers 0 -n 5 --verbose"}
+{"type":"code","text":""}
+{"type":"code","text":"# Compare:"}
+{"type":"code","text":"# - Token IDs produced"}
+{"type":"code","text":"# - Layer activations (use --log-disable for quiet, --log-verbose for full)"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Compare Against transformers.js"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"import { pipeline } from '@huggingface/transformers';"}
+{"type":"code","text":"const generator = await pipeline('text-generation', 'model-name');"}
+{"type":"code","text":"const output = await generator('the sky is', { max_new_tokens: 5 });"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"10. Memory & Buffer Issues"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Common Memory Bugs"}
+{"type":"break"}
+{"type":"columns","cells":[" Bug "," Symptom "," Fix "]}
+{"type":"alignment","cells":["-----","---------","-----"]}
+{"type":"row","cells":[" Use-after-release "," Zeros or corruption "," Check releaseBuffer() timing "]}
+{"type":"row","cells":[" Wrong buffer size "," Index out of bounds "," Verify acquireBuffer() size "]}
+{"type":"row","cells":[" Buffer destroyed "," WebGPU error "," Ensure buffer lifetime spans usage "]}
+{"type":"row","cells":[" Dtype mismatch "," Wrong values "," Check setBufferDtype() calls "]}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Debug Memory State"}
+{"type":"break"}
+{"type":"text","text":"The buffer pool is a repository module, not a package export. From DevTools on"}
+{"type":"text","text":"a repo checkout page:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"// Track buffer pool state"}
+{"type":"code","text":"const { getBufferPool } = await import('../src/memory/buffer-pool.js');"}
+{"type":"code","text":"console.log('[Pool]', getBufferPool().getStats());"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"11. Test Runs (Browser)"}
+{"type":"break"}
+{"type":"text","text":"All test flows run through the browser or Node command surface. The command"}
+{"type":"text","text":"contract derives the sole active `request.intent`; runtime profiles may declare"}
+{"type":"text","text":"`compatibleIntents` but cannot author active intent."}
+{"type":"break"}
+{"type":"text","text":"Example configs:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"request\": { \"workload\": \"kernels\" },"}
+{"type":"code","text":"  \"run\": { \"surface\": \"browser\" }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"shared\": {"}
+{"type":"code","text":"    \"tooling\": { \"diagnostics\": \"on-failure\" },"}
+{"type":"code","text":"    \"debug\": { \"logLevel\": { \"defaultLogLevel\": \"verbose\" } },"}
+{"type":"code","text":"    \"harness\": { \"mode\": \"inference\", \"autorun\": true, \"modelId\": \"gemma-3-270m-it-q4k-ehf16-af32\" }"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"inference\": { \"prompt\": \"Hello from Doppler.\" }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use DevTools filters for layer-by-layer analysis (e.g. `/LAYER_.*_LAST/`) and"}
+{"type":"text","text":"top-5 logits (e.g. `/top-5/`). For specific kernel checks, call"}
+{"type":"text","text":"`window.testHarness.runMatmul(...)` or related helpers from the console."}
+{"type":"break"}
+{"type":"text","text":"**Manual browser testing:** Use the onboarding commands and canonical URLs in"}
+{"type":"text","text":"[getting-started.md](getting-started.md), then use the test-mode templates in"}
+{"type":"text","text":"[testing-runbook.md](testing-runbook.md)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"12. Performance Debugging"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"GPU Submit Tracking"}
+{"type":"break"}
+{"type":"text","text":"DOPPLER includes submit tracking to measure per-token GPU overhead. The submit"}
+{"type":"text","text":"tracker and command recorder below are repository modules"}
+{"type":"text","text":"(`src/gpu/submit-tracker.js`, `src/gpu/command-recorder.js`), not package"}
+{"type":"text","text":"exports; the paths are relative to `tests/harness.html` on a repo checkout."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const { setTrackSubmits, resetSubmitStats, logSubmitStats } ="}
+{"type":"code","text":"  await import('../src/gpu/submit-tracker.js');"}
+{"type":"code","text":""}
+{"type":"code","text":"// Enable tracking"}
+{"type":"code","text":"setTrackSubmits(true);"}
+{"type":"code","text":"resetSubmitStats();"}
+{"type":"code","text":""}
+{"type":"code","text":"// ... run forward pass ..."}
+{"type":"code","text":""}
+{"type":"code","text":"// Log results"}
+{"type":"code","text":"logSubmitStats('Forward pass');"}
+{"type":"code","text":"setTrackSubmits(false);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Command Buffer Batching"}
+{"type":"break"}
+{"type":"text","text":"**Before batching**: ~260+ GPU submits per forward pass (~50-100ms overhead)"}
+{"type":"text","text":"**After batching**: 1 submit per forward pass (~0.5ms overhead)"}
+{"type":"break"}
+{"type":"text","text":"The batching system uses `CommandRecorder` to record GPU operations into a single command buffer:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"javascript"}
+{"type":"code","text":"const { createCommandRecorder } = await import('../src/gpu/command-recorder.js');"}
+{"type":"code","text":"const { recordMatmul } = await import('../src/gpu/kernels/matmul.js');"}
+{"type":"code","text":"const { recordRMSNorm } = await import('../src/gpu/kernels/rmsnorm.js');"}
+{"type":"code","text":""}
+{"type":"code","text":"const recorder = createCommandRecorder('forward_pass');"}
+{"type":"code","text":""}
+{"type":"code","text":"// Use record* variants instead of run*"}
+{"type":"code","text":"await recordMatmul(recorder, A, B, M, N, K);"}
+{"type":"code","text":"await recordRMSNorm(recorder, input, weight, eps);"}
+{"type":"code","text":""}
+{"type":"code","text":"// Submit all at once"}
+{"type":"code","text":"await recorder.submitAndWait();"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Key Files for Performance"}
+{"type":"break"}
+{"type":"columns","cells":[" File "," Debug Focus "]}
+{"type":"alignment","cells":["------","-------------"]}
+{"type":"row","cells":[" `src/gpu/command-recorder.js` "," Batched command recording "]}
+{"type":"row","cells":[" `src/gpu/submit-tracker.js` "," GPU submit statistics "]}
+{"type":"row","cells":[" `src/inference/pipelines/text.js` "," Forward pass orchestration "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/execution/layer.js` "," do* wrappers for run/record variants "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Postmortem Index"}
+{"type":"break"}
+{"type":"columns","cells":[" Issue "," Root Cause "," File "," Status "]}
+{"type":"alignment","cells":["-------","-----------","------","--------"]}
+{"type":"row","cells":[" Garbage tokens (unused16) "," Q4_K quantization format "," GEMMA3-DEBUG (internal) "," Fixed "]}
+{"type":"row","cells":[" FFN value explosion "," Quantization + sign handling "," PIPELINE-VERIFICATION (internal) "," Fixed "]}
+{"type":"row","cells":[" Zero embeddings high token IDs "," 2D dispatch linearization "," BF16-2D-DISPATCH (internal) "," Fixed "]}
+{"type":"row","cells":[" Kernel outputs zeros "," 'auto' layout mismatch "," MOE-EXPLICIT-LAYOUT (internal) "," Fixed "]}
+{"type":"row","cells":[" Decode broken, prefill works "," SiLU gating bug "," (this guide, Pattern A) "," Fixed "]}
+{"type":"row","cells":[" Softmax test failure "," Uniform buffer layout swapped "," SOFTMAX-UNIFORM-BUFFER (internal) "," Fixed "]}
+{"type":"row","cells":[" Hidden state explosion "," q_norm/k_norm +1 offset + Q4K layout "," Internal postmortem index "," Fixed "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"For Debugging Agents"}
+{"type":"break"}
+{"type":"text","text":"Follow the [Inference Debug Protocol](agents/debug-protocol.md) and the"}
+{"type":"text","text":"[Debug Playbook](debug-playbook.md). Use this page for the Doppler-specific"}
+{"type":"field","key":"tools","space":" ","value":"the [Quick Diagnosis Table](#quick-diagnosis-table), trace and pipeline"}
+{"type":"text","text":"debug config ([Section 2](#2-toggleable-debug-categories)), and the"}
+{"type":"text","text":"[Postmortem Index](#postmortem-index)."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Key Files for Debugging"}
+{"type":"break"}
+{"type":"columns","cells":[" File "," Debug Focus "]}
+{"type":"alignment","cells":["------","-------------"]}
+{"type":"row","cells":[" `src/inference/pipelines/text.js` "," Overall flow, token loop "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/execution/layer.js` "," Per-layer processing "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/attention/` "," KV cache, RoPE, attention "]}
+{"type":"row","cells":[" `src/inference/pipelines/text/ffn/` "," FFN activation gating "]}
+{"type":"row","cells":[" `src/gpu/kernels/*.js` "," Kernel selection and dispatch "]}
+{"type":"row","cells":[" `src/loader/doppler-loader.js` "," Weight loading, dequantization "]}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"text","text":"*Last updated: 2026-11-26*"}

@@ -1,0 +1,29 @@
+{"type":"document","version":1,"sha256":"292fc0adb336e88a9a958461e97b9e66133cf1e1b78061658728d8cbc4535426","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Runtime Config Assets"}
+{"type":"break"}
+{"type":"text","text":"Runtime config JSON files fall into three categories:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Profile wrappers: files with `id`, `name`, lifecycle metadata, and a"}
+{"type":"text","text":"  `runtime` object. These are loadable through `runtimeProfile`,"}
+{"type":"text","text":"  `runtimeConfigUrl`, or `configChain`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime overlays: profile wrappers whose `runtime` object is intentionally"}
+{"type":"text","text":"  small and meant to be composed with another profile."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Non-profile policy assets: files with their own `$schema`, such as"}
+{"type":"text","text":"  `src/config/diagnostics/drift-policies.json` (outside this directory). These are loaded by specific subsystems"}
+{"type":"text","text":"  and are not runtime profiles."}
+{"type":"break"}
+{"type":"text","text":"Rules:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Discover checked-in profile wrappers with"}
+{"type":"text","text":"  `node src/cli/doppler-cli.js profiles --json`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do not add string `runtime.inference.kernelPath` IDs. Runtime `kernelPath` is"}
+{"type":"text","text":"  either `null` or an inline execution-v1-derived object."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Keep model-owned behavior in conversion config and the manifest execution"}
+{"type":"text","text":"  graph, not runtime profiles."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Model-scoped experimental dtype lanes, such as"}
+{"type":"text","text":"  `profiles/gemma4-31b-f16-activations-probe`, may request alternate compute"}
+{"type":"text","text":"  policy only through a profile and an execution-v1 capability transform. Keep"}
+{"type":"text","text":"  them out of release/catalog claims until their own browser/WebGPU evidence is"}
+{"type":"text","text":"  captured."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If a non-profile asset is added under this tree, add an explicit schema and"}
+{"type":"text","text":"  update onboarding checks so it is not treated as a runtime profile."}

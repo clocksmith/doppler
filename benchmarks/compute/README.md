@@ -82,6 +82,6 @@ negative controls for its evidence boundary. Broader workloads must extend the
 strict suite validator rather than bypass it.
 
 Promotion into actual model execution requires the existing
-[benchmark methodology](../../docs/benchmark-methodology.md) and
-[kernel optimization gates](../../docs/developer-guides/16-kernel-performance-optimization.md).
+[benchmark methodology](../../docs/benchmark-methodology.doc.jsonl) and
+[kernel optimization gates](../../docs/developer-guides/16-kernel-performance-optimization.doc.jsonl).
 Nothing in this suite updates production kernel selection or public claims.

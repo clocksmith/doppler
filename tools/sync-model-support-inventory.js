@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { publishedText } from './document-view.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -27,7 +28,7 @@ const WORKLOADS_PATH = path.join(REPO_ROOT, 'benchmarks', 'vendors', 'workloads.
 const BENCHMARK_POLICY_PATH = path.join(REPO_ROOT, 'benchmarks', 'vendors', 'benchmark-policy.json');
 const COMPARE_RESULTS_DIR = path.join(REPO_ROOT, 'benchmarks', 'vendors', 'results');
 const DEFAULT_JSON_OUTPUT_PATH = path.join(REPO_ROOT, 'benchmarks', 'vendors', 'model-support-inventory.json');
-const DEFAULT_MARKDOWN_OUTPUT_PATH = path.join(REPO_ROOT, 'docs', 'model-support-inventory.md');
+const DEFAULT_MARKDOWN_OUTPUT_PATH = path.join(REPO_ROOT, 'docs', 'model-support-inventory.doc.jsonl');
 
 function normalizeText(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -1186,7 +1187,8 @@ function stableJson(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-async function writeOrCheck(filePath, content, check) {
+async function writeOrCheck(filePath, source, check) {
+  const content = publishedText(filePath, source);
   if (check) {
     let current = null;
     try {

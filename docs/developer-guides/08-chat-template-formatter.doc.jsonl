@@ -1,0 +1,62 @@
+{"type":"document","version":1,"sha256":"1712df8cbc174a271c529d76006b22e41b4496234ee1e2601a8e3e409d9702db","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Add a Built-In Chat Template Formatter"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goal"}
+{"type":"break"}
+{"type":"text","text":"Add a new built-in chat template type that can be referenced by `manifest.inference.chatTemplate.type`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"When To Use This Guide"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The model needs a prompt format that the built-in registry does not already support."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"You want the formatter to be part of Doppler's reusable template set."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blast Radius"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JS + type declarations + tests"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Touch Points"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/request/chat-format.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/request/chat-format.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/initialization/init-chat-templates.js` (single-turn delegation via `formatChatMessages`)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/initialization/init-chat-templates.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If you expose a named helper on the provider surface:"}
+{"type":"text","text":"  `src/client/model-host/model-session.js`"}
+{"type":"text","text":"  `src/client/model-host/model-session.d.ts`"}
+{"type":"text","text":"  `src/client/doppler-api.js`"}
+{"type":"text","text":"  `src/client/doppler-api.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A conversion config or test fixture that uses the new template key"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A targeted test under `tests/`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recommended Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Implement the formatter in `src/inference/pipelines/text/generator/request/chat-format.js`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Register the new key in `CHAT_FORMATTERS` (and wire `PROMPT_TEMPLATES` in `src/inference/pipelines/text/initialization/init-chat-templates.js` through `formatChatMessages` so single-turn string prompts stay aligned)."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Update `chat-format.d.ts`, `init-chat-templates.d.ts`, and any provider exports you want to keep public."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Point a conversion config or test case at the new template key."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Add tests for supported roles, rejected roles, and output shape."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Verification"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Focused non-GPU test: `node tools/run-node-tests.js tests/integration/generation-surface-contract.test.js` (`npm test` / `test:unit` opens no GPU device; `npm run test:unit:webgpu` runs the tests that do)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Run one debug pass or direct formatter call with multi-turn messages and inspect the exact emitted prompt"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Common Misses"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Registering the formatter in JS but forgetting the `.d.ts` updates."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Forgetting the provider export when following an existing public formatter pattern."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Silently dropping unsupported roles instead of throwing an explicit error."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Not re-converting artifacts whose manifests should now carry the new template type."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Guides"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[02-assign-chat-template.md](02-assign-chat-template.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[03-model-family-config.md](03-model-family-config.md)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical References"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/request/chat-format.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`src/inference/pipelines/text/generator/request/chat-format.d.ts`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/integration/qwen-chat-template.test.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/integration/gemma4-chat-template.test.js`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/inference/glmocr-chat-format-contract.test.js`"}

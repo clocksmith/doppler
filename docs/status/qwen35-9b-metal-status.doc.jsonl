@@ -1,0 +1,88 @@
+{"type":"document","version":1,"sha256":"97a469849928d6238b20e8dfa769a8693293a8c05c3cf801886e0119715634d0","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Qwen 3.5 9B RDRR and M3 Metal status"}
+{"type":"break"}
+{"type":"text","text":"This is the canonical status for the Qwen 3.5 9B RDRR artifacts and their"}
+{"type":"text","text":"Apple M3 Metal correctness checks. The dated receipts listed in the"}
+{"type":"text","text":"[chronology](#chronology) keep their original scope; where they disagree with"}
+{"type":"text","text":"this file, this file is current."}
+{"type":"break"}
+{"type":"text","text":"Doppler versions here are versions of `doppler-gpu`, the package's former"}
+{"type":"text","text":"name."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current verdict (2026-07-14)"}
+{"type":"break"}
+{"type":"text","text":"Under Doppler 0.4.9 the exact mixed-Q4 artifact `qwen-3-5-9b-q4k-ehaf16`"}
+{"type":"text","text":"produces coherent base inference on the fixed prompt. With the same 31 input"}
+{"type":"text","text":"tokens, correctness profile and greedy sampling, Q4 and the F16 control"}
+{"type":"text","text":"`qwen-3-5-9b-f16-af32` both generate `f32` with token IDs"}
+{"type":"text","text":"`69, 18, 17, 248046`. A second Q4 run reproduces the selected token, the"}
+{"type":"text","text":"generated tokens, the output and the complete raw-logit hash."}
+{"type":"break"}
+{"type":"text","text":"This reverses the fixed-prompt Q4 rejection recorded on 2026-07-11 and"}
+{"type":"text","text":"2026-07-12 under the Doppler 0.4.8-era runtime, where Q4 selected `<|im_end|>`"}
+{"type":"text","text":"first. The 0.4.9 release corrected split gated SiLU/SwiGLU, which had computed"}
+{"type":"text","text":"`SiLU(gate) * SiLU(up)`; see the"}
+{"type":"text","text":"[gated SiLU correction](gated-silu-runtime-correction-2026-07-13.md)."}
+{"type":"break"}
+{"type":"text","text":"The raw first-token logit vectors of Q4 and F16 are finite but not identical"}
+{"type":"text","text":"(maximum absolute difference `2.761598229408264`, RMSE `0.5122713217379021`,"}
+{"type":"text","text":"cosine `0.9814944043975279`). The claim is coherent greedy-token parity on one"}
+{"type":"text","text":"prompt, not exact numerical parity."}
+{"type":"break"}
+{"type":"field","key":"Claim boundary","space":" ","value":"one fixed deterministic prompt on the exact Q4 and F16"}
+{"type":"text","text":"artifacts. This does not promote the Q4 artifact for general use, prove"}
+{"type":"text","text":"adapter activation, report a training gain or establish runtime performance."}
+{"type":"text","text":"General base promotion still requires a declared multi-prompt correctness"}
+{"type":"text","text":"population. The frozen AMD ROCm V12 training matrix was not changed or rerun."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"F16 control availability on the M3 host"}
+{"type":"break"}
+{"type":"text","text":"The provisioning receipt (2026-07-12 20:53Z) and the base-inference receipt"}
+{"type":"text","text":"(2026-07-12 21:09Z) record that the F16 control was not yet on the M3 host,"}
+{"type":"text","text":"because transfer from the artifact host was rejected by SSH authentication."}
+{"type":"field","key":"The F16 control was provisioned afterwards","space":" ","value":"the F16/Q4 comparison receipt"}
+{"type":"text","text":"(recorded 2026-07-13 00:47Z) verified its manifest, `origin.json`, all 267 shard"}
+{"type":"text","text":"filenames and total bytes, loaded it with shard-hash verification on the"}
+{"type":"text","text":"24 GB M3, and ran it. Every later receipt uses the F16 control on that host."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fixed identities"}
+{"type":"break"}
+{"type":"columns","cells":[" Field "," Mixed Q4 (`qwen-3-5-9b-q4k-ehaf16`) "," F16 control (`qwen-3-5-9b-f16-af32`) "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Source "," `Qwen/Qwen3.5-9B` at `c202236235762e1c871ad0ccb60c8ee5ba337b9a` "," same "]}
+{"type":"row","cells":[" Manifest SHA-256 "," `ac1eff7f371b7d676a5b9a7ddcf94e2d01d3e1043f499dede2fc41249ef55956` "," `2ff1f1eec0345bd379614b8b0bafd66957bbec1c22072132661a6e35300ad398` "]}
+{"type":"row","cells":[" Origin SHA-256 "," not recorded "," `0099b37f79a12bc2663adb7f4851852d2aa773f03bd892d34ec91b18aae97c3b` "]}
+{"type":"row","cells":[" Shard-set hash "," `sha256:27c1ba6d379e43eff7eae12b6ccc83081fe5248d1739e7877e82428d52daf228` "," `sha256:7d4053a21a45d06690a1e4ac3377cd4d2d46a7239ce94f739bb2e5830f16900d` "]}
+{"type":"row","cells":[" Weight-pack hash "," `sha256:dfeea5dc362804bd197d1f96effea74c4cd803eb93b8304c633057f4f172f237` "," `sha256:d337596cd6ae6cb360b60bca56d95b2e24f5253113953455b6565ffcd055ee46` "]}
+{"type":"row","cells":[" Shards / bytes "," 132 / 8,824,455,680 "," 267 / 17,907,606,528 "]}
+{"type":"row","cells":[" Conversion config "," `src/config/conversion/qwen3/qwen-3-5-9b-q4k-ehaf16.json` "," `src/config/conversion/qwen3/qwen-3-5-9b-f16-af32.json` "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fixed prompt"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Prompt: `Answer with exactly the WGSL scalar type name for a 32-bit floating-point value.`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Input: 31 tokens; the IDs are in each machine-readable receipt."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime profile: `profiles/qwen-3-5-9b-metal-correctness`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Sampling: greedy, batch size 1, 16 maximum generated tokens, F16 KV cache,"}
+{"type":"text","text":"  no speculative decoding, and no performance overrides."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Chronology"}
+{"type":"break"}
+{"type":"columns","cells":[" Date "," Receipt "," Result at the time "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" 2026-07-11 "," [RDRR receipt](qwen35-9b-rdrr-2026-07-11.md) "," F16 artifact accepted (`` `f32` `` on WebGPU/Vulkan); three Q4_K lanes, including the later mixed-Q4 artifact, stopped at `<","im_end",">` and were not published. "]}
+{"type":"row","cells":[" 2026-07-12 "," [M3 provisioning](qwen35-9b-metal-provisioning-2026-07-12.md) "," Mixed-Q4 artifact provisioned on the M3 with exact identity; F16 control not yet on the host. "]}
+{"type":"row","cells":[" 2026-07-12 "," [M3 base inference](qwen35-9b-metal-base-inference-2026-07-12.md) "," Mixed Q4 reproducibly selects `<","im_end",">` on Metal; F16 control still pending. "]}
+{"type":"row","cells":[" 2026-07-12 "," [M3 F16/Q4 comparison](qwen35-9b-metal-f16-q4-comparison-2026-07-12.md) "," F16 control runs on the M3 and generates `` `f32` ``; Q4 stops; first material divergence at `layer.0.ffn.gate`. "]}
+{"type":"row","cells":[" 2026-07-12 "," [Layer-0 Q4K oracle](qwen35-9b-metal-layer0-q4k-oracle-2026-07-12.md) "," Q4 Metal gate kernel matches a scalar Q4_K reference; the layer-0 difference is quantization loss, not a decode or kernel error. "]}
+{"type":"row","cells":[" 2026-07-12 "," [Native-training parity design](qwen35-9b-doppler-native-training-parity-design-2026-07-12.md) "," Training-parity design; treats the mixed-Q4 artifact as out of scope. "]}
+{"type":"row","cells":[" 2026-07-13 "," [Architecture contract correction](qwen35-architecture-contract-correction-2026-07-13.md) "," Native-training graph order fixed; the suspected inference-manifest norm defect was disproved. "]}
+{"type":"row","cells":[" 2026-07-13 "," [Gated SiLU correction](gated-silu-runtime-correction-2026-07-13.md) "," Split gated SiLU defect fixed in source; released in 0.4.9 on 2026-07-14. "]}
+{"type":"row","cells":[" 2026-07-14 "," [0.4.9 base parity](qwen35-9b-metal-049-base-parity-2026-07-14.md) "," Mixed Q4 and F16 both generate `f32`; the Q4 rejection is reversed (current verdict). "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retained evidence"}
+{"type":"break"}
+{"type":"text","text":"The 2026-07-12 M3 receipts and raw logits are tracked under"}
+{"type":"text","text":"`reports/qwen-3-5-9b-metal/2026-07-12/`. The 2026-07-14 raw receipts"}
+{"type":"text","text":"(`reports/qwen-3-5-9b-metal/2026-07-14/`) and the 2026-07-11 inference receipt"}
+{"type":"text","text":"(`reports/qwen-3-5-9b-f16-af32/2026-07-12T02-21-24.974Z.json`) are not retained"}
+{"type":"text","text":"in the tree; their SHA-256 values remain in the dated JSON receipts."}

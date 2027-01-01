@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Command-Line Surface",
+  "intro": "Component: `doppler.runtime-source.cli`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Present the shared Doppler command contract as a clear, scriptable Node command-line interface."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns CLI parsing, presentation, process exit behavior, server startup, and command-line model resolution.\n- Does not own command semantics or invent runtime fields outside the shared command request."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Public `doppler` executable entrypoints and CLI-only presentation adapters."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [Shared tooling command contract](../tooling/catscan.json) and CLI policy assets.\n- Output: Normalized command execution, JSON or human output, and explicit failures."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- CLI shorthand normalizes into the same command contract used by other surfaces.\n- Unsupported surfaces fail closed.\n- Exit status reflects command outcome.\n- Capsule HTTP serving borrows the application's pinned session and delegates to\n  its operation contract; it never selects releases or owns inference semantics."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Command-surface and CLI integration tests pass.\n- Evidence: [command API integration test](../../tests/integration/command-api.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- A CLI-specific runtime, model resolver truth, or benchmark methodology."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

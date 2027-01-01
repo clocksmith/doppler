@@ -1,0 +1,47 @@
+{"type":"document","version":1,"sha256":"f2231989941de2ad937021c0ffef5352791b2c88ccf13a04ce8b384a50e80fa7","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Native prefill token budget diagnosis"}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"`doppler.runtime-source.config`"}
+{"type":"field","key":"Intent","space":" ","value":"preserved. Boundary effects: native experimental runtime profile and tests."}
+{"type":"break"}
+{"type":"text","text":"The failed native diagnostic used source 5d2c13bf, native preserved GGUF blocks,"}
+{"type":"text","text":"F32 activations/KV and actual READY `prefillTokenChunkSize:null`. The product"}
+{"type":"text","text":"control explicitly used 256. `prefill-policy.js` returns null when effective"}
+{"type":"text","text":"chunking is disabled; `prefill-runtime.js` then calls `_prefill` with all 2287"}
+{"type":"text","text":"prompt IDs. `prefillChunkLayers:4` limits layers per recorder submission; it"}
+{"type":"text","text":"does not split token work. There is no automatic token cap in this path."}
+{"type":"break"}
+{"type":"text","text":"The failed request returned zero tokens after 2283.1 ms. Log 350033.9 ms is a page"}
+{"type":"text","text":"logger timestamp since startup, not request duration. Kernel journal 00:17:34 UTC"}
+{"type":"text","text":"records a gfx ring timeout in the diagnostic Chrome GPU process and automatic"}
+{"type":"text","text":"recovery. The following allocator/live-device error at linear input norm is a"}
+{"type":"text","text":"consequence of device loss, not proof that RMSNorm caused the failure. A last"}
+{"type":"text","text":"submitted kernel identity was not captured; no specific shader is established"}
+{"type":"text","text":"as the timeout cause."}
+{"type":"break"}
+{"type":"text","text":"The native profile inherited disabled token chunking. This change declares 256"}
+{"type":"text","text":"using the existing session field. It introduces no hidden fallback, new time"}
+{"type":"text","text":"threshold, shader substitution, dtype change or generic device default. It"}
+{"type":"text","text":"retains the profile's experimental status. A benchmark overlay must also set"}
+{"type":"text","text":"256 explicitly and reject a READY receipt that resolves differently. The"}
+{"type":"text","text":"frozen failed diagnostic remains evidence and must not be overwritten."}
+{"type":"break"}
+{"type":"text","text":"CPU regression calls the production token planner and prefill adapter with a"}
+{"type":"text","text":"mocked execution boundary. Before this change it fails on inherited null;"}
+{"type":"text","text":"afterward it observes 8×256+239, and only the final chunk computes logits."}
+{"type":"text","text":"Short inputs remain one invocation; 257 becomes 256+1. Existing batching-policy"}
+{"type":"field","key":"checks remain intact","space":" ","value":"token chunking currently disables command batching, so"}
+{"type":"text","text":"this is also a submission-path difference, not only a loop-bound change."}
+{"type":"break"}
+{"type":"text","text":"A reduced-head physical continuation fixture uses native GGUF source layout,"}
+{"type":"text","text":"F32 state, head width 128, one key head/two value heads and convolution width 4."}
+{"type":"text","text":"On Apple M3 Metal Node 22.20 / webgpu 0.4.0, whole 257 vs 256+1 produces identical"}
+{"type":"text","text":"outputs and full convolution/recurrent state (maxAbs 0). This is bounded"}
+{"type":"text","text":"component evidence, not a 35B model run, AMD/Chrome qualification, performance"}
+{"type":"text","text":"result or proof of watchdog causality. The fixture allocates the full"}
+{"type":"text","text":"convDim×kernelSize state, including the newest slot. An earlier incorrectly"}
+{"type":"text","text":"sized fixture receipt is retained as invalid and excluded."}
+{"type":"break"}
+{"type":"field","key":"Pending","space":" ","value":"native full-model numerical/quality and long-request qualification on"}
+{"type":"text","text":"amd-host Chrome with actual READY admission. No unbounded 2287-token GPU replay"}
+{"type":"text","text":"is required to establish the configuration mismatch."}

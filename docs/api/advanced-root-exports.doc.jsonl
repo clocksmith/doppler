@@ -1,0 +1,135 @@
+{"type":"document","version":1,"sha256":"69952fac48f185dca9b726c4675b0092234bec85319995ae3502144870675efc","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Advanced Export Map"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Choose the right dedicated subpath when embedding `dopplerx` as a library"}
+{"type":"text","text":"(Vite, Rollup, webpack, esbuild, or any modern ESM bundler), and map the older"}
+{"type":"text","text":"broad root surface to the current subpaths. For CLI usage, see"}
+{"type":"text","text":"[the CLI reference](../cli.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Audience"}
+{"type":"break"}
+{"type":"text","text":"Advanced consumers migrating from the older catch-all root barrel, or bundling"}
+{"type":"text","text":"lower-level surfaces into an application."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stability"}
+{"type":"break"}
+{"type":"text","text":"Public guidance only. Subpath support tiers are defined in"}
+{"type":"text","text":"[Subsystem Support Matrix](../subsystem-support-matrix.md). The exact export"}
+{"type":"text","text":"list per subpath is the [generated export inventory](reference/exports.md);"}
+{"type":"text","text":"[API Docs](index.md) classifies each surface."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Subpath Split"}
+{"type":"break"}
+{"type":"columns","cells":[" Subpath "," Use for "," API contract "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" `dopplerx` "," signed Capsule execution with explicit ports "," [Doppler Run API](root.md) "]}
+{"type":"row","cells":[" `dopplerx/host` "," Capsule execution with Doppler's browser or Node host ports "," [Doppler Run API](root.md) "]}
+{"type":"row","cells":[" `dopplerx/compat` "," the former manifest-loading facade (`dr`, `doppler`) "," [Compatibility API](compat.md) "]}
+{"type":"row","cells":[" `dopplerx/generation` "," direct pipeline construction (`createPipeline`, `InferencePipeline`, `EmbeddingPipeline`) "," [Generation API](generation.md) "]}
+{"type":"row","cells":[" `dopplerx/training` "," SFT/LoRA orchestration and backward primitives "," [Training API](training.md) "]}
+{"type":"row","cells":[" `dopplerx/tooling/device` "," GPU init, capabilities, shader-source preseeding "," [export inventory](reference/exports.md) "]}
+{"type":"row","cells":[" `dopplerx/tooling/storage` "," OPFS shard manager, registry, inventory, quota, cache "," [export inventory](reference/exports.md) "]}
+{"type":"row","cells":[" `dopplerx/tooling/manifest` "," RDRR manifest parsing and schema defaults "," [export inventory](reference/exports.md) "]}
+{"type":"row","cells":[" `dopplerx/tooling` "," command runners and the union of the tooling surfaces "," [Tooling API](tooling.md) "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Migration Rule"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"New application code executes signed Capsules through `dopplerx` or"}
+{"type":"text","text":"  `dopplerx/host`. The root has no `dr`; `dr` is only in `dopplerx/compat`, an"}
+{"type":"text","text":"  experimental compatibility facade."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`doppler-gpu/loaders`, `doppler-gpu/orchestration`, and"}
+{"type":"text","text":"  `doppler-gpu/tooling-experimental` were removed in `doppler-gpu` 0.7.0 (the"}
+{"type":"text","text":"  package's former name); see the [changelog](../../CHANGELOG.md) for"}
+{"type":"text","text":"  replacements."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manifest and OPFS storage helpers import from `dopplerx/tooling/manifest` and"}
+{"type":"text","text":"  `dopplerx/tooling/storage`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Treat `dopplerx/tooling` as a mixed-tier export mainly because operator"}
+{"type":"text","text":"  command flows remain experimental."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Check the subsystem support matrix before treating every exported subpath as"}
+{"type":"text","text":"  equally promoted."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Bundling"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Runtime: Node 22 (what CI and qualified runs use). Source modules use JSON"}
+{"type":"text","text":"  import attributes (`with { type: 'json' }`), so the bundler must understand"}
+{"type":"text","text":"  JSON module imports."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WebGPU must be available in the runtime environment."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`package.json` declares `\"sideEffects\": [\"**/*.wgsl\", \"./src/gpu/device.js\"]`,"}
+{"type":"text","text":"  so bundlers drop imported-but-unreferenced exports. Prefer the narrowest"}
+{"type":"text","text":"  subpath: `dopplerx/tooling` re-exports storage, config, device, converter,"}
+{"type":"text","text":"  and inference helpers, and a narrower import avoids pulling all of them in."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { createPipeline } from 'dopplerx/generation';"}
+{"type":"code","text":"import { initDevice, registerShaderSources } from 'dopplerx/tooling/device';"}
+{"type":"code","text":"import {"}
+{"type":"code","text":"  openModelStore,"}
+{"type":"code","text":"  loadManifestFromStore,"}
+{"type":"code","text":"  ensureModelCached,"}
+{"type":"code","text":"} from 'dopplerx/tooling/storage';"}
+{"type":"code","text":"import { parseManifest } from 'dopplerx/tooling/manifest';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Shader Loading"}
+{"type":"break"}
+{"type":"text","text":"The package ships its WGSL kernels in `src/gpu/kernels/`. By default the runtime"}
+{"type":"text","text":"fetches them from a base path derived from `globalThis.__DOPPLER_KERNEL_BASE_PATH__`"}
+{"type":"text","text":"or the module's `import.meta.url`, which needs an HTTP endpoint serving the"}
+{"type":"text","text":"`.wgsl` files."}
+{"type":"break"}
+{"type":"text","text":"Bundlers include the package's JSON but not its shaders. The simplest bundled"}
+{"type":"text","text":"setup copies `node_modules/dopplerx/src/gpu/kernels/` to a served directory and"}
+{"type":"text","text":"names it before the bundle loads:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"html"}
+{"type":"code","text":"<script>globalThis.__DOPPLER_KERNEL_BASE_PATH__ = '/kernels';</script>"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"To avoid serving that directory, preseed the shader cache with bundler-inlined strings"}
+{"type":"text","text":"before any pipeline init:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"// Vite: import.meta.glob with raw strings."}
+{"type":"code","text":"import { registerShaderSources } from 'dopplerx/tooling/device';"}
+{"type":"code","text":""}
+{"type":"code","text":"const shaderSources = import.meta.glob("}
+{"type":"code","text":"  '/node_modules/dopplerx/src/gpu/kernels/*.wgsl',"}
+{"type":"code","text":"  { as: 'raw', eager: true }"}
+{"type":"code","text":");"}
+{"type":"code","text":"registerShaderSources(shaderSources);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Preseeded sources are keyed by file name, and the runtime reads them from"}
+{"type":"text","text":"memory instead of fetching. You then no longer need to serve the kernel"}
+{"type":"text","text":"directory from your app's origin."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Model Artifacts"}
+{"type":"break"}
+{"type":"text","text":"Model shards are not in the npm package. Hosted artifacts are listed in the"}
+{"type":"text","text":"shipped `models/catalog.json` (Hugging Face `clocksmith/rdrr`); catalog lanes"}
+{"type":"text","text":"marked local-only must come from your own artifact location. Library consumers"}
+{"type":"text","text":"pass an explicit model URL; the CLI's external-root resolution"}
+{"type":"text","text":"(`$DOPPLER_EXTERNAL_MODELS_ROOT`) is CLI-only."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Program Bundles"}
+{"type":"break"}
+{"type":"text","text":"`dopplerx/tooling` exports `validateProgramBundle(...)` on browser and Node"}
+{"type":"text","text":"imports. The Node import also exports `exportProgramBundle(...)`,"}
+{"type":"text","text":"`writeProgramBundle(...)`, `loadProgramBundle(...)`, and"}
+{"type":"text","text":"`checkProgramBundleFile(...)`. See [Program Bundle](../integration/program-bundle.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Code Pointers"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"package export map: [package.json](../../package.json)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Capsule root: [src/capsule-runtime.js](../../src/capsule-runtime.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"compatibility facade: [src/index.js](../../src/index.js)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shader preseeding: [src/gpu/kernels/shader-cache.js](../../src/gpu/kernels/shader-cache.js)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Related Surfaces"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[API Docs](index.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Generated export inventory](reference/exports.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Doppler Run API](root.md)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[Compatibility API](compat.md)"}

@@ -1,0 +1,129 @@
+{"type":"document","version":1,"sha256":"3263eb535781fecbd38512b130161d7af61712b47dd7dfe45ad5dd22084a369e","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"TSIR boundary-probe fixture capture (cross-repo)"}
+{"type":"break"}
+{"type":"text","text":"This is the Doppler-side reference for capturing frozen-Doppler-reference fixtures consumed by the Doe Cerebras-lane evidence trail. The fixtures pin per-token activations at the Doppler-to-CSL handoff point (`pre_layer_input`) and the TSIR boundary points (`post_rmsnorm`, `post_qkv`, `post_attn`, `post_ffn`) from a deterministic Doppler reference inference run; the Doe builder, validator, and splice receipts bind to these `.npy` files by sha256."}
+{"type":"break"}
+{"type":"text","text":"This writer is a Doe handoff adapter. TSIR fixtures prove downstream portability"}
+{"type":"text","text":"at that handoff; they are not a second Doppler model-correctness or promotion"}
+{"type":"text","text":"gate. Doppler promotion uses `doppler boundary capture` and"}
+{"type":"text","text":"`doppler boundary compare`. A run may produce both artifacts from the same"}
+{"type":"text","text":"operator observations, but only the semantic boundary-comparison receipt owns"}
+{"type":"text","text":"the Doppler correctness decision."}
+{"type":"break"}
+{"type":"text","text":"The fixture writer at [`src/inference/pipelines/text/observation/tsir-fixture-writer.js`](../src/inference/pipelines/text/observation/tsir-fixture-writer.js) is fully model-agnostic. The stage→TSIR boundary map already covers all the stages emitted by both standard attention (Gemma 4 31B, Qwen 3.6 27B standard-attention layers) and Qwen non-attention layers via `linear_qkv_proj`. No per-model code change is required to capture a new model — only the canonical invocation differs."}
+{"type":"break"}
+{"type":"text","text":"`.npy` fixture capture requires `--surface node`, because the writer uses the Node filesystem. Browser runs can still produce reference transcripts and coherence evidence, but they do not write Doe fixture files without a separate filesystem relay."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical invocations"}
+{"type":"break"}
+{"type":"text","text":"`$DOE_ROOT` is your local checkout of the Doe repository, outside this repo; set"}
+{"type":"text","text":"it before running these commands (Doppler itself does not read it). Doe paths"}
+{"type":"text","text":"such as `bench/fixtures/...` below are relative to `$DOE_ROOT`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Gemma 4 31B"}
+{"type":"break"}
+{"type":"text","text":"Bound by Doe at `$DOE_ROOT/bench/fixtures/r3-1-31b-doppler-frozen/` (cross-repo path) with `fixtureDigest=8cc17070fedf9c3dd6571714b85a96ee1715519425c0e686990909c60c80ea87`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-program-bundle-reference.js \\"}
+{"type":"code","text":"  --surface node \\"}
+{"type":"code","text":"  --manifest models/local/gemma-4-31b-it-text-q4k-ehf16-af32/manifest.json \\"}
+{"type":"code","text":"  --conversion-config src/config/conversion/gemma4/gemma-4-31b-it-text-q4k-ehf16-af32.json \\"}
+{"type":"code","text":"  --model-id gemma-4-31b-it-text-q4k-ehf16-af32 \\"}
+{"type":"code","text":"  --out reports/program-bundles/gemma-4-31b-it-text-q4k-ehf16-af32/program-bundle.json \\"}
+{"type":"code","text":"  --report-out reports/program-bundles/gemma-4-31b-it-text-q4k-ehf16-af32/reference.json \\"}
+{"type":"code","text":"  --prompt \"The color of the sky is\" \\"}
+{"type":"code","text":"  --tsir-fixture-dir $DOE_ROOT/bench/fixtures/r3-1-31b-doppler-frozen \\"}
+{"type":"code","text":"  --tsir-fixture-layers 0"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Greedy decode produces \"blue\". The fixture is bound by digest in the Doe receipt at `bench/out/r3-1-31b-multi-token-decode/receipt.json` and validated by `bench/tools/validate_frozen_doppler_reference.py`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Gemma 4 31B f16 lane"}
+{"type":"break"}
+{"type":"field","key":"Target Doe path","space":" ","value":"`bench/fixtures/r3-1-31b-doppler-frozen-af16/`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-program-bundle-reference.js \\"}
+{"type":"code","text":"  --surface node \\"}
+{"type":"code","text":"  --manifest models/local/gemma-4-31b-it-text-q4k-ehf16-af16/manifest.json \\"}
+{"type":"code","text":"  --conversion-config src/config/conversion/gemma4/gemma-4-31b-it-text-q4k-ehf16-af16.json \\"}
+{"type":"code","text":"  --model-id gemma-4-31b-it-text-q4k-ehf16-af16 \\"}
+{"type":"code","text":"  --out reports/program-bundles/gemma-4-31b-it-text-q4k-ehf16-af16/program-bundle.json \\"}
+{"type":"code","text":"  --report-out reports/program-bundles/gemma-4-31b-it-text-q4k-ehf16-af16/reference.json \\"}
+{"type":"code","text":"  --prompt \"The color of the sky is\" \\"}
+{"type":"code","text":"  --tsir-fixture-dir $DOE_ROOT/bench/fixtures/r3-1-31b-doppler-frozen-af16 \\"}
+{"type":"code","text":"  --tsir-fixture-layers 0"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Qwen 3.6 27B"}
+{"type":"break"}
+{"type":"field","key":"Target Doe path","space":" ","value":"`bench/fixtures/r3-2-27b-doppler-frozen/` (parallel to the Gemma fixture)."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-program-bundle-reference.js \\"}
+{"type":"code","text":"  --surface node \\"}
+{"type":"code","text":"  --manifest models/local/qwen-3-6-27b-q4k-ehaf16/manifest.json \\"}
+{"type":"code","text":"  --conversion-config src/config/conversion/qwen3/qwen-3-6-27b-q4k-ehaf16.json \\"}
+{"type":"code","text":"  --model-id qwen-3-6-27b-q4k-ehaf16 \\"}
+{"type":"code","text":"  --out reports/program-bundles/qwen-3-6-27b-q4k-ehaf16/program-bundle.json \\"}
+{"type":"code","text":"  --report-out reports/program-bundles/qwen-3-6-27b-q4k-ehaf16/reference.json \\"}
+{"type":"code","text":"  --prompt \"The color of the sky is\" \\"}
+{"type":"code","text":"  --tsir-fixture-dir $DOE_ROOT/bench/fixtures/r3-2-27b-doppler-frozen \\"}
+{"type":"code","text":"  --tsir-fixture-layers 3"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`--tsir-fixture-layers 3` captures only L=3, the first standard-attention layer in the checked-in Qwen 3.6 27B manifest. That layer carries `self_attn.{q,k,v,o}_proj` plus `q_norm` and `k_norm` for queryKeyNorm; the standard-attention probe-emit sites in `attention/interpreter.js` and `layer.js` cover all four boundaries."}
+{"type":"break"}
+{"type":"text","text":"Once captured, the Doe-side test verifies schema, artifact hashes, recomputed fixture digest, recognized Qwen modelId, and the probe coverage at L=3."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Qwen 3.6 27B f16 lane"}
+{"type":"break"}
+{"type":"field","key":"Target Doe path","space":" ","value":"`bench/fixtures/r3-2-27b-doppler-frozen-af16/`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node tools/run-program-bundle-reference.js \\"}
+{"type":"code","text":"  --surface node \\"}
+{"type":"code","text":"  --manifest models/local/qwen-3-6-27b-q4k-eaf16/manifest.json \\"}
+{"type":"code","text":"  --conversion-config src/config/conversion/qwen3/qwen-3-6-27b-q4k-eaf16.json \\"}
+{"type":"code","text":"  --model-id qwen-3-6-27b-q4k-eaf16 \\"}
+{"type":"code","text":"  --out reports/program-bundles/qwen-3-6-27b-q4k-eaf16/program-bundle.json \\"}
+{"type":"code","text":"  --report-out reports/program-bundles/qwen-3-6-27b-q4k-eaf16/reference.json \\"}
+{"type":"code","text":"  --prompt \"The color of the sky is\" \\"}
+{"type":"code","text":"  --tsir-fixture-dir $DOE_ROOT/bench/fixtures/r3-2-27b-doppler-frozen-af16 \\"}
+{"type":"code","text":"  --tsir-fixture-layers 3"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The f16 lane is a manifest-only `weightsRef` sibling. Browser reference runs serve repo-local manifests through the repo static root so the sibling and its shared weight capsule resolve under the same `/models/local/...` tree; Node fixture runs resolve the same `weightsRef` target before loading tokenizer and shards."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stage→TSIR boundary mapping"}
+{"type":"break"}
+{"type":"text","text":"The fixture writer's `STAGE_TO_TSIR` map covers every stage Doppler currently emits:"}
+{"type":"break"}
+{"type":"columns","cells":[" Doppler stage "," TSIR boundary "," Emit site "]}
+{"type":"alignment","cells":["---","---","---"]}
+{"type":"row","cells":[" `layer_in` "," `pre_layer_input` "," `layer.js` "]}
+{"type":"row","cells":[" `post_input_norm` "," `post_rmsnorm` "," `attention/interpreter.js` "]}
+{"type":"row","cells":[" `linear_qkv_proj` "," `post_qkv` (fused) "," `linear-attention.js` (Qwen linear-attn layers) "]}
+{"type":"row","cells":[" `q_proj`+`k_proj`+`v_proj` "," `post_qkv` (split, synthesized) "," `attention/interpreter.js` "]}
+{"type":"row","cells":[" `q_norm`, `k_norm` "," `post_qnorm`, `post_knorm` (debug) "," `attention/interpreter.js` (queryKeyNorm path) "]}
+{"type":"row","cells":[" `post_attn` "," `post_attn` "," `layer.js` "]}
+{"type":"row","cells":[" `layer_out` "," `post_ffn` "," `layer.js`, `ffn/standard.js`, `ffn/sandwich.js` "]}
+{"type":"break"}
+{"type":"text","text":"For split-q/k/v models (Gemma 4 31B, Qwen 3.6 27B), the writer auto-synthesizes `post_qkv.npy` from the three projection partials by concatenating `Q ∥ K ∥ V` along the feature axis; this is the schema-binding probe the Doe builder consumes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hybrid-architecture caveat (Qwen 3.6 27B)"}
+{"type":"break"}
+{"type":"text","text":"Qwen 3.6 27B mixes standard-attention and non-attention layers. The non-attention layers emit `linear_qkv_proj` → `post_qkv` but do not produce `post_attn` or `post_ffn` boundaries in the same shape as standard-attention layers. The L=3 captures above target a standard-attention layer; downstream receipts bind to that layer for the frozen reference."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Hardware envelope"}
+{"type":"break"}
+{"type":"text","text":"Qwen 3.6 27B inference is a 27B-parameter run; capture requires a Doppler-runtime-supported GPU/host pairing capable of holding the model in VRAM (q4k-ehaf16 is ~16 GB on disk; runtime expansion includes activation buffers). On hardware where full inference is not feasible, the Doe-side trio still pins compile-attempt and 1L==64L byte-identity properties without the fixture (skip-when-absent test contract)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Cross-repo references"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doe Qwen evidence packet: `$DOE_ROOT/docs/cerebras-27b-qwen-evidence.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doe Gemma evidence packet: `$DOE_ROOT/docs/cerebras-31b-evidence.md`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doe fixture schema: `$DOE_ROOT/config/doe-frozen-doppler-reference.schema.json`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doe validator: `$DOE_ROOT/bench/tools/validate_frozen_doppler_reference.py`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Doe Qwen validator-binding test: `$DOE_ROOT/bench/tests/test_validate_frozen_qwen_3_6_doppler_reference.py`"}

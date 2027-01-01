@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "WebGPU Compute",
+  "intro": "Component: `doppler.runtime-source.gpu`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Shipped Source](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Execute fully resolved tensor operations on WebGPU with deterministic resource and submission ownership."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns device lifecycle, GPU command mechanics, kernel dispatch, readback, submission tracking, and GPU-facing tensor resources.\n- Does not own model intent, artifact facts, or hidden dtype and kernel selection policy."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- WebGPU mechanisms under `src/gpu/`, excluding host-memory policy owned by memory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: Resolved operation plans, [rule contracts](../rules/catscan.json), buffers, and device capabilities.\n- Output: Submitted GPU work, owned resources, readbacks, and execution observations."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- GPU objects enter only after semantic choices are resolved.\n- Every acquired resource has one explicit cleanup path.\n- Device loss and unsupported capability remain visible failures."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- GPU contract, resource cleanup, and kernel suites pass.\n- Evidence: [GPU tests](../../tests/gpu)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Choosing application policy or inferring model families at dispatch time."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

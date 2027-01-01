@@ -29,7 +29,7 @@
       "const": "doppler"
     },
     "charterFilename": {
-      "const": "CATSCAN.md"
+      "const": "catscan.json"
     },
     "indexPath": {
       "$ref": "#/$defs/repoRelativePath"
@@ -88,7 +88,7 @@
       "items": {
         "allOf": [
           { "$ref": "#/$defs/repoRelativePath" },
-          { "pattern": "(^|/)CATSCAN\\.md$" }
+          { "pattern": "(^|/)catscan\\.json$" }
         ]
       }
     }

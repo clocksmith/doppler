@@ -1,0 +1,52 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "RDRR Format",
+  "intro": "Component: `doppler.runtime-source.formats.rdrr`",
+  "sections": [
+    {
+      "level": 2,
+      "heading": "Parent",
+      "body": "[Artifact Formats](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Define and validate Doppler's canonical manifest-first runtime artifact contract."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns RDRR manifest parsing, validation, tensor/shard references, and additive integrity metadata shape.\n- Does not own shard transport, artifact promotion, runtime overrides, or direct-source artifact semantics."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- RDRR parsing, validation, manifest helpers, and distributed format extensions."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "- Input: [RDRR specification](../../../docs/rdrr-format.doc.jsonl) and artifact manifest data.\n- Output: Validated RDRR manifest contracts through [RDRR exports](index.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Manifest validation precedes runtime dispatch.\n- Session and execution choices required by the format are explicit.\n- Integrity extensions never silently rewrite canonical artifact identity."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- RDRR parsing, validation, shard, and integrity tests pass.\n- Evidence: [RDRR format tests](../../../tests/formats)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Treating direct-source bundles as synthetic RDRR or resolving missing shards implicitly."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

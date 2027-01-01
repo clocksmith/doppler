@@ -1,0 +1,165 @@
+{"type":"document","version":1,"sha256":"c027fa951374a0384ac592fb45640d6959c19dd080739318f0d6c56d925287a5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Training (Engine)"}
+{"type":"break"}
+{"type":"field","key":"Purpose","space":" ","value":"Training primitives for Doppler, including autograd, losses, and adapter export."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Scope"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Autograd tape, backward kernels, and loss scaling."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Training runner, optimizers, datasets, and LoRA export helpers."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"UL-inspired practical two-stage training-validation pipeline artifacts."}
+{"type":"break"}
+{"type":"text","text":"Claim boundary:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"UL support in Doppler is currently **UL-inspired practical v1**."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"It is not a claim of paper-equivalent Unified Latents parity or paper-scale"}
+{"type":"text","text":"  SOTA metrics."}
+{"type":"break"}
+{"type":"text","text":"This directory provides training primitives for Doppler:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Autograd tape + backward kernels"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Cross-entropy loss + gradient clipping"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Dynamic loss scaling for stability"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Training runner for epochs/steps + metrics"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"LoRA adapter export"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Dataset adapters (JSONL, text pairs, token batches)"}
+{"type":"break"}
+{"type":"text","text":"The training engine is meant to be driven by a higher-level app or agent"}
+{"type":"text","text":"(Reploid, gamma, or your own UI). It does not decide *when* to train or *what*"}
+{"type":"text","text":"data to use."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Quick Start (Programmatic)"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import {"}
+{"type":"code","text":"  TrainingRunner,"}
+{"type":"code","text":"  AdamOptimizer,"}
+{"type":"code","text":"  crossEntropyLoss,"}
+{"type":"code","text":"  clipGradients,"}
+{"type":"code","text":"} from './index.js';"}
+{"type":"code","text":""}
+{"type":"code","text":"const runner = new TrainingRunner(config, {"}
+{"type":"code","text":"  optimizer: new AdamOptimizer(config),"}
+{"type":"code","text":"  crossEntropyLoss,"}
+{"type":"code","text":"  clipGradients,"}
+{"type":"code","text":"});"}
+{"type":"code","text":""}
+{"type":"code","text":"const metrics = await runner.run(model, dataset, {"}
+{"type":"code","text":"  epochs: 1,"}
+{"type":"code","text":"  batchSize: 1,"}
+{"type":"code","text":"  logEvery: 1,"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`model` must implement:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  forward: (input, tape) => Promise<Tensor>,"}
+{"type":"code","text":"  loraParams: () => Tensor[]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Attention Cache vs Recompute"}
+{"type":"break"}
+{"type":"text","text":"The autograd tape supports two modes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Cache softmax (default):** pass a softmax tensor into the attention record."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Recompute:** omit softmax and set `recomputeForward: true` in the record options."}
+{"type":"break"}
+{"type":"text","text":"Helper for caching (CPU path, used only for training):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { buildAttentionSoftmaxCache } from './index.js';"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"If `recomputeForward` is true, the backward path recomputes softmax on CPU"}
+{"type":"text","text":"to avoid storing attention weights in VRAM. Use `recordAttentionForward`"}
+{"type":"text","text":"to wire the config into a training forward pass:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { recordAttentionForward } from './index.js';"}
+{"type":"code","text":""}
+{"type":"code","text":"const { output, softmax } = await recordAttentionForward(q, k, v, config, tape, {"}
+{"type":"code","text":"  seqLen,"}
+{"type":"code","text":"  numHeads,"}
+{"type":"code","text":"  headDim,"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Loss Scaling & Stability"}
+{"type":"break"}
+{"type":"text","text":"Dynamic loss scaling is configured via `training.lossScaling`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":""}
+{"type":"code","text":"training: {"}
+{"type":"code","text":"  lossScaling: {"}
+{"type":"code","text":"    enabled: true,"}
+{"type":"code","text":"    initialScale: 1024,"}
+{"type":"code","text":"    growthInterval: 2000,"}
+{"type":"code","text":"  }"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The runner unscales grads before clipping and optimizer steps, and can detect"}
+{"type":"text","text":"NaN/Inf overflow via readback."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Dataset Adapters"}
+{"type":"break"}
+{"type":"text","text":"Use the dataset helpers to ingest JSONL or text pairs:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { datasets } from './index.js';"}
+{"type":"code","text":""}
+{"type":"code","text":"const records = await datasets.loadJsonl('/data/traces.jsonl');"}
+{"type":"code","text":"const pairs = datasets.reploidTracesToTextPairs(records);"}
+{"type":"code","text":"const samples = await datasets.tokenizeTextPairs(tokenizer, pairs, { maxLength: 256 });"}
+{"type":"code","text":"const tokenBatch = datasets.buildTokenBatch(samples);"}
+{"type":"code","text":"const batch = datasets.createTokenBatchTensors(tokenBatch);"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"Note","space":" ","value":"token ID tensors are stored in GPU buffers but wrapped as `Tensor` with"}
+{"type":"text","text":"`dtype: 'f32'`. The loss kernels only read the raw buffer as `u32`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Adapter Export"}
+{"type":"break"}
+{"type":"text","text":"Export LoRA adapters for runtime loading:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"js"}
+{"type":"code","text":"import { exportLoRAAdapter } from './index.js';"}
+{"type":"code","text":""}
+{"type":"code","text":"const { manifest, json } = await exportLoRAAdapter({"}
+{"type":"code","text":"  id: 'toolcall-v1',"}
+{"type":"code","text":"  name: 'Toolcall v1',"}
+{"type":"code","text":"  baseModel: 'gemma-3-1b',"}
+{"type":"code","text":"  rank: 16,"}
+{"type":"code","text":"  alpha: 32,"}
+{"type":"code","text":"  targetModules: ['q_proj', 'k_proj', 'v_proj', 'o_proj'],"}
+{"type":"code","text":"  tensors: [/* ... */],"}
+{"type":"code","text":"});"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Use `weightsFormat: 'safetensors'` and `weightsPath: 'adapters.safetensors'`"}
+{"type":"text","text":"to produce an external weight file plus manifest checksum. The LoRA operator"}
+{"type":"text","text":"uses this package shape for checkpoint exports:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"exports/"}
+{"type":"code","text":"  checkpoint-000200.adapter.manifest.json"}
+{"type":"code","text":"  checkpoint-000200.adapters.safetensors"}
+{"type":"code","text":"  checkpoint-000200.export.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Format reference:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"[LoRA adapter format](../../../docs/lora-format.md)"}
+{"type":"break"}
+{"type":"field","key":"Optional GGUF conversion helper","space":" ","value":"removed in browser-only migration."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Tests"}
+{"type":"break"}
+{"type":"text","text":"Run training correctness tests via the browser harness (`tests/training/browser/test-page.js`). This"}
+{"type":"text","text":"includes kernel numerics, gradient checks, parity fixtures, and leak/perf checks."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Training Harness"}
+{"type":"break"}
+{"type":"text","text":"Open the unified harness in the browser with `mode=verify&workload=training` to run a toy training loop."}
