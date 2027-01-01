@@ -6078,6 +6078,7 @@
         "tests/gpu/command-recorder-scratch-reuse.test.js",
         "tests/gpu/compiled-greedy-window-gpu.test.js",
         "tests/gpu/completed-uniform-cache.test.js",
+        "tests/gpu/conv2d-backward-cleanup.test.js",
         "tests/gpu/cross-entropy-ignore-contract.test.js",
         "tests/gpu/dequant-numeric.test.js",
         "tests/gpu/device-buffer-pool-epoch.test.js",
