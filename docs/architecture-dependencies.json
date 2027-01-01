@@ -6070,6 +6070,7 @@
         "tests/gpu/attention-small-head128-2d-gpu.test.js",
         "tests/gpu/attention-streaming-parity-gpu.test.js",
         "tests/gpu/attention-uniform-bytes.test.js",
+        "tests/gpu/backward-executor-cleanup.test.js",
         "tests/gpu/bind-group-cache.test.js",
         "tests/gpu/capsule-adaptive-scope-guard.test.js",
         "tests/gpu/cast-large-dispatch-contract.test.js",

@@ -1,9 +1,10 @@
 import { getDevice } from '../../device.js';
 import { createTensor, dtypeBytes } from '../../tensor.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
-import { acquireBuffer } from '../../../memory/buffer-pool.js';
+import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { WORKGROUP_SIZES } from '../constants.js';
 import { dispatch, recordDispatch } from '../dispatch.js';
+import { destroyAfterSubmit } from '../kernel-execution.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 
@@ -21,26 +22,41 @@ export async function runBackwardKernel(
   const inferredCount = count ?? Math.floor(gradOutput.buffer.size / bytesPerElement);
   const pipeline = await createPipeline(opName, 'default');
   const outputSize = inferredCount * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, `${opName}_backward_output`);
-  const uniformBuffer = createUniformBufferWithView(
-    `${opName}_uniforms`,
-    uniformSize,
-    (view) => writeUniforms(view, inferredCount)
-  );
-  const bindGroup = device.createBindGroup({
-    label: `${opName}_bind_group`,
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: input.buffer } },
-      { binding: 2, resource: { buffer: gradOutput.buffer } },
-      { binding: 3, resource: { buffer: outputBuf } },
-    ],
-  });
-  const workgroups = Math.ceil(inferredCount / WORKGROUP_SIZES.DEFAULT);
-  dispatch(device, pipeline, bindGroup, workgroups, opName);
-  releaseUniformBuffer(uniformBuffer);
-  return createTensor(outputBuf, gradOutput.dtype, [...gradOutput.shape], `${opName}_output`);
+  let outputBuf = outputBuffer;
+  let uniformBuffer = null;
+  let completed = false;
+  try {
+    if (!outputBuf) {
+      outputBuf = acquireBuffer(outputSize, undefined, `${opName}_backward_output`);
+    }
+    uniformBuffer = createUniformBufferWithView(
+      `${opName}_uniforms`,
+      uniformSize,
+      (view) => writeUniforms(view, inferredCount)
+    );
+    const bindGroup = device.createBindGroup({
+      label: `${opName}_bind_group`,
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: input.buffer } },
+        { binding: 2, resource: { buffer: gradOutput.buffer } },
+        { binding: 3, resource: { buffer: outputBuf } },
+      ],
+    });
+    const workgroups = Math.ceil(inferredCount / WORKGROUP_SIZES.DEFAULT);
+    dispatch(device, pipeline, bindGroup, workgroups, opName);
+    const result = createTensor(outputBuf, gradOutput.dtype, [...gradOutput.shape], `${opName}_output`);
+    completed = true;
+    return result;
+  } finally {
+    if (uniformBuffer) {
+      releaseUniformBuffer(uniformBuffer);
+    }
+    if (!completed && !outputBuffer && outputBuf) {
+      releaseBuffer(outputBuf);
+    }
+  }
 }
 
 export async function recordBackwardKernel(
@@ -58,26 +74,38 @@ export async function recordBackwardKernel(
   const inferredCount = count ?? Math.floor(gradOutput.buffer.size / bytesPerElement);
   const pipeline = await createPipeline(opName, 'default');
   const outputSize = inferredCount * bytesPerElement;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, `${opName}_backward_output`);
-  const uniformBuffer = createUniformBufferWithView(
-    `${opName}_uniforms`,
-    uniformSize,
-    (view) => writeUniforms(view, inferredCount),
-    recorder
-  );
-  const bindGroup = device.createBindGroup({
-    label: `${opName}_bind_group`,
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: input.buffer } },
-      { binding: 2, resource: { buffer: gradOutput.buffer } },
-      { binding: 3, resource: { buffer: outputBuf } },
-    ],
-  });
-  const workgroups = Math.ceil(inferredCount / WORKGROUP_SIZES.DEFAULT);
-  recordDispatch(recorder, pipeline, bindGroup, workgroups, opName);
-  return createTensor(outputBuf, gradOutput.dtype, [...gradOutput.shape], `${opName}_output`);
+  let outputBuf = outputBuffer;
+  let completed = false;
+  try {
+    if (!outputBuf) {
+      outputBuf = acquireBuffer(outputSize, undefined, `${opName}_backward_output`);
+    }
+    const uniformBuffer = createUniformBufferWithView(
+      `${opName}_uniforms`,
+      uniformSize,
+      (view) => writeUniforms(view, inferredCount),
+      recorder
+    );
+    const bindGroup = device.createBindGroup({
+      label: `${opName}_bind_group`,
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: input.buffer } },
+        { binding: 2, resource: { buffer: gradOutput.buffer } },
+        { binding: 3, resource: { buffer: outputBuf } },
+      ],
+    });
+    const workgroups = Math.ceil(inferredCount / WORKGROUP_SIZES.DEFAULT);
+    recordDispatch(recorder, pipeline, bindGroup, workgroups, opName);
+    const result = createTensor(outputBuf, gradOutput.dtype, [...gradOutput.shape], `${opName}_output`);
+    completed = true;
+    return result;
+  } finally {
+    if (!completed && !outputBuffer && outputBuf) {
+      recorder.trackTemporaryBuffer(outputBuf);
+    }
+  }
 }
 
 export function createBackwardKernel(opName, spec) {
@@ -99,29 +127,50 @@ export function createBackwardKernel(opName, spec) {
     const { outputBuffer = null } = opts;
     const device = useGetDevice ? getDevice() : inputs[0].buffer.device;
     const outSize = outputBytes(opts);
-    const outputBuf = outputBuffer || acquireBuffer(outSize, undefined, `${opName}_output`);
-    const pipeline = await createPipeline(opName, 'default');
-    const uniformBuffer = createUniformBufferWithView(
-      `${opName}_uniforms`,
-      uniformSize,
-      (view) => writeUniforms(view, opts),
-      null,
-      device
-    );
-    const entries = [{ binding: 0, resource: { buffer: uniformBuffer } }];
-    for (let i = 0; i < inputs.length; i++) {
-      entries.push({ binding: i + 1, resource: { buffer: inputs[i].buffer } });
+    let outputBuf = outputBuffer;
+    let uniformBuffer = null;
+    let dispatchAttempted = false;
+    let completed = false;
+    try {
+      if (!outputBuf) {
+        outputBuf = acquireBuffer(outSize, undefined, `${opName}_output`);
+      }
+      const pipeline = await createPipeline(opName, 'default');
+      uniformBuffer = createUniformBufferWithView(
+        `${opName}_uniforms`,
+        uniformSize,
+        (view) => writeUniforms(view, opts),
+        null,
+        device
+      );
+      const entries = [{ binding: 0, resource: { buffer: uniformBuffer } }];
+      for (let i = 0; i < inputs.length; i++) {
+        entries.push({ binding: i + 1, resource: { buffer: inputs[i].buffer } });
+      }
+      entries.push({ binding: inputs.length + 1, resource: { buffer: outputBuf } });
+      const bindGroup = device.createBindGroup({
+        label: `${opName}_bind_group`,
+        layout: pipeline.getBindGroupLayout(0),
+        entries,
+      });
+      dispatchAttempted = true;
+      dispatch(device, pipeline, bindGroup, calcWorkgroups(opts), opName);
+      const dtype = specDtype ? specDtype(opts, inputs) : (inputs[0] ? inputs[0].dtype : 'f32');
+      const result = createTensor(outputBuf, dtype, outputShape(opts), `${opName}_output`);
+      completed = true;
+      return result;
+    } finally {
+      if (uniformBuffer) {
+        if (dispatchAttempted) {
+          destroyAfterSubmit(device, uniformBuffer);
+        } else {
+          uniformBuffer.destroy();
+        }
+      }
+      if (!completed && !outputBuffer && outputBuf) {
+        releaseBuffer(outputBuf);
+      }
     }
-    entries.push({ binding: inputs.length + 1, resource: { buffer: outputBuf } });
-    const bindGroup = device.createBindGroup({
-      label: `${opName}_bind_group`,
-      layout: pipeline.getBindGroupLayout(0),
-      entries,
-    });
-    dispatch(device, pipeline, bindGroup, calcWorkgroups(opts), opName);
-    uniformBuffer.destroy();
-    const dtype = specDtype ? specDtype(opts, inputs) : (inputs[0] ? inputs[0].dtype : 'f32');
-    return createTensor(outputBuf, dtype, outputShape(opts), `${opName}_output`);
   }
 
   async function record(recorder, ...args) {
@@ -131,27 +180,39 @@ export function createBackwardKernel(opName, spec) {
     const { outputBuffer = null } = opts;
     const device = recorder.device;
     const outSize = outputBytes(opts);
-    const outputBuf = outputBuffer || acquireBuffer(outSize, undefined, `${opName}_output`);
-    const pipeline = await createPipeline(opName, 'default');
-    const uniformBuffer = createUniformBufferWithView(
-      `${opName}_uniforms`,
-      uniformSize,
-      (view) => writeUniforms(view, opts),
-      recorder
-    );
-    const entries = [{ binding: 0, resource: { buffer: uniformBuffer } }];
-    for (let i = 0; i < inputs.length; i++) {
-      entries.push({ binding: i + 1, resource: { buffer: inputs[i].buffer } });
+    let outputBuf = outputBuffer;
+    let completed = false;
+    try {
+      if (!outputBuf) {
+        outputBuf = acquireBuffer(outSize, undefined, `${opName}_output`);
+      }
+      const pipeline = await createPipeline(opName, 'default');
+      const uniformBuffer = createUniformBufferWithView(
+        `${opName}_uniforms`,
+        uniformSize,
+        (view) => writeUniforms(view, opts),
+        recorder
+      );
+      const entries = [{ binding: 0, resource: { buffer: uniformBuffer } }];
+      for (let i = 0; i < inputs.length; i++) {
+        entries.push({ binding: i + 1, resource: { buffer: inputs[i].buffer } });
+      }
+      entries.push({ binding: inputs.length + 1, resource: { buffer: outputBuf } });
+      const bindGroup = device.createBindGroup({
+        label: `${opName}_bind_group`,
+        layout: pipeline.getBindGroupLayout(0),
+        entries,
+      });
+      recordDispatch(recorder, pipeline, bindGroup, calcWorkgroups(opts), opName);
+      const dtype = specDtype ? specDtype(opts, inputs) : (inputs[0] ? inputs[0].dtype : 'f32');
+      const result = createTensor(outputBuf, dtype, outputShape(opts), `${opName}_output`);
+      completed = true;
+      return result;
+    } finally {
+      if (!completed && !outputBuffer && outputBuf) {
+        recorder.trackTemporaryBuffer(outputBuf);
+      }
     }
-    entries.push({ binding: inputs.length + 1, resource: { buffer: outputBuf } });
-    const bindGroup = device.createBindGroup({
-      label: `${opName}_bind_group`,
-      layout: pipeline.getBindGroupLayout(0),
-      entries,
-    });
-    recordDispatch(recorder, pipeline, bindGroup, calcWorkgroups(opts), opName);
-    const dtype = specDtype ? specDtype(opts, inputs) : (inputs[0] ? inputs[0].dtype : 'f32');
-    return createTensor(outputBuf, dtype, outputShape(opts), `${opName}_output`);
   }
 
   return { run, record };
