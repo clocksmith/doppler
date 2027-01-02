@@ -10,6 +10,7 @@ import {
   GOAL5_COLD_SPAN_STEPS,
   GOAL5_NATIVE_LLAMACPP_SCHEMA,
   GOAL5_PARITY_TOLERANCE_RATIO,
+  GOAL5_WARM_TIMING_BOUNDARY,
   assertPrecisionTrackEligible,
   computeExactMedianOrderStatCi95,
   computePairedLogRatioStudentTCi95,
@@ -112,6 +113,8 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
         },
       },
     } : {
+      timingBoundary: GOAL5_WARM_TIMING_BOUNDARY,
+      warmSpan: { requestStartMs: 0, responseCompleteMs: dopplerE2eMs },
       workerPid: 4242,
       harnessPid: 4242,
       loadCount: 1,
@@ -146,7 +149,10 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
           'first-request': 100 + llamacppE2eMs,
         },
       },
-    } : {}),
+    } : {
+      timingBoundary: GOAL5_WARM_TIMING_BOUNDARY,
+      warmSpan: { requestStartMs: 0, responseCompleteMs: llamacppE2eMs },
+    }),
     firstTokenMs: llamacppE2eMs * 0.25,
     prefillMs: llamacppE2eMs * 0.2,
     prefillTokensPerSec: (promptTokenIds.length / (llamacppE2eMs * 0.2)) * 1000,
@@ -201,11 +207,14 @@ function makeQualifiedSyntheticUnitFixture(ggufSha, overrides = {}) {
         workerPidMatchesHarnessPid: true,
       },
     },
-    sharedContract: {
-      warmPairs: warmPairs.length > 0 ? warmPairs.length : 6,
-      expectedTokenIds: [11, 12, 13, 14, 15, 16, 17, 18],
-    },
     ...overrides,
+    sharedContract: {
+      maxTokens: 8,
+      coldPairs: overrides.coldPairs?.length ?? 0,
+      warmupPairs: 0,
+      warmPairs: warmPairs.length,
+      ...(overrides.sharedContract ?? { expectedTokenIds: [11, 12, 13, 14, 15, 16, 17, 18] }),
+    },
   };
 }
 
@@ -265,6 +274,7 @@ async function startMockLlamaServer(behavior) {
       if (firstChunkTokens.length > 0) {
         res.write(`data: ${JSON.stringify({ content: 'tok0', tokens: firstChunkTokens, stop: false })}\n\n`);
       }
+      behavior.beforeTerminal?.(callIndex);
       const terminalPayload = {
         content: remainingTokens.map((_, i) => ` tok${i + 1}`).join(''),
         tokens: remainingTokens,
@@ -416,11 +426,128 @@ try {
     assert.equal(result.verdict.ciUpper, 0.92);
     assert.ok(Math.abs(result.verdict.displayRateRatio - (1 / 0.87)) < 1e-12);
     assert.match(result.phases.warm.decisionStatistic.displayRateRatioNote, /Display-only/);
+    const ds = result.phases.warm.decisionStatistic;
+    assert.equal(ds.ci95.ciLower, 0.82);
+    assert.equal(ds.ci95.ciUpper, 0.92);
+    assert.ok(ds.logRatioStudentT95.ciLower < ds.logRatioStudentT95.geometricMeanRatio);
+    assert.ok(ds.logRatioStudentT95.geometricMeanRatio < ds.logRatioStudentT95.ciUpper);
+    assert.ok(Math.abs(ds.displayRateRatio - (1 / ds.R)) < 1e-12);
 
-    // Cold phase decision metric MUST include modelLoadMs for both engines:
-    // doppler = 120 + 85 = 205, llamacpp = 100 + 100 = 200 -> cold R = 205 / 200 = 1.025 (NOT 0.85)
+    // Cold spans include process start through completion of the first request.
     assert.equal(result.phases.cold.decisionStatistic.metric, 'coldTotalMs');
     assert.ok(Math.abs(result.phases.cold.decisionStatistic.R - (205 / 200)) < 1e-12);
+  }
+
+  // Change one condition at a time while keeping all other gates satisfied.
+  {
+    const fixture = () => makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 65, 100, { phase: 'cold' })),
+      warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    });
+    const reject = (edit, failure) => {
+      const input = fixture();
+      edit(input);
+      const result = evaluateGoal5NativeLlamaCpp(input);
+      assert.equal(result.claimGatePassed, false);
+      assert.equal(result.claimable, false);
+      assert.equal(result.verdict.qualifiesForDeclaredTrack, false);
+      assert.ok(result.claimGates.failures.includes(failure), result.claimGates.failures.join(', '));
+      return result;
+    };
+
+    // Vary only the completed cold span. Both clocks have nonzero origins.
+    for (const elapsed of [185, 300]) {
+      const input = fixture();
+      for (const { doppler, llamacpp } of input.coldPairs) {
+        doppler.coldSpan.timestampsMs = {
+          'process-start': 40, 'model-load': 45, ready: 160, 'first-request': 40 + elapsed,
+        };
+        llamacpp.coldSpan.timestampsMs = {
+          'process-start': 10, 'model-load': 15, ready: 110, 'first-request': 210,
+        };
+      }
+      const result = evaluateGoal5NativeLlamaCpp(input);
+      assert.equal(result.claimable, true);
+      const { decisionStatistic, metrics } = result.phases.cold;
+      assert.equal(decisionStatistic.R, elapsed / 200);
+      assert.equal(metrics.coldTotalMs.pairedRatio.median, elapsed / 200);
+      assert.equal(metrics.coldTotalMs.doppler.median, elapsed);
+      assert.equal(metrics.modelLoadMs.doppler.median, 120);
+      assert.equal(metrics.endToEndMs.doppler.median, 65);
+      assert.equal(metrics.endToEndMs.pairedRatio.n, 0);
+    }
+    const invalidCold = reject(({ coldPairs }) => {
+      const times = coldPairs[0].llamacpp.coldSpan.timestampsMs;
+      times['first-request'] = times.ready;
+    }, 'cold-boundary-unmatched');
+    assert.equal(invalidCold.phases.cold.decisionStatistic.n, 5);
+
+    reject((input) => { input.coldPairs.pop(); }, 'pair-count-mismatch');
+    reject((input) => { delete input.coldPairs; }, 'pair-count-mismatch');
+    reject((input) => { delete input.warmPairs; }, 'pair-count-mismatch');
+    reject((input) => { delete input.sharedContract.coldPairs; }, 'pair-count-mismatch');
+    reject((input) => { input.sharedContract.warmPairs = 0; }, 'pair-count-mismatch');
+    reject((input) => { input.sharedContract.warmupPairs = 1; }, 'pair-count-mismatch');
+    reject((input) => {
+      input.sharedContract.warmupPairs = 1;
+      input.warmupPairs = [makeSyntheticPair(0, 85, 100, { phase: 'warmup', doppler: { earlyEos: true } })];
+    }, 'incomplete-warmup');
+    reject(({ warmPairs }) => { warmPairs[1] = null; }, 'incomplete-pair-schedule');
+    reject(({ coldPairs }) => { delete coldPairs[3].llamacpp; }, 'incomplete-pair-schedule');
+    reject(({ warmPairs }) => { warmPairs[3] = warmPairs[1]; }, 'incomplete-pair-schedule');
+    reject(({ warmPairs }) => {
+      warmPairs.push(makeSyntheticPair(6, 0, 100));
+    }, 'pair-count-mismatch');
+
+    for (const [d, l] of [
+      [undefined, undefined],
+      ['unknown', 'unknown'],
+      ['engine-internal-prefill-plus-decode', 'engine-internal-prefill-plus-decode'],
+      [GOAL5_WARM_TIMING_BOUNDARY, 'client-http-sse-wall-time'],
+      ['engine-internal-prefill-plus-decode', 'llamacpp-reported-end-to-end'],
+    ]) {
+      const result = reject(({ warmPairs }) => {
+        for (const pair of warmPairs) {
+          pair.doppler.timingBoundary = d;
+          pair.llamacpp.timingBoundary = l;
+        }
+      }, 'warm-boundary-unmatched');
+      assert.equal(result.verdict.decisionPhase, 'warm');
+      assert.equal(result.verdict.R, null);
+      assert.equal(result.phases.warm.metrics.endToEndMs.pairedRatio.n, 0);
+      assert.equal(result.phases.warm.metrics.endToEndMs.pairedDiff.n, 0);
+      assert.equal(result.phases.warm.metrics.endToEndMs.doppler.median, 85);
+    }
+    reject(({ warmPairs }) => { delete warmPairs[1].doppler.warmSpan; }, 'warm-boundary-unmatched');
+    reject(({ warmPairs }) => { warmPairs[1].llamacpp.endToEndMs = 20; }, 'warm-boundary-unmatched');
+
+    reject(({ sharedContract }) => { sharedContract.maxTokens = 16; }, 'token-count-mismatch');
+    reject(({ sharedContract, coldPairs, warmPairs }) => {
+      sharedContract.maxTokens = 16;
+      sharedContract.expectedTokenIds = [11, 12];
+      for (const pair of [...coldPairs, ...warmPairs]) {
+        pair.requestedMaxTokens = 2;
+        for (const sample of [pair.doppler, pair.llamacpp]) {
+          sample.generatedTokenCount = 2;
+          sample.generatedTokenIds = [11, 12];
+        }
+      }
+    }, 'token-count-mismatch');
+    reject(({ warmPairs }) => { delete warmPairs[0].requestedMaxTokens; }, 'token-count-mismatch');
+    reject(({ warmPairs }) => { warmPairs[0].doppler.generatedTokenCount = 7; }, 'token-count-mismatch');
+    reject(({ coldPairs }) => { coldPairs[0].llamacpp.truncated = true; }, 'token-count-mismatch');
+    reject(({ warmPairs }) => { warmPairs[1].doppler.earlyEos = true; }, 'early-eos');
+    reject(({ coldPairs }) => { coldPairs[2].llamacpp.stopType = 'eos'; }, 'early-eos');
+    reject(({ warmPairs }) => { warmPairs[0].doppler.generatedTokenIds = [11]; }, 'early-eos');
+    for (const engine of ['doppler', 'llamacpp']) {
+      const missing = reject(({ warmPairs }) => {
+        delete warmPairs[1][engine].generatedTokenIds;
+      }, 'quality-evidence-missing');
+      assert.deepEqual(missing.quality.missingEvidenceEngines, [engine]);
+      reject(({ coldPairs }) => {
+        coldPairs[1][engine].generatedTokenIds = [11, 12, 13, 14, 15, 16, 17, 99];
+      }, 'quality-gate-failed');
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -610,7 +737,7 @@ try {
   {
     // 7a. Matched early EOS on both engines: counted in earlyEosCount, never discarded
     const matchedEos = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
-      sharedContract: { warmPairs: 6, expectedTokenIds: [11, 12, 13, 2] },
+      sharedContract: { maxTokens: 16, warmPairs: 6, expectedTokenIds: [11, 12, 13, 2] },
       warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 105, 100, {
         requestedMaxTokens: 16,
         generatedTokenIds: [11, 12, 13, 2],
@@ -620,9 +747,20 @@ try {
     }));
     assert.equal(matchedEos.anomalies.earlyEosCount, 12);
     assert.deepEqual(matchedEos.anomalies.earlyEosByEngine, { doppler: 6, llamacpp: 6 });
-    assert.equal(matchedEos.anomalies.tokenCountMismatchCount, 0);
+    assert.equal(matchedEos.anomalies.tokenCountMismatchCount, 6);
     assert.equal(matchedEos.phases.warm.pairCount, 6);
-    assert.equal(matchedEos.verdict.status, 'within-tolerance-parity');
+    assert.equal(matchedEos.phases.warm.decisionStatistic.n, 6);
+    assert.equal(matchedEos.rawSamples.warm.length, 6);
+    for (const pair of matchedEos.rawSamples.warm) {
+      assert.equal(pair.requestedMaxTokens, 16);
+      assert.deepEqual(pair.doppler.generatedTokenIds, [11, 12, 13, 2]);
+      assert.deepEqual(pair.llamacpp.generatedTokenIds, [11, 12, 13, 2]);
+    }
+    assert.equal(matchedEos.verdict.status, 'quality-gate-failed');
+    assert.equal(matchedEos.claimable, false);
+    assert.equal(matchedEos.claimGatePassed, false);
+    assert.ok(matchedEos.claimGates.failures.includes('early-eos'));
+    assert.ok(matchedEos.claimGates.failures.includes('token-count-mismatch'));
 
     // 7b. Mismatched early EOS (one engine stops early, other continues) -> tokenCountMismatchCount -> quality-gate-failed
     const mismatchedEos = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
@@ -930,8 +1068,11 @@ try {
 
   {
     const executionSequence = [];
+    const llamaTerminalTimes = [];
+    const dopplerReplyTimes = [];
     const mockServer = await startMockLlamaServer({
       tokenize: () => [10, 20, 30, 40],
+      beforeTerminal: (i) => { llamaTerminalTimes[i] = performance.now(); },
       complete: (callIndex, body) => {
         executionSequence.push(`llamacpp:${callIndex}`);
         return {
@@ -966,6 +1107,10 @@ try {
             executionSequence.push(`doppler:${phase}:${pairIndex}:${idx}`);
             const e2e = phase === 'warm' ? dopplerWarmLatencies[pairIndex] : 95;
             const tokens = Array.from({ length: maxTokens }, (_, i) => 100 + i);
+            if (phase === 'warm') {
+              await new Promise((resolve) => setImmediate(resolve));
+              dopplerReplyTimes[pairIndex] = performance.now();
+            }
             return {
               promptTokenIds,
               generatedTokenIds: tokens,
@@ -994,8 +1139,6 @@ try {
       assert.equal(report.claimable, false);
       assert.equal(report.claimGates.evidenceIsPhysical, false);
       assert.ok(report.claimGates.failures.includes('non-physical-evidence-mode:mock'));
-      assert.equal(report.verdict.thresholdBucket, 'strict-threshold-met');
-      assert.equal(report.verdict.status, 'within-tolerance-parity');
       assert.match(report.verdict.label, /mock, non-claimable/);
 
       // Cold vs warm separation
@@ -1005,6 +1148,8 @@ try {
       assert.equal(report.phases.cold.metrics.modelLoadMs.doppler.median, 180);
       assert.equal(report.phases.cold.metrics.modelLoadMs.llamacpp.median, 210);
       assert.equal(report.phases.warm.metrics.modelLoadMs.doppler, null);
+      assert.equal(report.phases.warm.metrics.firstTokenMs.llamacpp.median, 24);
+      assert.equal(report.phases.warm.metrics.firstTokenMs.pairedRatio.n, 0);
 
       // Exact alternating AB/BA order verification on warm pairs:
       // sequence indices: cold(0,1)=AB, warmup(2,3)=AB, warm0(4,5)=AB, warm1(6,7)=BA, warm2(8,9)=AB, warm3(10,11)=BA, ...
@@ -1016,14 +1161,25 @@ try {
       assert.ok(executionSequence[4].startsWith('doppler:warm:0:') && executionSequence[5].startsWith('llamacpp:'));
       assert.ok(executionSequence[6].startsWith('llamacpp:') && executionSequence[7].startsWith('doppler:warm:1:'));
 
-      // Exact R, exact order-statistic CI, paired log-ratio t CI, and displayRateRatio = 1 / R
+      // Each measured interval encloses the response, including tokens after the first SSE chunk.
       const ds = report.phases.warm.decisionStatistic;
-      assert.ok(Math.abs(ds.R - 0.87) < 1e-12);
-      assert.equal(ds.ci95.ciLower, 0.82);
-      assert.equal(ds.ci95.ciUpper, 0.92);
-      assert.ok(ds.logRatioStudentT95.ciLower < ds.logRatioStudentT95.geometricMeanRatio);
-      assert.ok(ds.logRatioStudentT95.geometricMeanRatio < ds.logRatioStudentT95.ciUpper);
-      assert.ok(Math.abs(ds.displayRateRatio - (1 / ds.R)) < 1e-12);
+      assert.equal(ds.n, 6);
+      for (const { doppler, llamacpp, pairIndex } of report.rawSamples.warm) {
+        assert.equal(doppler.reportedEndToEndMs, dopplerWarmLatencies[pairIndex]);
+        assert.equal(llamacpp.reportedEndToEndMs, 100);
+        assert.equal(llamacpp.reportedTimingBoundary, 'llamacpp-reported-end-to-end');
+        assert.ok(llamacpp.endToEndMs >= llamacpp.clientWallEndToEndMs);
+        for (const [sample, marker] of [
+          [doppler, dopplerReplyTimes[pairIndex]],
+          [llamacpp, llamaTerminalTimes[pairIndex + 2]],
+        ]) {
+          assert.equal(sample.timingBoundary, GOAL5_WARM_TIMING_BOUNDARY);
+          const { requestStartMs, responseCompleteMs } = sample.warmSpan;
+          assert.ok(requestStartMs <= marker && marker <= responseCompleteMs);
+          assert.equal(sample.endToEndMs, responseCompleteMs - requestStartMs);
+        }
+        assert.equal(ds.perPairRatios[pairIndex], doppler.endToEndMs / llamacpp.endToEndMs);
+      }
 
       // 10c. End-to-end CLI invocation with --doppler-runner module + --llamacpp-url forces mock & non-claimable
       const cellFile = path.join(tempRoot, 'cli-mock-cell.json');
@@ -1063,7 +1219,8 @@ try {
       assert.equal(cliMockReceipt.evidenceMode, 'mock');
       assert.equal(cliMockReceipt.claimable, false);
       assert.equal(cliMockReceipt.claimGatePassed, false);
-      assert.equal(cliMockReceipt.verdict.status, 'within-tolerance-parity');
+      assert.equal(cliMockReceipt.phases.warm.decisionStatistic.n, 2);
+      assert.equal(cliMockReceipt.claimGates.warmBoundariesMatched, true);
       assert.equal(JSON.parse(await fs.readFile(cliOutPath, 'utf8')).schema, GOAL5_NATIVE_LLAMACPP_SCHEMA);
     } finally {
       await mockServer.close();
@@ -1195,6 +1352,11 @@ try {
     assert.equal(coldSample.endToEndMs, 100);
     assert.equal(coldSample.cpuFallback, false);
     assert.equal(coldSample.earlyEos, false);
+    const shortReport = structuredClone(cliEnvelope);
+    shortReport.result.metrics.referenceTranscript.output.tokensGenerated = 4;
+    const shortSample = extractDopplerSampleFromCliResult(shortReport, { phase: 'warm', maxTokens: 8 });
+    assert.equal(shortSample.generatedTokenCount, 4);
+    assert.equal(shortSample.generatedTokenIds.length, 8);
 
     const warmSample = extractDopplerSampleFromCliResult(cliEnvelope, { phase: 'warm', maxTokens: 8 });
     assert.equal(warmSample.modelLoadMs, null);
@@ -1831,6 +1993,13 @@ try {
     assert.equal(residentReport.executionResidency.harnessWarmResidency.verified, true);
     assert.equal(residentReport.executionResidency.harnessWarmResidency.harnessSpawnCount, 1);
     assert.equal(residentReport.executionResidency.harnessWarmResidency.harnessInitCount, 1);
+    assert.equal(residentReport.claimGates.warmBoundariesMatched, true);
+    for (const { doppler, llamacpp } of residentReport.rawSamples.warm) {
+      assert.equal(doppler.timingBoundary, GOAL5_WARM_TIMING_BOUNDARY);
+      assert.equal(llamacpp.timingBoundary, GOAL5_WARM_TIMING_BOUNDARY);
+      assert.equal(doppler.reportedTimingBoundary, 'engine-internal-prefill-plus-decode');
+      assert.equal(doppler.reportedEndToEndMs, 90);
+    }
 
     // Cold lifecycle: cold pairs 0 and 1 have distinct workerPids different from warm workerPid, symmetric cold spans validated
     const coldPid0 = residentReport.rawSamples.cold[0].doppler.workerPid;

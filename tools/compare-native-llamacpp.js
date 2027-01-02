@@ -15,6 +15,7 @@ import { promisify } from 'node:util';
 import {
   GOAL5_COLD_SPAN_STEPS,
   GOAL5_NATIVE_LLAMACPP_SCHEMA,
+  GOAL5_WARM_TIMING_BOUNDARY,
   evaluateGoal5NativeLlamaCpp,
   evaluatePrecisionTrackEligibility,
   validateDeclaredCellMetadata,
@@ -323,10 +324,11 @@ export function createLlamaServerClient(baseUrl, options = {}) {
     return {
       promptTokenIds: [...promptTokenIds],
       generatedTokenIds: tokens,
-      generatedTokenCount: tokens.length,
+      generatedTokenCount: terminal.tokens_predicted ?? tokens.length,
       content,
       modelLoadMs: Number.isFinite(terminal.model_load_ms) ? terminal.model_load_ms : null,
       firstTokenMs: reportedFirstTokenMs,
+      firstTokenBoundary: Number.isFinite(timings.first_token_ms) ? 'llamacpp-reported' : 'client-http-sse-wall-time',
       prefillMs,
       prefillTokensPerSec,
       decodeMs,
@@ -857,13 +859,14 @@ export function extractDopplerSampleFromCliResult(parsed, options = {}) {
   return {
     promptTokenIds,
     generatedTokenIds,
-    generatedTokenCount: generatedTokenIds.length,
+    generatedTokenCount: transcript?.output?.tokensGenerated ?? generatedTokenIds.length,
     content: typeof result.output === 'string'
       ? result.output
       : (typeof metrics.generatedText === 'string' ? metrics.generatedText : null),
     stopReason,
     modelLoadMs,
     firstTokenMs,
+    firstTokenBoundary: 'doppler-engine-internal',
     prefillMs,
     prefillTokensPerSec,
     decodeMs,
@@ -1150,6 +1153,22 @@ export async function spawnManagedDopplerWorker({
     await stopManagedChild(proc);
     throw error;
   }
+}
+
+// Use the same clock and await the full worker reply or terminal SSE response.
+// Engine-reported durations describe different intervals and are diagnostic only.
+async function measureWarmRequest(run) {
+  const requestStartMs = performance.now();
+  const sample = await run();
+  const responseCompleteMs = performance.now();
+  return {
+    ...sample,
+    reportedEndToEndMs: sample.endToEndMs,
+    reportedTimingBoundary: sample.timingBoundary ?? null,
+    warmSpan: { requestStartMs, responseCompleteMs },
+    endToEndMs: responseCompleteMs - requestStartMs,
+    timingBoundary: GOAL5_WARM_TIMING_BOUNDARY,
+  };
 }
 
 export async function runGoal5NativeComparison(options = {}) {
@@ -1640,29 +1659,8 @@ export async function runGoal5NativeComparison(options = {}) {
 
     const executeResidentWarmPair = async (phase, pairIndex, order) => {
       const runDoppler = async () => {
-        if (usesResidentDoppler) {
-          const sample = await activeDopplerWorker.run({
-            phase,
-            pairIndex,
-            order,
-            prompt,
-            promptTokenIds: sharedContract.promptTokenIds,
-            maxTokens,
-            seed,
-          });
-          if (phase === 'warm') {
-            const harnessPid = activeDopplerWorker.harnessPid;
-            harnessWarmObservedPids.push(harnessPid);
-            if (!sample.harnessAliveDuringRun || activeDopplerWorker.proc.exitCode !== null) {
-              harnessWarmAliveOnAllPairs = false;
-            }
-            if (sample.workerPid !== harnessPid || sample.loadCount !== 1) {
-              harnessPidMatchesWorkerReplyOnAllPairs = false;
-            }
-          }
-          return sample;
-        }
-        return dopplerRunner.run({
+        const runner = usesResidentDoppler ? activeDopplerWorker : dopplerRunner;
+        const sample = await measureWarmRequest(() => runner.run({
           phase,
           pairIndex,
           order,
@@ -1670,13 +1668,24 @@ export async function runGoal5NativeComparison(options = {}) {
           promptTokenIds: sharedContract.promptTokenIds,
           maxTokens,
           seed,
-        });
+        }));
+        if (usesResidentDoppler && phase === 'warm') {
+          const harnessPid = activeDopplerWorker.harnessPid;
+          harnessWarmObservedPids.push(harnessPid);
+          if (!sample.harnessAliveDuringRun || activeDopplerWorker.proc.exitCode !== null) {
+            harnessWarmAliveOnAllPairs = false;
+          }
+          if (sample.workerPid !== harnessPid || sample.loadCount !== 1) {
+            harnessPidMatchesWorkerReplyOnAllPairs = false;
+          }
+        }
+        return sample;
       };
-      const runLlama = async () => warmLlamaClient.complete(sharedContract.promptTokenIds, {
+      const runLlama = () => measureWarmRequest(() => warmLlamaClient.complete(sharedContract.promptTokenIds, {
         maxTokens,
         seed,
         spawnedGpuEvidence: warmLlamaGpuEvidence,
-      });
+      }));
 
       let dopplerSample;
       let llamacppSample;
