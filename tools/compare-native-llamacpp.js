@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -1158,10 +1158,30 @@ export async function spawnManagedDopplerWorker({
 
 // Use the same clock and await the full worker reply or terminal SSE response.
 // Engine-reported durations describe different intervals and are diagnostic only.
-async function measureWarmRequest(run) {
+async function dispatchRequest(request, run) {
+  const { phase, pairIndex, order, engine, callId, clockId } = request;
   const requestStartMs = performance.now();
-  const sample = await run();
+  const response = await run({ phase, pairIndex, order, engine, callId, clockId, requestStartMs });
   const responseCompleteMs = performance.now();
+  request.responseCompleteMs = responseCompleteMs;
+
+  // Keep the dispatch independent of mutable client options and snapshot the reply
+  // after timing. A client without observations can still return legacy diagnostics.
+  const sample = structuredClone(response);
+  const hasObservations = sample?.phaseEvents != null || sample?.requestTelemetry != null;
+  if (!sample || typeof sample !== 'object' || Array.isArray(sample)
+    || ((hasObservations || sample.callId != null) && sample.callId !== callId)
+    || ((hasObservations || sample.clockId != null) && sample.clockId !== clockId)
+    || (sample.engine != null && sample.engine !== engine)) {
+    request.stage = 'response-identity';
+    request.rejectedResponse = sample;
+    throw new Error(`Expected ${engine} response for call ${callId} on clock ${clockId}.`);
+  }
+  sample.reportedCallId = sample.callId ?? null;
+  sample.reportedClockId = sample.clockId ?? null;
+  sample.callId = callId;
+  sample.clockId = clockId;
+  if (phase === 'cold') return sample;
   return {
     ...sample,
     reportedEndToEndMs: sample.endToEndMs,
@@ -1430,6 +1450,8 @@ export async function runGoal5NativeComparison(options = {}) {
   const warmupPairs = [];
   const warmPairs = [];
   const coldLogitAudits = [];
+  const clockId = randomUUID();
+  let nextCall = 0;
   let activeRequest = null;
 
   // Commit only complete pairs to the phase. A failed pair keeps its completed arms
@@ -1438,8 +1460,10 @@ export async function runGoal5NativeComparison(options = {}) {
     const completedArms = {};
     const engines = order === 'AB' ? ['doppler', 'llamacpp'] : ['llamacpp', 'doppler'];
     for (const engine of engines) {
-      activeRequest = { phase, pairIndex, order, engine, stage: 'request', completedArms };
-      completedArms[engine] = await (engine === 'doppler' ? runDoppler() : runLlama());
+      const callId = `${clockId}-${++nextCall}`;
+      activeRequest = { phase, pairIndex, order, engine, callId, clockId, stage: 'request', completedArms };
+      const run = engine === 'doppler' ? runDoppler : runLlama;
+      completedArms[engine] = await run(activeRequest);
     }
     activeRequest = null;
     return {
@@ -1521,20 +1545,19 @@ export async function runGoal5NativeComparison(options = {}) {
       }
     }
 
-    const executeManagedColdDoppler = async (pairIndex, order) => {
+    const dispatchDoppler = (request, runner) => dispatchRequest(request, (call) => runner.run({
+      ...call, prompt, promptTokenIds: sharedContract.promptTokenIds, maxTokens, seed,
+    }));
+    const dispatchLlama = (request, client, spawnedGpuEvidence) => dispatchRequest(request, (call) =>
+      client.complete(sharedContract.promptTokenIds, { ...call, maxTokens, seed, spawnedGpuEvidence }));
+
+    const executeManagedColdDoppler = async (request) => {
+      const { pairIndex, order } = request;
       if (usesResidentDoppler) {
         const coldWorker = await spawnResidentDoppler();
         activeDopplerWorker = coldWorker;
         try {
-          const sample = await coldWorker.run({
-            phase: 'cold',
-            pairIndex,
-            order,
-            prompt,
-            promptTokenIds: sharedContract.promptTokenIds,
-            maxTokens,
-            seed,
-          });
+          const sample = await dispatchDoppler(request, coldWorker);
           // Untimed post-request logit audit on the same fresh cold worker; runs strictly AFTER
           // coldWorker.run() has captured endToEndMs and coldSpan.timestampsMs['first-request'].
           if (auditDopplerLogits) {
@@ -1594,34 +1617,21 @@ export async function runGoal5NativeComparison(options = {}) {
           if (activeDopplerWorker === coldWorker) activeDopplerWorker = null;
         }
       }
-      return dopplerRunner.run({
-        phase: 'cold',
-        pairIndex,
-        order,
-        prompt,
-        promptTokenIds: sharedContract.promptTokenIds,
-        maxTokens,
-        seed,
-      });
+      return dispatchDoppler(request, dopplerRunner);
     };
 
-    const executeManagedColdLlama = async () => {
+    const executeManagedColdLlama = async (request) => {
       if (serverManagedByHarness) {
         const coldManaged = await spawnManagedLlamaServer();
         activeManagedLlama = coldManaged;
         try {
-          const res = await coldManaged.client.complete(sharedContract.promptTokenIds, {
-            maxTokens,
-            seed,
-            spawnedGpuEvidence: coldManaged.spawnedGpuEvidence,
-          });
-          const firstRequestDoneMs = performance.now();
+          const res = await dispatchLlama(request, coldManaged.client, coldManaged.spawnedGpuEvidence);
           res.modelLoadMs = coldManaged.readyMs;
           res.coldSpan = {
             steps: [...GOAL5_COLD_SPAN_STEPS],
             timestampsMs: {
               ...coldManaged.coldTimestampsStart,
-              'first-request': firstRequestDoneMs,
+              'first-request': request.responseCompleteMs,
             },
           };
           return res;
@@ -1630,17 +1640,13 @@ export async function runGoal5NativeComparison(options = {}) {
           if (activeManagedLlama === coldManaged) activeManagedLlama = null;
         }
       }
-      return attachedClient.complete(sharedContract.promptTokenIds, {
-        maxTokens,
-        seed,
-        spawnedGpuEvidence: attachedGpuEvidence,
-      });
+      return dispatchLlama(request, attachedClient, attachedGpuEvidence);
     };
 
     for (let i = 0; i < coldPairsCount; i += 1) {
       const order = i % 2 === 0 ? 'AB' : 'BA';
       coldPairs.push(await executePair(
-        'cold', i, order, () => executeManagedColdDoppler(i, order), executeManagedColdLlama
+        'cold', i, order, executeManagedColdDoppler, executeManagedColdLlama
       ));
     }
 
@@ -1671,17 +1677,9 @@ export async function runGoal5NativeComparison(options = {}) {
     const warmLlamaGpuEvidence = serverManagedByHarness ? activeManagedLlama?.spawnedGpuEvidence : attachedGpuEvidence;
 
     const executeResidentWarmPair = async (phase, pairIndex, order) => {
-      const runDoppler = async () => {
+      const runDoppler = async (request) => {
         const runner = usesResidentDoppler ? activeDopplerWorker : dopplerRunner;
-        const sample = await measureWarmRequest(() => runner.run({
-          phase,
-          pairIndex,
-          order,
-          prompt,
-          promptTokenIds: sharedContract.promptTokenIds,
-          maxTokens,
-          seed,
-        }));
+        const sample = await dispatchDoppler(request, runner);
         if (usesResidentDoppler && phase === 'warm') {
           const harnessPid = activeDopplerWorker.harnessPid;
           harnessWarmObservedPids.push(harnessPid);
@@ -1694,11 +1692,7 @@ export async function runGoal5NativeComparison(options = {}) {
         }
         return sample;
       };
-      const runLlama = () => measureWarmRequest(() => warmLlamaClient.complete(sharedContract.promptTokenIds, {
-        maxTokens,
-        seed,
-        spawnedGpuEvidence: warmLlamaGpuEvidence,
-      }));
+      const runLlama = (request) => dispatchLlama(request, warmLlamaClient, warmLlamaGpuEvidence);
 
       return executePair(phase, pairIndex, order, runDoppler, runLlama);
     };

@@ -90,8 +90,7 @@ function makeCell(ggufSha, overrides = {}) {
 }
 
 // Synthetic inputs for exercising the evaluator, never a physical measurement.
-function attachSyntheticCall(arm, engine, callId) {
-  const clockId = 'synthetic-monotonic';
+function attachSyntheticCall(arm, engine, callId, clockId = 'synthetic-monotonic') {
   const start = arm.coldSpan?.timestampsMs.ready ?? arm.warmSpan?.requestStartMs;
   const event = (startMs, endMs) => ({
     callId, engine, clockId, source: 'harness', startMs, endMs,
@@ -209,6 +208,21 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
     doppler: { ...dopplerBase, ...(overrides.doppler ?? {}) },
     llamacpp: { ...llamaBase, ...(overrides.llamacpp ?? {}) },
   };
+}
+
+async function syntheticClientReply(engine, request) {
+  const { phase, pairIndex, callId, clockId, requestStartMs } = request;
+  await new Promise((resolve) => setImmediate(resolve));
+  const end = performance.now();
+  const elapsed = end - requestStartMs;
+  const arm = makeSyntheticPair(pairIndex, elapsed, elapsed, { phase })[engine];
+  if (phase === 'cold') {
+    arm.coldSpan.timestampsMs = { 'process-start': 0, 'model-load': 0, ready: requestStartMs, 'first-request': end };
+  } else {
+    arm.warmSpan = { requestStartMs, responseCompleteMs: end };
+  }
+  attachSyntheticCall(arm, engine, callId, clockId);
+  return arm;
 }
 
 function makeSyntheticColdPairs() {
@@ -1473,6 +1487,137 @@ try {
     }
   }
 
+  // Exercise both client boundaries with identical tokens throughout. Even a fully
+  // matched synthetic run must stay in mock mode.
+  {
+    const tokenize = () => [101, 202, 303, 404];
+    async function compare(alter = () => {}) {
+      const calls = [];
+      const respond = async (engine, request) => {
+        const { phase, pairIndex, order, callId, clockId, requestStartMs } = request;
+        calls.push({ phase, pairIndex, order, engine, callId, clockId, requestStartMs });
+        assert.equal(request.engine, engine);
+        const sample = await syntheticClientReply(engine, request);
+        return alter(sample, request) ?? sample;
+      };
+      const report = await runGoal5NativeComparison({
+        cell: makeCell(ggufSha), ggufPath, dopplerModelDir, llamaServerPath: fakeLlamaServerBin,
+        coldPairs: 6, warmupPairs: 1, warmPairs: 6, maxTokens: 8,
+        expectedTokenIds: [11, 12, 13, 14, 15, 16, 17, 18],
+        dopplerRunner: { tokenize, run: (request) => respond('doppler', request) },
+        llamacppClient: { tokenize, complete: (ids, request) => respond('llamacpp', request) },
+      });
+      assert.equal(report.evidenceMode, 'mock');
+      assert.equal(report.claimable, false);
+      assert.equal(report.claimGates.elapsedEvidenceEligible, false);
+      assert.equal(report.claimGates.fullReportEligible, false);
+      return { report, calls };
+    }
+    const { report: clean, calls } = await compare();
+    assert.equal(clean.failure, undefined);
+    assert.equal(calls.length, 26);
+    assert.equal(new Set(calls.map((call) => call.callId)).size, 26);
+    assert.equal(clean.claimGates.phaseTimingsMatched, true);
+    assert.equal(clean.claimGates.requestTelemetryVerified, true);
+    assert.equal(clean.claimGates.pairedIntervalsAvailable, true);
+    for (const { phase, pairIndex, order, engine, callId, clockId, requestStartMs } of calls) {
+      const pair = clean.rawSamples[phase][pairIndex];
+      assert.equal(order, pair.order);
+      const arm = pair[engine];
+      assert.ok(callId && clockId && Number.isFinite(requestStartMs));
+      assert.equal(arm.callId, callId);
+      assert.equal(arm.clockId, clockId);
+      assert.equal(arm.phaseEvents.firstToken.startMs, requestStartMs);
+      assert.equal(arm.requestTelemetry.callId, callId);
+      if (phase !== 'cold') assert.equal(arm.warmSpan.requestStartMs, requestStartMs);
+    }
+
+    for (const engine of ['doppler', 'llamacpp']) {
+      const target = (request) => request.engine === engine && request.phase === 'warm' && request.pairIndex === 1;
+      const prior = clean.rawSamples.warm[1][engine];
+      const { report: stale, calls: attempted } = await compare((sample, request) => {
+        if (!target(request)) return;
+        // Replaying the entire reply also replays internally consistent observations.
+        request.callId = prior.callId;
+        request.clockId = prior.clockId;
+        return prior;
+      });
+      assert.equal(stale.verdict.status, 'platform-gap');
+      assert.equal(stale.failure.stage, 'response-identity');
+      assert.equal(stale.failure.callId, attempted.at(-1).callId);
+      assert.notEqual(stale.failure.callId, prior.callId);
+      assert.equal(stale.failure.clockId, attempted.at(-1).clockId);
+      assert.deepEqual(stale.failure.rejectedResponse, prior);
+      assert.deepEqual(Object.keys(stale.failure.completedArms), engine === 'doppler' ? ['llamacpp'] : []);
+      assert.equal(stale.rawSamples.warm.length, 1);
+      assert.equal(stale.phases.warm.decisionStatistic.n, 1);
+
+      const { report: eventSwap } = await compare((sample, request) => {
+        if (target(request)) sample.phaseEvents.firstToken = prior.phaseEvents.firstToken;
+      });
+      const warm = eventSwap.phases.warm;
+      assert.equal(eventSwap.claimGates.phaseTimingsMatched, false);
+      assert.equal(eventSwap.claimGates.requestTelemetryVerified, true);
+      assert.deepEqual(warm.metrics.firstTokenMs.unmatchedPairIndices, [1]);
+      assert.equal(warm.metrics.firstTokenMs.pairedRatio.n, 5);
+      assert.equal(warm.metrics.decodeMs.pairedRatio.n, 6);
+      assert.equal(warm.decisionStatistic.n, 6);
+      assert.deepEqual(eventSwap.rawSamples.warm[1][engine].phaseEvents.firstToken, prior.phaseEvents.firstToken);
+
+      const { report: telemetrySwap } = await compare((sample, request) => {
+        if (target(request)) sample.requestTelemetry = prior.requestTelemetry;
+      });
+      assert.equal(telemetrySwap.claimGates.requestTelemetryVerified, false);
+      assert.equal(telemetrySwap.claimGates.phaseTimingsMatched, true);
+      assert.equal(telemetrySwap.phases.warm.decisionStatistic.n, 6);
+      const failures = telemetrySwap.phases.warm.telemetry.unverifiedCalls;
+      assert.equal(failures.length, 1);
+      assert.equal(failures[0].callId, telemetrySwap.rawSamples.warm[1][engine].callId);
+      assert.deepEqual(telemetrySwap.rawSamples.warm[1][engine].requestTelemetry, prior.requestTelemetry);
+    }
+
+    // Warmups share the clock but never enter the evaluator's timed call counts.
+    let warmup;
+    const { report: replay } = await compare((sample, request) => {
+      if (request.engine !== 'doppler') return;
+      if (request.phase === 'warmup') warmup = sample;
+      if (request.phase === 'warm') return warmup;
+    });
+    assert.equal(replay.failure.stage, 'response-identity');
+    assert.equal(replay.failure.clockId, warmup.clockId);
+    assert.notEqual(replay.failure.callId, warmup.callId);
+    assert.deepEqual(replay.failure.rejectedResponse, warmup);
+    assert.equal(replay.rawSamples.warm.length, 0);
+
+    for (const key of ['callId', 'clockId']) {
+      const { report } = await compare((sample) => { delete sample[key]; });
+      assert.equal(report.failure.stage, 'response-identity');
+      assert.equal(report.failure.rejectedResponse[key], undefined);
+      assert.equal(report.rawSamples.cold.length, 0);
+    }
+    for (const key of ['phaseEvents', 'requestTelemetry']) {
+      const { report } = await compare((sample) => { delete sample[key]; });
+      assert.equal(report.claimGates.phaseTimingsMatched, key !== 'phaseEvents');
+      assert.equal(report.claimGates.requestTelemetryVerified, key !== 'requestTelemetry');
+      assert.equal(report.phases.warm.decisionStatistic.n, 6);
+    }
+
+    const { report: legacy } = await compare((sample) => {
+      delete sample.callId;
+      delete sample.clockId;
+      delete sample.phaseEvents;
+      delete sample.requestTelemetry;
+    });
+    assert.equal(legacy.claimGates.phaseTimingsMatched, false);
+    assert.equal(legacy.claimGates.requestTelemetryVerified, false);
+    assert.equal(legacy.phases.warm.decisionStatistic.n, 6);
+    assert.equal(legacy.phases.warm.telemetry.unverifiedCalls.length, 12);
+    assert.equal(legacy.phases.warm.metrics.firstTokenMs.pairedRatio.n, 0);
+    assert.equal(legacy.rawSamples.warm[0].doppler.reportedCallId, null);
+    assert.equal(legacy.rawSamples.warm[0].doppler.requestTelemetry, undefined);
+    assert.equal(legacy.rawSamples.warm[0].llamacpp.phaseEvents, undefined);
+  }
+
   // A failed request leaves the already completed phases and arms intact. The
   // interrupted pair is never counted or repeated, even when the first arm threw.
   for (const [phase, index, engine, completed] of [
@@ -1486,18 +1631,18 @@ try {
     const schedule = ['cold', 'cold', 'warmup', 'warm', 'warm', 'warm'];
     const tokens = [101, 202, 303, 404];
     const calls = [];
-    const runArm = (name) => {
+    const runArm = (name, request) => {
       const current = schedule[Math.floor(calls.length / 2)];
       const i = Math.floor(calls.length / 2) - schedule.indexOf(current);
       calls.push([current, i, name]);
       if (current === phase && i === index && name === engine) throw new Error('synthetic interruption');
-      return makeSyntheticPair(i, 85, 100, { phase: current })[name];
+      return syntheticClientReply(name, request);
     };
     const result = await runGoal5NativeComparison({
       cell: makeCell(ggufSha), ggufPath, dopplerModelDir, llamaServerPath: fakeLlamaServerBin,
       coldPairs: 2, warmupPairs: 1, warmPairs: 3, maxTokens: 8,
-      dopplerRunner: { tokenize: () => tokens, run: () => runArm('doppler') },
-      llamacppClient: { tokenize: () => tokens, complete: () => runArm('llamacpp') },
+      dopplerRunner: { tokenize: () => tokens, run: (request) => runArm('doppler', request) },
+      llamacppClient: { tokenize: () => tokens, complete: (ids, request) => runArm('llamacpp', request) },
     });
     assert.deepEqual(calls.at(-1), [phase, index, engine]);
     assert.equal(result.verdict.status, 'platform-gap');
@@ -2347,6 +2492,11 @@ try {
     assert.equal(residentReport.numericTelemetry.dopplerLogitFinitenessVerified, true);
     assert.equal(residentReport.rawSamples.cold[0].doppler.logitAuditMode, 'post-timed-separate-pass');
     assert.equal(residentReport.rawSamples.cold[1].doppler.logitAuditMode, 'post-timed-separate-pass');
+    assert.equal(residentReport.rawSamples.cold[0].doppler.requestTelemetry, undefined);
+    assert.equal(residentReport.rawSamples.warm[0].llamacpp.requestTelemetry, undefined);
+    assert.equal(residentReport.claimGates.requestTelemetryVerified, false);
+    assert.equal(residentReport.claimGates.numericTelemetryVerified, false);
+    assert.equal(residentReport.claimGates.phaseTimingsMatched, false);
 
     // A runtime failure must exit nonzero even with --record-gap, write the same
     // receipt to stdout and disk, and leave neither managed process running.
