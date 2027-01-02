@@ -10,6 +10,7 @@ import {
   GOAL5_COLD_SPAN_STEPS,
   GOAL5_NATIVE_LLAMACPP_SCHEMA,
   GOAL5_PARITY_TOLERANCE_RATIO,
+  GOAL5_PHASE_BOUNDARIES,
   GOAL5_WARM_TIMING_BOUNDARY,
   assertPrecisionTrackEligible,
   computeExactMedianOrderStatCi95,
@@ -94,7 +95,13 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
   const promptTokenIds = overrides.promptTokenIds ?? [101, 202, 303, 404];
   const requestedMaxTokens = overrides.requestedMaxTokens ?? 8;
   const generatedTokenIds = overrides.generatedTokenIds ?? [11, 12, 13, 14, 15, 16, 17, 18];
+  const phaseBoundaries = {
+    firstTokenBoundary: GOAL5_PHASE_BOUNDARIES.firstToken,
+    prefillBoundary: GOAL5_PHASE_BOUNDARIES.prefill,
+    decodeBoundary: GOAL5_PHASE_BOUNDARIES.decode,
+  };
   const dopplerBase = {
+    ...phaseBoundaries,
     promptTokenIds,
     generatedTokenIds,
     generatedTokenCount: generatedTokenIds.length,
@@ -135,6 +142,7 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
     qualityMissReason: null,
   };
   const llamaBase = {
+    ...phaseBoundaries,
     promptTokenIds,
     generatedTokenIds,
     generatedTokenCount: generatedTokenIds.length,
@@ -177,6 +185,10 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
     doppler: { ...dopplerBase, ...(overrides.doppler ?? {}) },
     llamacpp: { ...llamaBase, ...(overrides.llamacpp ?? {}) },
   };
+}
+
+function makeSyntheticColdPairs() {
+  return Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100, { phase: 'cold' }));
 }
 
 function makeQualifiedSyntheticUnitFixture(ggufSha, overrides = {}) {
@@ -403,7 +415,7 @@ try {
   // -------------------------------------------------------------------------
   {
     const syntheticUnitTestFixture = makeQualifiedSyntheticUnitFixture(ggufSha, {
-      coldPairs: [makeSyntheticPair(0, 85, 100, { phase: 'cold' })],
+      coldPairs: makeSyntheticColdPairs(),
       warmPairs: [
         makeSyntheticPair(0, 82, 100),
         makeSyntheticPair(1, 84, 100),
@@ -418,6 +430,17 @@ try {
     assert.equal(result.evidenceMode, 'physical');
     assert.equal(result.claimGatePassed, true);
     assert.equal(result.claimable, true);
+    assert.equal(result.claimGates.elapsedEvidenceEligible, true);
+    assert.equal(result.claimGates.fullReportEligible, true);
+    for (const phase of [result.phases.cold, result.phases.warm]) {
+      for (const key of ['firstTokenMs', 'prefillMs', 'decodeMs', 'prefillTokensPerSec', 'decodeTokensPerSec']) {
+        const metric = phase.metrics[key];
+        assert.equal(metric.diagnosticOnly, false);
+        assert.equal(metric.pairedDiff.n, 6);
+        assert.equal(metric.pairedRatio.n, 6);
+        assert.equal(metric.pairedRatio.medianOrderStatCi95.sufficientSamples, true);
+      }
+    }
     assert.equal(result.verdict.status, 'strict-threshold-met');
     assert.equal(result.verdict.thresholdBucket, 'strict-threshold-met');
     assert.equal(result.verdict.belowUnityCiUpper, true);
@@ -481,6 +504,62 @@ try {
       times['first-request'] = times.ready;
     }, 'cold-boundary-unmatched');
     assert.equal(invalidCold.phases.cold.decisionStatistic.n, 5);
+
+    const noCold = reject((input) => {
+      input.coldPairs = [];
+      input.sharedContract.coldPairs = 0;
+    }, 'cold-phase-missing');
+    assert.equal(noCold.claimGates.elapsedEvidenceEligible, false);
+    assert.equal(noCold.claimGates.coldBoundariesMatched, false);
+    assert.equal(noCold.claimGates.sufficientPairedSamples, false);
+    assert.equal(noCold.phases.warm.decisionStatistic.n, 6);
+    const oneCold = reject((input) => {
+      input.coldPairs.length = 1;
+      input.sharedContract.coldPairs = 1;
+    }, 'paired-phase-ci-missing');
+    assert.equal(oneCold.claimGates.elapsedEvidenceEligible, true);
+    assert.equal(oneCold.claimGates.fullReportEligible, false);
+    for (const phase of ['cold', 'warm']) {
+      for (const engine of ['doppler', 'llamacpp']) {
+        reject((input) => {
+          delete input[`${phase}Pairs`][1][engine].promptTokenIds;
+        }, 'prompt-token-mismatch');
+        for (const key of ['gpuVerified', 'cpuFallback', 'logitFinitenessVerified', 'nanLogitCount', 'infLogitCount']) {
+          const gpu = key === 'gpuVerified' || key === 'cpuFallback';
+          const incomplete = reject((input) => {
+            input.gpuEvidence = { doppler: { verified: true }, llamacpp: { verified: true } };
+            input.claimGatesPassed = true;
+            delete input[`${phase}Pairs`][1][engine][key];
+          }, gpu ? 'gpu-evidence-missing' : 'numeric-telemetry-unverified');
+          assert.equal(incomplete.claimGates.elapsedEvidenceEligible, false);
+          if (gpu) assert.equal(incomplete.gpuProvenance[`${engine}Verified`], false);
+        }
+      }
+      for (const timing of ['firstToken', 'prefill', 'decode']) {
+        const key = `${timing}Ms`;
+        const boundary = `${timing}Boundary`;
+        const result = reject((input) => {
+          const pairs = input[`${phase}Pairs`];
+          delete pairs[0].doppler[boundary];
+          pairs[1].llamacpp[boundary] = 'engine-internal';
+          pairs[2].llamacpp[boundary] = pairs[2].doppler[boundary] = 'unrecognized';
+          delete pairs[3].doppler[key];
+          pairs[4].llamacpp[key] = 0;
+        }, 'phase-timing-unmatched');
+        assert.equal(result.claimGates.elapsedEvidenceEligible, true);
+        assert.equal(result.claimGates.fullReportEligible, false);
+        assert.equal(result.phases[phase].decisionStatistic.n, 6);
+        const metrics = result.phases[phase].metrics;
+        for (const metric of [metrics[key], metrics[`${timing}TokensPerSec`]].filter(Boolean)) {
+          assert.equal(metric.diagnosticOnly, true);
+          assert.deepEqual(metric.unmatchedPairIndices, [0, 1, 2, 3, 4]);
+          assert.equal(metric.pairedDiff.n, 1);
+          assert.equal(metric.pairedRatio.n, 1);
+          assert.equal(metric.pairedRatio.medianOrderStatCi95.ciLower, null);
+          assert.ok(metric.doppler.median > 0);
+        }
+      }
+    }
 
     reject((input) => { input.coldPairs.pop(); }, 'pair-count-mismatch');
     reject((input) => { delete input.coldPairs; }, 'pair-count-mismatch');
@@ -557,6 +636,7 @@ try {
   {
     // 4a. 1.00 <= R <= 1.10 with exact R === 1.10 boundary
     const resParityExact110 = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: makeSyntheticColdPairs(),
       warmPairs: [
         makeSyntheticPair(0, 108, 100),
         makeSyntheticPair(1, 109, 100),
@@ -576,6 +656,7 @@ try {
 
     // 4a-ii. R === 1.1001 just above 1.10 tolerance -> MUST be above-tolerance
     const resJustAbove110 = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: makeSyntheticColdPairs(),
       warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 110.01, 100)),
     }));
     assert.equal(resJustAbove110.verdict.status, 'above-tolerance');
@@ -584,6 +665,7 @@ try {
 
     // 4b. R < 1.00 with exact ciUpper === 1.00 boundary -> MUST stay within-tolerance-parity
     const resCiExactUnity = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: makeSyntheticColdPairs(),
       warmPairs: [
         makeSyntheticPair(0, 90, 100),
         makeSyntheticPair(1, 92, 100),
@@ -629,6 +711,7 @@ try {
   // -------------------------------------------------------------------------
   {
     const resAbove = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: makeSyntheticColdPairs(),
       warmPairs: [
         makeSyntheticPair(0, 112, 100),
         makeSyntheticPair(1, 114, 100),
@@ -698,6 +781,7 @@ try {
 
     // B1-iii: Declared expectedTokenIds acts as inline measured quality check
     const resExpectedTokensPass = evaluateGoal5NativeLlamaCpp(makeQualifiedSyntheticUnitFixture(ggufSha, {
+      coldPairs: makeSyntheticColdPairs(),
       qualityGates: null,
       sharedContract: { warmPairs: 6, expectedTokenIds: [11, 12, 13, 14, 15, 16, 17, 18] },
       warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
@@ -1150,6 +1234,13 @@ try {
       assert.equal(report.phases.warm.metrics.modelLoadMs.doppler, null);
       assert.equal(report.phases.warm.metrics.firstTokenMs.llamacpp.median, 24);
       assert.equal(report.phases.warm.metrics.firstTokenMs.pairedRatio.n, 0);
+      for (const key of ['firstTokenMs', 'prefillMs', 'decodeMs', 'prefillTokensPerSec', 'decodeTokensPerSec']) {
+        const metric = report.phases.warm.metrics[key];
+        assert.equal(metric.diagnosticOnly, true);
+        assert.equal(metric.pairedDiff.n, 0);
+        assert.equal(metric.pairedRatio.n, 0);
+        assert.ok(metric.doppler.median > 0 && metric.llamacpp.median > 0);
+      }
 
       // Exact alternating AB/BA order verification on warm pairs:
       // sequence indices: cold(0,1)=AB, warmup(2,3)=AB, warm0(4,5)=AB, warm1(6,7)=BA, warm2(8,9)=AB, warm3(10,11)=BA, ...
@@ -1224,6 +1315,51 @@ try {
       assert.equal(JSON.parse(await fs.readFile(cliOutPath, 'utf8')).schema, GOAL5_NATIVE_LLAMACPP_SCHEMA);
     } finally {
       await mockServer.close();
+    }
+  }
+
+  // A failed request leaves the already completed phases and arms intact. The
+  // interrupted pair is never counted or repeated, even when the first arm threw.
+  for (const [phase, index, engine, completed] of [
+    ['cold', 0, 'doppler', null],
+    ['cold', 0, 'llamacpp', 'doppler'],
+    ['cold', 1, 'doppler', 'llamacpp'],
+    ['warmup', 0, 'llamacpp', 'doppler'],
+    ['warm', 1, 'llamacpp', null],
+    ['warm', 2, 'llamacpp', 'doppler'],
+  ]) {
+    const schedule = ['cold', 'cold', 'warmup', 'warm', 'warm', 'warm'];
+    const tokens = [101, 202, 303, 404];
+    const calls = [];
+    const runArm = (name) => {
+      const current = schedule[Math.floor(calls.length / 2)];
+      const i = Math.floor(calls.length / 2) - schedule.indexOf(current);
+      calls.push([current, i, name]);
+      if (current === phase && i === index && name === engine) throw new Error('synthetic interruption');
+      return makeSyntheticPair(i, 85, 100, { phase: current })[name];
+    };
+    const result = await runGoal5NativeComparison({
+      cell: makeCell(ggufSha), ggufPath, dopplerModelDir, llamaServerPath: fakeLlamaServerBin,
+      coldPairs: 2, warmupPairs: 1, warmPairs: 3, maxTokens: 8,
+      dopplerRunner: { tokenize: () => tokens, run: () => runArm('doppler') },
+      llamacppClient: { tokenize: () => tokens, complete: () => runArm('llamacpp') },
+    });
+    assert.deepEqual(calls.at(-1), [phase, index, engine]);
+    assert.equal(result.verdict.status, 'platform-gap');
+    assert.equal(result.claimable, false);
+    assert.equal(result.claimGatePassed, false);
+    assert.equal(result.failure.phase, phase);
+    assert.equal(result.failure.pairIndex, index);
+    assert.equal(result.failure.engine, engine);
+    assert.equal(result.failure.stage, 'request');
+    assert.match(result.platformGaps[0], /synthetic interruption/);
+    assert.deepEqual(Object.keys(result.failure.completedArms), completed ? [completed] : []);
+    if (completed) assert.equal(result.failure.completedArms[completed].generatedTokenCount, 8);
+    const retained = schedule.slice(0, schedule.indexOf(phase) + index);
+    for (const name of ['cold', 'warmup', 'warm']) {
+      const n = retained.filter((entry) => entry === name).length;
+      assert.equal(result.rawSamples[name].length, n);
+      if (name !== 'warmup') assert.equal(result.phases[name].decisionStatistic.n, n);
     }
   }
 
@@ -1357,6 +1493,12 @@ try {
     const shortSample = extractDopplerSampleFromCliResult(shortReport, { phase: 'warm', maxTokens: 8 });
     assert.equal(shortSample.generatedTokenCount, 4);
     assert.equal(shortSample.generatedTokenIds.length, 8);
+    const unreportedPrompt = structuredClone(cliEnvelope);
+    delete unreportedPrompt.result.metrics.referenceTranscript.prompt;
+    const missingPromptSample = extractDopplerSampleFromCliResult(unreportedPrompt, {
+      phase: 'warm', maxTokens: 8, promptTokenIds: [10, 20, 30, 40],
+    });
+    assert.equal(missingPromptSample.promptTokenIds, null);
 
     const warmSample = extractDopplerSampleFromCliResult(cliEnvelope, { phase: 'warm', maxTokens: 8 });
     assert.equal(warmSample.modelLoadMs, null);
@@ -1541,6 +1683,10 @@ try {
       assert.equal(llamaSample.qualityPass, null);
       assert.equal(llamaSample.logitFinitenessVerified, false);
       assert.equal(llamaSample.gpuVerified, false);
+      const aggregateOnly = await client.complete([10, 20, 30, 40], {
+        maxTokens: 4, seed: 0, spawnedGpuEvidence: { gpuVerified: true },
+      });
+      assert.equal(aggregateOnly.gpuVerified, false);
 
       const realisticDopplerOutputNoDevice = {
         ok: true,
@@ -1906,6 +2052,9 @@ try {
       '    writeFrame({ id: msg.id, ok: true, pid: process.pid, promptTokenIds: [10, 20, 30, 40] });',
       '  } else if (msg.cmd === "run") {',
       '    runCount += 1;',
+      '    if (process.env.GOAL5_FAKE_INTERRUPT && msg.phase === "warm" && runCount === 3) {',
+      '      writeFrame({ id: msg.id, ok: false, error: "synthetic worker failure" }); continue;',
+      '    }',
       '    const tokens = Array.from({ length: msg.maxTokens }, (_, i) => 100 + i);',
       '    writeFrame({',
       '      id: msg.id, ok: true, pid: process.pid, loadCount, runCount,',
@@ -1937,6 +2086,8 @@ try {
     await fs.writeFile(fakeManagedLlamaPath, [
       `#!${process.execPath}`,
       'import http from "node:http";',
+      'import fs from "node:fs";',
+      'if (process.env.GOAL5_FAKE_INTERRUPT) fs.writeFileSync(process.env.GOAL5_FAKE_INTERRUPT, String(process.pid));',
       'const portIdx = process.argv.indexOf("--port");',
       'const port = Number(process.argv[portIdx + 1]);',
       'process.stderr.write("ggml_metal_init\\nllm_load_tensors: offloaded 33/33 layers to GPU\\n");',
@@ -2041,6 +2192,45 @@ try {
     assert.equal(residentReport.numericTelemetry.dopplerLogitFinitenessVerified, true);
     assert.equal(residentReport.rawSamples.cold[0].doppler.logitAuditMode, 'post-timed-separate-pass');
     assert.equal(residentReport.rawSamples.cold[1].doppler.logitAuditMode, 'post-timed-separate-pass');
+
+    // A runtime failure must exit nonzero even with --record-gap, write the same
+    // receipt to stdout and disk, and leave neither managed process running.
+    const failureFile = path.join(tempRoot, 'interrupted.json');
+    const serverPidFile = path.join(tempRoot, 'interrupted-server.pid');
+    const failureCell = path.join(tempRoot, 'interrupted-cell.json');
+    await fs.writeFile(failureCell, JSON.stringify({ cell: makeCell(ggufSha) }));
+    const failurePort = await allocateEphemeralPort();
+    let failureStdout;
+    await assert.rejects(() => execFileAsync(process.execPath, [
+      path.resolve('tools/compare-native-llamacpp.js'),
+      '--cell', failureCell, '--llama-server', fakeManagedLlamaPath, '--port', String(failurePort),
+      '--doppler-worker', fakeWorkerPath, '--gguf', ggufPath, '--doppler-model-dir', dopplerModelDir,
+      '--max-tokens', '4', '--cold-pairs', '1', '--warmup-pairs', '1', '--warm-pairs', '6',
+      '--out', failureFile, '--record-gap',
+    ], { env: { ...process.env, GOAL5_FAKE_INTERRUPT: serverPidFile } }), (error) => {
+      failureStdout = error.stdout;
+      return error.code === 1;
+    });
+    const interrupted = JSON.parse(await fs.readFile(failureFile, 'utf8'));
+    assert.deepEqual(JSON.parse(failureStdout), interrupted);
+    assert.equal(interrupted.verdict.status, 'platform-gap');
+    assert.equal(interrupted.claimable, false);
+    assert.equal(interrupted.failure.message, 'synthetic worker failure');
+    assert.equal(interrupted.failure.phase, 'warm');
+    assert.equal(interrupted.failure.pairIndex, 1);
+    assert.equal(interrupted.failure.order, 'BA');
+    assert.equal(interrupted.failure.engine, 'doppler');
+    assert.deepEqual(interrupted.failure.completedArms.llamacpp.generatedTokenIds, [100, 101, 102, 103]);
+    assert.equal(interrupted.rawSamples.cold.length, 1);
+    assert.equal(interrupted.dopplerLogitAudit.coldAudits.length, 1);
+    assert.equal(interrupted.rawSamples.warmup.length, 1);
+    assert.equal(interrupted.rawSamples.warm.length, 1);
+    const serverPid = Number(await fs.readFile(serverPidFile, 'utf8'));
+    const workerPid = interrupted.rawSamples.warm[0].doppler.workerPid;
+    for (const pid of [serverPid, workerPid]) {
+      assert.ok(Number.isInteger(pid) && pid > 0);
+      assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+    }
 
     // Post-timed auditLogits divergence + NaN + Inf checks against loopback mock server
     const auditMockServer = await startMockLlamaServer({

@@ -315,11 +315,8 @@ export function createLlamaServerClient(baseUrl, options = {}) {
       || backendLabel === 'cpu'
       || backendLabel === 'software'
       || spawnedGpuEvidence?.cpuFallback === true;
-    const gpuVerified = cpuFallback
-      ? false
-      : (backendLabel !== null && backendLabel !== 'unknown'
-        ? true
-        : (spawnedGpuEvidence?.gpuVerified === true ? true : false));
+    // A process-wide offload report cannot attest to an individual request.
+    const gpuVerified = !cpuFallback && /^(?:metal|cuda|vulkan|rocm|hip|sycl|gpu)$/.test(backendLabel);
 
     return {
       promptTokenIds: [...promptTokenIds],
@@ -329,6 +326,8 @@ export function createLlamaServerClient(baseUrl, options = {}) {
       modelLoadMs: Number.isFinite(terminal.model_load_ms) ? terminal.model_load_ms : null,
       firstTokenMs: reportedFirstTokenMs,
       firstTokenBoundary: Number.isFinite(timings.first_token_ms) ? 'llamacpp-reported' : 'client-http-sse-wall-time',
+      prefillBoundary: 'llamacpp-reported',
+      decodeBoundary: 'llamacpp-reported',
       prefillMs,
       prefillTokensPerSec,
       decodeMs,
@@ -345,6 +344,7 @@ export function createLlamaServerClient(baseUrl, options = {}) {
       nanLogitCount,
       infLogitCount,
       logitFinitenessVerified,
+      backend: backendLabel,
       gpuVerified,
       cpuFallback,
       qualityPass: typeof terminal.quality_pass === 'boolean' ? terminal.quality_pass : null,
@@ -815,7 +815,6 @@ export function extractDopplerSampleFromCliResult(parsed, options = {}) {
   const rawPromptIds = transcript?.prompt?.ids
     ?? result.comparisonFingerprint?.identity?.promptTokenIds
     ?? metrics.promptTokenIds
-    ?? options.promptTokenIds
     ?? null;
   const promptTokenIds = Array.isArray(rawPromptIds) && rawPromptIds.every((id) => Number.isInteger(id))
     ? [...rawPromptIds]
@@ -867,6 +866,8 @@ export function extractDopplerSampleFromCliResult(parsed, options = {}) {
     modelLoadMs,
     firstTokenMs,
     firstTokenBoundary: 'doppler-engine-internal',
+    prefillBoundary: 'doppler-engine-internal',
+    decodeBoundary: 'doppler-engine-internal',
     prefillMs,
     prefillTokensPerSec,
     decodeMs,
@@ -1425,6 +1426,31 @@ export async function runGoal5NativeComparison(options = {}) {
   let attachedClient = options.llamacppClient ?? null;
   let attachedGpuEvidence = null;
   let dopplerLogitAudit = null;
+  const coldPairs = [];
+  const warmupPairs = [];
+  const warmPairs = [];
+  const coldLogitAudits = [];
+  let activeRequest = null;
+
+  // Commit only complete pairs to the phase. A failed pair keeps its completed arms
+  // separately so neither their timings nor a placeholder enter the paired statistics.
+  async function executePair(phase, pairIndex, order, runDoppler, runLlama) {
+    const completedArms = {};
+    const engines = order === 'AB' ? ['doppler', 'llamacpp'] : ['llamacpp', 'doppler'];
+    for (const engine of engines) {
+      activeRequest = { phase, pairIndex, order, engine, stage: 'request', completedArms };
+      completedArms[engine] = await (engine === 'doppler' ? runDoppler() : runLlama());
+    }
+    activeRequest = null;
+    return {
+      phase,
+      pairIndex,
+      order,
+      promptTokenIds: sharedContract.promptTokenIds,
+      requestedMaxTokens: maxTokens,
+      ...completedArms,
+    };
+  }
 
   try {
     let tokenizeClient = attachedClient;
@@ -1495,8 +1521,6 @@ export async function runGoal5NativeComparison(options = {}) {
       }
     }
 
-    const coldLogitAudits = [];
-
     const executeManagedColdDoppler = async (pairIndex, order) => {
       if (usesResidentDoppler) {
         const coldWorker = await spawnResidentDoppler();
@@ -1514,6 +1538,8 @@ export async function runGoal5NativeComparison(options = {}) {
           // Untimed post-request logit audit on the same fresh cold worker; runs strictly AFTER
           // coldWorker.run() has captured endToEndMs and coldSpan.timestampsMs['first-request'].
           if (auditDopplerLogits) {
+            activeRequest.completedArms.doppler = sample;
+            activeRequest.stage = 'logit-audit';
             const audit = await coldWorker.auditLogits({ prompt, maxTokens, seed });
             const hasFiniteCounts = Number.isInteger(audit.nanLogitCount) && audit.nanLogitCount >= 0
               && Number.isInteger(audit.infLogitCount) && audit.infLogitCount >= 0;
@@ -1611,27 +1637,11 @@ export async function runGoal5NativeComparison(options = {}) {
       });
     };
 
-    const coldPairs = [];
     for (let i = 0; i < coldPairsCount; i += 1) {
       const order = i % 2 === 0 ? 'AB' : 'BA';
-      let dopplerSample;
-      let llamacppSample;
-      if (order === 'AB') {
-        dopplerSample = await executeManagedColdDoppler(i, order);
-        llamacppSample = await executeManagedColdLlama();
-      } else {
-        llamacppSample = await executeManagedColdLlama();
-        dopplerSample = await executeManagedColdDoppler(i, order);
-      }
-      coldPairs.push({
-        phase: 'cold',
-        pairIndex: i,
-        order,
-        promptTokenIds: sharedContract.promptTokenIds,
-        requestedMaxTokens: maxTokens,
-        doppler: dopplerSample,
-        llamacpp: llamacppSample,
-      });
+      coldPairs.push(await executePair(
+        'cold', i, order, () => executeManagedColdDoppler(i, order), executeManagedColdLlama
+      ));
     }
 
     let harnessWarmSpawnCount = 0;
@@ -1641,11 +1651,14 @@ export async function runGoal5NativeComparison(options = {}) {
     let harnessPidMatchesWorkerReplyOnAllPairs = true;
 
     if (warmupPairsCount > 0 || warmPairsCount > 0) {
+      const phase = warmupPairsCount > 0 ? 'warmup' : 'warm';
       if (serverManagedByHarness && !activeManagedLlama) {
+        activeRequest = { phase, pairIndex: 0, engine: 'llamacpp', stage: 'startup', completedArms: {} };
         activeManagedLlama = await spawnManagedLlamaServer();
       }
       if (usesResidentDoppler) {
         if (!activeDopplerWorker) {
+          activeRequest = { phase, pairIndex: 0, engine: 'doppler', stage: 'startup', completedArms: {} };
           activeDopplerWorker = await spawnResidentDoppler();
         }
         // Exactly one resident Doppler worker process serves the entire warmup + warm phase.
@@ -1687,34 +1700,14 @@ export async function runGoal5NativeComparison(options = {}) {
         spawnedGpuEvidence: warmLlamaGpuEvidence,
       }));
 
-      let dopplerSample;
-      let llamacppSample;
-      if (order === 'AB') {
-        dopplerSample = await runDoppler();
-        llamacppSample = await runLlama();
-      } else {
-        llamacppSample = await runLlama();
-        dopplerSample = await runDoppler();
-      }
-
-      return {
-        phase,
-        pairIndex,
-        order,
-        promptTokenIds: sharedContract.promptTokenIds,
-        requestedMaxTokens: maxTokens,
-        doppler: dopplerSample,
-        llamacpp: llamacppSample,
-      };
+      return executePair(phase, pairIndex, order, runDoppler, runLlama);
     };
 
-    const warmupPairs = [];
     for (let i = 0; i < warmupPairsCount; i += 1) {
       const order = i % 2 === 0 ? 'AB' : 'BA';
       warmupPairs.push(await executeResidentWarmPair('warmup', i, order));
     }
 
-    const warmPairs = [];
     for (let i = 0; i < warmPairsCount; i += 1) {
       const order = i % 2 === 0 ? 'AB' : 'BA';
       warmPairs.push(await executeResidentWarmPair('warm', i, order));
@@ -1723,7 +1716,9 @@ export async function runGoal5NativeComparison(options = {}) {
     // Post-timed untimed Doppler logit-finiteness audit (runs strictly AFTER all timed warm pairs).
     let warmLogitAudit = null;
     if (usesResidentDoppler && activeDopplerWorker && auditDopplerLogits && warmPairs.length > 0) {
+      activeRequest = { phase: 'warm', pairIndex: null, engine: 'doppler', stage: 'logit-audit', completedArms: {} };
       const audit = await activeDopplerWorker.auditLogits({ prompt, maxTokens, seed });
+      activeRequest = null;
       const mismatchedPairIndices = [];
       for (let i = 0; i < warmPairs.length; i += 1) {
         if (!arraysEqualInt(warmPairs[i].doppler.generatedTokenIds, audit.generatedTokenIds)) {
@@ -1850,14 +1845,28 @@ export async function runGoal5NativeComparison(options = {}) {
       report.dopplerLogitAudit = dopplerLogitAudit;
     }
     return report;
+  } catch (error) {
+    if (!activeRequest) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    const { phase, pairIndex, engine, stage } = activeRequest;
+    const location = pairIndex === null ? phase : `${phase} pair ${pairIndex}`;
+    const report = evaluateGoal5NativeLlamaCpp({
+      evidenceMode, cell, sharedContract, engineOverlays, provenance,
+      executionResidency: baseExecutionResidency,
+      qualityGates: options.qualityGates,
+      qualityPolicy: options.qualityPolicy,
+      coldPairs, warmupPairs, warmPairs,
+      platformGaps: [`${location} ${engine} ${stage} failed: ${message}`],
+    });
+    report.failure = { ...activeRequest, message };
+    report.preflight = preflight;
+    if (coldLogitAudits.length > 0) report.dopplerLogitAudit = { coldAudits: coldLogitAudits };
+    return report;
   } finally {
-    if (activeDopplerWorker) {
-      await activeDopplerWorker.shutdown();
-      activeDopplerWorker = null;
-    }
-    if (activeManagedLlama) {
-      await stopManagedChild(activeManagedLlama.proc);
-      activeManagedLlama = null;
+    try {
+      if (activeDopplerWorker) await activeDopplerWorker.shutdown();
+    } finally {
+      if (activeManagedLlama) await stopManagedChild(activeManagedLlama.proc);
     }
   }
 }
@@ -1938,7 +1947,9 @@ export async function main(argv = process.argv.slice(2)) {
   console.log(JSON.stringify(report, null, 2));
 
   let exitCode = 0;
-  if (report.verdict.status === 'platform-gap') {
+  if (report.failure) {
+    exitCode = 1;
+  } else if (report.verdict.status === 'platform-gap') {
     exitCode = flags['record-gap'] ? 0 : 1;
   } else if (report.verdict.status === 'quality-gate-failed') {
     exitCode = 1;
@@ -1953,7 +1964,8 @@ const isDirectEntrypoint = process.argv[1]
 if (isDirectEntrypoint) {
   main()
     .then(({ exitCode }) => {
-      if (exitCode !== 0) process.exit(exitCode);
+      // Let stdout drain the entire receipt even on a failed request.
+      process.exitCode = exitCode;
     })
     .catch((error) => {
       console.error(JSON.stringify({

@@ -6,6 +6,12 @@ export const GOAL5_MIN_PAIRED_SAMPLES_FOR_STRICT_THRESHOLD = 6;
 
 export const GOAL5_SURFACES = Object.freeze(['node-webgpu']);
 export const GOAL5_WARM_TIMING_BOUNDARY = 'harness-request-start-to-complete-response';
+// These describe matched measurements, never aliases for an engine's internal timers.
+export const GOAL5_PHASE_BOUNDARIES = Object.freeze({
+  firstToken: 'harness-request-start-to-first-token',
+  prefill: 'harness-prefill-start-to-prefill-complete',
+  decode: 'harness-decode-start-to-decode-complete',
+});
 export const GOAL5_COLD_SPAN_STEPS = Object.freeze([
   'process-start',
   'model-load',
@@ -526,6 +532,29 @@ function aggregateSingleMetric(pairs, metricKey, comparable = null) {
   };
 }
 
+function aggregatePhaseMetric(pairs, phase, metricKey) {
+  const boundaryKey = `${phase}Boundary`;
+  const durationKey = `${phase}Ms`;
+  const requiredBoundary = GOAL5_PHASE_BOUNDARIES[phase];
+  const unmatchedPairIndices = [];
+  const metric = aggregateSingleMetric(pairs, metricKey, (pair) => {
+    const matched = arraysEqual(pair?.doppler?.promptTokenIds, pair?.llamacpp?.promptTokenIds)
+      && arraysEqual(pair?.doppler?.generatedTokenIds, pair?.llamacpp?.generatedTokenIds)
+      && [pair.doppler, pair.llamacpp].every((arm) => (
+        arm[boundaryKey] === requiredBoundary
+        && isPositiveFinite(arm[durationKey]) && isPositiveFinite(arm[metricKey])
+      ));
+    if (!matched) unmatchedPairIndices.push(pair?.pairIndex ?? null);
+    return matched;
+  });
+  return {
+    ...metric,
+    requiredBoundary,
+    unmatchedPairIndices,
+    diagnosticOnly: pairs.length === 0 || unmatchedPairIndices.length > 0,
+  };
+}
+
 function arraysEqual(a, b) {
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
   for (let i = 0; i < a.length; i += 1) {
@@ -620,7 +649,7 @@ function hasScheduledPairs(pairs, phase) {
 
 function hasVerifiedLogitFiniteness(sample) {
   if (!sample || typeof sample !== 'object') return false;
-  if (sample.logitFinitenessVerified === false) return false;
+  if (sample.logitFinitenessVerified !== true) return false;
   return Number.isInteger(sample.nanLogitCount) && sample.nanLogitCount >= 0
     && Number.isInteger(sample.infLogitCount) && sample.infLogitCount >= 0;
 }
@@ -689,12 +718,12 @@ export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
       pairsWithColdTotal.push(pair);
     }
 
-    if (d.gpuVerified === true && d.cpuFallback !== true) {
+    if (d.gpuVerified === true && d.cpuFallback === false) {
       telemetry.dopplerGpuVerifiedCount += 1;
     } else {
       telemetry.dopplerGpuUnverifiedCount += 1;
     }
-    if (l.gpuVerified === true && l.cpuFallback !== true) {
+    if (l.gpuVerified === true && l.cpuFallback === false) {
       telemetry.llamacppGpuVerifiedCount += 1;
     } else {
       telemetry.llamacppGpuUnverifiedCount += 1;
@@ -745,12 +774,11 @@ export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
     }
 
     const sharedPromptIds = Array.isArray(pair.promptTokenIds) ? pair.promptTokenIds : null;
-    const dPromptIds = Array.isArray(d.promptTokenIds) ? d.promptTokenIds : sharedPromptIds;
-    const lPromptIds = Array.isArray(l.promptTokenIds) ? l.promptTokenIds : sharedPromptIds;
+    const dPromptIds = d.promptTokenIds;
+    const lPromptIds = l.promptTokenIds;
     if (
-      (dPromptIds && lPromptIds && !arraysEqual(dPromptIds, lPromptIds))
-      || (sharedPromptIds && dPromptIds && !arraysEqual(sharedPromptIds, dPromptIds))
-      || (sharedPromptIds && lPromptIds && !arraysEqual(sharedPromptIds, lPromptIds))
+      !arraysEqual(dPromptIds, lPromptIds) || dPromptIds.length === 0
+      || (sharedPromptIds && !arraysEqual(sharedPromptIds, dPromptIds))
     ) {
       anomalies.promptTokenMismatchCount += 1;
     }
@@ -802,14 +830,11 @@ export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
     },
     metrics: {
       modelLoadMs: aggregateSingleMetric(pairsWithColdTotal, 'modelLoadMs'),
-      firstTokenMs: aggregateSingleMetric(pairsWithColdTotal, 'firstTokenMs', (pair) => (
-        Boolean(pair?.doppler?.firstTokenBoundary)
-        && pair.doppler.firstTokenBoundary === pair.llamacpp?.firstTokenBoundary
-      )),
-      prefillMs: aggregateSingleMetric(pairsWithColdTotal, 'prefillMs'),
-      prefillTokensPerSec: aggregateSingleMetric(pairsWithColdTotal, 'prefillTokensPerSec'),
-      decodeMs: aggregateSingleMetric(pairsWithColdTotal, 'decodeMs'),
-      decodeTokensPerSec: aggregateSingleMetric(pairsWithColdTotal, 'decodeTokensPerSec'),
+      firstTokenMs: aggregatePhaseMetric(pairsWithColdTotal, 'firstToken', 'firstTokenMs'),
+      prefillMs: aggregatePhaseMetric(pairsWithColdTotal, 'prefill', 'prefillMs'),
+      prefillTokensPerSec: aggregatePhaseMetric(pairsWithColdTotal, 'prefill', 'prefillTokensPerSec'),
+      decodeMs: aggregatePhaseMetric(pairsWithColdTotal, 'decode', 'decodeMs'),
+      decodeTokensPerSec: aggregatePhaseMetric(pairsWithColdTotal, 'decode', 'decodeTokensPerSec'),
       // Engine timings remain available per arm. Only matched harness spans are comparable.
       endToEndMs: aggregateSingleMetric(pairsWithColdTotal, 'endToEndMs', hasMatchedWarmSpans),
       ...(isColdPhase ? { coldTotalMs: aggregateSingleMetric(pairsWithColdTotal, 'coldTotalMs') } : {}),
@@ -1060,12 +1085,10 @@ export function evaluateGoal5NativeLlamaCpp(input) {
     + warm.telemetry.llamacppLogitFinitenessUnverifiedCount;
 
   const gpuProvenance = {
-    dopplerVerified: input.gpuEvidence?.doppler?.verified === true
-      || (totalPairsCount > 0 && dopplerGpuUnverifiedCount === 0 && dopplerGpuVerifiedCount === totalPairsCount
-        && !anomalies.cpuFallbackByEngine.doppler),
-    llamacppVerified: input.gpuEvidence?.llamacpp?.verified === true
-      || (totalPairsCount > 0 && llamacppGpuUnverifiedCount === 0 && llamacppGpuVerifiedCount === totalPairsCount
-        && !anomalies.cpuFallbackByEngine.llamacpp),
+    dopplerVerified: totalPairsCount > 0 && dopplerGpuUnverifiedCount === 0 && dopplerGpuVerifiedCount === totalPairsCount
+      && !anomalies.cpuFallbackByEngine.doppler,
+    llamacppVerified: totalPairsCount > 0 && llamacppGpuUnverifiedCount === 0 && llamacppGpuVerifiedCount === totalPairsCount
+      && !anomalies.cpuFallbackByEngine.llamacpp,
   };
   const missingGpuEvidenceEngines = [];
   if (totalPairsCount > 0 && !gpuProvenance.dopplerVerified) missingGpuEvidenceEngines.push('doppler');
@@ -1130,9 +1153,7 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   }
   // Derive coldBoundariesMatched strictly from identical span labels AND validated per-pair step records.
   // Never trust a bare caller-supplied coldBoundariesMatched=true when spans or step timestamps fail validation.
-  const derivedColdBoundariesMatched = coldPairs.length === 0
-    ? dopplerSpan === llamacppSpan
-    : (dopplerSpan === llamacppSpan && coldSpanValidationErrors.length === 0);
+  const derivedColdBoundariesMatched = coldPairs.length > 0 && coldSpanValidationErrors.length === 0;
 
   const coldBoundaries = {
     matched: derivedColdBoundariesMatched,
@@ -1230,7 +1251,7 @@ export function evaluateGoal5NativeLlamaCpp(input) {
     llamacppColdFreshProcessPerPair: input.executionResidency?.llamacppColdFreshProcessPerPair === true,
     dopplerColdFreshProcessPerPair,
     coldDopplerDistinctWorkerPids: distinctColdDopplerPids,
-    coldIncludesModelLoad: coldPairs.length === 0 || cold.missingColdModelLoadCount === 0,
+    coldIncludesModelLoad: coldPairs.length > 0 && cold.missingColdModelLoadCount === 0,
     coldBoundariesMatched: derivedColdBoundariesMatched,
     coldBoundaries,
   };
@@ -1256,13 +1277,13 @@ export function evaluateGoal5NativeLlamaCpp(input) {
       && (contract.expectedTokenIds == null || arraysEqual(sample.generatedTokenIds, contract.expectedTokenIds))
     ))
   ));
-  const warmBoundariesMatched = warm.decisionStatistic.n === warmPairs.length;
+  const warmBoundariesMatched = warmPairs.length > 0 && warm.decisionStatistic.n === warmPairs.length;
   const hasSufficientPairedSamples = ds.n >= GOAL5_MIN_PAIRED_SAMPLES_FOR_STRICT_THRESHOLD
     && ds.ci95.sufficientSamples === true
     && ds.ci95.ciLower !== null
     && ds.ci95.ciUpper !== null
     && pairCountsMatched && completePairs
-    && cold.decisionStatistic.n === coldPairs.length && warmBoundariesMatched;
+    && coldPairs.length > 0 && cold.decisionStatistic.n === coldPairs.length && warmBoundariesMatched;
 
   const claimGateFailures = [];
   if (evidenceMode !== 'physical') claimGateFailures.push(`non-physical-evidence-mode:${evidenceMode}`);
@@ -1275,7 +1296,7 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   if (!pairCountsMatched) claimGateFailures.push('pair-count-mismatch');
   if (!completePairs) claimGateFailures.push('incomplete-pair-schedule');
   if (completePairs && !warmupsComplete) claimGateFailures.push('incomplete-warmup');
-  if (!warmBoundariesMatched) claimGateFailures.push('warm-boundary-unmatched');
+  if (warmPairs.length > 0 && !warmBoundariesMatched) claimGateFailures.push('warm-boundary-unmatched');
   if (anomalies.earlyEosCount > 0) claimGateFailures.push('early-eos');
   if (anomalies.promptTokenMismatchCount > 0) claimGateFailures.push('prompt-token-mismatch');
   if (anomalies.tokenCountMismatchCount > 0) claimGateFailures.push('token-count-mismatch');
@@ -1287,6 +1308,7 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   if (warmPairs.length === 0 && coldPairs.length > 0) {
     claimGateFailures.push('warm-phase-missing');
   }
+  if (cold.decisionStatistic.n === 0) claimGateFailures.push('cold-phase-missing');
   if (warmPairs.length > 0 && !executionResidency.dopplerWarmResident) {
     claimGateFailures.push('doppler-warm-not-resident');
   }
@@ -1319,8 +1341,23 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   }
   if (input.claimGatesPassed === false) claimGateFailures.push('external-claim-gate-failed');
 
+  // Matched elapsed results remain visible even when phase intervals cannot be reported.
+  const elapsedEvidenceEligible = claimGateFailures.length === 0;
+  const phaseMetrics = [cold, warm].flatMap(({ metrics }) => [
+    metrics.firstTokenMs, metrics.prefillMs, metrics.decodeMs,
+  ]);
+  const phaseTimingsMatched = phaseMetrics.every((metric) => !metric.diagnosticOnly);
+  const pairedIntervalsAvailable = cold.decisionStatistic.ci95.sufficientSamples
+    && warm.decisionStatistic.ci95.sufficientSamples
+    && phaseMetrics.every((metric) => metric.pairedRatio.medianOrderStatCi95.sufficientSamples);
+  if (!phaseTimingsMatched) claimGateFailures.push('phase-timing-unmatched');
+  if (!pairedIntervalsAvailable) claimGateFailures.push('paired-phase-ci-missing');
   const claimGatePassed = claimGateFailures.length === 0;
   const claimGates = {
+    elapsedEvidenceEligible,
+    phaseTimingsMatched,
+    pairedIntervalsAvailable,
+    fullReportEligible: claimGatePassed,
     passed: claimGatePassed,
     claimGatePassed,
     evidenceIsPhysical: evidenceMode === 'physical',
@@ -1330,7 +1367,7 @@ export function evaluateGoal5NativeLlamaCpp(input) {
     numericTelemetryVerified: numericTelemetry.dopplerLogitFinitenessVerified
       && numericTelemetry.llamacppLogitFinitenessVerified,
     warmResidentVerified: warmPairs.length > 0 && executionResidency.dopplerWarmResident,
-    coldBoundariesMatched: coldPairs.length === 0 || executionResidency.coldBoundariesMatched,
+    coldBoundariesMatched: executionResidency.coldBoundariesMatched,
     warmBoundariesMatched,
     pairCountsMatched,
     sufficientPairedSamples: hasSufficientPairedSamples,
