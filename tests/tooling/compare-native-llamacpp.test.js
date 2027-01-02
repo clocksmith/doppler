@@ -89,6 +89,28 @@ function makeCell(ggufSha, overrides = {}) {
   };
 }
 
+// Synthetic inputs for exercising the evaluator, never a physical measurement.
+function attachSyntheticCall(arm, engine, callId) {
+  const clockId = 'synthetic-monotonic';
+  const start = arm.coldSpan?.timestampsMs.ready ?? arm.warmSpan?.requestStartMs;
+  const event = (startMs, endMs) => ({
+    callId, engine, clockId, source: 'harness', startMs, endMs,
+  });
+  arm.callId = callId;
+  arm.clockId = clockId;
+  arm.phaseEvents = {
+    firstToken: event(start, start + arm.firstTokenMs),
+    prefill: event(start, start + arm.prefillMs),
+    decode: event(start + arm.prefillMs, start + arm.endToEndMs),
+  };
+  arm.requestTelemetry = {
+    callId, engine, source: 'timed-request', backend: 'metal',
+    gpuVerified: true, cpuFallback: false,
+    logitFinitenessVerified: true, nanLogitCount: 0, infLogitCount: 0,
+    stepsAudited: arm.generatedTokenCount,
+  };
+}
+
 function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {}) {
   const order = pairIndex % 2 === 0 ? 'AB' : 'BA';
   const phase = overrides.phase ?? 'warm';
@@ -176,6 +198,8 @@ function makeSyntheticPair(pairIndex, dopplerE2eMs, llamacppE2eMs, overrides = {
     qualityPass: true,
     qualityMissReason: null,
   };
+  attachSyntheticCall(dopplerBase, 'doppler', `doppler-${phase}-${pairIndex}`);
+  attachSyntheticCall(llamaBase, 'llamacpp', `llamacpp-${phase}-${pairIndex}`);
   return {
     phase,
     pairIndex,
@@ -228,6 +252,35 @@ function makeQualifiedSyntheticUnitFixture(ggufSha, overrides = {}) {
       ...(overrides.sharedContract ?? { expectedTokenIds: [11, 12, 13, 14, 15, 16, 17, 18] }),
     },
   };
+}
+
+function makeSameTokenFixture(ggufSha) {
+  let now = 0;
+  function client(engine) {
+    let sequence = 0;
+    return (arm) => {
+      if (arm.coldSpan) {
+        for (const step of GOAL5_COLD_SPAN_STEPS) arm.coldSpan.timestampsMs[step] += now;
+        now = arm.coldSpan.timestampsMs['first-request'];
+      } else {
+        arm.warmSpan = { requestStartMs: now, responseCompleteMs: now + arm.endToEndMs };
+        now = arm.warmSpan.responseCompleteMs;
+      }
+      attachSyntheticCall(arm, engine, `${engine}-${sequence++}`);
+    };
+  }
+  const clients = { doppler: client('doppler'), llamacpp: client('llamacpp') };
+  const input = makeQualifiedSyntheticUnitFixture(ggufSha, {
+    coldPairs: makeSyntheticColdPairs(),
+    warmPairs: Array.from({ length: 6 }, (_, i) => makeSyntheticPair(i, 85, 100)),
+    gpuEvidence: { doppler: { verified: true }, llamacpp: { verified: true } },
+    claimGatesPassed: true,
+  });
+  for (const pair of [...input.coldPairs, ...input.warmPairs]) {
+    const order = pair.order === 'AB' ? ['doppler', 'llamacpp'] : ['llamacpp', 'doppler'];
+    for (const engine of order) clients[engine](pair[engine]);
+  }
+  return input;
 }
 
 async function allocateEphemeralPort() {
@@ -461,6 +514,106 @@ try {
     assert.ok(Math.abs(result.phases.cold.decisionStatistic.R - (205 / 200)) < 1e-12);
   }
 
+  // Exercise the gate with synthetic records only. Both clients serve the same
+  // tokens repeatedly, so neither the worker PID nor the token IDs identify a call.
+  {
+    const input = makeSameTokenFixture(ggufSha);
+    const ids = new Set();
+    for (const pair of [...input.coldPairs, ...input.warmPairs]) {
+      for (const arm of [pair.doppler, pair.llamacpp]) {
+        ids.add(arm.callId);
+        for (const [name, event] of Object.entries(arm.phaseEvents)) {
+          assert.equal(event.endMs - event.startMs, arm[`${name}Ms`]);
+        }
+      }
+    }
+    assert.equal(ids.size, 24);
+    const [first, second] = input.warmPairs;
+    assert.equal(first.doppler.workerPid, second.doppler.workerPid);
+    assert.deepEqual(first.doppler.generatedTokenIds, second.doppler.generatedTokenIds);
+    assert.deepEqual(first.doppler.promptTokenIds, second.doppler.promptTokenIds);
+    assert.equal(first.doppler.firstTokenMs, second.doppler.firstTokenMs);
+    assert.ok(first.doppler.warmSpan.responseCompleteMs < second.doppler.warmSpan.requestStartMs);
+    const clean = evaluateGoal5NativeLlamaCpp(input);
+    assert.equal(clean.claimGates.fullReportEligible, true);
+    assert.equal(clean.claimGates.requestTelemetryVerified, true);
+    assert.equal(clean.phases.warm.metrics.firstTokenMs.pairedRatio.n, 6);
+    const mock = evaluateGoal5NativeLlamaCpp({ ...input, evidenceMode: 'mock' });
+    assert.equal(mock.claimGates.phaseTimingsMatched, true);
+    assert.equal(mock.claimable, false);
+
+    function substitute(engine, mutate) {
+      const copy = structuredClone(input);
+      mutate(copy.warmPairs[0][engine], copy.warmPairs[1][engine]);
+      const original = structuredClone(copy.warmPairs);
+      const result = evaluateGoal5NativeLlamaCpp(copy);
+      assert.deepEqual(result.rawSamples.warm, original);
+      assert.deepEqual(result.phases.warm.decisionStatistic, clean.phases.warm.decisionStatistic);
+      assert.equal(result.phases.cold.metrics.firstTokenMs.pairedRatio.n, 6);
+      assert.equal(result.claimGates.fullReportEligible, false);
+      assert.equal(result.claimable, false);
+      return result;
+    }
+
+    for (const engine of ['doppler', 'llamacpp']) {
+      for (const reciprocal of [false, true]) {
+        const affected = reciprocal ? [0, 1] : [1];
+        const eventSwap = substitute(engine, (a, b) => {
+          const saved = b.phaseEvents.firstToken;
+          b.phaseEvents.firstToken = a.phaseEvents.firstToken;
+          if (reciprocal) a.phaseEvents.firstToken = saved;
+        });
+        const { metrics } = eventSwap.phases.warm;
+        assert.equal(eventSwap.claimGates.elapsedEvidenceEligible, true);
+        assert.ok(eventSwap.claimGates.failures.includes('phase-timing-unmatched'));
+        assert.deepEqual(metrics.firstTokenMs.unmatchedPairIndices, affected);
+        assert.equal(metrics.firstTokenMs.diagnosticOnly, true);
+        assert.equal(metrics.firstTokenMs.pairedRatio.n, 6 - affected.length);
+        assert.equal(metrics.firstTokenMs.pairedDiff.n, 6 - affected.length);
+        assert.equal(metrics.firstTokenMs.pairedRatio.medianOrderStatCi95.ciUpper, null);
+        assert.equal(metrics.prefillMs.pairedRatio.n, 6);
+        assert.equal(metrics.decodeMs.pairedRatio.n, 6);
+
+        const telemetrySwap = substitute(engine, (a, b) => {
+          const saved = b.requestTelemetry;
+          b.requestTelemetry = a.requestTelemetry;
+          if (reciprocal) a.requestTelemetry = saved;
+        });
+        assert.equal(telemetrySwap.claimGates.elapsedEvidenceEligible, false);
+        assert.equal(telemetrySwap.claimGates.phaseTimingsMatched, true);
+        assert.ok(telemetrySwap.claimGates.failures.includes('request-telemetry-unverified'));
+        const failures = telemetrySwap.phases.warm.telemetry.unverifiedCalls;
+        assert.deepEqual(failures.map((f) => f.pairIndex), affected);
+        assert.ok(failures.every((f) => f.engine === engine && f.reason.includes('call identity')));
+      }
+    }
+
+    // Isolate identity from timestamp range, duration, clock and source checks.
+    for (const mutate of [
+      (a, b) => { b.phaseEvents.firstToken.callId = a.callId; },
+      (a, b) => { b.phaseEvents.decode.clockId = 'other'; },
+      (a, b) => { b.phaseEvents.prefill.endMs += 1; },
+      (a, b) => { b.phaseEvents.firstToken.source = 'engine-internal'; },
+      (a, b) => { delete b.phaseEvents; },
+    ]) {
+      assert.equal(substitute('doppler', mutate).claimGates.elapsedEvidenceEligible, true);
+    }
+    for (const mutate of [
+      (a, b) => { b.requestTelemetry.source = 'post-timed-separate-pass'; },
+      (a, b) => { b.logitAuditMode = 'post-timed-separate-pass'; },
+      (a, b) => { b.requestTelemetry.stepsAudited -= 1; },
+      (a, b) => { delete b.requestTelemetry.cpuFallback; },
+      (a, b) => { delete b.requestTelemetry; },
+      (a, b) => {
+        b.callId = a.callId;
+        b.requestTelemetry.callId = a.callId;
+        for (const event of Object.values(b.phaseEvents)) event.callId = a.callId;
+      },
+    ]) {
+      assert.equal(substitute('doppler', mutate).claimGates.elapsedEvidenceEligible, false);
+    }
+  }
+
   // Change one condition at a time while keeping all other gates satisfied.
   {
     const fixture = () => makeQualifiedSyntheticUnitFixture(ggufSha, {
@@ -488,6 +641,8 @@ try {
         llamacpp.coldSpan.timestampsMs = {
           'process-start': 10, 'model-load': 15, ready: 110, 'first-request': 210,
         };
+        attachSyntheticCall(doppler, 'doppler', doppler.callId);
+        attachSyntheticCall(llamacpp, 'llamacpp', llamacpp.callId);
       }
       const result = evaluateGoal5NativeLlamaCpp(input);
       assert.equal(result.claimable, true);

@@ -532,7 +532,57 @@ function aggregateSingleMetric(pairs, metricKey, comparable = null) {
   };
 }
 
-function aggregatePhaseMetric(pairs, phase, metricKey) {
+function countTimedCalls(pairs) {
+  const counts = new Map();
+  for (const pair of pairs) {
+    for (const arm of [pair?.doppler, pair?.llamacpp]) {
+      const id = arm?.callId;
+      if (typeof id === 'string' && id.trim()) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+function boundToCall(record, arm, engine, callCounts) {
+  return callCounts.get(arm?.callId) === 1 && record?.callId === arm.callId && record.engine === engine;
+}
+
+function hasPhaseEvent(arm, engine, phase, isCold, callCounts) {
+  const event = arm?.phaseEvents?.[phase];
+  if (!boundToCall(event, arm, engine, callCounts) || event.source !== 'harness'
+    || typeof arm.clockId !== 'string' || !arm.clockId.trim() || event.clockId !== arm.clockId) return false;
+  const start = isCold ? arm.coldSpan?.timestampsMs?.ready : arm.warmSpan?.requestStartMs;
+  const finish = isCold ? arm.coldSpan?.timestampsMs?.['first-request'] : arm.warmSpan?.responseCompleteMs;
+  const { startMs, endMs } = event;
+  if (![start, finish, startMs, endMs].every(Number.isFinite)
+    || start < 0 || startMs < start || endMs <= startMs || endMs > finish
+    || (phase === 'firstToken' && startMs !== start)) return false;
+  // Subtracting absolute clock readings can round at the precision of the larger reading.
+  return Math.abs((endMs - startMs) - arm[`${phase}Ms`]) <= 2 * Number.EPSILON * endMs;
+}
+
+function requestTelemetryFailure(arm, engine, callCounts) {
+  const record = arm.requestTelemetry;
+  if (!boundToCall(record, arm, engine, callCounts)) return 'missing, duplicate or mismatched call identity';
+  if (record.source !== 'timed-request' || (arm.logitAuditMode != null && arm.logitAuditMode !== 'timed-request')) {
+    return 'telemetry must come from the timed request';
+  }
+  if (typeof record.backend !== 'string' || !/^(?:metal|cuda|vulkan|rocm|hip|sycl|gpu)$/.test(record.backend)
+    || (arm.backend != null && arm.backend !== record.backend)
+    || record.gpuVerified !== true || record.cpuFallback !== false
+    || record.gpuVerified !== arm.gpuVerified || record.cpuFallback !== arm.cpuFallback) {
+    return 'missing or inconsistent request GPU or fallback evidence';
+  }
+  if (!hasVerifiedLogitFiniteness(record) || !hasVerifiedLogitFiniteness(arm)
+    || record.nanLogitCount !== arm.nanLogitCount || record.infLogitCount !== arm.infLogitCount
+    || !Number.isInteger(record.stepsAudited) || record.stepsAudited <= 0
+    || record.stepsAudited !== arm.generatedTokenCount) {
+    return 'missing or inconsistent request logit coverage';
+  }
+  return null;
+}
+
+function aggregatePhaseMetric(pairs, phase, metricKey, isCold, callCounts) {
   const boundaryKey = `${phase}Boundary`;
   const durationKey = `${phase}Ms`;
   const requiredBoundary = GOAL5_PHASE_BOUNDARIES[phase];
@@ -540,10 +590,12 @@ function aggregatePhaseMetric(pairs, phase, metricKey) {
   const metric = aggregateSingleMetric(pairs, metricKey, (pair) => {
     const matched = arraysEqual(pair?.doppler?.promptTokenIds, pair?.llamacpp?.promptTokenIds)
       && arraysEqual(pair?.doppler?.generatedTokenIds, pair?.llamacpp?.generatedTokenIds)
-      && [pair.doppler, pair.llamacpp].every((arm) => (
-        arm[boundaryKey] === requiredBoundary
-        && isPositiveFinite(arm[durationKey]) && isPositiveFinite(arm[metricKey])
-      ));
+      && ['doppler', 'llamacpp'].every((engine) => {
+        const arm = pair[engine];
+        return arm[boundaryKey] === requiredBoundary
+          && isPositiveFinite(arm[durationKey]) && isPositiveFinite(arm[metricKey])
+          && hasPhaseEvent(arm, engine, phase, isCold, callCounts);
+      });
     if (!matched) unmatchedPairIndices.push(pair?.pairIndex ?? null);
     return matched;
   });
@@ -654,8 +706,9 @@ function hasVerifiedLogitFiniteness(sample) {
     && Number.isInteger(sample.infLogitCount) && sample.infLogitCount >= 0;
 }
 
-export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
+export function aggregatePairedPhase(pairs, phaseName, maxTokens, timedCallCounts) {
   const safePairs = Array.isArray(pairs) ? pairs : [];
+  const callCounts = timedCallCounts ?? countTimedCalls(safePairs);
   const isColdPhase = phaseName === 'cold';
   const perPairRatios = [];
   let abCount = 0;
@@ -663,6 +716,7 @@ export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
   let missingColdModelLoadCount = 0;
 
   const telemetry = {
+    unverifiedCalls: [],
     dopplerGpuVerifiedCount: 0,
     dopplerGpuUnverifiedCount: 0,
     llamacppGpuVerifiedCount: 0,
@@ -696,6 +750,11 @@ export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
 
     const d = pair.doppler ?? {};
     const l = pair.llamacpp ?? {};
+    for (const engine of ['doppler', 'llamacpp']) {
+      const arm = pair[engine] ?? {};
+      const reason = requestTelemetryFailure(arm, engine, callCounts);
+      if (reason) telemetry.unverifiedCalls.push({ pairIndex: i, engine, callId: arm.callId ?? null, reason });
+    }
 
     const dColdTotal = isColdPhase ? computeColdTotalMs(d) : null;
     const lColdTotal = isColdPhase ? computeColdTotalMs(l) : null;
@@ -803,6 +862,7 @@ export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
   const ci95 = computeExactMedianOrderStatCi95(perPairRatios);
   const logRatioStudentT95 = computePairedLogRatioStudentTCi95(perPairRatios);
   const displayRateRatio = R != null && R > 0 ? 1 / R : null;
+  const phaseMetric = (phase, key) => aggregatePhaseMetric(pairsWithColdTotal, phase, key, isColdPhase, callCounts);
 
   return {
     phase: phaseName,
@@ -830,11 +890,11 @@ export function aggregatePairedPhase(pairs, phaseName, maxTokens) {
     },
     metrics: {
       modelLoadMs: aggregateSingleMetric(pairsWithColdTotal, 'modelLoadMs'),
-      firstTokenMs: aggregatePhaseMetric(pairsWithColdTotal, 'firstToken', 'firstTokenMs'),
-      prefillMs: aggregatePhaseMetric(pairsWithColdTotal, 'prefill', 'prefillMs'),
-      prefillTokensPerSec: aggregatePhaseMetric(pairsWithColdTotal, 'prefill', 'prefillTokensPerSec'),
-      decodeMs: aggregatePhaseMetric(pairsWithColdTotal, 'decode', 'decodeMs'),
-      decodeTokensPerSec: aggregatePhaseMetric(pairsWithColdTotal, 'decode', 'decodeTokensPerSec'),
+      firstTokenMs: phaseMetric('firstToken', 'firstTokenMs'),
+      prefillMs: phaseMetric('prefill', 'prefillMs'),
+      prefillTokensPerSec: phaseMetric('prefill', 'prefillTokensPerSec'),
+      decodeMs: phaseMetric('decode', 'decodeMs'),
+      decodeTokensPerSec: phaseMetric('decode', 'decodeTokensPerSec'),
       // Engine timings remain available per arm. Only matched harness spans are comparable.
       endToEndMs: aggregateSingleMetric(pairsWithColdTotal, 'endToEndMs', hasMatchedWarmSpans),
       ...(isColdPhase ? { coldTotalMs: aggregateSingleMetric(pairsWithColdTotal, 'coldTotalMs') } : {}),
@@ -1059,8 +1119,9 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   const warmupPairs = Array.isArray(input.warmupPairs) ? input.warmupPairs : [];
   const warmPairs = Array.isArray(input.warmPairs) ? input.warmPairs : [];
   const allPairs = [...coldPairs, ...warmPairs];
-  const cold = aggregatePairedPhase(coldPairs, 'cold', contract.maxTokens);
-  const warm = aggregatePairedPhase(warmPairs, 'warm', contract.maxTokens);
+  const callCounts = countTimedCalls(allPairs);
+  const cold = aggregatePairedPhase(coldPairs, 'cold', contract.maxTokens, callCounts);
+  const warm = aggregatePairedPhase(warmPairs, 'warm', contract.maxTokens, callCounts);
   const anomalies = mergeAnomalies(cold.anomalies, warm.anomalies, input.preflightAnomalies);
   const quality = summarizeQualityGates(
     input.qualityGates,
@@ -1286,6 +1347,9 @@ export function evaluateGoal5NativeLlamaCpp(input) {
     && coldPairs.length > 0 && cold.decisionStatistic.n === coldPairs.length && warmBoundariesMatched;
 
   const claimGateFailures = [];
+  const requestTelemetryVerified = totalPairsCount > 0
+    && cold.telemetry.unverifiedCalls.length === 0 && warm.telemetry.unverifiedCalls.length === 0;
+  if (totalPairsCount > 0 && !requestTelemetryVerified) claimGateFailures.push('request-telemetry-unverified');
   if (evidenceMode !== 'physical') claimGateFailures.push(`non-physical-evidence-mode:${evidenceMode}`);
   if (platformGaps.length > 0) claimGateFailures.push('platform-gap');
   if (anomalies.cpuFallbackDetected) claimGateFailures.push('cpu-fallback-detected');
@@ -1355,6 +1419,7 @@ export function evaluateGoal5NativeLlamaCpp(input) {
   const claimGatePassed = claimGateFailures.length === 0;
   const claimGates = {
     elapsedEvidenceEligible,
+    requestTelemetryVerified,
     phaseTimingsMatched,
     pairedIntervalsAvailable,
     fullReportEligible: claimGatePassed,
@@ -1363,8 +1428,8 @@ export function evaluateGoal5NativeLlamaCpp(input) {
     evidenceIsPhysical: evidenceMode === 'physical',
     precisionTrackEligible: precisionTrackEligibility.eligible,
     qualityEvidenceComplete: quality.evidenceComplete,
-    gpuProvenanceVerified: missingGpuEvidenceEngines.length === 0 && totalPairsCount > 0,
-    numericTelemetryVerified: numericTelemetry.dopplerLogitFinitenessVerified
+    gpuProvenanceVerified: missingGpuEvidenceEngines.length === 0 && requestTelemetryVerified,
+    numericTelemetryVerified: requestTelemetryVerified && numericTelemetry.dopplerLogitFinitenessVerified
       && numericTelemetry.llamacppLogitFinitenessVerified,
     warmResidentVerified: warmPairs.length > 0 && executionResidency.dopplerWarmResident,
     coldBoundariesMatched: executionResidency.coldBoundariesMatched,
